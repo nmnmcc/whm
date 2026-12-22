@@ -44,7 +44,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     ),
     /** Gives it to another customer, with the time that is paid for. The registrar is told nothing. */
     HttpApiEndpoint.put("handOver", "/domains/:id/customer", { params, payload: Handover, error })
-      .annotate(NeedsOfStaff, "services.change")
+      .annotate(NeedsOfStaff, "services.passwords")
       .middleware(Confirmed),
     /** Deletes the record of one that is not here any more, if no invoice was paid for it or is to be. */
     HttpApiEndpoint.delete("removeRecord", "/domains/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),

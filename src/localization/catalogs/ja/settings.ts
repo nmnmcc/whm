@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "税金",
     accounts: "アカウント",
     security: "ログインとセキュリティ",
+    retention: "データの保存期間",
     affiliates: "アフィリエイト",
     support: "サポート",
     content: "ヘルプ・お知らせ・ネットワーク",

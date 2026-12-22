@@ -49,7 +49,9 @@ export const setup: StaffTexts["setup"] = {
       Servers: "Où sont créés les comptes d’hébergement.",
       Registrars: "Où sont enregistrés les domaines.",
       automation:
-        "L’heure des tâches quotidiennes, ce que wsctl demande de lui-même, la durée de conservation des journaux et la suppression des anciennes données.",
+        "L’heure des tâches quotidiennes, ce que wsctl demande de lui-même et la durée de conservation de ses journaux.",
+      retention:
+        "Quand les anciennes données sont supprimées et les comptes inactifs effacés, sans que personne n’y touche.",
       projects: "Si l’équipe gère des projets, le prix d’une heure et ce que les clients voient de leurs projets.",
       ProjectStatuses: "Où peut en être un projet, avec vos propres mots.",
       TaskLists: "Les tâches par lesquelles de nouveaux projets peuvent commencer.",

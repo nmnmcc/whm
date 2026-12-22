@@ -127,8 +127,10 @@ This is so for
 - **customers** who change contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
   away: its registrant, its transfer code, its release and its removal,
 - **staff** who change administrators, roles, API keys, applications and web hooks, how a customer gets in, or whose a service or a
-  domain is, who set up what wsctl gets into (servers, registrars, payment, mail and storage), and who take a copy of the
-  database or of all that is kept about a customer.
+  domain is, who [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who
+  set up what wsctl gets into (servers, registrars, payment, mail and storage), who change the settings under **Sign-in and
+  security**, **Search, statistics, scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a
+  customer.
 
 The [reference of the API](api.md) says it at each call. A program with a key is not asked, as whoever made the key was. Who
 came in by a [link from a portal](api.md#lead-someone-in-from-a-portal) has shown nothing but the link, and confirms first that it is them.
@@ -231,8 +233,9 @@ A role is a list of permissions, and each administrator has one role. For each p
 - For customers: **Close accounts**, **Decide who can sign in and who gets mails**, which covers contacts, owners, addresses and
   second steps, and **Act as a customer in their account**.
 - For billing: **Refund payments**.
-- For services and domains: **See and set passwords and transfer codes, sign in to panels**, and **Have panels and registrars do
-  something**.
+- For services and domains: **See and set passwords and transfer codes, sign in to panels**, which is also needed to hand one to
+  another customer or to have it stand for another account at a panel, and **Have panels and registrars do something**, which is also
+  needed to end one at once.
 - For settings: **Sign in to the panels of servers**, as the user that wsctl has there.
 - For projects: **All projects, not only one’s own**, **Start projects**, **Edit projects, their links and the time of others**,
   and **Bill time worked**. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
@@ -241,7 +244,9 @@ A role is a list of permissions, and each administrator has one role. For each p
   about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
 
-**Everything** is also what comes with later versions. What a role does not allow is not offered on the pages, and the API refuses
+**Everything** is also what comes with later versions. Only a role with it changes what would open every other door: the settings
+under **Sign-in and security**, **Search, statistics, scripts** and **Data retention**, the mail accounts through which links to sign in
+are sent, the texts of the mails that have such a link or warn somebody, and where files are kept. What a role does not allow is not offered on the pages, and the API refuses
 it. [The reference](api.md) says for each call which permission it needs.
 
 A role with **Support** from the start can see and change customers, services and tickets and have panels do something, but it
@@ -421,7 +426,7 @@ If a customer asks for their data or for its deletion, you have to know this:
   permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.
 - **Erase the account** on the page of a customer forgets them, and keeps the books. [Below](#erasing-a-customer) is what goes and
   what stays.
-- The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Setup → Automation**
+- The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Setup → Data retention**
   has an age for each, at which the daily work deletes it. Tickets and attachments go only when the ticket is closed. Nothing is
   deleted before 30 days, so that a slip costs no log in the next night. Calls to other systems are deleted after **Keep the module
   log for**, and the log of the mails that came in after **Keep received mails for**.
@@ -460,7 +465,7 @@ The activity log then has one entry: that the customer was erased, when and by w
 Two things have to be settled first, and wsctl refuses to erase until then. Credit that the account holds is the money of the
 customer, so pay it out. A dispute that is open needs what is known of the payment, as evidence (paragraph 3 (e)).
 
-**Setup → Automation** can do it by itself: **Erase inactive and closed accounts** erases those in which no invoice was paid and
+**Setup → Data retention** can do it by itself: **Erase inactive and closed accounts** erases those in which no invoice was paid and
 no payment was made for as many months as you choose. An account in which nobody ever paid goes in the next night. One that
 holds credit, or in which something runs or is unpaid, stays. It is off until you choose a number, and
 **Erase people who are in no other account** is off as well.

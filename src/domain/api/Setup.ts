@@ -23,7 +23,7 @@ import {
 import { NextNumber, NumberChange } from "../Numbering.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { Fingerprint, ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
-import { SettingsChange, SettingsForm } from "../Settings.ts";
+import { SafeguardsChange, SettingsChange, SettingsForm } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, HostName } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
@@ -44,6 +44,13 @@ export class SetupApi extends HttpApiGroup.make("setup")
       NeedsOfStaff,
       "settings.change",
     ),
+    /**
+     * The same for the rules that decide who gets in and which scripts of others run on the pages. Whoever could change
+     * them could get in as anybody.
+     */
+    HttpApiEndpoint.put("saveSafeguards", "/settings/safeguards", { payload: SafeguardsChange, error })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
 
     /** The next number of each kind of document that has numbers of its own. */
     HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(NextNumber), error }),
@@ -96,14 +103,17 @@ export class SetupApi extends HttpApiGroup.make("setup")
       error,
     }),
 
-    /** The accounts at mail servers. One is only saved if it works, unless somebody has to consent first. */
+    /**
+     * The accounts at mail servers. One is only saved if it works, unless somebody has to consent first. The links with
+     * which people choose a new password go through them, so only those decide about them who may do everything.
+     */
     HttpApiEndpoint.get("mailAccounts", "/mail-accounts", { success: Schema.Array(MailAccountView), error }),
     HttpApiEndpoint.post("addMailAccount", "/mail-accounts", {
       payload: MailAccountInput,
       success: MailAccountId,
       error,
     })
-      .annotate(NeedsOfStaff, "settings.change")
+      .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
     HttpApiEndpoint.get("mailAccount", "/mail-accounts/:id", { params: mailAccount, success: MailAccountView, error }),
     HttpApiEndpoint.put("editMailAccount", "/mail-accounts/:id", {
@@ -111,7 +121,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       payload: MailAccountEdit,
       error,
     })
-      .annotate(NeedsOfStaff, "settings.change")
+      .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
     HttpApiEndpoint.delete("removeMailAccount", "/mail-accounts/:id", { params: mailAccount, error }).annotate(
       NeedsOfStaff,
@@ -123,7 +133,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       success: Schema.URLFromString,
       error,
     })
-      .annotate(NeedsOfStaff, "settings.change")
+      .annotate(NeedsOfStaff, "all")
       .middleware(StaffInPerson)
       .middleware(Confirmed),
     /** Signs in once more, and sends a mail to whoever asks if wsctl sends from there. */

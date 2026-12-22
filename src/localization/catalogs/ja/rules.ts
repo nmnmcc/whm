@@ -21,6 +21,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "このページアドレスは別の商品で使用されています。",
   products_feature: "対象のサービスを変更できるのは、独自のモジュールを持たない追加オプションだけです。",
   services_depth: "追加オプションに、さらに追加オプションを付けることはできません。",
+  services_account_taken: "サーバー上のこのアカウントは、別の顧客のものです。",
   products_in_stock: "この商品は在庫切れです。",
   quantity_not_offered: "この商品は、この数量ではご注文いただけません。",
   options_quantities: "最大数量は最小数量以上にしてください。",

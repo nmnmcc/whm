@@ -210,6 +210,7 @@ export const OrderForms = Html.component({
                 })),
               }),
               Array.some(order.services, ({ status }) => isLiveService(status)) &&
+                visit.may("services.commands") &&
                 fields.checkbox(fields.cell("endsRunning"), { label: own.endsRunning, hint: own.endsRunningHint }),
               isPaid &&
                 visit.may("billing.refunds") &&

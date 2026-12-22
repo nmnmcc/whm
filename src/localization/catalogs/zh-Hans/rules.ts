@@ -21,6 +21,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "其他产品已使用该页面地址。",
   products_feature: "只有没有自身模块的附加服务才能更改其所属的服务。",
   services_depth: "附加服务不能再有自己的附加服务。",
+  services_account_taken: "服务器上的这个账户属于其他客户。",
   products_in_stock: "该产品已售罄。",
   quantity_not_offered: "该产品不提供此数量。",
   options_quantities: "最大数量不得小于最小数量。",

@@ -89,7 +89,8 @@ invoice that was paid a minute ago.
 **Setup → Mail templates** lists every mail. Each has a text for each language, and beside it stands what the mail looks
 like, with made-up names and numbers. Until you change a text, it is the one that comes with wsctl. **Send me a test**
 sends what is in the form to your own address. The menu at the top has **Back to the text of wsctl**, and **Switch it
-off**, which stops a mail for everyone, so think twice about the one that resets passwords.
+off**, which stops a mail for everyone, so think twice about the one that resets passwords. The mails with a link that lets
+somebody in, and those that warn of a changed sign-in, address or owner, are changed only by a role with **Everything**.
 
 Texts are plain, without HTML. Words in double braces are replaced. This is the whole of it:
 
@@ -241,7 +242,7 @@ program](notifications.md#what-is-sent-and-what-never-is) when an account is mad
 
 An account can do both. Before it is saved, wsctl signs in at its servers, so that one which does not work is not there.
 **Test the connection** does it again at any time, sends you a mail if wsctl sends from the account, and reads its
-mailbox.
+mailbox. As links to sign in go out through these accounts, only a role with **Everything** changes them.
 
 | Provider                      | What you enter                                                                                                                                           |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

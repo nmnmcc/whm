@@ -254,7 +254,7 @@ const Frame = Html.component({
                   ),
             ),
           Rights(h, {
-            props: { granted: session.permissions, usual: usualOn(route._tag) },
+            props: { granted: session.permissions, usual: usualOn(route) },
             view: () =>
               main.children(
                 here?.home !== undefined &&

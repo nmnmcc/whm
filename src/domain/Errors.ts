@@ -43,6 +43,7 @@ export const StoredRule = Schema.Literals([
   "categories_tree",
   "departments_email_taken",
   "services_depth",
+  "services_account_taken",
   "blocks_network_taken",
   "ticket_statuses_meaning",
   "ticket_statuses_name",

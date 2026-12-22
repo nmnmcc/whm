@@ -226,7 +226,7 @@ A bucket needs the address of the service, its region, the name of the bucket, a
 delete there. Most services other than AWS want **Bucket in the path**. With a **Beginning of the names** such as `wsctl/`,
 the bucket can hold other things too. The bucket and that beginning stay as they are once saved, since the files are there.
 Before wsctl saves a bucket, it writes a file there, reads it back, lists the bucket and removes the file. The secret key is
-[sealed with your key](configuration.md#the-secret-key).
+[sealed with your key](configuration.md#the-secret-key). All of this needs a role with **Everything**.
 
 Each kind of file has one home: this server or a bucket. New files go there at once. Those that lie elsewhere follow in the
 background, twenty at a time. Each is copied first, then its record says where it is, and only then is the old copy

@@ -143,7 +143,11 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
   },
   {
     group: "keeping",
-    places: [place("Files", StaffRoute.Files, "cloud"), place("Backups", StaffRoute.Backups, "backup")],
+    places: [
+      place("Files", StaffRoute.Files, "cloud"),
+      place("Backups", StaffRoute.Backups, "backup"),
+      rules("retention", "auto_delete"),
+    ],
   },
 ];
 

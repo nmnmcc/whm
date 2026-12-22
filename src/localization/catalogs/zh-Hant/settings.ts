@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "稅項",
     accounts: "帳戶",
     security: "登入與安全",
+    retention: "資料保留",
     affiliates: "推廣計畫",
     support: "支援",
     content: "說明、最新消息與網路",

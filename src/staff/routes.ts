@@ -99,11 +99,11 @@ import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
 import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
-import { Section } from "#domain/Settings";
+import { isGuarded, Section } from "#domain/Settings";
 import { SpanFilter } from "#domain/Spans";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
-import { TemplateName } from "#domain/Templates";
+import { needOfTemplate, TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
@@ -643,7 +643,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Server: "settings",
   ServerAccounts: "services",
   MailAccounts: "settings",
-  NewMailAccount: "settings",
+  NewMailAccount: "all",
   MailAccount: "settings",
   Gateways: "settings",
   Registrars: "settings",
@@ -694,9 +694,16 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NotFound: "any",
 };
 
+/** Through what these pages set up go all files, and the links that let people in. */
+const guarded: ReadonlyArray<Tag> = ["Files", "MailAccount", "MailAccounts"];
+
 /** What the forms and buttons of a page need, unless they say something else: to change what the page is about. */
-export const usualOn = (tag: Tag): Need | null => {
-  const needed = needs[tag];
+export const usualOn = (route: StaffRoute): Need | null => {
+  if (route._tag === "MailTemplate") return needOfTemplate(route.params.message);
+  if (Array.contains(guarded, route._tag) || (route._tag === "Settings" && isGuarded(route.params.section))) {
+    return "all";
+  }
+  const needed = needs[route._tag];
   if (needed === "any" || needed === "self") return null;
   return Array.reduce<Need, Need | null>(Array.ensure(needed), null, (_, area) =>
     neededTo<Need>(Permission.literals, "POST", area),

@@ -21,6 +21,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "其他產品已使用此頁面網址。",
   products_feature: "只有沒有自身模組的附加服務才能變更其所屬的服務。",
   services_depth: "附加服務不能再有自己的附加服務。",
+  services_account_taken: "伺服器上的這個帳戶屬於其他客戶。",
   products_in_stock: "此產品已售完。",
   quantity_not_offered: "此產品不提供此數量。",
   options_quantities: "最大數量不得小於最小數量。",

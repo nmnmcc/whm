@@ -21,6 +21,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { WorkAtPanel } from "./Panel.ts";
 import { ServiceFields } from "./ServiceFields.ts";
 
@@ -83,6 +84,7 @@ const PasswordForm = Form.about("PasswordForm", ServiceId, {
 const HandoverForm = Form.about("ServiceHandoverForm", ServiceId, {
   input: Handover,
   command: HandOver,
+  needs: "services.passwords",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
@@ -112,7 +114,7 @@ export const ServiceForms = Html.component({
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     places: { query: ListPlaces, args: ({ props: { form } }) => (form === "edit" ? {} : undefined) },
   },
@@ -121,7 +123,7 @@ export const ServiceForms = Html.component({
     init: () => null,
     update: { Finished: ($) => $.emit(Events.Finished()) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { sales } = texts;
       const own = sales.service;
@@ -162,6 +164,7 @@ export const ServiceForms = Html.component({
                   firstHint: own.firstHint,
                   hasPassword: service.hasPassword,
                   isAddon: service.parent !== null,
+                  mayLink: visit.may("services.passwords"),
                   serverId: service.serverId,
                 },
               ),
@@ -218,6 +221,8 @@ export const ServiceForms = Html.component({
           },
         });
 
+      const kinds = visit.may("services.commands") ? CancelKind.literals : CancelKind.pick(["end_of_period"]).literals;
+
       const cancelling = () =>
         CancelForm(h, {
           props: { subject: id, initial: { kind: "end_of_period", reason: "", stopDomain: false } },
@@ -230,7 +235,7 @@ export const ServiceForms = Html.component({
               h.p(own.cancelHint),
               fields.select(kind, {
                 label: own.when,
-                options: Array.map(CancelKind.literals, (value) => ({ value, label: vocabulary.cancelKind[value] })),
+                options: Array.map(kinds, (value) => ({ value, label: vocabulary.cancelKind[value] })),
               }),
               service.isDomainRenewed &&
                 service.domain !== null &&

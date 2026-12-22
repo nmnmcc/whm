@@ -107,6 +107,21 @@ layer(World.layer, { buildPerTest: true })("What staff enter without an order", 
     }),
   );
 
+  test.effect("stands for no account at a server that another customer has", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const bob = yield* World.addCustomer("Bob");
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { serverId, username } = yield* World.running(id, plan);
+      yield* refusal(enter(bob.id, { serverId, username }), { rule: "services_account_taken" });
+      // What has ended has no account any more, and nothing is wrong with two records about one account of a customer.
+      yield* enter(bob.id, { serverId, username, status: "terminated" });
+      yield* enter(id, { serverId, username });
+      yield* enter(bob.id, { serverId, username: `${username}2` });
+      yield* enter(bob.id, { serverId: null, username });
+    }),
+  );
+
   test.effect("can be something of its own below a service", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

@@ -22,6 +22,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "Outro produto já usa este endereço de página.",
   products_feature: "Só um adicional sem módulo próprio pode alterar o serviço a que pertence.",
   services_depth: "Um adicional não pode ter adicionais próprios.",
+  services_account_taken: "Esta conta no servidor pertence a outro cliente.",
   products_in_stock: "Este produto está esgotado.",
   quantity_not_offered: "Este produto não está disponível nessa quantidade.",
   options_quantities: "A quantidade máxima não pode ser menor que a mínima.",

@@ -165,7 +165,56 @@ const numbersDiffer = fitting<
   areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]),
 );
 
-const rules = {
+/**
+ * What decides who gets in, what of others runs on the pages, and what is deleted for good. Whoever could change that
+ * could get in as anybody, or have what they did forgotten, so only those may who can do everything already.
+ */
+const safeguards = {
+  /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
+  staffSecondStep: setting(Schema.Boolean, false),
+  customerSecondStep: setting(Schema.Boolean, false),
+
+  /** How long a password has to be that someone chooses, and how many of their former ones they cannot choose again. */
+  passwordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: minimumLength, maximum: 64 })), minimumLength),
+  passwordHistory: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10 })), 4),
+  /** Whether a service that knows leaked passwords is asked as well. It is not told the password. */
+  askForLeaks: setting(Schema.Boolean, false),
+  entryLinks: setting(Schema.Boolean, false),
+  phonePin: setting(Schema.Boolean, false),
+  /** Whether staff who have forgotten their password can have a link sent by themselves. */
+  staffReset: setting(Schema.Boolean, true),
+
+  /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
+  blockStaffAfter: setting(Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))), 3),
+  blockStaffFor: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_080 })), 15),
+  /** Nobody there is ever kept out. */
+  trustedNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
+
+  /** Whether search engines may list the pages that everyone can read. */
+  indexed: setting(Schema.Boolean, true),
+  /** The service that counts visits on the pages for customers, and whether visitors are asked first. */
+  statistics: setting(Schema.NullOr(Statistics), null),
+  statisticsAsks: setting(Schema.Boolean, true),
+  /** A script of another maker on the pages for customers, such as that of a chat. */
+  ownScript: setting(Schema.NullOr(OwnScript), null),
+  /** The own websites of the operator, whose pages may ask the store for prices. */
+  websites: setting(Schema.Array(WebAddress).check(Schema.isMaxLength(10)), []),
+
+  /** After how many days something is deleted, if it is at all. */
+  deleteActivitiesAfter: setting(Schema.NullOr(Age), null),
+  deleteMailsAfter: setting(Schema.NullOr(Age), null),
+  deleteAttachmentsAfter: setting(Schema.NullOr(Age), null),
+  deleteTicketsAfter: setting(Schema.NullOr(Age), null),
+  /**
+   * After how many months without a payment an account that is inactive or
+   * closed is erased, if it is at all. One that has never paid is erased at once.
+   */
+  eraseAccountsAfter: setting(Schema.NullOr(Months), null),
+  /** Whether those who can get into no other account go with it. */
+  eraseLoneUsers: setting(Schema.Boolean, false),
+};
+
+const usual = {
   companyName: setting(Line, "wsctl"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
@@ -212,16 +261,6 @@ const rules = {
   /** Texts above and below every page for customers. */
   pageHeader: setting(TranslatedNotes, {}),
   pageFooter: setting(TranslatedNotes, {}),
-
-  /** Whether search engines may list the pages that everyone can read. */
-  indexed: setting(Schema.Boolean, true),
-  /** The service that counts visits on the pages for customers, and whether visitors are asked first. */
-  statistics: setting(Schema.NullOr(Statistics), null),
-  statisticsAsks: setting(Schema.Boolean, true),
-  /** A script of another maker on the pages for customers, such as that of a chat. */
-  ownScript: setting(Schema.NullOr(OwnScript), null),
-  /** The own websites of the operator, whose pages may ask the store for prices. */
-  websites: setting(Schema.Array(WebAddress).check(Schema.isMaxLength(10)), []),
 
   documentPaper: setting(PaperChoice, "reader"),
   /** In millimetres. */
@@ -333,26 +372,6 @@ const rules = {
   /** Links in the panels of services to pages here. A panel that cannot show them leaves them out. */
   panelLinks: setting(PanelLinks, []),
 
-  /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
-  staffSecondStep: setting(Schema.Boolean, false),
-  customerSecondStep: setting(Schema.Boolean, false),
-
-  /** How long a password has to be that someone chooses, and how many of their former ones they cannot choose again. */
-  passwordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: minimumLength, maximum: 64 })), minimumLength),
-  passwordHistory: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10 })), 4),
-  /** Whether a service that knows leaked passwords is asked as well. It is not told the password. */
-  askForLeaks: setting(Schema.Boolean, false),
-  entryLinks: setting(Schema.Boolean, false),
-  phonePin: setting(Schema.Boolean, false),
-  /** Whether staff who have forgotten their password can have a link sent by themselves. */
-  staffReset: setting(Schema.Boolean, true),
-
-  /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
-  blockStaffAfter: setting(Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))), 3),
-  blockStaffFor: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_080 })), 15),
-  /** Nobody there is ever kept out. */
-  trustedNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
-
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
   commissionMaturesAfter: setting(Days, 30),
@@ -447,18 +466,6 @@ const rules = {
   pricesFollowRates: setting(Schema.Boolean, false),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
-  /** After how many days something is deleted, if it is at all. */
-  deleteActivitiesAfter: setting(Schema.NullOr(Age), null),
-  deleteMailsAfter: setting(Schema.NullOr(Age), null),
-  deleteAttachmentsAfter: setting(Schema.NullOr(Age), null),
-  deleteTicketsAfter: setting(Schema.NullOr(Age), null),
-  /**
-   * After how many months without a payment an account that is inactive or
-   * closed is erased, if it is at all. One that has never paid is erased at once.
-   */
-  eraseAccountsAfter: setting(Schema.NullOr(Months), null),
-  /** Whether those who can get into no other account go with it. */
-  eraseLoneUsers: setting(Schema.Boolean, false),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
   /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
@@ -486,6 +493,8 @@ const rules = {
   bookAccounts: setting(Schema.NullOr(BookAccounts), null),
   datev: setting(Schema.NullOr(Datev), null),
 };
+
+const rules = { ...usual, ...safeguards };
 export type RuleName = keyof typeof rules;
 
 export const Settings = Schema.Struct({
@@ -512,15 +521,23 @@ interface WithoutDefault extends Struct.Lambda {
   <S>(setting: { readonly to: S }): S;
   readonly "~lambda.out": this["~lambda.in"] extends { readonly to: infer S } ? S : never;
 }
-const written = Struct.map(rules, Struct.lambda<WithoutDefault>(Struct.get("to")));
+const whole = Struct.lambda<WithoutDefault>(Struct.get("to"));
 
 /** The rules in a form, where each of them has a value. */
-export const SettingsForm = Schema.Struct(written).check(suspendsFirst, numbersDiffer, explainsExemption);
+export const SettingsForm = Schema.Struct(Struct.map(rules, whole)).check(
+  suspendsFirst,
+  numbersDiffer,
+  explainsExemption,
+);
 export type SettingsForm = typeof SettingsForm.Type;
 
 /** Some of the rules. Those that are not among them stay as they are. */
-export const SettingsChange = Schema.Struct(Struct.map(written, Schema.optionalKey));
+export const SettingsChange = Schema.Struct(Struct.map(Struct.map(usual, whole), Schema.optionalKey));
 export type SettingsChange = typeof SettingsChange.Type;
+
+/** The same for the rules on which it depends who gets in. */
+export const SafeguardsChange = Schema.Struct(Struct.map(Struct.map(safeguards, whole), Schema.optionalKey));
+export type SafeguardsChange = typeof SafeguardsChange.Type;
 
 /** The parts of the form in which the rules are edited. */
 export const Section = Schema.Literals([
@@ -537,6 +554,7 @@ export const Section = Schema.Literals([
   "taxes",
   "accounts",
   "security",
+  "retention",
   "affiliates",
   "support",
   "projects",
@@ -548,8 +566,15 @@ export const Section = Schema.Literals([
 ]);
 export type Section = typeof Section.Type;
 
+const Guarded = Section.pick(["security", "web", "retention"]);
+type Guarded = typeof Guarded.Type;
+/** Whether a part has rules that only those may change who can do everything. */
+export const isGuarded = Schema.is(Guarded);
+
 /** Where each rule is edited. */
-export const sectionOf: Readonly<Record<RuleName, Section>> = {
+export const sectionOf: Readonly<
+  Record<keyof typeof usual, Exclude<Section, Guarded>> & Record<keyof typeof safeguards, Guarded>
+> = {
   companyName: "company",
   companyEmail: "company",
   companyAddress: "company",
@@ -700,12 +725,12 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   ratesDaily: "automation",
   pricesFollowRates: "automation",
   keepModuleLogs: "automation",
-  deleteActivitiesAfter: "automation",
-  deleteMailsAfter: "automation",
-  deleteAttachmentsAfter: "automation",
-  deleteTicketsAfter: "automation",
-  eraseAccountsAfter: "automation",
-  eraseLoneUsers: "automation",
+  deleteActivitiesAfter: "retention",
+  deleteMailsAfter: "retention",
+  deleteAttachmentsAfter: "retention",
+  deleteTicketsAfter: "retention",
+  eraseAccountsAfter: "retention",
+  eraseLoneUsers: "retention",
   keepIncomingMails: "automation",
   askForReleases: "automation",
   watchServers: "automation",

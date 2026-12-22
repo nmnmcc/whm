@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
 import { MachineAction } from "../Modules.ts";
@@ -38,13 +38,15 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("list", "/services", { query: StaffServiceFilter, success: Page(StaffServiceEntry), error }),
     HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
     /** Changes the record, and nothing at the panel. */
-    HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }).annotate(
-      NeedsOfStaff,
-      "services.change",
-    ),
-    /** Gives it to another customer, with its add-ons and the time that is paid for. */
+    /** To have it stand for another account at a panel, or to enter a password for that, needs `services.passwords` too. */
+    HttpApiEndpoint.put("edit", "/services/:id", {
+      params,
+      payload: ServiceEdit,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "services.change"),
+    /** Gives it to another customer, with its add-ons and the time that is paid for. They get into its panel then. */
     HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error })
-      .annotate(NeedsOfStaff, "services.change")
+      .annotate(NeedsOfStaff, "services.passwords")
       .middleware(Confirmed),
     /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
     HttpApiEndpoint.delete("remove", "/services/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),
@@ -101,10 +103,12 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       success: InvoiceId,
       error,
     }).annotate(NeedsOfStaff, "services.change"),
-    HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }).annotate(
-      NeedsOfStaff,
-      "services.change",
-    ),
+    /** To end it at once needs `services.commands` too, as its panel deletes it then. */
+    HttpApiEndpoint.post("cancel", "/services/:id/cancellation", {
+      params,
+      payload: Cancellation,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "services.change"),
     /** Lets the service go on. */
     HttpApiEndpoint.delete("dismissCancellation", "/services/:id/cancellation", { params, error }).annotate(
       NeedsOfStaff,

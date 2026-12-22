@@ -42,10 +42,11 @@ import { ContactPermission } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
-import { first, known, operation } from "#server/Operation";
+import { first, inquiry, known, operation } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
+import * as Settings from "#server/Settings";
 import * as Staff from "#server/Staff";
 import * as Users from "#server/Users";
 
@@ -585,9 +586,75 @@ layer(services, { buildPerTest: true })("The API", (test) => {
           const body = { as: "cancelled", endsRunning: false, way: "credit" };
           return (yield* send(`/api/staff/orders/${order.id}/refund`, { method: "POST", headers, body })).status;
         });
-      assert.strictEqual(yield* status("seller", ["orders"]), 403);
-      assert.strictEqual(yield* status("payer", ["billing", "billing.refunds"]), 403);
-      assert.strictEqual(yield* status("manager", ["orders", "billing.refunds"]), 409, "nothing was paid");
+      assert.strictEqual(yield* status("seller", ["orders.change"]), 403);
+      assert.strictEqual(yield* status("payer", ["orders", "billing", "billing.refunds"]), 403);
+      assert.strictEqual(yield* status("manager", ["orders.change", "billing.refunds"]), 409, "nothing was paid");
+    }),
+  );
+
+  test.effect("asks for more if what is sent lets somebody in or has something deleted", () =>
+    Effect.gen(function* () {
+      const { id: customer } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const service = yield* World.running(customer, plan);
+      const { order } = yield* World.order(customer, { products: [World.cartProduct(plan)] });
+      const record = {
+        ...Struct.pick(service, ["serverId", "status", "domain", "username", "ip", "endsOn", "spareUntil", "gateway"]),
+        ...Struct.pick(service, ["quantity", "overdueExempt", "subscription", "notes"]),
+        item: { _tag: "Product", productId: plan },
+        firstAmount: 0,
+      };
+      const words = { subject: "Hello", body: "https://elsewhere.example/{{link}}" };
+      const edit = ["PUT", `/api/staff/services/${service.id}`] as const;
+      const cancel = ["POST", `/api/staff/services/${service.id}/cancellation`] as const;
+      const withdraw = ["POST", `/api/staff/orders/${order.id}/withdrawal`] as const;
+      const usual = [
+        [...edit, { ...record, notes: "Called today." }],
+        [...cancel, { kind: "end_of_period", reason: "", stopDomain: false }],
+        [...withdraw, { as: "cancelled", endsRunning: false }],
+        ["PUT", "/api/staff/mail-templates/InvoiceCreated/drafts/en", words],
+        ["PUT", "/api/staff/settings", { dailyHour: 4 }],
+      ] as const;
+      const weighty = [
+        [...edit, { ...record, username: "somebody" }],
+        [...edit, { ...record, password: "known to me" }],
+        [...cancel, { kind: "immediate", reason: "", stopDomain: false }],
+        [...withdraw, { as: "cancelled", endsRunning: true }],
+        ["PUT", "/api/staff/mail-templates/ResetPassword/drafts/en", words],
+        ["DELETE", "/api/staff/mail-templates/ResetPassword/drafts/en", undefined],
+        ["PUT", "/api/staff/mail-templates/SignInChanged", { disabled: true }],
+        ["PUT", "/api/staff/settings/safeguards", { staffSecondStep: false }],
+        ["POST", `/api/staff/customers/${customer}/merger`, { otherId: customer, remains: "this" }],
+      ] as const;
+      const clerk = yield* staffSession(
+        yield* makeAdmin("clerk", ["services.change", "orders.change", "settings.change", "customers.delete"]),
+      );
+      const owner = yield* staffSession(yield* makeAdmin("owner", ["all"]));
+      const statuses = (calls: typeof usual | typeof weighty, headers: Readonly<Record<string, string>>) =>
+        Effect.forEach(calls, ([method, path, body]) =>
+          Effect.map(send(path, { method, headers, ...(body === undefined ? {} : { body }) }), ({ status }) => status),
+        );
+      assert.deepStrictEqual(
+        yield* statuses(weighty, clerk),
+        Array.map(weighty, () => 403),
+      );
+      assert.deepStrictEqual(
+        yield* statuses(usual, clerk),
+        Array.map(usual, () => 204),
+      );
+      assert.notInclude(yield* statuses(weighty, owner), 403);
+    }),
+  );
+
+  test.effect("changes what decides who gets in by its own call alone", () =>
+    Effect.gen(function* () {
+      const headers = yield* staffSession(yield* makeAdmin("owner", ["all"]));
+      const put = (path: string) => send(path, { method: "PUT", headers, body: { entryLinks: true } });
+      const isOn = Effect.map(inquiry(Settings.view), ({ entryLinks }) => entryLinks);
+      yield* put("/api/staff/settings");
+      assert.isFalse(yield* isOn);
+      yield* put("/api/staff/settings/safeguards");
+      assert.isTrue(yield* isOn);
     }),
   );
 

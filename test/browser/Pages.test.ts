@@ -190,7 +190,7 @@ const entryOf = Effect.fn("entryOf")(function* (browser: Browser, url: string) {
   yield* signIn(staff, url, "staff", staffEmail);
   const headers = { "sec-fetch-site": "same-origin" };
   // The operator has to let programs make them first.
-  yield* asked(() => staff.request.put(at("/api/staff/settings"), { headers, data: { entryLinks: true } }));
+  yield* asked(() => staff.request.put(at("/api/staff/settings/safeguards"), { headers, data: { entryLinks: true } }));
   const found = yield* asked(() => staff.request.get(at(`/api/staff/customers?search=${lena}`)));
   const [customer] = (yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()))).entries;
   const made = yield* asked(() =>
