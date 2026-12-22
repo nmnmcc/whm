@@ -2,6 +2,8 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const account: CustomerTexts["account"] = {
   profile: {
+    group: "お客様の情報",
+    title: "プロフィール",
     name: "お名前",
     nameHint: "普段お使いの表記でフルネームをご入力ください。",
     company: "会社名",
@@ -22,12 +24,18 @@ export const account: CustomerTexts["account"] = {
     languageHint: "このアカウントのメール、請求書、見積書の言語です。",
     timeZone: "タイムゾーン",
     timeZoneNone: "ブラウザーの設定に合わせる",
+    reading: "言語とタイムゾーン",
+    news: "お知らせとご案内",
+    getsNews: "受け取る",
+    getsNoNews: "受け取らない",
     marketing: "お知らせやご案内を受け取る",
     credit: "残高",
     since: "ご利用開始日",
   },
   email: {
     title: "メールアドレス",
+    isConfirmed: "確認済み",
+    isUnconfirmed: "未確認",
     next: "新しいメールアドレス",
     hint: "今後はこのアドレスでログインします。確認用のリンクをこのアドレスにお送りします。",
     save: "アドレスを変更する",
@@ -39,15 +47,15 @@ export const account: CustomerTexts["account"] = {
     save: "アドレスを変更する",
     done: "アドレスを変更しました。以前のアドレスにもお知らせをお送りしました。",
   },
+  /** Above the two that follow. */
+  connected: "ログインの連携",
   identities: {
     title: "他のサービス",
     intro:
       "これらのサービスのアカウントでログインできます。2 段階認証を設定している場合は、引き続きその確認も行います。",
     none: "まだ連携していません。",
     service: "サービス",
-    account: "サービスのアカウント",
-    lastUsed: "最終使用",
-    never: "なし",
+    used: (used: string | null) => (used === null ? "未使用" : `最終使用 ${used}`),
     disconnect: "連携を解除",
     question: (name: string) => `${name}との連携を解除しますか？`,
     consequence: "以後このサービスではログインできなくなります。パスワードとパスキーはそのまま使えます。",
@@ -58,11 +66,9 @@ export const account: CustomerTexts["account"] = {
     title: "アプリケーション",
     intro:
       "当社の以下のアプリケーションには、ここでのログイン情報でログインできます。アプリケーションは、許可された情報だけを受け取ります。",
-    application: "アプリケーション",
-    learns: "受け取る情報",
-    allowed: "許可した日時",
-    lastUsed: "最終使用",
-    never: "なし",
+    used: (allowed: string, used: string | null) =>
+      used === null ? `${allowed} に許可、未使用` : `${allowed} に許可、最終使用 ${used}`,
+    open: "開く",
     withdraw: "許可を取り消す",
     question: (name: string) => `${name} への許可を取り消しますか？`,
     consequence: "次回そこにログインするときに、改めて確認します。",
@@ -76,6 +82,8 @@ export const account: CustomerTexts["account"] = {
   },
   phonePin: {
     title: "電話用 PIN",
+    isMade: "設定済み",
+    isMissing: "未設定",
     intro:
       "お電話をいただいた際に、ご本人であることを確認するためにお尋ねします。こちらからのお電話やメールでお尋ねすることはありません。",
     show: "PIN を表示する",
@@ -84,18 +92,23 @@ export const account: CustomerTexts["account"] = {
   },
   mailKinds: {
     title: "お送りするメール",
+    none: "必要なものだけ",
     intro:
       "担当者に送る内容は、担当者ごとに選べます。ドメインに関するメールは、受け取る担当者がいない場合は引き続きこちらに届きます。パスワードとログインに関するメールは、常にログインする本人に送られます。",
     kinds: "メールの種類",
   },
   entryLinks: {
     title: "自動でログインするリンク",
+    isAllowed: "許可",
+    isForbidden: "許可しない",
     intro: (company: string) =>
       `${company} のポータルなど別のサイトから、パスワードを再入力せずにこのアカウントを開けます。`,
     allow: "このリンクを許可する",
   },
   owner: {
+    group: "アカウント",
     title: "アカウントの譲渡",
+    isYours: "お客様が所有しています",
     intro:
       "譲渡後は、新しい所有者がすべてを管理します。お客様は、すべての項目を利用できる担当者としてアカウントに残ります。",
     nobody: "まず、譲渡先の方を担当者に追加してください。招待を承諾された後に、アカウントを譲渡できます。",
@@ -104,10 +117,12 @@ export const account: CustomerTexts["account"] = {
   },
   person: {
     title: "ご本人の情報",
+    nameAndLanguage: "お名前と言語",
     name: "お名前",
     nameHint: "同じアカウントをご利用の方と当社のスタッフに表示されます。",
     languageHint: "このページと、ログインに関するメールの言語です。",
     removeTitle: "ログイン情報の削除",
+    isRemovable: "アカウントがないため、削除できます",
     removeHint:
       "お名前、アドレス、パスワードを削除します。所有しているアカウントや、利用中のほかのアカウントがある場合は削除できません。",
     removeQuestion: "ログイン情報を削除しますか？",
@@ -160,6 +175,8 @@ export const account: CustomerTexts["account"] = {
     intro: "お客様と担当者の方にお送りしたメールです。",
     subject: "件名",
     to: "宛先",
+    kind: "種類",
+    search: "件名または宛先を検索",
     date: "日時",
   },
   files: {

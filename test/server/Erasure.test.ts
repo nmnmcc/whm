@@ -103,6 +103,7 @@ const logMail = (customerId: CustomerId | null, address: Email, message: Message
         isOwn: customerId !== null,
         mailId,
         message: message._tag,
+        kind: "general",
         names: yield* JobStore.namesOf({ _tag: "Mail", id: mailId, recipient, message }),
         recipient: address,
         language: "en",

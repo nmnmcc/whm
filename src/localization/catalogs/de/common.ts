@@ -133,6 +133,8 @@ export const common: Common = {
   confirmPerson: "Bestätigen Sie, dass Sie ein Mensch sind",
   add: "Hinzufügen",
   edit: "Bearbeiten",
+  /** Stands at the end of a line that leads to where it is changed. */
+  changeThis: "Ändern",
   remove: "Entfernen",
   moveUp: "Nach oben",
   moveDown: "Nach unten",
@@ -227,7 +229,6 @@ export const common: Common = {
     peppolHint: "Mit der Peppol-ID, unter der das Konto bei seinem Zugangspunkt registriert ist.",
     ubl: "XML (UBL)",
     cii: "XML (CII)",
-    change: "Ändern",
   },
   country: "Land oder Region",
   street: "Straße und Hausnummer",

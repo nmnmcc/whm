@@ -57,6 +57,7 @@ import {
   ActorKind,
   ContactMailKind,
   CustomerStatus,
+  type MailKind,
   ProviderKind,
   TokenPurpose,
 } from "#domain/Vocabulary";
@@ -85,6 +86,7 @@ export const users = snakeCase.table(
     /** Without one they have still to choose it. */
     passwordHash: text(),
     totpSecret: bytes(),
+    totpSince: instant(),
     /** When they showed that the address is theirs. */
     verifiedAt: instant(),
     /** What they say on the phone to show who they are. It is sealed, as they see it in their account. */
@@ -95,7 +97,11 @@ export const users = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique("users_email_taken").on(t.email), check("users_email_lower", sql`${t.email} = lower(${t.email})`)],
+  (t) => [
+    unique("users_email_taken").on(t.email),
+    check("users_email_lower", sql`${t.email} = lower(${t.email})`),
+    check("users_totp", sql`(${t.totpSecret} is null) = (${t.totpSince} is null)`),
+  ],
 );
 
 /**
@@ -672,6 +678,8 @@ export const emailLogs = snakeCase.table(
      */
     replyId: uuid().$type<TicketReplyId>(),
     message: text().$type<MessageName>().notNull(),
+    /** What it is about, by which its readers chose to get it. */
+    kind: text().$type<MailKind>().notNull(),
     /** The records and addresses that it is about or was for. By them it is found when one of them is erased. */
     names: json(Names).notNull(),
     recipient: text().$type<Email>().notNull(),

@@ -120,6 +120,8 @@ export const common: Common = {
   confirmPerson: "請確認您是真人",
   add: "新增",
   edit: "編輯",
+  /** Stands at the end of a line that leads to where it is changed. */
+  changeThis: "變更",
   remove: "移除",
   moveUp: "上移",
   moveDown: "下移",
@@ -208,7 +210,6 @@ export const common: Common = {
     peppolHint: "填寫該帳戶在其存取點登錄的 Peppol 識別碼。",
     ubl: "XML（UBL）",
     cii: "XML（CII）",
-    change: "變更",
   },
   country: "國家或地區",
   street: "街道地址",

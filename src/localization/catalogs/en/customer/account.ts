@@ -1,5 +1,7 @@
 export const account = {
   profile: {
+    group: "Your details",
+    title: "Profile",
     name: "Name",
     nameHint: "Your whole name, as you write it.",
     company: "Company",
@@ -20,12 +22,18 @@ export const account = {
     languageHint: "Of the mails, invoices and quotes of this account.",
     timeZone: "Time zone",
     timeZoneNone: "The one that your browser tells us",
+    reading: "Language and time zone",
+    news: "News and offers",
+    getsNews: "You get them",
+    getsNoNews: "You do not get them",
     marketing: "Send me news and offers",
     credit: "Credit",
     since: "Customer since",
   },
   email: {
     title: "E-mail address",
+    isConfirmed: "Confirmed",
+    isUnconfirmed: "Not confirmed yet",
     next: "New e-mail address",
     hint: "You sign in with it from then on, and we send a link to it to confirm that it is yours.",
     save: "Change address",
@@ -37,15 +45,15 @@ export const account = {
     save: "Change address",
     done: "The address is changed. We told whoever reads the old one.",
   },
+  /** Above the two that follow. */
+  connected: "Connected with your sign-in",
   identities: {
     title: "Other services",
     intro:
       "Sign in here with an account that you have at one of these services. If you have set up a second step, we still ask for it.",
     none: "You have connected none yet.",
     service: "Service",
-    account: "Your account there",
-    lastUsed: "Last used",
-    never: "Never",
+    used: (used: string | null) => (used === null ? "Never used" : `Last used on ${used}`),
     disconnect: "Disconnect",
     question: (name: string) => `Disconnect ${name}?`,
     consequence: "You can then no longer sign in with it. Your password and your passkeys stay as they are.",
@@ -55,11 +63,9 @@ export const account = {
   applications: {
     title: "Applications",
     intro: "You sign in to these applications of ours with your sign-in here. They learn of you what you have allowed.",
-    application: "Application",
-    learns: "Learns",
-    allowed: "Allowed",
-    lastUsed: "Last used",
-    never: "Never",
+    used: (allowed: string, used: string | null) =>
+      used === null ? `allowed on ${allowed}, never used` : `allowed on ${allowed}, last used on ${used}`,
+    open: "Open",
     withdraw: "Withdraw",
     question: (name: string) => `Withdraw what ${name} may learn?`,
     consequence: "The next time that you sign in there, you are asked again.",
@@ -73,6 +79,8 @@ export const account = {
   },
   phonePin: {
     title: "Telephone PIN",
+    isMade: "Made",
+    isMissing: "None yet",
     intro:
       "Our team asks for it when you call us, to know that it is you. We never ask for it when we call you, nor in a mail.",
     show: "Show the PIN",
@@ -81,18 +89,23 @@ export const account = {
   },
   mailKinds: {
     title: "What we send there",
+    none: "Only what has to go there",
     intro:
       "Contacts get what you choose for each of them. Mails about domains still come here if no contact gets them. Those about passwords and sign-in always go to the person who signs in.",
     kinds: "Mails about",
   },
   entryLinks: {
     title: "Links that sign you in",
+    isAllowed: "Allowed",
+    isForbidden: "Not allowed",
     intro: (company: string) =>
       `Other sites of ${company}, such as a portal, can open this account without asking you for a password again.`,
     allow: "Allow such links",
   },
   owner: {
+    group: "The account",
     title: "Hand over the account",
+    isYours: "The account is yours",
     intro: "The new owner then decides about everything. You stay in the account as a contact who may use all of it.",
     nobody:
       "First add whoever shall own the account to its contacts. They can own it once they have followed the invitation.",
@@ -101,10 +114,12 @@ export const account = {
   },
   person: {
     title: "You",
+    nameAndLanguage: "Name and language",
     name: "Your name",
     nameHint: "This is how the others in your accounts and our team see you.",
     languageHint: "Of these pages, and of the mails about your sign-in.",
     removeTitle: "Delete your sign-in",
+    isRemovable: "Possible, as you are in no account",
     removeHint:
       "We then forget your name, your address and your password. It works only if you own no account and are in no account of others.",
     removeQuestion: "Delete your sign-in?",
@@ -159,6 +174,8 @@ export const account = {
     intro: "The mails that we sent to you and your contacts.",
     subject: "Subject",
     to: "To",
+    kind: "About",
+    search: "Search subjects and addresses",
     date: "Date",
   },
   files: {

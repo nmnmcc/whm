@@ -4,17 +4,16 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { EmailLogId } from "../Ids.ts";
-import { MailEntry, MailView } from "../Mail.ts";
+import { MailEntry, MailFilter, MailView } from "../Mail.ts";
 import { Page } from "../Page.ts";
 import { AreaOfCustomer, CustomerAccess, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
-const query = { before: Schema.optionalKey(EmailLogId) };
 
 /** The mails that the people of an account got. They tell of everything in it, so only the owner reads them. */
 export class OwnMailsApi extends HttpApiGroup.make("ownMails")
   .add(
-    HttpApiEndpoint.get("list", "/mails", { query, success: Page(MailEntry), error }),
+    HttpApiEndpoint.get("list", "/mails", { query: MailFilter, success: Page(MailEntry), error }),
     HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: MailView, error }),
   )
   .annotate(AreaOfCustomer, "mails")

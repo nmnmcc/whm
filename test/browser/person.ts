@@ -73,9 +73,9 @@ const moved = ".scroll:has(> :is(.list-fixed, .prices)), pre, .tabs, .md-tabs__l
 
 /**
  * What was chosen may be longer than its field. A field holds its label once more, unseen and enlarged. The rail of areas
- * measures the names that it shows once it is wider.
+ * measures the names that it shows once it is wider. What is cut on purpose says all of it when it is pointed at.
  */
-const partial = ".choice-control, .md-text-field, .md-navigation-rail";
+const partial = ".choice-control, .md-text-field, .md-navigation-rail, .cut[title]";
 
 /** What an empty field is called takes two lines at most. */
 const inField = ".choice-label, .md-text-field__label-text";

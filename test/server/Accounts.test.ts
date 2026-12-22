@@ -142,6 +142,10 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
           ),
         );
       assert.strictEqual(yield* change({ taxId: "" }), "profile_incomplete");
+      // What was not asked for when they came does not keep them from changing the rest.
+      yield* World.setRules({ requiredFields: ["address", "taxId", "phone"], lockedFields: ["name", "company"] });
+      assert.strictEqual(yield* change({ language: "de" }), "done");
+      assert.strictEqual(yield* change({ taxId: "" }), "profile_incomplete");
       assert.strictEqual(yield* change({ name: "Ada King" }), "profile_locked");
       // What nobody has said yet can still be said, once.
       assert.strictEqual(yield* change({ company: "Engines Ltd" }), "done");

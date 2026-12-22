@@ -1,5 +1,5 @@
 /** The fields of forms, with their labels and with what is wrong with them. */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
+import { Button } from "@nmnmcc/material/Button";
 import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Icon } from "@nmnmcc/material/Icon";
 import { IconButton } from "@nmnmcc/material/IconButton";
@@ -24,7 +24,7 @@ import { Choice, type Offer } from "./Choice.ts";
 import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
 import { Secret } from "./Secret.ts";
-import { Outcome, type Submission, Submit } from "./Submission.ts";
+import { Finish, Outcome, type Submission, Submit } from "./Submission.ts";
 import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
 import { type Ready, Writing } from "./Writing.ts";
@@ -847,15 +847,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     finish: (label: string, back: string) =>
       h.div
         .class("stack")
-        .children(
-          Outcome(h, words, form.submission),
-          h.div
-            .class("finish")
-            .children(
-              LinkButton(h, { label: common.cancel, href: back, color: "text" }),
-              Submit(h, label, form.submission),
-            ),
-        ),
+        .children(Outcome(h, words, form.submission), Finish(h, words, back, Submit(h, label, form.submission))),
     code,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,

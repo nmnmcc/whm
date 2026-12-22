@@ -288,7 +288,9 @@ export const Checkout = Html.component({
                   .children(
                     own.awaitsTaxId,
                     " ",
-                    h.a.attr("href", CustomerRoute.Account.href()).children(own.toProfile),
+                    h.a
+                      .attr("href", CustomerRoute.Account.href({ search: { edit: "profile" } }))
+                      .children(own.toProfile),
                   ),
               site.termsUrl !== null &&
                 h.div

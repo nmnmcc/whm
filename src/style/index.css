@@ -1437,7 +1437,7 @@
   /* What stays in one line, with an ellipsis where it ends. Its column is as wide as it wants up to here. */
   .cut {
     display: block;
-    max-inline-size: 18rem;
+    max-inline-size: 26rem;
     overflow: hidden;
     overflow-wrap: normal;
     text-overflow: ellipsis;

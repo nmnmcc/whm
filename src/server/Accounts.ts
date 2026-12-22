@@ -218,7 +218,9 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
   );
   const locked = lockedOf(customer, settings);
   if (Array.some(changes, ({ field }) => Array.contains(locked, field))) return yield* refuse("profile_locked");
-  if (!isComplete(profile, settings.requiredFields)) return yield* refuse("profile_incomplete");
+  // What the operator has come to need since is asked for where it belongs, and is in the way of no other change.
+  const kept = Array.filter(settings.requiredFields, (field) => isTold(customer, field));
+  if (!isComplete(profile, kept)) return yield* refuse("profile_incomplete");
   yield* update({ ...profile, address: yield* verifyArea(profile.address) });
   yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "customer");
   yield* auditAccount({ _tag: "ProfileChanged" });
