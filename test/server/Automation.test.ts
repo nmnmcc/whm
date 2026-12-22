@@ -22,6 +22,7 @@ import {
   ip,
   open,
   openAsGuest,
+  question,
   reply,
   staffView,
   status,
@@ -142,12 +143,13 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       yield* addRule({ name: "All", does: { note: "Still here" } });
       const [one, other] = [yield* open(id, desk), yield* open(id, sales)];
       const guest = yield* openAsGuest(desk);
+      const low = yield* World.onAccount(id, Support.open({ ...question, priority: "low", departmentId: desk }, []));
       const done = yield* open(id, sales);
       yield* answer(admin, done.id, { status: "closed" });
       yield* TestClock.adjust("2 hours");
       yield* Automation.run;
-      const ran = yield* Effect.forEach([one, other, guest, done], (ticket) => runsOf(admin, ticket.id));
-      assert.deepStrictEqual(ran, [["All"], ["All", "Sales"], ["All", "Low"], []]);
+      const ran = yield* Effect.forEach([one, other, guest, low, done], (ticket) => runsOf(admin, ticket.id));
+      assert.deepStrictEqual(ran, [["All"], ["All", "Sales"], ["All"], ["All", "Low"], []]);
     }),
   );
 
