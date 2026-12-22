@@ -373,7 +373,9 @@ The exit code tells the mail server what became of the message:
 - Attachments of a type or size that you do not allow are left out. The text is taken all the same.
 - A confirmation goes to the sender, for at most five tickets within an hour.
 - With **Copies to those whom a mail names in Cc** in the settings, these people get the answers as well and can write to the
-  ticket, up to 20 of them. They hear nothing before someone of the staff has answered.
+  ticket, up to 20 of them. They hear nothing before someone of the staff has answered. This works only for mails of which your
+  mail server notes in `Authentication-Results` that DMARC has passed: anybody could write under the address of a customer
+  otherwise, and have your answers sent to themselves.
 
 ### What became of a mail
 

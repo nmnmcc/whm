@@ -4,7 +4,7 @@
  * must be allowed to see all that it sends, for they could have it sent to
  * themselves.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, notInArray, or, sql } from "drizzle-orm";
 import { Array, Effect, Iterable, Option, pipe, Predicate, Redacted, Schema, Struct } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
@@ -117,7 +117,7 @@ const saved = (name: string) => audit({ _tag: "RecordSaved", record: "hook", nam
 /** Makes a hook. The secret of one that leads to a program is never shown again. */
 export const add = Effect.fn("Hooks.add")(function* ({ destination, ...input }: NewHook) {
   const writer = yield* Writer;
-  yield* requireOwn(needsOfHook(input.events));
+  yield* requireOwn(needsOfHook(input));
   const { sealed, secret } = yield* newSecret;
   const { id } = yield* known(
     first(
@@ -135,7 +135,7 @@ export const add = Effect.fn("Hooks.add")(function* ({ destination, ...input }: 
 const handled = Effect.fnUntraced(function* (id: HookId) {
   const writer = yield* Writer;
   const hook = yield* asked(first(writer.select().from(hooks).where(eq(hooks.id, id)).for("update")));
-  yield* requireOwn(needsOfHook(hook.events));
+  yield* requireOwn(needsOfHook(hook));
   return hook;
 });
 
@@ -146,9 +146,18 @@ const change = Effect.fnUntraced(function* (id: HookId, values: Partial<typeof h
   yield* saved(values.name ?? name);
 });
 
+/**
+ * Changes what a hook tells. What it does not tell any more is not kept
+ * either, so whoever may handle it may see everything that is there.
+ */
 export const edit = Effect.fn("Hooks.edit")(function* (id: HookId, input: HookInput) {
-  yield* requireOwn(needsOfHook(input.events));
+  const writer = yield* Writer;
+  yield* requireOwn(needsOfHook(input));
   yield* change(id, input);
+  const { event, hookId } = hookDeliveries;
+  const isLeftOut = notInArray(sql`${event} #>> '{activity,_tag}'`, [...input.events, "HookTested"]);
+  const hasContact = input.withContact ? undefined : sql`${event} #> '{customer,contact}' is not null`;
+  yield* writer.delete(hookDeliveries).where(and(eq(hookId, id), or(isLeftOut, hasContact)));
 });
 
 /** Has a hook lead elsewhere. What has not arrived yet goes there as well. */
@@ -221,8 +230,11 @@ export const deliveryList = Effect.fn("Hooks.deliveryList")(function* (
   { before, status }: DeliveryFilter,
 ) {
   const { read } = yield* Database;
-  const { events } = yield* asked(read.query.hooks.findFirst({ where: { id: hookId }, columns: { events: true } }));
-  yield* requireOwn(needsOfHook(events));
+  yield* requireOwn(
+    needsOfHook(
+      yield* asked(read.query.hooks.findFirst({ where: { id: hookId }, columns: { events: true, withContact: true } })),
+    ),
+  );
   const found = yield* read.query.hookDeliveries.findMany({
     where: { hookId, id: after(before), status: given(status) },
     columns: { id: true, event: true, status: true, createdAt: true },
@@ -245,12 +257,11 @@ export const deliveryView = Effect.fn("Hooks.deliveryView")(function* (id: HookD
     read.query.hookDeliveries.findFirst({
       where: { id },
       columns: { id: true, status: true, createdAt: true, attempts: true, event: true },
-      with: { hook: { columns: { id: true, name: true, events: true } } },
+      with: { hook: { columns: { id: true, name: true, events: true, withContact: true } } },
     }),
   );
-  const { events, ...ofHook } = hook;
-  yield* requireOwn(needsOfHook(events));
-  return { ...delivery, hook: ofHook };
+  yield* requireOwn(needsOfHook(hook));
+  return { ...delivery, hook: Struct.pick(hook, ["id", "name"]) };
 });
 
 /** Sends an event again, whether or not it has arrived before. */

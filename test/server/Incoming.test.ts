@@ -248,11 +248,17 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
       const admin = asAdmin(yield* addAdmin("Ada"));
+      const genuine = { "Authentication-Results": "mx.host.example; spf=pass; dmarc=pass (p=none)" };
       const Cc = `Cleo <cleo@example.net>, ${desk}, ${bo}`;
-      yield* send({ Cc });
+      yield* send({ ...genuine, Cc });
       assert.deepStrictEqual((yield* lastTicket).copies, []);
       yield* World.setRules({ copiesByMail: true });
-      const ordered = yield* telling(send({ Cc }));
+      // Anyone can write under the address of a customer, and would have the answers sent to themselves.
+      yield* send({ Cc });
+      assert.deepStrictEqual((yield* lastTicket).copies, []);
+      yield* send({ "Authentication-Results": "mx.host.example; spf=pass; dmarc=none", Cc });
+      assert.deepStrictEqual((yield* lastTicket).copies, []);
+      const ordered = yield* telling(send({ ...genuine, Cc }));
       assert.deepStrictEqual(ordered, ["TicketOpened to bo@example.net", "StaffTicket to Staff"]);
       const { copies, id, number } = yield* lastTicket;
       assert.deepStrictEqual(copies, [cleo]);
@@ -261,8 +267,8 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         ", ",
       );
       const Subject = `Re: ${ticketTag(number)}`;
-      yield* send({ Subject, From: eve, Cc: "mallory@example.org" });
-      yield* send({ Subject, Cc: many });
+      yield* send({ ...genuine, Subject, From: eve, Cc: "mallory@example.org" });
+      yield* send({ ...genuine, Subject, Cc: many });
       const all = new Set<string>((yield* lastTicket).copies);
       assert.strictEqual(all.size, 20);
       assert.isFalse(all.has("mallory@example.org"));

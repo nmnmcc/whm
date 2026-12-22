@@ -230,6 +230,8 @@ interface Letter {
   readonly name: string;
   /** Whether a mail server says that the sender is forged. */
   readonly isDoubtful: boolean;
+  /** Whether the last mail server says that the sender is genuine. */
+  readonly isGenuine: boolean;
   readonly number: Option.Option<TicketNumber>;
   /** The ticket that its headers name. They stay when someone writes another subject. */
   readonly thread: Option.Option<TicketId>;
@@ -250,6 +252,10 @@ const firstWithText = (texts: ReadonlyArray<string>) => Array.findFirst(texts, S
 /** Mail servers note what they have found out about a sender. That one has proved it can be forged as well. */
 const isDoubtful = (mail: Mail): boolean =>
   Array.some(headersOf(mail, "authentication-results"), (value) => /\bdmarc\s*=\s*fail\b/u.test(value));
+
+/** The server of the operator writes its note above all others. That one below says so can be made up by the sender. */
+const isGenuine = (mail: Mail): boolean =>
+  Option.exists(Array.head(headersOf(mail, "authentication-results")), (value) => /\bdmarc\s*=\s*pass\b/u.test(value));
 
 const letterOf = Effect.fnUntraced(function* (
   mail: Mail,
@@ -281,6 +287,7 @@ const letterOf = Effect.fnUntraced(function* (
     from,
     name: senderName === "" ? from : senderName,
     isDoubtful: isDoubtful(mail),
+    isGenuine: isGenuine(mail),
     number: taggedNumber(given),
     thread: Notices.threadIn(relatives),
     // Whoever passes a notice on does not write to the customer.
@@ -441,7 +448,8 @@ const file = Effect.fnUntraced(function* (
   if (Option.isSome(filter)) return yield* ignore("filtered", filter.value.value);
   if (yield* Incoming.sendsMany(from)) return yield* ignore("too_many");
   const senders = letter.isDoubtful ? [] : yield* sendersFrom(from);
-  const copies = settings.copiesByMail ? letter.others : [];
+  // Whoever writes under the address of a customer would have the answers sent to themselves.
+  const copies = settings.copiesByMail && letter.isGenuine ? letter.others : [];
   const ticket = yield* ticketOf(letter);
   if (Option.isSome(ticket)) {
     const { customerId, id: ticketId, state } = ticket.value;
