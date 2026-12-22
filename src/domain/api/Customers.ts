@@ -1,17 +1,21 @@
 /** The customers, for staff. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
   AccountErasure,
   AccountMerger,
   ContactInput,
   CustomerCard,
+  CustomerChoices,
   CustomerEdit,
   CustomerEntry,
   CustomerFilter,
+  CustomerOrder,
+  CustomersInFile,
   CustomerTotals,
   CustomerView,
+  Grouping,
   GroupInput,
   GroupView,
   NewCustomer,
@@ -25,6 +29,7 @@ import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
+import { Refusals } from "../Several.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
@@ -32,6 +37,7 @@ import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from
 
 const error = [Refused, NotFound];
 const params = { id: CustomerId };
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const contact = { ...params, contactId: ContactId };
 
 /** Those who write to customers without keeping their accounts have to find them too. */
@@ -39,7 +45,19 @@ const writers = { oneOf: ["customers", "billing", "support"] } as const;
 
 export class CustomersApi extends HttpApiGroup.make("customers")
   .add(
-    HttpApiEndpoint.get("list", "/customers", { query: CustomerFilter, success: Page(CustomerEntry), error }),
+    HttpApiEndpoint.get("list", "/customers", {
+      query: CustomerFilter,
+      success: CustomerOrder.Part(CustomerEntry),
+      error,
+    }),
+    HttpApiEndpoint.get("choices", "/customer-choices", { success: CustomerChoices, error }),
+    /** Some customers for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("file", "/customer-file", { query: CustomersInFile, success: csv, error }),
+    HttpApiEndpoint.post("group", "/customer-groupings", {
+      payload: Grouping,
+      success: Refusals(CustomerId),
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
     HttpApiEndpoint.post("add", "/customers", { payload: NewCustomer, success: CustomerId, error }).annotate(
       NeedsOfStaff,
       "customers.change",

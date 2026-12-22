@@ -3,8 +3,8 @@
  * leave a page with such a form is asked first. The forms tell of themselves,
  * so that no page has to think of it.
  */
-import { Array, Effect, Option, pipe, Queue, Schema, Stream } from "effect";
-import { Component, Router, Subscription, UiSchema } from "effect/ui";
+import { Array, Context, Effect, Exit, Schema, Scope, Stream } from "effect";
+import { Command, Component, Router, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Doubting } from "./Doubt.ts";
@@ -14,9 +14,13 @@ import { Words } from "./Words.ts";
 export const Holding = Schema.Literals(["nothing", "page", "front"]);
 type Holding = typeof Holding.Type;
 
+/** A step that was stopped, and whether it leads to another page, and not only to another view of this one. */
+const Step = Schema.Struct({ attempt: Router.Attempt, isElsewhere: Schema.Boolean });
+type Step = typeof Step.Type;
+
 const Message = UiSchema.TaggedEnum({
   Told: { holds: Holding },
-  Tried: { attempt: Router.Attempt, isElsewhere: Schema.Boolean },
+  Tried: { step: Step },
   Stayed: {},
   Left: {},
   Gone: {},
@@ -25,36 +29,40 @@ const Message = UiSchema.TaggedEnum({
 const pathOf = (href: string) => new URL(href, "https://here.invalid").pathname;
 
 /**
- * Stops every step, and tells whether it leads to another page, and not only
- * to another view of this one. It begins anew with each step that is let
- * through, and stops all others until that one is taken: what held it lets go
- * only some time after the update, as a busy browser puts off what need not be
- * done at once.
+ * Stops every step, and tells of it at once. What is sent often leads to another page before its form has told that
+ * nothing is unsaved any more, which ends this: a step that still waited to be told of would be lost with it.
  */
-const holding = (turn: number, passes: Router.Attempt | null) =>
-  Subscription.make("unsaved", turn, () =>
-    Stream.callback<typeof Message.Type, never, Router.Router>((queue) =>
-      Effect.gen(function* () {
-        const router = yield* Router.Router;
-        const hold = router.block("unsaved", (attempt) => {
-          const isElsewhere = attempt._tag !== "Navigate" || pathOf(attempt.href) !== pathOf(router.location().url);
-          Queue.offerUnsafe(queue, Message.Tried({ attempt, isElsewhere }));
-        });
-        if (passes !== null) {
-          yield* Effect.scoped(Effect.andThen(hold, Effect.yieldNow)).pipe(Effect.repeat({ while: router.blocked }));
-          yield* router.retry(passes);
-          Queue.offerUnsafe(queue, Message.Gone());
-          // The browser takes the way back and the way to other sites some time later, and would be stopped again.
-          if (passes._tag !== "Navigate" || URL.canParse(passes.href))
-            yield* Stream.runHead(Stream.drop(router.changes, 1));
-        }
-        yield* hold;
-      }),
-    ),
-  );
+const holding = Subscription.direct(
+  "unsaved",
+  undefined,
+  null,
+  (
+    context: Context.Context<Router.Router>,
+    { emit }: Subscription.DirectControls<null, typeof Message.Type>,
+  ): (() => void) => {
+    const router = Context.get(context, Router.Router);
+    const scope = Scope.makeUnsafe();
+    const hold = router.block("unsaved", (attempt) => {
+      const isElsewhere = attempt._tag !== "Navigate" || pathOf(attempt.href) !== pathOf(router.location().url);
+      emit(Message.Tried({ step: { attempt, isElsewhere } }));
+    });
+    Effect.runSync(Scope.provide(hold, scope));
+    return () => Effect.runSync(Scope.close(scope, Exit.void));
+  },
+);
+
+/** The browser takes the way back and the way to other sites some time later, and would be stopped again until then. */
+const isTakenLater = (attempt: Router.Attempt) => attempt._tag !== "Navigate" || URL.canParse(attempt.href);
+
+const moving = Subscription.make(
+  "moving",
+  Stream.unwrap(Router.Router.useSync(({ changes }) => Stream.drop(changes, 1))).pipe(Stream.map(() => Message.Gone())),
+);
 
 const most = (told: ReadonlyArray<Holding>): Holding =>
   Array.contains(told, "front") ? "front" : Array.contains(told, "page") ? "page" : "nothing";
+
+const stops = (holds: Holding, { isElsewhere }: Step) => holds === "front" || (holds === "page" && isElsewhere);
 
 export const Unsaved = Component.define({
   name: "Unsaved",
@@ -65,14 +73,13 @@ export const Unsaved = Component.define({
   model: Schema.Struct({
     holds: Holding,
     /** The step that waits for an answer. */
-    asked: Schema.NullOr(Router.Attempt),
-    /** The step that is let through, and how many there have been. */
+    asked: Schema.NullOr(Step),
+    /** The step that is let through. */
     passes: Schema.NullOr(Router.Attempt),
-    turn: Schema.Int,
   }),
   message: Message,
   shares: {
-    value: ({ model }: { readonly model: { readonly holds: Holding; readonly asked: Router.Attempt | null } }) => ({
+    value: ({ model }: { readonly model: { readonly holds: Holding; readonly asked: Step | null } }) => ({
       asksFor: model.asked === null ? "nothing" : model.holds,
     }),
     /** What somebody is about to leave. */
@@ -88,28 +95,28 @@ export const Unsaved = Component.define({
     },
   },
 }).make({
-  init: () => ({ holds: "nothing", asked: null, passes: null, turn: 0 }),
+  init: () => ({ holds: "nothing", asked: null, passes: null }),
   update: ($, message) => {
-    /** Lets the step through that was stopped. */
-    const go = (attempt: Router.Attempt) => ({
-      ...$.model,
-      asked: null,
-      passes: attempt,
-      turn: $.model.turn + 1,
-    });
+    const { asked } = $.model;
+    /** Lets a step through that was stopped. */
+    const go = ({ attempt }: Step, holds = $.model.holds) => {
+      const taken = Router.Retry.make({ attempt });
+      return $.set({ holds, asked: null, passes: attempt }).run(
+        isTakenLater(attempt) ? Command.asNoop(taken) : Command.map(taken, () => Message.Gone()),
+      );
+    };
     return Message.match(message, {
-      Told: ({ holds }) => ({ ...$.model, holds }),
-      Tried: ({ attempt, isElsewhere }) => {
-        const holds = most($.collected);
-        return holds === "front" || (holds === "page" && isElsewhere) ? { ...$.model, asked: attempt } : go(attempt);
-      },
+      // What a step was stopped for may be saved by now, and then there is nothing to ask about.
+      Told: ({ holds }) => (asked === null || stops(holds, asked) ? { ...$.model, holds } : go(asked, holds)),
+      Tried: ({ step }) => (stops($.model.holds, step) ? { ...$.model, asked: step } : go(step)),
       Stayed: () => ({ ...$.model, asked: null }),
-      Left: () => pipe(Option.fromNullishOr($.model.asked), Option.match({ onNone: () => $.model, onSome: go })),
+      Left: () => (asked === null ? $.model : go(asked)),
       Gone: () => ({ ...$.model, passes: null }),
     });
   },
-  subscriptions: ({ model: { holds, passes, turn }, props: { isInFront } }) => [
-    !isInFront && (holds !== "nothing" || passes !== null) && holding(turn, passes),
+  subscriptions: ({ model: { holds, passes }, props: { isInFront } }) => [
+    !isInFront && holds !== "nothing" && passes === null && holding,
+    passes !== null && isTakenLater(passes) && moving,
   ],
 });
 

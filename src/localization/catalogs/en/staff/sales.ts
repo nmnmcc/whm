@@ -29,7 +29,10 @@ export const sales = {
   several: {
     all: "Choose all",
     none: "Choose none",
-    nothing: "Choose something from the list first.",
+    choose: (name: string) => `Choose ${name}`,
+    /** In the bar that has what can be done with them. */
+    count: (number: string) => `${number} chosen`,
+    deed: "With what is chosen",
     done: "Everything was done.",
     refused: "These were left as they were, and everything else was done:",
     write: "Write to their customers",
@@ -97,10 +100,12 @@ export const sales = {
   },
   orders: {
     search: "Order number",
-    choose: (number: string) => `Choose order ${number}`,
-    deed: "With the chosen orders",
-    go: "Do it",
     deeds: { accept: "Accept", cancelled: "Cancel", fraud: "Mark as fraud", remove: "Delete" },
+    questions: {
+      cancelled: "Cancel the chosen orders?",
+      fraud: "Mark the chosen orders as fraud?",
+      remove: "Delete the chosen orders?",
+    },
     withdrawHint:
       "What is not set up yet is cancelled with them, and so are their unpaid invoices. What runs already goes on.",
     removeHint: "Only orders that were cancelled or marked as fraud are deleted, with what was never set up.",

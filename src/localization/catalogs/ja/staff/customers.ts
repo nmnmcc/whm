@@ -55,6 +55,10 @@ export const customers: StaffTexts["customers"] = {
     search: "お名前、会社名、メールアドレス",
     status: "状態",
     running: "有効なサービス",
+    owing: "未払いあり",
+    product: "利用中の商品",
+    join: "グループに追加",
+    noGroup: "グループなし",
   },
   add: {
     intro: "顧客には、パスワード設定用のリンクがメールで届きます。",
@@ -121,9 +125,9 @@ export const customers: StaffTexts["customers"] = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    intro: "ここでサービスとドメインを選び、その下で、選んだものすべてに行う操作を指定します。",
-    choose: (name: string) => `${name} を選択`,
-    deed: "選択したものに対する操作",
+    intro: "サービスとドメインを選択し、次にまとめて行う操作を選んでください。",
+    begin: "操作を選ぶ",
+    go: "実行",
     deeds: {
       NextDue: "次回のお支払い期限を設定する",
       Price: "期間ごとの料金を設定する",
@@ -352,6 +356,7 @@ export const customers: StaffTexts["customers"] = {
       Domain: "このドメインの顧客",
       Invoice: "この請求書の顧客",
       Orders: "選択した注文の顧客",
+      Customers: "一覧で選択した顧客",
       Project: "このプロジェクトの顧客",
     },
     template: "テンプレートから始める",

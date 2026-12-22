@@ -7,16 +7,19 @@ import { Cart } from "./Cart.ts";
 import { PermissionChoice, Permissions } from "./ContactRights.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
 import { Receiving } from "./Electronic.ts";
-import { ContactId, CustomerGroupId, CustomerId, UserId } from "./Ids.ts";
+import { ContactId, CustomerGroupId, CustomerId, ProductId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
+import { ordering } from "./Page.ts";
 import { NewPassword } from "./Password.ts";
 import { Phone, reachable } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
+import { some } from "./Several.ts";
 import { TaxIdState } from "./TaxId.ts";
 import { CountryCode, CurrencyCode, Email, Line, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
 import {
   AccountMailKind,
   ContactMailKind,
@@ -208,10 +211,31 @@ export const CustomerEntry = Schema.Struct({
   country: Schema.NullOr(CountryCode),
   group: Schema.NullOr(GroupName),
   status: CustomerStatus,
+  /** What is still to be paid for the invoices that were issued. */
+  owed: Money,
+  /** Whether some of it should have been paid by now. */
+  isOverdue: Schema.Boolean,
   /** How many services run. */
   services: Schema.Int,
   createdAt: Schema.DateTimeUtc,
+  /** When the owner or a contact last came in. */
+  lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+
+/**
+ * What the list of customers can be narrowed down to besides: countries where some of them are, and products of which
+ * some have a service that runs.
+ */
+export const CustomerChoices = Schema.Struct({
+  countries: Schema.Array(CountryCode),
+  products: Schema.Array(Schema.Struct({ id: ProductId, name: TranslatedLine })),
+});
+
+/** The group into which staff put several customers at once, or none. */
+export const Grouping = Schema.Struct({ customers: some(CustomerId), groupId: Schema.NullOr(CustomerGroupId) });
+
+/** Customers whom staff have chosen from the list, for a file. */
+export const CustomersInFile = Schema.Struct({ customers: some(CustomerId) });
 
 /** What staff need to know of a customer to whom they write an invoice, a quote or a ticket. */
 export const CustomerCard = Schema.Struct({
@@ -223,12 +247,23 @@ export const CustomerCard = Schema.Struct({
 });
 export type CustomerCard = typeof CustomerCard.Type;
 
+/** What the list of customers can be put in order by. Without a wish the newest come first. */
+export const CustomerOrder = ordering({
+  traits: { name: "text", owed: "number", lastSignIn: "number", since: "age" },
+  usual: { by: "since", isDescending: true },
+});
+
 export const CustomerFilter = Schema.Struct({
   /** Part of a name, a company or an address. */
   search: Schema.optionalKey(OptionalLine),
   status: Schema.optionalKey(CustomerStatus),
   groupId: Schema.optionalKey(CustomerGroupId),
-  before: Schema.optionalKey(CustomerId),
+  /** Those who have something to pay, or only those who should have paid by now. */
+  owing: Schema.optionalKey(Schema.Literals(["any", "overdue"])),
+  country: Schema.optionalKey(CountryCode),
+  /** Those with a service of the product that runs. */
+  productId: Schema.optionalKey(ProductId),
+  ...CustomerOrder.fields,
 });
 export type CustomerFilter = typeof CustomerFilter.Type;
 
