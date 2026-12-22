@@ -3,7 +3,6 @@ import { Layer } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
-import { openapiPath } from "#domain/api/StaffSide";
 
 import * as Access from "./Access.ts";
 import { AccountLive, OwnershipLive } from "./Account.ts";
@@ -49,7 +48,7 @@ import { StoresLive } from "./Stores.ts";
 import { DeskLive, GuestTicketsLive, StaffTicketsLive, TicketsLive } from "./Support.ts";
 import { InvitationsLive, SelfLive, UsersLive } from "./Users.ts";
 
-export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
+export const layer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([
     EntranceLive,
     PlacesLive,

@@ -57,6 +57,7 @@ export const registrarWork = [
     payload: Schema.Struct({ isLocked: Schema.Boolean }),
     error,
   }),
+  /** Has the registrar send the mail again in which the owner of a domain confirms their address. */
   HttpApiEndpoint.post("resendVerification", "/domains/:id/verification", { params, error }),
   /** Makes these the records of the domain. Others of the same kinds are gone then. */
   HttpApiEndpoint.put("setRecords", "/domains/:id/records", { params, payload: ZoneInput, error }),
@@ -64,6 +65,7 @@ export const registrarWork = [
   HttpApiEndpoint.put("setForwards", "/domains/:id/forwards", { params, payload: ForwardsInput, error }),
   /** Registers one, or gives it other addresses. */
   HttpApiEndpoint.put("setHost", "/domains/:id/hosts", { params, payload: HostInput, error }),
+  /** Deletes a name server that has its name in the domain itself. */
   HttpApiEndpoint.delete("removeHost", "/domains/:id/hosts/:label", {
     params: { ...params, label: HostLabel },
     error,

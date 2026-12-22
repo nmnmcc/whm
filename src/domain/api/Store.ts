@@ -24,11 +24,15 @@ const params = { slug: Slug };
 
 export class StoreApi extends HttpApiGroup.make("store")
   .add(
+    /** The front of the shop: the groups that have something for sale, with their products and prices. */
     HttpApiEndpoint.get("front", "/", { query: Look, success: Storefront, error }),
     /** One group, also if it is hidden from the front. */
     HttpApiEndpoint.get("section", "/groups/:slug", { params, query: Look, success: StoreSection, error }),
+    /** A product with its prices and everything that can be chosen. */
     HttpApiEndpoint.get("product", "/products/:slug", { params, query: Look, success: StoreProduct, error }),
+    /** The extensions of domains that can be ordered, with their prices. */
     HttpApiEndpoint.get("extensions", "/extensions", { query: Look, success: StoreExtensions, error }),
+    /** Whether a domain can be had, and the same name with other extensions, with what each costs. */
     HttpApiEndpoint.get("findDomains", "/domains", {
       query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
       success: FoundDomains,

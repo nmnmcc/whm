@@ -2,10 +2,12 @@
 import { Array, DateTime, Effect, Layer, Option } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import { openapiPath } from "#domain/api/StaffSide";
 import type { Language } from "#domain/Language";
 import * as Format from "#localization/Format";
 import { accepted, languageFor } from "#localization/Negotiation";
 import { escaped } from "#server/Markup";
+import { site } from "#website/Project";
 
 import { Elsewhere, path, pay } from "./Elsewhere.ts";
 import { texts } from "./Texts.ts";
@@ -67,7 +69,11 @@ const panel = Effect.gen(function* () {
   return page(language, words.panel.title(username), [paragraph(words.panel.about)]);
 });
 
+/** The website has the description of the API already, and a browser has no source to make it from. */
+const description = HttpServerResponse.redirect(new URL("docs/api/openapi.json", site));
+
 export const layer = Layer.mergeAll(
+  HttpRouter.add("GET", openapiPath, description),
   HttpRouter.add("GET", path.bill(":id"), bill),
   HttpRouter.add("POST", path.bill(":id"), payment),
   HttpRouter.add("GET", path.panel(":username"), panel),

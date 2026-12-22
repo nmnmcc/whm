@@ -1,17 +1,36 @@
 /** The pages of the manual about the API, made from its contract. */
 import { Icon } from "@nmnmcc/material/Icon";
-import { Array, type Context, Function, Option, Order, pipe, Predicate, Record, Schema, String } from "effect";
+import {
+  Array,
+  Effect,
+  Function,
+  Number,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Record,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { HttpApi } from "effect/http-api";
 import { type Html, Markdown } from "effect/ui/html";
 
-import { Confirmed, CustomerInPerson, needOfCustomer, needOfStaff, StaffInPerson } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import type { Rule } from "#domain/Errors";
 import { Event, needsOfEvent } from "#domain/Hooks";
+import { catalogs } from "#localization/Catalogs";
+import { accessOf } from "#server/http/Contract";
+import { exampleOf } from "#server/http/Examples";
+import { remarks } from "#server/http/Remarks";
 
 import { code, heading, island, link, name, paragraph, strong, table, text } from "./Blocks.ts";
 import * as Notation from "./Notation.ts";
 import { type Page, type Section, sectionsOf } from "./Page.ts";
 import { site } from "./Project.ts";
+import { saidIn } from "./Reading.ts";
+import { rules } from "./Rules.ts";
 
 /** Where the pages are. The guide to the API is one level above. */
 const root = "docs/api/reference/";
@@ -28,106 +47,93 @@ interface Endpoint {
 const words = (identifier: string): string =>
   pipe(identifier, String.split(/(?=[A-Z])/), Array.map(String.toLowerCase), Array.join(" "), String.capitalize);
 
-const permission = (needs: string) => [text("Needs the permission "), name(needs), text(".")];
-
-/** Who may call an endpoint. */
-const access = (method: string, annotations: Context.Context<never>, besides: string): Markdown.Block => {
-  const ofStaff = Option.map(needOfStaff(method, annotations), (needs) =>
-    needs === "any"
-      ? [text("Every administrator may call it.")]
-      : needs === "self"
-        ? [text("Every administrator may call it, even one who still has to set up two-step sign-in.")]
-        : Array.length(needs) === 1
-          ? Array.flatMap(needs, permission)
-          : [
-              text("Needs one of the permissions "),
-              ...pipe(Array.map(needs, name), Array.intersperse(text(", "))),
-              text("."),
-            ],
-  );
-  const ofCustomer = Option.map(needOfCustomer(method, annotations), (needs) =>
-    needs === "any"
-      ? [text("Everyone who is signed in to the account may call it.")]
-      : needs === "self"
-        ? [text("Everyone who is signed in may call it, whether or not they have chosen an account.")]
-        : needs === "owner"
-          ? [text("Only the owner of the account may call it.")]
-          : permission(needs),
-  );
-  const closed = Option.orElse(ofStaff, () => ofCustomer);
-  return island(
-    "Access",
-    { to: Option.isSome(closed) ? "some" : "all" },
-    paragraph(...Option.getOrElse(closed, () => [text("Visitors may call it.")]), text(besides)),
-  );
-};
-
-/** What the contract asks for besides a permission. */
-const conditions = [
-  [StaffInPerson, " A program cannot, as it takes a person who is signed in."],
-  [CustomerInPerson, " An administrator who acts for the customer cannot."],
-  [Confirmed, " Somebody who is signed in first confirms that it is them."],
-] as const;
-
-const conditionsOf = (middlewares: Iterable<{ readonly key: string }>): string => {
-  const keys = Array.map(Array.fromIterable(middlewares), ({ key }) => key);
-  return pipe(
-    conditions,
-    Array.filter(([{ key }]) => Array.contains(keys, key)),
-    Array.map(([, sentence]) => sentence),
-    Array.join(""),
-  );
-};
-
 /** So many lines are read at a glance. More are folded, so that the next call is not far. */
 const glance = 14;
 
-/** Something that is sent or answered, below its name. */
+/** Something about a call below its name, folded if it is long. */
+const folded = (label: string, kind: string, lines: number, unit: string, block: Markdown.Block): Markdown.Block =>
+  island("Shape", { label, kind, size: lines > glance ? `${lines} ${unit}` : "" }, block);
+
+const coded = (label: string, kind: string, language: string, written: string): Markdown.Block =>
+  folded(label, kind, Array.length(String.split("\n")(written)), "lines", code(language, written));
+
+/** Something that is sent or answered. */
 const shown = (label: string, type: Option.Option<string>, kind = "JSON"): ReadonlyArray<Markdown.Block> =>
-  Option.match(type, {
-    onNone: () => [],
-    onSome: (written) => [
-      island("Shape", { label, kind, lines: `${Array.length(String.split("\n")(written))}` }, code("ts", written)),
-    ],
-  });
+  Array.map(Option.toArray(type), (one) => coded(label, kind, "ts", one));
+
+const indented = Schema.encodeOption(Schema.fromJsonString(Schema.Json, { space: 2 }));
+
+/** An example of something that is sent or answered. */
+const exemplified = (label: string, schema: Schema.Constraint): ReadonlyArray<Markdown.Block> =>
+  Array.map(Option.toArray(Option.flatMap(exampleOf(schema), indented)), (example) =>
+    coded(label, "an example", "json", example),
+  );
+
+/** With what a call can be refused, and what people read then. */
+const refusals = (known: ReadonlyArray<Rule>): ReadonlyArray<Markdown.Block> =>
+  Array.isReadonlyArrayEmpty(known)
+    ? []
+    : [
+        folded(
+          "Rules",
+          "that can forbid it",
+          known.length,
+          "rules",
+          table(
+            ["Rule", "What it says"],
+            Array.map(Array.sort(known, Order.String), (rule) => [name(rule), text(catalogs.en.rule[rule])]),
+          ),
+        ),
+      ];
+
+/** How many calls there are. */
+export const calls = Number.sumAll(
+  Array.map(Record.values(Api.groups), ({ endpoints: own }) => Struct.keys(own).length),
+);
 
 /** All that can be called, in the order of the contract. */
-const endpoints = Array.empty<Endpoint>();
-HttpApi.reflect(Api, {
-  onGroup: Function.constVoid,
-  onEndpoint: ({ endpoint, group, mergedAnnotations, successes }) => {
-    const { identifier, method, middlewares, path, payload, query } = endpoint;
-    endpoints.push({
-      group: group.identifier,
-      method,
-      path,
-      title: words(identifier),
-      blocks: [
+const endpoints = Effect.gen(function* () {
+  const said = yield* remarks;
+  const rulesOf = yield* rules;
+  const found = Array.empty<Endpoint>();
+  HttpApi.reflect(Api, {
+    onGroup: Function.constVoid,
+    onEndpoint: ({ endpoint, group, mergedAnnotations, successes }) => {
+      const { identifier, method, path, payload, query } = endpoint;
+      const { isOpen, words: access } = accessOf(endpoint, mergedAnnotations);
+      const about = said.ofCall(group.identifier, { name: identifier, method: String.toLowerCase(method), path });
+      const blocks = [
         heading(2, text(words(identifier))),
         island("Call", { method, path }),
-        access(method, mergedAnnotations, conditionsOf(middlewares)),
+        ...saidIn(about),
+        island("Access", { to: isOpen ? "all" : "some" }, ...saidIn(access)),
         ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), Notation.of), "in the address"),
         ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
           Array.flatMap(Array.fromIterable(schemas), (schema) =>
-            shown("Body", Notation.of(schema), type === "application/json" ? "JSON" : type),
+            type === "application/json"
+              ? [...shown("Body", Notation.of(schema)), ...exemplified("Body", schema)]
+              : shown("Body", Notation.of(schema), type),
           ),
         ),
         ...Array.flatMap(Array.flatten(Array.fromIterable(successes.values())), (answer) =>
           Predicate.hasProperty(answer, "contentType") && Predicate.isString(answer.contentType)
             ? [paragraph(strong("Answer"), text(", a file of the type "), name(answer.contentType))]
-            : shown("Answer", Notation.of(answer)),
+            : Option.match(Notation.of(answer), {
+                onNone: () => [],
+                onSome: (written) => [...shown("Answer", Option.some(written)), ...exemplified("Answer", answer)],
+              }),
         ),
-      ],
-    });
-  },
+        ...refusals(rulesOf(`${group.identifier}.${identifier}`)),
+      ];
+      found.push({ group: group.identifier, method, path, title: words(identifier), blocks });
+    },
+  });
+  return { found, groups: said.groups };
 });
-
-/** How many calls there are. */
-export const calls = endpoints.length;
 
 const sides = { staff: "Staff", customers: "Customers and visitors" };
 
-const pageOf = (group: string, members: Array.NonEmptyReadonlyArray<Endpoint>): Page => {
+const pageOf = (group: string, about: string, members: Array.NonEmptyReadonlyArray<Endpoint>): Page => {
   const side = String.startsWith("/api/staff/")(Array.headNonEmpty(members).path) ? "staff" : "customers";
   const title = words(String.uncapitalize(String.replace(/^staff(?=[A-Z])/, "")(group)));
   const blocks = Array.flatMap(members, (member) => member.blocks);
@@ -143,12 +149,7 @@ const pageOf = (group: string, members: Array.NonEmptyReadonlyArray<Endpoint>): 
     file: `${root}${side}/${group}`,
     path: `${root}${side}/${group}/`,
     title,
-    description: String.capitalize(
-      Array.join(
-        Array.map(members, (one) => String.uncapitalize(one.title)),
-        ", ",
-      ),
-    ),
+    description: about,
     document: { blocks: [island("Calls", {}, ...glances), ...blocks] },
   };
 };
@@ -187,20 +188,18 @@ const events: Page = {
   },
 };
 
-const groups: ReadonlyArray<Page> = pipe(
-  endpoints,
-  Array.groupBy(({ group }) => group),
-  Record.toEntries,
-  Array.map(([group, members]) => pageOf(group, members)),
-);
-
-export const reference: ReadonlyArray<Page> = pipe(
-  [...groups, events],
-  Array.sortBy(
-    Order.mapInput(Order.flip(Order.String), ({ group }: Page) => group ?? ""),
-    Order.mapInput(Order.String, ({ title }: Page) => title),
-  ),
-);
+export const reference = Effect.map(endpoints, ({ found, groups }): ReadonlyArray<Page> => {
+  const pages = Array.map(Record.toEntries(Array.groupBy(found, ({ group }) => group)), ([group, members]) =>
+    pageOf(group, groups[group] ?? "", members),
+  );
+  return pipe(
+    [...pages, events],
+    Array.sortBy(
+      Order.mapInput(Order.flip(Order.String), ({ group }: Page) => group ?? ""),
+      Order.mapInput(Order.String, ({ title }: Page) => title),
+    ),
+  );
+});
 
 /** What these pages have in them besides text. */
 const islands = {
@@ -212,7 +211,8 @@ const islands = {
     id: Schema.optionalKey(Schema.String),
   }),
   Access: Schema.Struct({ to: Schema.Literals(["some", "all"]) }),
-  Shape: Schema.Struct({ label: Schema.String, kind: Schema.String, lines: Schema.FiniteFromString }),
+  /** What is long has a size, and is folded. */
+  Shape: Schema.Struct({ label: Schema.String, kind: Schema.String, size: Schema.String }),
 };
 
 /** The path of a call, with what is to be put in told from the rest. */
@@ -239,19 +239,17 @@ export const views = <M>(): Markdown.Islands<M> =>
     },
     Access: (h: Html.H<M>, { to }, content) =>
       h.div.class("access").children(Icon(h, to === "all" ? "public" : "key"), ...content),
-    Shape: (h: Html.H<M>, { kind, label, lines }, content) => {
-      const isFolded = lines > glance;
-      return h.details
+    Shape: (h: Html.H<M>, { kind, label, size }, content) =>
+      h.details
         .class("shape")
-        .attr("open", isFolded ? undefined : "")
+        .attr("open", size === "" ? "" : undefined)
         .children(
           h.summary(
             Icon(h, "chevron_right"),
             h.strong(label),
             kind,
-            isFolded && h.span.class("shape-size").children(`${lines} lines`),
+            size !== "" && h.span.class("shape-size").children(size),
           ),
           ...content,
-        );
-    },
+        ),
   });

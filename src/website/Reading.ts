@@ -1,6 +1,6 @@
 /** Reads the Markdown of the manual. */
 import { Effect, Option, Schema } from "effect";
-import { MarkdownParser } from "effect/ui/html";
+import { type Markdown, MarkdownParser } from "effect/ui/html";
 
 /** A file has something in it that a page cannot show. */
 export class Unreadable extends Schema.TaggedError<Unreadable, { readonly brand: unique symbol }>()("Unreadable", {
@@ -8,6 +8,9 @@ export class Unreadable extends Schema.TaggedError<Unreadable, { readonly brand:
   line: Schema.Int,
   message: Schema.String,
 }) {}
+
+/** What a comment of the source says. */
+export const saidIn = (words: string): ReadonlyArray<Markdown.Block> => MarkdownParser.parseMarkdown(words).blocks;
 
 /** The document in a file, and what stands before it in `fields`. */
 export const read = Effect.fn("Reading.read")(function* <

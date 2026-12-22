@@ -29,11 +29,13 @@ const rating = Schema.Struct({ rating: Rating });
 
 export class TicketsApi extends HttpApiGroup.make("tickets")
   .add(
+    /** The tickets of the account, the one that somebody has written in last first. */
     HttpApiEndpoint.get("list", "/tickets", {
       query: { before: Schema.optionalKey(TicketId) },
       success: Page(TicketEntry),
       error,
     }),
+    /** Opens a ticket. */
     HttpApiEndpoint.post("open", "/tickets", {
       payload: withFiles(TicketInput),
       success: OpenedTicket,
@@ -43,7 +45,9 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "ticket")
       .annotate(NeedsOfCustomer, "support"),
+    /** A ticket with what both sides have written in it. Notes of staff are not in it. */
     HttpApiEndpoint.get("get", "/tickets/:number", { params, success: TicketView, error }),
+    /** Answers in a ticket. */
     HttpApiEndpoint.post("reply", "/tickets/:number/replies", {
       params,
       payload: withFiles(ReplyInput),
@@ -51,6 +55,7 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
     })
       .middleware(UploadLimit)
       .annotate(NeedsOfCustomer, "support"),
+    /** Says how good an answer was. */
     HttpApiEndpoint.put("rate", "/tickets/:number/replies/:replyId/rating", {
       params: ofReply,
       payload: rating,
@@ -61,12 +66,14 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
       NeedsOfCustomer,
       "support",
     ),
+    /** Closes a ticket. */
     HttpApiEndpoint.post("close", "/tickets/:number/closure", { params, error }).annotate(NeedsOfCustomer, "support"),
     /** Says how good the help was in a ticket that is closed, if its department wants to know. */
     HttpApiEndpoint.put("judge", "/tickets/:number/opinion", { params, payload: OpinionInput, error }).annotate(
       NeedsOfCustomer,
       "support",
     ),
+    /** A file of a ticket. */
     HttpApiEndpoint.get("download", "/tickets/:number/attachments/:id", { params: ofFile, success: Download, error }),
   )
   .annotate(AreaOfCustomer, "support")
@@ -75,11 +82,12 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
 /** It comes in the query, as in the links that are in mails. */
 const query = { key: Schema.Redacted(Schema.String.check(Schema.isMaxLength(100))) };
 
-/** The same without an account. */
+/** Tickets of people without an account. Whoever has the key of a ticket gets to it. */
 export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
   .add(
     /** The departments that whoever asks can write to, be it a customer or a guest. */
     HttpApiEndpoint.get("departments", "/departments", { success: Schema.Array(DepartmentChoice), error }),
+    /** Opens a ticket for somebody who has no account. The answer has the key that opens it again. */
     HttpApiEndpoint.post("open", "/guest-tickets", {
       payload: withFiles(GuestTicketInput),
       success: OpenedTicket,
@@ -88,22 +96,29 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
       .middleware(UploadLimit)
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "contact"),
+    /** A ticket with what both sides have written in it, for who has its key. Notes of staff are not in it. */
     HttpApiEndpoint.get("get", "/guest-tickets/:number", { params, query, success: TicketView, error }),
+    /** Answers in a ticket, for who has its key. */
     HttpApiEndpoint.post("reply", "/guest-tickets/:number/replies", {
       params,
       query,
       payload: withFiles(ReplyInput),
       error,
     }).middleware(UploadLimit),
+    /** Says how good an answer was, for who has the key of the ticket. */
     HttpApiEndpoint.put("rate", "/guest-tickets/:number/replies/:replyId/rating", {
       params: ofReply,
       query,
       payload: rating,
       error,
     }),
+    /** Fills in the custom fields of a ticket, for who has its key. */
     HttpApiEndpoint.put("fill", "/guest-tickets/:number/fields", { params, query, payload: TicketFieldsInput, error }),
+    /** Closes a ticket, for who has its key. */
     HttpApiEndpoint.post("close", "/guest-tickets/:number/closure", { params, query, error }),
+    /** Says how good the help was, for who has the key of the ticket. */
     HttpApiEndpoint.put("judge", "/guest-tickets/:number/opinion", { params, query, payload: OpinionInput, error }),
+    /** A file of a ticket, for who has its key. */
     HttpApiEndpoint.get("download", "/guest-tickets/:number/attachments/:id", {
       params: ofFile,
       query,

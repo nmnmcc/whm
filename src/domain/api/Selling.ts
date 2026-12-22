@@ -22,6 +22,7 @@ export class SellingApi extends HttpApiGroup.make("selling")
       success: Assortment,
       error,
     }).annotate(NeedsOfStaff, sellers),
+    /** What can be chosen for a product when staff order it for a customer. */
     HttpApiEndpoint.get("choosable", "/customers/:id/assortment/:productId", {
       params: { ...params, productId: ProductId },
       query: { cycle: Cycle },
@@ -35,6 +36,7 @@ export class SellingApi extends HttpApiGroup.make("selling")
       success: CartQuote,
       error,
     }).annotate(NeedsOfStaff, "orders.change"),
+    /** Orders something for a customer, as staff do on the phone. */
     HttpApiEndpoint.post("sell", "/customers/:id/orders", {
       params,
       payload: Sale,

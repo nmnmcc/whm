@@ -6,10 +6,11 @@ order: 13
 
 The pages of wsctl use an HTTP API that is open to your programs too. What you may do on the pages of the staff, a
 program with your key can do as well. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) lists every
-call.
+call: what it does, who may make it, an example of what it takes and answers, and the rules that can forbid it.
 
 Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1. Tools that make clients from such a
-description work with it.
+description work with it: every call has a name, a summary and an example there, and every schema the name that it has in the
+source of wsctl.
 
 There is no release of wsctl yet, so calls may still change without notice.
 
@@ -150,7 +151,7 @@ Everything else is for your program, and is the same in every language.
 | 404    | `{"_tag": "NotFound"}`                            | There is no such record                                                                   |
 | 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                     |
 | 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are        |
-| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it                                                        |
+| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call              |
 | 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                              |
 | 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one  |
 | 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Limits](#limits)                                      |

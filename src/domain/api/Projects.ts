@@ -51,18 +51,24 @@ const ofTask = { ...params, taskId: ProjectTaskId };
 const ofEntry = { ...params, entryId: TimeEntryId };
 const ofFile = { ...params, fileId: ProjectFileId };
 
+/** Projects, for the staff who work on them. */
 export class ProjectsApi extends HttpApiGroup.make("projects")
   .add(
+    /** The projects that the administrator may see, the newest first. */
     HttpApiEndpoint.get("list", "/projects", { query: ProjectFilter, success: Page(ProjectEntry), error }),
+    /** Begins a project. */
     HttpApiEndpoint.post("create", "/projects", { payload: ProjectInput, success: ProjectId, error }).annotate(
       NeedsOfStaff,
       "projects.create",
     ),
+    /** A project with its tasks, its time, its messages and its files. */
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: ProjectView, error }),
+    /** Changes a project. */
     HttpApiEndpoint.put("edit", "/projects/:id", { params, payload: ProjectEdit, error }).annotate(
       NeedsOfStaff,
       "projects.edit",
     ),
+    /** Deletes a project with everything in it, unless time of it was billed. */
     HttpApiEndpoint.delete("remove", "/projects/:id", { params, error }).annotate(NeedsOfStaff, "projects.delete"),
     /** What has happened to it, the latest first. */
     HttpApiEndpoint.get("log", "/projects/:id/log", {
@@ -79,27 +85,32 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
     }).annotate(NeedsOfStaff, "projects.change"),
     /** Those who work on projects, to whom a project or a task can be given. */
     HttpApiEndpoint.get("colleagues", "/project-colleagues", { success: Schema.Array(Colleague), error }),
+    /** Adds a task to a project. */
     HttpApiEndpoint.post("addTask", "/projects/:id/tasks", {
       params,
       payload: TaskInput,
       success: ProjectTaskId,
       error,
     }).annotate(NeedsOfStaff, "projects.change"),
+    /** Changes a task. */
     HttpApiEndpoint.put("editTask", "/projects/:id/tasks/:taskId", {
       params: ofTask,
       payload: TaskInput,
       error,
     }).annotate(NeedsOfStaff, "projects.change"),
+    /** Says whether a task is done. */
     HttpApiEndpoint.put("tick", "/projects/:id/tasks/:taskId/done", {
       params: ofTask,
       payload: Schema.Struct({ isDone: Schema.Boolean }),
       error,
     }).annotate(NeedsOfStaff, "projects.change"),
     // What is removed within a project is part of the work on it, which only the project itself is not.
+    /** Deletes a task. */
     HttpApiEndpoint.delete("removeTask", "/projects/:id/tasks/:taskId", { params: ofTask, error }).annotate(
       NeedsOfStaff,
       "projects.change",
     ),
+    /** Puts the tasks in another order. */
     HttpApiEndpoint.put("arrange", "/projects/:id/task-order", { params, payload: TaskOrder, error }).annotate(
       NeedsOfStaff,
       "projects.change",
@@ -121,18 +132,22 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       NeedsOfStaff,
       "projects.change",
     ),
+    /** Stops the clock of the administrator who asks, and enters the time. */
     HttpApiEndpoint.delete("stop", "/projects/:id/timer", { params, error }).annotate(NeedsOfStaff, "projects.change"),
+    /** Enters time that somebody has spent on a project. */
     HttpApiEndpoint.post("enterTime", "/projects/:id/time", {
       params,
       payload: TimeInput,
       success: TimeEntryId,
       error,
     }).annotate(NeedsOfStaff, "projects.change"),
+    /** Changes an entry of time. */
     HttpApiEndpoint.put("editTime", "/projects/:id/time/:entryId", {
       params: ofEntry,
       payload: TimeInput,
       error,
     }).annotate(NeedsOfStaff, "projects.change"),
+    /** Deletes an entry of time. */
     HttpApiEndpoint.delete("removeTime", "/projects/:id/time/:entryId", { params: ofEntry, error }).annotate(
       NeedsOfStaff,
       "projects.change",
@@ -142,32 +157,43 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       NeedsOfStaff,
       "projects.bill",
     ),
+    /** Writes a message in a project. */
     HttpApiEndpoint.post("post", "/projects/:id/messages", {
       params,
       payload: ProjectMessageInput,
       success: ProjectMessageId,
       error,
     }).annotate(NeedsOfStaff, "projects.change"),
+    /** Puts files into a project. */
     HttpApiEndpoint.post("addFiles", "/projects/:id/files", { params, payload: OnlyFiles, error })
       .annotate(NeedsOfStaff, "projects.change")
       .middleware(UploadLimit),
+    /** A file of a project. */
     HttpApiEndpoint.get("download", "/projects/:id/files/:fileId", { params: ofFile, success: Download, error }),
+    /** Deletes a file of a project. */
     HttpApiEndpoint.delete("removeFile", "/projects/:id/files/:fileId", { params: ofFile, error }).annotate(
       NeedsOfStaff,
       "projects.change",
     ),
+    /** Shows a ticket in a project. */
     HttpApiEndpoint.post("linkTicket", "/projects/:id/tickets", { params, payload: TicketLink, error }).annotate(
       NeedsOfStaff,
       "projects.edit",
     ),
+    /** Does not show a ticket in a project any more. The ticket stays. */
     HttpApiEndpoint.delete("unlinkTicket", "/projects/:id/tickets/:ticketId", {
       params: { ...params, ...TicketLink.fields },
       error,
     }).annotate(NeedsOfStaff, "projects.edit"),
+    /** Shows an invoice in a project. */
     HttpApiEndpoint.post("linkInvoice", "/projects/:id/invoices", { params, payload: InvoiceLink, error }).annotate(
       NeedsOfStaff,
       "projects.edit",
     ),
+    /**
+     * Takes the link between an invoice and a project away. The invoice stays, and the project still shows it if it
+     * bills time of the project.
+     */
     HttpApiEndpoint.delete("unlinkInvoice", "/projects/:id/invoices/:invoiceId", {
       params: { ...params, ...InvoiceLink.fields },
       error,
@@ -184,12 +210,15 @@ const taskList = { id: TaskListId };
 /** What projects can be: their statuses, and the lists of tasks that they can begin with. */
 export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
   .add(
+    /** The statuses that a project can have. */
     HttpApiEndpoint.get("statuses", "/project-statuses", { success: Schema.Array(ProjectStatusView), error }),
+    /** Adds a status that a project can have. */
     HttpApiEndpoint.post("addStatus", "/project-statuses", {
       payload: ProjectStatusInput,
       success: ProjectStatusId,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Changes a status that a project can have. */
     HttpApiEndpoint.put("editStatus", "/project-statuses/:id", {
       params: status,
       payload: ProjectStatusEdit,
@@ -201,16 +230,20 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
       query: { successor: Schema.optionalKey(ProjectStatusId) },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
+    /** The lists of tasks with which projects can begin. */
     HttpApiEndpoint.get("taskLists", "/task-lists", { success: Schema.Array(TaskListView), error }),
+    /** Adds a list of tasks with which projects can begin. */
     HttpApiEndpoint.post("addTaskList", "/task-lists", { payload: TaskListInput, success: TaskListId, error }).annotate(
       NeedsOfStaff,
       "projects.edit",
     ),
+    /** Changes a list of tasks. Projects that have begun with it stay as they are. */
     HttpApiEndpoint.put("editTaskList", "/task-lists/:id", {
       params: taskList,
       payload: TaskListInput,
       error,
     }).annotate(NeedsOfStaff, "projects.edit"),
+    /** Deletes a list of tasks. Projects that have begun with it stay as they are. */
     HttpApiEndpoint.delete("removeTaskList", "/task-lists/:id", { params: taskList, error }).annotate(
       NeedsOfStaff,
       "projects.edit",
@@ -222,11 +255,14 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
   .middleware(StaffIdentity)
   .prefix("/staff") {}
 
-/** The customer's own projects, as far as the operator shows them. */
+/** The projects of the account, as far as the operator shows them. */
 export class OwnProjectsApi extends HttpApiGroup.make("ownProjects")
   .add(
+    /** The projects that are for the account, the newest first. */
     HttpApiEndpoint.get("list", "/projects", { query: OwnProjectFilter, success: Page(OwnProjectEntry), error }),
+    /** A project, as the customer may see it. */
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: OwnProjectView, error }),
+    /** A file of a project. */
     HttpApiEndpoint.get("download", "/projects/:id/files/:fileId", { params: ofFile, success: Download, error }),
   )
   .annotate(AreaOfCustomer, "projects")

@@ -12,31 +12,37 @@ import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, StaffAccess, StaffIdentit
 const error = [Refused, NotFound];
 const success = HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" });
 
+/** The invoice as PDF. */
 const ofInvoice = HttpApiEndpoint.get("invoice", "/invoices/:id/document", {
   params: { id: InvoiceId },
   success,
   error,
 });
+/** The credit note or debit note as PDF. */
 const ofCorrection = HttpApiEndpoint.get("correction", "/corrections/:id/document", {
   params: { id: CorrectionId },
   success,
   error,
 });
+/** The quote as PDF. */
 const ofQuote = HttpApiEndpoint.get("quote", "/quotes/:id/document", { params: { id: QuoteId }, success, error });
 
 /** The e-invoice of an invoice or of what corrects it, which those of accounts that receive e-invoices have. */
 const xml = HttpApiSchema.StreamUint8Array({ contentType: "application/xml" });
+/** The invoice as XML that accounting programs read, in the syntax that is asked for. */
 const electronicOfInvoice = HttpApiEndpoint.get("invoiceXml", "/invoices/:id/einvoice/:syntax", {
   params: { id: InvoiceId, syntax: Syntax },
   success: xml,
   error,
 });
+/** The credit note or debit note as XML that accounting programs read, in the syntax that is asked for. */
 const electronicOfCorrection = HttpApiEndpoint.get("correctionXml", "/corrections/:id/einvoice/:syntax", {
   params: { id: CorrectionId, syntax: Syntax },
   success: xml,
   error,
 });
 
+/** Invoices, what corrects them, and quotes of the account as files to keep or to print. */
 export class DocumentsApi extends HttpApiGroup.make("documents")
   .add(
     ofInvoice.annotate(NeedsOfCustomer, "billing"),
@@ -47,6 +53,7 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
   )
   .middleware(CustomerAccess) {}
 
+/** Invoices, what corrects them, and quotes of all customers as files to keep or to print. */
 export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
   .add(
     ofInvoice,

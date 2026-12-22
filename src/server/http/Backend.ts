@@ -12,6 +12,7 @@ import {
 import { HttpApi } from "effect/http-api";
 
 import { Api as Contract } from "#domain/api/Api";
+import { openapiPath } from "#domain/api/StaffSide";
 
 import { Site } from "../Site.ts";
 import * as Api from "./Api.ts";
@@ -31,7 +32,8 @@ HttpApi.reflect(Contract, {
   onEndpoint: ({ endpoint }) => void contracted.push(endpoint),
 });
 
-const stranger = Protocol.strangers([...contracted, ...besides]);
+/** The description of the contract is no part of it either. */
+const stranger = Protocol.strangers([...contracted, ...besides, { method: "GET", path: openapiPath }]);
 
 const api = HttpRouter.toHttpEffect(Layer.merge(Api.layer, HttpRouter.addAll(besides))).pipe(
   Effect.map(

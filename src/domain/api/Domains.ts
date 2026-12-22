@@ -37,7 +37,9 @@ export class DomainsApi extends HttpApiGroup.make("domains")
   .add(...registrarWork)
   .annotateEndpoints(NeedsOfCustomer, "domains.change")
   .add(
+    /** The domains of the account. */
     HttpApiEndpoint.get("list", "/domains", { query: DomainFilter, success: Page(DomainEntry), error }),
+    /** A domain, and what can be done with it. */
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: DomainView, error }),
     /** What can be renewed, the domains that expire first before the others. A renewal is ordered in a cart. */
     HttpApiEndpoint.get("renewals", "/domains/renewals", {

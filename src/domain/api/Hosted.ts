@@ -15,11 +15,16 @@ const params = { id: ServiceId };
 /** What was seen of the domain of a service when it was looked at last. Nothing before the first look. */
 const look = HttpApiEndpoint.get("look", "/services/:id/look", { params, success: Schema.NullOr(HostedLook), error });
 
+/**
+ * The domains of the services of the account as the internet sees them: where their names lead, and their
+ * certificates.
+ */
 export class HostedApi extends HttpApiGroup.make("hosted")
   .add(look)
   .annotate(AreaOfCustomer, "services")
   .middleware(CustomerAccess) {}
 
+/** The domains of all services as the internet sees them: where their names lead, and their certificates. */
 export class StaffHostedApi extends HttpApiGroup.make("staffHosted")
   .add(
     look,

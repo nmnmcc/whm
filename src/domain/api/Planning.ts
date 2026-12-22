@@ -19,14 +19,17 @@ export class PlanningApi extends HttpApiGroup.make("planning")
   .add(
     /** What is to be done, by the day until which, or what is done, the latest first. */
     HttpApiEndpoint.get("todos", "/todos", { query: TodoFilter, success: Page(TodoView), error }),
+    /** Adds a to-do. */
     HttpApiEndpoint.post("addTodo", "/todos", { payload: TodoInput, success: TodoId, error }).annotate(
       NeedsOfStaff,
       "any",
     ),
+    /** Changes a to-do. */
     HttpApiEndpoint.put("editTodo", "/todos/:id", { params: todo, payload: TodoInput, error }).annotate(
       NeedsOfStaff,
       "any",
     ),
+    /** Deletes a to-do. */
     HttpApiEndpoint.delete("removeTodo", "/todos/:id", { params: todo, error }).annotate(NeedsOfStaff, "any"),
     /**
      * What each day has, from one day to another: events, to-dos, and the
@@ -38,17 +41,21 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       success: Schema.Array(DayEntries),
       error,
     }),
+    /** An event of the calendar. */
     HttpApiEndpoint.get("event", "/calendar-events/:id", { params: event, success: CalendarEventView, error }),
+    /** Adds an event to the calendar. */
     HttpApiEndpoint.post("addEvent", "/calendar-events", {
       payload: CalendarEventInput,
       success: CalendarEventId,
       error,
     }).annotate(NeedsOfStaff, "any"),
+    /** Changes an event of the calendar. */
     HttpApiEndpoint.put("editEvent", "/calendar-events/:id", {
       params: event,
       payload: CalendarEventInput,
       error,
     }).annotate(NeedsOfStaff, "any"),
+    /** Deletes an event of the calendar. */
     HttpApiEndpoint.delete("removeEvent", "/calendar-events/:id", { params: event, error }).annotate(
       NeedsOfStaff,
       "any",
@@ -62,17 +69,21 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       success: Schema.Array(Schema.Struct({ id: RoleId, name: Schema.String })),
       error,
     }),
+    /** Puts a note on the board, for all administrators or only for some roles. */
     HttpApiEndpoint.post("addNote", "/board", { payload: BoardNoteInput, success: BoardNoteId, error }).annotate(
       NeedsOfStaff,
       "any",
     ),
+    /** Changes a note on the board. */
     HttpApiEndpoint.put("editNote", "/board/:id", { params: note, payload: BoardNoteInput, error }).annotate(
       NeedsOfStaff,
       "any",
     ),
+    /** Takes a note off the board. */
     HttpApiEndpoint.delete("removeNote", "/board/:id", { params: note, error }).annotate(NeedsOfStaff, "any"),
     /** The own notebook. */
     HttpApiEndpoint.get("notebook", "/notebook", { success: Notebook, error }),
+    /** Keeps what an administrator writes down for themselves. */
     HttpApiEndpoint.put("write", "/notebook", { payload: Notebook, error }).annotate(NeedsOfStaff, "any"),
     /** The notebook of somebody else. */
     HttpApiEndpoint.get("notebookOf", "/admins/:id/notebook", {

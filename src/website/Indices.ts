@@ -55,6 +55,13 @@ export const indices = (pages: ReadonlyArray<Page>): ReadonlyArray<Page> => [
             "What is sent and answered is JSON, written here as a type of TypeScript. A comment says what else a value has to be.",
           ),
         ),
+        paragraph(
+          text(
+            "The rules that can forbid a call are found in the source as well, so there may be one among them that never does. Besides, whatever names a record that is not there is refused with the rule ",
+          ),
+          name("reference_missing"),
+          text("."),
+        ),
         ...listed(pages, "api", ["Part", "What is in it"]),
       ],
     },

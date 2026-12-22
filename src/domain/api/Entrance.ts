@@ -23,6 +23,7 @@ const params = { realm: Realm };
 
 export class EntranceApi extends HttpApiGroup.make("entrance")
   .add(
+    /** Makes an account for somebody new, and signs them in. */
     HttpApiEndpoint.post("register", "/registration", { payload: Registration, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "registration"),
@@ -41,6 +42,7 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       success: PasskeyRequest,
       error: limited,
     }),
+    /** Signs in with a passkey, which needs no password. */
     HttpApiEndpoint.post("signInWithPasskey", "/sessions/:realm/passkey", {
       params,
       payload: PasskeyProof,
@@ -53,10 +55,13 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       success: ConfirmationAnswer,
       error: [...limited, Unauthorized],
     }),
+    /** Ends the session. */
     HttpApiEndpoint.delete("signOut", "/sessions/:realm", { params, error }),
+    /** Sends a link to choose a new password, if somebody has that address. The answer does not tell whether. */
     HttpApiEndpoint.post("requestReset", "/sessions/:realm/password", { params, payload: ResetRequest, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "signIn"),
+    /** Chooses a new password with the link from a mail, and ends all sessions of that person. */
     HttpApiEndpoint.post("resetPassword", "/password", {
       payload: PasswordReset,
       success: Schema.Struct({ realm: Realm }),

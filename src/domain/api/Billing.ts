@@ -29,7 +29,9 @@ const payMethod = { id: PayMethodId };
 
 export class BillingApi extends HttpApiGroup.make("billing")
   .add(
+    /** The invoices of the account, the newest first. */
     HttpApiEndpoint.get("invoices", "/invoices", { query: InvoiceFilter, success: Page(InvoiceEntry), error }),
+    /** An invoice with its lines, its payments, and the ways to pay it. */
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: InvoiceView, error }),
     /** The credit notes and debit notes to them. */
     HttpApiEndpoint.get("corrections", "/corrections", {
@@ -43,6 +45,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
       success: JointPaymentId,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
+    /** Several invoices that are paid at once. */
     HttpApiEndpoint.get("jointPayment", "/joint-payments/:id", {
       params: { id: JointPaymentId },
       success: JointPaymentView,
@@ -55,16 +58,22 @@ export class BillingApi extends HttpApiGroup.make("billing")
       success: Checkout,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
+    /**
+     * Pays with a kept payment method. The answer says whether the payment is booked already. If not, the payment
+     * provider tells later.
+     */
     HttpApiEndpoint.post("pay", "/payables/:id/payments", {
       params: payable,
       payload: Schema.Struct({ payMethodId: PayMethodId }),
       success: Outcome,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
+    /** Pays with the credit of the account, as far as it goes. */
     HttpApiEndpoint.post("payFromCredit", "/payables/:id/credit", { params: payable, error }).annotate(
       NeedsOfCustomer,
       "billing",
     ),
+    /** The credit of the account, and each change of it. */
     HttpApiEndpoint.get("credit", "/credit", { query: CreditFilter, success: CreditView, error }),
     /** Answers with the invoice that is to be paid for it. */
     HttpApiEndpoint.post("buyCredit", "/credit", {
@@ -72,20 +81,25 @@ export class BillingApi extends HttpApiGroup.make("billing")
       success: InvoiceId,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
+    /** The payment methods that are kept for the account. */
     HttpApiEndpoint.get("payMethods", "/payment-methods", { success: Schema.Array(PayMethodView), error }),
+    /** Charges this payment method first from now on. */
     HttpApiEndpoint.post("preferPayMethod", "/payment-methods/:id/default", { params: payMethod, error }).annotate(
       NeedsOfCustomer,
       "billing",
     ),
+    /** Changes the name of a payment method, its billing address, or until when its card is valid. */
     HttpApiEndpoint.patch("editPayMethod", "/payment-methods/:id", {
       params: payMethod,
       payload: PayMethodEdit,
       error,
     }).annotate(NeedsOfCustomer, "billing"),
+    /** Forgets a payment method, here and at the payment provider. */
     HttpApiEndpoint.delete("removePayMethod", "/payment-methods/:id", { params: payMethod, error }).annotate(
       NeedsOfCustomer,
       "billing",
     ),
+    /** The payment providers with which a payment method can be kept. */
     HttpApiEndpoint.get("payMethodKeepers", "/payment-method-keepers", { success: Keepers, error }),
     /** Begins to keep a payment method without paying: where the customer gives it. */
     HttpApiEndpoint.post("keepPayMethod", "/payment-methods", {
@@ -97,7 +111,10 @@ export class BillingApi extends HttpApiGroup.make("billing")
   .annotate(AreaOfCustomer, "billing")
   .middleware(CustomerAccess) {}
 
-/** With what an order can be paid, also for someone who has no account yet. */
+/** The ways to pay for an order, also for somebody who has no account yet. */
 export class GatewaysApi extends HttpApiGroup.make("gateways")
-  .add(HttpApiEndpoint.get("list", "/gateways", { success: Schema.Array(WayToPay), error }))
+  .add(
+    /** The ways to pay that can be chosen for an order. */
+    HttpApiEndpoint.get("list", "/gateways", { success: Schema.Array(WayToPay), error }),
+  )
   .middleware(VisitorAccess) {}

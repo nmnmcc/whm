@@ -75,7 +75,9 @@ console, on what is not accessible, and on pages that do not fit a small screen 
 ## The website
 
 `pnpm run site` makes it in `dist/site`: the guides in `docs`, the reference from the contract of the API, the modules from
-their comments with `@effect/docgen`, and the demo. A link that leads nowhere, or an example in a comment that is wrong, stops
+their comments with `@effect/docgen`, and the demo. The comment beside a call, a schema or a field in `src/domain` is what the
+reference and `/api/openapi.json` say of it: write it for whoever reads only that. A call without one stops the tests, and so
+does one for which `src/server/http/Examples.ts` finds no example. A link that leads nowhere, or an example in a comment that is wrong, stops
 it. An example imports what it shows as any other code does, and checks with `deepStrictEqual` what comes out.
 
 What the first page promises is true. It may be loud, but it names no number that `bench/results` does not have.

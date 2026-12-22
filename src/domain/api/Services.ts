@@ -32,7 +32,9 @@ const params = { id: ServiceId };
 
 export class ServicesApi extends HttpApiGroup.make("services")
   .add(
+    /** The services of the account. */
     HttpApiEndpoint.get("list", "/services", { query: ServiceFilter, success: Page(ServiceEntry), error }),
+    /** A service: what it is, what it costs, and how it is reached. */
     HttpApiEndpoint.get("get", "/services/:id", { params, success: ServiceView, error }),
     /** What is wrong with the servers of services, or soon will be. */
     HttpApiEndpoint.get("issues", "/service-issues", {
@@ -59,12 +61,14 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error,
     }).annotate(NeedsOfCustomer, "orders"),
 
+    /** What can be done with the service at its panel. */
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
     /** Does to the machine what the operator lets customers do, such as restarting it. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
       params: { ...params, action: MachineAction },
       error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),
+    /** How much of the service is used. */
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error: limited }),
     /** Answers with a link that signs the customer in to the panel, or a part of it, once. */
     HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
@@ -85,6 +89,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       payload: NewMailbox,
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
+    /** Chooses the password of the service at its panel. */
     HttpApiEndpoint.put("setPassword", "/services/:id/password", {
       params,
       payload: Schema.Struct({ password: NewPassword }),
@@ -97,6 +102,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
 
+    /** The changes of services that were ordered, the newest first. */
     HttpApiEndpoint.get("upgrades", "/upgrades", { query: UpgradeFilter, success: Page(UpgradeEntry), error }),
     /** What the service can be changed to as it is, with what each change costs. */
     HttpApiEndpoint.get("changes", "/services/:id/changes", {

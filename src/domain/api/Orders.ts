@@ -14,12 +14,19 @@ const limited = [...error, TooMany];
 
 export class OrdersApi extends HttpApiGroup.make("orders")
   .add(
+    /** The orders of the account, the newest first. */
     HttpApiEndpoint.get("list", "/orders", { query: OrderFilter, success: Page(OrderEntry), error }),
+    /** Orders what is in the cart, and answers with the invoice to pay. */
     HttpApiEndpoint.post("place", "/orders", { payload: Placement, success: Placed, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "checkout")
       .annotate(NeedsOfCustomer, "orders"),
+    /** An order. */
     HttpApiEndpoint.get("get", "/orders/:id", { params: { id: OrderId }, success: OrderView, error }),
+    /**
+     * Answers which orders were paid and not told of yet, and counts them as told. The scripts of the operator measure
+     * with that what an advertisement has brought.
+     */
     HttpApiEndpoint.post("tellPaid", "/orders/paid", { success: Schema.Array(PaidOrder), error }).annotate(
       NeedsOfCustomer,
       "orders",

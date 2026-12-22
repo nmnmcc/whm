@@ -34,6 +34,7 @@ export class ContentApi extends HttpApiGroup.make("content")
   .add(
     /** What is written on the first page. */
     HttpApiEndpoint.get("start", "/start", { query, success: StartView, error }),
+    /** The announcements, the newest first. */
     HttpApiEndpoint.get("announcements", "/announcements", {
       query: { ...query, ...AnnouncementFilter.fields },
       success: Page(AnnouncementView),
@@ -46,26 +47,35 @@ export class ContentApi extends HttpApiGroup.make("content")
     }),
     /** The latest news for feed readers, as Atom. */
     HttpApiEndpoint.get("newsFeed", "/feeds/news", { query, success: Feed, error }),
+    /** An announcement. */
     HttpApiEndpoint.get("announcement", "/announcements/:id", {
       params: { id: AnnouncementId },
       query,
       success: AnnouncementView,
       error,
     }),
+    /** The categories of the knowledge base that the reader may see, with the articles and files in each. */
     HttpApiEndpoint.get("sections", "/knowledge-base", { query, success: Schema.Array(Section), error }),
+    /** A category of the knowledge base with its articles. */
     HttpApiEndpoint.get("section", "/knowledge-base/:id", {
       params: { id: CategoryId },
       query,
       success: SectionView,
       error: guarded,
     }),
+    /**
+     * The articles and files that have the words that somebody looks for, the best first, or the articles with a tag.
+     */
     HttpApiEndpoint.get("search", "/articles", {
       query: { ...query, ...HelpFilter.fields },
       success: Findings,
       error,
     }),
+    /** The tags of the articles, with how many each has. */
     HttpApiEndpoint.get("tags", "/article-tags", { success: Schema.Array(ArticleTag), error }),
+    /** An article of the knowledge base. */
     HttpApiEndpoint.get("article", "/articles/:id", { params: article, query, success: ArticleView, error: guarded }),
+    /** Counts that somebody has read an article. */
     HttpApiEndpoint.post("countView", "/articles/:id/views", { params: article, error: guarded }),
     /** Says whether an article helped. */
     HttpApiEndpoint.post("vote", "/articles/:id/votes", {
@@ -79,7 +89,9 @@ export class ContentApi extends HttpApiGroup.make("content")
       success: Download,
       error: guarded,
     }),
+    /** A picture that stands in an announcement or an article. */
     HttpApiEndpoint.get("picture", "/pictures/:id", { params: { id: PictureId }, success: Download, error }),
+    /** What disturbs the operation or will, and what did. */
     HttpApiEndpoint.get("networkIssues", "/network-issues", {
       query: { ...query, before: Schema.optionalKey(NetworkIssueId) },
       success: Page(NetworkIssueView),

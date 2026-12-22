@@ -23,14 +23,21 @@ const params = { id: ContactId };
 
 export class AccountApi extends HttpApiGroup.make("account")
   .add(
+    /** The account: who it belongs to, what may be changed in it, and what it has in credit. */
     HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
+    /**
+     * Changes what the account says of the customer. It is refused if it would change a field that the operator has
+     * locked.
+     */
     HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error }).annotate(NeedsOfCustomer, "profile"),
     /** Says how invoices, credit notes and debit notes arrive, and what they name to find their reader. */
     HttpApiEndpoint.put("chooseReceiving", "/account/receiving", { payload: Receiving, error }).annotate(
       NeedsOfCustomer,
       "profile",
     ),
+    /** Everyone besides the owner who gets into the account or gets mails about it. */
     HttpApiEndpoint.get("contacts", "/account/contacts", { success: Schema.Array(ContactView), error }),
+    /** Adds a contact, and invites them if they are to sign in. */
     HttpApiEndpoint.post("addContact", "/account/contacts", {
       payload: ContactInput,
       success: ContactId,
@@ -38,9 +45,11 @@ export class AccountApi extends HttpApiGroup.make("account")
     })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
+    /** Changes who a contact is, what they may do and which mails they get. */
     HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactInput, error: limited })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
+    /** Removes a contact, who gets no further into the account. */
     HttpApiEndpoint.delete("removeContact", "/account/contacts/:id", { params, error }).annotate(
       NeedsOfCustomer,
       "contacts",

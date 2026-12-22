@@ -508,6 +508,23 @@
   .shape[open] > summary > .md-icon {
     rotate: 90deg;
   }
+  .shape .table {
+    border: 0;
+    border-radius: 0 0 calc(var(--md-sys-shape-corner-large) - 1px) calc(var(--md-sys-shape-corner-large) - 1px);
+  }
+  /* What it says stands below the name of the rule. */
+  @media (width < 600px) {
+    .shape .table thead {
+      display: none;
+    }
+    .shape .table tr {
+      display: grid;
+      padding-block: var(--gap-s);
+    }
+    .shape .table td {
+      padding-block: var(--gap-xs);
+    }
+  }
   .shape .code > pre {
     border-radius: 0;
     border-end-start-radius: calc(var(--md-sys-shape-corner-large) - 1px);

@@ -18,6 +18,8 @@ import * as Variables from "../Variables.ts";
 import * as Answers from "./Answers.ts";
 import * as Assets from "./Assets.ts";
 import { Backend } from "./Backend.ts";
+import * as Blocking from "./Blocking.ts";
+import * as Contract from "./Contract.ts";
 import * as Keeping from "./Keeping.ts";
 import { nobody, policy } from "./Policy.ts";
 import { traced } from "./Protocol.ts";
@@ -82,7 +84,7 @@ const timed = HttpMiddleware.make((httpEffect) =>
   ),
 );
 
-const others = Layer.merge(health, Assets.files);
+const others = Layer.mergeAll(health, Assets.files, Contract.layer.pipe(Layer.provide(Blocking.layer)));
 
 const routes = Answers.below(Layer.merge(Answers.layer, others).pipe(Layer.provide(guarded))).pipe(
   Layer.provide([compressed, Websites.shared]),

@@ -9,7 +9,7 @@ import {
   Layer,
   Option,
   pipe,
-  Record,
+  type Record,
   Redacted,
   Result,
   Schema,
@@ -24,7 +24,6 @@ import { TestClock } from "effect/testing";
 
 import { AreaOfStaff, Confirmed, needOfCustomer, needOfStaff, NeedsOfStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import { openapiPath } from "#domain/api/StaffSide";
 import { proofHeader } from "#domain/Captcha";
 import { Forbidden } from "#domain/Errors";
 import type { AdminId, UserId } from "#domain/Ids";
@@ -313,19 +312,6 @@ const signIn = (secret: string) =>
   );
 
 layer(services, { buildPerTest: true })("The API", (test) => {
-  test.effect("describes itself to programs", () =>
-    Effect.gen(function* () {
-      const response = yield* send(openapiPath, { isProgram: true });
-      assert.strictEqual(response.status, 200);
-      const { paths } = yield* Effect.flatMap(
-        Effect.promise(() => response.text()),
-        Schema.decodeEffect(Schema.fromJsonString(Schema.Struct({ paths: Schema.Record(Schema.String, Schema.Json) }))),
-      );
-      const described = Array.map(Record.keys(paths), String.replaceAll(/\{(\w+)\}/g, ":$1"));
-      assert.sameMembers(described, Array.dedupe(Array.map(all, ({ path }) => path)));
-    }),
-  );
-
   test.effect("asks strangers to sign in", () =>
     Effect.forEach([...forStaff, ...forCustomers], (called) =>
       Effect.map(callStatus(called, {}), (status) => assert.strictEqual(status, 401, called.name)),

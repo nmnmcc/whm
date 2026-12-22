@@ -39,12 +39,20 @@ const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const account = { id: CustomerId };
 
+/** Somebody who is signed in on the side of customers, whatever accounts they get into. */
 export class SelfApi extends HttpApiGroup.make("self")
   .add(
     ...signInEndpoints,
+    /** Who somebody is that is signed in, whatever accounts they get into. */
     HttpApiEndpoint.get("get", "/self", { success: UserProfile, error }),
+    /** Changes who somebody is and how they read. */
     HttpApiEndpoint.put("edit", "/self", { payload: UserProfile, error }),
+    /**
+     * Changes the address with which somebody signs in, at once. The new one gets a link to confirm it, and the old
+     * one is told.
+     */
     HttpApiEndpoint.put("changeEmail", "/self/email", { payload: EmailChange, error: limited }).middleware(Confirmed),
+    /** Sends the mail again in which somebody confirms their address. */
     HttpApiEndpoint.post("requestVerification", "/self/verification", { error: limited }),
     /** Shows with the link from the mail that the address is theirs. */
     HttpApiEndpoint.put("verifyEmail", "/self/verification", {
@@ -63,17 +71,21 @@ export class SelfApi extends HttpApiGroup.make("self")
     /** Forgets the person, if no account needs them any more. */
     HttpApiEndpoint.delete("remove", "/self", { error }).middleware(Confirmed),
 
+    /** The accounts that somebody gets into, as their owner or as a contact. */
     HttpApiEndpoint.get("accounts", "/accounts", { success: Schema.Array(Membership), error }),
+    /** Opens another account, whose owner is whoever asks. */
     HttpApiEndpoint.post("openAccount", "/accounts", { payload: AccountOpening, error: limited }),
     /** Goes on in that account. */
     HttpApiEndpoint.post("choose", "/accounts/:id/choice", { params: account, error }),
+    /** Gets out of an account in which somebody is a contact. */
     HttpApiEndpoint.delete("leave", "/accounts/:id/membership", { params: account, error }),
+    /** Accepts an invitation to an account with the link from the mail. */
     HttpApiEndpoint.post("accept", "/accounts/memberships", { payload: Schema.Struct({ token: LinkToken }), error }),
   )
   .annotate(NeedsOfCustomer, "self")
   .middleware(UserAccess) {}
 
-/** For those who have the link of an invitation, and have not signed in here before. */
+/** Invitations to an account, for those who have the link of one and have not signed in here before. */
 export class InvitationsApi extends HttpApiGroup.make("invitations")
   .add(
     /** Answers with nothing if the link does not work any more. */
@@ -82,22 +94,31 @@ export class InvitationsApi extends HttpApiGroup.make("invitations")
       success: Schema.NullOr(InvitationView),
       error,
     }),
+    /**
+     * Accepts an invitation as somebody who has not signed in here before. They choose a password and are signed in.
+     */
     HttpApiEndpoint.post("answer", "/invitations", { payload: InvitationAnswer, error: limited }),
   )
   .middleware(VisitorAccess) {}
 
 const params = { id: UserId };
 
+/** The people who sign in on the side of customers, for staff. */
 export class UsersApi extends HttpApiGroup.make("users")
   .add(
+    /** Everyone who can sign in on the side of customers, the newest first. */
     HttpApiEndpoint.get("list", "/users", { query: UserFilter, success: Page(UserEntry), error }),
+    /** Somebody who signs in on the side of customers, and the accounts they get into. */
     HttpApiEndpoint.get("get", "/users/:id", { params, success: UserView, error }),
+    /** Changes the name, the language and the address of somebody who signs in on the side of customers. */
     HttpApiEndpoint.put("edit", "/users/:id", { params, payload: UserEdit, error: limited })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
+    /** Deletes somebody who is in no account, neither as its owner nor as a contact. */
     HttpApiEndpoint.delete("remove", "/users/:id", { params, error })
       .annotate(NeedsOfStaff, "customers.delete")
       .middleware(Confirmed),
+    /** Sends somebody a link to choose a new password. */
     HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
@@ -108,6 +129,7 @@ export class UsersApi extends HttpApiGroup.make("users")
       success: PinVerdict,
       error: limited,
     }).annotate(NeedsOfStaff, "customers.access"),
+    /** Takes the authenticator and the passkeys of somebody away who has lost them. */
     HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", { params, error })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
