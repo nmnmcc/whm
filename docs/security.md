@@ -266,6 +266,7 @@ customer, and that is also what the API says.
 | Orders, and attempts to pay                   | 30 each in an hour for a customer                                                   |
 | Search for domains                            | 60 in a minute for a visitor                                                        |
 | Tickets of people without an account          | 10 in an hour for a visitor                                                         |
+| Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in                      |
 | Mails to the departments                      | 10 in 15 minutes for an address                                                     |
 
 A visitor is an IP address, or a network of the size /64 with IPv6. Each process of wsctl counts for itself, and a
