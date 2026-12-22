@@ -327,7 +327,14 @@ layer(services, {
         yield* fillCart(page);
         // Other applications send customers here, to ask them whether they may learn who they are.
         const consent = yield* consentOf(browser, context, url);
-        const customers = yield* walk(context, CustomerRoute, [at("/cart"), at("/"), at("/verify/token"), consent]);
+        const customers = yield* walk(context, CustomerRoute, [
+          at("/cart"),
+          at("/"),
+          at("/verify/token"),
+          consent,
+          // Nothing leads there while no way to pay keeps payment methods.
+          at("/account/payment-methods"),
+        ]);
         // A program of the operator lets them in too, but only to one account, and not to what is theirs alone.
         const entry = yield* entryOf(browser, url);
         const entered = yield* look(yield* visitor(browser, { baseURL: url, locale: "en" }), entry);

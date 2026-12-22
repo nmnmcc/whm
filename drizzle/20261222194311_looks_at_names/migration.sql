@@ -18,3 +18,6 @@ ALTER TABLE "hosted_looks" DROP COLUMN "certificate";--> statement-breakpoint
 ALTER TABLE "hosted_looks" DROP COLUMN "certificate_state";--> statement-breakpoint
 CREATE INDEX "hosted_looks_domain_index" ON "hosted_looks" ("domain");--> statement-breakpoint
 ALTER TABLE "hosted_looks" ADD CONSTRAINT "hosted_looks_domain_looks_name_fkey" FOREIGN KEY ("domain") REFERENCES "looks"("name") ON DELETE CASCADE;
+--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON looks
+  FOR EACH STATEMENT EXECUTE FUNCTION note_change();

@@ -237,7 +237,7 @@ export const ServerAccounts = Html.component({
               );
             };
 
-            return form.root(h.form.class("stack stack-l")).children(
+            return fields.sections(
               fields.group(
                 "plans",
                 { label: own.stray.accounts, hint: own.stray.intro },
@@ -298,7 +298,7 @@ export const ServerAccounts = Html.component({
             const fields = Fields.of(h, words, form);
             const services = fields.cell("services");
             const ids = Array.map(compared.lost, ({ service }) => service.id);
-            return form.root(h.form.class("stack stack-l")).children(
+            return fields.sections(
               fields.group(
                 "services",
                 { label: own.lost.services, hint: own.lost.intro },
@@ -381,7 +381,7 @@ export const ServerAccounts = Html.component({
               Form.entriesOf(fields.cell("corrections")),
               (different, entry) => ({ ...different, entry }),
             );
-            return form.root(h.form.class("stack stack-l")).children(
+            return fields.sections(
               fields.group(
                 "corrections",
                 { label: own.different.differences, hint: own.different.intro },
