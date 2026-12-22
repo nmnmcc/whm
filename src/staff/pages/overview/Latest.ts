@@ -1,5 +1,5 @@
 /** The newest of what has pages of its own, with the way there. */
-import { Array, Number, Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -24,10 +24,10 @@ class ListLatestActivities extends UiHttpApi.QueryService<ListLatestActivities>(
   group: "logs",
   endpoint: "activities",
 }) {}
-class ListLatestDays extends UiHttpApi.QueryService<ListLatestDays>()("staff/ListLatestDays", {
+class ListLatestRuns extends UiHttpApi.QueryService<ListLatestRuns>()("staff/ListLatestRuns", {
   ...queries,
   group: "logs",
-  endpoint: "dailyDays",
+  endpoint: "dailyRuns",
 }) {}
 class ListServerUse extends UiHttpApi.QueryService<ListServerUse>()("staff/ListServerUse", {
   ...queries,
@@ -97,7 +97,7 @@ export const Automation = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
-  queries: { days: { query: ListLatestDays, args: () => ({ query: {} }) } },
+  queries: { runs: { query: ListLatestRuns, args: () => ({ query: {} }) } },
 })
   .make({
     init: () => null,
@@ -106,28 +106,35 @@ export const Automation = Html.component({
       const { texts, words } = h.reads;
       const { format } = words;
       const { daily: own } = texts.logs;
-      return Loaded(h, words, h.queries.days, ({ entries }) =>
-        Option.match(Array.head(entries), {
-          onNone: () => h.div(own.none),
-          onSome: ({ counts, day, endedAt }) => {
-            const failed = Number.sumAll(Array.map(counts, (count) => count.failed));
-            return h.div(
-              Facts(h, [
-                [
-                  own.day,
-                  h.a.attr("href", StaffRoute.DailyWork.href({ search: { open: day } })).children(format.day(day)),
-                ],
-                [own.ended, endedAt === null ? Badge(h, "quiet", own.under) : Moment(h, words, endedAt)],
-                [own.done, format.number(Number.sumAll(Array.map(counts, (count) => count.done)))],
-                [own.failed, failed > 0 ? Badge(h, "bad", format.number(failed)) : format.number(failed)],
-              ]),
-            );
+      // A task that somebody had done alone says nothing of the whole.
+      return Loaded(h, words, h.queries.runs, ({ entries }) =>
+        Option.match(
+          Array.findFirst(entries, ({ tasks }) => tasks === null),
+          {
+            onNone: () => h.div(own.none),
+            onSome: ({ day, done, endedAt, failed, id, progress }) =>
+              h.div(
+                Facts(h, [
+                  [
+                    own.day,
+                    h.a.attr("href", StaffRoute.DailyWork.href({ search: { open: id } })).children(format.day(day)),
+                  ],
+                  [
+                    own.ended,
+                    progress === "over"
+                      ? endedAt && Moment(h, words, endedAt)
+                      : Badge(h, "quiet", own.progress[progress]),
+                  ],
+                  [own.done, format.number(done)],
+                  [own.failed, failed > 0 ? Badge(h, "bad", format.number(failed)) : format.number(failed)],
+                ]),
+              ),
           },
-        }),
+        ),
       );
     },
   })
-  .pipe(Component.provide(ListLatestDays.layer));
+  .pipe(Component.provide(ListLatestRuns.layer));
 
 export const Wellbeing = Html.component({
   name: "Wellbeing",

@@ -2,8 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Option, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { CalendarDate } from "#domain/CalendarDate";
-import type { DailyEntry } from "#domain/DailyWork";
+import { type DailyCount, type DailyEntry, inOrder } from "#domain/DailyWork";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
 import { inquiry } from "#server/Operation";
@@ -13,8 +12,12 @@ import * as Support from "#server/Support";
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const days = Effect.map(inquiry(DailyHistory.days({})), Struct.get("entries"));
-const dayOf = (day: string) => inquiry(DailyHistory.day(CalendarDate.make(day), {}));
+const issued = (counts: ReadonlyArray<DailyCount>) =>
+  Array.map(
+    Array.filter(counts, ({ task }) => task === "invoice"),
+    Struct.get("done"),
+  );
+const runs = Effect.map(inquiry(DailyHistory.runs({})), Struct.get("entries"));
 const told = (entries: ReadonlyArray<DailyEntry>) =>
   Array.map(Array.reverse(entries), ({ subject, task, trouble }) => [task, subject?._tag, trouble?._tag]);
 
@@ -26,24 +29,26 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
       const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
 
       yield* World.liveThrough("2025-02-10");
-      const { entries, summary } = yield* dayOf("2025-02-10");
+      const { counts, entries, run } = yield* World.dailyReport();
       assert.deepStrictEqual(told(entries.entries), [["invoice", "Invoice", undefined]]);
       const [invoice] = Array.map(entries.entries, Struct.get("subject"));
       assert(invoice?._tag === "Invoice");
       assert.strictEqual(invoice.customer.name, "Kim Lee");
-      assert.deepStrictEqual(summary.counts, [{ task: "invoice", done: 1, failed: 0 }]);
+      World.isWith(run, { day: "2025-02-10", tasks: null, progress: "over", failed: 0 });
+      // It says of every task that it was done, also where there was nothing to do.
+      assert.deepStrictEqual(Array.map(counts, Struct.get("task")), inOrder(null));
+      assert.deepStrictEqual(issued(counts), [1]);
 
-      // What is done again on the same day is the same day.
+      // What was done once is not done again.
       yield* World.liveThrough("2025-02-10");
-      assert.lengthOf((yield* dayOf("2025-02-10")).entries.entries, 1);
+      assert.deepStrictEqual(issued((yield* World.dailyReport()).counts), [0]);
 
       yield* World.liveThrough("2025-02-20");
-      const [suspension] = (yield* inquiry(DailyHistory.day(CalendarDate.make("2025-02-20"), { task: "suspend" })))
-        .entries.entries;
+      const [suspension] = (yield* World.dailyReport({ task: "suspend" })).entries.entries;
       assert(suspension?.subject?._tag === "Service");
       World.isWith(suspension.subject, { status: "suspended" });
       assert.strictEqual(suspension.subject.service.id, service.id);
-      assert.deepStrictEqual(Array.map(yield* days, Struct.get("day")), ["2025-02-20", "2025-02-10"]);
+      assert.deepStrictEqual(Array.map(yield* runs, Struct.get("day")), ["2025-02-20", "2025-02-10", "2025-02-10"]);
     }),
   );
 
@@ -54,15 +59,26 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
       const sql = yield* SqlClient.SqlClient;
       yield* sql`alter table invoices add constraint full_up check (issued_on < '2025-02-10')`;
       yield* World.setDay("2025-02-10");
-      assert.strictEqual(yield* Daily.run, 1);
-      assert.deepStrictEqual(told((yield* dayOf("2025-02-10")).entries.entries), [["invoice", "Customer", "Fault"]]);
-      const failed = DailyHistory.day(CalendarDate.make("2025-02-10"), { only: "failed" });
-      assert.lengthOf((yield* inquiry(failed)).entries.entries, 1);
+      yield* Daily.orderOnTime;
+      const [first] = yield* runs;
+      assert(first !== undefined);
+      assert.strictEqual(yield* Daily.run(first.id), 1);
+      assert.deepStrictEqual(told((yield* World.dailyReport()).entries.entries), [["invoice", "Customer", "Fault"]]);
+      assert.lengthOf((yield* World.dailyReport({ only: "failed" })).entries.entries, 1);
 
+      // The same is tried again, and what was done for all at once is not done twice by that.
       yield* sql`alter table invoices drop constraint full_up`;
-      yield* World.liveThrough("2025-02-10");
-      assert.deepStrictEqual(told((yield* dayOf("2025-02-10")).entries.entries), [["invoice", "Invoice", undefined]]);
-      assert.isEmpty((yield* inquiry(failed)).entries.entries);
+      assert.strictEqual(yield* Daily.run(first.id), 0);
+      const { counts, entries, run } = yield* World.dailyReport();
+      assert.strictEqual(run.id, first.id);
+      assert.lengthOf(yield* runs, 1);
+      assert.deepStrictEqual(told(entries.entries), [["invoice", "Invoice", undefined]]);
+      World.isWith(run, { failed: 0 });
+      assert(Array.some(counts, ({ done, task }) => task === "look" && done === 1));
+      assert.lengthOf(
+        Array.filter(yield* World.waiting, (task) => task === "look"),
+        1,
+      );
     }),
   );
 
@@ -85,7 +101,10 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
-      yield* World.liveThrough("2025-02-10");
+      yield* World.setDay("2025-02-10");
+      yield* Daily.orderOnTime;
+      yield* World.work;
+      yield* Daily.orderOnTime;
       yield* World.liveThrough("2025-02-10");
       assert.strictEqual(yield* World.mailsOf("StaffSummary"), 1);
 
@@ -145,8 +164,8 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
       yield* World.setRules({ deleteActivitiesAfter: 30, deleteMailsAfter: 30 });
       yield* World.liveThrough("2025-01-22");
       assert.deepStrictEqual(yield* left, Option.some({ activities: 0, mails: 0, tickets: 2, files: 1 }));
-      const { summary } = yield* dayOf("2025-01-22");
-      assert(Array.some(summary.counts, ({ done, task }) => task === "delete" && done > 1));
+      const { counts: last } = yield* World.dailyReport();
+      assert(Array.some(last, ({ done, task }) => task === "delete" && done > 1));
     }),
   );
 });

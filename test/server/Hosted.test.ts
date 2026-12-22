@@ -7,7 +7,6 @@ import { type Certificate, type CertificateState, type Leading, stateOf } from "
 import type { CustomerId, ProductId } from "#domain/Ids";
 import type { Cell } from "#domain/Reports";
 import { HostName } from "#domain/Text";
-import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Hosted from "#server/Hosted";
@@ -31,7 +30,7 @@ const elsewhere = (websites: Websites) => World.Outside.use(({ websites: all }) 
 
 /** Has the domains of all services looked at, as on each day. */
 const looked = Effect.gen(function* () {
-  assert.strictEqual(yield* Daily.run, 0);
+  assert.strictEqual(yield* World.dailyWork, 0);
   yield* World.work;
 });
 

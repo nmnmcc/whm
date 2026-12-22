@@ -43,6 +43,7 @@ import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
+import type { DailyEntryFilter } from "#domain/DailyWork";
 import { DisputeState } from "#domain/Disputes";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
@@ -65,6 +66,7 @@ import * as Balances from "#server/Balances";
 import * as Credentials from "#server/Credentials";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
+import * as DailyHistory from "#server/DailyHistory";
 import { Database, Writer } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
 import * as tables from "#server/database/schema/index";
@@ -91,7 +93,7 @@ import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
-import { customerOf, known, first, operation, withAccount } from "#server/Operation";
+import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { verifyArea } from "#server/Places";
@@ -1222,11 +1224,28 @@ export const work: Effect.Effect<void, never, Outside | Effect.Services<ReturnTy
   },
 );
 
+/** Does all of the daily work, and answers how often something went wrong. */
+export const dailyWork = Effect.gen(function* () {
+  const id = yield* Daily.work({ tasks: null });
+  const { run } = yield* inquiry(DailyHistory.summary(id));
+  return run.failed;
+});
+
+/** What the daily work did the last time, and for whom. */
+export const dailyReport = (filter: DailyEntryFilter = {}) =>
+  inquiry(
+    Effect.gen(function* () {
+      const { entries } = yield* DailyHistory.runs({});
+      const { id } = yield* known(Effect.succeed(entries[0]));
+      return yield* DailyHistory.report(id, filter);
+    }),
+  );
+
 /** Does the work of a day with everything that follows from it. */
 export const liveThrough = (day: string) =>
   Effect.gen(function* () {
     yield* setDay(day);
-    assert.strictEqual(yield* Daily.run, 0);
+    assert.strictEqual(yield* dailyWork, 0);
     yield* Registration.orderSyncs;
     yield* work;
   });

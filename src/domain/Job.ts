@@ -8,6 +8,7 @@ import {
   AdminId,
   ContactId,
   CustomerId,
+  DailyRunId,
   DeliveryId,
   HookDeliveryId,
   DomainId,
@@ -118,7 +119,7 @@ export const Job = Schema.TaggedUnion({
   Mailbox: { accountId: MailAccountId },
   /** Asks the panel of a server what each of its services uses on a day. */
   Usage: { serverId: ServerId, day: CalendarDate },
-  Daily: { day: CalendarDate },
+  Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
   /** Moves the files of a kind that do not lie where such files go. */

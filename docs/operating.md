@@ -35,11 +35,12 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
     **Setup → Automation** is on,
 23. sends the [follow-ups](mail.md#follow-ups) that are due,
 24. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-25. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-26. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
-    ago, what you have set an age for, and files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-27. takes up moves of files that stopped,
-28. makes a [backup](#backups-by-wsctl), if you have set where they go.
+25. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+    ago, and what you have set an age for,
+26. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+27. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+28. takes up moves of files that stopped,
+29. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -47,13 +48,27 @@ was not running at that hour, it begins as soon as it runs again on that day. Af
 daily work does what is left.
 
 The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Daily work** has the button
-**Do it now**. The trouble of one customer does not stop the others. The whole is tried again then, and does only what is
-missing.
+**Do all of it now**. The trouble of one customer does not stop the others. What has failed is tried again then, and only
+what is missing is done.
 
-**Reports → Daily work** also keeps what was done on each day. A day opens beside the list: which invoices were issued and
+**Reports → Daily work** also keeps what was done each time. It opens beside the list: which invoices were issued and
 reminded of, which cards were charged, which services were suspended or deleted, and what could not be done and why, with
-links to all of them. The days stay for as long as **Keep the module log for** says. Who chooses **A summary of the daily
-work** in their profile gets the numbers by mail every day.
+links to all of them. What was done stays for as long as **Keep the module log for** says. Who chooses **A summary of the
+daily work** in their profile gets the numbers by mail every day, once the work that began at its hour has ended.
+
+### One task at a time
+
+**Tasks** on the same page has every task of the daily work with when it was done the last time, for how much, how much of
+it failed, and how long it took. A task that is opened tells what it would do now, and for whom: whose invoices are due, who
+would be reminded, which services would be suspended. Nothing is done by looking. **Do this now** does this task alone, as
+after a mistake in a setting was put right, and shows what comes of it. The list of what was done says which task it was and
+who wanted it.
+
+Only one daily work is under way at a time, so nobody is reminded or charged twice. What is ordered meanwhile waits for its
+turn. If wsctl is stopped in the middle, the page says that the work was broken off, and it goes on once wsctl runs again.
+
+Programs do the same through the [API](api.md): `GET /api/staff/daily-tasks`, `GET /api/staff/daily-tasks/remind` and
+`POST /api/staff/daily-work` with `{"tasks":["remind"]}`. On the machine there is a [command](#the-daily-work-by-hand).
 
 If the work has not been done two hours after its time, the first page of the staff says so. Nothing is invoiced then, so look
 whether wsctl was running.
@@ -187,6 +202,8 @@ An alarm is worth having for three things: `/healthz`, jobs that were given up, 
 
 ## On the command line
 
+### How it is
+
 `status` tells which version runs and from which commit, the version of PostgreSQL, whether the tables are up to date, when
 the daily work ended the last time, how many jobs wait, and what **Reports → Health** finds:
 
@@ -203,12 +220,39 @@ else there is to say goes to the standard error:
   `vitals` as the page has them.
 - `doctor --json` has `checks`, a list of what was looked at, each with its `name`, whether it is `ok`, and what it `says`.
 
+### The daily work by hand
+
+`work` does the daily work at once. With the names of tasks it does only those, and with `--dry-run` it does nothing and
+lists what it would do, and for whom:
+
+```bash
+sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts work remind --dry-run'
+```
+
+```text
+remind: Send reminders and overdue notices (2)
+  2026-0131 (Lena Fischer)
+  2026-0140 (Yuki Tanaka)
+```
+
+With [Docker](installation.md#with-docker), that is `docker compose exec wsctl wsctl work remind --dry-run`.
+
+`work --help` has the names of all tasks. While wsctl does the daily work by itself, the command is refused with the code 65.
+Mails, and calls to panels and registrars, are only ordered by it as they are by the page, so wsctl has to run for them to
+happen. What the command has done is in **Reports → Daily work** as well.
+
+With `--json` it answers in JSON on the standard output. `work --json` has `run`, with how much was `done` and how much has
+`failed`, and `counts` with the same for each task and with how many milliseconds it `took`. `work --dry-run --json` has
+`due`, a list with the `count` of each `task` and the first 50 of its `subjects`.
+
+### How commands end
+
 A command that cannot do its work says why in a line, or in one line for each thing that is missing, and ends with a code:
 
 | Code | Meaning                                                                                                                  |
 | ---- | ------------------------------------------------------------------------------------------------------------------------ |
 | 0    | It was done. For `status` and `doctor`: all is well                                                                      |
-| 1    | Only `status` and `doctor`: wsctl runs, but there is something to look at                                                |
+| 1    | wsctl runs, but there is something to look at. For `work`: something has failed                                          |
 | 64   | The command was typed wrong                                                                                              |
 | 65   | It is not possible, such as `rollback` without an update before, or `recover` with an unknown address                    |
 | 69   | The database does not answer, or something else listens on the port. It may help to try again later                      |

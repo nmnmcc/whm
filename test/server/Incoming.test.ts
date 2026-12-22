@@ -7,7 +7,6 @@ import type { IncomingFilter } from "#domain/Incoming";
 import { ticketTag } from "#domain/Support";
 import { Email } from "#domain/Text";
 import type { MailFilterKind } from "#domain/Vocabulary";
-import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as GuestKeys from "#server/GuestKeys";
@@ -314,7 +313,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       assert.lengthOf(yield* log({ outcome: "refused" }), 3);
 
       yield* World.setDay("2030-01-01");
-      yield* Daily.run;
+      yield* World.dailyWork;
       assert.deepStrictEqual(
         Array.map(yield* log(), ({ outcome }) => outcome),
         ["held"],

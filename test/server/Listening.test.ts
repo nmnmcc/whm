@@ -186,7 +186,7 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
 
   test.effect("do not hold up the others for longer than two minutes", () =>
     Effect.gen(function* () {
-      yield* happens({ _tag: "DailyWorkOrdered" });
+      yield* happens({ _tag: "DailyWorkOrdered", tasks: null });
       const job = yield* onlyFor("attentive");
       const told = yield* Effect.forkChild(Effect.exit(Worker.handle(job, 1)));
       yield* Queue.take(yield* Heard);

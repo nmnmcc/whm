@@ -1,23 +1,32 @@
-/** What the daily work has done on each day, for the staff. */
-import { count, inArray, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Predicate, Struct } from "effect";
+/** What the daily work has done each time, and when it is done again, for the staff. */
+import { count, desc, inArray, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, HashMap, Number, Option, Predicate, Result, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import {
+  type DailyCause,
+  type DailyCount,
   type DailyEntry,
   type DailyEntryFilter,
   type DailyFilter,
+  type DailyProgress,
+  type DailyReport,
+  type DailyRun,
   type DailySubject,
-  type DailySummary,
   DailyTask,
 } from "#domain/DailyWork";
+import type { CustomerId, DailyRunId, DomainId, InvoiceId, OrderId, ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
+import * as Lease from "./Lease.ts";
 import { asked, Office } from "./Operation.ts";
 import { ofInvoice, ofName, ofOrder, ofProduct, serviceName } from "./Reference.ts";
+
+/** What whoever does the work holds alone. */
+export const subject = "daily work";
 
 /** How long the work may take before somebody has to look. */
 const patience = Duration.hours(2);
@@ -30,9 +39,9 @@ export const state = Effect.gen(function* () {
   const then = DateTime.subtractDuration(now, patience);
   const hasCome = DateTime.getPart(DateTime.setZone(then, settings.timeZone), "hour") >= settings.dailyHour;
   const expected = hasCome ? dayOf(then) : CalendarDate.addDays(dayOf(then), -1);
-  const last = yield* read.query.dailyDays.findFirst({
-    where: { endedAt: { isNotNull: true } },
-    orderBy: { day: "desc" },
+  const last = yield* read.query.dailyRuns.findFirst({
+    where: { tasks: { isNull: true }, endedAt: { isNotNull: true } },
+    orderBy: { id: "desc" },
   });
   if (last !== undefined) return { endedAt: last.endedAt, isLate: CalendarDate.isBefore(last.day, expected) };
   // There is somebody who can sign in since wsctl was installed.
@@ -40,50 +49,155 @@ export const state = Effect.gen(function* () {
   return { endedAt: null, isLate: first !== undefined && CalendarDate.isBefore(dayOf(first.createdAt), expected) };
 }).pipe(Effect.withSpan("DailyHistory.state"));
 
-const summaries = Effect.fnUntraced(function* (days: ReadonlyArray<typeof tables.dailyDays.$inferSelect>) {
+/** Whether the work of a day was ordered because its hour had come. */
+export const isOrdered = (day: CalendarDate.CalendarDate) =>
+  Database.use(({ read }) =>
+    read.query.dailyRuns.findFirst({ where: { day, cause: "hour" }, columns: { id: true } }),
+  ).pipe(Effect.map(Predicate.isNotUndefined), Effect.orDie);
+
+/** When all of the work begins the next time by itself. It is in the past if that is about to happen. */
+const nextAt = Effect.gen(function* () {
+  const { now, settings, today } = yield* Office;
+  const midnight = DateTime.startOf(DateTime.setZone(now, settings.timeZone), "day");
+  const hour = DateTime.setParts(midnight, { hour: settings.dailyHour });
+  return DateTime.toUtc((yield* isOrdered(today)) ? DateTime.add(hour, { days: 1 }) : hour);
+});
+
+const keyOf = ({ runId, task }: { readonly runId: DailyRunId; readonly task: DailyTask }) => `${runId} ${task}`;
+
+/** How the tasks of some runs went, as far as they are over. */
+const tallied = Effect.fnUntraced(function* (ids: ReadonlyArray<DailyRunId>) {
   const { read } = yield* Database;
-  const { dailyEntries: entries } = tables;
-  const counted = yield* read
+  const { dailyEntries: entries, dailyResults: results } = tables;
+  const noted = yield* read
     .select({
-      day: entries.day,
+      runId: entries.runId,
       task: entries.task,
       done: sql`count(*) filter (where ${entries.trouble} is null)`.mapWith(globalThis.Number),
       failed: count(entries.trouble),
     })
     .from(entries)
-    .where(inArray(entries.day, Array.map(days, Struct.get("day"))))
-    .groupBy(entries.day, entries.task);
-  return Array.map(days, ({ deleted, ...day }): DailySummary => {
-    const own = Array.filter(counted, (one) => one.day === day.day);
-    const counts = Array.map(DailyTask.literals, (task) => {
-      const { done, failed } = Array.findFirst(own, (one) => one.task === task).pipe((found) =>
-        found._tag === "Some" ? found.value : { done: 0, failed: 0 },
-      );
-      return { task, done: done + (task === "delete" ? deleted : 0), failed };
-    });
-    return { ...day, counts: Array.filter(counts, ({ done, failed }) => done + failed > 0) };
+    .where(inArray(entries.runId, [...ids]))
+    .groupBy(entries.runId, entries.task);
+  const over = yield* read
+    .select()
+    .from(results)
+    .where(inArray(results.runId, [...ids]));
+  const notedBy = HashMap.fromIterable(Array.map(noted, (one) => [keyOf(one), one]));
+  return Array.map(over, ({ counted, took, ...result }) => {
+    const { done, failed } = Option.getOrElse(HashMap.get(notedBy, keyOf(result)), () => ({ done: 0, failed: 0 }));
+    return { ...result, done: done + counted, failed, took: Duration.millis(took) };
   });
 });
+type Tally = Effect.Success<ReturnType<typeof tallied>>[number];
 
-/** The days on which it was done, the latest first. */
-export const days = Effect.fn("DailyHistory.days")(function* ({ before }: DailyFilter) {
+/** Those of one run, in the order in which they are done. */
+const countsOf = (tallies: ReadonlyArray<Tally>, id: DailyRunId): ReadonlyArray<DailyCount> => {
+  const own = Array.filter(tallies, ({ runId }) => runId === id);
+  return Array.filterMap(DailyTask.literals, (task) =>
+    Result.map(
+      Result.fromOption(
+        Array.findFirst(own, (one) => one.task === task),
+        () => undefined,
+      ),
+      ({ done, failed, took }) => ({ task, done, failed, took }),
+    ),
+  );
+};
+
+/** What the daily work consists of, how each task went the last time, and when all of it is done again. */
+export const plan = Effect.gen(function* () {
   const { read } = yield* Database;
-  const found = yield* read.query.dailyDays.findMany({
-    where: { day: after(before) },
-    orderBy: { day: "desc" },
+  const { dailyResults: results } = tables;
+  const latest = yield* read
+    .selectDistinctOn([results.task], { task: results.task, runId: results.runId })
+    .from(results)
+    .orderBy(results.task, desc(results.runId));
+  const tallies = yield* tallied(Array.dedupe(Array.map(latest, Struct.get("runId"))));
+  return {
+    nextAt: yield* nextAt,
+    tasks: Array.map(DailyTask.literals, (task) => ({
+      task,
+      last: Option.getOrNull(
+        Option.flatMap(
+          Array.findFirst(latest, (one) => one.task === task),
+          ({ runId }) => Array.findFirst(tallies, (one) => one.runId === runId && one.task === task),
+        ),
+      ),
+    })),
+  };
+}).pipe(Effect.withSpan("DailyHistory.plan"));
+
+/** One at a time is worked on, which is the last that was begun, as long as somebody holds the lease. */
+const ofRun = {
+  with: { admin: { columns: { name: true } } },
+  extras: {
+    isUnderWay: ({ beganAt }: Pick<typeof tables.dailyRuns, "beganAt">) => {
+      const { dailyRuns: all } = tables;
+      return sql<boolean>`${Lease.isTaken(subject)} and ${beganAt} is not distinct from (select max(${all.beganAt}) from ${all})`;
+    },
+  },
+} as const;
+
+type Found = typeof tables.dailyRuns.$inferSelect & {
+  readonly admin: { readonly name: string } | null;
+  readonly isUnderWay: boolean;
+};
+
+const causeOf = ({ admin, cause, program }: Found): DailyCause =>
+  cause === "staff"
+    ? { _tag: "Staff", name: admin?.name ?? null, program }
+    : { _tag: cause === "hour" ? "Hour" : "Command" };
+
+/** What has begun and not ended, and nobody works on now, was broken off. */
+const progressOf = ({ beganAt, endedAt, isUnderWay }: Found): DailyProgress => {
+  if (beganAt === null) return "waiting";
+  if (endedAt !== null && !DateTime.isLessThan(endedAt, beganAt)) return "over";
+  return isUnderWay ? "under_way" : "broken_off";
+};
+
+const runOf = (found: Found, counts: ReadonlyArray<DailyCount>): DailyRun => ({
+  id: found.id,
+  day: found.day,
+  tasks: found.tasks,
+  cause: causeOf(found),
+  orderedAt: found.orderedAt,
+  progress: progressOf(found),
+  endedAt: found.endedAt,
+  done: Number.sumAll(Array.map(counts, Struct.get("done"))),
+  failed: Number.sumAll(Array.map(counts, Struct.get("failed"))),
+});
+
+/** Each time that it was done or ordered, the latest first. */
+export const runs = Effect.fn("DailyHistory.runs")(function* ({ before }: DailyFilter) {
+  const { read } = yield* Database;
+  const found = yield* read.query.dailyRuns.findMany({
+    ...ofRun,
+    where: { id: after(before) },
+    orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf(yield* summaries(found));
+  const tallies = yield* tallied(Array.map(found, Struct.get("id")));
+  return pageOf(Array.map(found, (one) => runOf(one, countsOf(tallies, one.id))));
 });
 
-/** What a day has in numbers. */
-export const summary = Effect.fn("DailyHistory.summary")(function* (day: CalendarDate.CalendarDate) {
+/** One time in numbers. */
+export const summary = Effect.fn("DailyHistory.summary")(function* (id: DailyRunId) {
   const { read } = yield* Database;
-  const found = yield* asked(read.query.dailyDays.findFirst({ where: { day } }));
-  return yield* asked(Effect.map(summaries([found]), ([only]) => only));
+  const found = yield* asked(read.query.dailyRuns.findFirst({ ...ofRun, where: { id } }));
+  const counts = countsOf(yield* tallied([id]), id);
+  return { run: runOf(found, counts), counts };
 });
 
-const ofEntry = {
+/** The day whose work was done one time. */
+export const dayOf = (id: DailyRunId) =>
+  Effect.map(
+    asked(Database.use(({ read }) => read.query.dailyRuns.findFirst({ where: { id }, columns: { day: true } }))),
+    ({ day }) => day,
+  );
+
+/** Finds the records for which something is done, with what is told of them. */
+const ofSubject = {
   customer: ofName,
   invoice: { ...ofInvoice, with: { customer: ofName } },
   order: { ...ofOrder, with: { customer: ofName } },
@@ -94,27 +208,27 @@ const ofEntry = {
   domain: { columns: { id: true, name: true, status: true }, with: { customer: ofName } },
 } as const;
 
-const entriesOf = Effect.fnUntraced(function* (
-  day: CalendarDate.CalendarDate,
-  { before, only, task }: DailyEntryFilter,
-) {
+const entriesOf = Effect.fnUntraced(function* (runId: DailyRunId, { before, only, task }: DailyEntryFilter) {
   const { read } = yield* Database;
   return yield* read.query.dailyEntries.findMany({
     where: {
-      day,
+      runId,
       id: after(before),
       task: given(task),
       ...(only === undefined ? {} : { trouble: { isNotNull: true } }),
     },
     columns: { id: true, task: true, trouble: true },
-    with: ofEntry,
+    with: ofSubject,
     orderBy: { id: "desc" },
     limit: size + 1,
   });
 });
 type Entry = Effect.Success<ReturnType<typeof entriesOf>>[number];
 
-const subjectOf = ({ customer, domain, invoice, order, service }: Entry): DailySubject | null => {
+type Subjects = Pick<Entry, keyof typeof ofSubject>;
+const none: Subjects = { customer: null, invoice: null, order: null, service: null, domain: null };
+
+const subjectOf = ({ customer, domain, invoice, order, service }: Subjects): DailySubject | null => {
   if (Predicate.isNotNull(customer)) return { _tag: "Customer", customer };
   if (Predicate.isNotNull(domain)) return { _tag: "Domain", ...domain };
   if (Predicate.isNotNull(invoice)) {
@@ -130,11 +244,11 @@ const subjectOf = ({ customer, domain, invoice, order, service }: Entry): DailyS
   return { _tag: "Service", ...own, service: serviceName({ custom, domain: host, id, product }) };
 };
 
-/** All that was done on a day, the latest first. */
-export const day = Effect.fn("DailyHistory.day")(function* (on: CalendarDate.CalendarDate, filter: DailyEntryFilter) {
-  const found = yield* entriesOf(on, filter);
+/** One time that it was done, with what was done for whom, the latest first. */
+export const report = Effect.fn("DailyHistory.report")(function* (id: DailyRunId, filter: DailyEntryFilter) {
+  const found = yield* entriesOf(id, filter);
   return {
-    summary: yield* summary(on),
+    ...(yield* summary(id)),
     entries: pageOf(
       Array.map(found, (entry): DailyEntry => ({
         id: entry.id,
@@ -143,5 +257,42 @@ export const day = Effect.fn("DailyHistory.day")(function* (on: CalendarDate.Cal
         subject: subjectOf(entry),
       })),
     ),
-  };
+  } satisfies DailyReport;
+});
+
+/** A record for which something is done. */
+export type Subject =
+  | { readonly customerId: CustomerId }
+  | { readonly invoiceId: InvoiceId }
+  | { readonly orderId: OrderId }
+  | { readonly serviceId: ServiceId }
+  | { readonly domainId: DomainId };
+
+/** What some records are now for which something is to be done, in the same order. */
+export const named = Effect.fn("DailyHistory.named")(function* (subjects: ReadonlyArray<Subject>) {
+  const { query } = (yield* Database).read;
+  const found = yield* Effect.forEach(
+    subjects,
+    Effect.fnUntraced(function* (one) {
+      if ("customerId" in one) {
+        const customer = yield* query.customers.findFirst({ ...ofSubject.customer, where: { id: one.customerId } });
+        return subjectOf({ ...none, customer: customer ?? null });
+      }
+      if ("invoiceId" in one) {
+        const invoice = yield* query.invoices.findFirst({ ...ofSubject.invoice, where: { id: one.invoiceId } });
+        return subjectOf({ ...none, invoice: invoice ?? null });
+      }
+      if ("orderId" in one) {
+        const order = yield* query.orders.findFirst({ ...ofSubject.order, where: { id: one.orderId } });
+        return subjectOf({ ...none, order: order ?? null });
+      }
+      if ("serviceId" in one) {
+        const service = yield* query.services.findFirst({ ...ofSubject.service, where: { id: one.serviceId } });
+        return subjectOf({ ...none, service: service ?? null });
+      }
+      const domain = yield* query.domains.findFirst({ ...ofSubject.domain, where: { id: one.domainId } });
+      return subjectOf({ ...none, domain: domain ?? null });
+    }),
+  );
+  return Array.filter(found, Predicate.isNotNull);
 });

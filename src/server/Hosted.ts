@@ -28,7 +28,7 @@ import { after, given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
-import { Account, asked, audit, Office, operation } from "./Operation.ts";
+import { Account, asked, audit, operation } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
 
@@ -38,24 +38,36 @@ const group = 20;
 /** So many addresses and name servers of one name are kept. */
 const most = 20;
 
-/** Has some names looked at, in groups. Orders with the same key are made once. */
-const orderLooks = Effect.fnUntraced(function* (key: string, names: ReadonlyArray<HostName>) {
+/** Has some names looked at, in groups. */
+const orderLooks = Effect.fnUntraced(function* (names: ReadonlyArray<HostName>) {
   const jobs = yield* Jobs;
   yield* Effect.forEach(
     Array.chunksOf(Array.dedupe(names), group),
-    (some, index) => jobs.offer({ _tag: "Look", names: some }, { id: `look:${key}:${index}`, once: true }),
+    (some) => jobs.offer({ _tag: "Look", names: some }),
     { discard: true },
   );
 });
 
-/** The names of all running hosting services. */
-const hostedNames = Database.use(({ read }) =>
+/** The running hosting services that have a name. */
+const hostedServices = Database.use(({ read }) =>
   read.query.services.findMany({
     where: { status: "active", domain: { isNotNull: true } },
-    columns: { domain: true },
+    columns: { id: true, domain: true },
     orderBy: { id: "asc" },
   }),
-).pipe(Effect.map(Array.flatMap(({ domain }) => Array.fromNullishOr(domain))));
+).pipe(Effect.map(Array.flatMap(({ domain, id }) => (Predicate.isNull(domain) ? [] : [{ id, name: domain }]))));
+
+/** Whose names are looked at once a day: the running hosting services, and the registered domains. */
+export const watched = Effect.all({
+  hosted: hostedServices,
+  registered: Database.use(({ read }) =>
+    read.query.domains.findMany({
+      where: { status: { in: [...LiveDomainStatus.literals] } },
+      columns: { id: true, name: true },
+      orderBy: { id: "asc" },
+    }),
+  ),
+});
 
 /** Forgets what was seen of services that ended, or that have no name now, and of names that nobody has here any more. */
 const forget = Effect.gen(function* () {
@@ -84,25 +96,21 @@ const forget = Effect.gen(function* () {
   );
 });
 
-/** Has the names of all running hosting services and of all registered domains looked at, as once a day. */
-export const daily = Effect.fn("Hosted.daily")(function* (day: string) {
+/** Has the names of all running hosting services and of all registered domains looked at, and answers of how many. */
+export const daily = Effect.gen(function* () {
   yield* forget;
-  const { read } = yield* Database;
-  const registered = yield* read.query.domains.findMany({
-    where: { status: { in: [...LiveDomainStatus.literals] } },
-    columns: { name: true },
-    orderBy: { id: "asc" },
-  });
-  yield* orderLooks(day, [...(yield* hostedNames), ...Array.map(registered, Struct.get("name"))]);
-});
+  const { hosted, registered } = yield* watched;
+  const all = [...hosted, ...registered];
+  yield* orderLooks(Array.map(all, Struct.get("name")));
+  return all.length;
+}).pipe(Effect.withSpan("Hosted.daily"));
 
 /** Has all hosted domains looked at now, as after a move of many websites. Once an hour is enough for that. */
 export const lookAgain = Effect.gen(function* () {
   yield* Limits.allow(["hosted looks"], { limit: 1, window: "1 hour" });
-  const { now } = yield* Office;
-  const names = yield* hostedNames;
-  yield* orderLooks(DateTime.formatIso(now), names);
-  yield* audit({ _tag: "HostedLooksOrdered", services: names.length });
+  const services = yield* hostedServices;
+  yield* orderLooks(Array.map(services, Struct.get("name")));
+  yield* audit({ _tag: "HostedLooksOrdered", services: services.length });
 }).pipe(Effect.withSpan("Hosted.lookAgain"));
 
 /** The records of one type that a name has. That it has none is an answer, too. */

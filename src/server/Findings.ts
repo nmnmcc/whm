@@ -50,18 +50,24 @@ export const note = Effect.fn("Findings.note")(function* (
   yield* writer.insert(domainFindings).values({ domainId, recorded, found, isTaken, foundAt: now });
 });
 
-/** Tells staff of what was found since they were told last, if there is anything. */
+/** What was found since staff were told last. */
+export const untold = Database.use(({ read }) =>
+  read.query.domainFindings.findMany({
+    where: { toldOn: { isNull: true } },
+    columns: { domainId: true },
+    orderBy: { id: "asc" },
+  }),
+);
+
+/** Tells staff of what was found since they were told last, if there is anything, and answers how much that is. */
 export const sumUp = Effect.gen(function* () {
-  const { read } = yield* Database;
   const writer = yield* Writer;
   const { today } = yield* Office;
-  const untold = yield* read.query.domainFindings.findFirst({
-    where: { toldOn: { isNull: true } },
-    columns: { id: true },
-  });
-  if (untold === undefined) return;
+  const found = (yield* untold).length;
+  if (found === 0) return 0;
   yield* writer.update(domainFindings).set({ toldOn: today }).where(isNull(domainFindings.toldOn));
   yield* mailStaff({ _tag: "StaffDomains", day: today });
+  return found;
 }).pipe(Effect.withSpan("Findings.sumUp"));
 
 /** What was found, the latest first. */

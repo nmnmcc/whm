@@ -97,8 +97,8 @@ so it has to show the same certificate. A real certificate spares you all of tha
 
 The page of a service begins with how its customer gets in: **Open the control panel** signs them in, with links to parts of
 the panel beside it, such as webmail and files. Below are the user name, the server, its address and the name servers,
-each with a button that copies it, and another password. If the panel does not answer, the page says so and shows the
-rest.
+each with a button that copies it, and the way to another password. If the panel does not answer, the page says so and
+shows the rest.
 
 **A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer, and the
 rest is done by hand. When wsctl itself sets up, suspends, reactivates, deletes or changes such a service, after a payment,
