@@ -606,6 +606,10 @@
   textarea:is([rows="10"], [rows="12"], [rows="16"]) {
     min-block-size: 11lh;
   }
+  /* What is chosen may be an address without any place to break it. */
+  :is(.md-checkbox-field__label, .md-radio-field__label, .md-switch-field__label) {
+    overflow-wrap: anywhere;
+  }
   .check > p,
   .switched-needs {
     padding-inline-start: 3rem;

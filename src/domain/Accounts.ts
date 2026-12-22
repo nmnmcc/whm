@@ -288,6 +288,7 @@ const named = Schema.makeFilter(
   ({ address, name, permissions }: Pick<ContactInput, "address" | "name" | "permissions">) =>
     name !== null ||
     (permissions !== null && address === null) || { path: ["name"], issue: new SchemaIssue.MissingKey(undefined) },
+  { expected: "a name", problem: { _tag: "Missing" } },
 );
 
 export const ContactInput = reachable(Schema.Struct(contact).check(named));

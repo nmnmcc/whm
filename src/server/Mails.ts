@@ -3,7 +3,6 @@ import { and, desc, eq, getColumns, ilike, inArray, isNotNull, lt, or, type SQL,
 import { Array, type DateTime, Effect, Option, Record, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
-import { contactName } from "#domain/Accounts";
 import { NotFound } from "#domain/Errors";
 import {
   type CustomerFileId,
@@ -259,7 +258,7 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: Matter
       { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true },
       ...Array.map(contacts, (contact): Addressed => ({
         addressee: { _tag: "Contact", id: contact.id },
-        name: contactName(contact),
+        name: contact.name,
         email: contact.email,
         isUsual: Array.contains(contact.copies, kind),
       })),

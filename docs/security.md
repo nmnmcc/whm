@@ -31,7 +31,7 @@ The owner decides for each contact what they may do, and can do all of it:
 | Mails of the account                 | Read what was sent                       |                                             |
 | Details of the account, and contacts | Change them                              | Give others no more than one has            |
 
-**Contacts → Invite someone** needs an e-mail address and one choice: **Everything**, **Only invoices and payments**, **Only look
+In **Contacts**, **Invite someone** needs an e-mail address and one choice: **Everything**, **Only invoices and payments**, **Only look
 at services, domains and projects**, or what the owner picks from the list above. Whoever is invited gets a link, chooses a
 password and says what they are called. **Add a contact** is for people who only get copies of mails, or whose address and tax
 number are needed as invoices are written to them. The list shows who has two-step sign-in and when each was last there.
