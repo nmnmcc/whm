@@ -92,6 +92,11 @@ Start from a page that is like yours, such as `src/staff/pages/content/Announcem
 3. The page in `pages/<area>/<Route>.ts`, with the name of its route, and the line for it in `Pages.ts`.
 4. Its texts in every catalog, and for staff the entry in `Navigation.ts`.
 
+A list for staff whose rows have a page each is made by `src/staff/List.ts`, dense and with keys. What can be done with several
+rows goes into the bar of `src/staff/Several.ts` around it. If people are to put the list in order, its filter in
+`src/domain` takes the fields of an `ordering` from `src/domain/Page.ts`, and `src/server/database/Ordered.ts` reads the
+part that they ask for. The list of customers has all of it.
+
 The test of the pages finds it as soon as a link leads to it. It fails on errors in the console, on what is not accessible,
 on what does not fit a small screen, on text that is cut off, and on a star at a field that may be blank, or a field without one
 that may not. It also looks at the pages as someone who may change nothing, and fails on a button that is offered all the same.

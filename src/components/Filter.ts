@@ -62,9 +62,10 @@ const Message = UiSchema.TaggedEnum({
   Emptied: {},
 });
 
-const anything = "any";
+/** Without a choice nothing is in the address, so that no choice can ever be called like this. */
+const anything = "";
 
-const given = (text: string) => (text === "" ? undefined : text);
+const given = (text: string) => (text === anything ? undefined : text);
 
 /** The entries before the first one shown belong to another list. */
 const narrow = (patch: Readonly<Record<string, string | undefined>>) =>
@@ -154,7 +155,7 @@ const Bar = Html.component({
             },
             onEmit: (event) =>
               event._tag === "Picked"
-                ? Message.Chosen({ name, value: event.value === anything ? undefined : event.value })
+                ? Message.Chosen({ name, value: given(event.value) })
                 : event._tag === "RequestedOpen"
                   ? Message.Opened({ name })
                   : event._tag === "RequestedClose"

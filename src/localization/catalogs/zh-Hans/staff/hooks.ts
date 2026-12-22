@@ -171,6 +171,7 @@ export const hooks: StaffTexts["hooks"] = {
     CustomerErased: "已清除客户资料",
     CustomersMerged: "已合并账户",
     ProfileChanged: "已修改账户资料",
+    GroupChanged: "已更改客户组",
     FieldPasswordShown: "已查看自定义字段的密码",
     EmailChanged: "已更改电子邮箱",
     EmailVerified: "已验证电子邮箱",

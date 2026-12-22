@@ -151,6 +151,7 @@ your pages, are always below.
   works on one server. Before you send it, the page says how many get it, and who some of them are.
 - **Customers → Campaigns** is for many, chosen by conditions, sent in portions that you can stop.
 - **Customers → Follow-ups** go out by themselves, some days before or after something.
+- Tick some in **Customers → Customers**, and **Write a mail** goes to those.
 - **Write to their customers** in the list of orders is for those who placed the orders that you chose there.
 
 The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and

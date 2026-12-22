@@ -56,6 +56,10 @@ export const customers: StaffTexts["customers"] = {
     search: "Name, Firma oder E-Mail-Adresse",
     status: "Status",
     running: "Aktive Dienste",
+    owing: "Mit offenen Beträgen",
+    product: "Nutzt Produkt",
+    join: "In eine Gruppe aufnehmen",
+    noGroup: "Keine Gruppe",
   },
   add: {
     intro: "Das neue Konto bekommt eine E-Mail mit einem Link, um ein Passwort festzulegen.",
@@ -122,9 +126,9 @@ export const customers: StaffTexts["customers"] = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    intro: "Wählen Sie hier Dienste und Domains aus und darunter, was mit allen geschehen soll.",
-    choose: (name: string) => `${name} auswählen`,
-    deed: "Mit der Auswahl",
+    intro: "Wählen Sie Dienste und Domains aus und dann, was mit allen geschehen soll.",
+    begin: "Aktion auswählen",
+    go: "Ausführen",
     deeds: {
       NextDue: "Nächste Fälligkeit festlegen",
       Price: "Preis je Zeitraum festlegen",
@@ -354,6 +358,7 @@ export const customers: StaffTexts["customers"] = {
       Domain: "Das Konto, zu dem diese Domain gehört",
       Invoice: "Das Konto, zu dem diese Rechnung gehört",
       Orders: "Die Konten der ausgewählten Bestellungen",
+      Customers: "Die in der Liste ausgewählten Konten",
       Project: "Das Kundenkonto dieses Projekts",
     },
     template: "Mit einer Vorlage beginnen",

@@ -341,6 +341,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "退出账户",
   OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
   ProfileChanged: () => "修改账户资料",
+  GroupChanged: ({ group }) => (group === null ? "将客户移出客户组" : `将客户加入客户组“${group}”`),
   FieldPasswordShown: ({ field }) => `查看“${field}”中的密码`,
   PayerChanged: ({ payer }) => (payer === null ? "账单抬头已改回客户" : `账单抬头已改为 ${payer}`),
   MailsChosen: () => "选择了要接收的邮件",

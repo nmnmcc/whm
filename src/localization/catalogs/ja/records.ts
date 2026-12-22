@@ -348,6 +348,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "アカウントから退出",
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
   ProfileChanged: () => "アカウント情報を変更",
+  GroupChanged: ({ group }) => (group === null ? "グループから削除" : `グループ「${group}」に追加`),
   FieldPasswordShown: ({ field }) => `「${field}」のパスワードを表示`,
   PayerChanged: ({ payer }) =>
     payer === null ? "請求書の宛名を顧客に戻しました" : `請求書の宛名を ${payer} に変更しました`,

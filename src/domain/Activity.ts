@@ -360,6 +360,8 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** Staff put the customer into a group, or took them out of the one that they were in. */
+  GroupChanged: { group: Schema.NullOr(Text) },
   FieldPasswordShown: { field: Text },
   /** Staff noted something about the customer for each other. A sticky note is in sight wherever the customer is. */
   NoteAdded: { sticky: Schema.Boolean },

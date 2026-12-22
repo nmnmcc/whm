@@ -55,6 +55,10 @@ export const customers: StaffTexts["customers"] = {
     search: "姓名、公司或電子郵件地址",
     status: "狀態",
     running: "使用中的服務",
+    owing: "有未付金額",
+    product: "使用的產品",
+    join: "加入群組",
+    noGroup: "無群組",
   },
   add: {
     intro: "客戶會收到一封郵件，內含設定密碼的連結。",
@@ -120,9 +124,9 @@ export const customers: StaffTexts["customers"] = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    intro: "請在此選擇服務和網域，並在下方指定要對所選項目執行的操作。",
-    choose: (name: string) => `選擇 ${name}`,
-    deed: "對所選項目",
+    intro: "請選擇服務和網域，然後選擇要對它們一起執行的操作。",
+    begin: "選擇操作",
+    go: "執行",
     deeds: {
       NextDue: "設定下次付款期限",
       Price: "設定每個週期的價格",
@@ -342,6 +346,7 @@ export const customers: StaffTexts["customers"] = {
       Domain: "此網域的客戶",
       Invoice: "此帳單的客戶",
       Orders: "所選訂單的客戶",
+      Customers: "在清單中選擇的客戶",
       Project: "此專案的客戶",
     },
     template: "從範本開始",

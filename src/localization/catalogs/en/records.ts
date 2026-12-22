@@ -298,6 +298,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Left the account",
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
   ProfileChanged: () => "Changed the account details",
+  GroupChanged: ({ group }) =>
+    group === null ? "Took the customer out of the group" : `Put the customer into the group ${group}`,
   FieldPasswordShown: ({ field }) => `Looked up the password under “${field}”`,
   PayerChanged: ({ payer }) =>
     payer === null ? "Has invoices written to the customer again" : `Has invoices written to ${payer}`,

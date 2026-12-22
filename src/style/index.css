@@ -1460,6 +1460,13 @@
   .list tfoot .total :is(th, td) {
     font: var(--title-medium);
   }
+  /* Staff see many rows at once. */
+  .dense .list :is(tbody, tfoot) :is(th, td) {
+    padding-block: 0.75rem;
+  }
+  .dense .list thead :is(th, td) {
+    padding-block: 0.875rem;
+  }
 
   @media (width < 600px) {
     .list:not(.list-fixed) thead {
@@ -1496,6 +1503,199 @@
       content: attr(data-name) " " / "";
       font: var(--body-small);
     }
+  }
+
+  /*
+   * The lists that staff work with. Their table is one of the library; here is how it lies on a page. The link that names a
+   * row is as large as the row, with the box and every other link above it.
+   */
+  .records {
+    container: records / inline-size;
+    border: 1px solid var(--line);
+    border-radius: var(--md-sys-shape-corner-large);
+    overflow: clip;
+  }
+  .records tbody {
+    isolation: isolate;
+  }
+  .records tbody tr {
+    position: relative;
+  }
+  .records tbody tr:not([data-selectable]):hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  }
+  .records tbody tr:last-child > * {
+    border-block-end: 0;
+  }
+  .records tbody th {
+    font-weight: 500;
+  }
+  .records tbody :is(td, .cell a) {
+    position: relative;
+    z-index: 1;
+  }
+  .records tbody td:has(> .cell) {
+    position: static;
+  }
+  .records tbody th > .cell > a {
+    position: static;
+    margin-inline-end: var(--gap-s);
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+    &:focus-visible {
+      outline: none;
+    }
+    &:focus-visible::after {
+      outline: 3px solid var(--md-sys-color-secondary);
+      outline-offset: -3px;
+    }
+  }
+  .cell {
+    overflow-wrap: anywhere;
+  }
+  .cell :is(time, .whole) {
+    white-space: nowrap;
+  }
+  /* Where the whole table is in view, its head stays there while the page goes by. */
+  @media (width >= 1200px) {
+    .records :has(> table) {
+      overflow: visible;
+    }
+    .records thead :is(th, td) {
+      inset-block-start: calc(var(--bar) + var(--tabs, 0rem));
+    }
+    .office-page:has(> .tabs) {
+      --tabs: 3rem;
+    }
+  }
+
+  /*
+   * Where the list has little room, each row is a card, with what counts most on its first line. Of the head there is what
+   * can be pressed.
+   */
+  @container records (width < 56rem) {
+    .records :is(table, thead, tbody) {
+      display: block;
+    }
+    .records thead tr {
+      display: flex;
+      overflow-x: auto;
+      border-block-end: 1px solid var(--line);
+    }
+    .records thead th {
+      flex: none;
+      inline-size: auto;
+      border: 0;
+      align-content: center;
+    }
+    .records thead th:not(:has(button)) {
+      position: absolute;
+      inline-size: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .records tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--gap-xs) var(--gap-m);
+      padding: 0.75rem var(--gap-m);
+      border-block-end: 1px solid var(--line);
+    }
+    .records tbody tr[data-selectable] {
+      padding-inline-start: 3.5rem;
+    }
+    .records tbody tr[data-selected] {
+      background: var(--md-sys-color-secondary-container);
+    }
+    .records tbody tr:last-child {
+      border-block-end: 0;
+    }
+    .records tbody tr > * {
+      block-size: auto;
+      inline-size: auto;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .records tbody tr[data-selectable] > td:first-child {
+      position: absolute;
+      inset-inline-start: var(--gap-m);
+      inset-block-start: 0.875rem;
+    }
+    .records tbody th {
+      flex: 1;
+      min-inline-size: 30%;
+      font: var(--body-large);
+    }
+    .records tbody td:has(> [data-beside]) {
+      max-inline-size: 34%;
+    }
+    .cell .whole {
+      white-space: normal;
+    }
+    .records tbody tr::after {
+      content: "";
+      order: 1;
+      flex-basis: 100%;
+    }
+    .records tbody td:has(> .cell:not([data-beside])) {
+      order: 2;
+      color: var(--faint);
+    }
+    .records tbody td:has(> .cell:empty) {
+      display: none;
+    }
+    /* The head says it to screen readers already. */
+    .records [data-name]:not(:empty)::before {
+      content: attr(data-name) " " / "";
+      font: var(--body-small);
+    }
+  }
+
+  /* What can be done with those that are chosen. It lies at the lower edge, over the list to which it belongs. */
+  .several:focus-visible {
+    outline-offset: 3px;
+  }
+  .chosen {
+    position: sticky;
+    inset-block-end: var(--gap-m);
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-s);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-block-start: var(--gap-m);
+    margin-inline: auto;
+    padding: var(--gap-s) var(--gap-m) var(--gap-s) var(--gap-s);
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background: var(--md-sys-color-surface-container-high);
+    box-shadow: var(--md-sys-elevation-level3);
+  }
+  .chosen > .stack {
+    flex-basis: 100%;
+    max-block-size: 30dvb;
+    padding: var(--gap-s);
+    overflow-y: auto;
+  }
+  .chosen > p {
+    font: var(--title-small);
+  }
+  .chosen > .row {
+    display: contents;
+  }
+  /* A row that gets the focus is not behind the bar. */
+  :root:has(.chosen) {
+    scroll-padding-block-end: 12rem;
   }
 
   .pager {
@@ -2630,7 +2830,19 @@
   .office {
     display: block;
   }
-  :is(.bar, .foot, .skip, .filter, .md-button, .md-icon-button, .tabs, .md-navigation-rail, .office-bar, .composer) {
+  :is(
+    .bar,
+    .foot,
+    .skip,
+    .filter,
+    .md-button,
+    .md-icon-button,
+    .tabs,
+    .md-navigation-rail,
+    .office-bar,
+    .composer,
+    .chosen
+  ) {
     display: none !important;
   }
   .content {
@@ -2651,7 +2863,10 @@
   .list {
     font-size: 0.8125rem;
   }
-  :is(.card, .tile, .chart, .list tr) {
+  .records thead :is(th, td) {
+    position: static;
+  }
+  :is(.card, .tile, .chart, .list tr, .records tr) {
     break-inside: avoid;
   }
 }

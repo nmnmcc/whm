@@ -46,6 +46,7 @@ const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant)
     Group: ({ id }) => eq(customers.groupId, id),
     Product: ({ id }) => having(eq(services.productId, id)),
     Server: ({ id }) => having(eq(services.serverId, id)),
+    Customers: ({ ids }) => inArray(customers.id, ids),
     Orders: ({ ids }) =>
       inArray(customers.id, read.select({ id: orders.customerId }).from(orders).where(inArray(orders.id, ids))),
     Everyone: () => undefined,

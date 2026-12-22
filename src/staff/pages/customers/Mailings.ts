@@ -123,7 +123,7 @@ const SendButton = Action.make("SendButton", Mailing, {
 
 const blankAudience = (kind: Kind): TypedAudience => {
   if (kind === "Everyone") return { _tag: kind };
-  return kind === "Orders" ? { _tag: kind, ids: [] } : { _tag: kind, id: "" };
+  return kind === "Customers" || kind === "Orders" ? { _tag: kind, ids: [] } : { _tag: kind, id: "" };
 };
 
 const read = Schema.decodeOption(Mailing);
@@ -139,15 +139,17 @@ const Step = <M, C extends View.Children<M>>(h: Html.H<M>, index: number, title:
       ...children,
     );
 
-/** The record in the address, whose customer gets the mail. */
+/** What the address names, whose customers get the mail. */
 const given = ({
   customer,
+  customers,
   domain,
   invoice,
   orders,
   project,
   service,
 }: Extract<StaffRoute, { readonly _tag: "Mailings" }>["search"]): TypedAudience => {
+  if (customers !== undefined && Array.isReadonlyArrayNonEmpty(customers)) return { _tag: "Customers", ids: customers };
   if (orders !== undefined && Array.isReadonlyArrayNonEmpty(orders)) return { _tag: "Orders", ids: orders };
   if (service !== undefined) return { _tag: "Service", id: service };
   if (project !== undefined) return { _tag: "Project", id: project };
@@ -218,13 +220,14 @@ export const Mailings = Html.component({
           const chosen: Form.Cell<string, Typed> = {
             path: `${audience.path}.id`,
             value: "id" in audience.value ? audience.value.id : "",
-            set: (id) => audience.set(kind === "Everyone" || kind === "Orders" ? audience.value : { _tag: kind, id }),
+            set: (id) => audience.set("id" in audience.value ? { ...audience.value, id } : audience.value),
           };
           const choiceOf = {
             Everyone: () => null,
             Service: () => null,
             Domain: () => null,
             Invoice: () => null,
+            Customers: () => null,
             Orders: () => null,
             Project: () => null,
             Customer: () => CustomerField(h, { texts, words }, form, chosen, { label: own.to.Customer }),

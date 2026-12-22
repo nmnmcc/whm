@@ -179,6 +179,7 @@ export const hooks: StaffTexts["hooks"] = {
     CustomerErased: "Kundendaten gelöscht",
     CustomersMerged: "Konten zusammengeführt",
     ProfileChanged: "Kontodaten geändert",
+    GroupChanged: "Kundengruppe geändert",
     FieldPasswordShown: "Passwort eines Zusatzfeldes angezeigt",
     EmailChanged: "E-Mail-Adresse geändert",
     EmailVerified: "E-Mail-Adresse bestätigt",

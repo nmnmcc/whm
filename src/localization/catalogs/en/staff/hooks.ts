@@ -175,6 +175,7 @@ export const hooks = {
     CustomerErased: "Customer erased",
     CustomersMerged: "Accounts merged",
     ProfileChanged: "Account details changed",
+    GroupChanged: "Group of the customer changed",
     FieldPasswordShown: "Password of a custom field looked up",
     EmailChanged: "E-mail address changed",
     EmailVerified: "E-mail address confirmed",

@@ -177,7 +177,7 @@ const Frame = Html.component({
       });
 
     const office = () =>
-      h.div.class("office").children(
+      h.div.class("office dense").children(
         ToasterRelay(h, {}),
         skip,
         NavigationRail(h, {
