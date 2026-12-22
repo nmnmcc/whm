@@ -162,6 +162,7 @@ export const rule: Messages["rule"] = {
   phone_pin_off: "此处未启用电话 PIN 码。",
   module_refused: "控制面板、注册商、支付平台、邮件服务器或存储服务未接受此操作。",
   module_settings_incomplete: "请填写全部设置，包括密钥。",
+  plugin_refused: "有插件不允许此操作，未作任何更改。",
   hook_not_encrypted: "地址必须以 https:// 开头。",
   module_unavailable: "控制面板、注册商、邮件服务器或存储服务不支持此操作。",
   module_unreachable: "无法连接控制面板、注册商、支付平台、邮件服务器或存储服务，请稍后再试。",

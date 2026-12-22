@@ -191,6 +191,7 @@ export const rule: Messages["rule"] = {
     "Le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage ne permet pas cette opération.",
   module_unreachable:
     "Le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage est injoignable. Veuillez réessayer plus tard.",
+  plugin_refused: "Une extension s’y oppose. Rien n’a été modifié.",
   hook_not_encrypted: "L’adresse doit commencer par https://.",
   network_blocked:
     "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",

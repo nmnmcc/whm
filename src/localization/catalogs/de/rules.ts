@@ -195,6 +195,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Das Panel, der Registrar, der Mailserver oder der Speicher unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar, der Zahlungsanbieter, der Mailserver oder der Speicher ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
+  plugin_refused: "Eine Erweiterung lässt das nicht zu. Es wurde nichts geändert.",
   hook_not_encrypted: "Die Adresse muss mit https:// beginnen.",
   network_blocked:
     "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",

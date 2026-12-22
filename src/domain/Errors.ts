@@ -198,6 +198,7 @@ export const ProgramRule = Schema.Literals([
   "note_not_yours",
   "permission_not_yours",
   "copies_not_yours",
+  "plugin_refused",
   "price_change_outdated",
   "price_changed",
   "project_customer_linked",

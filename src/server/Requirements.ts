@@ -193,7 +193,7 @@ export const ofFound = (
     {
       onEmpty: () => {
         const others = Array.filter(found, ({ source }) => source !== "bundled");
-        const named = Array.join(Array.map(others, Struct.get("name")), ", ");
+        const named = Array.join(Array.map(others, Struct.get("name")), " and ");
         return [met("PluginUnloadable", `The plugins${named === "" ? "" : `, ${named} among them`}`)];
       },
       onNonEmpty: Array.map(({ name, problems }) =>

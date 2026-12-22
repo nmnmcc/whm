@@ -181,6 +181,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "O painel, o registrador, o servidor de e-mail ou o armazenamento não oferece esta operação.",
   module_unreachable:
     "Não foi possível conectar ao painel, ao registrador, ao provedor de pagamento, ao servidor de e-mail ou ao armazenamento. Tente novamente mais tarde.",
+  plugin_refused: "Um plugin não permite isso. Nada foi alterado.",
   hook_not_encrypted: "O endereço precisa começar com https://.",
   network_blocked:
     "Este site não pode ser acessado a partir da sua rede. Se você acha que é um engano, entre em contato conosco.",

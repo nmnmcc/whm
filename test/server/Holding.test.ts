@@ -117,7 +117,7 @@ layer(world, { buildPerTest: true })("What plugins keep of customers", (test) =>
     Effect.gen(function* () {
       const { id, other } = yield* furnish("Ada Lovelace");
       const refusal = yield* Effect.flip(World.onAccount(id, Erasure.erase(true)));
-      World.isWith(refusal, { rule: "module_refused", detail: "Ada Lovelace still has bicycle 7." });
+      World.isWith(refusal, { rule: "plugin_refused", detail: "refusing: Ada Lovelace still has bicycle 7." });
       assert.sameMembers(yield* noted, [id, other]);
       const customer = yield* Tables.Database.use(({ read }) =>
         read.query.customers.findFirst({ where: { id }, columns: { name: true, status: true } }),

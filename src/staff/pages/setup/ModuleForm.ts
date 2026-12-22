@@ -133,10 +133,16 @@ export const AccountInputs = <M, Name extends string, Before extends View.Childr
   const fields = Fields.of(h, words, form);
   const own = texts.setup.modules;
   const isTried = Array.some(inputs, ({ input }) => input._tag === "Secret");
+  const { settings } = form.whole.value;
+  // What is stored was entered for the server that stood there, so another one needs its own.
+  const isElsewhere = Array.some(
+    inputs,
+    ({ input, name }) => input._tag === "Address" && settings[name] !== account.settings?.[name],
+  );
   return fields.form(
     ModuleFields(h, fields, fields.cell("settings"), {
       inputs,
-      stored: Array.fromIterable(account.secrets),
+      stored: isElsewhere ? [] : Array.fromIterable(account.secrets),
       before,
     }),
     fields.checkbox(fields.cell("enabled"), enabled),

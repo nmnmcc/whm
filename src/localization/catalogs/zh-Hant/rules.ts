@@ -162,6 +162,7 @@ export const rule: Messages["rule"] = {
   phone_pin_off: "此處未啟用電話 PIN 碼。",
   module_refused: "控制面板、註冊商、付款平台、郵件伺服器或儲存服務未接受此操作。",
   module_settings_incomplete: "請填寫所有設定，包括金鑰。",
+  plugin_refused: "有擴充功能不允許此操作，未作任何變更。",
   hook_not_encrypted: "位址必須以 https:// 開頭。",
   module_unavailable: "控制面板、註冊商、郵件伺服器或儲存服務不支援此操作。",
   module_unreachable: "無法連線至控制面板、註冊商、付款平台、郵件伺服器或儲存服務，請稍後再試。",

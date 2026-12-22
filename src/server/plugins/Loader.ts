@@ -465,7 +465,9 @@ const holderOf = (plugin: ModuleName, { erase, merge }: Holds, database: Databas
     does: () => Effect.Effect<unknown, ModuleError | Refused | Failure, Database | Writer>,
   ) =>
     Effect.suspend(does).pipe(
-      Effect.catchTag("ModuleError", ({ detail }) => Effect.fail(new Refused({ rule: "module_refused", detail }))),
+      Effect.catchTag("ModuleError", ({ detail }) =>
+        Effect.fail(new Refused({ rule: "plugin_refused", detail: `${plugin}: ${detail}` })),
+      ),
       Effect.asVoid,
       Effect.provideService(Database, database),
       Effect.withSpan(`Plugin.${what}`, { attributes: { plugin } }),

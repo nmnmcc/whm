@@ -175,6 +175,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "The panel, registrar, mail server or storage cannot do this.",
   module_unreachable:
     "The panel, registrar, payment provider, mail server or storage cannot be reached. Please try again later.",
+  plugin_refused: "A plugin does not let this happen, so nothing was changed.",
   hook_not_encrypted: "The address must begin with https://.",
   network_blocked:
     "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
