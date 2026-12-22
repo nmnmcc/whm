@@ -31,6 +31,7 @@ import { inquiry, operation } from "#server/Operation";
 import * as Search from "#server/Search";
 import * as Sessions from "#server/Sessions";
 
+import * as TestDatabase from "../support/database.ts";
 import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
@@ -38,11 +39,6 @@ import * as World from "../support/world.ts";
 const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, tags: () => "" })).pipe(
   Layer.provideMerge(HttpServer.layerServices),
   Layer.provideMerge(World.layer),
-);
-
-/** Waits until someone waits for what the database does not give out yet. */
-const held = SqlClient.SqlClient.use((client) => client`SELECT FROM pg_locks WHERE NOT granted`).pipe(
-  Effect.repeat({ while: (rows) => rows.length === 0 }),
 );
 
 layer(services)("A page", (test) => {
@@ -69,7 +65,7 @@ layer(services)("A page", (test) => {
         Effect.map((response) => HttpServerResponse.toWeb(response)),
         Effect.forkChild,
       );
-      yield* held;
+      yield* TestDatabase.blocked;
       yield* TestClock.adjust("1 minute");
       yield* Deferred.succeed(free, undefined);
       yield* Fiber.join(other);

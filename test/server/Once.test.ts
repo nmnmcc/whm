@@ -13,6 +13,7 @@ import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
 
 import { cookieOf, jsonOf, patiently, send } from "../support/calls.ts";
+import * as TestDatabase from "../support/database.ts";
 import { addAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
@@ -124,7 +125,7 @@ layer(services, { buildPerTest: true })("A call with a key of its own", (test) =
       const visit = yield* Scope.make();
       const signal = yield* Scope.provide(Effect.abortSignal, visit);
       const lost = yield* Effect.forkChild(ask("/api/staff/customers", "kim", lee, { signal }));
-      yield* client`SELECT FROM pg_locks WHERE NOT granted`.pipe(Effect.repeat({ while: Array.isReadonlyArrayEmpty }));
+      yield* TestDatabase.blocked;
       yield* Scope.close(visit, Exit.void);
       yield* Deferred.succeed(isFree, undefined);
       yield* Fiber.join(other);
