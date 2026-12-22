@@ -59,6 +59,15 @@ export class BillingApi extends HttpApiGroup.make("billing")
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
     /**
+     * Whether what the customer pays by scanning a code is paid. A page asks it again and again while it shows the
+     * code, and wsctl asks the payment provider now and then.
+     */
+    HttpApiEndpoint.get("scanned", "/payables/:id/scans/:gateway", {
+      params: { ...payable, gateway: GatewayName },
+      success: Schema.Struct({ isPaid: Schema.Boolean }),
+      error,
+    }),
+    /**
      * Pays with a kept payment method. The answer says whether the payment is booked already. If not, the payment
      * provider tells later.
      */

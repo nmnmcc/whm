@@ -80,7 +80,7 @@ export const Disputes = Html.component({
                           .children(Moment(h, words, createdAt)),
                     },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                    { name: billing.money.processor, cell: ({ gateway }) => moduleName(gateway, messages) },
+                    { name: billing.money.processor, cell: ({ gateway }) => moduleName(gateway, words.naming) },
                     { name: own.reason, cell: ({ reason }) => reason },
                     {
                       name: own.state,

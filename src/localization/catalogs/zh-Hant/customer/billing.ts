@@ -24,14 +24,6 @@ export const billing: CustomerTexts["billing"] = {
     pending: "您的付款正在處理，入帳後本頁會立即顯示，可能需要幾分鐘。",
     awaited: "您的付款正在處理中。部分銀行需要幾天時間，您無需進行任何操作。",
     failed: "付款未成功。請重試，或選擇其他付款方式。",
-    gateway: {
-      authorizenet: "使用信用卡或銀行帳戶付款",
-      banktransfer: "以銀行轉帳付款",
-      gocardless: "透過銀行直接扣款付款",
-      mollie: "線上付款",
-      paypal: "使用 PayPal 付款",
-      stripe: "使用卡片或銀行帳戶付款",
-    },
     stored: (method: string) => `使用 ${method} 付款`,
     payAmount: (amount: string) => `支付 ${amount}`,
     credit: (amount: string) => `使用餘額 ${amount}`,
@@ -40,6 +32,11 @@ export const billing: CustomerTexts["billing"] = {
       title: "銀行轉帳",
       number: "轉帳備註",
       hint: "請務必填寫此備註，以便我們識別您的付款。",
+    },
+    scan: {
+      label: "以手機付款的 QR 碼",
+      until: (time: string) => `QR 碼有效期限至 ${time}。`,
+      waiting: "您付款後，本頁面會立即顯示。",
     },
   },
   joint: {

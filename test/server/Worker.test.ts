@@ -4,13 +4,15 @@ import { Array, Effect, Exit, Layer, Logger, Redacted, Ref } from "effect";
 import * as Amount from "#domain/Amount";
 import { MailId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
+import { computer } from "#plugin/Testing";
+import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import { Unsettled } from "#server/Jobs";
 import * as Logs from "#server/Logs";
-import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Plugins from "#server/Plugins";
 import { Postman } from "#server/Postman";
 import * as Provisioning from "#server/Provisioning";
 import * as Worker from "#server/Worker";
@@ -155,13 +157,13 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
       const subject = { customerId, id: invoice.id };
-      World.isWith(yield* Payments.checkout(subject, "stripe"), { _tag: "Redirect" });
+      World.isWith(yield* Payments.checkout(subject, "stripe", computer), { _tag: "Redirect" });
       const back = Payments.returned(invoice.id, "stripe", { session: "session-1" });
       yield* Effect.all([back, back, back], { concurrency: "unbounded" });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", paid: 1000 });
       assert.strictEqual(yield* World.creditOf(customerId), 0);
-      World.isWith(yield* Effect.flip(Payments.checkout(subject, "stripe")), { rule: "invoice_not_unpaid" });
-      World.isWith(yield* Effect.flip(Payments.checkout(subject, "paypal")), { rule: "gateway_disabled" });
+      World.isWith(yield* Effect.flip(Payments.checkout(subject, "stripe", computer)), { rule: "invoice_not_unpaid" });
+      World.isWith(yield* Effect.flip(Payments.checkout(subject, "paypal", computer)), { rule: "gateway_disabled" });
     }),
   );
 
@@ -194,13 +196,13 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
       const { invoice: next } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
-      yield* Payments.checkout({ customerId, id: invoice.id }, "stripe");
-      yield* Modules.saveGateway({
+      yield* Payments.checkout({ customerId, id: invoice.id }, "stripe", computer);
+      yield* Payments.saveGateway({
         name: "stripe",
         enabled: false,
         settings: { keepMethods: true, publishableKey: "" },
       });
-      const begin = Payments.checkout({ customerId, id: next.id }, "stripe");
+      const begin = Payments.checkout({ customerId, id: next.id }, "stripe", computer);
       World.isWith(yield* Effect.flip(begin), { rule: "gateway_disabled" });
       yield* Payments.returned(invoice.id, "stripe", { session: "session-1" });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid" });
@@ -212,6 +214,22 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
         yield* Payments.refund(payment.id, { amount, way: { _tag: "Gateway" }, reason: "", notify: false }),
       );
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "refunded" });
+    }),
+  );
+
+  test.effect("whose plugin is switched off are offered nowhere, and finish what has begun", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      const subject = { customerId, id: invoice.id };
+      yield* Payments.checkout(subject, "stripe", computer);
+      yield* Plugins.switchTo("stripe", false);
+      const { ways } = yield* World.onAccount(customerId, Billing.view(invoice.id));
+      assert.deepStrictEqual(ways?.gateways, []);
+      World.isWith(yield* Effect.flip(Payments.checkout(subject, "stripe", computer)), { rule: "gateway_disabled" });
+      yield* Payments.returned(invoice.id, "stripe", { session: "session-1" });
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid" });
     }),
   );
 

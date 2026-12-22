@@ -1,0 +1,26 @@
+{
+  "name": "@nmnmcc/wsctl-wechat-pay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WeChat Pay for wsctl, in mainland China and outside it.",
+  "keywords": [
+    "wsctl-plugin"
+  ],
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fake": "./src/fake/index.ts"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "peerDependencies": {
+    "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  }
+}

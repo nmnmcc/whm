@@ -214,7 +214,7 @@ export const Held = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { format, messages } = words;
+      const { format } = words;
       const own = texts.billing.balances;
       const more = StaffRoute.Balances.href();
       return Loaded(h, words, h.queries.balances, (all) =>
@@ -226,7 +226,7 @@ export const Held = Html.component({
                 : Array.map(told.balances, ({ total }) =>
                     h.li.key(`${told.gateway} ${total.currency.code}`).children(
                       Tile(h, {
-                        label: moduleName(told.gateway, messages),
+                        label: moduleName(told.gateway, words.naming),
                         value: format.money(total),
                         href: more,
                       }),
@@ -239,7 +239,7 @@ export const Held = Html.component({
               ? [
                   h.p
                     .key(told.gateway)
-                    .children(h.strong(moduleName(told.gateway, messages)), " ", own.untold(told.problem)),
+                    .children(h.strong(moduleName(told.gateway, words.naming)), " ", own.untold(told.problem)),
                 ]
               : [],
           ),

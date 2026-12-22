@@ -3,8 +3,13 @@
  * registrar, a payment processor, mailboxes, tax authorities, an access point
  * to Peppol, and programs that are told of events. They remember what they
  * were told in the same database, so that a world that was put away comes
- * back as a whole.
+ * back as a whole. Payment providers and tax authorities are those of the
+ * plugins that come with wsctl, as an installation has them. Alipay and WeChat
+ * Pay are the fakes of their plugins, which remember only while the world is
+ * open: what waits to be scanned then is gone.
  */
+import * as Antom from "@nmnmcc/wsctl-alipay-global/fake";
+import * as WeChatPay from "@nmnmcc/wsctl-wechat-pay/fake";
 import {
   Array,
   Context,
@@ -21,7 +26,7 @@ import {
   Struct,
 } from "effect";
 import type { SecureRandom } from "effect/crypto";
-import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
+import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
@@ -31,12 +36,12 @@ import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
+import type { Received } from "#plugin/Testing";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import * as AccessPoint from "#server/modules/AccessPoint";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
-import * as Gateway from "#server/modules/Gateway";
-import { banktransfer } from "#server/modules/gateways/BankTransfer";
+import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
@@ -44,6 +49,8 @@ import { Probe } from "#server/modules/Probe";
 import * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
+import { bundled } from "#server/plugins/Bundled";
+import * as Loader from "#server/plugins/Loader";
 import { Reach } from "#server/security/Reach";
 import { panelPassword } from "#server/security/Tokens";
 import { Site } from "#server/Site";
@@ -325,7 +332,10 @@ const held = (amount: number, code: string): Money => ({
 
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
 
-const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bills }, { url }, transfer]) => {
+/** The providers whose plugins have no fake of their channel yet are played here, below their driver. */
+const processors = ["stripe", "paypal", "gocardless", "mollie", "authorizenet"] as const;
+
+const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills }, { url }]) => {
   const gateway: Gateway.Gateway = {
     checkout: (payable) =>
       bills
@@ -385,14 +395,7 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
       { available: held(41_200, "USD"), total: held(41_200, "USD") },
     ]),
   };
-  return Gateway.Gateways.of({
-    banktransfer: transfer,
-    authorizenet: Gateway.define("authorizenet", () => gateway),
-    gocardless: Gateway.define("gocardless", () => gateway),
-    mollie: Gateway.define("mollie", () => gateway),
-    paypal: Gateway.define("paypal", () => gateway),
-    stripe: Gateway.define("stripe", () => gateway),
-  });
+  return gateway;
 });
 
 /** The servers of the demo always work, and have a little more to do at some hours than at others. */
@@ -418,10 +421,14 @@ const authority: Authority.Authority = {
     ),
 };
 
-const authorities = Authority.Authorities.of({
-  hmrc: Authority.define("hmrc", () => authority),
-  vies: Authority.define("vies", () => authority),
-});
+/** The plugins that come with wsctl, with the systems below some of them played. */
+const bundledPlayed = Loader.playing(
+  Effect.succeed(bundled),
+  Effect.map(processor, (played) => ({
+    gateways: Record.fromEntries(Array.map(processors, (name) => [name, played])),
+    authorities: { vies: authority, hmrc: authority },
+  })),
+);
 
 /** An access point through which every document arrives at once. */
 const accessPoints = AccessPoint.AccessPoints.of({
@@ -494,18 +501,83 @@ const mailboxes = Mailboxes.of({
     }),
 });
 
-/** Whatever is not played here is out of reach. */
-const nowhere = HttpClient.make((request) =>
-  Effect.fail(new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) })),
-);
+const channels = Effect.all({ "alipay-global": Antom.make, "wechat-pay-global": WeChatPay.makeGlobal });
+
+/** The channels of Alipay and WeChat Pay, by the providers that reach them, which customers pay by scanning. */
+export class Channels extends Context.Service<Channels, Effect.Success<typeof channels>>()("wsctl/demo/Channels") {
+  static readonly layer = Layer.effect(this, channels);
+}
+export type Channel = keyof Effect.Success<typeof channels>;
+
+/**
+ * Pays what a code asks for, as the customer would in the app of the channel,
+ * which then tells wsctl through `client`. That wsctl refuses is a mistake of
+ * the demo.
+ */
+export const scan = Effect.fnUntraced(function* (client: HttpClient.HttpClient, channel: Channel, trade: string) {
+  const { body, headers, url } = yield* (yield* Channels)[channel].pay(trade);
+  yield* HttpClient.filterStatusOk(client).execute(
+    HttpClientRequest.post(url).pipe(
+      HttpClientRequest.setHeaders(headers),
+      HttpClientRequest.bodyText(body, headers["content-type"]),
+    ),
+  );
+}, Effect.orDie);
+
+/** Where the channels are, as the settings of their fakes lead there. */
+const hosts: ReadonlyMap<string, Channel> = new Map([
+  ["open-sea-global.alipay.com", "alipay-global"],
+  ["apihk.mch.weixin.qq.com", "wechat-pay-global"],
+] as const);
+
+const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>
+  body._tag === "Uint8Array" ? new TextDecoder().decode(body.body) : "";
 
 /** Programs and chats, which take everything that they are told. */
 const listening = HttpClient.make((request) => Effect.succeed(HttpClientResponse.fromWeb(request, new Response("ok"))));
 
+/**
+ * The channels are reached as their plugins reach them, programs and chats
+ * take what they are told, and whatever else is not played here is out of reach.
+ */
+const http = Layer.effect(
+  Http,
+  Effect.map(Channels, (played) => {
+    const clientOf = (isVerified: boolean, pinned: string | null) =>
+      HttpClient.make((request, url) =>
+        Option.match(Option.fromNullishOr(hosts.get(url.host)), {
+          onNone: () =>
+            Effect.fail(
+              new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) }),
+            ),
+          onSome: (channel) => {
+            const received: Received = {
+              method: request.method,
+              url,
+              headers: request.headers,
+              body: bodyOf(request),
+              isVerified,
+              isGuarded: false,
+              pinned,
+            };
+            return Effect.map(played[channel].answer(received), ({ body, headers = {}, status = 200 }) =>
+              HttpClientResponse.fromWeb(request, new Response(body, { status, headers })),
+            );
+          },
+        }),
+      );
+    return Http.of({
+      verifying: clientOf(true, null),
+      pinned: (certificate) => clientOf(false, certificate),
+      outward: listening,
+    });
+  }),
+);
+
 /** Every system that wsctl knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.succeed(Mailboxes, mailboxes),
-  Layer.succeed(Http, Http.of({ verifying: nowhere, pinned: () => nowhere, outward: listening })),
+  http,
   Reach.layer,
   Layer.effect(Panel.Panels, panels),
   Layer.effect(
@@ -513,10 +585,18 @@ export const layer = Layer.mergeAll(
     Effect.map(registry, (played) => registrarsOf(play(played))),
   ),
   Layer.effect(Registries, Effect.map(registry, registriesOf)),
-  Layer.effect(Gateway.Gateways, gateways),
   Layer.succeed(Probe, probe),
-  Layer.succeed(Authority.Authorities, authorities),
   Layer.succeed(AccessPoint.AccessPoints, accessPoints),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
   Layer.succeed(ExchangeRates, exchangeRates),
-).pipe(Layer.provideMerge(Elsewhere.layer));
+).pipe(Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)));
+
+/**
+ * The plugins that come with wsctl, which the program is built on, as they
+ * hear of what it does. They share what is remembered and the channels with
+ * the systems above, and know where the world is by themselves.
+ */
+export const plugins = Layer.provide(bundledPlayed, http).pipe(
+  Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)),
+  Layer.provide(Site.layer),
+);

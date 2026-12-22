@@ -15,7 +15,7 @@ import * as CalendarDate from "./CalendarDate.ts";
 import { leavesOne } from "./CheckDigits.ts";
 import type { Rule } from "./Errors.ts";
 import { LeitwegId } from "./LeitwegId.ts";
-import type { GatewayName } from "./Modules.ts";
+import type * as Modules from "./Modules.ts";
 import { ParticipantId } from "./Peppol.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
@@ -324,8 +324,8 @@ export interface Source {
   readonly preceding: Description["preceding"];
   readonly seller: SellerSource;
   readonly buyer: BuyerSource;
-  /** The way to pay that the customer chose, and the account of the operator for transfers. */
-  readonly payment: { readonly gateway: GatewayName | null; readonly account: string; readonly bic: string };
+  /** How the customer pays by the way that they chose, if they did, and the account of the operator for transfers. */
+  readonly payment: { readonly means: Modules.Means | null; readonly account: string; readonly bic: string };
   readonly policy: Tax.Policy;
   /** What the first tax of the policy is called, such as the words for a reverse charge. */
   readonly taxName: string;
@@ -347,28 +347,16 @@ const mailbox = (format: Format, address: string): Endpoint | null =>
   format === "xrechnung" && address !== "" ? { scheme: "EM", value: address } : null;
 
 /**
- * Whether a way to pay is a transfer to the account of the operator, or a service online on whose pages customers
- * pay, by card, by their account there or by a direct debit that the service collects.
- */
-const isOnline: Readonly<Record<GatewayName, boolean>> = {
-  authorizenet: true,
-  banktransfer: false,
-  gocardless: true,
-  mollie: true,
-  paypal: true,
-  stripe: true,
-};
-
-/**
  * How the customer pays: by transfer to the account of the operator if that is their way or they have none, through
  * the service that they chose, or in a way that the standard has no word for.
  */
 const paymentOf = (
-  { account, bic, gateway }: Source["payment"],
+  { account, bic, means }: Source["payment"],
   currency: CurrencyCode,
   reference: string,
 ): Payment | null => {
-  if (gateway !== null && isOnline[gateway]) return { means: "68", reference, account: null };
+  // Whoever pays through a provider, by card, by their account there or by a debit, pays on its pages.
+  if (means !== null && means !== "transfer") return { means: "68", reference, account: null };
   if (account !== "") {
     return {
       means: currency === "EUR" && isIban(account) ? "58" : "30",

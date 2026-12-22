@@ -24,14 +24,6 @@ export const billing: CustomerTexts["billing"] = {
     pending: "Seu pagamento está a caminho. Esta página o mostrará assim que chegar, o que pode levar alguns minutos.",
     awaited: "Seu pagamento está em andamento. Com alguns bancos, isso leva alguns dias. Você não precisa fazer nada.",
     failed: "O pagamento não foi concluído. Tente novamente ou escolha outra forma de pagamento.",
-    gateway: {
-      authorizenet: "Pagar com cartão ou conta bancária",
-      banktransfer: "Pagar por transferência bancária",
-      gocardless: "Pagar por débito em conta",
-      mollie: "Pagar online",
-      paypal: "Pagar com PayPal",
-      stripe: "Pagar com cartão ou conta bancária",
-    },
     stored: (method: string) => `Pagar com ${method}`,
     payAmount: (amount: string) => `Pagar ${amount}`,
     credit: (amount: string) => `Usar ${amount} do seu crédito`,
@@ -40,6 +32,11 @@ export const billing: CustomerTexts["billing"] = {
       title: "Transferência bancária",
       number: "Identificação do pagamento",
       hint: "Informe esta identificação para que possamos reconhecer seu pagamento.",
+    },
+    scan: {
+      label: "Código para pagar com o celular",
+      until: (time: string) => `O código vale até ${time}.`,
+      waiting: "Assim que você pagar, esta página mostrará.",
     },
   },
   joint: {

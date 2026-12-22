@@ -276,7 +276,7 @@ export const Checkout = Html.component({
                   none: own.gatewayLater,
                   options: Array.map(gateways, (way) => ({
                     value: way.gateway,
-                    label: ownWayName(way, words) ?? moduleName(way.gateway, words.messages),
+                    label: ownWayName(way, words) ?? moduleName(way.gateway, words.naming),
                   })),
                 }),
               fields.area(fields.cell("notes"), { label: own.notes }),

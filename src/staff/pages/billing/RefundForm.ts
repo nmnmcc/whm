@@ -8,7 +8,6 @@ import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { Amount } from "#domain/Amount";
 import { InvoiceId, TransactionId } from "#domain/Ids";
-import { GatewayName } from "#domain/Modules";
 import { Currency } from "#domain/Money";
 import { Refund } from "#domain/Payments";
 import { moduleName } from "#localization/Cells";
@@ -33,9 +32,6 @@ const About = Form.about("RefundForm", TransactionId, {
 const Sent = { Sent: { isBooked: Schema.Boolean } };
 const Message = UiSchema.TaggedEnum(Sent);
 const Events = UiSchema.TaggedEnum(Sent);
-
-/** A processor that can send money back. A bank cannot be asked to. */
-const isProcessor = Schema.is(GatewayName.pick(["authorizenet", "gocardless", "mollie", "paypal", "stripe"]));
 
 type Way = (typeof Refund.Encoded)["way"];
 const ways: Readonly<Record<Way["_tag"], Way>> = {
@@ -69,7 +65,9 @@ export const RefundForm = Html.component({
       const { refunding } = texts.billing;
       const { back, currency, gateway, id, invoiceId, refundable } = h.props;
       const isOfInvoice = invoiceId !== null;
-      const canSend = isProcessor(gateway);
+      // Money that was transferred to the account of the operator can only be sent back from there.
+      const named = words.naming.modules[gateway];
+      const canSend = named?.kind === "gateway" && named.means !== "transfer";
       return About(h, {
         props: {
           subject: id,
@@ -97,7 +95,7 @@ export const RefundForm = Html.component({
               options: [
                 ...(isOfInvoice ? [{ value: "Credit" as const, label: refunding.credit }] : []),
                 ...(canSend
-                  ? [{ value: "Gateway" as const, label: refunding.gateway(moduleName(gateway, words.messages)) }]
+                  ? [{ value: "Gateway" as const, label: refunding.gateway(moduleName(gateway, words.naming)) }]
                   : []),
                 { value: "External" as const, label: refunding.external },
               ],

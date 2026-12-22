@@ -11,7 +11,7 @@ import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
 import { ProductId, type TraitId } from "#domain/Ids";
-import { fieldsOf, PanelName, PanelPlan, panels } from "#domain/Modules";
+import { fieldsOf, ModuleSettings, PanelName, PanelPlan, panels } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
 import { Delivery, type Payment, ProductInput, type ProductView } from "#domain/Products";
 import { type DaysAhead, earliest } from "#domain/Renewals";
@@ -19,7 +19,7 @@ import { ProductKind, Quantities, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
-import { blankSettings, type Inputs, ModuleFields, ModuleSettings } from "../../ModuleFields.ts";
+import { blankSettings, catalogued, ModuleFields } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { searchFields } from "../../SearchFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
@@ -136,7 +136,7 @@ const blankPayments = {
   Recurring: { _tag: "Recurring", prices: [], billingDay: null, chargeNextDays: 0, periods: null, renewAhead: null },
 } as const satisfies { readonly [Tag in Payment["_tag"]]: typeof Payment.Encoded & { readonly _tag: Tag } };
 
-const inputs: Readonly<Record<PanelName, Inputs>> = {
+const fieldsIn = {
   cpanel: fieldsOf(panels.cpanel.settings),
   directadmin: fieldsOf(panels.directadmin.settings),
   enhance: fieldsOf(panels.enhance.settings),
@@ -231,14 +231,13 @@ export const ProductInputs = <M>(
     return [
       ModuleFields(
         h,
-        texts,
         fields,
         {
           path: "delivery.plan.settings",
           value: plan.settings,
           set: (settings) => set({ plan: { ...plan, settings } }),
         },
-        { name: plan.name, inputs: inputs[plan.name] },
+        { inputs: catalogued(texts, plan.name, fieldsIn[plan.name]) },
       ),
       serverGroups.length > 0 &&
         fields.optionalSelect(
@@ -471,7 +470,7 @@ export const ProductInputs = <M>(
             delivery:
               way === "Staff" || way === "Feature"
                 ? deliveries[way]
-                : { _tag: "Account", plan: { name: way, settings: blankSettings(inputs[way]) }, serverGroup: "" },
+                : { _tag: "Account", plan: { name: way, settings: blankSettings(fieldsIn[way]) }, serverGroup: "" },
           }),
         },
         { label: own.panel, hint: own.panelHint, options: ways },

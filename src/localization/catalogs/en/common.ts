@@ -94,7 +94,6 @@ const shape: Readonly<Record<Shape, string>> = {
   one_file: "Choose exactly one file.",
   measurement_id: "Enter a measurement ID, such as G-ABC123DEF4.",
   month: "Enter a month, such as 2027-04.",
-  publishable_key: "Enter the publishable key, which begins with pk_.",
   script: "Enter only the code, without <script> and </script>.",
   zone: "Choose a time zone.",
 };

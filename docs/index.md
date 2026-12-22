@@ -21,7 +21,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Store                             | Products compared side by side, with options, add-ons and quantities, domains to register and transfer, promotions, prices in several currencies                                                                                                                       |
 | Billing                           | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents, [e-invoices](billing.md#e-invoices) in XRechnung, Factur-X and Peppol |
-| Payments                          | Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl                                                                              |
+| Payments                          | Stripe, PayPal, Mollie, Authorize.net, GoCardless, Alipay, WeChat Pay, UnionPay and bank transfer as plugins, paid on your own pages or by scanning a code, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl               |
 | Panels                            | Hosting with cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin; machines with Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers with Pterodactyl                                                                    |
 | Registrars                        | Namecheap, NameSilo, ResellerClub                                                                                                                                                                                                                                      |
 | Support                           | Tickets on the web and by mail, departments that ask custom fields, canned replies, help articles, files to download, news, network status, watching servers                                                                                                           |
@@ -42,9 +42,10 @@ If you come from another billing system, look here first.
   from WHMCS or any other system. Services that run already can be entered
   [one by one](first-steps.md#customers-you-already-have), by hand or [through the API](api.md). Invoices of the past
   cannot.
-- **There are no plugins, templates or hooks for code of your own.** A panel, a registrar or a payment provider that is missing has to be added to
-  the source. [Contributing](contributing.md) says how. The [look, the words, the menu and the start page](customizing.md) are
-  set up on the pages. The order of what is on any other page cannot be changed.
+- **Plugins bring payment providers and tax authorities, and nothing else yet.** There are no templates. A panel or a
+  registrar that is missing has to be added to the source: [Contributing](contributing.md) says how, and [Writing a
+  plugin](plugins.md) how a provider or an authority is added. The [look, the words, the menu and the start
+  page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
@@ -103,4 +104,5 @@ To understand it:
 - [Operating wsctl](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 
-To build on it: the [API](api.md), the [architecture](architecture.md), and how to [contribute](contributing.md).
+To build on it: the [API](api.md), [plugins](plugins.md), the [architecture](architecture.md), and how to
+[contribute](contributing.md).

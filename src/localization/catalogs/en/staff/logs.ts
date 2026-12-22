@@ -107,6 +107,8 @@ export const logs = {
         "The database of the European Union did not answer. The rates stay as they are. It is asked again tomorrow.",
       mail: "That is the answer of the mail server. Check the address, and the account from which wsctl sends.",
       hook: "That is the answer of what the hook leads to. Check its address there, and whether it still takes what wsctl sends. Every attempt is listed at the hook.",
+      plugin:
+        "The plugin did not finish what it does after this. What happened in wsctl stays as it is. Try again. If it comes back, report it to the makers of the plugin, with what the log of the program says.",
       mailbox: "That is the answer of the mail server. Mails wait there until wsctl can read them. Check the account.",
       wsctl:
         "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",

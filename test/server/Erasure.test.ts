@@ -675,6 +675,7 @@ layer(World.layer, { buildPerTest: true })("What else keeps something of custome
     text: text().notNull(),
   });
   const holder: Erasure.Holder = {
+    name: "notes",
     erase: (customerId) =>
       Writer.use((writer) => writer.delete(Notes).where(eq(Notes.customerId, customerId))).pipe(
         Effect.orDie,
@@ -686,6 +687,7 @@ layer(World.layer, { buildPerTest: true })("What else keeps something of custome
       ).pipe(Effect.orDie, Effect.asVoid),
   };
   const refusing: Erasure.Holder = {
+    name: "refusing",
     erase: () => Ledger.refuse("in_use"),
     merge: () => Ledger.refuse("in_use"),
   };

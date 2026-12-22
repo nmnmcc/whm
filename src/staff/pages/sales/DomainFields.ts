@@ -65,7 +65,7 @@ export const DomainFields = <M, Whole extends object>(
     fields.optionalSelect(Form.at(record, "registrar"), {
       label: domains.registrar,
       none: own.byHand,
-      options: Array.map(RegistrarName.literals, (value) => ({ value, label: moduleName(value, words.messages) })),
+      options: Array.map(RegistrarName.literals, (value) => ({ value, label: moduleName(value, words.naming) })),
     }),
     name !== null &&
       isInternational(name) &&

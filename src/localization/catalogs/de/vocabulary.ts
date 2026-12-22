@@ -384,6 +384,7 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "Rechnung abbuchen",
     forget: "Zahlungsmittel beim Zahlungsanbieter entfernen",
     tell: "Benachrichtigung senden",
+    hear: "Eine Erweiterung über ein Ereignis informieren",
     taxId: "Steuernummer prüfen",
     taxIds: "Steuernummern erneut prüfen",
     taxRates: "Veröffentlichte Steuersätze übernehmen",

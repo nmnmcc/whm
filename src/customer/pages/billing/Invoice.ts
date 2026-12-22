@@ -246,7 +246,7 @@ export const Invoice = Html.component({
                     key: (one) => one.id,
                     columns: [
                       { name: document.day, cell: (moved) => Day(h, words, moved.paidOn) },
-                      { name: document.method, cell: (moved) => wayOf(moved, words.messages) },
+                      { name: document.method, cell: (moved) => wayOf(moved, words.messages, words.naming) },
                       { name: document.reference, cell: ({ reference }) => reference },
                       {
                         name: document.amount,

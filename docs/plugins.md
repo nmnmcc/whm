@@ -1,0 +1,418 @@
+---
+title: Writing a plugin
+description: How a plugin brings a payment provider or a tax authority to wsctl or acts on what happens there, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+order: 6.5
+---
+
+A plugin is a package that brings payment providers and tax authorities to wsctl, or [acts on what
+happens](#hearing-of-what-happens) there. Every payment provider and every tax authority of wsctl is one, so that there
+is one way for all of them: those that come with wsctl are plugins of its source, and others are installed beside them by
+whoever runs the server. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
+beside those of wsctl and through the same database, it takes part when a customer is
+[forgotten](#what-it-keeps-of-customers), and what it does fails as what wsctl does.
+
+A plugin runs in the process of wsctl, with all of its rights. It can read the database and every secret that wsctl can,
+whatever it says it does. Install only plugins whose source you have read, or whose authors you trust as you trust wsctl.
+
+## The plugins that come with wsctl
+
+| Package                       | Brings                                        |
+| ----------------------------- | --------------------------------------------- |
+| `@nmnmcc/wsctl-bank-transfer` | Bank transfer                                 |
+| `@nmnmcc/wsctl-stripe`        | Stripe                                        |
+| `@nmnmcc/wsctl-paypal`        | PayPal                                        |
+| `@nmnmcc/wsctl-gocardless`    | GoCardless                                    |
+| `@nmnmcc/wsctl-mollie`        | Mollie                                        |
+| `@nmnmcc/wsctl-authorize-net` | Authorize.net                                 |
+| `@nmnmcc/wsctl-alipay`        | Alipay, for merchants in mainland China       |
+| `@nmnmcc/wsctl-alipay-global` | Alipay through Antom, for merchants elsewhere |
+| `@nmnmcc/wsctl-wechat-pay`    | WeChat Pay, in mainland China and outside it  |
+| `@nmnmcc/wsctl-unionpay`      | UnionPay, for merchants in mainland China     |
+| `@nmnmcc/wsctl-vies`          | VIES, for VAT numbers of the European Union   |
+| `@nmnmcc/wsctl-hmrc`          | HMRC, for VAT numbers of the United Kingdom   |
+
+They are in the folder `plugins` of the source, each with its tests, and they load before any other. What each needs on
+the side of its provider is in [Panels, registrars and payments](integrations.md#payment-providers).
+
+## Installing one
+
+`WSCTL_PLUGINS` names the plugins to load besides those that come with wsctl, separated by commas: an npm package with
+a version or a range, or the absolute path of a directory.
+
+```sh
+WSCTL_PLUGINS=@acme/wsctl-pay@1.4.0,/srv/wsctl/plugins/our-bank
+```
+
+`wsctl plugins install` installs the npm packages that it names into `plugins` in `WSCTL_DATA_DIR`, with a lockfile and
+without running any script of theirs, and then says of each plugin whether it would load, and why not. `wsctl plugins`
+says the same without installing anything. `wsctl migrate` brings the [tables](#tables) of the plugins up to date after
+those of wsctl. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
+removing a plugin is what an [update](operating.md#updates) of wsctl is: install, migrate, restart.
+
+A plugin is loaded whole, or wsctl does not start, as it would not with a part of its own missing. That is so when the
+plugin is not installed, when its import fails, when its default export was not made by `Plugin.make`, when it is made
+for another version of wsctl, when an English text is missing, when a setting is of no shape that a form can show, or
+when a name that it uses was taken by a plugin that loaded before it. Every command that needs the plugins then names
+each one that cannot be loaded, with the reasons, and so does [`doctor`](installation.md#check-it).
+
+## On, off, and gone
+
+**Setup → Plugins** lists every plugin, where it came from, what it brings with links to where each is set up, what it
+[hears of](#hearing-of-what-happens), and when a call of one of its modules last failed, with a link to those calls in
+**Reports → Module calls**.
+
+- **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
+  providers, and its authorities are not asked. What began with it goes on: a payment under way is booked when its
+  notification arrives, and a payment can be refunded. It no longer hears of what happens. Its
+  settings and tables stay.
+- **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Left by
+  plugins that are gone**, with **Forget**, which deletes them. What wsctl has booked stays as it is: a payment keeps the
+  name of its provider for ever.
+
+Each payment provider and tax authority of a plugin is set up and switched on by itself, in **Setup → Payment
+providers** and **Setup → Tax authorities**.
+
+## Beginning a plugin
+
+`wsctl plugins new` writes a plugin to go on from into a new folder of its name:
+
+```sh
+node /srv/wsctl/src/main.ts plugins new our-bank --gateway
+cd our-bank
+pnpm test
+```
+
+`--gateway` gives one that brings a payment provider, and `--authority` one that brings a tax authority. Each speaks to
+an API that is made up, and its test plays that API. Change both to those of your provider. `pnpm check` checks the
+types. Then name the folder in `WSCTL_PLUGINS`, and `wsctl plugins` says whether it loads.
+
+The folder links to the checkout of wsctl that wrote it, and to the packages in there, so nothing is downloaded. The
+checkout needs what wsctl is [developed](contributing.md) with. The peers in its `package.json` name the versions that it
+was written with.
+
+## The package
+
+A plugin is an ES module whose default export is made by `Plugin.make`. Its `package.json` names wsctl, Effect and, if it
+has tables, Drizzle as peers, which wsctl gives it: every plugin imports the same Effect, Drizzle and plugin API as
+wsctl, wherever it lies.
+
+```json
+{
+  "name": "@acme/wsctl-pay",
+  "version": "1.0.0",
+  "type": "module",
+  "keywords": ["wsctl-plugin"],
+  "exports": { ".": "./dist/index.js" },
+  "files": ["dist", "drizzle"],
+  "peerDependencies": { "@nmnmcc/wsctl": "~0.1.0", "drizzle-orm": "1.0.0-rc.6", "effect": "^4.2.1" }
+}
+```
+
+A plugin without the peer `@nmnmcc/wsctl`, or whose range does not take the version of wsctl, is not loaded. The plugin
+API promises nothing before wsctl 1.0.0, so a range takes no more than the minor version that the plugin was written for.
+
+A package from npm ships JavaScript, as Node strips the types of no file below `node_modules`. A directory may hold
+TypeScript, as wsctl does.
+
+## The definition
+
+```ts
+import { Gateway, Plugin, Setting } from "@nmnmcc/wsctl/plugin";
+import { Effect, Schema } from "effect";
+
+import { texts } from "./texts.ts";
+
+export const counter = Gateway.make({
+  settings: Schema.Struct({ instructions: Setting.Translated }),
+  means: "transfer",
+  open: ({ instructions }) =>
+    Effect.succeed({ checkout: () => Effect.succeed({ _tag: "Instructions", text: instructions }) }),
+});
+
+export default Plugin.make({ name: "counter", texts, provides: { gateways: { counter } } });
+```
+
+The name of a plugin, and the name of each module that it brings, are of lower-case letters, digits and hyphens, begin
+with a letter, and are taken by nothing that loaded before. The name of a payment provider is part of its addresses, and
+it is what a payment keeps, so it never changes.
+
+## Texts
+
+A plugin says everything in English, and in each other language of wsctl as much as it has. Whatever a language lacks is
+said in English, so a language that wsctl adds stops no plugin. English gives the shape: `Plugin.texts` does not compile
+when another language has a text that English does not, or one of another kind. Each module has a `label`, one line
+`about` it, the words of each setting, and for a payment provider the button `pay` with which customers pay through it.
+Translate what is meant, as a native technical writer would, with the [words that wsctl
+uses](https://github.com/nmnmcc/wsctl/blob/main/GLOSSARY.md).
+
+```ts
+import { Plugin } from "@nmnmcc/wsctl/plugin";
+
+const counter = {
+  label: "Pay at the counter",
+  about: "Customers pay in the shop. Staff enter what they paid.",
+  pay: "Pay at the counter",
+  settings: { instructions: { label: "Where and when", hint: "The address and the opening hours of the shop." } },
+};
+
+export const texts = Plugin.texts({
+  en: { about: "Payment in the shop.", gateways: { counter } },
+  de: {
+    about: "Zahlung im Geschäft.",
+    gateways: { counter: { label: "Zahlung an der Kasse", pay: "An der Kasse zahlen" } },
+  },
+});
+```
+
+## Settings
+
+Settings are a struct of shapes from `Setting`, which the forms of **Setup** know how to show: `Line`, `OptionalLine`,
+`Text`, `Address`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be narrowed with a
+check of its own, such as a pattern. When what staff entered does not fit, the settings are not saved, and wsctl names
+the settings that are wrong.
+
+Secrets are sealed before they are stored and are never shown again; a form that leaves one empty keeps it. Whatever a
+module says of a failure, wsctl takes them out of it before anyone reads it. If staff can choose the server that a module
+speaks to, that setting is an `Address`: the secrets were entered for the server that stands there, so with another
+address they have to be entered again, and nobody can have them sent elsewhere.
+
+A module that is switched on is opened with its settings once before they are saved, and its `trial`, if it has one, is
+run: settings that do not work are not saved. wsctl keeps a module open for as long as its settings stay the same, so
+what it keeps, such as a token that serves for hours, lasts as long. A new version of a plugin has to read what its
+older versions stored, as its tables do: stored settings that do not fit the schema are a defect.
+
+## Tables
+
+A plugin that has to remember something, such as the payments that it has begun, keeps it in tables of its own. They
+are in a schema of PostgreSQL that has the name of the plugin, with underscores for hyphens, and are made as those of
+wsctl are: Drizzle describes them, with the column types of wsctl such as `Tables.instant` for a moment, and drizzle-kit
+makes their migrations. It makes the schema only if the module exports it.
+
+```ts
+import { Tables } from "@nmnmcc/wsctl/plugin";
+import { text } from "drizzle-orm/pg-core";
+
+export const schema = Tables.schema("counter");
+
+/** The codes that were shown, by the payment that they are for. */
+export const codes = schema.table("codes", {
+  payable: text().primaryKey(),
+  shownAt: Tables.instant("shown_at").notNull(),
+});
+```
+
+```sh
+drizzle-kit generate --dialect postgresql --schema src/tables.ts --out drizzle
+```
+
+`Plugin.make` names the folder of the migrations, beside the `package.json`, with `migrations: "drizzle"`. `wsctl migrate`
+runs them after those of wsctl, in the order in which the plugins load, and keeps the record of each plugin's in
+`drizzle.plugin_<schema>`, so that the plugin's schema holds its tables alone.
+
+A module reads and writes them through `Tables.Database`, the database of wsctl: it reads with `read`, and changes in a
+`transaction`, which must do nothing else, as it runs again when it loses a race. Their changes are noted as those of
+wsctl's tables are, so that an answer that was made from them is made again once they change, and they are in every
+backup. A plugin that is switched off keeps its tables; **Forget** drops them.
+
+## What it keeps of customers
+
+An account can be [erased](security.md#erasing-a-customer), and two can become one. A plugin takes part in both, or it
+would remember people whom wsctl has forgotten. For most of what it keeps, a column that refers to `Tables.customers` is
+enough: the rows are deleted with the account, or given to the account that takes it in, without a line of code.
+
+What an account can have only once, or what is kept without such a column, is for `holds`:
+
+```ts
+import { type Customers, Plugin, Tables } from "@nmnmcc/wsctl/plugin";
+import { eq, sql } from "drizzle-orm";
+import { integer, uuid } from "drizzle-orm/pg-core";
+import { Effect } from "effect";
+
+export const schema = Tables.schema("loyalty");
+
+/** The points of an account, in one sum. */
+export const points = schema.table("points", {
+  customer: uuid()
+    .$type<Customers.CustomerId>()
+    .primaryKey()
+    .references(() => Tables.customers.id),
+  sum: integer().notNull(),
+});
+
+export default Plugin.make({
+  name: "loyalty",
+  texts,
+  provides: {},
+  migrations: "drizzle",
+  holds: {
+    // The points go with the account by themselves.
+    erase: () => Effect.void,
+    // Both may have a sum, and only one can stay.
+    merge: (merged, remaining) =>
+      Effect.gen(function* () {
+        const writer = yield* Tables.Writer;
+        const gone = yield* writer.delete(points).where(eq(points.customer, merged)).returning();
+        yield* Effect.forEach(gone, ({ sum }) =>
+          writer
+            .insert(points)
+            .values({ customer: remaining, sum })
+            .onConflictDoUpdate({ target: points.customer, set: { sum: sql`${points.sum} + ${sum}` } }),
+        );
+      }),
+  },
+});
+```
+
+Both run in the transaction in which the account is erased or joined, while everything is still there, and also if the
+plugin is switched off. A plugin that must not let an account go fails with `Failure.refused`: then nothing has happened,
+and staff read which plugin it was and what it says. What it keeps in another system has to wait, as a transaction must
+not wait for others: the plugin hears of `CustomerErased` and `CustomersMerged` [afterwards](#hearing-of-what-happens).
+
+## A payment provider
+
+`Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`,
+which an invoice names, and an e-invoice as a transfer to the operator or as a payment through a service), what staff
+switch on at the provider for its notifications, and `open`, which gives the provider for settings. Of the provider,
+only `checkout` is required. What it can do besides, it says by having it:
+
+| Function or value                            | What it does                                                                                                                                                                                                          |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checkout`                                   | begins a payment: sends the customer to a page (`Redirect`), posts a form there (`Posted`), shows a form on the page (`Embedded`), shows how to pay (`Instructions`), or shows a code that a telephone scans (`Scan`) |
+| `notified`                                   | reads a notification, checks that it came from the provider, and answers what it tells                                                                                                                                |
+| `returned`                                   | finds out, when the customer comes back, what became of the payment                                                                                                                                                   |
+| `refund`                                     | pays back a part or the whole of a payment                                                                                                                                                                            |
+| `currencies`                                 | the currencies that the account takes, if not every one                                                                                                                                                               |
+| `trial`                                      | tries the settings before they are saved                                                                                                                                                                              |
+| `keep`, `kept`, `charge`, `change`, `forget` | keeps payment methods, and charges them later                                                                                                                                                                         |
+| `answer`, `accept`, `balance`                | answers disputes, and tells what the provider holds                                                                                                                                                                   |
+
+What the provider tells is a list of events: `Paid`, `Pending`, `Failed`, `Refunded`, `RefundFailed`, `Disputed`, and
+those of kept payment methods. wsctl books them, each once, however often the provider tells them.
+
+The provider sends its notifications to `/api/gateways/<name>/notifications` and customers back to
+`/api/payables/<id>/return/<name>`, both below `WSCTL_URL`, which wsctl gives the provider with each payment. A return
+may be a form that the provider posts. A provider that wants an answer to its notification other than an empty one says
+which, with `taken`.
+
+## A tax authority
+
+`Authority.make` takes the settings, the prefixes of the VAT numbers that it knows, such as `GB`, and `open`, which gives
+`check`: what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
+
+## Hearing of what happens
+
+A plugin hears of what happens in wsctl: of the entries of the log of activities, under the names that
+[web hooks](notifications.md) use. `listens` names the activities that the plugin hears of, and what it does with each:
+
+```ts
+import { Plugin, Tables } from "@nmnmcc/wsctl/plugin";
+import { eq } from "drizzle-orm";
+import { Effect } from "effect";
+
+import { codes } from "./tables.ts";
+
+export default Plugin.make({
+  name: "counter",
+  texts,
+  provides: { gateways: { counter } },
+  migrations: "drizzle",
+  listens: {
+    // A code is of no use once its invoice is paid.
+    InvoicePaid: ({ activity }) =>
+      Effect.gen(function* () {
+        const { transaction } = yield* Tables.Database;
+        yield* transaction(
+          Tables.Writer.use((writer) => writer.delete(codes).where(eq(codes.payable, activity.invoiceId))),
+        );
+      }),
+  },
+});
+```
+
+It gets the entry as the log keeps it: its ID and its time, the activity with its data, the account and the person whom
+it concerns, and who acted (`Activity.Heard`). `Activity.Activity` is the schema of all activities.
+
+wsctl tells a plugin after the operation is done, in a job that was ordered in its transaction. So:
+
+- A plugin cannot stop or change what happened. If it fails, the invoice is paid all the same.
+- It hears of nothing that was undone, and of everything else at least once. After a failure or a restart it can hear of
+  the same entry again, so it has to cope with that. The ID of the entry stays the same.
+- It can ask other systems, as nothing waits for it. It has two minutes for each entry.
+- Entries can arrive in another order than they were written, as one that failed comes later. Read what matters as it is
+  now, and do not conclude it from the order.
+
+A plugin that throws, fails with `Failure.unreachable` or takes longer than its two minutes is told again, up to eight
+times within about three hours. After that, or at once if it fails with `Failure.refused`, the job stands in **Reports →
+Failed work** with what the plugin said, where staff have it done again or do without. Mails, panels and payments do not
+wait for plugins, which have workers of their own. A plugin that is switched off hears nothing, and is not told later
+either.
+
+## What a plugin may use
+
+A module is given what its `open` asks for, and a plugin that hears of something what that asks for, and nothing else:
+
+- `Http`, with the clients through which wsctl speaks to others: `verifying` demands a valid certificate, and
+  `pinned` takes only the one whose fingerprint staff trust, for a server whose certificate is not valid, such as one
+  that it signed itself. Each goes only where wsctl lets addresses go that someone typed in: to the internet, with
+  encryption, and to the networks that whoever runs wsctl opens with
+  [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). A plugin runs with the rights of wsctl, and
+  what it may reach is for wsctl to decide.
+- `Database`, with the [tables](#tables) of its plugin.
+- The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
+
+The plugin API has what the plugins of wsctl need besides: money in the units of a provider (`Money`), XML (`Xml`),
+certificates (`Certificates`), tokens of OAuth (`Http.authorized`), whether a signature or another secret is the right one
+(`Sameness`, as a comparison with `===` tells by its time how much of a guess was right), and the failures of a module
+(`Failure`): `refused` for what the provider refuses, which is not tried again, and `unreachable` for what may work later.
+
+A defect of a module, or a function of it that throws, is a defect of wsctl, as one in its own code is: what was asked
+fails, and the cause is in the log of wsctl.
+
+## Testing
+
+`@nmnmcc/wsctl/plugin/testing` opens a module with settings and plays the provider with a function from a request to an
+answer, without any network. `database` gives a test a database in memory with the tables of wsctl and those that the
+migrations of the plugin make, and `customer` adds a customer to it. The plugins of wsctl are tested this way. Each of the providers of China comes with a fake of its channel,
+which its tests use, and with which the demo plays Alipay through Antom and WeChat Pay outside mainland China.
+
+```ts
+import { assert, layer } from "@effect/vitest";
+import { computer, database, open, payable, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
+import { Effect } from "effect";
+
+import plugin, { counter } from "../src/index.ts";
+
+layer(database(new URL("../drizzle", import.meta.url)))("Counter", (it) => {
+  it("loads", () => {
+    assert.deepStrictEqual(problemsOf(plugin), []);
+  });
+
+  it.effect("shows where to pay", () =>
+    Effect.gen(function* () {
+      const instructions = { en: "Main street 1, from 9 to 5" };
+      const { opened } = yield* open(counter, { instructions });
+      assert.deepStrictEqual(yield* opened.checkout(payable, computer), { _tag: "Instructions", text: instructions });
+    }),
+  );
+});
+```
+
+`problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does, and `hear` tells a plugin of an
+activity as wsctl does.
+
+## The license
+
+wsctl is under the GNU AGPL, version 3, and grants no exception for plugins. A plugin runs in wsctl's process, calls it
+and shares its data, so the two form one program, as the Free Software Foundation [reads
+it](https://www.gnu.org/licenses/gpl-faq.html#GPLPlugins). A plugin is therefore under the AGPL, version 3, or under a
+license that is compatible with it, such as the GPL, version 3, Apache 2.0 or MIT. One under a permissive license keeps
+it, and the whole that it forms with wsctl is under the AGPL. The plugins that come with wsctl are under the AGPL, as
+their `package.json` says.
+
+Software under another license works with wsctl as a separate program, through the [API](api.md) and [web
+hooks](notifications.md).
+
+## Reference
+
+The modules of the plugin API, with what each exports and examples that are checked with each build, are under `plugin`
+in the [pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/).

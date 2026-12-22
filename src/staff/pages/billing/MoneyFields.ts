@@ -5,10 +5,9 @@ import type { Html } from "effect/ui/html";
 import type * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
-import { GatewayName } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { moduleName } from "#localization/Cells";
+import { gatewayChoices } from "#localization/Cells";
 
 interface Cells<Whole> {
   readonly paidOn: Form.Cell<string, Whole>;
@@ -20,8 +19,6 @@ interface Cells<Whole> {
   readonly note: Form.Cell<string, Whole>;
 }
 
-const isKnown = (name: string) => Array.contains<string>(GatewayName.literals, name);
-
 export const MoneyFields = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
@@ -32,16 +29,15 @@ export const MoneyFields = <M, Whole extends object>(
   const { document } = words.messages;
   const { billing } = texts;
   const own = billing.invoice;
+  const choices = gatewayChoices(words.naming);
+  const isKnown = (name: string) => Array.some(choices, ({ value }) => value === name);
   return h.div.class("stack").children(
     fields.day(paidOn, { label: billing.money.paidOn }),
     fields.select(
       { ...gateway, path: "way", value: isKnown(gateway.value) ? gateway.value : "" },
       {
         label: document.method,
-        options: [
-          ...Array.map(GatewayName.literals, (value) => ({ value, label: moduleName(value, words.messages) })),
-          { value: "", label: own.otherWay },
-        ],
+        options: [...choices, { value: "", label: own.otherWay }],
       },
     ),
     !isKnown(gateway.value) && fields.text(gateway, { label: own.nameOfWay }),

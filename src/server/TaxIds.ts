@@ -4,7 +4,7 @@
  * as there is none, taxes are charged.
  */
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, pipe, Result } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Result } from "effect";
 
 import type { CustomerId } from "#domain/Ids";
 import type { AuthorityName } from "#domain/Modules";
@@ -18,7 +18,7 @@ import { askAuthority, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
-import type { Finding } from "./modules/Authority.ts";
+import { Authorities, type Finding } from "./modules/Authority.ts";
 import { isRefusal } from "./modules/ModuleError.ts";
 import {
   Account,
@@ -55,9 +55,9 @@ export const state = Effect.gen(function* () {
   const number = TaxId.read(customer.taxId);
   if (Option.isNone(number)) return null;
   if (Option.isSome(TaxId.confirmed(customer))) return "confirmed" as const;
-  const { authority, text } = number.value;
-  if (!(yield* Modules.isAsked(authority))) return null;
-  return stateOf(yield* lastAnswer(customer.id, text));
+  const authority = yield* Modules.authorityFor(number.value.prefix);
+  if (Option.isNone(authority) || !(yield* Modules.isAsked(authority.value))) return null;
+  return stateOf(yield* lastAnswer(customer.id, number.value.text));
 }).pipe(Effect.withSpan("TaxIds.state"));
 
 /** Whether the customer would pay no taxes if only their number was confirmed. */
@@ -81,7 +81,11 @@ export const list = Effect.fn("TaxIds.list")(function* ({ before }: typeof TaxId
 });
 
 /** Keeps an answer, and tells the customer if the number is not valid any more or never was. */
-const record = Effect.fnUntraced(function* ({ authority, text: number }: TaxId.VatNumber, finding: Finding) {
+const record = Effect.fnUntraced(function* (
+  authority: AuthorityName,
+  { text: number }: TaxId.VatNumber,
+  finding: Finding,
+) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const { customer } = yield* Account;
@@ -112,17 +116,17 @@ const record = Effect.fnUntraced(function* ({ authority, text: number }: TaxId.V
 const ask = Effect.fn("TaxIds.ask")(function* ({ id, taxId }: Owner) {
   const number = TaxId.read(taxId);
   if (Option.isNone(number)) return false;
-  const { authority: name, text } = number.value;
-  const authority = yield* Modules.authority(name);
+  const name = yield* Modules.authorityFor(number.value.prefix);
+  if (Option.isNone(name)) return false;
+  const authority = yield* Modules.authority(name.value);
   if (Option.isNone(authority)) return false;
   const { settings } = yield* office;
-  const asker = pipe(
-    TaxId.read(settings.companyTaxId),
-    Option.filter((own) => own.authority === name),
-    Option.getOrNull,
-  );
-  const finding = yield* authority.value.check(number.value, asker).pipe(Modules.logged(name, "check", text, id));
-  yield* operation(withAccount(id)(record(number.value, finding)));
+  const own = TaxId.read(settings.companyTaxId);
+  const ownAuthority = Option.isSome(own) ? yield* Modules.authorityFor(own.value.prefix) : Option.none();
+  const asker = Option.isSome(ownAuthority) && ownAuthority.value === name.value ? Option.getOrNull(own) : null;
+  const { text } = number.value;
+  const finding = yield* authority.value.check(number.value, asker).pipe(Modules.logged(name.value, "check", text, id));
+  yield* operation(withAccount(id)(record(name.value, number.value, finding)));
   return true;
 });
 
@@ -146,6 +150,10 @@ export const checkNow = Effect.fn("TaxIds.checkNow")(function* (id: CustomerId) 
 /** The customers with open accounts for whom there is no answer of an authority, or only an old one. */
 const waiting = Effect.fnUntraced(function* (name: AuthorityName) {
   const { read } = yield* Database;
+  const prefixes = Option.match(Option.fromNullishOr((yield* Authorities).get(name)), {
+    onNone: () => [],
+    onSome: ({ nature }) => nature.prefixes,
+  });
   const oldest = DateTime.subtractDuration(yield* DateTime.now, freshFor);
   const found = yield* read.query.customers.findMany({
     columns: { id: true, taxId: true },
@@ -155,8 +163,8 @@ const waiting = Effect.fnUntraced(function* (name: AuthorityName) {
   return Array.filter(found, ({ taxId, taxIdChecks: [last] }) =>
     Option.exists(
       TaxId.read(taxId),
-      ({ authority, text }) =>
-        authority === name &&
+      ({ prefix, text }) =>
+        Array.contains(prefixes, prefix) &&
         (last === undefined || last.number !== text || DateTime.isLessThan(last.checkedAt, oldest)),
     ),
   );
@@ -188,7 +196,7 @@ const questions: Limits.Limit = { limit: 10, window: "1 hour" };
 export const order = Effect.fn("TaxIds.order")(function* (owner: Owner & TaxId.Confirmable) {
   const number = TaxId.read(owner.taxId);
   if (Option.isNone(number) || Option.isSome(TaxId.confirmed(owner))) return;
-  const { authority, text } = number.value;
-  if (!(yield* Modules.isAsked(authority))) return;
-  if (yield* Limits.isWithin(["taxId", owner.id], questions)) yield* askAuthority(owner.id, text);
+  const authority = yield* Modules.authorityFor(number.value.prefix);
+  if (Option.isNone(authority) || !(yield* Modules.isAsked(authority.value))) return;
+  if (yield* Limits.isWithin(["taxId", owner.id], questions)) yield* askAuthority(owner.id, number.value.text);
 });

@@ -1,4 +1,4 @@
-import { Schema, SchemaTransformation } from "effect";
+import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,10 +7,10 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { authorities, AuthorityInput, AuthorityName, fieldsOf } from "#domain/Modules";
+import { ModuleInput } from "#domain/Modules";
 
 import { commands, queries } from "../../Client.ts";
-import { type Inputs, ModuleSettings } from "../../ModuleFields.ts";
+import { brought } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { AccountInputs, Accounts, valuesOf, withoutSecrets } from "./ModuleForm.ts";
@@ -26,22 +26,16 @@ class SaveAuthority extends UiHttpApi.CommandService<SaveAuthority>()("staff/Sav
   endpoint: "saveAuthority",
 }) {}
 
-/** The form can hold the settings of any authority. What is wrong with them is said by the one that it is for. */
+/**
+ * The form can hold the settings of any authority. What is wrong with them is
+ * said by the plugin that brings it, as only the server has its schema.
+ */
 const AuthorityForm = Form.make("AuthorityForm", {
-  input: Schema.Struct({ name: AuthorityName, enabled: Schema.Boolean, settings: ModuleSettings }).pipe(
-    Schema.decodeTo(Schema.toType(AuthorityInput), SchemaTransformation.passthrough({ strict: false })),
-  ),
+  input: ModuleInput,
   command: SaveAuthority,
   args: (payload) => ({ payload }),
   forget: withoutSecrets,
 });
-
-const inputs: Readonly<Record<AuthorityName, Inputs>> = {
-  hmrc: fieldsOf(authorities.hmrc.settings),
-  vies: fieldsOf(authorities.vies.settings),
-};
-
-const labelOf = (name: AuthorityName) => authorities[name].label;
 
 const { Authorities: address } = Router.navigable(StaffRoute);
 
@@ -70,23 +64,25 @@ export const Authorities = Html.component({
               h.div.class("stack").children(
                 h.p.class("narrow").children(own.intro),
                 Accounts(h, texts, accounts, {
-                  label: labelOf,
-                  about: own.about,
+                  label: ({ label }) => words.translate(label),
+                  about: ({ about }) => words.translate(about),
                   icon: "account_balance",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Authorities.href({ search: { edit } }),
-                  form: (account) =>
-                    AuthorityForm(h, {
-                      props: { subject: null, initial: valuesOf(account, inputs[account.name]) },
+                  form: (account) => {
+                    const inputs = brought(words, account.fields);
+                    return AuthorityForm(h, {
+                      props: { subject: null, initial: valuesOf(account, inputs) },
                       onEmit: { Sent: () => Message.Saved() },
                       view: (form) =>
                         AccountInputs(h, words, texts, form, {
                           account,
-                          inputs: inputs[account.name],
+                          inputs,
                           enabled: { label: own.use, hint: own.useHint },
                           href: StaffRoute.Authorities.href(),
                         }),
-                    }),
+                    });
+                  },
                 }),
               ),
             ),

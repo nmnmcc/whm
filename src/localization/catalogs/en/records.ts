@@ -106,6 +106,8 @@ export const activity: Messages["activity"] = (format) => ({
     `Turned ${format.money(amount)} of payment ${reference} for invoice ${number} into credit`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Could not charge invoice ${number} through ${gateway}: ${reason}`,
+  RefundFailed: ({ gateway, payment, refund, reason }) =>
+    `The refund ${refund} of payment ${payment} through ${gateway} failed: ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
     `Received ${format.money(amount)} for no invoice through ${gateway} (${reference})`,
   MoneyPaidOut: ({ amount, gateway, reference }) =>
@@ -435,6 +437,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   optionGroup: "option group",
   order: "order",
   orderLabel: "order status",
+  plugin: "plugin",
   picture: "picture",
   product: "product",
   productGroup: "product group",

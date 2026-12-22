@@ -1,8 +1,9 @@
 /**
  * Writes down what happened for the hooks that wait for it, as everything is
- * at the end of the operation, and orders that it is sent. Both are part of
- * the transaction: nobody is told of what was undone, and nothing is lost
- * that was done.
+ * at the end of the operation, and orders that it is sent, and that the plugins
+ * that listen for it hear of it. All of it is ordered in the transaction and
+ * done after it: nobody is told of what was undone, nothing is lost that was
+ * done, and whoever is told cannot stop it.
  */
 import { Array, Effect, Layer, Predicate, Struct } from "effect";
 
@@ -17,9 +18,10 @@ import { ActorKind, columns } from "../Actor.ts";
 import * as Currencies from "../Currencies.ts";
 import { type Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
-import { type Jobs, tell } from "../Jobs.ts";
+import { hear, type Jobs, tell } from "../Jobs.ts";
 import { balanceOf } from "../Ledger.ts";
 import { Herald, known, type News, officeWording } from "../Operation.ts";
+import { Listeners } from "../plugins/Loader.ts";
 import { itemName } from "../Reference.ts";
 import { type Site, staffPage } from "../Site.ts";
 
@@ -225,32 +227,43 @@ export const layer = Layer.effect(
   Herald,
   Effect.gen(function* () {
     const services = yield* Effect.context<Database | Jobs | Site>();
+    const listeners = yield* Listeners;
+    const toPlugins = ({ activity, customerId, id }: News) =>
+      Effect.forEach(
+        Array.filter([...listeners], ([, { hears }]) => Array.some(hears, (name) => name === activity._tag)),
+        ([plugin]) => hear(plugin, id, customerId),
+        { discard: true },
+      );
+    const toHooks = Effect.fnUntraced(function* (news: News) {
+      if (!Array.isReadonlyArrayNonEmpty(news.hooks)) return;
+      const writer = yield* Writer;
+      const hooks = yield* writer.query.hooks.findMany({
+        where: { id: { in: [...news.hooks] } },
+        columns: { id: true, conditions: true, withContact: true },
+        orderBy: { id: "asc" },
+      });
+      const event = yield* eventOf(news);
+      const worth = yield* worthOf(event);
+      const fitting = Array.filter(
+        hooks,
+        ({ conditions }) => news.activity._tag === "HookTested" || fits(conditions, event, worth),
+      );
+      if (!Array.isReadonlyArrayNonEmpty(fitting)) return;
+      const made = yield* writer
+        .insert(tables.hookDeliveries)
+        .values(
+          Array.map(fitting, ({ id, withContact }) => ({
+            hookId: id,
+            event: withContact ? event : withoutContact(event),
+          })),
+        )
+        .returning({ id: tables.hookDeliveries.id });
+      yield* Effect.forEach(made, ({ id }) => tell(id), { discard: true });
+    });
     return Herald.of({
-      tell: Effect.fn("Herald.tell")(function* (news: News) {
-        const writer = yield* Writer;
-        const hooks = yield* writer.query.hooks.findMany({
-          where: { id: { in: [...news.hooks] } },
-          columns: { id: true, conditions: true, withContact: true },
-          orderBy: { id: "asc" },
-        });
-        const event = yield* eventOf(news);
-        const worth = yield* worthOf(event);
-        const fitting = Array.filter(
-          hooks,
-          ({ conditions }) => news.activity._tag === "HookTested" || fits(conditions, event, worth),
-        );
-        if (!Array.isReadonlyArrayNonEmpty(fitting)) return;
-        const made = yield* writer
-          .insert(tables.hookDeliveries)
-          .values(
-            Array.map(fitting, ({ id, withContact }) => ({
-              hookId: id,
-              event: withContact ? event : withoutContact(event),
-            })),
-          )
-          .returning({ id: tables.hookDeliveries.id });
-        yield* Effect.forEach(made, ({ id }) => tell(id), { discard: true });
-      }, Effect.provideContext(services)),
+      tell: Effect.fn("Herald.tell")((news: News) =>
+        Effect.andThen(toHooks(news), toPlugins(news)).pipe(Effect.provideContext(services)),
+      ),
     });
   }),
 );

@@ -3,8 +3,7 @@ import { Array, Effect, Layer, Option, Record, String } from "effect";
 
 import { einvoicebe } from "#server/modules/accessPoints/EInvoiceBe";
 
-import { ok, reply } from "../../support/authorities.ts";
-import { type Received, type Reply, simulate } from "../../support/http.ts";
+import { json, type Received, type Reply, simulate } from "../../support/http.ts";
 
 const key = "api-1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d";
 
@@ -33,8 +32,8 @@ describe("e-invoice.be", () => {
     Effect.gen(function* () {
       const { accessPoint, calls, received } = yield* open(({ url }) =>
         url.pathname === "/api/documents/ubl"
-          ? reply(201, { id: "doc-4f8a2c6e", state: "DRAFT", created_at: "2026-12-21T10:00:00Z" })
-          : ok({ id: "doc-4f8a2c6e", state: "TRANSIT", created_at: "2026-12-21T10:00:00Z" }),
+          ? json({ id: "doc-4f8a2c6e", state: "DRAFT", created_at: "2026-12-21T10:00:00Z" }, 201)
+          : json({ id: "doc-4f8a2c6e", state: "TRANSIT", created_at: "2026-12-21T10:00:00Z" }),
       );
       const reference = yield* accessPoint.upload("<Invoice>Müller &amp; Co</Invoice>");
       assert.strictEqual(reference, "doc-4f8a2c6e");
@@ -58,7 +57,7 @@ describe("e-invoice.be", () => {
 
   it.effect("takes a send of what is on its way already as done, so that nothing arrives twice", () =>
     Effect.gen(function* () {
-      const { accessPoint } = yield* open(() => reply(405, { detail: "Document is not in draft state" }));
+      const { accessPoint } = yield* open(() => json({ detail: "Document is not in draft state" }, 405));
       yield* accessPoint.send("doc-1", route);
     }),
   );
@@ -73,7 +72,7 @@ describe("e-invoice.be", () => {
       };
       const { accessPoint } = yield* open(({ url }) => {
         const id = Option.getOrElse(Array.last(String.split(url.pathname, "/")), () => "");
-        return ok({ id, state: states[id] ?? "RECEIVED", created_at: "2026-12-21T10:00:00Z" });
+        return json({ id, state: states[id] ?? "RECEIVED", created_at: "2026-12-21T10:00:00Z" });
       });
       assert.deepStrictEqual(yield* Effect.forEach(Record.keys(states), accessPoint.progress), [
         { state: "waiting" },
@@ -87,15 +86,15 @@ describe("e-invoice.be", () => {
   it.effect("says no in its own words, and is asked again when it is busy", () =>
     Effect.gen(function* () {
       const answers: ReadonlyArray<readonly [Reply, string, string]> = [
-        [reply(400, { detail: "Document UBL is not validated yet" }), "Refused", "Document UBL is not validated yet"],
+        [json({ detail: "Document UBL is not validated yet" }, 400), "Refused", "Document UBL is not validated yet"],
         [
-          reply(422, { detail: [{ type: "missing", loc: ["body", "file"], msg: "Field required" }] }),
+          json({ detail: [{ type: "missing", loc: ["body", "file"], msg: "Field required" }] }, 422),
           "Refused",
           "Field required",
         ],
-        [reply(401, { detail: "Invalid API key" }), "Refused", "e-invoice.be does not accept the API key."],
+        [json({ detail: "Invalid API key" }, 401), "Refused", "e-invoice.be does not accept the API key."],
         [
-          reply(429, { detail: "Too many requests, please try again later." }),
+          json({ detail: "Too many requests, please try again later." }, 429),
           "Unreachable",
           "Too many requests, please try again later.",
         ],
@@ -111,7 +110,7 @@ describe("e-invoice.be", () => {
 
   it.effect("puts no name into an address that is not one", () =>
     Effect.gen(function* () {
-      const { accessPoint, calls } = yield* open(() => reply(201, { id: "../me", state: "DRAFT" }));
+      const { accessPoint, calls } = yield* open(() => json({ id: "../me", state: "DRAFT" }, 201));
       const error = yield* Effect.flip(accessPoint.upload("<Invoice/>"));
       assert.strictEqual(error.reason, "Unreachable");
       assert.deepStrictEqual(yield* calls, ["POST /api/documents/ubl"]);
@@ -120,10 +119,10 @@ describe("e-invoice.be", () => {
 
   it.effect("is tried with the company of the key", () =>
     Effect.gen(function* () {
-      const working = yield* open(() => ok({ name: "Example BV", peppol_ids: ["0208:1018265814"] }));
+      const working = yield* open(() => json({ name: "Example BV", peppol_ids: ["0208:1018265814"] }));
       yield* working.accessPoint.trial;
       assert.deepStrictEqual(yield* working.calls, ["GET /api/me/"]);
-      const refused = yield* open(() => reply(401, { detail: "Invalid API key" }));
+      const refused = yield* open(() => json({ detail: "Invalid API key" }, 401));
       assert.strictEqual((yield* Effect.flip(refused.accessPoint.trial)).reason, "Refused");
     }),
   );

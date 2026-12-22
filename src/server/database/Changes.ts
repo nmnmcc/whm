@@ -109,14 +109,21 @@ export class Changes extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
 
-      /** What a statement reads, if it only reads and if changes of all of that are noted. What a function does is not known. */
+      /**
+       * What a statement reads, if it only reads and if changes of all of that
+       * are noted. What a function does is not known. A table in another
+       * schema, such as one of a plugin, is named with its schema, as its
+       * changes are noted.
+       */
       const readBy = (text: string) =>
         sql`
-          SELECT relname AS name, EXISTS (
+          SELECT CASE WHEN pg_table_is_visible(c.oid) THEN relname ELSE nspname || '.' || relname END AS name, EXISTS (
             SELECT FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgfoid = 'note_change'::regproc
           ) AS "isNoted"
-          FROM pg_class c
-          WHERE relkind IN ('r', 'p', 'v', 'm', 'f') AND pg_table_is_visible(oid) AND ${sql.in("relname", wordsOf(text))}
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE relkind IN ('r', 'p', 'v', 'm', 'f')
+            AND (pg_table_is_visible(c.oid) OR ${sql.in("nspname", wordsOf(text))})
+            AND ${sql.in("relname", wordsOf(text))}
           UNION ALL SELECT proname, false FROM pg_proc
           WHERE provolatile <> 'i' AND pronamespace = current_schema()::regnamespace AND ${sql.in("proname", wordsOf(text))}
         `.pipe(

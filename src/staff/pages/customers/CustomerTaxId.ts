@@ -9,7 +9,7 @@ import { Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
-import { authorities } from "#domain/Modules";
+import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -89,7 +89,7 @@ export const CustomerTaxId = Html.component({
                       h.div(h.div(name), h.div.class("faint small written").children(address)),
                   },
                   { name: own.reference, cell: ({ reference }) => reference },
-                  { name: own.authority, cell: ({ authority }) => authorities[authority].label },
+                  { name: own.authority, cell: ({ authority }) => moduleName(authority, words.naming) },
                   { name: own.checkedAt, cell: ({ checkedAt }) => Moment(h, words, checkedAt) },
                 ],
               }),

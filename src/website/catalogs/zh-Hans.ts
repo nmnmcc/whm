@@ -54,7 +54,7 @@ export const texts: Texts = {
       name: "域名",
       about: "查询、注册、转移和续费，每个后缀单独定价。",
     },
-    payments: { name: "支付", about: "账单到期当天，已保存的银行卡自动付款。", transfer: "银行转账" },
+    payments: { name: "支付", about: "账单到期当天，已保存的银行卡自动付款。" },
     support: { name: "客服", about: "网页和邮件工单、部门、预设回复、知识库，以及网络状态公告。" },
     staff: { name: "员工", about: "角色权限、两步验证、报表，还有一份谁做了什么的记录。" },
   },

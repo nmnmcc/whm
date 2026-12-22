@@ -29,6 +29,8 @@ import { readByPeople, type Reader, readersOf } from "./mail/Readers.ts";
 import { type Subject, subjectOf, type Template } from "./mail/Subjects.ts";
 import { inUse } from "./mail/Template.ts";
 import { outgoing } from "./MailAccounts.ts";
+import type { Authorities } from "./modules/Authority.ts";
+import type { Gateways } from "./modules/Gateway.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { type Herald, inquiry, Office } from "./Operation.ts";
@@ -272,7 +274,9 @@ export class Postman extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const context = yield* Effect.context<Database | Herald | Http | Mailer | Site | Storage | Vault>();
+      const context = yield* Effect.context<
+        Authorities | Database | Gateways | Herald | Http | Mailer | Site | Storage | Vault
+      >();
       return Postman.of({
         deliver: (mail) =>
           inquiry(deliver(mail)).pipe(

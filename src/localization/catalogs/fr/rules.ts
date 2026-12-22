@@ -151,6 +151,9 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Au moins une ligne doit rester dans ce brouillon.",
   email_not_verified: "Veuillez d’abord confirmer votre adresse e-mail.",
   gateway_disabled: "Ce moyen de paiement n’est pas disponible.",
+  gateway_currency: "Ce moyen de paiement n’accepte pas la devise de la facture.",
+  gateway_currencies:
+    "Le prestataire n’accepte aucune de vos devises. Ajoutez d’abord, sous Devises, une devise qu’il accepte.",
   invitation_not_open: "Ce contact n’a pas d’invitation en attente.",
   in_use: "Cet élément est encore utilisé et ne peut pas être supprimé.",
   in_progress: "La même demande est déjà arrivée et son traitement est en cours. Veuillez redemander dans un instant.",
@@ -189,6 +192,7 @@ export const rule: Messages["rule"] = {
     "Le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage ne permet pas cette opération.",
   module_unreachable:
     "Le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage est injoignable. Veuillez réessayer plus tard.",
+  plugin_refused: "Une extension s’y oppose. Rien n’a été modifié.",
   hook_not_encrypted: "L’adresse doit commencer par https://.",
   only_staff: "Nous seuls pouvons faire cela pour vous. Veuillez nous écrire.",
   number_given: "Ce numéro, ou un plus élevé, a déjà été attribué. Les numéros ne font qu’augmenter.",

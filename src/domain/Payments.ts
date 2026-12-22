@@ -5,7 +5,7 @@ import { Address } from "./Address.ts";
 import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
-import { GatewayName } from "./Modules.ts";
+import { GatewayName, Words } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
@@ -70,8 +70,11 @@ export const Element = Schema.TaggedUnion({
 });
 export type Element = typeof Element.Type;
 
-/** A way to pay as customers see it. Without a name of its own in their language, it has the usual one. */
-export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes });
+/**
+ * A way to pay as customers see it: the name that the operator gave it, and
+ * else the words of its provider on the button.
+ */
+export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes, pay: Words });
 export type WayToPay = typeof WayToPay.Type;
 
 /** What the operator decides about a way to pay, apart from the processor. */
@@ -112,6 +115,11 @@ export const Checkout = Schema.TaggedUnion({
   Embedded: { element: Element },
   /** The customer sends the amount by themselves, and names the invoice by its number. */
   Instructions: { text: TranslatedNotes, number: Schema.String, amount: Money },
+  /**
+   * The customer scans a code with an app of the telephone, which pays. The
+   * page asks meanwhile whether it is paid.
+   */
+  Scan: { code: Schema.String, text: TranslatedNotes, amount: Money, expiresAt: Schema.NullOr(Schema.DateTimeUtc) },
 });
 export type Checkout = typeof Checkout.Type;
 

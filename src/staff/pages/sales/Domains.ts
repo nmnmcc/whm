@@ -81,7 +81,7 @@ export const Domains = Html.component({
                     {
                       name: own.registrar,
                       needsName: true,
-                      cell: ({ registrar }) => (registrar === null ? null : moduleName(registrar, words.messages)),
+                      cell: ({ registrar }) => (registrar === null ? null : moduleName(registrar, words.naming)),
                     },
                     {
                       name: sales.price,

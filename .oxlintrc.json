@@ -24,5 +24,35 @@
     "node": true,
     "browser": true
   },
-  "ignorePatterns": ["**/dist"]
+  "ignorePatterns": ["**/dist"],
+  "overrides": [
+    {
+      "files": ["plugins/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "*",
+                  "!effect",
+                  "!effect/**",
+                  "!drizzle-orm",
+                  "!drizzle-orm/**",
+                  "!@nmnmcc/wsctl/plugin",
+                  "!@nmnmcc/wsctl/plugin/testing",
+                  "!@effect/vitest",
+                  "!./**",
+                  "!../**",
+                  "../../**"
+                ],
+                "message": "A plugin uses the plugin API of wsctl, Effect and Drizzle, as the parts of wsctl that are plugins do."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

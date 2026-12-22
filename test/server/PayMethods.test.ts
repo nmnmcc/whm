@@ -142,6 +142,15 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
     }),
   );
 
+  test.effect("leads to the payment methods also when it was taken too often", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* Effect.replicateEffect(back(id), 30, { discard: true });
+      assert.isTrue(String.endsWith("?kept=pending")((yield* back(id, "?session=tok_1")).location));
+      assert.lengthOf(yield* methodsOf(id), 0);
+    }),
+  );
+
   test.effect("leads nowhere for whom and what does not exist", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -155,7 +164,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       const paths = [
         `/api/payment-methods/visitor/${id}/return/stripe`,
         `/api/payment-methods/customer/1/return/stripe`,
-        `/api/payment-methods/customer/${id}/return/nobody`,
+        `/api/payment-methods/customer/${id}/return/No_Body`,
         `/api/payment-methods/customer/019b3a5e-0000-7000-8000-000000000099/return/stripe?session=tok_1`,
       ];
       assert.deepStrictEqual(yield* Effect.forEach(paths, statusOf), [404, 404, 404, 404]);

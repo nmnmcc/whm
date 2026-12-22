@@ -1,13 +1,13 @@
 /**
- * What wsctl asks of a payment processor. Card numbers never reach wsctl: a
- * customer pays on a page of the processor, and what is kept for later is a
- * token of the processor.
+ * What wsctl asks of a payment provider, which a plugin brings. Card numbers
+ * never reach wsctl: a customer pays on a page of the provider, and what is
+ * kept for later is a token of the provider.
  *
  * Money is booked only on events that the driver has verified, by a
  * signature or by asking the processor. Each event has the processor's name
  * for the payment, which makes a repeated one harmless.
  */
-import { Context, type DateTime, Effect, type Redacted, type Schema } from "effect";
+import { Context, type DateTime, type Effect, type Redacted } from "effect";
 import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
@@ -15,14 +15,14 @@ import type { Balance } from "#domain/Balances";
 import type { DisputeState, Evidence } from "#domain/Disputes";
 import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { type GatewayName, gateways, type GatewaySettings } from "#domain/Modules";
+import type { Means, ModuleName, Told, Words } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import type { Element, Month } from "#domain/Payments";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
 import type { Placed } from "../Places.ts";
-import { discreet, settingsIn } from "./Discretion.ts";
+import type { Module } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
 /** The customer who pays, or who has a payment method kept. */
@@ -117,6 +117,17 @@ export type Event =
       readonly amount: Money;
     }
   | {
+      /**
+       * A refund that the provider took has failed after all, such as one to a
+       * closed account, which it may tell more than once. It may have been
+       * booked as paid back already; staff learn of it once, and settle it.
+       */
+      readonly _tag: "RefundFailed";
+      readonly payment: string;
+      readonly reference: string;
+      readonly reason: string;
+    }
+  | {
       /** A payment method is kept for a customer who has paid nothing with it. */
       readonly _tag: "Kept";
       readonly customerId: CustomerId;
@@ -181,8 +192,36 @@ export type Begun = (Redirect | Posted | Embedded) & {
   readonly held?: string;
 };
 
-/** What the customer does to pay: goes to a page of the processor, fills in its form on the page, or reads how to. */
-export type Checkout = Redirect | Posted | Embedded | { readonly _tag: "Instructions"; readonly text: Translated };
+/**
+ * A code that the customer scans with an app on the telephone, such as a
+ * wallet or the app of a bank, which then pays. The page asks wsctl whether
+ * it is paid, and wsctl asks the provider.
+ */
+export type Scan = {
+  readonly _tag: "Scan";
+  readonly code: string;
+  /** With what it is scanned, in every language. */
+  readonly text: Translated;
+  readonly expiresAt: DateTime.Utc | null;
+};
+
+/**
+ * What the customer does to pay: goes to a page of the provider, fills in its
+ * form on the page, scans a code, or reads how to.
+ */
+export type Checkout =
+  | Redirect
+  | Posted
+  | Embedded
+  | Scan
+  | { readonly _tag: "Instructions"; readonly text: Translated };
+
+/** Who is about to pay, as the browser shows them. Providers have pages for computers and for telephones. */
+export interface Visitor {
+  /** As far as wsctl can tell, as the address of a proxy in front of it is not theirs. */
+  readonly ip: string;
+  readonly userAgent: string;
+}
 
 /**
  * Who started a charge of a kept payment method, which processors tell the
@@ -192,19 +231,25 @@ export type Checkout = Redirect | Posted | Embedded | { readonly _tag: "Instruct
  */
 export type Started = "customer" | "renewal" | "unscheduled";
 
-/** A notification of the processor, as it arrived. */
+/** A notification of the provider, as it arrived. */
 export interface Notification {
+  /** Where it arrived, which some providers sign. */
+  readonly url: URL;
   readonly headers: Headers.Headers;
   readonly body: string;
 }
 
 /** A processor, opened with the account of the operator. */
 export interface Gateway {
-  /** The hosts that its form on the pages loads from and talks to, if it has one there. */
-  readonly hosts?: ReadonlyArray<string>;
+  /** The form of the provider that it shows on the pages, if it does. wsctl knows what each loads. */
+  readonly element?: Element["_tag"];
+  /** What the account takes, if not any currency. What is owed in another is converted as the way says. */
+  readonly currencies?: ReadonlyArray<CurrencyCode>;
+  /** Whether the account is one for tests, which moves no real money. Staff are reminded of it. */
+  readonly isTest?: boolean;
   /** Finds out whether the account works, by asking for something that changes nothing. */
   readonly trial?: Effect.Effect<void, ModuleError>;
-  readonly checkout: (payable: Payable) => Effect.Effect<Checkout, ModuleError>;
+  readonly checkout: (payable: Payable, visitor: Visitor) => Effect.Effect<Checkout, ModuleError>;
   /** Verifies a notification and tells what it reports. What is of no interest reports nothing. */
   readonly notified?: (notification: Notification) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**
@@ -268,19 +313,28 @@ export interface Gateway {
   readonly balance?: Effect.Effect<ReadonlyArray<Balance>, ModuleError>;
 }
 
-/** How the core reaches a processor of any kind. */
-export interface GatewayDriver {
-  readonly open: (settings: Schema.Json) => Effect.Effect<Gateway, ModuleError>;
+export type { Means };
+
+/** What a provider wants to read back from a notification that was taken, if not an empty answer. */
+export interface Taken {
+  readonly type: string;
+  readonly body: string;
 }
 
-/** Makes a driver whose settings are checked before it sees them. */
-export const define = <Name extends GatewayName>(
-  name: Name,
-  open: (settings: GatewaySettings<Name>) => Gateway,
-): GatewayDriver => ({
-  open: (settings) => Effect.map(settingsIn(gateways[name].settings, settings), (own) => discreet(open(own), own)),
-});
+/** What a payment provider is, apart from its account: everything that wsctl can know of it before it is set up. */
+export interface Nature {
+  readonly means: Means;
+  /** What the button says with which customers pay through it, in every language. */
+  readonly pay: Words;
+  /** What the operator switches on at the provider, if it notifies of events that are chosen there. */
+  readonly notifications: Told | null;
+  readonly taken: Taken | null;
+}
 
-export class Gateways extends Context.Service<Gateways, Readonly<Record<GatewayName, GatewayDriver>>>()(
+/** A payment provider of a plugin. */
+export type GatewayModule = Module<Nature, Gateway>;
+
+/** The payment providers of the plugins that are loaded, by their names. */
+export class Gateways extends Context.Service<Gateways, ReadonlyMap<ModuleName, GatewayModule>>()(
   "wsctl/server/modules/Gateways",
 ) {}

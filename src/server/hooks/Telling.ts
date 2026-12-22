@@ -2,6 +2,7 @@
 import { Array, Predicate, String } from "effect";
 
 import type { Event } from "#domain/Hooks";
+import type { NamedModules } from "#domain/Modules";
 import { activityText } from "#localization/ActivityText";
 
 import type { Wording } from "../Wording.ts";
@@ -13,7 +14,8 @@ export interface Telling {
   readonly link: { readonly label: string; readonly href: string } | null;
 }
 
-export const tellingOf = (event: Event, { format, messages }: Wording): Telling => {
+/** What happened, with the modules of plugins by the names that they have. */
+export const tellingOf = (event: Event, { format, messages, translate }: Wording, modules: NamedModules): Telling => {
   const { activity, by, customer, domain, invoice, order, quote, service, ticket } = event;
   const { event: own, vocabulary } = messages;
   const { department, assignee } = ticket ?? {};
@@ -38,7 +40,7 @@ export const tellingOf = (event: Event, { format, messages }: Wording): Telling 
     [own.status, Array.join(Array.filter(statuses, Predicate.isNotUndefined), ", ")],
   ] as const;
   return {
-    title: `${by.name ?? vocabulary.actorKind[by.kind]}: ${activityText(activity, messages, format)}`,
+    title: `${by.name ?? vocabulary.actorKind[by.kind]}: ${activityText(activity, messages, format, { modules, translate })}`,
     facts: Array.flatMap(facts, ([name, value]) => (value ? [{ name, value }] : [])),
     link: event.link === null ? null : { label: own.open, href: event.link },
   };

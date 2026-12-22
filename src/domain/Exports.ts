@@ -10,7 +10,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
 import { ExportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { GatewayName, RegistrarName } from "./Modules.ts";
+import { GatewayName, type NamedModules, RegistrarName } from "./Modules.ts";
 import { neededTo, Permission } from "./Permission.ts";
 import type { Problem } from "./Problem.ts";
 import type { CellKind } from "./Reports.ts";
@@ -48,12 +48,17 @@ const choices: Partial<Record<Filterable, ReadonlyArray<string>>> = {
   DomainStatus: DomainStatus.literals,
   InvoiceStatus: InvoiceStatus.literals,
   Cycle: Cycle.literals,
-  Gateway: GatewayName.literals,
   Registrar: RegistrarName.literals,
 };
 
-/** The values among which a filter of a column chooses, unless it is a country or nothing to choose. */
-export const choicesOf = (kind: Filterable): ReadonlyArray<string> => choices[kind] ?? [];
+/**
+ * The values among which a filter of a column chooses, unless it is a country
+ * or nothing to choose. The payment providers are those that were set up.
+ */
+export const choicesOf = (kind: Filterable, modules: NamedModules): ReadonlyArray<string> =>
+  kind === "Gateway"
+    ? Array.filter(Record.keys(modules), (name) => modules[name]?.kind === "gateway")
+    : (choices[kind] ?? []);
 
 export const tests = {
   words: ["contains"],
@@ -214,14 +219,21 @@ export const Filter = Schema.Union([
 export type Filter = typeof Filter.Type;
 
 const isCountry = Schema.is(CountryCode);
+const isGateway = Schema.is(GatewayName);
+
+/** Whether a filter may choose a value. Payment providers come and go with plugins, and so any name may be one. */
+const isChoice = (filterable: Filterable, value: string) =>
+  filterable === "Country"
+    ? isCountry(value)
+    : filterable === "Gateway"
+      ? isGateway(value)
+      : Array.contains(choices[filterable] ?? [], value);
 
 /** Whether a filter asks what the column can answer. */
 const fits = (kind: ExportKind, { column, test, value }: Filter): boolean =>
   Option.exists(
     columnOf(kind, column),
-    (filterable) =>
-      Array.contains(testsOf(filterable), test) &&
-      (test !== "is" || (filterable === "Country" ? isCountry(value) : Array.contains(choicesOf(filterable), value))),
+    (filterable) => Array.contains(testsOf(filterable), test) && (test !== "is" || isChoice(filterable, value)),
   );
 
 export const ExportInput = Schema.Struct({

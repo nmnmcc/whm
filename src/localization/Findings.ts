@@ -2,13 +2,10 @@
 import { Finding } from "#domain/Health";
 
 import type { StaffTexts } from "./catalogs/en/staff/index.ts";
-import { moduleName } from "./Cells.ts";
+import { moduleName, type Naming } from "./Cells.ts";
 import type { Format } from "./Format.ts";
 
-export const findingText = (
-  { health: { health: own }, modules }: Pick<StaffTexts, "health" | "modules">,
-  format: Format,
-) =>
+export const findingText = ({ health: { health: own } }: Pick<StaffTexts, "health">, format: Format, naming: Naming) =>
   Finding.match({
     DailyWorkLate: ({ endedAt }) =>
       endedAt === null ? own.DailyWorkLate.never : own.DailyWorkLate.since(format.instant(endedAt)),
@@ -19,11 +16,11 @@ export const findingText = (
     MailsNotSent: ({ mails }) => own.MailsNotSent(format.count(mails)),
     SenderUnproven: ({ domain, lacks }) => own.SenderUnproven(domain, format.list(lacks)),
     WorkFailed: ({ jobs }) => own.WorkFailed(format.count(jobs)),
-    SystemSilent: ({ calls, module }) => own.SystemSilent(moduleName(module, modules), format.count(calls)),
+    SystemSilent: ({ calls, module }) => own.SystemSilent(moduleName(module, naming), format.count(calls)),
     HookFailing: ({ name, since }) => own.HookFailing(name, format.instant(since)),
     ProxyUnknown: () => own.ProxyUnknown,
     ClocksApart: ({ seconds }) => own.ClocksApart(format.count(seconds)),
-    TestMode: ({ module }) => own.TestMode(moduleName(module, modules)),
+    TestMode: ({ module }) => own.TestMode(moduleName(module, naming)),
     BackupLate: ({ madeAt }) => (madeAt === null ? own.BackupLate.never : own.BackupLate.since(format.instant(madeAt))),
     OneStepOnly: ({ admins }) => own.OneStepOnly(format.count(admins)),
   });

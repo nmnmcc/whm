@@ -136,6 +136,7 @@ export const titles: StaffTexts["titles"] = {
   Captcha: "防机器人保护",
   IdentityProviders: "通过其他服务登录",
   Applications: "应用",
+  Plugins: "插件",
   UnionTaxRules: "欧盟的规则",
   Authorities: "税务机关",
   AccessPoints: "Peppol 接入点",

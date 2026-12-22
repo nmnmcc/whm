@@ -120,6 +120,7 @@ export const hooks: StaffTexts["hooks"] = {
     LateFeeAdded: "Frais de retard ajoutés",
     PaymentReceived: "Paiement reçu",
     PaymentRefunded: "Paiement remboursé",
+    RefundFailed: "Échec du remboursement d’un paiement",
     PaymentCredited: "Paiement converti en crédit",
     ChargeFailed: "Échec d’un paiement automatique",
     CreditAdjusted: "Crédit modifié par l’équipe",

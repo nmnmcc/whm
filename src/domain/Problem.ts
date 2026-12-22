@@ -59,7 +59,6 @@ const shapes = {
   one_file: "a single file",
   phone: "a telephone number as it is dialled in the country of the address, or with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
-  publishable_key: "a publishable key, which begins with pk_",
   readable: "well-formed text",
   return_address: "an https address without #, or one with http on the same computer",
   same_length: "account numbers that all have the same length",

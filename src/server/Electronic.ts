@@ -34,6 +34,7 @@ import { ubl } from "./documents/Ubl.ts";
 import type { Payer } from "./Issuing.ts";
 import { deliver } from "./Jobs.ts";
 import type { Invoice } from "./Ledger.ts";
+import { Gateways } from "./modules/Gateway.ts";
 import { Account, first, known, Office } from "./Operation.ts";
 import { placeOf } from "./Places.ts";
 import { wordingFor } from "./Wording.ts";
@@ -106,6 +107,9 @@ const described = Effect.fnUntraced(function* (
     { language: invoice.language, region: payer.address?.country ?? null, timeZone: null },
     settings,
   );
+  const gateway = invoice.gateway ?? customer.gateway;
+  // A way whose plugin is gone is named by nothing that the standard knows.
+  const means = gateway === null ? null : ((yield* Gateways).get(gateway)?.nature.means ?? null);
   const source: Source = {
     ...document,
     format,
@@ -120,7 +124,7 @@ const described = Effect.fnUntraced(function* (
     currency: { code: currency.code, decimals: currency.decimals },
     seller: sellerOf(settings),
     buyer: buyerOf(payer, customer.email, customer.receiving),
-    payment: { gateway: invoice.gateway ?? customer.gateway, account: settings.bankAccount, bic: settings.bankCode },
+    payment: { means, account: settings.bankAccount, bic: settings.bankCode },
     policy,
     taxName: wording.translate(policy.tax1.name),
     untaxed: { category: settings.untaxedCategory, reason: wording.translate(settings.untaxedReason) },

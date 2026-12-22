@@ -16,8 +16,9 @@ import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { PayMethodId } from "#domain/Ids";
-import { GatewayName, gateways } from "#domain/Modules";
+import { GatewayName } from "#domain/Modules";
 import { Element, Keeping, PayMethodEdit } from "#domain/Payments";
+import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -121,7 +122,7 @@ export const PayMethods = Html.component({
                       key: gateway,
                       props: {
                         subject: gateway,
-                        label: keepers.length === 1 ? own.add : own.addWith(gateways[gateway].label),
+                        label: keepers.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
                         look: index === 0 ? "primary" : "usual",
                       },
                       onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },

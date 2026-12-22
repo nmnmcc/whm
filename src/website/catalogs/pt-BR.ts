@@ -63,7 +63,6 @@ export const texts: Texts = {
     payments: {
       name: "Pagamentos",
       about: "Os cartões salvos pagam sozinhos no dia do vencimento.",
-      transfer: "Transferência bancária",
     },
     support: {
       name: "Suporte",
