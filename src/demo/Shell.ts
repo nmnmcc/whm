@@ -46,12 +46,28 @@ const Message = UiSchema.TaggedEnum({
   Wanted: { letter: Schema.String, name: Schema.String },
 });
 
+/**
+ * Browsers ask no service worker for a file that a link says is to be kept,
+ * and nobody else has it here. So a link no longer says it once it is pressed.
+ */
+const giveFiles = (page: Document | null) =>
+  page?.addEventListener(
+    "click",
+    ({ target }) => {
+      if (page.defaultView !== null && target instanceof page.defaultView.Element) {
+        target.closest("a[download]")?.removeAttribute("download");
+      }
+    },
+    { capture: true },
+  );
+
 /** Sends a window on when it has another visit to make, and shows its page anew each time that days have passed. */
 const Window = Mount.make(
   "Window",
   { args: { ...Visit.fields, passed: Schema.Int } },
-  (node: HTMLIFrameElement, first, changes) =>
-    changes.pipe(
+  (node: HTMLIFrameElement, first, changes) => {
+    node.addEventListener("load", () => giveFiles(node.contentDocument));
+    return changes.pipe(
       Stream.mapAccum(
         () => first,
         (before, now) => [now, [{ before, now }]],
@@ -64,7 +80,8 @@ const Window = Mount.make(
         }),
       ),
       Effect.as(Component.noop),
-    ),
+    );
+  },
 );
 
 /** Follows the links of a mail that lead to wsctl. All others open in a window of their own. */

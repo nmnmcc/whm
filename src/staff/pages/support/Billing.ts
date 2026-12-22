@@ -8,7 +8,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { Invoicing, TicketBill } from "#domain/Billables";
-import { ActivityId, CustomerId, TicketId } from "#domain/Ids";
+import { CustomerId, TicketId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
 
 import { commands, queries } from "../../Client.ts";
@@ -33,9 +33,8 @@ const BillForm = Form.about("BillForm", TicketId, {
   isOnceOnly: true,
 });
 
-const Latest = Schema.NullOr(ActivityId);
-const Message = UiSchema.TaggedEnum({ Sent: { latest: Latest } });
-const Events = UiSchema.TaggedEnum({ Billed: { latest: Latest } });
+const Message = UiSchema.TaggedEnum({ Sent: {} });
+const Events = UiSchema.TaggedEnum({ Billed: {} });
 
 export const Billing = Html.component({
   name: "Billing",
@@ -48,7 +47,7 @@ export const Billing = Html.component({
 })
   .make({
     init: () => null,
-    update: { Sent: ($, { latest }) => $.emit(Events.Billed({ latest })) },
+    update: { Sent: ($) => $.emit(Events.Billed()) },
     view: (h) => {
       const { texts, words } = h.reads;
       const { billables } = texts.billing;
@@ -61,7 +60,7 @@ export const Billing = Html.component({
             success: own.billed,
             initial: { description: "", amount: noNumber, taxable: true, invoicing: "next" },
           },
-          onEmit: { Sent: ({ result }) => Message.Sent({ latest: result }) },
+          onEmit: { Sent: () => Message.Sent() },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(

@@ -11,6 +11,7 @@ import { assert, layer } from "@effect/vitest";
 import {
   Array,
   Cause,
+  Context,
   DateTime,
   Effect,
   HashMap,
@@ -42,7 +43,7 @@ import { StaffRoute } from "#staff/routes";
 
 import { proofFor } from "../support/proof.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, cutOff, listenTo, obstacles, opened, untrueStars, visitor, wide } from "./person.ts";
+import { asked, browsers, cutOff, listenTo, narrow, obstacles, opened, untrueStars, visitor, wide } from "./person.ts";
 
 interface Route {
   readonly _tag: string;
@@ -184,6 +185,19 @@ const signIn = (context: BrowserContext, url: string, realm: Realm, email: strin
   );
 };
 
+/** Staff at work, for all who need nothing but to be signed in, as nobody may sign in as often as there are tests. */
+class Office extends Context.Service<Office, BrowserContext>()("wsctl/test/Office") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      return context;
+    }),
+  );
+}
+
 const Affiliate = Schema.Struct({ code: Schema.String });
 
 /** The affiliate whom the sample has. */
@@ -271,7 +285,12 @@ const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* send(page, { "domain.name": "flow.example" }, "**/cart");
 });
 
-layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.provideMerge(Digest.layerWebCrypto)), {
+const services = Office.layer.pipe(
+  Layer.provideMerge(Installation.layer),
+  Layer.provideMerge(Layer.merge(NodeHttpClient.layerNodeHttp, Digest.layerWebCrypto)),
+);
+
+layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
 })("The pages", (it) => {
@@ -368,6 +387,119 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
           assert.strictEqual(yield* endOf(line.locator(".badge")), yield* endOf(line));
         }),
       );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep the field for an answer in view, and change a ticket where it says what it is", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      const sent = Array.empty<string>();
+      page.on("request", (request) => {
+        if (request.method() !== "GET") sent.push(request.method());
+      });
+      yield* asked(() => page.goto(at("/admin/tickets?status=pending"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Umlaute im Domainnamen" }).click());
+      const field = page.getByRole("region", { name: "Write" }).getByRole("textbox");
+      const isInView = Effect.map(
+        asked(() => field.boundingBox()),
+        (box) => box !== null && box.y > 0 && box.y + box.height <= wide.height,
+      );
+      const write = Effect.fnUntraced(function* (message: string) {
+        yield* asked(() => field.focus());
+        yield* asked(() => page.getByRole("radio", { name: "Internal note" }).click());
+        yield* asked(() => field.fill(message));
+        yield* asked(() => page.getByRole("button", { name: "Save note" }).click());
+        yield* asked(() => page.getByRole("log").getByText(String.takeRight(10)(message)).waitFor());
+      });
+
+      yield* asked(() => field.waitFor());
+      yield* Effect.forEach(Array.range(1, 7), (number) =>
+        write(`${String.repeat(20)(`A long note about it.\n\n`)}Note no. ${number}`),
+      );
+      assert.isTrue(yield* isInView);
+
+      sent.length = 0;
+      const priority = page.getByRole("combobox", { name: "Priority" });
+      yield* asked(() => priority.click());
+      yield* asked(() => page.getByRole("option", { name: "Low" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => page.getByText("Undone.").first().waitFor());
+      assert.deepStrictEqual(sent, ["PATCH", "PATCH"]);
+
+      const question = page.getByRole("alertdialog", { name: "Discard what you have entered?" });
+      const projects = page.getByRole("link", { name: "Projects", exact: true }).first();
+      yield* asked(() => field.fill("Not done yet"));
+      yield* asked(() => projects.click());
+      yield* asked(() => question.getByRole("button", { name: "Cancel" }).click());
+      assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
+
+      // A form in front of the page goes alone, and what is written behind it stays.
+      yield* asked(() => page.locator("main .head").getByRole("button").last().click());
+      yield* asked(() => page.getByRole("menuitem", { name: "Subject and copies" }).click());
+      const subject = page.getByRole("textbox", { name: "Subject" });
+      yield* asked(() => subject.fill("Another subject"));
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
+      // What closes is there until it has faded out.
+      yield* asked(() => question.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => subject.count()), 0);
+      assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
+
+      yield* asked(() => projects.click());
+      yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
+      yield* asked(() => page.waitForURL("**/admin/projects"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep the way to save a long form in view as long as something is not saved", () =>
+    Effect.gen(function* () {
+      const session = yield* Office;
+      yield* Effect.forEach([wide, narrow], (viewport) =>
+        Effect.gen(function* () {
+          const page = yield* opened(session);
+          yield* asked(() => page.setViewportSize(viewport));
+          yield* asked(() => page.goto(at("/admin/settings/invoices"), { waitUntil: "networkidle" }));
+          const format = page.getByRole("textbox", { name: "Format" }).first();
+          const before = yield* asked(() => format.inputValue());
+          yield* asked(() => format.fill("7-{NUMBER}"));
+          yield* asked(() => page.getByText("1 change", { exact: true }).waitFor());
+          const box = yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).boundingBox());
+          assert.isTrue(box !== null && box.y > 0 && box.y + box.height <= viewport.height);
+          yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+          assert.strictEqual(yield* asked(() => format.inputValue()), before);
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("ask customers before they lose what they have entered", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "customer", hanako);
+      const page = yield* opened(context);
+      yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main form textarea").first().fill("Half a question"));
+      yield* asked(() =>
+        page
+          .locator(`a[href="${at("/services")}"]`)
+          .first()
+          .click(),
+      );
+      const question = page.getByRole("alertdialog");
+      yield* asked(() => question.getByRole("button").first().click());
+      assert.strictEqual(new URL(page.url()).pathname, at("/tickets/new"));
+      yield* asked(() =>
+        page
+          .locator(`a[href="${at("/services")}"]`)
+          .first()
+          .click(),
+      );
+      yield* asked(() => question.getByRole("button").last().click());
+      yield* asked(() => page.waitForURL("**/services"));
     }).pipe(Effect.scoped),
   );
 
@@ -502,10 +634,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
 
   it.effect("let staff find a customer with the keyboard alone", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
       // Until its scripts run, the search is a link to its page, and nothing listens for the key.
@@ -644,6 +773,36 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
     }).pipe(Effect.scoped),
   );
 
+  it.effect("propose no name that the search rules out, while new proposals are still on their way", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const currency = { code: "EUR", decimals: 2 };
+      const long = "tokyoramenshoponline.org";
+      // What the registries would say is put in here, and proposals under a length are never answered.
+      yield* asked(() =>
+        page.route("**/api/store/domains?*", (route) => route.fulfill({ json: { currency, domains: [] } })),
+      );
+      yield* asked(() =>
+        page.route("**/api/store/suggestions?*", (route) =>
+          String.includes("longest=")(route.request().url())
+            ? undefined
+            : route.fulfill({
+                json: { currency, domains: [{ name: long, state: "available", extension: null, premium: null }] },
+              }),
+        ),
+      );
+      yield* asked(() => page.goto(at("/domain-search"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("textbox", { name: "A name, or a few words" }).fill("tokyo ramen shop"));
+      yield* asked(() => page.getByRole("button", { name: "Search", exact: true }).click());
+      const proposed = page.locator("main tbody").getByText(long, { exact: true });
+      yield* asked(() => proposed.waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Length" }).click());
+      yield* asked(() => page.getByRole("menuitemradio", { name: "Up to 10 characters", exact: true }).click());
+      yield* asked(() => proposed.waitFor({ state: "detached", timeout: 5000 }));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let someone sign in with a passkey, and with a recovery code on a device that has none", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -707,6 +866,8 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       const choice = page.locator("main form", { has: page.locator("[name=allowed]") });
       const save = asked(() => choice.locator("button[type=submit]").click());
       const dialog = page.getByRole("alertdialog");
+      const company = page.locator("main [name=company]").first();
+      yield* asked(() => company.fill("Not saved yet"));
       const confirming = (shown: string) =>
         Effect.andThen(
           asked(() => dialog.locator("[name=password]").fill(shown)),
@@ -720,6 +881,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       yield* asked(() => dialog.getByRole("alert").waitFor());
       yield* confirming(password);
       yield* asked(() => page.getByText("Gespeichert").waitFor());
+      assert.strictEqual(yield* asked(() => company.inputValue()), "Not saved yet");
       // From now on they are the person whom the link was made for.
       yield* asked(() => page.goto(at("/account/security")));
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Anmeldung und Sicherheit" }).waitFor());
@@ -728,10 +890,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
 
   it.effect("tick at a line by hand what the operator has decided about taxes", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
       const forProspect = asked(() => page.getByRole("combobox").first().click()).pipe(
         Effect.andThen(asked(() => page.getByRole("option").last().click())),
       );
@@ -753,10 +912,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
 
   it.effect("offer what a mail can say to those who type a brace", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
       const text = page.getByRole("textbox", { name: "Text" });
       const { keyboard } = page;
       yield* asked(() => page.goto(at("/admin/mail-templates/InvoiceCreated"), { waitUntil: "networkidle" }));

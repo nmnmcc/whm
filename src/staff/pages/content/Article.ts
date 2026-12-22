@@ -134,7 +134,7 @@ export const Article = Html.component({
                             fields.integer(fields.cell("views"), { label: own.views }),
                             fields.integer(fields.cell("useful"), { label: own.useful }),
                             fields.integer(fields.cell("useless"), { label: own.useless }),
-                            fields.submit(words.messages.common.save),
+                            fields.save(),
                           );
                         },
                       }),

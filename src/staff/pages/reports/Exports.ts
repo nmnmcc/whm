@@ -79,7 +79,7 @@ export const Exports = Html.component({
                             color: "text",
                             href: addressIn(visit.site, addresses.reports.exportFile({ params: { id } })),
                           })
-                            .attr("rel", "external")
+                            .attrs({ rel: "external", download: "" })
                             .attr("aria-description", name),
                       },
                     ],

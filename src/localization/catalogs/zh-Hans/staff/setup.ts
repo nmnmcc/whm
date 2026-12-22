@@ -136,6 +136,7 @@ export const setup: StaffTexts["setup"] = {
     leadsTo: "通往",
     ownLink: "自定义网址",
     addAccount: "添加账号",
+    contents: "本页内容",
     projectParts: "另外可以看到的内容",
     network: "平台",
     groups: {

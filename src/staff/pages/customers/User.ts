@@ -1,6 +1,6 @@
 /** Someone who signs in on the side of customers: who they are, where they get in, and help with signing in. */
 import { LinkButton } from "@nmnmcc/material/Button";
-import { Array, Redacted, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -14,13 +14,14 @@ import { Badge, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { UserId } from "#domain/Ids";
-import { HeardPin, PinVerdict, UserEdit } from "#domain/Users";
+import { UserEdit } from "#domain/Users";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { PinCheck } from "./PinCheck.ts";
 
 class GetUser extends UiHttpApi.QueryService<GetUser>()("staff/GetUser", {
   ...queries,
@@ -67,38 +68,24 @@ const EditForm = Form.about("EditForm", UserId, {
 });
 const filled = Form.filled(UserEdit);
 
-class ComparePin extends UiHttpApi.CommandService<ComparePin>()("staff/ComparePin", {
-  ...commands,
-  group: "users",
-  endpoint: "comparePhonePin",
-}) {}
-const PinForm = Form.about("PinForm", UserId, {
-  input: HeardPin,
-  command: ComparePin,
-  needs: "customers.access",
-  args: (payload, id) => ({ params: { id }, payload }),
-  isOnceOnly: true,
-});
-
-const Message = UiSchema.TaggedEnum({ Removed: {}, PinCompared: PinVerdict.fields });
+const Message = UiSchema.TaggedEnum({ Removed: {} });
 
 const { Users: list } = Router.navigable(StaffRoute);
 
 export const User = Html.component({
   name: "User",
   props: Schema.Struct({ route: StaffRoute.subset(["User"]) }),
-  model: Schema.Struct({ isPinRight: Schema.NullOr(Schema.Boolean) }),
+  model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { user: { query: GetUser, args: ({ props }) => ({ params: props.route.params }) } },
 })
   .make({
-    init: () => ({ isPinRight: null }),
+    init: () => null,
     update: {
       Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
-      PinCompared: ($, { isRight }) => $.set({ isPinRight: isRight }),
     },
-    view: (h, { isPinRight }) => {
+    view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, entrance } = words.messages;
       const { access, fields, people: own } = texts.customers;
@@ -173,27 +160,7 @@ export const User = Html.component({
                     }),
                 ),
               ),
-              visit.site.phonePin &&
-                h.section.class("narrow stack").children(
-                  h.h2(own.pin.title),
-                  h.p(own.pin.intro),
-                  isPinRight !== null &&
-                    h.p
-                      .class(isPinRight ? "notice notice-good" : "notice notice-bad")
-                      .attr("role", "status")
-                      .children(isPinRight ? own.pin.right : own.pin.wrong),
-                  PinForm(h, {
-                    props: { subject: id, initial: { pin: Redacted.make("") } },
-                    onEmit: { Sent: ({ result }) => Message.PinCompared(result) },
-                    view: (form) => {
-                      const parts = Fields.of(h, words, form);
-                      return parts.form(
-                        parts.password(parts.cell("pin"), { label: own.pin.heard, autocomplete: "off" }),
-                        parts.submit(own.pin.compare),
-                      );
-                    },
-                  }),
-                ),
+              visit.site.phonePin && h.div.class("narrow").children(PinCheck(h, { props: { userId: id } })),
               h.section.class("narrow stack").children(
                 h.h2(own.details),
                 EditForm(h, {
@@ -232,13 +199,4 @@ export const User = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([
-      GetUser.layer,
-      EditUser.layer,
-      SendReset.layer,
-      RemoveSteps.layer,
-      RemoveUser.layer,
-      ComparePin.layer,
-    ]),
-  );
+  .pipe(Component.provide([GetUser.layer, EditUser.layer, SendReset.layer, RemoveSteps.layer, RemoveUser.layer]));

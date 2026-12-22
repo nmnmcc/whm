@@ -110,7 +110,7 @@ export const Registrar = Html.component({
                 const fields = Fields.of(h, words, form);
                 return fields.form(
                   fields.lines(fields.cell("nameservers"), { label: own.names, hint: own.hint, rows: 4 }),
-                  fields.submit(words.messages.common.save),
+                  fields.save(),
                 );
               },
             }),

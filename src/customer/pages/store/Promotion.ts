@@ -26,6 +26,7 @@ const CodeForm = Form.about("CodeForm", Schema.Struct({ cart: Cart, look: Look }
   input: Schema.Struct({ code: PromotionCode }),
   command: TryCode,
   args: ({ code }, { cart, look }) => ({ query: look, payload: { ...cart, promotion: code } }),
+  isFleeting: true,
 });
 
 const Message = UiSchema.TaggedEnum({ Chosen: { promotion: Schema.NullOr(PromotionCode) } });

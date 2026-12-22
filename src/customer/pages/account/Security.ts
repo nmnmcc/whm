@@ -365,7 +365,7 @@ export const Security = Html.component({
                             hint: own.languageHint,
                             options: languages,
                           }),
-                          fields.submit(words.messages.common.save),
+                          fields.save(),
                         );
                       },
                     }),

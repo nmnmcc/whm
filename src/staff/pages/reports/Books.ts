@@ -40,10 +40,10 @@ export const Books = Html.component({
       const { search } = h.props.route;
       const span = spanOf(search, words.today);
       const file = (label: string, href: string) =>
-        LinkButton(h, { label, icon: "download", color: "outlined", href: addressIn(visit.site, href) }).attr(
-          "rel",
-          "external",
-        );
+        LinkButton(h, { label, icon: "download", color: "outlined", href: addressIn(visit.site, href) }).attrs({
+          rel: "external",
+          download: "",
+        });
       const setUp = visit.sees("Settings")
         ? LinkButton(h, {
             label: own.setUp,

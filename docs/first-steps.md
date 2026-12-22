@@ -27,6 +27,10 @@ Two pages in **Setup** should be right before the first invoice:
   [pro forma invoice](billing.md#pro-forma-invoices) until they have paid. You can change both later, but numbers that were
   given stay, and the next ones go on from there.
 
+As soon as something on such a page is different from what is saved, the lower edge of the window says how many changes
+there are, with **Undo** and **Save** beside it. Whoever leaves the page before is asked first. A long page begins with
+links to its parts.
+
 Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. wsctl reminds, charges
 and suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services that stay
 unpaid** is off at first.

@@ -173,7 +173,7 @@ export const CustomerProfile = Html.component({
                   { label: words.messages.common.einvoice.title },
                   ReceivingFields(h, words, fields, fields.cell("receiving"), visit.site.einvoices),
                 ),
-                fields.submit(words.messages.common.save),
+                fields.save(),
               );
             },
           }),

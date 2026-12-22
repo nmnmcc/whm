@@ -1,0 +1,59 @@
+/** Someone who looks at a component in a test, and reads German. */
+import { DateTime } from "effect";
+import { type Component, Router } from "effect/ui";
+
+import type { Words } from "#components/Words";
+import type { Currency } from "#domain/Money";
+import type { SiteView } from "#domain/Site";
+import { CurrencyCode } from "#domain/Text";
+import { shared } from "#localization/catalogs/de/shared";
+import { StaffRoute } from "#staff/routes";
+
+export const euro: Currency = { code: CurrencyCode.make("EUR"), decimals: 2 };
+
+const site: SiteView = {
+  url: "https://billing.example/",
+  companyName: "Aoi Hosting",
+  companyCountry: null,
+  corners: "round",
+  logo: null,
+  language: "en",
+  timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Berlin"),
+  currencies: [euro],
+  termsUrl: null,
+  isClosed: false,
+  files: {
+    messages: { types: [], megabytes: 1, most: 1 },
+    downloads: { types: [], megabytes: 1, most: 1 },
+    pictures: { types: [], megabytes: 1, most: 1 },
+  },
+  networkReaders: "everyone",
+  shareOn: [],
+  sourceUrl: "https://example.com/source",
+  registration: "open",
+  requiredFields: [],
+  signUpFields: [],
+  consent: { isAsked: true, text: {} },
+  affiliates: true,
+  cancellation: true,
+  afterOrder: "invoice",
+  renewAhead: false,
+  jointPayments: true,
+  projects: false,
+  projectsShown: false,
+  passwordLength: 12,
+  phonePin: false,
+  signInWith: [],
+  staffReset: false,
+  einvoices: { usual: "pdf", offered: ["pdf"] },
+};
+
+export const reader: Component.Props<typeof Words> = {
+  site,
+  reading: { language: "de", region: null, timeZone: "Europe/Berlin", isOwnTime: true, currency: null, mode: "system" },
+  openedAt: DateTime.makeUnsafe("2026-03-01T12:00:00Z"),
+  messages: shared,
+};
+
+/** Where they are at first. */
+export const router = Router.memory({ routes: StaffRoute, url: StaffRoute.Overview.href() });
