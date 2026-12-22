@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { beginningOf, foreign, Prose } from "#components/Prose";
+import { beginningOf, foreign } from "#components/Prose";
 import { Words } from "#components/Words";
 
 import * as About from "../../About.ts";
@@ -17,8 +17,8 @@ import { Visit } from "../../Visit.ts";
 import { Configuration, Subject, usual, wantedOf } from "./Configuration.ts";
 import { ConfigurationFields } from "./ConfigurationFields.ts";
 import { Currencies } from "./Currencies.ts";
-import { FindDomains, ListExtensions, lookOf, ShowProduct } from "./Queries.ts";
-import { Limits } from "./Shelf.ts";
+import { FindDomains, ListExtensions, QuoteCart, lookOf, ShowProduct } from "./Queries.ts";
+import { Described } from "./Shelf.ts";
 import { Trial, Wanted } from "./Trial.ts";
 
 const ConfigurationForm = Form.about("ConfigurationForm", Subject, {
@@ -82,35 +82,28 @@ export const Product = Html.component({
                       Currencies(h, words, store, visit, CustomerRoute.print(h.props.route)),
                     ),
                 ),
-              h.div.class("columns").children(
-                h.div
-                  .class("stack")
-                  .children(
-                    description.text !== "" &&
-                      h.div.attr("lang", foreign(words, description)).children(Prose(h, description.text)),
-                    ...Limits(h, words, store, product),
-                  ),
-                isSoldOut
-                  ? h.p.class("notice").children(store.soldOutNow)
-                  : ConfigurationForm(h, {
-                      key: id,
-                      props: {
-                        success: null,
-                        subject: { productId: id, shelf: { group: group.slug, product: slug }, name, look },
-                        initial: usual(product),
-                      },
-                      onEmit: { Sent: ({ result }) => Message.Configured({ wanted: result }) },
-                      view: (form) =>
-                        ConfigurationFields(
-                          h,
-                          { words, texts: store, look, product, domains: basket.contents.domains },
-                          form,
-                        ),
-                    }),
-              ),
+              isSoldOut
+                ? h.div
+                    .class("stack narrow")
+                    .children(h.p.class("notice").children(store.soldOutNow), Described(h, words, store, product))
+                : ConfigurationForm(h, {
+                    key: id,
+                    props: {
+                      success: null,
+                      subject: { productId: id, shelf: { group: group.slug, product: slug }, name, look },
+                      initial: usual(product),
+                    },
+                    onEmit: { Sent: ({ result }) => Message.Configured({ wanted: result }) },
+                    view: (form) =>
+                      ConfigurationFields(
+                        h,
+                        { words, texts: store, look, product, domains: basket.contents.domains },
+                        form,
+                      ),
+                  }),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([ShowProduct.layer, FindDomains.layer, ListExtensions.layer, Trial.layer]));
+  .pipe(Component.provide([ShowProduct.layer, FindDomains.layer, ListExtensions.layer, QuoteCart.layer, Trial.layer]));

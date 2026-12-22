@@ -16,8 +16,8 @@ import { toAscii } from "#domain/Text";
 import { Availability } from "./Availability.ts";
 import { pricedOf, Source, type Written } from "./Configuration.ts";
 import { canOrder, Finds, TermFields } from "./Domains.ts";
-import { Price } from "./Price.ts";
-import { priceOf, type StoreTexts } from "./Shelf.ts";
+import { Estimate, Price } from "./Price.ts";
+import { Described, priceOf, type StoreTexts } from "./Shelf.ts";
 
 interface Context {
   readonly words: Wording;
@@ -101,7 +101,6 @@ type DomainWritten = NonNullable<Written["domain"]>;
 const DomainFields = <M>(
   h: Html.H<M>,
   { domains, look, texts, words }: Context,
-  form: Fields.Parts<Written>,
   fields: Fields.Fields<M, Written>,
   cell: Form.Cell<DomainWritten, Written>,
 ) => {
@@ -110,7 +109,7 @@ const DomainFields = <M>(
   const { name, source } = cell.value;
   /** A button that takes another name. */
   const taking = (next: Partial<DomainWritten>, label: string) =>
-    form.changes(h.button.class("button button-plain"), cell.set({ ...cell.value, ...next })).children(label);
+    fields.changes(label, cell.set({ ...cell.value, ...next }));
   return h.fieldset.class("stack").children(
     h.legend(h.h2(domain.title)),
     Array.isReadonlyArrayNonEmpty(domains) &&
@@ -124,7 +123,7 @@ const DomainFields = <M>(
               .children(taking({ source: "own", name: format.host(one.name) }, format.host(one.name))),
           ),
         ),
-    fields.select(Form.at(cell, "source"), {
+    fields.radios(Form.at(cell, "source"), {
       label: domain.source,
       options: Array.map(Source.literals, (value) => ({ value, label: domain.sources[value] })),
     }),
@@ -154,6 +153,12 @@ const DomainFields = <M>(
   );
 };
 
+/** What each cycle costs. */
+const cycleText = (words: Wording, texts: StoreTexts, currency: Currency, offer: Offer): string => {
+  const price = priceOf(words, texts, currency, offer);
+  return offer.setupFee > 0 ? texts.withSetup(price, words.format.money({ amount: offer.setupFee, currency })) : price;
+};
+
 export const ConfigurationFields = <M>(h: Html.H<M>, context: Context, form: Fields.Parts<Written>) => {
   const { look, product, texts, words } = context;
   const { addons, currency, offers, options } = product;
@@ -180,49 +185,55 @@ export const ConfigurationFields = <M>(h: Html.H<M>, context: Context, form: Fie
   };
   const domain = fields.cell("domain");
 
-  return fields.form(
-    fields.select(
-      {
-        ...fields.cell("cycle"),
-        // An add-on that cannot be had in the new cycle goes.
-        set: (next: Cycle) =>
-          set({
-            ...written,
-            cycle: next,
-            addons: Record.map(written.addons, (count, id) =>
-              Array.some(addonsIn(next), ({ addon }) => addon.id === id) ? count : 0,
+  const cart = Option.getOrNull(pricedOf(written, product.id));
+  return fields.beside(
+    h.div.class("stack stack-l").children(
+      Described(h, words, texts, product),
+      h.div.class("form").children(
+        // Where there is only one way to pay, there is nothing to choose.
+        Array.isReadonlyArrayEmpty(Array.drop(offers, 1))
+          ? h.p.children(cycleText(words, texts, currency, offers[0]))
+          : fields.radios(
+              {
+                ...fields.cell("cycle"),
+                // An add-on that cannot be had in the new cycle goes.
+                set: (next: Cycle) =>
+                  set({
+                    ...written,
+                    cycle: next,
+                    addons: Record.map(written.addons, (count, id) =>
+                      Array.some(addonsIn(next), ({ addon }) => addon.id === id) ? count : 0,
+                    ),
+                  }),
+              },
+              {
+                label: texts.billed,
+                options: Array.map(offers, (offer) => ({
+                  value: offer.cycle,
+                  label: cycleText(words, texts, currency, offer),
+                })),
+              },
             ),
-          }),
-      },
-      {
-        label: texts.billed,
-        options: Array.map(offers, (offer) => {
-          const price = priceOf(words, texts, currency, offer);
-          return {
-            value: offer.cycle,
-            label:
-              offer.setupFee > 0 ? texts.withSetup(price, format.money({ amount: offer.setupFee, currency })) : price,
-          };
-        }),
-      },
+        product.quantities !== "one" && fields.integer(fields.cell("quantity"), { label: document.quantity }),
+        ...Array.map(options, (option) => h.div.key(option.id).children(OptionField(context, fields, cycle, option))),
+        Array.isReadonlyArrayNonEmpty(extras) &&
+          fields.group(
+            "addons",
+            { label: texts.addons },
+            h.div.class("stack").children(...Array.map(extras, (one) => h.div.key(one.addon.id).children(extra(one)))),
+          ),
+        domain.value !== null &&
+          (product.naming === "hostname"
+            ? fields.text(Form.at({ ...domain, value: domain.value }, "name"), {
+                label: texts.domain.hostname,
+                hint: texts.domain.hostnameHint,
+              })
+            : DomainFields(h, context, fields, { ...domain, value: domain.value })),
+      ),
     ),
-    product.quantities !== "one" && fields.integer(fields.cell("quantity"), { label: document.quantity }),
-    ...Array.map(options, (option) => h.div.key(option.id).children(OptionField(context, fields, cycle, option))),
-    Array.isReadonlyArrayNonEmpty(extras) &&
-      h.fieldset
-        .class("stack")
-        .children(h.legend(texts.addons), ...Array.map(extras, (one) => h.div.key(one.addon.id).children(extra(one)))),
-    domain.value !== null &&
-      (product.naming === "hostname"
-        ? fields.text(Form.at({ ...domain, value: domain.value }, "name"), {
-            label: texts.domain.hostname,
-            hint: texts.domain.hostnameHint,
-          })
-        : DomainFields(h, context, form, fields, { ...domain, value: domain.value })),
-    Option.match(pricedOf(written, product.id), {
-      onNone: () => null,
-      onSome: (cart) => Price(h, { props: { cart, look } }),
+    Price(h, {
+      props: { cart, look },
+      view: (quoted) => Estimate(h, words, texts, { cart, quoted, submission: form.submission }),
     }),
-    fields.submit(texts.put),
   );
 };

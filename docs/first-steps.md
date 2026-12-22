@@ -91,7 +91,8 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 
 ## 7. A product
 
-1. Products stand in groups, which are the sections of the store. Add one in **Catalog → Product groups**.
+1. Products stand in groups, which are the sections of the store. Add one in **Catalog → Product groups**. Under **Features
+   to compare** you say what tells its products apart, and the store [shows them side by side](customizing.md#plans-side-by-side).
 2. Add a product in **Catalog → Products**. What matters most:
 
    - **How it is paid** and the **Prices**. A cycle without a price is not offered. With 0 it is free.

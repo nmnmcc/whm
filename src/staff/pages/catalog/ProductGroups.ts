@@ -1,4 +1,5 @@
 import { Array, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -13,13 +14,14 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProductGroupId } from "#domain/Ids";
 import { ProductGroupInput } from "#domain/ProductGroups";
+import type { ProductEntry } from "#domain/Products";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { searchFields } from "../../SearchFields.ts";
 import { Texts } from "../../Texts.ts";
 import * as Order from "./Order.ts";
-import { followingSlug, ListProductGroups } from "./Parts.ts";
+import { followingSlug, ListProductGroups, ListProducts } from "./Parts.ts";
 
 class AddGroup extends UiHttpApi.CommandService<AddGroup>()("staff/AddProductGroup", {
   ...commands,
@@ -55,6 +57,8 @@ const EditForm = Form.about("EditForm", ProductGroupId, {
 const filled = Form.filled(ProductGroupInput);
 type Values = typeof ProductGroupInput.Encoded;
 
+const blank: Values = { name: {}, slug: "", headline: {}, hidden: false, traits: [], recommendation: null };
+
 const GroupOrder = Order.make("GroupOrder", ProductGroupId, ArrangeGroups);
 const RemoveButton = Action.make("RemoveButton", ProductGroupId, {
   command: RemoveGroup,
@@ -72,7 +76,10 @@ export const ProductGroups = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
-  queries: { groups: { query: ListProductGroups, args: () => ({}) } },
+  queries: {
+    groups: { query: ListProductGroups, args: () => ({}) },
+    products: { query: ListProducts, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -82,9 +89,10 @@ export const ProductGroups = Html.component({
       const { catalog: common, titles } = texts;
       const own = common.groups;
 
-      const inputs = (form: Fields.Parts<Values>, isNew: boolean) => {
+      const inputs = (form: Fields.Parts<Values>, isNew: boolean, products: ReadonlyArray<ProductEntry>) => {
         const fields = Fields.of(h, words, form);
         const name = fields.cell("name");
+        const { recommendation } = form.whole.value;
         return fields.form(
           fields.translated(
             isNew
@@ -100,6 +108,41 @@ export const ProductGroups = Html.component({
             { label: common.name },
           ),
           fields.translated(fields.cell("headline"), { label: own.headline, hint: own.headlineHint, rows: 3 }),
+          fields.entries(fields.cell("traits"), {
+            label: own.traits,
+            hint: own.traitsHint,
+            add: own.addTrait,
+            blank: { id: null, name: {} },
+            isOrdered: true,
+            entry: (trait) => fields.translated(Form.at(trait, "name"), { label: own.trait }),
+          }),
+          Array.isReadonlyArrayNonEmpty(products) &&
+            fields.optionalSelect(
+              {
+                path: "recommendation",
+                value: recommendation?.productId ?? null,
+                set: (productId) => ({
+                  ...form.whole.value,
+                  recommendation: productId === null ? null : { productId, text: recommendation?.text ?? {} },
+                }),
+              },
+              {
+                label: own.recommended,
+                options: Array.map(products, ({ id, name: called }) => ({
+                  value: id,
+                  label: words.translate(called),
+                })),
+              },
+            ),
+          recommendation !== null &&
+            fields.translated(
+              {
+                path: "recommendation.text",
+                value: recommendation.text,
+                set: (text) => ({ ...form.whole.value, recommendation: { ...recommendation, text } }),
+              },
+              { label: own.recommendedText, hint: own.recommendedTextHint },
+            ),
           fields.text(fields.cell("slug"), { label: common.address, hint: common.addressHint }),
           searchFields(fields, common, fields.cell("searchTexts")),
           fields.checkbox(fields.cell("hidden"), { label: common.hidden, hint: own.hiddenHint }),
@@ -115,76 +158,85 @@ export const ProductGroups = Html.component({
               label: own.add,
               href: StaffRoute.ProductGroups.href({ search: { edit: "new" } }),
             }),
-            Loaded(h, words, h.queries.groups, (groups) =>
-              h.div.class("stack").children(
-                Editing(h, h.props.route.search.edit, groups, {
-                  adding: {
-                    title: own.add,
-                    form: () =>
-                      AddForm(h, {
-                        props: { subject: null, initial: { name: {}, slug: "", headline: {}, hidden: false } },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(form, true),
-                      }),
-                  },
-                  changing: {
-                    title: own.edit,
-                    form: (group) =>
-                      EditForm(h, {
-                        props: { subject: group.id, initial: filled(group) },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(form, false),
-                      }),
-                  },
-                }),
-                Table(h, words, {
-                  rows: groups,
-                  key: ({ id }) => id,
-                  columns: [
-                    {
-                      name: common.name,
-                      cell: ({ id, name }) =>
-                        h.a
-                          .attr("href", StaffRoute.ProductGroups.href({ search: { edit: id } }))
-                          .children(words.translate(name)),
-                    },
-                    {
-                      name: common.state,
-                      cell: ({ hidden }) =>
-                        hidden ? Badge(h, "warn", common.hidden) : Badge(h, "good", common.onSale),
-                    },
-                    {
-                      name: titles.Products,
-                      isNumber: true,
-                      cell: ({ products }) => words.format.number(products),
-                    },
-                    {
-                      name: common.order.name,
-                      cell: ({ id, name }) =>
-                        GroupOrder(h, {
-                          key: id,
-                          props: { id, all: Array.map(groups, (group) => group.id), label: words.translate(name) },
+            Loaded(
+              h,
+              words,
+              AsyncResult.all({ groups: h.queries.groups, products: h.queries.products }),
+              ({ groups, products }) =>
+                h.div.class("stack").children(
+                  Editing(h, h.props.route.search.edit, groups, {
+                    adding: {
+                      title: own.add,
+                      form: () =>
+                        AddForm(h, {
+                          props: { subject: null, initial: blank },
+                          onEmit: { Sent: () => Message.Saved() },
+                          view: (form) => inputs(form, true, []),
                         }),
                     },
-                    {
-                      name: null,
-                      cell: ({ id, name }) =>
-                        RemoveButton(h, {
-                          key: id,
-                          props: {
-                            subject: id,
-                            label: words.messages.common.remove,
-                            look: "plain",
-                            doubt: {
-                              question: common.question(words.translate(name)),
-                              consequence: common.consequence,
+                    changing: {
+                      title: own.edit,
+                      form: (group) =>
+                        EditForm(h, {
+                          props: { subject: group.id, initial: filled(group) },
+                          onEmit: { Sent: () => Message.Saved() },
+                          view: (form) =>
+                            inputs(
+                              form,
+                              false,
+                              Array.filter(products, ({ place }) => place?.groupId === group.id),
+                            ),
+                        }),
+                    },
+                  }),
+                  Table(h, words, {
+                    rows: groups,
+                    key: ({ id }) => id,
+                    columns: [
+                      {
+                        name: common.name,
+                        cell: ({ id, name }) =>
+                          h.a
+                            .attr("href", StaffRoute.ProductGroups.href({ search: { edit: id } }))
+                            .children(words.translate(name)),
+                      },
+                      {
+                        name: common.state,
+                        cell: ({ hidden }) =>
+                          hidden ? Badge(h, "warn", common.hidden) : Badge(h, "good", common.onSale),
+                      },
+                      {
+                        name: titles.Products,
+                        isNumber: true,
+                        cell: (group) => words.format.number(group.products),
+                      },
+                      {
+                        name: common.order.name,
+                        cell: ({ id, name }) =>
+                          GroupOrder(h, {
+                            key: id,
+                            props: { id, all: Array.map(groups, (group) => group.id), label: words.translate(name) },
+                          }),
+                      },
+                      {
+                        name: null,
+                        cell: ({ id, name }) =>
+                          RemoveButton(h, {
+                            key: id,
+                            props: {
+                              subject: id,
+                              label: words.messages.common.remove,
+                              look: "plain",
+                              doubt: {
+                                question: common.question(words.translate(name)),
+                                consequence: common.consequence,
+                              },
                             },
-                          },
-                        }),
-                    },
-                  ],
-                }),
-              ),
+                          }),
+                      },
+                    ],
+                  }),
+                ),
             ),
           ),
       });
@@ -193,6 +245,7 @@ export const ProductGroups = Html.component({
   .pipe(
     Component.provide([
       ListProductGroups.layer,
+      ListProducts.layer,
       AddGroup.layer,
       EditGroup.layer,
       ArrangeGroups.layer,

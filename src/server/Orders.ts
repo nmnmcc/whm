@@ -147,6 +147,17 @@ const addItem = Effect.fnUntraced(function* (ordered: Ordered, item: Pricing.Pri
   return Array.flatten(services);
 });
 
+/** Makes sure that what is set up under a domain has one. No price depends on it, so a cart may lack it until now. */
+const areNamed = (items: ReadonlyArray<Pricing.PricedItem>) =>
+  Effect.forEach(
+    items,
+    ({ domain, parentId, product }, index) =>
+      product.requireDomain && Predicate.isNull(parentId) && Predicate.isNull(domain)
+        ? Ledger.refuse("domain_required").pipe(Pricing.about(`products.${index}`))
+        : Effect.void,
+    { discard: true },
+  );
+
 /** What an order takes off the stock. */
 const countedIn = (items: ReadonlyArray<Pricing.PricedItem>): ReadonlyArray<Stock.Counted> =>
   Array.flatMap(items, (item) =>
@@ -231,6 +242,7 @@ export const book = Effect.fn("Orders.book")(function* (
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
+  yield* areNamed(products);
   yield* Stock.take(countedIn(products));
   const order = yield* known(
     first(

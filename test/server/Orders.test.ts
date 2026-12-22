@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Ref } from "effect";
+import { Array, Effect, HashMap, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { PromotionCode } from "#domain/Promotions";
@@ -12,6 +12,7 @@ import * as Ledger from "#server/Ledger";
 import { inquiry, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
+import * as Store from "#server/Store";
 import * as Ways from "#server/Ways";
 
 import { wholeCountry } from "../support/places.ts";
@@ -180,6 +181,27 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
       World.isWith(yield* Effect.flip(orderFor(900)), { _tag: "Refused", rule: "price_changed" });
       assert.deepStrictEqual(yield* World.unpaid(id), []);
       World.isWith((yield* orderFor(1000)).invoice, { total: 1000 });
+    }),
+  );
+
+  test.effect("a cart is priced before its products have a domain, and ordered only when they have", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { requireDomain: true } });
+      const { id } = yield* World.addCustomer();
+      const cart = {
+        products: [{ ...World.cartProduct(plan), domain: null }],
+        domains: [],
+        renewals: [],
+        renewedServices: [],
+        promotion: null,
+      };
+      const { products, total } = yield* inquiry(Store.quote(cart, { customerId: null, language: "en" }));
+      assert.strictEqual(total, 1000);
+      const lines = Array.flatMap(products, Struct.get("lines"));
+      assert.match(Array.join(Array.map(lines, Struct.get("description")), "\n"), /^Plan 1 \(.+\)$/u);
+      const refused = yield* Effect.flip(World.order(id, cart));
+      World.isWith(refused, { _tag: "Refused", rule: "domain_required", part: "products.0" });
+      assert.deepStrictEqual(yield* World.unpaid(id), []);
     }),
   );
 

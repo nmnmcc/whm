@@ -13,7 +13,7 @@ import { PremiumPricing } from "./Costs.ts";
 import { Recurring } from "./Cycle.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { BankAccount, Bic, Format, Untaxed } from "./Electronic.ts";
-import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
+import { Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
 import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
@@ -33,7 +33,7 @@ import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { type CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
-import { inEach, TranslatedNotes } from "./Translated.ts";
+import { inEach, MaybeLine, TranslatedNotes } from "./Translated.ts";
 import {
   AfterOrder,
   type DocumentKind,
@@ -366,7 +366,7 @@ const usual = {
   lockedFields: setting(Schema.Array(LockableField), []),
   askForConsent: setting(Schema.Boolean, true),
   /** What stands beside the box, if the words of wsctl are not enough. */
-  consentText: setting(inEach(Line), {}),
+  consentText: setting(MaybeLine, {}),
   chooseMails: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
   /** Links in the panels of services to pages here. A panel that cannot show them leaves them out. */
@@ -486,7 +486,7 @@ const usual = {
   bankCode: setting(Bic, ""),
   /** BT-151 and BT-120: how and why the standard calls what the tax rules do not tax. */
   untaxedCategory: setting(Schema.NullOr(Untaxed), null),
-  untaxedReason: setting(inEach(Line), {}),
+  untaxedReason: setting(MaybeLine, {}),
   /** Where the company receives documents through Peppol, and sends them from. */
   peppolId: setting(Schema.NullOr(ParticipantId), null),
   /** Without them there are no books to export. */

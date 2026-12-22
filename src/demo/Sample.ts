@@ -3,7 +3,7 @@
  * is something to see on every page. What it writes into the database by
  * itself is only that people have confirmed their addresses.
  */
-import { Array, Cause, DateTime, Effect, Redacted, Schema, Struct } from "effect";
+import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { ContactInput, CustomerFacts, GroupInput, Registration } from "#domain/Accounts";
@@ -109,6 +109,11 @@ const lettersAbout = (ticket: TicketNumber): ReadonlyArray<string> =>
         "\r\n",
       ),
   );
+
+/** What a product has of a trait of its section: that it has it, or how much. */
+const has = {};
+const gigabytes = (count: number) => ({ en: `${count} GB`, fr: `${count} Go` });
+const number = (count: number) => ({ en: `${count}` });
 
 const inEuros = (monthly: number, setupFee = 0) =>
   Array.flatMap(
@@ -354,21 +359,131 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     }),
   });
 
-  const hosting = yield* catalog.addGroup({
-    payload: yield* given(ProductGroupInput, {
-      name: { en: "Web hosting", de: "Webhosting", ja: "レンタルサーバー", "zh-Hans": "虚拟主机" },
-      slug: "web-hosting",
-      headline: { en: "Your site, up in a minute.", de: "Ihre Website, in einer Minute online." },
-      hidden: false,
-    }),
+  /** Makes a section. Its products say what they have of its traits in the order of these. */
+  const addSection = Effect.fnUntraced(function* (section: typeof ProductGroupInput.Encoded) {
+    const payload = yield* given(ProductGroupInput, section);
+    const id = yield* catalog.addGroup({ payload });
+    const groups = yield* catalog.groups();
+    const traits = Array.flatMap(groups, (group) => (group.id === id ? group.traits : []));
+    return {
+      id,
+      payload: { ...payload, traits },
+      placeOf: (slug: string, had: ReadonlyArray<Readonly<Record<string, string>> | null>) => ({
+        groupId: id,
+        slug,
+        traits: Record.fromEntries(
+          Array.getSomes(
+            Array.zipWith(traits, had, (trait, value) =>
+              Option.map(Option.fromNullOr(value), (text) => [trait.id, text] as const),
+            ),
+          ),
+        ),
+      }),
+    };
   });
-  const machines = yield* catalog.addGroup({
-    payload: yield* given(ProductGroupInput, {
-      name: { en: "Virtual servers", de: "Virtuelle Server", ja: "VPS" },
-      slug: "virtual-servers",
-      headline: { en: "Root access, and nobody else on your cores." },
-      hidden: false,
-    }),
+  const usual = { headline: {}, hidden: false, recommendation: null, traits: [] } as const;
+  const storageName = {
+    en: "Storage",
+    de: "Speicher",
+    fr: "Stockage",
+    ja: "ストレージ",
+    "pt-BR": "Armazenamento",
+    "zh-Hans": "存储空间",
+    "zh-Hant": "儲存空間",
+  };
+  const hosting = yield* addSection({
+    ...usual,
+    name: { en: "Web hosting", de: "Webhosting", ja: "レンタルサーバー", "zh-Hans": "虚拟主机" },
+    slug: "web-hosting",
+    headline: { en: "Your site, up in a minute.", de: "Ihre Website, in einer Minute online." },
+    traits: [
+      { id: null, name: storageName },
+      {
+        id: null,
+        name: {
+          en: "Websites",
+          fr: "Sites web",
+          ja: "ウェブサイト",
+          "pt-BR": "Sites",
+          "zh-Hans": "网站",
+          "zh-Hant": "網站",
+        },
+      },
+      {
+        id: null,
+        name: {
+          en: "Mail accounts",
+          de: "E-Mail-Konten",
+          fr: "Comptes de messagerie",
+          ja: "メールアカウント",
+          "pt-BR": "Contas de e-mail",
+          "zh-Hans": "邮箱账户",
+          "zh-Hant": "郵件帳戶",
+        },
+      },
+      {
+        id: null,
+        name: {
+          en: "TLS certificate",
+          de: "TLS-Zertifikat",
+          fr: "Certificat TLS",
+          ja: "TLS 証明書",
+          "pt-BR": "Certificado TLS",
+          "zh-Hans": "TLS 证书",
+          "zh-Hant": "TLS 憑證",
+        },
+      },
+      {
+        id: null,
+        name: {
+          en: "Daily backups",
+          de: "Tägliche Sicherungen",
+          fr: "Sauvegardes quotidiennes",
+          ja: "毎日のバックアップ",
+          "pt-BR": "Backups diários",
+          "zh-Hans": "每日备份",
+          "zh-Hant": "每日備份",
+        },
+      },
+    ],
+  });
+  const machines = yield* addSection({
+    ...usual,
+    name: { en: "Virtual servers", de: "Virtuelle Server", ja: "VPS" },
+    slug: "virtual-servers",
+    headline: { en: "Root access, and nobody else on your cores." },
+    traits: [
+      {
+        id: null,
+        name: {
+          en: "Cores",
+          de: "Kerne",
+          fr: "Cœurs",
+          ja: "コア数",
+          "pt-BR": "Núcleos",
+          "zh-Hans": "核心数",
+          "zh-Hant": "核心數",
+        },
+      },
+      {
+        id: null,
+        name: {
+          en: "Memory",
+          de: "Arbeitsspeicher",
+          fr: "Mémoire",
+          ja: "メモリ",
+          "pt-BR": "Memória",
+          "zh-Hans": "内存",
+          "zh-Hant": "記憶體",
+        },
+      },
+      { id: null, name: storageName },
+    ],
+  });
+  const help = yield* addSection({
+    ...usual,
+    name: { en: "Help from us", de: "Hilfe von uns", ja: "作業の代行" },
+    slug: "help",
   });
   const product = {
     delivery: { _tag: "Staff" },
@@ -398,11 +513,12 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const business = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      place: { groupId: hosting, slug: "business" },
+      place: hosting.placeOf("business", [gigabytes(50), number(10), number(20), has, has]),
       name: { en: "Business", ja: "ビジネス" },
       description: {
-        en: "50 GB of storage\n20 mail accounts\nDaily backups",
-        de: "50 GB Speicher\n20 E-Mail-Konten\nTägliche Sicherungen",
+        en: "For companies with more than one site",
+        de: "Für Unternehmen mit mehreren Websites",
+        ja: "複数のサイトを持つ会社に",
       },
       kind: "hosting",
       requireDomain: true,
@@ -412,12 +528,12 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const starter = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      place: { groupId: hosting, slug: "starter" },
+      place: hosting.placeOf("starter", [gigabytes(10), number(1), number(3), has, null]),
       name: { en: "Starter", ja: "スターター" },
       description: {
-        en: "10 GB of storage\n3 mail accounts",
-        de: "10 GB Speicher\n3 E-Mail-Konten",
-        ja: "ストレージ 10 GB\nメールアカウント 3 件",
+        en: "For one site that simply runs",
+        de: "Für eine Website, die einfach läuft",
+        ja: "はじめてのサイトや小さなお店に",
       },
       kind: "hosting",
       requireDomain: true,
@@ -425,10 +541,10 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       upgrades: [business],
     }),
   });
-  yield* catalog.addProduct({
+  const trial = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      place: { groupId: hosting, slug: "trial" },
+      place: hosting.placeOf("trial", [gigabytes(10), number(1), number(3), has, null]),
       name: { en: "Trial", de: "Testphase", ja: "お試し" },
       description: {
         en: "Starter for 14 days, without charge",
@@ -441,10 +557,29 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       upgrades: [starter],
     }),
   });
+  yield* catalog.arrangeProducts({ payload: [trial, starter, business] });
+  yield* catalog.editGroup({
+    params: { id: hosting.id },
+    payload: {
+      ...hosting.payload,
+      recommendation: {
+        productId: starter,
+        text: {
+          en: "Our tip",
+          de: "Unser Tipp",
+          fr: "Notre conseil",
+          ja: "迷ったらこちら",
+          "pt-BR": "Nossa dica",
+          "zh-Hans": "我们的建议",
+          "zh-Hant": "我們的建議",
+        },
+      },
+    },
+  });
   yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      place: { groupId: hosting, slug: "site-migration" },
+      place: help.placeOf("site-migration", []),
       name: { en: "Site migration", de: "Umzug Ihrer Website" },
       description: { en: "We move your site from another provider to us." },
       kind: "other",
@@ -455,9 +590,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const machine = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      place: { groupId: machines, slug: "vps-s" },
+      place: machines.placeOf("vps-s", [number(2), gigabytes(4), gigabytes(80)]),
       name: { en: "VPS S" },
-      description: { en: "2 cores, 4 GB of memory, 80 GB of storage" },
+      description: { en: "For applications of your own", de: "Für eigene Anwendungen", ja: "独自のアプリケーションに" },
       kind: "server",
       delivery: {
         _tag: "Account",

@@ -1,6 +1,6 @@
 /** The products on sale: what staff see and change of them. */
-import { and, asc, eq, inArray, like, or } from "drizzle-orm";
-import { Array, Effect, HashSet, pipe, Predicate, Schema, String, Struct } from "effect";
+import { and, asc, eq, inArray, like, ne, or } from "drizzle-orm";
+import { Array, Effect, HashSet, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 
 import type { ProductId } from "#domain/Ids";
 import { PanelName, PanelPlan } from "#domain/Modules";
@@ -12,7 +12,15 @@ import { LiveServiceStatus } from "#domain/Vocabulary";
 import { last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { optionGroupProducts, productAddons, products, productUpgrades, services } from "./database/schema/index.ts";
+import {
+  optionGroupProducts,
+  productAddons,
+  products,
+  productTraits,
+  productUpgrades,
+  recommendations,
+  services,
+} from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
 import { ownTemplate } from "./Templates.ts";
 
@@ -111,7 +119,7 @@ const columnsOf = Effect.fnUntraced(function* (input: ProductInput) {
   if (farewellTemplateId !== null) yield* ownTemplate(farewellTemplateId, "Service");
   return {
     ...columns,
-    ...(place ?? { groupId: null, slug: null }),
+    ...(place === null ? { groupId: null, slug: null } : Struct.pick(place, ["groupId", "slug"])),
     ...paymentColumns(payment),
     ...(yield* deliveryColumns(delivery)),
   };
@@ -139,6 +147,24 @@ const connect = Effect.fnUntraced(function* (productId: ProductId, input: Produc
       .insert(optionGroupProducts)
       .values(Array.map(input.optionGroups, (groupId) => ({ productId, groupId })));
   }
+  if (input.place === null) return;
+  const { groupId, traits } = input.place;
+  const had = Array.map(Record.toEntries(traits), ([traitId, value]) => ({ productId, traitId, groupId, value }));
+  if (had.length > 0) yield* writer.insert(productTraits).values(had);
+});
+
+/** Takes a product out of what its section says of it: what it has there, and that it is recommended if it moves on. */
+const leave = Effect.fnUntraced(function* (productId: ProductId, { place }: ProductInput) {
+  const writer = yield* Writer;
+  yield* writer.delete(productTraits).where(eq(productTraits.productId, productId));
+  yield* writer
+    .delete(recommendations)
+    .where(
+      and(
+        eq(recommendations.productId, productId),
+        place === null ? undefined : ne(recommendations.groupId, place.groupId),
+      ),
+    );
 });
 
 const finish = Effect.fnUntraced(function* (productId: ProductId, input: ProductInput) {
@@ -164,6 +190,7 @@ export const add = Effect.fn("Products.add")(function* (input: ProductInput) {
 
 export const edit = Effect.fn("Products.edit")(function* (id: ProductId, input: ProductInput) {
   const writer = yield* Writer;
+  yield* leave(id, input);
   yield* asked(
     first(
       writer
@@ -188,9 +215,12 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
         addons: { columns: { id: true } },
         parents: { columns: { id: true } },
         optionGroups: { columns: { id: true } },
+        traits: { columns: { traitId: true, value: true } },
       },
     }),
   );
+  const place = placeOf(product);
+  const traits = Record.fromIterableWith(product.traits, ({ traitId, value }) => [traitId, value]);
   const prices = Array.map(product.prices, shownPrice);
   const rules = Struct.pick(product, ["billingDay", "chargeNextDays", "periods", "renewAhead"]);
   const payments = {
@@ -217,7 +247,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "termDays",
       "farewellTemplateId",
     ]),
-    place: placeOf(product),
+    place: place === null ? null : { ...place, traits },
     delivery: yield* deliveryOf(product),
     payment: yield* Effect.orDie(Schema.decodeUnknownEffect(Payment)(payments[product.payType])),
     upgrades: Array.map(product.upgrades, Struct.get("id")),

@@ -6,6 +6,10 @@ export const store: CustomerTexts["store"] = {
   nothing: "這裡目前沒有販售中的產品。",
   soldOut: "已售完",
   soldOutNow: "此產品目前已售完。",
+  choose: (name) => `選擇 ${name}`,
+  recommended: "推薦",
+  included: "包含",
+  without: "不包含",
   pricesIn: "價格貨幣",
   price: {
     free: (_price: string): string => `免費`,

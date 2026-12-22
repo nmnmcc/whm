@@ -823,6 +823,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     sections: around("stack stack-l"),
     /** A form whose groups are cards, beside each other where there is room. */
     sheet: around("form form-sheet"),
+    /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
+    beside: around("form-beside"),
     /** Sends the form, and says what went wrong. */
     submit: (label: string) =>
       h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission)),
