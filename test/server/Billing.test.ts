@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Ref, Schema, Struct } from "effect";
+import { Array, Effect, Redacted, Ref, Schema, Struct } from "effect";
 
 import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -17,6 +17,7 @@ import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Transactions from "#server/Transactions";
 import * as Worker from "#server/Worker";
 
@@ -80,13 +81,15 @@ const refund = (id: InvoiceId, amount: number, way: Way) =>
 
 const addMethod = (customerId: CustomerId, token: string, isDefault = false) =>
   operation(
-    Writer.use((writer) =>
-      known(
-        first(
-          writer
-            .insert(tables.payMethods)
-            .values({ customerId, gateway: "stripe", token, label: token, isDefault })
-            .returning({ id: tables.payMethods.id }),
+    Effect.flatMap(PaymentTokens.stored(Redacted.make(token)), (stored) =>
+      Writer.use((writer) =>
+        known(
+          first(
+            writer
+              .insert(tables.payMethods)
+              .values({ customerId, gateway: "stripe", ...stored, label: token, isDefault })
+              .returning({ id: tables.payMethods.id }),
+          ),
         ),
       ),
     ),

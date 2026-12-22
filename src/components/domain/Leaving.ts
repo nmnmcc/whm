@@ -20,10 +20,12 @@ class Remove extends UiHttpApi.CommandService<Remove>()("registrar/Remove", { ..
 const ReleaseForm = Form.about("ReleaseForm", DomainId, {
   input: Schema.Struct({ tag: RegistryTag }),
   command: Release,
+  needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const RemoveButton = Action.make("RemoveDomainButton", DomainId, {
   command: Remove,
+  needs: "services.commands",
   args: (id) => ({ params: { id } }),
 });
 

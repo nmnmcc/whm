@@ -13,8 +13,8 @@ import { Empty, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { FailureId } from "#domain/Ids";
-import { type Task, Trouble } from "#domain/Job";
-import { type FailureEntry, Matter } from "#domain/Logs";
+import { Matter, type Task, Trouble } from "#domain/Job";
+import { type FailureEntry } from "#domain/Logs";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -180,10 +180,7 @@ export const Failures = Html.component({
             h.div
               .class("stack stack-s")
               .children(h.pre(detail), h.p.class("faint").children(own.advice[outside[task]])),
-          Fault: ({ detail }) =>
-            h.div
-              .class("stack stack-s")
-              .children(h.p(own.advice.fault), h.details(h.summary(own.fault), h.pre(detail))),
+          Fault: () => h.p(own.advice.fault),
         });
 
       const failed = ({ createdAt, id, matter, subject, task, trouble }: FailureEntry) => {

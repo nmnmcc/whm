@@ -22,6 +22,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Invoices from "./Invoices.ts";
 import { forget, Jobs } from "./Jobs.ts";
+import * as JobStore from "./JobStore.ts";
 import * as Ledger from "./Ledger.ts";
 import {
   Account,
@@ -397,10 +398,10 @@ const forgetPayMethods = Effect.fnUntraced(function* (customerId: CustomerId) {
   const writer = yield* Writer;
   const { payMethods } = tables;
   const kept = yield* writer
-    .select({ gateway: payMethods.gateway, token: payMethods.token })
+    .select({ gateway: payMethods.gateway, token: payMethods.token, digest: payMethods.digest })
     .from(payMethods)
     .where(eq(payMethods.customerId, customerId));
-  yield* Effect.forEach(kept, ({ gateway, token }) => forget(gateway, token), { discard: true });
+  yield* Effect.forEach(kept, forget, { discard: true });
 });
 
 /**
@@ -538,7 +539,7 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
             and(
               eq(methods.customerId, remainingId),
               eq(methods.gateway, payMethods.gateway),
-              eq(methods.token, payMethods.token),
+              eq(methods.digest, payMethods.digest),
             ),
           ),
       ),
@@ -598,14 +599,27 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
 const redirectCopies = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
   const { emailLogs, failures } = tables;
-  const redirected = (column: PgColumn) => sql`replace(${column}::text, ${mergedId}, ${remainingId})::jsonb`;
+  const merged = setOf([mergedId]);
   yield* writer
     .update(emailLogs)
-    .set({ about: redirected(emailLogs.about) })
-    .where(sql`mentions(${emailLogs.about}, ${setOf([mergedId])})`);
-  yield* writer
-    .update(failures)
-    .set({ job: redirected(failures.job) })
-    .where(sql`mentions(${failures.job}, ${setOf([mergedId])})`);
+    .set({ names: sql`replace(${emailLogs.names}::text, ${mergedId}, ${remainingId})::jsonb` })
+    .where(sql`mentions(${emailLogs.names}, ${merged})`);
+  const failed = yield* writer
+    .select({ id: failures.id, job: failures.job })
+    .from(failures)
+    .where(sql`mentions(${failures.names}, ${merged})`);
+  yield* Effect.forEach(
+    failed,
+    Effect.fnUntraced(function* ({ id, job }) {
+      yield* writer
+        .update(failures)
+        .set({
+          ...(yield* JobStore.redirect(job, mergedId, remainingId)),
+          matter: sql`replace(${failures.matter}::text, ${mergedId}, ${remainingId})::jsonb`,
+        })
+        .where(eq(failures.id, id));
+    }),
+    { discard: true },
+  );
   yield* Jobs.use((jobs) => jobs.redirect(mergedId, remainingId));
 });

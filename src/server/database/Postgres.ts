@@ -7,7 +7,8 @@ import { Config, Effect, Layer, Path } from "effect";
 import { Database, Queries } from "./Database.ts";
 import { relations } from "./relations.ts";
 
-const drizzle = Drizzle.makeWithDefaults({ relations });
+/** A query that fails is told without its values, as these are what customers wrote, and who they are. */
+const drizzle = Drizzle.makeWithDefaults({ relations, paramsInErrors: false });
 
 /** The database behind a connection pool. */
 export const layer = Database.layer.pipe(Layer.provide(Layer.effect(Queries, drizzle)));

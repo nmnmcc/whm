@@ -70,6 +70,7 @@ import * as Fulfilment from "#server/Fulfilment";
 import * as Herald from "#server/hooks/Herald";
 import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
+import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
@@ -95,6 +96,7 @@ import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
+import * as PaymentTokens from "#server/security/PaymentTokens";
 import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
@@ -569,7 +571,7 @@ const mailboxes = (outside: Outer) =>
       }),
   });
 
-const AsText = Schema.fromJsonString(Schema.toCodecJson(Job));
+const AsText = Schema.fromJsonString(Job);
 // oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
 const asText = Schema.encodeSync(AsText);
 // oxlint-disable-next-line effecttsgo/schema-sync -- It was a job before.
@@ -1267,10 +1269,21 @@ export const addAddon = (
 
 export const addPayMethod = (customerId: CustomerId, token = "card") =>
   operation(
-    Writer.use((writer) =>
-      writer.insert(tables.payMethods).values({ customerId, gateway: "stripe", token, label: "4242", isDefault: true }),
+    Effect.flatMap(PaymentTokens.stored(Redacted.make(token)), (stored) =>
+      Writer.use((writer) =>
+        writer
+          .insert(tables.payMethods)
+          .values({ customerId, gateway: "stripe", ...stored, label: "4242", isDefault: true }),
+      ),
     ),
   );
+
+/** The failed jobs, opened for assertions that are about their work rather than their storage. */
+export const failures = Database.use(({ read }) => read.query.failures.findMany({ orderBy: { id: "asc" } })).pipe(
+  Effect.flatMap((found) =>
+    Effect.forEach(found, (failure) => Effect.map(JobStore.open(failure.job), (job) => ({ ...failure, job }))),
+  ),
+);
 
 /** The domain of a test that has one. */
 export const onlyDomain = Database.use(({ read }) => known(read.query.domains.findFirst({ with: Domains.withExtras })));
@@ -1334,3 +1347,13 @@ export const entered = (realm: Realm, credentials: SignIn) =>
   Effect.flatMap(Credentials.signIn(realm, credentials), (answer) =>
     answer._tag === "Entered" ? Effect.succeed(answer.token) : Effect.die("More than the password is asked for"),
   );
+
+/**
+ * What wsctl sealed or signed, with one letter changed, so that it must be turned away. The letter is well inside: the
+ * last one of a note may hold nothing but padding, and then the changed note reads the same as the true one.
+ */
+export const forged = (sealed: string): string => {
+  const at = sealed.length - 10;
+  const letter = sealed[at] === "A" ? "B" : "A";
+  return `${String.slice(0, at)(sealed)}${letter}${String.slice(at + 1)(sealed)}`;
+};

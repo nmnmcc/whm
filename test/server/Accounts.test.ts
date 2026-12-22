@@ -67,7 +67,9 @@ const answer = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect
 const lastLink = Effect.gen(function* () {
   yield* World.work;
   const { mails } = yield* World.Outside;
-  const links = Array.flatMap(yield* Ref.get(mails), (message) => ("link" in message ? [message.link] : []));
+  const links = Array.flatMap(yield* Ref.get(mails), (message) =>
+    "link" in message ? [Redacted.value(message.link)] : [],
+  );
   const last = yield* known(Effect.succeed(links.at(-1)));
   return Redacted.make(String.replace(/^.*\//, "")(last));
 });

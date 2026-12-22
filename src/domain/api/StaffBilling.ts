@@ -53,7 +53,7 @@ import {
 } from "../Payments.ts";
 import { DeliveryView } from "../Peppol.ts";
 import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const invoice = { id: InvoiceId };
@@ -74,7 +74,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: InvoiceInput,
       success: InvoiceId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: StaffInvoiceView, error }),
     /** How the invoice and its credit and debit notes went through Peppol. */
     HttpApiEndpoint.get("deliveries", "/invoices/:id/deliveries", {
@@ -82,53 +82,66 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Array(DeliveryView),
       error,
     }),
-    HttpApiEndpoint.put("editInvoice", "/invoices/:id", { params: invoice, payload: InvoiceEdit, error }),
+    HttpApiEndpoint.put("editInvoice", "/invoices/:id", { params: invoice, payload: InvoiceEdit, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     HttpApiEndpoint.post("issueInvoice", "/invoices/:id/issue", {
       params: invoice,
       /** Whether the customer gets it by mail. */
       payload: Schema.Struct({ announce: Schema.Boolean }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Writes a draft with the same lines. */
-    HttpApiEndpoint.post("copyInvoice", "/invoices/:id/copies", { params: invoice, success: InvoiceId, error }),
+    HttpApiEndpoint.post("copyInvoice", "/invoices/:id/copies", {
+      params: invoice,
+      success: InvoiceId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Issues an invoice as it should have been, and takes the old one back with a credit note. */
     HttpApiEndpoint.post("replaceInvoice", "/invoices/:id/replacements", {
       params: invoice,
       payload: InvoiceReplacement,
       success: InvoiceId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Moves lines of a draft to a draft of their own. */
     HttpApiEndpoint.post("splitInvoice", "/invoices/:id/parts", {
       params: invoice,
       payload: InvoiceSplit,
       success: InvoiceId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Issues one invoice in place of several that are unpaid. */
     HttpApiEndpoint.post("mergeInvoices", "/customers/:id/merged-invoices", {
       params: customer,
       payload: InvoiceMerger,
       success: InvoiceId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Asks for one payment of several invoices, which all stay. */
     HttpApiEndpoint.post("gatherInvoices", "/customers/:id/joint-payments", {
       params: customer,
       payload: StaffInvoiceGathering,
       success: PaymentLink,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.get("billables", "/billables", { query: BillableFilter, success: Page(BillableEntry), error }),
     HttpApiEndpoint.post("addBillable", "/customers/:id/billables", {
       params: customer,
       payload: BillableInput,
       success: BillableId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.get("billable", "/billables/:id", { params: billable, success: BillableView, error }),
-    HttpApiEndpoint.put("editBillable", "/billables/:id", { params: billable, payload: BillableEdit, error }),
-    HttpApiEndpoint.delete("removeBillable", "/billables/:id", { params: billable, error }),
+    HttpApiEndpoint.put("editBillable", "/billables/:id", { params: billable, payload: BillableEdit, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    HttpApiEndpoint.delete("removeBillable", "/billables/:id", { params: billable, error }).annotate(
+      NeedsOfStaff,
+      "billing.delete",
+    ),
     /** What each product costs, to write it on an invoice or a quote by hand. */
     HttpApiEndpoint.get("productOffers", "/product-offers", {
       query: ProductOfferFilter,
@@ -142,59 +155,81 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: customer,
       payload: RenewalChoice,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Invoices at once what the daily work would invoice today. */
     HttpApiEndpoint.post("invoiceDue", "/customers/:id/due-invoices", {
       params: customer,
       payload: DueInvoicing,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Deletes a draft as if it had never been written. An invoice that was issued stays. */
-    HttpApiEndpoint.delete("removeDraft", "/invoices/:id", { params: invoice, error }),
+    HttpApiEndpoint.delete("removeDraft", "/invoices/:id", { params: invoice, error }).annotate(
+      NeedsOfStaff,
+      "billing.delete",
+    ),
     HttpApiEndpoint.post("cancelInvoice", "/invoices/:id/cancellation", {
       params: invoice,
       payload: Withdrawal,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Takes back chosen lines of an invoice that was issued, or parts of them. */
     HttpApiEndpoint.post("addCreditNote", "/invoices/:id/credit-notes", {
       params: invoice,
       payload: CreditNoteInput,
       success: CorrectionId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Adds something to an invoice that was issued. */
     HttpApiEndpoint.post("addDebitNote", "/invoices/:id/debit-notes", {
       params: invoice,
       payload: DebitNoteInput,
       success: CorrectionId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.get("corrections", "/corrections", {
       query: StaffCorrectionFilter,
       success: Page(StaffCorrectionEntry),
       error,
     }),
     /** Gives the customer more time to pay. */
-    HttpApiEndpoint.put("deferInvoice", "/invoices/:id/due-day", { params: invoice, payload: Deferral, error }),
+    HttpApiEndpoint.put("deferInvoice", "/invoices/:id/due-day", {
+      params: invoice,
+      payload: Deferral,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Chooses the payment provider through which the invoice is paid and charged. */
-    HttpApiEndpoint.put("chooseWay", "/invoices/:id/way", { params: invoice, payload: WayChoice, error }),
+    HttpApiEndpoint.put("chooseWay", "/invoices/:id/way", { params: invoice, payload: WayChoice, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     /** Leaves an unpaid invoice alone: it is not reminded of, charged or fined. */
-    HttpApiEndpoint.put("holdInvoice", "/invoices/:id/hold", { params: invoice, payload: HoldInput, error }),
-    HttpApiEndpoint.delete("releaseInvoice", "/invoices/:id/hold", { params: invoice, error }),
-    HttpApiEndpoint.post("resendInvoice", "/invoices/:id/mails", { params: invoice, error }),
+    HttpApiEndpoint.put("holdInvoice", "/invoices/:id/hold", { params: invoice, payload: HoldInput, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    HttpApiEndpoint.delete("releaseInvoice", "/invoices/:id/hold", { params: invoice, error }).annotate(
+      NeedsOfStaff,
+      "billing.delete",
+    ),
+    HttpApiEndpoint.post("resendInvoice", "/invoices/:id/mails", { params: invoice, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     HttpApiEndpoint.post("addPayment", "/invoices/:id/payments", {
       params: invoice,
       payload: ReceivedPayment,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.post("charge", "/invoices/:id/charges", {
       params: invoice,
       payload: Schema.Struct({ payMethodId: PayMethodId }),
       success: Outcome,
       error,
-    }),
-    HttpApiEndpoint.post("payFromCredit", "/invoices/:id/credit", { params: invoice, error }),
+    }).annotate(NeedsOfStaff, "billing.change"),
+    HttpApiEndpoint.post("payFromCredit", "/invoices/:id/credit", { params: invoice, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     HttpApiEndpoint.get("transactions", "/transactions", {
       query: TransactionFilter,
       success: Page(TransactionEntry),
@@ -209,14 +244,14 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: { id: TransactionId },
       payload: TransactionEdit,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Notes money that has arrived, for several invoices or for none. */
     HttpApiEndpoint.post("receiveMoney", "/customers/:id/payments", {
       params: customer,
       payload: MoneyIn,
       success: TransactionId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Notes money that was paid to the customer for no invoice. */
     HttpApiEndpoint.post("payMoneyOut", "/customers/:id/payouts", {
       params: customer,
@@ -270,14 +305,18 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Page(StaffCreditEntryView),
       error,
     }),
-    HttpApiEndpoint.post("adjustCredit", "/customers/:id/credit", { params: customer, payload: CreditChange, error }),
+    HttpApiEndpoint.post("adjustCredit", "/customers/:id/credit", {
+      params: customer,
+      payload: CreditChange,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** An invoice that becomes credit when it is paid. The limits of what customers buy themselves are not for staff. */
     HttpApiEndpoint.post("invoiceCredit", "/customers/:id/credit/invoices", {
       params: customer,
       payload: CreditPurchase,
       success: InvoiceId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.get("payMethods", "/customers/:id/payment-methods", {
       params: customer,
       success: Schema.Array(PayMethodView),
@@ -290,19 +329,22 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: Schema.Struct({ gateway: GatewayName }),
       success: Keeping,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.post("preferPayMethod", "/customers/:id/payment-methods/:method/default", {
       params: payMethod,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.patch("editPayMethod", "/customers/:id/payment-methods/:method", {
       params: payMethod,
       payload: PayMethodEdit,
       error,
-    }),
-    HttpApiEndpoint.delete("removePayMethod", "/customers/:id/payment-methods/:method", { params: payMethod, error }),
+    }).annotate(NeedsOfStaff, "billing.change"),
+    HttpApiEndpoint.delete("removePayMethod", "/customers/:id/payment-methods/:method", {
+      params: payMethod,
+      error,
+    }).annotate(NeedsOfStaff, "billing.delete"),
   )
-  .annotate(NeedsOfStaff, "billing")
+  .annotate(AreaOfStaff, "billing")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

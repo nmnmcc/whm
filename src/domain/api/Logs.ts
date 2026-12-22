@@ -19,7 +19,7 @@ import {
 import { Page } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
 import { Found, Search } from "../Search.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const failure = { id: FailureId };
@@ -29,8 +29,11 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("activities", "/activities", { query: ActivityFilter, success: Page(ActivityEntry), error }),
     HttpApiEndpoint.get("calls", "/module-calls", { query: ModuleLogFilter, success: Page(ModuleLogEntry), error }),
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
-    HttpApiEndpoint.post("retry", "/failures/:id/retry", { params: failure, error }).annotate(NeedsOfStaff, "settings"),
-    HttpApiEndpoint.post("retryAll", "/failures/retry", { error }).annotate(NeedsOfStaff, "settings"),
+    HttpApiEndpoint.post("retry", "/failures/:id/retry", { params: failure, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.post("retryAll", "/failures/retry", { error }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.delete("dismiss", "/failures/:id", { params: failure, error }).annotate(
       NeedsOfStaff,
       "settings.change",
@@ -44,9 +47,9 @@ export class LogsApi extends HttpApiGroup.make("logs")
       error,
     }),
     /** Has the daily work done at once. */
-    HttpApiEndpoint.post("orderDaily", "/daily-work", { error }).annotate(NeedsOfStaff, "settings"),
+    HttpApiEndpoint.post("orderDaily", "/daily-work", { error }).annotate(NeedsOfStaff, "settings.change"),
   )
-  .annotate(NeedsOfStaff, "logs")
+  .annotate(AreaOfStaff, "logs")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

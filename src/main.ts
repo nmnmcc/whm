@@ -150,7 +150,7 @@ const recover = Command.make(
   { email: Argument.String("email").pipe(Argument.withSchema(Email)) },
   ({ email }) =>
     operation(Credentials.recover(email)).pipe(
-      Effect.flatMap((link) => Console.log(`Choose a new password within an hour: ${link}`)),
+      Effect.flatMap((link) => Console.log(`Choose a new password within an hour: ${Redacted.value(link)}`)),
       Effect.catchTag("NotFound", (cause) =>
         Effect.fail(new CliError.UserError({ cause, userMessage: "No administrator has this address." })),
       ),

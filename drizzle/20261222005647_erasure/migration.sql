@@ -1,8 +1,17 @@
 ALTER TYPE "daily_task" ADD VALUE 'erase' BEFORE 'move';--> statement-breakpoint
 ALTER TABLE "module_logs" ADD COLUMN "customer_id" uuid;--> statement-breakpoint
--- What a mail sent before was about is not known, so it cannot be found when its account is erased.
+-- What a mail or a job named before is not known, so it cannot be found when an account is erased.
 DELETE FROM "email_logs";--> statement-breakpoint
-ALTER TABLE "email_logs" ADD COLUMN "about" jsonb NOT NULL;--> statement-breakpoint
+DELETE FROM "failures";--> statement-breakpoint
+DO $$
+BEGIN
+  -- The queue makes its table itself, when wsctl starts for the first time.
+  IF to_regclass('public.jobs') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM "jobs"';
+  END IF;
+END $$;--> statement-breakpoint
+ALTER TABLE "email_logs" ADD COLUMN "names" jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "failures" ADD COLUMN "names" jsonb NOT NULL;--> statement-breakpoint
 ALTER TABLE "customers" ALTER COLUMN "email" DROP NOT NULL;--> statement-breakpoint
 ALTER TABLE "referrals" ALTER COLUMN "service_id" DROP NOT NULL;--> statement-breakpoint
 ALTER TABLE "customers" ALTER COLUMN "owner_id" DROP NOT NULL;--> statement-breakpoint

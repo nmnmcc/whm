@@ -1,15 +1,19 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Ref, Schema, Struct } from "effect";
+import { Array, Cause, Effect, Redacted, Ref, Schema, Struct } from "effect";
 
 import { InvoiceId, MailId } from "#domain/Ids";
-import type { Job } from "#domain/Job";
+import { type Job, matterOf, taskOf } from "#domain/Job";
 import { type ActivityFilter, FailureEntry, type ModuleLogFilter } from "#domain/Logs";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Failures from "#server/Failures";
+import * as JobStore from "#server/JobStore";
 import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
 import { auditAccount, inquiry, operation } from "#server/Operation";
+import { Vault } from "#server/security/Vault";
+import { troubleOf } from "#server/Trouble";
 
 import { addAdmin, addMember, as, asAdmin, ip } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -20,6 +24,7 @@ const actors = (filter: ActivityFilter) =>
   );
 const requests = (filter: ModuleLogFilter) =>
   Effect.map(inquiry(Logs.calls(filter)), ({ entries }) => Array.map(entries, Struct.get("request")));
+const noOpen = () => Effect.die("A failure view opened a sealed job.");
 
 layer(World.layer, { buildPerTest: true })("The log", (test) => {
   test.effect("names who did what, on whose account", () =>
@@ -63,6 +68,42 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
     }),
   );
 
+  test.effect("of failures does not persist a one-time link", () =>
+    Effect.gen(function* () {
+      const { waiting } = yield* World.Outside;
+      const { ownerId } = yield* World.addCustomer();
+      const link = Redacted.make("https://my.example/reset/one-time-secret");
+      const job: Job = {
+        _tag: "Mail",
+        id: MailId.make("01948a3e-0000-7000-8000-000000000002"),
+        recipient: { _tag: "Person", person: { _tag: "User", id: ownerId } },
+        message: { _tag: "ResetPassword", link },
+      };
+      yield* operation(Failures.record(job, "ResetPassword", { _tag: "Elsewhere", detail: "No such mailbox." }));
+      const { read } = yield* Database;
+      const stored = yield* read.query.failures.findFirst();
+      assert(stored !== undefined);
+      const serialized = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(stored);
+      assert.notInclude(serialized, "one-time-secret");
+      yield* operation(Logs.retry(stored.id));
+      assert.deepStrictEqual(
+        Array.map(yield* Ref.get(waiting), (each) => each.job),
+        [job],
+      );
+    }),
+  );
+
+  test.effect("of failures does not persist the details of a defect", () =>
+    Effect.gen(function* () {
+      yield* operation(Failures.record({ _tag: "TaxRates" }, "EU", troubleOf(Cause.die("one-time-secret"))));
+      const { read } = yield* Database;
+      const stored = yield* read.query.failures.findFirst();
+      assert(stored !== undefined);
+      const serialized = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(stored);
+      assert.notInclude(serialized, "one-time-secret");
+    }),
+  );
+
   test.effect("of failures does not show the secrets that a job holds", () =>
     Effect.gen(function* () {
       const { waiting } = yield* World.Outside;
@@ -75,11 +116,16 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
         recipient: { _tag: "Person", person: { _tag: "User", id } },
         message: { _tag: "EmailChanged", email: "secret-link@example.com" },
       };
+      const stored = yield* JobStore.seal(job);
       yield* operation(
         Writer.use((writer) =>
-          writer
-            .insert(tables.failures)
-            .values({ job, subject: job.message._tag, trouble: { _tag: "Elsewhere", detail: "No such mailbox." } }),
+          writer.insert(tables.failures).values({
+            ...stored,
+            task: taskOf(job),
+            matter: matterOf(job),
+            subject: job.message._tag,
+            trouble: { _tag: "Elsewhere", detail: "No such mailbox." },
+          }),
         ),
       );
       const { entries } = yield* inquiry(Logs.failures({}));
@@ -100,6 +146,26 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
     }),
   );
 
+  test.effect("of failures can be listed and dismissed without opening the job", () =>
+    Effect.gen(function* () {
+      const admin = yield* addAdmin("Grete");
+      const trouble = { _tag: "Elsewhere", detail: "It is away." } as const;
+      yield* operation(Failures.record({ _tag: "TaxRates" }, "EU", trouble));
+      yield* operation(Failures.record({ _tag: "TaxRates" }, "EU", trouble));
+      const { read } = yield* Database;
+      const stored = yield* read.query.failures.findMany({ orderBy: { id: "asc" } });
+      const [first, second] = stored;
+      assert(first !== undefined && second !== undefined);
+      const vault = yield* Vault;
+      const withoutOpen = Vault.of({ ...vault, open: noOpen, tryOpen: noOpen });
+
+      yield* operation(Logs.dismiss(first.id)).pipe(asAdmin(admin), Effect.provideService(Vault, withoutOpen));
+      const { entries } = yield* inquiry(Logs.failures({})).pipe(Effect.provideService(Vault, withoutOpen));
+      assert.lengthOf(entries, 1);
+      World.isWith(entries[0], { id: second.id, task: "taxRates", matter: null });
+    }),
+  );
+
   test.effect("of failures leads to what each is about, and has all of them done again at once", () =>
     Effect.gen(function* () {
       const { waiting } = yield* World.Outside;
@@ -111,13 +177,20 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
         { _tag: "TaxRates" },
       ];
       yield* operation(
-        Writer.use((writer) =>
-          Effect.forEach(jobs, (job) =>
-            writer
-              .insert(tables.failures)
-              .values({ job, subject: "", trouble: { _tag: "Elsewhere", detail: "It is away." } }),
-          ),
-        ),
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          yield* Effect.forEach(jobs, (job) =>
+            Effect.flatMap(JobStore.seal(job), (stored) =>
+              writer.insert(tables.failures).values({
+                ...stored,
+                task: taskOf(job),
+                matter: matterOf(job),
+                subject: "",
+                trouble: { _tag: "Elsewhere", detail: "It is away." },
+              }),
+            ),
+          );
+        }),
       );
       const { entries } = yield* inquiry(Logs.failures({}));
       assert.deepStrictEqual(Array.map(entries, Struct.get("matter")), [

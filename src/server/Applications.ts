@@ -23,6 +23,7 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, auditPerson, first, known, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
+import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import { consentPage, Site } from "./Site.ts";
@@ -459,7 +460,7 @@ const clientOf = Effect.fnUntraced(function* (credentials: { readonly id: string
   const application = id === undefined ? undefined : yield* applicationOf(id);
   if (application === undefined) return undefined;
   const shown = yield* Tokens.digestOf(Redacted.make(credentials.secret));
-  return Base64.encode(shown) === Base64.encode(application.digest) ? application : undefined;
+  return isSame(shown, application.digest) ? application : undefined;
 });
 
 const fail = (error: TokenError) => Effect.succeed(Result.fail(error));
@@ -469,7 +470,7 @@ const isProven = Effect.fnUntraced(function* (challenge: string | null, verifier
   if (challenge === null) return verifier === undefined;
   if (verifier === undefined || !isProofLike(verifier)) return false;
   const hashed = yield* Digest.Digest.use((digest) => digest.digest(Digest.sha256, new TextEncoder().encode(verifier)));
-  return Base64Url.encode(hashed) === challenge;
+  return isSame(Redacted.make(Base64Url.encode(hashed)), Redacted.make(challenge));
 });
 
 /** Changes a code for tokens. Whether the program got it wrong, or the code was used or is over, is not told apart. */

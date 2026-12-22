@@ -22,8 +22,20 @@ import {
   sql,
   type SQLWrapper,
 } from "drizzle-orm";
-import { Array, Context, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
-import { Mac } from "effect/crypto";
+import {
+  Array,
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Function,
+  Option,
+  pipe,
+  Predicate,
+  type Redacted,
+  String,
+  Struct,
+} from "effect";
 
 import type { Activity } from "#domain/Activity";
 import type { TicketAction } from "#domain/Automation";
@@ -85,6 +97,7 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, given, matching, searchable } from "./database/Search.ts";
+import * as GuestKeys from "./GuestKeys.ts";
 import * as Named from "./hooks/Named.ts";
 import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -93,6 +106,7 @@ import { nameOf, whoActed } from "./Logs.ts";
 import { Account, asked, audit, first, known, Office, officeWording, operation, withAccount } from "./Operation.ts";
 import { itemName, ofName, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
+import { Vault } from "./security/Vault.ts";
 import { serviceOf } from "./Services.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -343,7 +357,7 @@ export const create = Effect.fnUntraced(function* (
           lastReplyAt: values.createdAt,
           queuedAt: values.createdAt,
           number: yield* newNumber,
-          accessKey: isOfGuest ? yield* Tokens.text(32, numberAlphabet) : null,
+          accessKey: isOfGuest ? yield* GuestKeys.make : null,
         })
         .returning(),
     ),
@@ -351,10 +365,9 @@ export const create = Effect.fnUntraced(function* (
 });
 
 /** Where a new ticket is found. */
-export const openedOf = ({ accessKey, id, number }: Ticket): OpenedTicket => ({
-  id,
-  number,
-  key: Predicate.isNull(accessKey) ? null : Redacted.make(accessKey),
+export const openedOf = Effect.fnUntraced(function* ({ accessKey, id, number }: Ticket) {
+  const key = accessKey === null ? null : yield* GuestKeys.open(accessKey);
+  return { id, number, key } satisfies OpenedTicket;
 });
 
 /** Opens a ticket with its first message. */
@@ -388,7 +401,7 @@ export const begin = Effect.fn("Support.begin")(function* (
     yield* mailStaff({ _tag: "StaffTicket", replyId });
   }
   yield* audit({ _tag: "TicketOpened", ...referenceOf(ticket) }, ticket.customerId);
-  return { ...openedOf(ticket), replyId };
+  return { ...(yield* openedOf(ticket)), replyId };
 });
 
 /** The administrators who can work on tickets, with the departments that they belong to. */
@@ -596,15 +609,13 @@ export const asCustomer = Effect.provideServiceEffect(
   }),
 );
 
-const encoder = new TextEncoder();
-
 /** Runs an effect for someone who has the key of a ticket. */
 export const asGuest = (key: Redacted.Redacted) =>
   Effect.provideServiceEffect(
     Requester,
     Effect.gen(function* () {
       const { read } = yield* Database;
-      const shown = encoder.encode(Redacted.value(key));
+      const vault = yield* Vault;
       return Requester.of({
         author: { author: "guest", sender: null },
         find: (number) =>
@@ -614,15 +625,15 @@ export const asGuest = (key: Redacted.Redacted) =>
               with: { aliases: { columns: { accessKey: true } } },
             }),
           ).pipe(
-            Effect.filterOrFail(
-              // A link to a ticket that has become a part of this one has the key of that one.
-              ({ accessKey, aliases }) =>
-                Array.some(
-                  Array.filter([accessKey, ...Array.map(aliases, Struct.get("accessKey"))], Predicate.isNotNull),
-                  (each) => Mac.timingSafeEqual(encoder.encode(each), shown),
-                ),
-              () => new NotFound(),
+            // A link to a ticket that has become a part of this one has the key of that one.
+            Effect.tap(({ accessKey, aliases }) =>
+              Effect.filterOrFail(
+                GuestKeys.isAmong([accessKey, ...Array.map(aliases, Struct.get("accessKey"))], key),
+                Function.identity,
+                () => new NotFound(),
+              ),
             ),
+            Effect.provideService(Vault, vault),
           ),
       });
     }),

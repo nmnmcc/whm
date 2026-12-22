@@ -2,11 +2,25 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "4c938eb4-106b-491b-96c2-296d9b3ab9ca",
+  "id": "34851087-b69a-4862-b444-49cfadbe2beb",
   "prevIds": [
-    "c0c939f7-9e2f-456b-aa7e-a32c0c156186"
+    "c9fc5d65-da06-4315-92a0-e69b6d3125d8"
   ],
   "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "customer_status"
+      ],
+      "writes": [
+        "s|enum|public.customer_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
     {
       "statementType": "alter_enum",
       "statementTarget": [
@@ -45,15 +59,33 @@
         "column",
         "public",
         "email_logs",
-        "about"
+        "names"
       ],
       "writes": [
-        "s|col|public.email_logs.about",
-        "n|col|public.email_logs.about",
-        "e|col|public.email_logs.about"
+        "s|col|public.email_logs.names",
+        "n|col|public.email_logs.names",
+        "e|col|public.email_logs.names"
       ],
       "reads": [
         "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "failures",
+        "names"
+      ],
+      "writes": [
+        "s|col|public.failures.names",
+        "n|col|public.failures.names",
+        "e|col|public.failures.names"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
         "n|sch|public"
       ]
     },
@@ -234,7 +266,23 @@
       "row": {
         "schema": "public",
         "table": "email_logs",
-        "name": "about",
+        "name": "names",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "failures",
+        "name": "names",
         "type": "jsonb",
         "typeSchema": null,
         "notNull": true,
@@ -296,6 +344,18 @@
         "name": "customers_erased",
         "value": "(\"status\" = 'erased') = (\"owner_id\" is null) and (\"status\" = 'erased') = (\"email\" is null)\n        and (\"status\" = 'erased') = (\"name\" = '')\n        and (\"status\" <> 'erased' or \"company\" = '' and \"address\" is null\n          and \"phone\" is null and \"tax_id\" = '' and \"confirmed_tax_id\" is null and \"time_zone\" is null\n          and \"payer_id\" is null and \"gateway\" is null and not \"marketing\" and \"last_login_at\" is null\n          and \"receiving\" ->> 'leitwegId' is null and \"receiving\" ->> 'reference' = ''\n          and \"receiving\" ->> 'peppolId' is null)",
         "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"customer_status\"]",
+      "set": {
+        "values": [
+          "active",
+          "inactive",
+          "closed",
+          "erased"
+        ]
       }
     },
     {

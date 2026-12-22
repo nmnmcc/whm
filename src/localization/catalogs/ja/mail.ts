@@ -513,6 +513,7 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description}：${amount}`,
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
+  fault: "wsctl の内部でエラーが発生しました。原因はプログラムのログに記録されています。",
   renewal: {
     automatic: (price) => `更新料のお支払いが確認でき次第、更新されます。更新料は ${price} です。`,
     paid: "更新料はお支払い済みで、まもなく更新されます。お手続きは必要ありません。",

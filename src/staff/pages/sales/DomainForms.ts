@@ -56,6 +56,7 @@ const HandoverForm = Form.about("DomainHandoverForm", DomainId, {
 const NameserversForm = Form.about("NameserversForm", DomainId, {
   input: Schema.Struct({ nameservers: Delegation }),
   command: SetNameservers,
+  needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 

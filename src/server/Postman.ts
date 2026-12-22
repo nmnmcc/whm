@@ -18,6 +18,7 @@ import { find, type Found } from "#domain/Translated";
 import { enclosed } from "./Attachments.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as JobStore from "./JobStore.ts";
 import { exclusively } from "./Lease.ts";
 import { type Enclosure, Enclosures } from "./mail/Enclosures.ts";
 import { compose, concealed } from "./mail/Letter.ts";
@@ -174,6 +175,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   };
   const customerId = "customerId" in recipient ? recipient.customerId : reader.customerId;
   const entry = { language, subject: record.subject, body: record.text, ...outcome };
+  const names = yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message });
   yield* transaction(
     Writer.use((writer) =>
       writer
@@ -185,7 +187,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           mailId: id,
           replyId: ticket?.replyId ?? null,
           message: message._tag,
-          about: { recipient, message },
+          names,
           recipient: address,
         })
         .onConflictDoUpdate({ target: [tables.emailLogs.mailId, tables.emailLogs.recipient], set: entry }),

@@ -22,7 +22,9 @@ import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Erasure from "#server/Erasure";
+import * as Failures from "#server/Failures";
 import * as Hooks from "#server/hooks/Hooks";
+import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
 import * as Modules from "#server/Modules";
 import { operation } from "#server/Operation";
@@ -74,7 +76,7 @@ const tablesWith = (texts: ReadonlyArray<string>) =>
 const waiting = World.Outside.use(({ waiting: jobs }) => Effect.map(Ref.get(jobs), Array.map(Struct.get("job"))));
 
 // oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
-const asText = Schema.encodeSync(Schema.fromJsonString(Schema.toCodecJson(Job)));
+const asText = Schema.encodeSync(Schema.fromJsonString(Job));
 const jobsNaming = (word: string) =>
   Effect.map(
     waiting,
@@ -85,22 +87,21 @@ const jobsNaming = (word: string) =>
 const logMail = (customerId: CustomerId | null, address: Email, message: Message) =>
   operation(
     Effect.gen(function* () {
+      const writer = yield* Writer;
       const random = yield* SecureRandom.SecureRandom;
-      yield* Writer.use((writer) =>
-        Effect.flatMap(random.uuidV7(), (mailId) =>
-          writer.insert(tables.emailLogs).values({
-            customerId,
-            isOwn: customerId !== null,
-            mailId: MailId.make(mailId),
-            message: message._tag,
-            about: { recipient: { _tag: "Addresses", customerId, to: [address] }, message },
-            recipient: address,
-            language: "en",
-            subject: "About Zenobia Quill",
-            body: "",
-          }),
-        ),
-      );
+      const mailId = MailId.make(yield* random.uuidV7());
+      const recipient = { _tag: "Addresses", customerId, to: [address] } as const;
+      yield* writer.insert(tables.emailLogs).values({
+        customerId,
+        isOwn: customerId !== null,
+        mailId,
+        message: message._tag,
+        names: yield* JobStore.namesOf({ _tag: "Mail", id: mailId, recipient, message }),
+        recipient: address,
+        language: "en",
+        subject: "About Zenobia Quill",
+        body: "",
+      });
     }),
   );
 
@@ -188,10 +189,8 @@ const lived = Effect.gen(function* () {
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      yield* writer.insert(tables.failures).values({
-        job: { _tag: "TaxId", customerId: id, number: "XI123456789" },
-        subject: "Zenobia Quill",
-        trouble: { _tag: "Fault", detail: "Zenobia Quill" },
+      yield* Failures.record({ _tag: "TaxId", customerId: id, number: "XI123456789" }, "Zenobia Quill", {
+        _tag: "Fault",
       });
       yield* writer.insert(tables.incomingMails).values({
         sender: contactEmail,
@@ -256,7 +255,6 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
         "incoming_mails",
         "invoices",
         "module_logs",
-        "pay_methods",
         "projects",
         "ticket_replies",
         "tickets",
@@ -331,8 +329,10 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
     Effect.gen(function* () {
       const { id } = yield* lived;
       yield* World.onAccount(id, Erasure.erase(true));
-      const forgotten = Array.filter(yield* waiting, ({ _tag }) => _tag === "Forget");
-      assert.deepStrictEqual(forgotten, [{ _tag: "Forget", gateway: "stripe", token: "card-of-zenobia" }]);
+      assert.isEmpty(yield* Database.use(({ read }) => read.query.payMethods.findMany()));
+      yield* World.work;
+      const { calls } = yield* World.Outside;
+      assert.include(yield* Ref.get(calls), "forget card-of-zenobia");
     }),
   );
 

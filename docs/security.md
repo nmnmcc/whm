@@ -300,6 +300,20 @@ right permission can look at, and the log keeps that they did, and the transfer 
 panel chooses itself is shown once to the customer who asked for it. wsctl sends the token of a server only to a server
 whose certificate is valid, or is the one that staff [trust](integrations.md#panels) for it.
 
+The token of a kept payment method is sealed too, and is opened only to speak to the payment provider. A digest beside it
+finds the method. Jobs that wait, and those that failed, are sealed as a whole, as a mail among them may have a link that
+lets someone in. Beside a job stand only the numbers of the records and the mail addresses that it names, by which it is
+found when a customer [is erased](#erasing-a-customer), and beside a failed one also what staff read: the task, what it is
+about, and why it failed.
+
+Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
+working when the ticket gets a customer. Where tickets are merged, the key of the other one goes on only if both are of the
+same guest.
+
+If wsctl itself fails, staff read only that it did. The cause is in [the log](operating.md#watching-it), where
+passwords, keys and one-time links are left out, as are the values in queries to the database. Some systems repeat what they
+were sent, such as a password that they do not like. wsctl takes it out of their answers before anyone reads them.
+
 Passwords and keys are left out of **Module calls**, of **Sent mails**, and of the [copies](mail.md#sender-copies-and-files) of
 mails. A welcome mail does have the password of the service
 in it. If you do not want that, take `{{password}}` out of its [text](mail.md#change-a-text).
@@ -309,8 +323,8 @@ in it. If you do not want that, take `{{password}}` out of its [text](mail.md#ch
 wsctl connects to the systems that you set up: panels, registrars, payment providers, the mail server. Others are chosen
 by someone else: [notifications](notifications.md#who-may-do-this), whose addresses staff type in freely, the servers of
 registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, and the websites of hosted domains
-whose certificates wsctl reads. These go to the internet only, notifications also to a network of your own that you open
-with [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). The address that a connection is made to is
+whose certificates wsctl reads. These go to the internet only, and with encryption unless a registry speaks WHOIS. Notifications can also go to a network of
+your own that you open with [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). The address that a connection is made to is
 checked, whether it was written as a number, found for a name, or reached by a redirect.
 
 ## What the pages allow
@@ -436,7 +450,7 @@ holds credit, or in which something runs or is unpaid, stays. It is off until yo
   customer. It finds what names the customer by number or by address, and not a name in a sentence. The list of blocked senders stays as
   well, as an address is there so that it stays blocked.
 - **It does not take back what it had to pass on.** The job that has the payment provider forget a payment method holds the
-  provider’s own number for it until it is done, and is deleted 30 days later.
+  provider’s own number for it, sealed, until it is done, and is deleted 30 days later.
 - **It does not delete the invoices when the law no longer wants them.** They stay until you decide otherwise.
 - **Files do not leave their store at once.** Those of the account and its tickets go in the next [daily
   work](operating.md#the-daily-work), and one that is not a day old in the one after that.

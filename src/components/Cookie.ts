@@ -1,7 +1,10 @@
 /** What the browser tells the server with every page that it asks for, so that the page is right from the beginning. */
 import { Effect } from "effect";
+import { Cookies } from "effect/http";
 
-export const tell = (name: "wsctl_mode" | "wsctl_time_zone", value: string) =>
+import { cookieOf, type Preference } from "#domain/Preferences";
+
+export const tell = (preference: Preference, value: string) =>
   Effect.sync(() => {
-    document.cookie = `${name}=${value}; Path=/; SameSite=Lax; Max-Age=31536000`;
+    document.cookie = Cookies.serializeCookie(cookieOf(preference, value));
   });

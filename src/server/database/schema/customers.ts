@@ -42,7 +42,7 @@ import type {
   TicketReplyId,
   UserId,
 } from "#domain/Ids";
-import { Addressed } from "#domain/Job";
+import { Names } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
@@ -310,7 +310,9 @@ export const payMethods = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     gateway: text().$type<GatewayName>().notNull(),
-    token: text().notNull(),
+    /** Sealed for `payment`; the digest alone finds the method without revealing its token. */
+    token: bytes().notNull(),
+    digest: bytes().notNull(),
     /** What the gateway tells about it, such as the brand and the last digits of a card. */
     label: text().notNull(),
     /** What the customer calls it. */
@@ -328,7 +330,7 @@ export const payMethods = snakeCase.table(
   },
   (t) => [
     index("pay_methods_searchable").using("gin", sql`${searchable.payMethod(t)} gin_trgm_ops`),
-    unique().on(t.customerId, t.gateway, t.token),
+    unique().on(t.customerId, t.gateway, t.digest),
     check("pay_methods_expires_month", sql`${t.expires} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
     uniqueIndex("pay_methods_one_default")
       .on(t.customerId)
@@ -658,8 +660,8 @@ export const emailLogs = snakeCase.table(
      */
     replyId: uuid().$type<TicketReplyId>(),
     message: text().$type<MessageName>().notNull(),
-    /** What the mail was asked for. Mails to staff about an account are found by it when the account is erased. */
-    about: json(Addressed).notNull(),
+    /** The records and addresses that it is about or was for. By them it is found when one of them is erased. */
+    names: json(Names).notNull(),
     recipient: text().$type<Email>().notNull(),
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),

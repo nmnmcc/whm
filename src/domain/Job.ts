@@ -88,9 +88,9 @@ export const Recipient = Schema.TaggedUnion({
 });
 export type Recipient = typeof Recipient.Type;
 
-/** Whom a mail was for and what it was about. What concerns a customer is found again by it. */
-export const Addressed = Schema.Struct({ recipient: Recipient, message: Message });
-export type Addressed = typeof Addressed.Type;
+/** The IDs of the records and the addresses that a job names. They stand beside it, as the job itself is sealed. */
+export const Names = Schema.Array(Schema.String);
+export type Names = typeof Names.Type;
 
 export const Job = Schema.TaggedUnion({
   Provision: { serviceId: ServiceId, work: ServiceJob },
@@ -98,7 +98,7 @@ export const Job = Schema.TaggedUnion({
   /** Pays an invoice with the payment method kept for it. */
   Charge: { invoiceId: InvoiceId },
   /** Has a processor forget a payment method that is no longer kept here. */
-  Forget: { gateway: GatewayName, token: Schema.String },
+  Forget: { gateway: GatewayName, token: Schema.Uint8ArrayFromBase64Url },
   /** By its ID a repeated attempt knows who has got the mail already. */
   Mail: { id: MailId, recipient: Recipient, message: Message },
   /** Sends what happened to where a hook leads. */
@@ -124,6 +124,16 @@ export const Job = Schema.TaggedUnion({
   Backup: {},
 });
 export type Job = typeof Job.Type;
+
+/** The record that a job is about. */
+export const Matter = Schema.TaggedUnion({
+  Service: { id: ServiceId },
+  Domain: { id: DomainId },
+  Invoice: { id: InvoiceId },
+  Customer: { id: CustomerId },
+  MailAccount: { id: MailAccountId },
+});
+export type Matter = typeof Matter.Type;
 
 /** Every kind of work, by the name under which people read about it. */
 export const Task = Schema.Literals([
@@ -165,13 +175,35 @@ export const taskOf = Job.match({
   Backup: (): Task => "backup",
 });
 
+/** The record that a job is about, if it is about one. */
+export const matterOf = Job.match({
+  Provision: ({ serviceId: id }): Matter => ({ _tag: "Service", id }),
+  Registrar: ({ domainId: id }): Matter => ({ _tag: "Domain", id }),
+  Charge: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Forget: () => null,
+  Deliver: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Mail: ({ recipient }): Matter | null =>
+    recipient._tag === "Customer" ? { _tag: "Customer", id: recipient.id } : null,
+  // The hook is named, and its page has the attempts.
+  Tell: () => null,
+  TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
+  TaxIds: () => null,
+  TaxRates: () => null,
+  Look: () => null,
+  Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
+  Usage: () => null,
+  Daily: () => null,
+  Move: () => null,
+  Backup: () => null,
+});
+
 /** Why a job was given up. */
 export const Trouble = Schema.TaggedUnion({
   /** A rule of wsctl stands against it. */
   Rule: { rule: Rule, detail: Schema.NullOr(Schema.String) },
   /** Another system did not do it, in its own words. */
   Elsewhere: { detail: Schema.String },
-  /** Something in wsctl is broken. */
-  Fault: { detail: Schema.String },
+  /** Something in wsctl is broken. Its cause may hold a secret, so it is not kept. */
+  Fault: {},
 });
 export type Trouble = typeof Trouble.Type;

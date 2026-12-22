@@ -17,22 +17,30 @@ import { DomainJob } from "../Job.ts";
 import { Page } from "../Page.ts";
 import { HostName } from "../Text.ts";
 import { DomainRecord } from "../Whois.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
-import { registrarEndpoints, showAuthCode } from "./Registrar.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { registrarViews, registrarWork, setAutoRenew, showAuthCode } from "./Registrar.ts";
 
 const error = [Refused, NotFound];
 const params = { id: DomainId };
 
 export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
+  .add(...registrarWork)
+  .annotateEndpoints(NeedsOfStaff, "services.commands")
   .add(
     HttpApiEndpoint.get("list", "/domains", { query: StaffDomainFilter, success: Page(StaffDomainEntry), error }),
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: StaffDomainView, error }),
     /** Changes the record, and nothing at the registrar. */
-    HttpApiEndpoint.put("edit", "/domains/:id", { params, payload: DomainEdit, error }),
+    HttpApiEndpoint.put("edit", "/domains/:id", { params, payload: DomainEdit, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
     /** Gives it to another customer, with the time that is paid for. The registrar is told nothing. */
-    HttpApiEndpoint.put("handOver", "/domains/:id/customer", { params, payload: Handover, error }),
+    HttpApiEndpoint.put("handOver", "/domains/:id/customer", { params, payload: Handover, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
     /** Deletes the record of one that is not here any more, if no invoice was paid for it or is to be. */
-    HttpApiEndpoint.delete("removeRecord", "/domains/:id", { params, error }),
+    HttpApiEndpoint.delete("removeRecord", "/domains/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),
     /** `sync` brings the record up to date with the registrar. */
     HttpApiEndpoint.post("work", "/domains/:id/work", {
       params,
@@ -47,10 +55,11 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     }),
     /** What the registry of its extension says of any name, whoever has it. */
     HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
-    ...registrarEndpoints,
+    ...registrarViews,
+    setAutoRenew.annotate(NeedsOfStaff, "services.change"),
     showAuthCode.annotate(NeedsOfStaff, "services.passwords"),
   )
-  .annotate(NeedsOfStaff, "services")
+  .annotate(AreaOfStaff, "services")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

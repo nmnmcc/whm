@@ -5,6 +5,7 @@
  */
 import { Context, type DateTime, Duration, Effect, Layer, Record, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
+import { Base64Url } from "effect/encoding";
 import { PersistedQueue } from "effect/persistence";
 import { SqlClient } from "effect/sql";
 
@@ -25,6 +26,9 @@ import {
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
+
+import * as JobStore from "./JobStore.ts";
+import { Vault } from "./security/Vault.ts";
 
 /**
  * Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up, nor for a
@@ -57,7 +61,7 @@ export const maxAttempts = 8;
 const laneQueue = (name: Lane) =>
   PersistedQueue.make({
     name,
-    schema: Job,
+    schema: JobStore.Stored,
     maxAttempts,
     retrySchedule: Schedule.exponential("10 seconds", 3).pipe(
       Schedule.modifyDelay(({ duration }) => Effect.succeed(Duration.min(duration, Duration.hours(6)))),
@@ -108,17 +112,28 @@ const dropping = Effect.map(
     ),
 );
 
+const Element = Schema.fromJsonString(JobStore.Stored);
+
 /** Has the jobs that name one record name another, which has taken its place. */
-const redirecting = Effect.map(
-  SqlClient.SqlClient,
-  (sql) => (from: string, to: string) =>
-    sql`update jobs set element = replace(element, ${from}, ${to}) where mentions(element::jsonb, jsonb_build_object(${from}::text, true))`.pipe(
-      Effect.asVoid,
-      Effect.orDie,
-    ),
+const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
+  Effect.fnUntraced(function* (from: string, to: string) {
+    const found = yield* sql<{ sequence: string; element: string }>`
+        select sequence, element from jobs where mentions(element::jsonb, jsonb_build_object(${from}::text, true))
+      `;
+    yield* Effect.forEach(found, ({ element, sequence }) =>
+      Schema.decodeEffect(Element)(element).pipe(
+        Effect.flatMap(({ job }) => JobStore.redirect(job, from, to)),
+        Effect.flatMap(Schema.encodeEffect(Element)),
+        Effect.flatMap((redirected) => sql`update jobs set element = ${redirected} where sequence = ${sequence}`),
+      ),
+    );
+  }, Effect.orDie),
 );
 
-type Queue = Effect.Success<ReturnType<typeof laneQueue>>;
+/** What the queue hears of a job that is to be tried again. It keeps what it hears in the database, so it is not why. */
+export class Unsettled extends Schema.TaggedError<Unsettled, { readonly brand: unique symbol }>()("Unsettled", {}) {
+  override readonly message = "The log says why.";
+}
 
 export class Jobs extends Context.Service<
   Jobs,
@@ -140,12 +155,18 @@ export class Jobs extends Context.Service<
     /** Has every job that names one record name another, which has taken its place. */
     readonly redirect: (from: string, to: string) => Effect.Effect<void>;
     /** Waits for a job of a lane and runs it. */
-    readonly take: (lane: Lane) => Queue["take"];
+    readonly take: (
+      lane: Lane,
+    ) => <A, R>(
+      does: (job: Job, attempt: number) => Effect.Effect<A, Unsettled, R>,
+    ) => Effect.Effect<A, Unsettled | PersistedQueue.PersistedQueueError, R>;
   }
 >()("wsctl/server/Jobs") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
+      const vault = yield* Vault;
+      const redirect = yield* redirecting;
       const queues = yield* Effect.all({
         files: laneQueue("files"),
         intake: laneQueue("intake"),
@@ -156,18 +177,23 @@ export class Jobs extends Context.Service<
       });
       return yield* make({
         offer: (job, options) =>
-          queues[laneOf(job)]
-            .offer(
-              job,
+          Effect.flatMap(JobStore.seal(job).pipe(Effect.provideService(Vault, vault)), (stored) =>
+            queues[laneOf(job)].offer(
+              stored,
               options === undefined
                 ? {}
                 : { id: options.id, deduplicate: options.once === true ? "untilRemoved" : "untilExecuted" },
-            )
-            .pipe(Effect.orDie, Effect.asVoid),
+            ),
+          ).pipe(Effect.orDie, Effect.asVoid),
         backlog: yield* backlog,
         drop: yield* dropping,
-        redirect: yield* redirecting,
-        take: (lane) => queues[lane].take,
+        redirect: (from, to) => Effect.provideService(redirect(from, to), Vault, vault),
+        take: (lane) => (does) =>
+          queues[lane].take(({ job }, { attempts }) =>
+            Effect.flatMap(JobStore.open(job).pipe(Effect.provideService(Vault, vault)), (opened) =>
+              does(opened, attempts),
+            ),
+          ),
       });
     }),
   );
@@ -202,9 +228,18 @@ export const tell = (deliveryId: HookDeliveryId) =>
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
 
-/** Has the processor of a payment method that was removed here forget it too. */
-export const forget = (gateway: GatewayName, token: string) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "Forget", gateway, token }, { id: `forget:${gateway}:${token}` }));
+/** Has the processor of a payment method that was removed here forget it too. The token goes along as it was sealed. */
+export const forget = (method: {
+  readonly gateway: GatewayName;
+  readonly token: Uint8Array;
+  readonly digest: Uint8Array;
+}) =>
+  Jobs.use((jobs) =>
+    jobs.offer(
+      { _tag: "Forget", gateway: method.gateway, token: method.token },
+      { id: `forget:${method.gateway}:${Base64Url.encode(method.digest)}` },
+    ),
+  );
 
 /** Asks an authority about the number of a customer. */
 export const askAuthority = (customerId: CustomerId, number: string) =>

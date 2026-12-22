@@ -156,7 +156,13 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       yield* World.setRules({ copyOfAll: "all@example.org" });
       yield* deliver("ResetPassword", { blindCopies: [email("desk@example.org")] });
       const link = "https://my.example/reset/secret-token";
-      yield* Post.deliver({ _tag: "Person", person: yield* World.ownerOf(id) }, { _tag: "ResetPassword", link });
+      yield* Post.deliver(
+        { _tag: "Person", person: yield* World.ownerOf(id) },
+        {
+          _tag: "ResetPassword",
+          link: Redacted.make(link),
+        },
+      );
       assert.deepStrictEqual([...(yield* Post.addressesWritten)], [address, "all@example.org"]);
       assert.include((yield* Post.letterTo(address)).html, `<a href="${link}"`);
       const copy = yield* Post.letterTo("all@example.org");
