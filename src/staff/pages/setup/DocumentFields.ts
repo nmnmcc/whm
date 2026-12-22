@@ -61,6 +61,6 @@ export const SampleDocument = <M>(
       icon: "picture_as_pdf",
       color: "tonal",
       href: addressIn(site, addresses.staffDocuments.sample({ query: { language } })),
-    }).attr("rel", "external"),
+    }).attrs({ rel: "external", download: "" }),
     h.p.class("faint").children(documents.sampleHint),
   );

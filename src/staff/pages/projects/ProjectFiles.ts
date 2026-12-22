@@ -78,6 +78,7 @@ export const ProjectFiles = Html.component({
                     .attrs({
                       href: addressIn(visit.site, addresses.projects.download({ params: { id, fileId: file.id } })),
                       rel: "external",
+                      download: "",
                     })
                     .children(file.name),
                   h.div.class("faint small").children(format.fileSize(file.size)),

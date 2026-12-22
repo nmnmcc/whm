@@ -113,7 +113,7 @@ export const OwnTemplate = Html.component({
                       language: language ?? words.house,
                       onSelect: (chosen) => Message.Chosen({ language: chosen }),
                     }),
-                    fields.submit(common.save),
+                    fields.save(),
                   );
                 },
               }),

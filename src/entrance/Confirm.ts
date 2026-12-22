@@ -61,11 +61,13 @@ const PasswordForm = Form.about("ConfirmingPassword", Realm, {
   input: Schema.Struct({ password: Password }),
   command: Show,
   args: (payload, realm) => ({ params: { realm }, payload }),
+  isFleeting: true,
 });
 const CodeForm = Form.about("ConfirmingCode", Realm, {
   input: Schema.Struct({ code: SecondCode }),
   command: Show,
   args: (payload, realm) => ({ params: { realm }, payload }),
+  isFleeting: true,
 });
 
 const Question = ConfirmationAnswer;

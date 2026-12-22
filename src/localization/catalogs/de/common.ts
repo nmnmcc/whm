@@ -118,6 +118,15 @@ export const common: Common = {
   source: "Quellcode (AGPL)",
   save: "Speichern",
   saved: "Gespeichert.",
+  undo: "Rückgängig",
+  undone: "Rückgängig gemacht.",
+  unsaved: (changes: Count): string =>
+    plural(changes, { one: `${changes.text} Änderung`, other: `${changes.text} Änderungen` }),
+  discarding: {
+    question: "Eingaben verwerfen?",
+    consequence: "Was Sie eingegeben haben, ist noch nicht gespeichert oder gesendet.",
+    label: "Verwerfen",
+  },
   cancel: "Abbrechen",
   close: "Schließen",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

@@ -2,8 +2,15 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, String } from "effect";
 import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import { NetworkIssueId } from "#domain/Ids";
 import { cookieNames, cookieOf, type Preference } from "#domain/Preferences";
-import { remembering } from "#server/http/Reader";
+import { closedIssuesOf, remembering } from "#server/http/Reader";
+
+/** What the server learns from a browser that keeps this. */
+const closed = (value: string) => {
+  const [cookie] = String.split(Cookies.serializeCookie(cookieOf("closedIssues", value)), ";");
+  return closedIssuesOf(HttpServerRequest.fromWeb(new Request("https://my.example.com/", { headers: { cookie } })));
+};
 
 const attributes = ["Max-Age=31536000", "Path=/", "Secure", "SameSite=Lax"];
 
@@ -22,5 +29,13 @@ describe("What a browser keeps of a reader", () => {
     const [written] = String.split(Cookies.serializeCookie(cookieOf("timeZone", "Europe/Berlin")), ";");
     const read = Cookies.parseHeader(written);
     assert.strictEqual(read[cookieNames.timeZone], "Europe/Berlin");
+  });
+
+  it("names the notices that were closed, whatever else stands there", () => {
+    const one = NetworkIssueId.make("0199a0b2-0000-7000-8000-000000000001");
+    const other = NetworkIssueId.make("0199a0b2-0000-7000-8000-000000000002");
+    assert.deepStrictEqual(closed(`${one} ${other}`), [one, other]);
+    assert.deepStrictEqual(closed(`<b> ${other} 1`), [other]);
+    assert.deepStrictEqual(closed(""), []);
   });
 });

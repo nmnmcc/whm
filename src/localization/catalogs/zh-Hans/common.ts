@@ -106,6 +106,14 @@ export const common: Common = {
   source: "源代码 (AGPL)",
   save: "保存",
   saved: "已保存。",
+  undo: "撤销",
+  undone: "已撤销。",
+  unsaved: (changes: Count): string => `${changes.text} 处更改`,
+  discarding: {
+    question: "要放弃已输入的内容吗？",
+    consequence: "这些内容尚未保存，也未发送。",
+    label: "放弃",
+  },
   cancel: "取消",
   close: "关闭",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

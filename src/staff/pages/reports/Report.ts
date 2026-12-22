@@ -182,7 +182,7 @@ export const Report = Html.component({
                   icon: "download",
                   color: "outlined",
                   href: addressIn(visit.site, addresses.reports.file({ params, query: search })),
-                }).attr("rel", "external"),
+                }).attrs({ rel: "external", download: "" }),
               ],
             }),
             h.div

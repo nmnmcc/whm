@@ -1,6 +1,7 @@
 /** The business rules of the operator, one section at a time. */
 import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
-import { Array, Match, Option, pipe, Schema, String, Struct } from "effect";
+import { Ripple } from "@nmnmcc/material/Ripple";
+import { Array, Match, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -105,7 +106,18 @@ const blank: Readonly<Record<Off["_tag"], Off>> = {
   Fixed: { _tag: "Fixed", amount: noNumber },
 };
 
+/** A section with more groups than these says first which ones it has. */
+const few = 3;
+
+const anchorOf = (group: string) => `group-${group}`;
+
 const Message = UiSchema.TaggedEnum({ ChangedLook: {} });
+
+/** The groups among the parts of a section. Each has its name as its key. */
+const groupsAmong = <Name extends string>(names: ReadonlyArray<Name>, parts: ReadonlyArray<unknown>) =>
+  Array.flatMap(parts, (part) =>
+    Array.filter(names, (name) => Predicate.hasProperty(part, "elementKey") && part.elementKey === name),
+  );
 
 export const Settings = Html.component({
   name: "Settings",
@@ -141,7 +153,10 @@ export const Settings = Html.component({
           hint: labels.setting[name].help,
         });
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
-          fields.group(name, { label: own.groups[name] }, ...children);
+          fields
+            .group(name, { label: own.groups[name] }, ...children)
+            .attr("id", anchorOf(name))
+            .key(name);
         const { affiliates, companyAddress, companyEmail, companyName, projects, renewAhead, taxes, untaxedCategory } =
           form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
@@ -867,12 +882,26 @@ export const Settings = Html.component({
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
                         const aside = besides(form.whole.value, now, currency);
-                        return h.div
-                          .class(aside === null ? "" : "beside")
-                          .children(
-                            aside,
-                            fields.sheet(...groupsOf(form, currency), fields.submit(words.messages.common.save)),
-                          );
+                        const parts = groupsOf(form, currency);
+                        const groups = groupsAmong(Struct.keys(own.groups), parts);
+                        return h.div.class("stack").children(
+                          groups.length > few &&
+                            h.nav
+                              .class("row contents")
+                              .attr("aria-label", own.contents)
+                              .children(
+                                ...Array.map(groups, (name) =>
+                                  h.a
+                                    .key(name)
+                                    .class("chip md-interactive")
+                                    .attr("href", `#${anchorOf(name)}`)
+                                    .children(Ripple(h), own.groups[name]),
+                                ),
+                              ),
+                          h.div
+                            .class(aside === null ? "" : "beside")
+                            .children(aside, fields.sheet(...parts, fields.save())),
+                        );
                       },
                       ...(section === "look" ? { onEmit: { Sent: () => Message.ChangedLook() } } : {}),
                     }),

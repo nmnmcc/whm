@@ -77,6 +77,7 @@ export const Corrections = Html.component({
                           .attrs({
                             href: addressIn(visit.site, addresses.staffDocuments.correction({ params: { id } })),
                             rel: "external",
+                            download: "",
                           })
                           .children(document.numbered(vocabulary.documentKind[kind], number)),
                     },

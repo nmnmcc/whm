@@ -139,6 +139,8 @@ export const setup = {
     leadsTo: "Leads to",
     ownLink: "An address of your own",
     addAccount: "Add an account",
+    /** The groups of a long section, to go to one of them. */
+    contents: "On this page",
     projectParts: "What they see besides",
     network: "Network",
     groups: {

@@ -263,7 +263,7 @@ const closeSilent = Effect.gen(function* () {
   yield* Effect.forEach(found, ({ id }) => alone(operation(close(id)), "closing"), { discard: true });
 });
 
-/** Plans something for a ticket. Answers what has happened to it last now. */
+/** Plans something for a ticket. */
 export const plan = Effect.fn("Automation.plan")(function* (id: TicketId, { does, due, limit }: TicketPlanInput) {
   const writer = yield* Writer;
   const { now } = yield* Office;
@@ -281,7 +281,6 @@ export const plan = Effect.fn("Automation.plan")(function* (id: TicketId, { does
         since,
         dueAt: due._tag === "At" ? due.at : DateTime.addDuration(now, Duration.hours(due.hours)),
       });
-      return since;
     }),
   );
 });
@@ -297,7 +296,6 @@ export const drop = Effect.fn("Automation.drop")(function* (id: TicketId, planId
         first(writer.update(ticketPlans).set({ state: "dropped" }).where(isIt).returning({ id: ticketPlans.id })),
       );
       yield* record(ticket, { _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "dropped" });
-      return yield* latestEvent(id);
     }),
   );
 });

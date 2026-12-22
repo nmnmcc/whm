@@ -157,7 +157,7 @@ export const Invoice = Html.component({
                     label: own.pdf,
                     href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
                     color: "outlined",
-                  }).attr("rel", "external"),
+                  }).attrs({ rel: "external", download: "" }),
                   ...(isReceived(einvoice)
                     ? ElectronicButtons(h, words, (syntax) =>
                         addressIn(visit.site, addresses.documents.invoiceXml({ params: { id, syntax } })),
@@ -209,6 +209,7 @@ export const Invoice = Html.component({
                                 addresses.documents.correction({ params: { id: correction } }),
                               ),
                               rel: "external",
+                              download: "",
                             })
                             .children(document.numbered(vocabulary.documentKind[kind], noted)),
                       },

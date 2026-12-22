@@ -164,7 +164,7 @@ export const Profile = Html.component({
                           label: own.afterAnswers[value],
                         })),
                       }),
-                    fields.submit(words.messages.common.save),
+                    fields.save(),
                   );
                 },
               }),

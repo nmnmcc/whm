@@ -40,7 +40,7 @@ export const listenTo = (page: Page): ReadonlyArray<string> => {
   return heard;
 };
 
-const narrow = { width: 360, height: 800 };
+export const narrow = { width: 360, height: 800 };
 export const wide = { width: 1280, height: 900 };
 
 /** Axe takes everything in a disabled group for disabled, though a region in it gets the focus all the same. */

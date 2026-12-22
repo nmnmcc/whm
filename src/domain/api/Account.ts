@@ -15,6 +15,7 @@ import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId } from "../Ids.ts";
+import { Waiting } from "../Waiting.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, CustomerInPerson, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -25,6 +26,8 @@ export class AccountApi extends HttpApiGroup.make("account")
   .add(
     /** The account: who it belongs to, what may be changed in it, and what it has in credit. */
     HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
+    /** What there is to pay, to answer and to decide, as far as whoever asks may do it. */
+    HttpApiEndpoint.get("waiting", "/account/waiting", { success: Waiting, error }).annotate(NeedsOfCustomer, "any"),
     /**
      * Changes what the account says of the customer. It is refused if it would change a field that the operator has
      * locked.

@@ -37,6 +37,7 @@ const ChoiceForm = Form.about("ChoiceForm", Subject, {
     params: { id },
     payload: { productId, cycle, quantity, choices: choicesOf(settings) },
   }),
+  isFleeting: true,
 });
 
 /** What the options cost as they are chosen at the moment. */

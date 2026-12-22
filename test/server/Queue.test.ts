@@ -30,19 +30,8 @@ const list = (admin: AdminId, filter: TicketFilter) =>
     Array.map(entries, Struct.get("id")),
   );
 
-const file = (admin: AdminId, id: TicketId, values: Partial<TicketEdit>) =>
-  Effect.gen(function* () {
-    const { assignee, service, status, ...ticket } = yield* staffView(admin, id);
-    yield* operation(
-      Filing.edit(id, {
-        ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "closedBy", "copies"]),
-        status: status.id,
-        assigneeId: assignee?.id ?? null,
-        serviceId: service?.id ?? null,
-        ...values,
-      }),
-    ).pipe(asAdmin(admin));
-  });
+const file = (admin: AdminId, id: TicketId, values: TicketEdit) =>
+  operation(Filing.edit(id, values)).pipe(asAdmin(admin));
 
 const note = (admin: AdminId, id: TicketId, message: string) => answer(admin, id, { internal: true, message });
 const watch = (admin: AdminId, id: TicketId, watches = true) =>
@@ -78,16 +67,19 @@ layer(Post.layer, { buildPerTest: true })("The queue", (test) => {
   test.effect("keeps the place of a customer who writes again, until somebody has answered", () =>
     Effect.gen(function* () {
       const { admin, first, id, second, third } = yield* office;
+      const colleague = yield* addAdmin("Alan");
       yield* reply(id, first.number);
       yield* wait;
       assert.deepStrictEqual(yield* list(admin, { status: "waiting" }), [first.id, second.id, third.id]);
       // A note is no answer.
       yield* note(admin, first.id, "I look into it.");
       assert.deepStrictEqual(yield* list(admin, { status: "waiting" }), [first.id, second.id, third.id]);
-      yield* answer(admin, first.id);
+      yield* answer(colleague, first.id);
       yield* wait;
       yield* reply(id, first.number);
       assert.deepStrictEqual(yield* list(admin, { status: "waiting" }), [second.id, third.id, first.id]);
+      // Whoever answered takes care of it, so that it is the first of their own.
+      assert.deepStrictEqual(yield* list(colleague, { status: "waiting" }), [first.id, second.id, third.id]);
     }),
   );
 
@@ -103,7 +95,7 @@ layer(Post.layer, { buildPerTest: true })("The queue", (test) => {
   test.effect("follows from the messages that are left", () =>
     Effect.gen(function* () {
       const { admin, first, id, second, third } = yield* office;
-      yield* answer(admin, first.id, { status: "open" });
+      yield* answer(yield* addAdmin("Alan"), first.id, { status: "open" });
       yield* wait;
       yield* reply(id, first.number);
       assert.deepStrictEqual(yield* list(admin, { status: "waiting" }), [second.id, third.id, first.id]);

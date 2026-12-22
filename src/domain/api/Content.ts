@@ -10,6 +10,7 @@ import {
   ArticleView,
   Findings,
   HelpFilter,
+  IssueNotice,
   NetworkIssueView,
   NetworkServer,
   Section,
@@ -97,6 +98,11 @@ export class ContentApi extends HttpApiGroup.make("content")
       success: Page(NetworkIssueView),
       error: guarded,
     }),
+    /**
+     * What is wrong now, and what is planned for the next days: with the servers of the reader's own services, and
+     * with what has no server. Visitors learn of all of it, if the state of the network is for them.
+     */
+    HttpApiEndpoint.get("issueNotices", "/issue-notices", { query, success: Schema.Array(IssueNotice), error }),
     /** The servers that have a public name, and how they are. */
     HttpApiEndpoint.get("networkServers", "/network-servers", {
       success: Schema.Array(NetworkServer),

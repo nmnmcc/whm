@@ -43,9 +43,12 @@ export const DomainSearch = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
+  // What was found for another search never stands beside what is found for this one: the two answers come one after
+  // the other, and the list that they make would hold names that the search rules out.
   queries: {
     found: {
       query: FindDomains,
+      dropPrevious: true,
       args: ({ props, reads }) =>
         pipe(
           Result.getSuccess(decode(props.route.search.name)),
@@ -57,6 +60,7 @@ export const DomainSearch = Html.component({
     },
     ideas: {
       query: SuggestDomains,
+      dropPrevious: true,
       args: ({ props, reads }) =>
         pipe(
           Result.getSuccess(decode(props.route.search.name)),

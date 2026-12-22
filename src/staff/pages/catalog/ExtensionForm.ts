@@ -274,6 +274,6 @@ export const ExtensionInputs = <M, Whole extends Values>(
             { label: own.free, hint: own.freeHint },
           ),
       ),
-    h.div.key("submit").children(fields.submit(words.messages.common.save)),
+    h.div.key("submit").children(fields.save()),
   ] as const;
 };

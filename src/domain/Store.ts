@@ -2,11 +2,11 @@
  * The store as visitors and customers see it. Texts of the operator come in
  * the language of the reader, or else in another one that there is.
  */
-import { Schema } from "effect";
+import { Array, type Option, Order, pipe, Schema } from "effect";
 
 import { Amount, Price } from "./Amount.ts";
 import { AskedField } from "./CustomFields.ts";
-import { Cycle, Period } from "./Cycle.ts";
+import { Cycle, isRecurring, monthsOf, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
 import { DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -56,6 +56,21 @@ export const StoreGroup = Schema.Struct({
   products: Schema.Array(Schema.Struct(product)),
 });
 export type StoreGroup = typeof StoreGroup.Type;
+
+/** What the cheapest product costs that can be had now. What is free, such as a trial, says nothing about the others. */
+export const leastOf = ({ products }: Pick<StoreGroup, "products">): Option.Option<Offer> =>
+  pipe(
+    products,
+    Array.filter(({ isSoldOut }) => !isSoldOut),
+    Array.map(({ offers: [shortest] }) => shortest),
+    Array.filter(({ price }) => price > 0),
+    // What is paid once is no measure for what is paid again and again, and only a month is the same in every cycle.
+    Array.sortBy(
+      Order.mapInput(Order.Boolean, ({ cycle }: Offer) => !isRecurring(cycle)),
+      Order.mapInput(Order.Number, ({ cycle, price }: Offer) => price / (isRecurring(cycle) ? monthsOf(cycle) : 1)),
+    ),
+    Array.head,
+  );
 
 export const Storefront = Schema.Struct({ currency: Currency, groups: Schema.Array(StoreGroup) });
 export type Storefront = typeof Storefront.Type;

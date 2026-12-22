@@ -50,6 +50,12 @@ say **What the page has**, from top to bottom: the search for a domain, your pro
 of your own. Such a panel has a title, a text, and a link if it should lead somewhere. Each text can be written in several
 languages. A visitor reads theirs, or else the language of your company.
 
+Each of your product groups has its lowest price there. Prices of different cycles are compared by what they come to in a month.
+What is free, sold out or, next to something that is paid again and again, paid only once does not count.
+
+Customers who are signed in see [what waits for them](billing.md#what-waits-for-a-customer) there instead, and below it their
+services, their tickets and the news.
+
 ## Menu and foot
 
 **Setup → Menu and foot** has what stands around every page for customers:

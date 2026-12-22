@@ -28,7 +28,9 @@ export const content = {
   status: {
     kind: "Kind",
     calm: "There are no known problems.",
-    current: "Now and soon",
+    trouble: "Problems and maintenance",
+    current: "Now",
+    planned: "Planned",
     past: "Earlier",
     begin: "Begin",
     end: "End",
