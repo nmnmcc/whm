@@ -60,12 +60,12 @@ export const Facts = <M, const Values extends ReadonlyArray<View.Children<M>[num
 };
 
 /** Leads through a list in parts: from the part that begins before an entry to the one after it, and to the newest. */
-export const Pager = <M, Id extends string>(
+export const Pager = <M, Place>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
-  current: Id | undefined,
-  next: Id | undefined,
-  href: (more: { readonly before?: Id }) => string,
+  current: Place | undefined,
+  next: Place | undefined,
+  href: (more: { readonly before?: Place }) => string,
 ) =>
   current === undefined && next === undefined
     ? null

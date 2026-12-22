@@ -372,6 +372,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Départ du compte",
   OwnerChanged: ({ owner }) => `Compte cédé à ${owner}`,
   ProfileChanged: () => "Modification des informations du compte",
+  GroupChanged: ({ group }) =>
+    group === null ? "Client retiré de son groupe" : `Client placé dans le groupe « ${group} »`,
   FieldPasswordShown: ({ field }) => `Consultation du mot de passe sous « ${field} »`,
   PayerChanged: ({ payer }) =>
     payer === null

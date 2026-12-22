@@ -175,6 +175,7 @@ export const hooks: StaffTexts["hooks"] = {
     CustomerErased: "顧客情報の消去",
     CustomersMerged: "アカウントの統合",
     ProfileChanged: "アカウント情報の変更",
+    GroupChanged: "顧客グループの変更",
     FieldPasswordShown: "カスタム項目のパスワードの表示",
     EmailChanged: "メールアドレスの変更",
     EmailVerified: "メールアドレスの確認",

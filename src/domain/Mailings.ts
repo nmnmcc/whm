@@ -2,7 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { AccountFileView } from "./CustomerFiles.ts";
-import { CustomerFileId, CustomerGroupId, OrderId, ProductId, ServerId } from "./Ids.ts";
+import { CustomerFileId, CustomerGroupId, CustomerId, OrderId, ProductId, ServerId } from "./Ids.ts";
 import { Addressee } from "./Job.ts";
 import { matters, Message, Topic } from "./Message.ts";
 import { some } from "./Several.ts";
@@ -30,6 +30,8 @@ export const Audience = Schema.TaggedUnion({
   Product: { id: ProductId },
   /** Those who have a running service on a server. */
   Server: { id: ServerId },
+  /** Those whom staff have chosen one by one. */
+  Customers: { ids: some(CustomerId) },
   /** Those who placed these orders. */
   Orders: { ids: some(OrderId) },
   Everyone: {},

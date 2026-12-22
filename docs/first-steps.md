@@ -189,3 +189,26 @@ the invoice. From then on the service is like any other: wsctl invoices it befor
 change and delete the account that has this name on the server. So check the user name twice. It works for the
 panels that [list their accounts](integrations.md#panels), but not for machines and game servers, as [their panels do
 not](integrations.md#accounts-that-wsctl-did-not-make).
+
+## Lists
+
+Lists have the newest at the top. In the list of customers, press the head of a column to put it in order by the name, by
+what is to be paid, by the last sign-in or by the day on which they became customers, and press it again for the other way round.
+Amounts in several currencies are compared by what they are worth in your default currency. The order and the filters
+are in the address of the page, so a bookmark keeps them. **To be paid** as a filter shows who owes you something, or
+only who is late.
+
+Tick some rows, or all on the page with the box in the head, and a bar shows how many they are and what can be done with
+them. With customers that is **Write a mail**, **Put into a group** and **Download (CSV)**. Lists of orders and of the services and
+domains of a customer have such a bar as well.
+
+Once a row has the focus, these keys work:
+
+| Key                                | What it does                               |
+| ---------------------------------- | ------------------------------------------ |
+| Arrow down or `j`, arrow up or `k` | Goes to the next row, or to the one before |
+| Home, End                          | Goes to the first row, or to the last      |
+| Enter                              | Opens the row                              |
+| `x`                                | Ticks the row, or no longer                |
+
+On a small screen each row is a card.

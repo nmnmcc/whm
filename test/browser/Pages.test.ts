@@ -18,11 +18,13 @@ import {
   HashSet,
   Layer,
   Option,
+  Order,
   pipe,
   Record,
   Redacted,
   Ref,
   Schema,
+  Semaphore,
   String,
   Struct,
 } from "effect";
@@ -70,6 +72,12 @@ const kindOf = ({ _tag, search }: Route): string =>
 
 /** The heading of a page on which nothing is still to come. */
 const heading = "body:not(:has(.loading)) h1";
+
+const collator = new Intl.Collator("en");
+const inEnglish = Order.make<string>((self, that) => {
+  const result = collator.compare(self, that);
+  return result < 0 ? -1 : result > 0 ? 1 : 0;
+});
 
 /** What changes something: to send a form, unless it only filters a list, and to have something done. */
 const changing = "main :is(form:not([method=get]) button[type=submit], .action button):not(:disabled)";
@@ -128,9 +136,12 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
               : ([true, HashMap.set(kinds, kind, HashSet.add(known, address))] as const);
           }),
       });
+    // Only so many pages are open at once, however many lead on from one another: a page that waits its turn has its
+    // time to load still before it.
+    const turns = yield* Semaphore.make(4);
     const visit = (address: string): Effect.Effect<void> =>
       Effect.gen(function* () {
-        const found = yield* look(context, address);
+        const found = yield* turns.withPermits(1)(look(context, address));
         yield* Ref.update(problems, Array.appendAll(Array.map(found.problems, (problem) => `${address}: ${problem}`)));
         if (found.offers) {
           yield* Ref.update(offering, (tags) =>
@@ -141,7 +152,7 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
       });
     const visitAll = (addresses: ReadonlyArray<string>) =>
       Effect.flatMap(Effect.filter(addresses, isNew), (unseen) =>
-        Effect.forEach(unseen, visit, { concurrency: 4, discard: true }),
+        Effect.forEach(unseen, visit, { concurrency: "unbounded", discard: true }),
       );
     yield* visitAll(from);
     const tags = HashSet.fromIterable(
@@ -248,8 +259,15 @@ const consentOf = Effect.fn("consentOf")(function* (browser: Browser, customer: 
   return `${pathname}${search}`;
 });
 
+/** An address in the country that a browser from Great Britain proposes. */
+const residence = {
+  "address.lines": "1 High Street",
+  "address.locality": "Leeds",
+  "address.postcode": "LS1 4AP",
+};
+
 /** Fills in the form of a page and sends it, which leads to another page. */
-const send = Effect.fn("send")(function* (page: Page, values: Readonly<Record<string, string>>, next: string) {
+const send = Effect.fn("send")(function* (page: Page, values: Readonly<Record<string, string>>, next: string | RegExp) {
   yield* Effect.forEach(Record.toEntries(values), ([name, value]) =>
     asked(() => page.locator(`main form [name="${name}"]`).fill(value)),
   );
@@ -342,16 +360,15 @@ layer(services, {
       yield* send(
         page,
         {
+          ...residence,
           name: "Sam Reed",
           email: "sam@example.com",
           password,
-          "address.lines": "1 High Street",
-          "address.locality": "Leeds",
-          "address.postcode": "LS1 4AP",
         },
         "**/checkout",
       );
-      yield* send(page, {}, "**/invoices/*");
+      // What is typed here is sent with the order, so nobody is held back for it afterwards.
+      yield* send(page, { notes: "The old site goes on 1 March." }, "**/invoices/*");
       const invoice = String.slice(path.length)(new URL(page.url()).pathname);
 
       const office = yield* visitor(browser, { baseURL: url, locale: "en" });
@@ -546,6 +563,45 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("go on to where a form leads that was filled in and sent, and hold nobody back", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const office = yield* visitor(browser, { baseURL: url, locale: "en-GB" });
+      yield* signIn(office, url, "staff", staffEmail);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
+      yield* send(page, { ...residence, name: "Noor Haddad", email: "noor@example.com" }, /\/[\da-f-]{36}$/u);
+
+      yield* asked(() => page.goto(at("/admin/order-statuses?edit=new"), { waitUntil: "networkidle" }));
+      const inFront = page.getByRole("alertdialog");
+      yield* asked(() => inFront.getByRole("textbox").first().fill("Waits for a call"));
+      yield* asked(() => inFront.locator("button[type=submit]").click());
+      yield* asked(() => page.waitForURL("**/admin/order-statuses"));
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+
+      // This page comes again as a whole, as the name of whoever reads it stands on all of them.
+      yield* asked(() => page.goto(at("/admin/profile"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main form [name=signature]").fill("Ask for me."));
+      yield* asked(() =>
+        Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Save", exact: true }).click()]),
+      );
+      yield* asked(() => page.getByText("Ask for me.").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+
+      const customer = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(customer, url, "customer", hanako);
+      const ticket = yield* opened(customer);
+      const others = listenTo(ticket);
+      yield* asked(() => ticket.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => ticket.locator("main form").getByRole("combobox").first().click());
+      yield* asked(() => ticket.getByRole("option").first().click());
+      yield* send(ticket, { subject: "A question", message: "Where do I begin?" }, /\/tickets\/[A-Z\d]+$/u);
+      assert.deepStrictEqual(others, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("ask customers before they lose what they have entered", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -718,6 +774,109 @@ layer(services, {
       yield* asked(() => page.keyboard.press("Enter"));
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Lena Schmidt" }).waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let staff put a list in order, choose from it and go through it with the keyboard", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const rows = page.locator(".records tbody th a");
+      const head = page.getByRole("columnheader", { name: "Name" });
+      const bar = page.getByRole("group", { name: "With what is chosen" });
+      const everyone = page.getByRole("checkbox", { name: "Choose all" });
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      const names = asked(() => rows.allInnerTexts());
+      const isAtFirst = asked(() => rows.first().evaluate((row) => row === document.activeElement));
+
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      yield* asked(() => head.getByRole("button").click());
+      yield* asked(() => page.waitForURL("**/admin/customers?order=name"));
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => head.getAttribute("aria-sort")), "ascending");
+      const ordered = yield* names;
+      assert.isAbove(ordered.length, 2);
+      assert.deepStrictEqual(ordered, Array.sort(ordered, inEnglish));
+
+      // Everything that a filter offers can be chosen, and taken back.
+      const debt = page.getByRole("button", { name: "To be paid" }).first();
+      yield* asked(() => debt.click());
+      yield* asked(() => page.getByRole("menuitemradio", { name: "Owes money" }).click());
+      yield* asked(() => page.waitForURL("**/admin/customers?owing=any&order=name"));
+      yield* asked(() => page.getByRole("button", { name: "Owes money" }).click());
+      yield* asked(() => page.getByRole("menuitemradio", { name: "All" }).click());
+      yield* asked(() => page.waitForURL("**/admin/customers?order=name"));
+      yield* asked(() => rows.nth(ordered.length - 1).waitFor());
+
+      assert.strictEqual(yield* asked(() => bar.count()), 0);
+      yield* asked(() => rows.first().focus());
+      yield* press("ArrowDown");
+      yield* press("x");
+      yield* asked(() => bar.getByText("1 chosen", { exact: true }).waitFor());
+      assert.isTrue(yield* asked(() => page.getByRole("checkbox", { name: `Choose ${ordered[1]}` }).isChecked()));
+      assert.strictEqual(yield* asked(() => everyone.getAttribute("aria-checked")), "mixed");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => rows.nth(1).focus());
+      yield* press("x");
+      yield* asked(() => bar.waitFor({ state: "detached" }));
+
+      // Nobody is lost once the bar has gone with what they pressed in it.
+      yield* asked(() => everyone.click());
+      yield* asked(() => bar.getByRole("button", { name: "Choose none" }).click());
+      yield* asked(() => page.locator(".several:focus").waitFor());
+
+      yield* asked(() => rows.last().focus());
+      yield* press("Home");
+      assert.isTrue(yield* isAtFirst);
+      yield* press("Enter");
+      yield* asked(() => page.getByRole("heading", { level: 1, name: ordered[0] ?? "" }).waitFor());
+      yield* asked(() => page.goBack());
+      yield* asked(() => rows.first().waitFor());
+      assert.deepStrictEqual(yield* names, ordered);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have many rows on a wide screen, and a card for each where there is little room", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const row = page.locator(".records tbody tr").first();
+      const box = Effect.flatMap(
+        asked(() => row.boundingBox()),
+        (found) => Effect.fromNullishOr(found),
+      );
+      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      const { height, y } = yield* box;
+      assert.isAtLeast(Math.floor((wide.height - y) / height), 12);
+
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      const middles = asked(() =>
+        row.locator("th, td:has([data-beside])").evaluateAll((cells) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          cells.flatMap((cell) => {
+            const { height: high, top } = cell.getBoundingClientRect();
+            return cell.checkVisibility() ? [Math.round(top + high / 2)] : [];
+          }),
+        ),
+      );
+      // The second is what a wide screen shows when it is enlarged to twice the size.
+      for (const viewport of [
+        { width: 390, height: 844 },
+        { width: 640, height: 450 },
+      ]) {
+        yield* asked(() => page.setViewportSize(viewport));
+        assert.isAtMost(yield* asked(() => page.evaluate(() => document.documentElement.scrollWidth)), viewport.width);
+        const [name, ...beside] = yield* middles;
+        assert.isNotEmpty(beside);
+        for (const middle of beside) assert.closeTo(middle, name ?? 0, 2);
+      }
     }).pipe(Effect.scoped),
   );
 

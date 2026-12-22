@@ -30,7 +30,10 @@ export const sales: StaffTexts["sales"] = {
   several: {
     all: "Alle auswählen",
     none: "Keine auswählen",
-    nothing: "Bitte wählen Sie zuerst etwas aus der Liste aus.",
+    choose: (name: string) => `${name} auswählen`,
+    /** In the bar that has what can be done with them. */
+    count: (number: string) => `${number} ausgewählt`,
+    deed: "Mit der Auswahl",
     done: "Alles ist erledigt.",
     refused: "Diese blieben unverändert, alles andere ist erledigt:",
     write: "E-Mail an die Konten schreiben",
@@ -99,10 +102,12 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "Bestellnummer",
-    choose: (number: string) => `Bestellung ${number} auswählen`,
-    deed: "Mit den ausgewählten Bestellungen",
-    go: "Ausführen",
     deeds: { accept: "Annehmen", cancelled: "Stornieren", fraud: "Als Betrug markieren", remove: "Löschen" },
+    questions: {
+      cancelled: "Ausgewählte Bestellungen stornieren?",
+      fraud: "Ausgewählte Bestellungen als Betrug markieren?",
+      remove: "Ausgewählte Bestellungen löschen?",
+    },
     withdrawHint:
       "Was noch nicht eingerichtet ist, wird mit ihnen storniert, ebenso ihre offenen Rechnungen. Was bereits läuft, läuft weiter.",
     removeHint:

@@ -54,6 +54,10 @@ export const customers = {
     search: "Name, company or e-mail address",
     status: "Status",
     running: "Active services",
+    owing: "Owes money",
+    product: "Has product",
+    join: "Put into a group",
+    noGroup: "No group",
   },
   add: {
     intro: "The customer gets a mail with a link to choose a password.",
@@ -120,9 +124,9 @@ export const customers = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    intro: "Choose services and domains here, and below what is to be done with all of them.",
-    choose: (name: string) => `Choose ${name}`,
-    deed: "With what is chosen",
+    intro: "Choose services and domains, and then what is to be done with all of them.",
+    begin: "Choose what to do",
+    go: "Do it",
     deeds: {
       NextDue: "Set the next due date",
       Price: "Set the price for each period",
@@ -350,6 +354,7 @@ export const customers = {
       Domain: "The customer of this domain",
       Invoice: "The customer of this invoice",
       Orders: "The customers of the chosen orders",
+      Customers: "The customers chosen from the list",
       Project: "The customer of this project",
     },
     template: "Begin with a template",
