@@ -59,9 +59,9 @@ export const sales = {
   },
   sell: {
     addProduct: "Add a product",
+    addProductHint: "Type a part of its name or its group, and take it with Enter.",
     addDomain: "Add a domain",
     hidden: (name: string) => `${name} (hidden)`,
-    noPrice: (cycle: string) => `${cycle} (no price)`,
     ownPrice: "Another price",
     ownPriceHint:
       "For one of them in each period, with its options and before the discount of the customer’s group. The catalogue does not matter then.",
@@ -83,10 +83,19 @@ export const sales = {
     },
     invoicingHint: "What is ordered counts as paid until its first renewal, and is set up at once.",
     sum: "What it comes to",
-    incomplete: "As soon as everything is filled in, you see here what it costs.",
+    incomplete: "As soon as something is filled in, you see here what it costs.",
+    missing: { domain: "Domain missing", rest: "Not filled in yet" },
+    written: (language: string) => `The invoice is written in ${language}.`,
     submit: "Place the order",
   },
   enter: {
+    groups: {
+      what: "What it is",
+      where: "Where it runs",
+      managed: "Where it is managed",
+      money: "Money",
+      dates: "Dates",
+    },
     addon: "Enter an add-on",
     service:
       "For what the customer has already, such as from another system, or for what is none of your products. Nothing is set up, and there is no order. If it runs at a panel, enter its server and user name as they are there.",
@@ -126,6 +135,7 @@ export const sales = {
   labels: {
     intro:
       "Your own statuses say more exactly where an order stands, such as “Waits for documents”. Each counts as one of the usual ones.",
+    none: "You have no statuses of your own yet.",
     add: "New status",
     edit: "Edit status",
     name: "Name",

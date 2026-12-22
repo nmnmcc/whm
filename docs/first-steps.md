@@ -176,8 +176,8 @@ API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
-2. Choose **Enter a service** on the page of the customer: the product, its options, its server, user name and password as
-   they are there, the price that was agreed, and the first day that is not paid for in **Next due date**. What is none of
+2. Choose **Enter a service** on the page of the customer: the product, its options, its server and, once that is chosen,
+   user name and password as they are there, the price that was agreed, and the first day that is not paid for in **Next due date**. What is none of
    your products gets a name of its own. Add-ons follow from the page of the service with **Enter an add-on**.
 3. Choose **Enter a domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
    due date.

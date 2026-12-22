@@ -64,9 +64,9 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "Ajouter un produit",
+    addProductHint: "Saisissez une partie de son nom ou de son groupe, puis validez avec Entrée.",
     addDomain: "Ajouter un domaine",
     hidden: (name: string) => `${name} (masqué)`,
-    noPrice: (cycle: string) => `${cycle} (sans prix)`,
     ownPrice: "Autre prix",
     ownPriceHint:
       "Pour une unité par période, options comprises et avant la remise du groupe du client. Le catalogue ne compte plus.",
@@ -89,10 +89,19 @@ export const sales: StaffTexts["sales"] = {
     invoicingHint:
       "Ce qui est commandé est considéré comme payé jusqu’au premier renouvellement et mis en service aussitôt.",
     sum: "Ce que cela coûte",
-    incomplete: "Dès que tout est rempli, vous voyez ici ce que cela coûte.",
+    incomplete: "Dès qu’un élément est rempli, vous voyez ici ce que cela coûte.",
+    missing: { domain: "Domaine manquant", rest: "Pas encore rempli" },
+    written: (language: string) => `La facture est rédigée dans cette langue : ${language}.`,
     submit: "Passer la commande",
   },
   enter: {
+    groups: {
+      what: "De quoi il s’agit",
+      where: "Où il se trouve",
+      managed: "Où il est géré",
+      money: "Montants",
+      dates: "Dates",
+    },
     addon: "Saisir une option supplémentaire",
     service:
       "Pour ce que le client possède déjà, par exemple dans un autre système, ou pour ce qui n’est aucun de vos produits. Rien n’est mis en service et aucune commande n’est créée. S’il existe sur un panneau, saisissez son serveur et son nom d’utilisateur tels qu’ils y sont.",
@@ -133,6 +142,7 @@ export const sales: StaffTexts["sales"] = {
   labels: {
     intro:
       "Vos propres statuts disent plus précisément où en est une commande, par exemple « Attend des documents ». Chacun compte comme l’un des statuts habituels.",
+    none: "Vous n’avez pas encore de statut propre.",
     add: "Nouveau statut",
     edit: "Modifier le statut",
     name: "Nom",

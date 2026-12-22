@@ -64,9 +64,9 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "Adicionar um produto",
+    addProductHint: "Digite parte do nome ou do grupo e confirme com Enter.",
     addDomain: "Adicionar um domínio",
     hidden: (name: string) => `${name} (oculto)`,
-    noPrice: (cycle: string) => `${cycle} (sem preço)`,
     ownPrice: "Outro preço",
     ownPriceHint:
       "De uma unidade por período, com as opções e antes do desconto do grupo do cliente. O catálogo deixa de contar.",
@@ -88,10 +88,19 @@ export const sales: StaffTexts["sales"] = {
     },
     invoicingHint: "O que foi pedido conta como pago até a primeira renovação e é ativado na hora.",
     sum: "Quanto custa",
-    incomplete: "Assim que tudo estiver preenchido, você vê aqui quanto custa.",
+    incomplete: "Assim que algo estiver preenchido, você vê aqui quanto custa.",
+    missing: { domain: "Falta o domínio", rest: "Ainda não preenchido" },
+    written: (language: string) => `A fatura é escrita neste idioma: ${language}.`,
     submit: "Fazer o pedido",
   },
   enter: {
+    groups: {
+      what: "O que é",
+      where: "Onde funciona",
+      managed: "Onde é administrado",
+      money: "Valores",
+      dates: "Datas",
+    },
     addon: "Cadastrar um adicional",
     service:
       "Para o que o cliente já tem, por exemplo em outro sistema, ou para o que não é nenhum dos seus produtos. Nada é ativado e não há pedido. Se existir em um painel, informe o servidor e o nome de usuário como estão lá.",
@@ -131,6 +140,7 @@ export const sales: StaffTexts["sales"] = {
   labels: {
     intro:
       "Os seus próprios status dizem com mais precisão em que ponto está um pedido, como “Espera documentos”. Cada um conta como um dos habituais.",
+    none: "Ainda não há status próprios.",
     add: "Novo status",
     edit: "Editar status",
     name: "Nome",

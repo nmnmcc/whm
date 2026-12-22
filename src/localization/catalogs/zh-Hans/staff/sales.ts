@@ -58,9 +58,9 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "添加产品",
+    addProductHint: "输入名称或分组的一部分，然后按 Enter 键添加。",
     addDomain: "添加域名",
     hidden: (name: string) => `${name}（已隐藏）`,
-    noPrice: (cycle: string) => `${cycle}（无价格）`,
     ownPrice: "使用其他价格",
     ownPriceHint: "每个周期单件的价格，包含其选项，未扣除客户组折扣。此时不再采用产品目录中的价格。",
     ownDomainPriceHint: "未扣除客户组折扣的价格。此时不再采用产品目录中的价格。",
@@ -81,10 +81,19 @@ export const sales: StaffTexts["sales"] = {
     },
     invoicingHint: "所订内容在首次续费之前视为已付款，并会立即开通。",
     sum: "费用",
-    incomplete: "填写完整后，此处会显示费用。",
+    incomplete: "填写任意一项后，此处会显示费用。",
+    missing: { domain: "缺少域名", rest: "尚未填写完整" },
+    written: (language: string) => `账单使用的语言：${language}。`,
     submit: "提交订单",
   },
   enter: {
+    groups: {
+      what: "内容",
+      where: "运行位置",
+      managed: "管理位置",
+      money: "金额",
+      dates: "日期",
+    },
     addon: "录入附加服务",
     service:
       "用于客户已有的内容（例如来自其他系统），或不属于您任何产品的内容。系统不会开通任何东西，也不会生成订单。如果它已在面板上运行，请按面板上的信息填写服务器和用户名。",
@@ -120,6 +129,7 @@ export const sales: StaffTexts["sales"] = {
   /** Statuses of the operator. */
   labels: {
     intro: "自定义状态可以更准确地说明订单的进展，例如“等待资料”。每个状态都算作一种常规状态。",
+    none: "还没有自定义状态。",
     add: "新建状态",
     edit: "编辑状态",
     name: "名称",

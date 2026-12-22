@@ -59,9 +59,9 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "商品を追加",
+    addProductHint: "商品名またはグループ名の一部を入力し、Enter キーで追加します。",
     addDomain: "ドメインを追加",
     hidden: (name: string) => `${name}（非表示）`,
-    noPrice: (cycle: string) => `${cycle}（価格なし）`,
     ownPrice: "別の価格にする",
     ownPriceHint:
       "1つあたりの期間ごとの金額です。オプションを含み、顧客グループの割引前の金額です。カタログの価格は使われません。",
@@ -83,10 +83,19 @@ export const sales: StaffTexts["sales"] = {
     },
     invoicingHint: "注文した内容は最初の更新まで支払い済みとして扱われ、すぐに設定されます。",
     sum: "料金",
-    incomplete: "すべて入力すると、ここに料金が表示されます。",
+    incomplete: "入力が進むと、ここに料金が表示されます。",
+    missing: { domain: "ドメインが未入力です", rest: "入力が完了していません" },
+    written: (language: string) => `請求書の言語は${language}です。`,
     submit: "注文する",
   },
   enter: {
+    groups: {
+      what: "内容",
+      where: "稼働場所",
+      managed: "管理先",
+      money: "料金",
+      dates: "日付",
+    },
     addon: "追加オプションを登録",
     service:
       "他のシステムなどで顧客がすでに利用しているものや、商品にないものを登録します。設定は行われず、注文も作成されません。パネル上にある場合は、サーバーとユーザー名をパネルと同じとおりに入力してください。",
@@ -124,6 +133,7 @@ export const sales: StaffTexts["sales"] = {
   labels: {
     intro:
       "「書類待ち」など、注文の進み具合を細かく示す独自のステータスです。それぞれ標準の状態のいずれかとして扱われます。",
+    none: "独自のステータスはまだありません。",
     add: "ステータスを追加する",
     edit: "ステータスの編集",
     name: "名前",

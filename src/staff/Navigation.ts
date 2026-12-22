@@ -339,6 +339,18 @@ const making = (tag: Entry["tag"], route: { readonly href: () => string }, icon:
 
 const made: ReadonlyArray<Making> = [
   making("NewCustomer", StaffRoute.NewCustomer, "person_add"),
+  {
+    tag: "NewOrder",
+    page: "NewOrder",
+    icon: "add_shopping_cart",
+    href: () => StaffRoute.Orders.href({ search: { edit: "new" } }),
+  },
+  {
+    tag: "NewInvoice",
+    page: "NewInvoice",
+    icon: "receipt_long",
+    href: () => StaffRoute.Invoices.href({ search: { edit: "new" } }),
+  },
   making("NewQuote", StaffRoute.NewQuote, "request_quote"),
   making("NewTicket", StaffRoute.NewTicket, "support_agent"),
   { tag: "NewTodo", page: "Todos", icon: "add_task", href: () => StaffRoute.Todos.href({ search: { edit: "new" } }) },

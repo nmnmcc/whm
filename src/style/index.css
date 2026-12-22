@@ -371,6 +371,19 @@
       order: 1;
     }
   }
+  /* A side that only has figures needs little room. */
+  @media (width >= 840px) {
+    .beside-early {
+      grid-template-columns: minmax(0, 1fr) clamp(16rem, 36%, 22.5rem);
+    }
+    .beside-early > .stays {
+      position: sticky;
+      inset-block-start: var(--gap-l);
+    }
+  }
+  .form:has(> .beside) {
+    max-inline-size: 72rem;
+  }
   /* What one looks at while one goes through the other side. */
   @media (width >= 1200px) {
     .stays {
@@ -555,6 +568,9 @@
     border-radius: var(--md-sys-shape-corner-large);
     background: var(--md-sys-color-surface-container-low);
   }
+  .card .form-sheet > .group {
+    padding: 0;
+  }
   /* On a small window it would take more room than it spares. */
   @media (width < 600px) {
     .contents {
@@ -640,6 +656,10 @@
     padding-inline-end: var(--gap-s);
     border-radius: var(--md-sys-shape-corner-medium);
     background: var(--md-sys-color-surface-container);
+  }
+  /* The name of a field stands on its edge. */
+  .entry + .choice {
+    margin-block-start: var(--gap-s);
   }
   .entry-fields {
     display: grid;

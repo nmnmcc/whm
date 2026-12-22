@@ -64,7 +64,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       });
       const domain = { ...World.cartDomain("ada.com"), years: 2, fees: { first: 100, renewal: 1900 } };
       const cart = yield* cartWith({ products: [agreed], domains: [domain] });
-      const quote = yield* reading(id, Selling.quote(cart));
+      const quote = yield* reading(id, Selling.quote(cart, "en"));
       yield* Schema.decodeEffect(Schema.toType(CartQuote), exact)(quote);
       assert.strictEqual(quote.total, 10_300);
       assert.strictEqual(quote.products[0]?.renewal, 9700);
@@ -128,7 +128,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
         recurring: true,
         renewals: 1,
       };
-      const quote = yield* reading(id, Selling.quote(yield* cartWith({ products, reduction })));
+      const quote = yield* reading(id, Selling.quote(yield* cartWith({ products, reduction }), "en"));
       assert.strictEqual(quote.total, 750);
       assert.strictEqual(quote.products[0]?.renewal, 750);
       yield* sell(id, { products, reduction });

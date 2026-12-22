@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
+import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -18,6 +19,7 @@ import { OrderStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { List } from "../../List.ts";
 import { early, opening, Panes } from "../../Panes.ts";
@@ -39,7 +41,7 @@ class ListOrders extends UiHttpApi.QueryService<ListOrders>()("staff/ListOrders"
 
 /** Of those that wait, whoever has waited longest comes first, unless someone asks for another order. */
 const filterOf = (search: Extract<StaffRoute, { readonly _tag: "Orders" }>["search"]): StaffOrderFilter => {
-  const filter = Struct.omit(search, ["form", "open"]);
+  const filter = Struct.omit(search, ["edit", "form", "open"]);
   return filter.status === "pending" && filter.order === undefined
     ? { ...filter, order: { by: "placed", isDescending: false } }
     : filter;
@@ -169,7 +171,14 @@ export const Orders = Html.component({
         props: { title: titles.Orders },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            Heading(h, page.title(h.h1), {
+              label: titles.NewOrder,
+              href:
+                search.customerId === undefined
+                  ? StaffRoute.Orders.href({ search: { ...search, edit: "new" } })
+                  : StaffRoute.NewOrder.href({ params: { id: search.customerId } }),
+            }),
+            ForWhom(h, { props: { of: "NewOrder", isOpen: search.edit === "new" } }),
             Loaded(h, words, h.queries.orders, ({ entries, next }) => {
               const several = {
                 rows: entries,

@@ -478,23 +478,19 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
-  /** Any number of entries that have the same fields, in an order that can be changed. */
-  const entries = <A, C extends View.Content<M, any>>(
+  /** Any number of entries that have the same fields, and below them what adds one. */
+  const added = <A, C extends View.Content<M, any>, D extends View.Children<M>[number]>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     {
-      add,
-      blank,
       entry,
       isOrdered,
       ...options
     }: Labelled & {
-      /** What the button says that adds one. */
-      readonly add: string;
-      readonly blank: A;
       readonly entry: (cell: Form.Cell<A, Whole>) => C;
       /** Whether it matters which of them comes first. */
       readonly isOrdered?: boolean;
     },
+    adding: D,
   ) =>
     grouped(
       cell.path,
@@ -522,8 +518,22 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
               ),
           ),
       ),
-      h.div(changes(add, Form.added(cell, blank), "add")),
+      adding,
     );
+
+  /** Entries of which a button adds a blank one, in an order that can be changed. */
+  const entries = <A, C extends View.Content<M, any>>(
+    cell: Form.Cell<ReadonlyArray<A>, Whole>,
+    {
+      add,
+      blank,
+      ...options
+    }: Parameters<typeof added<A, C, null>>[1] & {
+      /** What the button says that adds one. */
+      readonly add: string;
+      readonly blank: A;
+    },
+  ) => added(cell, options, h.div(changes(add, Form.added(cell, blank), "add")));
 
   /** What nobody shall read over the shoulder. Whoever types it can have a look. */
   const hidden = (
@@ -854,6 +864,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     writing,
     lines,
     translated,
+    added,
     entries,
     day: (cell: Form.Cell<string, Whole>, options: Labelled) => day(cell, "", (next) => next, options),
     optionalDay: (cell: Form.Cell<string | null, Whole>, options: Labelled) =>

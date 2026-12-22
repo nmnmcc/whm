@@ -13,7 +13,7 @@ export const SellingLive = HttpApiBuilder.group(Api, "selling", (handlers) =>
   handlers.handleAll({
     assortment: ({ params }) => inquiry(ofAccount(params.id)(Selling.assortment)),
     choosable: ({ params, query }) => inquiry(ofAccount(params.id)(Selling.choosable(params.productId, query.cycle))),
-    quote: ({ params, payload }) => inquiry(ofAccount(params.id)(Selling.quote(payload))),
+    quote: ({ params, payload, query }) => inquiry(ofAccount(params.id)(Selling.quote(payload, query.language))),
     sell: ({ params, payload }) => operation(withAccount(params.id)(Selling.sell(payload))),
     enterService: ({ params, payload }) =>
       Effect.andThen(

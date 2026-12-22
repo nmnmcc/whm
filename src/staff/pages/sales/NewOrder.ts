@@ -1,5 +1,5 @@
 /** An order that staff place for a customer, such as on the phone, with what it comes to while they write it. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -16,7 +16,9 @@ import { Facts } from "#components/Show";
 import { Wrong } from "#components/Submission";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import type { CustomerCard } from "#domain/Accounts";
 import { CustomerId, OrderId } from "#domain/Ids";
+import { endonyms } from "#domain/Language";
 import { type Assortment, Invoicing, SoldCart } from "#domain/Selling";
 import type { CartQuote } from "#domain/Store";
 import { sumsOf } from "#localization/Sums";
@@ -28,8 +30,16 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetAssortment } from "./Assortment.ts";
-import { hasDomains, OrderInput, saleOf, usual, type Written } from "./OrderInput.ts";
-import { blankDomain, GetChoosable, ProductFields, ReductionFields, SoldDomainFields } from "./SoldFields.ts";
+import { OrderInput, saleOf, soFar, type Written } from "./OrderInput.ts";
+import {
+  AddProduct,
+  blankDomain,
+  GetChoosable,
+  ProductFields,
+  productName,
+  ReductionFields,
+  SoldDomainFields,
+} from "./SoldFields.ts";
 
 class QuoteOrder extends UiHttpApi.QueryService<QuoteOrder>()("staff/QuoteOrder", {
   ...queries,
@@ -48,19 +58,23 @@ const OrderForm = Form.about("NewOrderForm", CustomerId, {
   args: (input, id) => ({ params: { id }, payload: saleOf(input) }),
 });
 
-const decode = Schema.decodeOption(OrderInput);
-
-/** What the order comes to as it is written at the moment, or why it is not possible like that. */
+/** What the order comes to as far as it is filled in, or why it is not possible like that, and what is still missing. */
 const OrderTotal = Html.component({
   name: "OrderTotal",
-  props: Schema.Struct({ id: CustomerId, cart: SoldCart }),
+  props: Schema.Struct({
+    id: CustomerId,
+    /** What is filled in, if anything is. */
+    cart: Schema.NullOr(SoldCart),
+    open: Schema.Array(Schema.Struct({ name: Schema.String, lacks: Schema.String })),
+  }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words },
+  reads: { words: Words, texts: Texts },
   queries: {
     quote: {
       query: QuoteOrder,
-      args: ({ props: { cart, id } }) => ({ params: { id }, payload: cart }),
+      args: ({ props: { cart, id }, reads: { words } }) =>
+        cart === null ? undefined : { params: { id }, query: { language: words.language }, payload: cart },
       debounce: "300 millis",
     },
   },
@@ -69,26 +83,48 @@ const OrderTotal = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { words } = h.reads;
+      const { texts, words } = h.reads;
       const { common, document } = words.messages;
-      const shown = (quote: CartQuote) => {
-        const rows = Array.flatMap([...quote.products, ...quote.domains], ({ lines }, item) =>
-          Array.map(lines, (line, index) => ({ ...line, key: `${item}.${index}` })),
-        );
+      const { cart, open } = h.props;
+      const missing = Array.map(open, ({ lacks, name }, index) => ({
+        key: `open.${index}`,
+        description: name,
+        lacks,
+        amount: "",
+      }));
+      const shown = (quote: CartQuote | null) => {
+        const known =
+          quote === null
+            ? []
+            : Array.flatMap([...quote.products, ...quote.domains], ({ lines }, item) =>
+                Array.map(lines, ({ amount, description }, index) => ({
+                  key: `${item}.${index}`,
+                  description,
+                  lacks: null,
+                  amount: words.format.money({ amount, currency: quote.currency }),
+                })),
+              );
         return Table(h, words, {
-          rows,
+          rows: [...known, ...missing],
           key: ({ key }) => key,
           columns: [
-            { name: document.description, cell: ({ description }) => h.span.class("written").children(description) },
             {
-              name: document.amount,
-              isNumber: true,
-              cell: ({ amount }) => words.format.money({ amount, currency: quote.currency }),
+              name: document.description,
+              cell: ({ description, lacks }) =>
+                h.div.children(
+                  h.span.class("written").children(description),
+                  lacks !== null && h.p.class("faint").children(lacks),
+                ),
             },
+            { name: document.amount, isNumber: true, cell: ({ amount }) => amount },
           ],
-          sums: sumsOf(quote, words),
+          sums: quote === null ? [] : sumsOf(quote, words),
         });
       };
+      if (cart === null)
+        return Array.isReadonlyArrayEmpty(open)
+          ? h.p.class("faint").children(texts.sales.sell.incomplete)
+          : shown(null);
       return h.div.attr("role", "status").children(
         AsyncResult.match(h.queries.quote, {
           onInitial: () => h.p.class("loading").children(common.loading),
@@ -129,11 +165,10 @@ export const NewOrder = Html.component({
       const { params } = h.props.route;
       const { id } = params;
 
-      const ordering = ({ contact, currency, extensions, products }: Assortment) => {
+      const ordering = ({ contact, currency, extensions, products }: Assortment, customer: CustomerCard) => {
         const scene = { id, words, texts, currency, extensions };
-        const first = Array.head(products);
         const initial: Written = {
-          products: Option.match(first, { onNone: () => [], onSome: (product) => [usual(product)] }),
+          products: [],
           domains: [],
           reduction: null,
           registrant: null,
@@ -143,6 +178,18 @@ export const NewOrder = Html.component({
           isConfirmed: true,
           invoicing: "sent",
         };
+        /** What cannot be asked for yet, by its name, and what it lacks. */
+        const openIn = ({ isReductionOpen, openItems, openNames }: ReturnType<typeof soFar>) => [
+          ...Array.map(openItems, ({ item, lacks }) => ({
+            name: pipe(
+              Array.findFirst(products, (each) => each.id === item.productId),
+              Option.match({ onNone: () => titles.Product, onSome: (product) => productName(words, texts, product) }),
+            ),
+            lacks: own.missing[lacks],
+          })),
+          ...Array.map(openNames, (name) => ({ name: name === "" ? titles.Domain : name, lacks: own.missing.rest })),
+          ...(isReductionOpen ? [{ name: texts.catalog.promotions.discount, lacks: own.missing.rest }] : []),
+        ];
         return OrderForm(h, {
           props: { subject: id, initial },
           onEmit: { Sent: ({ result }) => Message.Ordered({ id: result.id }) },
@@ -161,18 +208,15 @@ export const NewOrder = Html.component({
                   : (whole.registrant ?? registrantOf(contact, visit.reading.region)),
               }),
             };
-            return fields.form(
-              ...Option.match(first, {
-                onNone: () => [],
-                onSome: (product) => [
-                  fields.entries(fields.cell("products"), {
-                    label: titles.Products,
-                    add: own.addProduct,
-                    blank: usual(product),
-                    entry: (item) => ProductFields(h, scene, fields, item, products),
-                  }),
-                ],
-              }),
+            const chosen = fields.cell("products");
+            const written = soFar(whole, products);
+            const parts = [
+              Array.isReadonlyArrayNonEmpty(products) &&
+                fields.added(
+                  chosen,
+                  { label: titles.Products, entry: (item) => ProductFields(h, scene, fields, item, products) },
+                  AddProduct(scene, fields, chosen, products),
+                ),
               fields.entries(domains, {
                 label: titles.Domains,
                 add: own.addDomain,
@@ -180,7 +224,11 @@ export const NewOrder = Html.component({
                 entry: (domain) => SoldDomainFields(h, scene, fields, domain),
               }),
               registrant.value !== null &&
-                RegistrantFields(h, words, fields, { ...registrant, value: registrant.value }),
+                fields.group(
+                  "registrant",
+                  { label: sales.domain.registrant },
+                  RegistrantFields(h, words, fields, { ...registrant, value: registrant.value }),
+                ),
               ...ReductionFields(scene, fields, fields.cell("reduction")),
               WayField(fields, words, fields.cell("gateway")),
               fields.area(fields.cell("notes"), { label: sales.order.notes, hint: own.notesHint }),
@@ -191,12 +239,23 @@ export const NewOrder = Html.component({
                 hint: whole.invoicing === "none" ? own.invoicingHint : undefined,
                 options: Array.map(Invoicing.literals, (value) => ({ value, label: own.invoicings[value] })),
               }),
-              h.h2(own.sum),
-              Option.match(Option.filter(decode(whole), hasDomains(products)), {
-                onNone: () => h.p.class("faint").children(own.incomplete),
-                onSome: (input) => OrderTotal(h, { props: { id, cart: saleOf(input).cart } }),
-              }),
-              fields.submit(own.submit),
+            ] as const;
+            return fields.form(
+              h.div
+                .class("beside beside-early")
+                .children(
+                  h.div.class("form").children(...parts),
+                  h.aside
+                    .class("stack stays")
+                    .children(
+                      h.h2(own.sum),
+                      OrderTotal(h, { props: { id, cart: written.cart, open: openIn(written) } }),
+                      whole.invoicing !== "none" &&
+                        customer.language !== words.language &&
+                        h.p.class("faint").children(own.written(endonyms[customer.language])),
+                      fields.submit(own.submit),
+                    ),
+                ),
             );
           },
         });
@@ -218,7 +277,7 @@ export const NewOrder = Html.component({
                     .children(
                       page.title(h.h1),
                       Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
-                      ordering(assortment),
+                      ordering(assortment, customer),
                     ),
               }),
           ),

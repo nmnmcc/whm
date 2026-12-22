@@ -25,6 +25,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetAssortment } from "./Assortment.ts";
 import { DomainFields } from "./DomainFields.ts";
+import { RecordGroups } from "./RecordGroups.ts";
 
 class EnterDomain extends UiHttpApi.CommandService<EnterDomain>()("staff/EnterDomain", {
   ...commands,
@@ -86,24 +87,38 @@ export const NewDomain = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const { set, value } = form.whole;
-            return fields.form(
-              fields.text(fields.cell("name"), { label: titles.Domain }),
-              fields.day(fields.cell("registeredOn"), { label: own.registeredOn }),
-              ...DomainFields(
-                h,
-                words,
-                texts,
+            const shared = DomainFields(
+              h,
+              words,
+              texts,
+              fields,
+              { path: "", value, set: (next) => set({ ...value, ...next }) },
+              { name: Option.getOrNull(Schema.decodeOption(HostName)(value.name)), currency, premium: null },
+            );
+            return fields.sheet(
+              ...RecordGroups(
                 fields,
-                { path: "", value, set: (next) => set({ ...value, ...next }) },
-                { name: Option.getOrNull(Schema.decodeOption(HostName)(value.name)), currency, premium: null },
+                { ...own.groups, where: own.groups.managed },
+                {
+                  what: [fields.text(fields.cell("name"), { label: titles.Domain }), ...shared.what],
+                  where: [
+                    ...shared.where,
+                    fields.lines(fields.cell("nameservers"), {
+                      label: sales.domain.nameservers,
+                      hint: sales.domain.nameserversHint,
+                      rows: 4,
+                    }),
+                  ],
+                  money: [
+                    ...shared.money,
+                    fields.amount(fields.cell("firstAmount"), currency, { label: sales.first, hint: own.firstHint }),
+                    fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
+                  ],
+                  dates: [fields.day(fields.cell("registeredOn"), { label: own.registeredOn }), ...shared.dates],
+                },
               ),
-              fields.lines(fields.cell("nameservers"), {
-                label: sales.domain.nameservers,
-                hint: sales.domain.nameserversHint,
-                rows: 4,
-              }),
-              fields.amount(fields.cell("firstAmount"), currency, { label: sales.first, hint: own.firstHint }),
-              fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
+              shared.registrant,
+              shared.notes,
               fields.submit(own.submit),
             );
           },

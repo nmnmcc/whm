@@ -119,6 +119,9 @@ const New = Schema.Literal("new");
 /** Which of the extensions of a registrar are shown. */
 export const CostsShown = Schema.Literals(["losses", "fresh", "onSale"]);
 
+/** Whether it is asked for whom something new in a list is. */
+const asked = Schema.optionalKey(New);
+
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
 
@@ -242,6 +245,7 @@ export const StaffRoute = Route.union({
       ...StaffOrderFilter.fields,
       open: Schema.optionalKey(OrderId),
       form: Schema.optionalKey(OrderForm),
+      edit: asked,
     },
   }),
   NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
@@ -280,7 +284,7 @@ export const StaffRoute = Route.union({
   Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
   DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
 
-  Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
+  Invoices: Route.make("/admin/invoices", { search: { ...StaffInvoiceFilter.fields, edit: asked } }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
   Billables: Route.make("/admin/billables", { search: BillableFilter.fields }),

@@ -115,7 +115,7 @@ payment goes on waiting.
 What an order says before you decide:
 
 - **Signals** are what is worth a look: a first order, an account that is less than a day old, a mailbox at a provider where
-  anybody opens one, other orders and accounts from the same IP address within a day, earlier orders that were marked as
+  anybody opens one, orders and accounts of others from the same IP address within a day, earlier orders that were marked as
   fraud, payments that failed, and a card from another country than the address. None of them stops anything. Whether a card
   is from elsewhere is known if Stripe or Mollie took the payment.
 - **What accepting does** has a sentence for each thing that waits: on which server the account is created and where the
@@ -136,7 +136,7 @@ open, you see that it is done, and it is never accepted twice.
 
 If a server or a registrar refuses, the order shows why, with **Try again**.
 
-**Cancel order** and **Mark as fraud** in the menu do the same and give the order another status. Whatever was not set up yet
+**Cancel order**, and **Mark as fraud** in the menu, do the same and give the order another status. Whatever was not set up yet
 goes, and a credit note takes back what was unpaid for it:
 
 - What runs already stays, with its lines on the invoice. **Delete its services that run already** ends it as well, with
@@ -171,11 +171,12 @@ is not cancelled but reminded, suspended and ended like an unpaid renewal.
 
 ### Orders that staff place
 
-On the page of a customer, **New order** places one for them, such as on the phone. It works like the store, and goes
-further:
+**New order** places one for a customer, such as on the phone. It is on the page of the customer, and in the menu that makes
+something new and above the list of orders, where you first choose the customer. It works like the store, and goes further:
 
-- Hidden products can be ordered too, and every product in every billing cycle.
-- **Another price** stands in the place of the one of the catalogue, with its own setup fee. It includes the options that are
+- **Add a product** finds one by its name or its group, hidden ones too, and `Enter` takes it.
+- **Another price** stands in the place of the one of the catalogue, with its own setup fee, and makes it possible to sell a
+  product in a billing cycle that the catalogue has no price for. It includes the options that are
   chosen, and the discount of the customer's group is taken off it, as of any price. The service keeps it for its renewals.
 - The discount can be a promotion code, or one for this order alone: a percentage, an amount or the setup fee, for the first
   payment only or for renewals as well. It is listed with the promotions afterwards, as used up.
@@ -183,8 +184,9 @@ further:
 - The customer gets the confirmation and the invoice by mail, or not.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
 
-While you write the order, you see what it comes to, taxes included. What the stock or the limit of a product forbids is
-refused for staff as well. For somebody who is no customer yet, add the customer first.
+Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of a
+product that needs one. You read it in your language, and it says in which one the invoice is written. What the stock or the
+limit of a product forbids is refused for staff as well. For somebody who is no customer yet, add the customer first.
 
 What a customer has already is not ordered but [entered](first-steps.md#customers-you-already-have), without doing anything
 at a panel or registrar.

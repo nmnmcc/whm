@@ -60,9 +60,10 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "Produkt hinzufügen",
+    addProductHint:
+      "Tippen Sie einen Teil des Namens oder der Gruppe, und übernehmen Sie das Produkt mit der Eingabetaste.",
     addDomain: "Domain hinzufügen",
     hidden: (name: string) => `${name} (verborgen)`,
-    noPrice: (cycle: string) => `${cycle} (kein Preis)`,
     ownPrice: "Anderer Preis",
     ownPriceHint:
       "Für ein Stück je Zeitraum, mit seinen Optionen und vor dem Rabatt der Kundengruppe. Der Katalog zählt dann nicht.",
@@ -84,10 +85,19 @@ export const sales: StaffTexts["sales"] = {
     },
     invoicingHint: "Das Bestellte gilt bis zur ersten Verlängerung als bezahlt und wird gleich eingerichtet.",
     sum: "Was es kostet",
-    incomplete: "Sobald alles ausgefüllt ist, sehen Sie hier, was es kostet.",
+    incomplete: "Sobald etwas ausgefüllt ist, sehen Sie hier, was es kostet.",
+    missing: { domain: "Domain fehlt", rest: "Noch nicht ausgefüllt" },
+    written: (language: string) => `Die Rechnung wird in dieser Sprache geschrieben: ${language}.`,
     submit: "Bestellung aufgeben",
   },
   enter: {
+    groups: {
+      what: "Was es ist",
+      where: "Wo es läuft",
+      managed: "Wo sie verwaltet wird",
+      money: "Geld",
+      dates: "Termine",
+    },
     addon: "Zusatzleistung eintragen",
     service:
       "Für alles, was es schon gibt, etwa aus einem anderen System, oder was keines Ihrer Produkte ist. Nichts wird eingerichtet, und es entsteht keine Bestellung. Läuft es auf einem Panel, tragen Sie Server und Benutzernamen so ein, wie sie dort sind.",
@@ -128,6 +138,7 @@ export const sales: StaffTexts["sales"] = {
   labels: {
     intro:
       "Eigene Status sagen genauer, wie weit eine Bestellung ist, etwa „Wartet auf Unterlagen“. Jeder zählt als einer der üblichen.",
+    none: "Es gibt noch keine eigenen Status.",
     add: "Neuer Status",
     edit: "Status bearbeiten",
     name: "Name",

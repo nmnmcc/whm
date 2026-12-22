@@ -763,6 +763,103 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let staff work off the orders that wait, one after the other, with one key for each", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const rows = page.locator(".pane-list .records tbody tr");
+      const shown = page.locator(".pane-entry").getByRole("heading", { name: /^Order \d+$/u });
+      const told = page.getByText(/^Order \d+ is accepted\.$/u);
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      const title = asked(() => shown.innerText());
+      const shows = (name: string) =>
+        asked(() => page.locator(".pane-entry").getByRole("heading", { name, exact: true }).waitFor());
+
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main a[href$='/admin/orders?status=pending']").first().click());
+      yield* asked(() => shown.waitFor());
+      yield* asked(() => page.waitForURL(/[?&]open=/u));
+      const waiting = yield* asked(() => rows.count());
+      assert.isAbove(waiting, 1);
+      const first = yield* title;
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* shows(first);
+
+      yield* press("j");
+      yield* asked(() => page.getByText(`2 of ${waiting}`, { exact: true }).waitFor());
+      const second = yield* title;
+      assert.notStrictEqual(second, first);
+      yield* press("k");
+      yield* shows(first);
+
+      yield* press("c");
+      yield* asked(() => page.getByRole("alertdialog", { name: /^Cancel order/u }).waitFor());
+      yield* press("Escape");
+      yield* asked(() => page.getByRole("alertdialog").waitFor({ state: "detached" }));
+
+      // Whoever presses twice does not accept an order that they have not seen.
+      yield* press("a");
+      yield* press("a");
+      yield* asked(() => told.waitFor());
+      yield* shows(second);
+      yield* asked(() => rows.nth(waiting - 1).waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => rows.count()), waiting - 1);
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* shows(first);
+      yield* asked(() => rows.nth(waiting - 1).waitFor());
+
+      // Where there is no room for both, the order is there alone, and the list one step back.
+      yield* asked(() => page.setViewportSize(narrow));
+      yield* asked(() => rows.first().waitFor({ state: "hidden" }));
+      yield* asked(() => page.getByRole("link", { name: "All waiting orders" }).click());
+      yield* asked(() => rows.first().waitFor());
+      yield* asked(() => shown.waitFor({ state: "hidden" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let staff order for a customer whom they find by the address, and say what is missing", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const sum = page.getByRole("complementary");
+      const take = (what: string, option: string) =>
+        Effect.gen(function* () {
+          yield* asked(() => page.keyboard.type(what));
+          yield* asked(() => page.getByRole("option", { name: option }).waitFor());
+          yield* asked(() => page.keyboard.press("Enter"));
+        });
+
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("button", { name: "New", exact: true }).click());
+      yield* asked(() => page.getByRole("menuitem", { name: "New order" }).click());
+      yield* asked(() => page.getByRole("alertdialog").getByRole("combobox", { name: "Customer" }).click());
+      yield* take(joao, "João Souza");
+      yield* asked(() => page.waitForURL("**/new-order"));
+
+      yield* asked(() => page.getByRole("combobox", { name: "Add a product" }).click());
+      yield* take("hosting start", "Starter");
+      yield* asked(() => sum.getByText("Domain missing").waitFor());
+      yield* asked(() => sum.getByText("The invoice is written in Português (Brasil).").waitFor());
+      yield* asked(() => page.getByRole("textbox", { name: "Domain" }).fill("novo.example"));
+      yield* asked(() => sum.getByText(/novo\.example/u).waitFor());
+      yield* asked(() => sum.getByText("Total", { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => sum.getByText("Domain missing").count()), 0);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => sum.getByRole("button", { name: "Place the order" }).click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: /^Order \d+$/u }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("have many rows on a wide screen, and a card for each where there is little room", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

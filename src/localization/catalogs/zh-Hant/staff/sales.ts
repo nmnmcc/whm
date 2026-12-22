@@ -58,9 +58,9 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "新增產品",
+    addProductHint: "輸入名稱或群組的一部分，然後按 Enter 鍵新增。",
     addDomain: "新增網域",
     hidden: (name: string) => `${name}（已隱藏）`,
-    noPrice: (cycle: string) => `${cycle}（無價格）`,
     ownPrice: "使用其他價格",
     ownPriceHint: "每個週期單件的價格，包含其選項，未扣除客戶群組折扣。此時不再採用產品目錄中的價格。",
     ownDomainPriceHint: "未扣除客戶群組折扣的價格。此時不再採用產品目錄中的價格。",
@@ -81,10 +81,19 @@ export const sales: StaffTexts["sales"] = {
     },
     invoicingHint: "所訂內容在首次續費之前視為已付款，並會立即開通。",
     sum: "費用",
-    incomplete: "填寫完整後，此處會顯示費用。",
+    incomplete: "填寫任一項後，此處會顯示費用。",
+    missing: { domain: "缺少網域", rest: "尚未填寫完整" },
+    written: (language: string) => `帳單使用的語言：${language}。`,
     submit: "送出訂單",
   },
   enter: {
+    groups: {
+      what: "內容",
+      where: "執行位置",
+      managed: "管理位置",
+      money: "金額",
+      dates: "日期",
+    },
     addon: "登錄附加服務",
     service:
       "用於客戶已有的內容（例如來自其他系統），或不屬於您任何產品的內容。系統不會開通任何東西，也不會產生訂單。如果它已在面板上執行，請按面板上的資訊填寫伺服器和使用者名稱。",
@@ -120,6 +129,7 @@ export const sales: StaffTexts["sales"] = {
   /** Statuses of the operator. */
   labels: {
     intro: "自訂狀態可以更準確地說明訂單的進展，例如「等待資料」。每個狀態都算作一種一般狀態。",
+    none: "還沒有自訂狀態。",
     add: "新增狀態",
     edit: "編輯狀態",
     name: "名稱",
