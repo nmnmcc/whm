@@ -18,6 +18,7 @@ import {
   play,
   registration,
   transfer,
+  valuesOf,
 } from "../../support/registrars.ts";
 
 const key = "s3cr3t-key";
@@ -314,6 +315,46 @@ describe("Namecheap", () => {
     }),
   );
 
+  it.effect("tells a registry what it asks beside the contacts, in the words of Namecheap", () =>
+    Effect.gen(function* () {
+      const toldFor = Effect.fnUntraced(function* (domain: string, values: Readonly<Record<string, string | boolean>>) {
+        const { lastCall, registrar } = yield* open({ ...nothing, create: registered });
+        yield* registrar.register({ ...registration, name: HostName.make(domain), fields: valuesOf(values) });
+        const [, parameters] = yield* lastCall;
+        const usual = [
+          "DomainName",
+          "Years",
+          "Nameservers",
+          "AddFreeWhoisguard",
+          "WGEnabled",
+          ...Record.keys(inTheirRoles),
+        ];
+        return Record.filter(parameters, (_, parameter) => !Array.contains(usual, parameter));
+      });
+      assert.deepStrictEqual(
+        yield* toldFor("example.us", { us_nexus: "C31", us_nexus_country: "DE", us_purpose: "P1" }),
+        { RegistrantNexus: "C31", RegistrantNexusCountry: "DE", RegistrantPurpose: "P1" },
+      );
+      // A consent is told only where it is given, and a no is an answer where Namecheap takes one.
+      assert.deepStrictEqual(yield* toldFor("example.eu", { eu_whois_policy: true, eu_delete_policy: false }), {
+        EUAgreeWhoisPolicy: "YES",
+        EUAgreeDeletePolicy: "NO",
+      });
+      assert.deepStrictEqual(
+        yield* toldFor("example.ca", { ca_legal_type: "RES", ca_whois_display: "Private", ca_agreement: true }),
+        { CIRALegalType: "RES", CIRAWhoisDisplay: "Private", CIRAAgreementVersion: "2.0", CIRAAgreementValue: "Y" },
+      );
+      // The same is asked for all kinds of British names, and told under a name for each.
+      const british = { uk_legal_type: "LTD", uk_company_number: "01234567", uk_registered_for: "Engines Ltd" };
+      assert.deepStrictEqual(yield* toldFor("example.org.uk", british), {
+        ORGUKLegalType: "LTD",
+        ORGUKCompanyID: "01234567",
+        ORGUKRegisteredfor: "Engines Ltd",
+      });
+      assert.deepStrictEqual(yield* toldFor("example.com", british), {});
+    }),
+  );
+
   it.effect("tells of a registration that the registry finishes later", () =>
     Effect.gen(function* () {
       const later = ok(
@@ -554,10 +595,17 @@ describe("Namecheap", () => {
         getContacts: contacts,
         setContacts: ok('<DomainSetContactResult Domain="example.co.uk" IsSuccess="true" />'),
       });
-      yield* extra(registrar.contacts).set(name, registration.contacts);
+      yield* extra(registrar.contacts).set(name, registration.contacts, {});
       assert.deepStrictEqual(yield* lastCall, [
         "setContacts",
         { DomainName: name, RegistrantNexus: "C11", ...inTheirRoles },
+      ]);
+      const american = HostName.make("example.us");
+      const fields = valuesOf({ us_nexus: "C12", us_purpose: "P3" });
+      yield* extra(registrar.contacts).set(american, registration.contacts, fields);
+      assert.deepStrictEqual(yield* lastCall, [
+        "setContacts",
+        { DomainName: american, RegistrantNexus: "C12", RegistrantPurpose: "P3", ...inTheirRoles },
       ]);
     }),
   );

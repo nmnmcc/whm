@@ -55,6 +55,7 @@
     "pdfkit": "catalog:",
     "postal-mime": "catalog:",
     "punycode": "catalog:",
+    "re2js": "catalog:",
     "ssh2": "catalog:",
     "uqr": "catalog:"
   },

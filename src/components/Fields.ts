@@ -25,6 +25,7 @@ import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
 import { Secret } from "./Secret.ts";
 import { Outcome, type Submission, Submit } from "./Submission.ts";
+import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
 import { type Ready, Writing } from "./Writing.ts";
 
@@ -32,12 +33,14 @@ import { type Ready, Writing } from "./Writing.ts";
 export interface Parts<Whole> {
   readonly whole: Form.Cell<Whole, Whole>;
   readonly submission: Submission;
+  readonly wasTried: boolean;
   readonly maySend: boolean;
   readonly isRecord: boolean;
   readonly id: (path: string) => string;
   readonly ownProblem: (path: string) => Problem | undefined;
   readonly problem: (path: string) => Problem | undefined;
   readonly isRequired: <A>(cell: Form.Cell<A, Whole>, blank: A) => boolean;
+  readonly refuses: (path: string, blank: unknown) => boolean;
   readonly root: View.Part<"form", []>;
   readonly control: Form.Within<Whole>;
   readonly draft: (cell: Form.Cell<string, Whole>) => string;
@@ -51,8 +54,16 @@ export interface Parts<Whole> {
 export interface Labelled {
   readonly label: string;
   readonly hint?: string | undefined;
-  /** Most people have to fill it in, even though wsctl cannot know that. It is not called optional then. */
-  readonly isExpected?: boolean;
+  /**
+   * It is refused when it is blank, because of something that the schema of the form does not know or finds only once
+   * the rest is right, such as what the operator demands. What the schema itself refuses need not be said.
+   */
+  readonly isDemanded?: boolean;
+}
+
+/** The first field of a part, which also tells what is wrong with the part as a whole. */
+interface Leading extends Labelled {
+  readonly wrong?: Problem | undefined;
 }
 
 export interface Texted extends Labelled {
@@ -72,6 +83,8 @@ export interface Counted extends Labelled {
   /** What it means that there is no number, such as "no limit". It stands in the empty field. */
   readonly none?: string;
 }
+
+const missing: Problem = { _tag: "Missing" };
 
 const isBlank = (text: string): boolean => String.trim(text) === "";
 
@@ -113,11 +126,16 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     problem === undefined ? undefined : Match.valueTags(problem, common.problem(format));
 
   /** What every field says of itself, whatever it looks like. */
-  const about = (path: string, { hint, label }: Labelled, isRequired: boolean) => ({
+  const about = (
+    path: string,
+    { hint, isDemanded = false, label, wrong }: Leading,
+    isRequired: boolean,
+    isEmpty = false,
+  ) => ({
     label,
     hint,
-    problem: said(form.problem(path)),
-    isRequired,
+    problem: said(form.problem(path) ?? wrong ?? (isDemanded && isEmpty && form.wasTried ? missing : undefined)),
+    isRequired: isRequired || isDemanded,
   });
 
   type Typed = Pick<
@@ -128,14 +146,14 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   /** A field in which one types. */
   const typed = (
     path: string,
-    labelled: Labelled,
-    isRequired: boolean,
+    labelled: Leading,
+    isNeeded: boolean,
     value: string,
     look: Typed,
     change: (text: string, tell: Form.Tell<Whole>) => Form.Change<Whole>,
   ) =>
     form.control(h, path, (within, tell) => {
-      const { hint, label, problem } = about(path, labelled, isRequired);
+      const { hint, isRequired, label, problem } = about(path, labelled, isNeeded, isBlank(value));
       return TextField(within, {
         ...look,
         key: path,
@@ -155,7 +173,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     });
 
   /** A field whose value is the text itself. */
-  const plainly = (cell: Form.Cell<string, Whole>, options: Labelled, isRequired: boolean, look: Typed) =>
+  const plainly = (cell: Form.Cell<string, Whole>, options: Leading, isRequired: boolean, look: Typed) =>
     typed(cell.path, options, isRequired, cell.value, look, (text, tell) => tell(cell.set(text)));
 
   /** A field in which a value stands in some notation. What does not read as one stays as it is. */
@@ -172,18 +190,22 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
-  /** Something that is made of several fields, or that has a look of its own, with what it is called above it. */
-  const group = <C extends View.Children<M>>(path: string, options: Labelled, ...children: C) => {
+  /** Something that has a look of its own, with what it is called above it and whether it has to be there. */
+  const grouped = <C extends View.Children<M>>(path: string, options: Labelled, isNeeded: boolean, ...children: C) => {
     const problem = said(form.ownProblem(path));
     return h.fieldset
       .class("group")
       .children(
-        h.legend(options.label),
+        h.legend(options.label, isNeeded && "*"),
         options.hint !== undefined && h.p.class("group-hint").children(options.hint),
         ...children,
         problem !== undefined && h.p.class("group-problem").attr("role", "alert").children(problem),
       );
   };
+
+  /** Several fields that belong together. */
+  const group = <C extends View.Children<M>>(path: string, options: Labelled, ...children: C) =>
+    grouped(path, options, false, ...children);
 
   const text = (cell: Form.Cell<string, Whole>, options: Texted) =>
     plainly(cell, options, form.isRequired(cell, ""), {
@@ -209,10 +231,10 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   /** A sheet to write on. What is above it has its label, and knows where the cursor is. */
   const sheet = (
     cell: Form.Cell<string, Whole>,
-    options: Labelled & { readonly rows?: number },
+    options: Leading & { readonly rows?: number },
     control: Html.H<M>["textarea"],
   ) => {
-    const { hint, isRequired, problem } = about(cell.path, options, form.isRequired(cell, ""));
+    const { hint, isRequired, problem } = about(cell.path, options, form.isRequired(cell, ""), isBlank(cell.value));
     const note = problem ?? hint;
     const noteId = form.id(`${cell.path}-note`);
     return h.div
@@ -311,7 +333,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       lang,
       ready = [],
       ...options
-    }: Labelled & {
+    }: Leading & {
       readonly rows?: number;
       /** Whether it is a text of the operator, whose links can be followed. */
       readonly isOwn: boolean;
@@ -320,8 +342,9 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       readonly enclosures?: Form.Cell<Enclosures, Whole>;
     },
   ) => {
+    const { isRequired, label } = about(cell.path, options, form.isRequired(cell, ""));
     const sheets = Writing(h, words, form, cell, {
-      label: options.label,
+      label: isRequired ? `${label}*` : label,
       isOwn,
       lang,
       ready,
@@ -347,7 +370,11 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     });
     return form
       .receives(h.div, roomFor(enclosures))
-      .children(options === undefined ? room : group(enclosures.path, options, room));
+      .children(
+        options === undefined
+          ? room
+          : grouped(enclosures.path, options, form.isRequired(Form.at(enclosures, "files"), []), room),
+      );
   };
 
   /** Each line is an entry of its own. */
@@ -377,14 +404,13 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   /** A moment, on the clocks of the reader. One that cannot be read is not taken, and the last one stands again. */
   const moment = <At extends DateTime.Utc | null>(
     cell: Form.Cell<At, Whole>,
-    isRequired: boolean,
     read: (text: string) => At,
     options: Labelled,
   ) =>
     plainly(
       Form.inNotation(cell, { show: (value) => (value === null ? "" : format.localTime(value)), read }),
       options,
-      isRequired,
+      form.refuses(cell.path, null),
       { type: "datetime-local" },
     );
 
@@ -401,8 +427,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       readonly markdown?: ReadonlyArray<Ready>;
     },
   ) => {
-    const isRequired = form.isRequired(cell, {});
-    const inLanguage = (language: Language, labelled: Labelled, isNeeded: boolean) => {
+    const inLanguage = (language: Language, labelled: Leading) => {
       const each: Form.Cell<string, Whole> = {
         path: `${cell.path}.${language}`,
         value: cell.value[language] ?? "",
@@ -416,7 +441,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         .children(
           rows !== undefined && markdown !== undefined
             ? writing(each, { ...labelled, rows, isOwn: true, lang: language, ready: markdown })
-            : plainly(each, labelled, isNeeded, rows === undefined ? { type: "text" } : { multiline: true, rows }),
+            : plainly(each, labelled, false, rows === undefined ? { type: "text" } : { multiline: true, rows }),
         );
     };
     /** Those that have a text already, as it is not to be seen before one opens them. */
@@ -425,19 +450,25 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       Array.filter((language) => language !== words.house),
       Array.map((language) => endonyms[language]),
     );
-    const problem = said(form.ownProblem(cell.path));
     return h.div.class("translated").children(
-      inLanguage(words.house, options, isRequired),
-      problem !== undefined && h.p.class("group-problem").attr("role", "alert").children(problem),
-      h.details(
-        h.summary(
-          Icon(h, "translate"),
-          h.span(common.otherLanguages, Array.isReadonlyArrayNonEmpty(others) && ` · ${format.list(others)}`),
-        ),
+      inLanguage(words.house, {
+        ...options,
+        // It may be blank as soon as another language has a text.
+        isDemanded: form.isRequired(cell, Struct.omit(cell.value, [words.house])),
+        wrong: form.ownProblem(cell.path),
+      }),
+      Unfold(
+        h,
+        h.span
+          .class("with-icon")
+          .children(
+            Icon(h, "translate"),
+            h.span(common.otherLanguages, Array.isReadonlyArrayNonEmpty(others) && ` · ${format.list(others)}`),
+          ),
         h.div.class("stack").children(
           Array.map(
             Array.filter(Language.literals, (language) => language !== words.house),
-            (language) => inLanguage(language, { label: endonyms[language] }, false),
+            (language) => inLanguage(language, { label: endonyms[language] }),
           ),
         ),
       ),
@@ -462,9 +493,10 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       readonly isOrdered?: boolean;
     },
   ) =>
-    group(
+    grouped(
       cell.path,
       options,
+      form.isRequired(cell, []),
       ...Array.map(Form.entriesOf(cell), (each, index) =>
         h.div
           .key(`${index}`)
@@ -499,25 +531,24 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   ) =>
     form.control(h, path, (within, tell) =>
       Secret(within, {
-        props: { ...about(path, options, isRequired), name: path, value, ...look },
+        props: { ...about(path, options, isRequired, Redacted.value(value) === ""), name: path, value, ...look },
         onEmit: { Typed: ({ value: next }) => tell(set(next)) },
       }),
     );
 
   /** The digits that an authenticator shows at the moment. */
   const code = (
-    cell: Omit<Form.Cell<Redacted.Redacted, Whole>, "value"> & { readonly value: Redacted.Redacted | null },
+    given: Omit<Form.Cell<Redacted.Redacted, Whole>, "value"> & { readonly value: Redacted.Redacted | null },
     options: Labelled,
-  ) =>
-    hidden({ ...cell, value: cell.value ?? nothing }, options, true, {
-      autocomplete: "one-time-code",
-      hasDigits: true,
-    });
+  ) => {
+    const cell = { ...given, value: given.value ?? nothing };
+    return hidden(cell, options, form.isRequired(cell, nothing), { autocomplete: "one-time-code", hasDigits: true });
+  };
 
   const password = (
     cell: Form.Cell<Redacted.Redacted, Whole>,
     options: Labelled & { readonly autocomplete: "current-password" | "new-password" | "off" },
-  ) => hidden(cell, options, true, { autocomplete: options.autocomplete });
+  ) => hidden(cell, options, form.isRequired(cell, nothing), { autocomplete: options.autocomplete });
 
   /** A password that someone chooses for themselves, with how hard it is to guess. */
   const newPassword = (cell: Form.Cell<Redacted.Redacted, Whole>, label: string) => {
@@ -532,15 +563,23 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
-  /** A secret of the operator at another system. One that is stored is never shown, and stays if none is typed. */
+  /** A secret at another system. One that is stored is never shown, and stays if none is typed. */
   const secret = (
-    { path, set, value }: Form.Cell<Redacted.Redacted | undefined, Whole>,
+    cell: Form.Cell<Redacted.Redacted | undefined, Whole>,
     { isStored, ...options }: Labelled & { readonly isStored: boolean },
   ) =>
     hidden(
-      { path, value: value ?? nothing, set: (next) => set(Redacted.value(next) === "" ? undefined : next) },
-      { ...options, hint: options.hint ?? (isStored ? common.stored : undefined) },
-      !isStored,
+      {
+        path: cell.path,
+        value: cell.value ?? nothing,
+        set: (next) => cell.set(Redacted.value(next) === "" ? undefined : next),
+      },
+      {
+        ...options,
+        hint: options.hint ?? (isStored ? common.stored : undefined),
+        isDemanded: !isStored && options.isDemanded === true,
+      },
+      !isStored && form.isRequired(cell, undefined),
       { autocomplete: "off" },
     );
 
@@ -650,13 +689,14 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
 
   const checkbox = (cell: Form.Cell<boolean, Whole>, options: Labelled) => {
-    const { hint, label, problem } = about(cell.path, options, false);
+    const { hint, isRequired, label, problem } = about(cell.path, options, form.isRequired(cell, false));
     const note = problem ?? hint;
     return h.div.class("check").children(
       form.control(h, cell.path, (within, tell) =>
         Checkbox(within, {
           checked: cell.value,
-          label,
+          label: isRequired ? `${label}*` : label,
+          required: isRequired,
           error: problem !== undefined,
           name: cell.path,
           onToggle: (isChecked) => tell(cell.set(isChecked)),
@@ -670,17 +710,20 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
-  /** A control that a page draws itself. It learns what is wrong with each part of what it changes. */
+  /** A control that a page draws itself. It learns what each part of what it changes has to say of itself. */
   const drawn = <A>(
     { path }: Form.Cell<A, Whole>,
     draw: (
       within: Html.H<Form.Change<Whole>>,
       tell: Form.Tell<Whole>,
-      problemOf: (part: string) => string | null,
+      sayOf: (part: string) => { readonly isRequired: boolean; readonly problem: string | null },
     ) => ReturnType<Form.Draw<Whole>>,
   ) =>
     form.control(h, path === "" ? "whole" : path, (within, tell) =>
-      draw(within, tell, (part) => said(form.problem(path === "" ? part : `${path}.${part}`)) ?? null),
+      draw(within, tell, (part) => {
+        const whole = path === "" ? part : `${path}.${part}`;
+        return { isRequired: form.refuses(whole, ""), problem: said(form.problem(whole)) ?? null };
+      }),
     );
 
   /** The form with the choice that a control names. */
@@ -796,9 +839,9 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     optionalDay: (cell: Form.Cell<string | null, Whole>, options: Labelled) =>
       day<string | null>(cell, null, (next) => (next === "" ? null : next), options),
     moment: (cell: Form.Cell<DateTime.Utc, Whole>, options: Labelled) =>
-      moment(cell, true, (next) => Option.getOrElse(format.parseLocalTime(next), () => cell.value), options),
+      moment(cell, (next) => Option.getOrElse(format.parseLocalTime(next), () => cell.value), options),
     optionalMoment: (cell: Form.Cell<DateTime.Utc | null, Whole>, options: Labelled) =>
-      moment<DateTime.Utc | null>(cell, false, (next) => Option.getOrNull(format.parseLocalTime(next)), options),
+      moment<DateTime.Utc | null>(cell, (next) => Option.getOrNull(format.parseLocalTime(next)), options),
     newPassword,
     password,
     secret,
@@ -823,7 +866,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       written(optionally(amounts(currency)), null)(cell, { ...options, unit: currency.code }),
     /** A choice of one. */
     select: <A extends string>(cell: Form.Cell<A, Whole>, options: Offered<A>) =>
-      chosen<A>(cell, options, keyed(options.options), true),
+      chosen<A>(cell, options, keyed(options.options), form.refuses(cell.path, "")),
     /** A choice of one or none. */
     optionalSelect: <A extends string>(
       cell: Form.Cell<A | null, Whole>,
@@ -839,9 +882,10 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     lookup,
     /** Any number of choices. */
     checks: <A extends string>(cell: Form.Cell<ReadonlyArray<A>, Whole>, options: Offered<A>) =>
-      group(
+      grouped(
         cell.path,
         options,
+        form.isRequired(cell, []),
         ...Array.map(options.options, ({ label, value }) =>
           form.control(h, `${cell.path}.${value}`, (within, tell) =>
             Checkbox(within, {

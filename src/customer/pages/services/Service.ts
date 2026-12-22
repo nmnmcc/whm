@@ -3,10 +3,12 @@ import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { keptFacts } from "#components/CustomFields";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { type CustomerNeed, mayAccess } from "#domain/Access";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -135,6 +137,7 @@ export const Service = Html.component({
                     words.translate(option.name),
                     option.kind === "quantity" ? format.number(option.quantity) : words.translate(option.value),
                   ]),
+                  ...keptFacts(words, service.fields),
                   [own.since, Day(h, words, registeredOn)],
                   [
                     own.order,
@@ -189,8 +192,9 @@ export const Service = Html.component({
               isLiveService(status) &&
                 cancellation === null &&
                 mayCancel &&
-                h.details(
-                  h.summary(cancel.title),
+                Unfold(
+                  h,
+                  cancel.title,
                   CancelForm(h, {
                     props: {
                       id,

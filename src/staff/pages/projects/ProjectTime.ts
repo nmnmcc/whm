@@ -103,7 +103,6 @@ export const ProjectTime = Html.component({
           fields.optionalSelect(fields.cell("taskId"), {
             label: shown.task,
             none: own.noTask,
-            isExpected: true,
             options: Array.map(tasks, (task) => ({ value: task.id, label: task.title })),
           }),
           h.div

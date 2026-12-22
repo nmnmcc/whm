@@ -8,7 +8,6 @@ export const registry: RegistryWords = {
     organization: "Organisation",
     email: "E-Mail-Adresse",
     phone: "Telefon",
-    phoneHint: "Mit + und der Ländervorwahl.",
   },
   part: {
     records: "DNS-Einträge",
@@ -126,6 +125,11 @@ export const registry: RegistryWords = {
     question: (domain) => `${domain} endgültig löschen?`,
     consequence:
       "Websites und E-Mails unter diesem Namen funktionieren sofort nicht mehr, und jemand anderes kann ihn registrieren. Bereits Bezahltes wird nicht erstattet.",
+  },
+  asked: {
+    title: "Angaben für die Registrierungsstelle",
+    forDomain: (domain: string) => `Angaben für die Registrierungsstelle von ${domain}`,
+    hint: "Nur mit diesen Angaben vergibt die Registrierungsstelle die Domain. Sie darf sie veröffentlichen.",
   },
   together: {
     title: "Mit den angekreuzten Domains",

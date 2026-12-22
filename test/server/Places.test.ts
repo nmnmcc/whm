@@ -69,7 +69,7 @@ layer(World.layer, { buildPerTest: true })("An address in an area that its count
       const { read } = yield* Database;
       const address = tokyo("JP-13");
       const { customer, domain } = yield* World.holding();
-      const profile = Struct.pick(customer, Struct.keys(Profile.fields));
+      const profile = Struct.pick(customer, Struct.keys(Profile.to.fields));
       yield* World.addPayMethod(customer.id);
       const method = yield* known(read.query.payMethods.findFirst({ where: { customerId: customer.id } }));
       const answers = [

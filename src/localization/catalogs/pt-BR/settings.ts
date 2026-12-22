@@ -382,9 +382,9 @@ export const settings: Messages["settings"] = {
       label: "O que os clientes não podem alterar por conta própria",
       help: "Eles ainda podem preencher o que está vazio. Depois disso, só a equipe altera.",
     },
-    consentBox: {
-      label: "Pergunta sobre novidades e ofertas no cadastro",
-      help: "Na União Europeia, entre outros lugares, uma caixa já marcada não vale como consentimento.",
+    askForConsent: {
+      label: "Perguntar sobre novidades e ofertas no cadastro",
+      help: "Com uma caixa para marcar. Só vale como consentimento o que a própria pessoa marca.",
     },
     consentText: {
       label: "Texto ao lado da caixa",
@@ -427,7 +427,7 @@ export const settings: Messages["settings"] = {
       help: "Sem isso, ler uma caixa de correio não basta para entrar. Um colega ou a linha de comando ainda pode gerar um link.",
     },
     blockStaffAfter: {
-      label: "Tentativas de acesso da equipe antes de uma pausa",
+      label: "Falhas de acesso da equipe",
       help: "Tantas tentativas sem sucesso da mesma rede, dentro do tempo de uma pausa, são demais. Deixe em branco para não haver pausa.",
     },
     blockStaffFor: {
@@ -507,7 +507,7 @@ export const settings: Messages["settings"] = {
       help: "Abaixo de cada novidade há um link para estas redes. Elas só ficam sabendo dos leitores quando alguém segue o link.",
     },
     downloadMegabytes: {
-      label: "Tamanho máximo dos arquivos para baixar",
+      label: "Tamanho máximo dos downloads",
       help: "Para arquivos que a equipe oferece aos clientes. O servidor web à frente do wsctl precisa deixar passar requisições desse tamanho.",
     },
     sendMails: {
@@ -676,7 +676,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "Telefone para faturas",
-      help: "A XRechnung precisa dele, junto com o endereço de e-mail da sua empresa.",
+      help: "A XRechnung precisa dele, junto com o endereço de e-mail da sua empresa. Sem + e o código do país, vale o número como é discado no país da sua empresa.",
     },
     bankAccount: {
       label: "Conta bancária",

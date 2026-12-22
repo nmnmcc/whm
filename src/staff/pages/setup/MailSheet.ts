@@ -78,6 +78,9 @@ const Insertable = Schema.Struct({
 });
 type Insertable = typeof Insertable.Type;
 
+/** Whether a part may not be blank, and what is wrong with it. */
+const Says = Schema.Struct({ isRequired: Schema.Boolean, problem: Schema.NullOr(Schema.String) });
+
 const Props = Schema.Struct({
   draft: Written,
   insertable: Schema.Array(Insertable),
@@ -85,8 +88,7 @@ const Props = Schema.Struct({
   language: Language,
   /** The name of the draft within its form. */
   path: Schema.String,
-  /** What is wrong with each part. */
-  problems: Schema.Struct({ subject: Schema.NullOr(Schema.String), body: Schema.NullOr(Schema.String) }),
+  says: Schema.Struct({ subject: Says, body: Says }),
   labels: Schema.Struct({
     subject: Schema.String,
     text: Schema.String,
@@ -171,7 +173,7 @@ export const MailSheet = Html.component({
     });
   },
   view: (h, model) => {
-    const { draft, insertable, labels: own, language, path, problems } = h.props;
+    const { draft, insertable, labels: own, language, path, says } = h.props;
     const offers = offersFor(model, h.props);
     const listId = `${path}-offers`;
     const noteId = `${path}-note`;
@@ -182,12 +184,15 @@ export const MailSheet = Html.component({
       name: `${path}.${part}`,
       lang: language,
       autocomplete: "off" as const,
-      "aria-invalid": problems[part] === null ? undefined : ("true" as const),
+      required: says[part].isRequired ? "" : undefined,
+      "aria-invalid": says[part].problem === null ? undefined : ("true" as const),
       "aria-describedby": noteId,
       "aria-autocomplete": "list" as const,
       "aria-controls": isOpen && model.part === part ? listId : undefined,
       "aria-activedescendant": isOpen && model.part === part ? `${listId}-${model.marked}` : undefined,
     });
+    const starred = (label: string, part: Part) => (says[part].isRequired ? `${label}*` : label);
+    const text = starred(own.text, "body");
     const keys = HtmlKeyboard.shortcuts(
       isOpen
         ? [
@@ -217,7 +222,7 @@ export const MailSheet = Html.component({
       ({ selectionEnd, selectionStart, value }: Html.ValuePayload) =>
         Message.Typed({ part, text: value, start: selectionStart, end: selectionEnd });
 
-    const wrong = Array.filter([problems.subject, problems.body], (problem) => problem !== null);
+    const wrong = Array.filter([says.subject.problem, says.body.problem], (problem) => problem !== null);
     return h.div.class("stack").children(
       Array.isReadonlyArrayNonEmpty(insertable) &&
         ChipSet(h, {
@@ -232,7 +237,7 @@ export const MailSheet = Html.component({
         }),
       h.div.class("letter").children(
         h.label.class("letter-subject").children(
-          h.span(own.subject),
+          h.span(starred(own.subject, "subject")),
           h.input
             .ref(Subject)
             .attrs({ ...common("subject"), type: "text" })
@@ -243,7 +248,7 @@ export const MailSheet = Html.component({
         ),
         h.textarea
           .ref(Body)
-          .attrs({ ...common("body"), "aria-label": own.text, placeholder: own.text, rows: "14" })
+          .attrs({ ...common("body"), "aria-label": text, placeholder: text, rows: "14" })
           .value(draft.body)
           .on("input", typed("body"))
           .on("selectionchange", selected("body"))

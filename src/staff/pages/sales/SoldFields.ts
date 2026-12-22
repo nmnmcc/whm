@@ -1,20 +1,23 @@
 /** The fields for what staff sell: a product with what can be chosen for it, a domain, and a discount. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Option, pipe, Record, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { ChoiceField, settingsOf } from "#components/Choices";
+import { QuestionFields } from "#components/CustomFields";
 import { nameLanguages } from "#components/domain/NameLanguages";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import type { Wording } from "#components/Words";
+import type { AskedField } from "#domain/CustomFields";
 import { Cycle, Recurring } from "#domain/Cycle";
 import { CustomerId, ProductId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import type { Choosable, OwnDomainFees, OwnFees, Reduction, SellableProduct } from "#domain/Selling";
-import { HostName, isInternational } from "#domain/Text";
+import { questionsWith } from "#domain/RegistryFields";
+import type { Assortment, Choosable, OwnDomainFees, OwnFees, Reduction, SellableProduct } from "#domain/Selling";
+import { extensionOf, HostName, isInternational } from "#domain/Text";
 import { DomainExtra } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -51,6 +54,7 @@ export interface Scene {
   readonly words: Wording;
   readonly texts: StaffTexts;
   readonly currency: Currency;
+  readonly extensions: Assortment["extensions"];
 }
 
 type Own = typeof OwnFees.Encoded;
@@ -194,11 +198,21 @@ export const blankDomain: WrittenDomain = {
   nameservers: [],
   language: null,
   fees: null,
+  questions: [],
 };
+
+/** What the registry of a name asks, if its extension is sold. */
+const askedFor = (extensions: Scene["extensions"], name: string): ReadonlyArray<AskedField> =>
+  pipe(
+    Schema.decodeOption(HostName)(name),
+    Option.flatMap(extensionOf),
+    Option.flatMap((wanted) => Array.findFirst(extensions, ({ extension }) => extension === wanted)),
+    Option.match({ onNone: () => [], onSome: ({ fields }) => fields }),
+  );
 
 export const SoldDomainFields = <M, Whole extends object>(
   h: Html.H<M>,
-  { currency, texts: { sales, titles }, words }: Scene,
+  { currency, extensions, texts: { sales, titles }, words }: Scene,
   fields: Fields.Fields<M, Whole>,
   domain: Form.Cell<WrittenDomain, Whole>,
 ) => {
@@ -207,7 +221,22 @@ export const SoldDomainFields = <M, Whole extends object>(
   const { path, set, value: fees } = Form.at(domain, "fees");
   const blankFees: OwnDomain = { first: noNumber, renewal: noNumber };
   return h.div.class("stack").children(
-    fields.text(Form.at(domain, "name"), { label: titles.Domain }),
+    fields.text(
+      {
+        ...Form.at(domain, "name"),
+        // Another registry may ask something else, and nothing that it asks as well has to be filled in again.
+        set: (name) =>
+          domain.set({
+            ...domain.value,
+            name,
+            questions: questionsWith(
+              askedFor(extensions, name),
+              Record.fromEntries(Array.map(domain.value.questions, ({ key, value }) => [key, value])),
+            ),
+          }),
+      },
+      { label: titles.Domain },
+    ),
     fields.select(Form.at(domain, "kind"), {
       label: sales.order.kind,
       options: Array.map(["register", "transfer"] as const, (value) => ({
@@ -231,6 +260,7 @@ export const SoldDomainFields = <M, Whole extends object>(
         none: sales.domain.noLanguage,
         options: nameLanguages(words),
       }),
+    ...QuestionFields(h, words, fields, Form.at(domain, "questions"), askedFor(extensions, domain.value.name)),
     fields.checkbox(
       { path, value: fees !== null, set: (isOwn) => set(isOwn ? blankFees : null) },
       { label: own.ownPrice, hint: own.ownDomainPriceHint },

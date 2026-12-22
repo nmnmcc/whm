@@ -85,6 +85,8 @@ export const catalog: StaffTexts["catalog"] = {
     when: "開設の時期",
     requireDomain: "ドメインが必要",
     requireDomainHint: "顧客は注文時に入力するか、新しく登録します。",
+    requireHostname: "ホスト名が必要",
+    requireHostnameHint: "顧客は注文時に入力し、root パスワードを決めることもできます。",
     termDays: "終了までの日数",
     termDaysHint:
       "開設日から数えます。お支払いの有無にかかわらず、この日数が過ぎると削除されます。お試し期間などに使います。",

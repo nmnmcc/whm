@@ -10,6 +10,7 @@ import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Support from "../Support.ts";
 import * as TicketBills from "../TicketBills.ts";
+import * as TicketFields from "../TicketFields.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping, uploadsOf } from "./Files.ts";
@@ -27,6 +28,7 @@ export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
       ),
     rate: ({ params, payload }) =>
       changeOwn(Support.asCustomer(Support.rate(params.number, params.replyId, payload.rating))),
+    fill: ({ params, payload }) => changeOwn(Support.asCustomer(Support.fill(params.number, payload))),
     close: ({ params }) => changeOwn(Support.asCustomer(Support.close(params.number))),
     judge: ({ params, payload }) => changeOwn(Support.asCustomer(Support.judge(params.number, payload))),
     download: ({ params }) =>
@@ -50,6 +52,7 @@ export const GuestTicketsLive = HttpApiBuilder.group(Api, "guestTickets", (handl
       ),
     rate: ({ params, payload, query }) =>
       operation(Support.asGuest(query.key)(Support.rate(params.number, params.replyId, payload.rating))),
+    fill: ({ params, payload, query }) => operation(Support.asGuest(query.key)(Support.fill(params.number, payload))),
     close: ({ params, query }) => operation(Support.asGuest(query.key)(Support.close(params.number))),
     judge: ({ params, payload, query }) => operation(Support.asGuest(query.key)(Support.judge(params.number, payload))),
     download: ({ params, query }) =>
@@ -72,6 +75,8 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     get: ({ params }) => inquiry(Support.staffView(params.id)),
     edit: ({ params, payload }) => operation(Filing.edit(params.id, payload)),
     move: ({ params, payload }) => operation(Filing.move(params.id, payload)),
+    fill: ({ params, payload }) => operation(Support.staffFill(params.id, payload)),
+    showPassword: ({ params }) => operation(Support.showPassword(params.id, params.field)),
     remove: ({ params }) => operation(Filing.remove(params.id)),
     merge: ({ payload }) => operation(Filing.merge(payload)),
     handle: ({ payload }) => Filing.handle(payload),
@@ -109,6 +114,7 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     editRule: ({ params, payload }) => operation(Automation.editRule(params.id, payload)),
     removeRule: ({ params }) => operation(Automation.removeRule(params.id)),
     cannedReplies: () => inquiry(Support.cannedReplyList),
+    placeholders: () => inquiry(TicketFields.placeholders),
     addCannedReply: ({ payload }) => operation(Support.addCannedReply(payload)),
     editCannedReply: ({ params, payload }) => operation(Support.editCannedReply(params.id, payload)),
     removeCannedReply: ({ params }) => operation(Support.removeCannedReply(params.id)),

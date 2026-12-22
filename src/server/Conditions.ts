@@ -13,7 +13,7 @@ import * as tables from "./database/schema/index.ts";
 import { Office } from "./Operation.ts";
 import { self } from "./Staff.ts";
 
-const { customers, domains, productAddons, services, tlds } = tables;
+const { customers, domains, fields, fieldValues, productAddons, services, tlds } = tables;
 
 /** The services that belong to another one. */
 const addon = alias(services, "addon");
@@ -76,6 +76,20 @@ export const ofCustomers = Effect.fnUntraced(function* (conditions: CustomerCond
       .from(domains)
       .where(and(eq(domains.customerId, customers.id), ofDomains(which))),
   }));
+  const filled = Array.map(conditions.fields, ({ field, is }) =>
+    exists(
+      read
+        .select({ one: sql`1` })
+        .from(fieldValues)
+        .where(
+          and(
+            eq(fieldValues.customerId, customers.id),
+            eq(fieldValues.fieldId, field),
+            among(sql`${fieldValues.value} #>> '{}'`, is),
+          ),
+        ),
+    ),
+  );
   return and(
     among(customers.status, statuses),
     among(customers.groupId, groups),
@@ -87,6 +101,7 @@ export const ofCustomers = Effect.fnUntraced(function* (conditions: CustomerCond
       sql`(${number}) >= ${atLeast}`,
       atMost === null ? undefined : sql`(${number}) <= ${atMost}`,
     ]),
+    ...filled,
   );
 });
 
@@ -113,6 +128,15 @@ export const choices = Effect.gen(function* () {
     extensions: Array.map(
       yield* read.select({ tld: tlds.tld }).from(tlds).orderBy(tlds.position, tlds.tld),
       ({ tld }) => tld,
+    ),
+    // What a password is cannot be asked, as it is sealed.
+    fields: Array.filter(
+      yield* read
+        .select({ id: fields.id, name: fields.name, shape: fields.shape })
+        .from(fields)
+        .where(eq(fields.of, "customers"))
+        .orderBy(fields.position, fields.key),
+      ({ shape }) => shape._tag !== "Password",
     ),
   } satisfies Choices;
 }).pipe(Effect.withSpan("Conditions.choices"));

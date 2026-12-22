@@ -8,6 +8,8 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
+import { withAnswers, withQuestions } from "#domain/CustomFields";
+import { reachable } from "#domain/Phone";
 import { AccountOpening } from "#domain/Users";
 
 import { commands } from "../../Client.ts";
@@ -23,9 +25,9 @@ class OpenAccount extends UiHttpApi.CommandService<OpenAccount>()("customer/Open
 }) {}
 
 const OpeningForm = Form.make("OpeningForm", {
-  input: AccountOpening,
+  input: reachable(withQuestions(AccountOpening.to.fields)),
   command: OpenAccount,
-  args: (payload) => ({ payload }),
+  args: (values) => ({ payload: withAnswers(values) }),
 });
 
 const Message = UiSchema.TaggedEnum({ Opened: {} });
@@ -56,7 +58,7 @@ export const NewAccount = Html.component({
                   subject: null,
                   initial: {
                     name: person?.name ?? "",
-                    ...beginningOf(visit),
+                    ...beginningOf(visit, []),
                   },
                 },
                 onEmit: { Sent: () => Message.Opened() },
@@ -75,6 +77,7 @@ export const NewAccount = Html.component({
                       taxId: fields.cell("taxId"),
                       currency: fields.cell("currency"),
                       marketing: fields.cell("marketing"),
+                      questions: fields.cell("questions"),
                     }),
                     fields.submit(accounts.open),
                   );

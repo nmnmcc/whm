@@ -71,6 +71,8 @@ export const support: StaffTexts["support"] = {
     after: "之後的狀態",
     unchanged: "維持不變",
     filing: "處理",
+    fields: "自訂欄位",
+    keptFields: "先前所在部門的欄位",
     copies: "副本",
     copiesHint: "每行一個地址。對方會收到我們的回覆，也可以用郵件回信。",
     pinned: "在清單中置頂",
@@ -95,7 +97,7 @@ export const support: StaffTexts["support"] = {
     allOfCustomer: "此客戶的所有工單",
     meanwhile: "自您開啟此頁面以來，工單有以下變化：",
     noticed: "我已知悉",
-    move: "轉給其他客戶或聯絡人",
+    move: "轉給其他人",
     bill: "向客戶計費",
     moveHint: "原提出者將無法再查看此工單。其已寫的訊息會保留，並標明其地址。",
     noContact: "帳戶本人",
@@ -157,6 +159,7 @@ export const support: StaffTexts["support"] = {
     name: "名稱",
     nameHint: "僅員工在選擇時可見。",
     message: "內文",
+    messageHint: "自訂欄位的預留位置（如 {{fields.server_name}}）取工單的值，沒有時取客戶的值。",
     question: (name) => `要刪除「${name}」嗎？`,
     consequence: "已傳送的回覆不受影響。",
   },
@@ -180,6 +183,10 @@ export const support: StaffTexts["support"] = {
     note: "內部備註",
     answer: "給客戶的回覆",
     answerHint: "與其他回覆一樣透過電子郵件寄出。",
+    field: "自訂欄位",
+    emptied: "清空",
+    fieldsOfOne: "規則只針對一個部門，或會將工單移至某個部門時，才能設定自訂欄位。",
+    noFields: "此部門沒有可在這裡設定的自訂欄位。",
   },
   rules: {
     intro:
@@ -267,5 +274,6 @@ export const support: StaffTexts["support"] = {
     staff: "員工",
     state: "狀態",
     public: "對所有人開放",
+    fieldsOf: (name: string) => `${name}的自訂欄位`,
   },
 };

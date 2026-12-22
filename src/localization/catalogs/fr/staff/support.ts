@@ -72,6 +72,8 @@ export const support: StaffTexts["support"] = {
     after: "Statut après l’envoi",
     unchanged: "Reste inchangé",
     filing: "Traitement",
+    fields: "Champs personnalisés",
+    keptFields: "Des services d’assistance précédents",
     copies: "Copies à",
     copiesHint: "Une adresse par ligne. Chacune reçoit nos réponses et peut y répondre par e-mail.",
     pinned: "Épingler en haut de la liste",
@@ -96,7 +98,7 @@ export const support: StaffTexts["support"] = {
     allOfCustomer: "Toutes les demandes de ce client",
     meanwhile: "Depuis que vous avez ouvert cette page, la demande a évolué :",
     noticed: "J’en ai pris connaissance",
-    move: "Attribuer à un autre client ou contact",
+    move: "Réattribuer le ticket",
     bill: "Facturer le client",
     moveHint: "La personne qui avait la demande jusqu’ici n’y aura plus accès. Ses messages restent, avec son adresse.",
     noContact: "Le compte lui-même",
@@ -165,6 +167,8 @@ export const support: StaffTexts["support"] = {
     name: "Nom",
     nameHint: "Seule l’équipe le voit, au moment de choisir.",
     message: "Texte",
+    messageHint:
+      "Une variable de champ personnalisé, comme {{fields.server_name}}, prend la valeur de la demande, ou à défaut celle du client.",
     question: (name) => `Supprimer « ${name} » ?`,
     consequence: "Les réponses déjà envoyées restent telles quelles.",
   },
@@ -190,6 +194,11 @@ export const support: StaffTexts["support"] = {
     note: "Note interne",
     answer: "Réponse au client",
     answerHint: "Elle part par e-mail comme toute autre réponse.",
+    field: "Champ personnalisé",
+    emptied: "Vidé",
+    fieldsOfOne:
+      "Une règle peut définir un champ personnalisé dès qu’elle porte sur un seul service d’assistance ou y déplace les demandes.",
+    noFields: "Ce service d’assistance n’a aucun champ personnalisé qui puisse être défini ici.",
   },
   rules: {
     intro:
@@ -282,5 +291,6 @@ export const support: StaffTexts["support"] = {
     staff: "Équipe",
     state: "État",
     public: "Pour tout le monde",
+    fieldsOf: (name: string) => `Champs personnalisés de ${name}`,
   },
 };

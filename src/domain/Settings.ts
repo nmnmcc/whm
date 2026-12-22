@@ -8,6 +8,7 @@ import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
+import { completed } from "./Completed.ts";
 import { PremiumPricing } from "./Costs.ts";
 import { Recurring } from "./Cycle.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
@@ -24,7 +25,7 @@ import { OwnWords } from "./OwnWords.ts";
 import { PanelLinks } from "./PanelLinks.ts";
 import { minimumLength } from "./Password.ts";
 import { ParticipantId } from "./Peppol.ts";
-import { Phone } from "./Phone.ts";
+import { dialledIn, Phone } from "./Phone.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Registrant } from "./Registrant.ts";
@@ -35,7 +36,6 @@ import { type CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddre
 import { inEach, TranslatedNotes } from "./Translated.ts";
 import {
   AfterOrder,
-  ConsentBox,
   type DocumentKind,
   LockableField,
   ProfileField,
@@ -325,7 +325,7 @@ const rules = {
   verifyEmail: setting(Schema.Boolean, false),
   requiredFields: setting(Schema.Array(ProfileField), ["address"]),
   lockedFields: setting(Schema.Array(LockableField), []),
-  consentBox: setting(ConsentBox, "unticked"),
+  askForConsent: setting(Schema.Boolean, true),
   /** What stands beside the box, if the words of wsctl are not enough. */
   consentText: setting(inEach(Line), {}),
   chooseMails: setting(Schema.Boolean, false),
@@ -514,8 +514,14 @@ interface WithoutDefault extends Struct.Lambda {
 }
 const written = Struct.map(rules, Struct.lambda<WithoutDefault>(Struct.get("to")));
 
-/** The rules in a form, where each of them has a value. */
-export const SettingsForm = Schema.Struct(written).check(suspendsFirst, numbersDiffer, explainsExemption);
+/** The rules in a form, where each of them has a value. The telephone may be written as it is dialled where the company is. */
+export const SettingsForm = completed(
+  Schema.Struct(written).check(suspendsFirst, numbersDiffer, explainsExemption),
+  (form) => ({
+    ...form,
+    invoicePhone: form.invoicePhone === null ? null : dialledIn(form.companyAddress?.country, form.invoicePhone),
+  }),
+);
 export type SettingsForm = typeof SettingsForm.Type;
 
 /** Some of the rules. Those that are not among them stay as they are. */
@@ -642,7 +648,7 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   verifyEmail: "accounts",
   requiredFields: "accounts",
   lockedFields: "accounts",
-  consentBox: "accounts",
+  askForConsent: "accounts",
   consentText: "accounts",
   chooseMails: "accounts",
   staffSecondStep: "security",

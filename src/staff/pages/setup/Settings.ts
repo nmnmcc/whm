@@ -12,9 +12,11 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { dialled } from "#components/Phone";
 import { blankAddress, languages, OwnZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import { Format, Untaxed } from "#domain/Electronic";
@@ -33,15 +35,7 @@ import {
   usualSeries,
 } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
-import {
-  AfterOrder,
-  ConsentBox,
-  LockableField,
-  ProfileField,
-  ProjectPart,
-  RegistrationMode,
-  Restart,
-} from "#domain/Vocabulary";
+import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
@@ -271,23 +265,21 @@ export const Settings = Html.component({
               counted(cell("invoiceDaysBefore"), "beforeDue", said("invoiceDaysBefore")),
               fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
               // Most operators invoice every cycle alike. Days of their own are seen.
-              h.details
-                .class("unfold")
-                .attr("open", Array.some(Renewed.literals, (kind) => daysFor.value[kind] !== null) ? "" : undefined)
-                .children(
-                  h.summary(said("invoiceDaysFor").label),
-                  h.div.class("stack").children(
-                    h.p(said("invoiceDaysFor").hint),
-                    ...Array.map(Renewed.literals, (kind) => {
-                      const days = Form.at(daysFor, kind);
-                      return fields.optionalInteger(days, {
-                        label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
-                        none: own.asAbove,
-                        unit: unitOf("beforeDue", days.value ?? noNumber),
-                      });
-                    }),
-                  ),
+              Unfold(
+                h,
+                said("invoiceDaysFor").label,
+                h.div.class("stack").children(
+                  h.p(said("invoiceDaysFor").hint),
+                  ...Array.map(Renewed.literals, (kind) => {
+                    const days = Form.at(daysFor, kind);
+                    return fields.optionalInteger(days, {
+                      label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
+                      none: own.asAbove,
+                      unit: unitOf("beforeDue", days.value ?? noNumber),
+                    });
+                  }),
                 ),
+              ).attr("open", Array.some(Renewed.literals, (kind) => daysFor.value[kind] !== null) ? "" : undefined),
               fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
               fields.checkbox(cell("groupLines"), said("groupLines")),
               fields.checkbox(cell("applyCredit"), said("applyCredit")),
@@ -523,7 +515,10 @@ export const Settings = Html.component({
               "seller",
               fields.text(cell("companyRegistration"), said("companyRegistration")),
               fields.text(cell("invoiceContact"), said("invoiceContact")),
-              fields.optionalText(cell("invoicePhone"), { ...said("invoicePhone"), type: "tel" }),
+              fields.optionalText(cell("invoicePhone"), {
+                ...said("invoicePhone"),
+                ...dialled(words, cell("invoicePhone").value, companyAddress, said("invoicePhone").hint),
+              }),
               PeppolIdFields(h, words, fields, cell("peppolId"), said("peppolId")),
             ),
             group(
@@ -582,10 +577,7 @@ export const Settings = Html.component({
                   label: vocabulary.profileField[value],
                 })),
               }),
-              fields.select(cell("consentBox"), {
-                ...said("consentBox"),
-                options: Array.map(ConsentBox.literals, (value) => ({ value, label: setup.consentBox[value] })),
-              }),
+              fields.checkbox(cell("askForConsent"), said("askForConsent")),
               fields.translated(cell("consentText"), said("consentText")),
             ),
             group(
@@ -618,7 +610,7 @@ export const Settings = Html.component({
           support: () => [
             group(
               "tickets",
-              possibly("closeTicketsAfter", 72, "afterLast"),
+              possibly("closeTicketsAfter", 72, "silent"),
               fields.text(cell("ticketNumbers"), said("ticketNumbers")),
               fields.checkbox(cell("keepPlaceInQueue"), said("keepPlaceInQueue")),
               fields.checkbox(cell("latestMessageFirst"), said("latestMessageFirst")),

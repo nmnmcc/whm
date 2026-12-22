@@ -1,4 +1,5 @@
 /** Where the link from a mail leads with which someone chooses a password. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Redacted, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -67,12 +68,8 @@ export const ChoosePassword = Html.component({
               : h.div.class("stack").children(
                   h.p.class("notice notice-good").attr("role", "status").children(texts.done),
                   h.p(
-                    h.a
-                      .class("button button-primary")
-                      .attr("href", signIn[realm])
-                      // Customers and staff have pages of their own.
-                      .attr("rel", "external")
-                      .children(words.messages.common.signIn),
+                    // Customers and staff have pages of their own.
+                    LinkButton(h, { label: words.messages.common.signIn, href: signIn[realm] }).attr("rel", "external"),
                   ),
                 ),
           ),

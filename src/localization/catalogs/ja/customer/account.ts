@@ -6,7 +6,6 @@ export const account: CustomerTexts["account"] = {
     nameHint: "普段お使いの表記でフルネームをご入力ください。",
     company: "会社名",
     phone: "電話番号",
-    phoneHint: "「+」と国番号から始めてご入力ください。",
     hasAddress: "住所を入力する",
     locked: "次の項目に変更がある場合は、お問い合わせください。",
     taxId: "税務登録番号",

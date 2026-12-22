@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
+import * as CustomFields from "../CustomFields.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as Erasure from "../Erasure.ts";
 import * as Logs from "../Logs.ts";
@@ -36,6 +37,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
   handlers.handleAll({
     list: ({ query }) => inquiry(Accounts.list(query)),
     add: ({ payload }) => operation(Accounts.create(payload)),
+    fields: () => inquiry(CustomFields.askedFields({ _tag: "Customers" }, "staff")),
     get: read(Accounts.staffView),
     totals: read(Totals.ofCustomer),
     edit: (request) => change(Accounts.edit(request.payload))(request),
@@ -53,6 +55,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     makeEntryLink: (request) => change(EntryLinks.make(request.payload))(request),
     consents: ({ params }) => inquiry(Logs.consents(params.id)),
     choosePayer: (request) => change(Accounts.choosePayer(request.payload.contactId))(request),
+    showPassword: (request) => change(Accounts.answeredPassword(request.params.key))(request),
     contacts: read(Accounts.contactList),
     addContact: (request) => change(Accounts.addContact(request.payload))(request),
     editContact: (request) => change(Accounts.editContact(request.params.contactId, request.payload))(request),

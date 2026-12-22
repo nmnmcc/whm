@@ -7,6 +7,7 @@ import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { serviceChoices } from "#components/ServiceChoices";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { ActivityId, TicketId } from "#domain/Ids";
 import { StaffTicketView, TicketEdit } from "#domain/Support";
@@ -107,7 +108,6 @@ export const Filing = Html.component({
               fields.optionalSelect(fields.cell("assigneeId"), {
                 label: tickets.assignee,
                 none: tickets.nobody,
-                isExpected: true,
                 options: colleaguesIn(colleagues, session, tickets.me, ...(assignee === null ? [] : [assignee])),
               }),
               fields.select(department, {
@@ -125,8 +125,9 @@ export const Filing = Html.component({
                 { label: own.tags, hint: own.tagsHint },
               ),
               fields.checkbox(fields.cell("pinned"), { label: own.pinned }),
-              h.details(
-                h.summary(own.more),
+              Unfold(
+                h,
+                own.more,
                 h.div.class("stack").children(
                   fields.text(fields.cell("subject"), { label: tickets.subject }),
                   requester._tag === "Customer" &&
@@ -137,7 +138,6 @@ export const Filing = Html.component({
                           Array.isReadonlyArrayNonEmpty(services) &&
                             fields.optionalSelect(about, {
                               label: own.service,
-                              isExpected: true,
                               options: serviceChoices(words, services),
                             }),
                         ),
@@ -146,7 +146,6 @@ export const Filing = Html.component({
                   fields.optionalSelect(fields.cell("closedBy"), {
                     label: own.closedBy,
                     none: own.asDepartment,
-                    isExpected: true,
                     options: Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
                   }),
                 ),

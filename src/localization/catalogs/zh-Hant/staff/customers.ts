@@ -8,7 +8,6 @@ export const customers: StaffTexts["customers"] = {
     name: "姓名",
     company: "公司",
     phone: "電話",
-    phoneHint: "請以 + 和國家／地區代碼開頭。",
     hasAddress: "已知地址",
     taxId: "稅號",
     taxIdHint: "歐洲的增值稅號以國家代碼開頭，例如 DE 或 GB。",

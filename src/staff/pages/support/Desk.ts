@@ -6,8 +6,8 @@ import type { Wording } from "#components/Words";
 import type { Ready } from "#components/Writing";
 import type { StaffSession } from "#domain/Access";
 import type { DepartmentId } from "#domain/Ids";
-import { Placeholder } from "#domain/Placeholders";
-import { type CannedReplyView, type Colleague, ColleagueView, DepartmentView } from "#domain/Support";
+import { fieldPlaceholder, Placeholder } from "#domain/Placeholders";
+import { type CannedReplyView, type Colleague, ColleagueView, DepartmentView, FieldPlaceholder } from "#domain/Support";
 import { TicketStatusView } from "#domain/TicketStatus";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { statusName } from "#localization/Statuses";
@@ -23,6 +23,11 @@ export class ListCannedReplies extends UiHttpApi.QueryService<ListCannedReplies>
   ...queries,
   group: "desk",
   endpoint: "cannedReplies",
+}) {}
+export class ListPlaceholders extends UiHttpApi.QueryService<ListPlaceholders>()("staff/ListPlaceholders", {
+  ...queries,
+  group: "desk",
+  endpoint: "placeholders",
 }) {}
 export class AddMailFilter extends UiHttpApi.CommandService<AddMailFilter>()("staff/AddMailFilter", {
   ...commands,
@@ -41,11 +46,12 @@ export class ListStatuses extends UiHttpApi.QueryService<ListStatuses>()("staff/
   endpoint: "statuses",
 }) {}
 
-/** What a ticket can have and who can take care of it, which forms offer. */
+/** What a ticket can have and who can take care of it, which forms offer, and what can stand in what they write. */
 export const Choices = Schema.Struct({
   departments: Schema.Array(DepartmentView),
   statuses: Schema.Array(TicketStatusView),
   colleagues: Schema.Array(ColleagueView),
+  placeholders: Schema.Array(FieldPlaceholder),
 });
 export type Choices = typeof Choices.Type;
 
@@ -54,8 +60,14 @@ export const choices = {
   departments: { query: ListDepartments, args: () => ({}) },
   statuses: { query: ListStatuses, args: () => ({}) },
   colleagues: { query: ListColleagues, args: () => ({}) },
+  placeholders: { query: ListPlaceholders, args: () => ({}) },
 } as const;
-export const choicesLayer = Layer.mergeAll(ListDepartments.layer, ListStatuses.layer, ListColleagues.layer);
+export const choicesLayer = Layer.mergeAll(
+  ListDepartments.layer,
+  ListStatuses.layer,
+  ListColleagues.layer,
+  ListPlaceholders.layer,
+);
 
 /** Whether an administrator sees the tickets of a department. Those who belong to none see all. */
 export const isSeenBy = (
@@ -116,12 +128,18 @@ export const cannedIn = ({ support }: StaffTexts, replies: ReadonlyArray<typeof 
   })),
 });
 
-/** The words that stand for something in what staff write. */
-export const placeholdersIn = ({ support }: StaffTexts): Ready => ({
+/** The words that stand for something in what staff write, those of custom fields after the others. */
+export const placeholdersIn = (
+  { translate }: Wording,
+  { support }: StaffTexts,
+  fields: ReadonlyArray<FieldPlaceholder>,
+): Ready => ({
   title: support.placeholders,
-  texts: Array.map(Placeholder.literals, (name) => ({
-    id: name,
-    name: support.placeholder[name],
-    text: `{{${name}}}`,
-  })),
+  texts: [
+    ...Array.map(Placeholder.literals, (name) => ({ id: name, name: support.placeholder[name], text: `{{${name}}}` })),
+    ...Array.map(fields, ({ key, name }) => {
+      const placeholder = fieldPlaceholder(key);
+      return { id: placeholder, name: translate(name), glimpse: placeholder, text: `{{${placeholder}}}` };
+    }),
+  ],
 });

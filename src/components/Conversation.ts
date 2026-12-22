@@ -8,6 +8,7 @@ import { isLatestFirst, type ReplyView } from "#domain/Support";
 
 import { Prose, Unlinked } from "./Prose.ts";
 import { Moment } from "./Show.ts";
+import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
 
 /** A conversation that is longer than this shows only its last messages at first. */
@@ -100,8 +101,9 @@ export const Conversation = <M, A extends ReplyView, C extends View.Children<M>[
     Option.match(Array.head(earlier), {
       onNone: () => null,
       onSome: () =>
-        h.details.children(
-          h.summary(own.earlier(format.number(earlier.length))),
+        Unfold(
+          h,
+          own.earlier(format.number(earlier.length)),
           h.ol.class("conversation").children(...Array.map(earlier, entry)),
         ),
     }),

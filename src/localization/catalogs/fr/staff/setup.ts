@@ -77,6 +77,8 @@ export const setup: StaffTexts["setup"] = {
       Captcha: "Ce qui distingue les personnes des programmes qui s’inscrivent ou demandent un mot de passe.",
       IdentityProviders: "Google, Microsoft, GitHub et d’autres, avec lesquels les clients se connectent.",
       Applications: "Vos autres applications, dans lesquelles les clients se connectent avec leur connexion d’ici.",
+      CustomFields:
+        "Ce qui est demandé aux clients en plus de leur nom et de leur adresse, et ce que vous notez à leur sujet.",
     },
   },
   name: "Nom",
@@ -116,8 +118,8 @@ export const setup: StaffTexts["setup"] = {
       identifiesHint:
         "Son code trouve le nom dans document.currentScript.dataset.wsctlName et l’adresse e-mail du compte dans dataset.wsctlEmail. Jamais quand l’équipe agit pour un client.",
     },
-    share: "Un pourcentage",
-    fixed: "Un montant fixe",
+    share: "Pourcentage",
+    fixed: "Montant fixe",
     kind: "Combien",
     rate: "Pourcentage",
     amount: "Montant",
@@ -218,12 +220,8 @@ export const setup: StaffTexts["setup"] = {
       days: (count: Count) => plural(count, { one: `jour`, many: `de jours`, other: `jours` }),
       times: (count: Count) => plural(count, { one: `fois`, many: `de fois`, other: `fois` }),
       hours: (count: Count) => plural(count, { one: `heure`, many: `d’heures`, other: `heures` }),
-      afterLast: (count: Count) =>
-        plural(count, {
-          one: `heure après le dernier message`,
-          many: `d’heures après le dernier message`,
-          other: `heures après le dernier message`,
-        }),
+      silent: (count: Count) =>
+        plural(count, { one: `heure sans message`, many: `d’heures sans message`, other: `heures sans message` }),
       beforeExpiry: (count: Count) =>
         plural(count, {
           one: `jour avant l’expiration`,
@@ -796,10 +794,67 @@ export const setup: StaffTexts["setup"] = {
     order: "Toute personne qui passe une commande",
     closed: "L’équipe seulement",
   },
-  consentBox: {
-    unticked: "Une case à cocher",
-    ticked: "Une case déjà cochée",
-    absent: "Ne pas demander",
+  customFields: {
+    add: "Nouveau champ",
+    edit: "Modifier le champ",
+    ofCustomers:
+      "Ce qui est demandé aux clients en plus de leur nom et de leur adresse, et ce que l’équipe note à leur sujet.",
+    ofDepartment: (name: string) =>
+      `Demandé à l’ouverture d’une demande auprès de ${name}, et conservé avec la demande.`,
+    ofProduct: (name: string) => `Demandé à la commande de ${name}, et conservé avec chacun de ses services.`,
+    ofAddon: (name: string) =>
+      `Ce que l’équipe note sur chaque service de l’option supplémentaire ${name}. Les clients ne le voient pas.`,
+    empty: "Aucun champ pour l’instant.",
+    name: "Nom",
+    key: "Clé",
+    keyHint:
+      "Le nom du champ pour les variables, les modules et l’API, par exemple tax_office : lettres minuscules, chiffres et tirets bas.",
+    kind: "Type",
+    kinds: {
+      Line: "Ligne de texte",
+      Lines: "Texte sur plusieurs lignes",
+      Link: "Lien",
+      Password: "Mot de passe",
+      Choice: "Liste de choix",
+      Tick: "Case à cocher",
+      Country: "Pays",
+    },
+    most: "Nombre maximal de caractères",
+    mostHint: (most: string) => `Au plus ${most}.`,
+    pattern: "Motif",
+    patternHint:
+      "Une expression régulière dans la syntaxe de RE2, à laquelle toute la valeur doit correspondre, par exemple [A-Z]{2}[0-9]{6}. Vide pour accepter toute valeur.",
+    choices: "Choix",
+    choicesHint:
+      "Les modules et les variables reçoivent la valeur. Les personnes lisent le texte, ou la valeur s’il n’y en a pas.",
+    addChoice: "Ajouter un choix",
+    choiceValue: "Valeur",
+    choiceText: "Texte",
+    description: "Description",
+    descriptionHint: "Figure sous le champ, là où on le remplit.",
+    staffOnly: "Réservé à l’équipe",
+    staffOnlyHint: "Les clients ne le voient pas et ne le remplissent pas.",
+    required: "Obligatoire",
+    requiredHint: "Les clients ne peuvent pas le laisser vide. L’équipe, si.",
+    askedAtSignUp: "Demander à l’inscription",
+    askedAtSignUpHint: "Sinon, les clients le remplissent plus tard, dans leur profil.",
+    askedAtOrder: "Demander à la commande",
+    askedAtOrderHint: "Sinon, l’équipe le remplit, et les clients le voient avec le service.",
+    onInvoice: "Sur les factures",
+    onInvoiceOfCustomers: "Imprimé sous l’adresse du client.",
+    onInvoiceOfServices: "Imprimé sous la ligne de chaque service.",
+    origin: "D’où viennent les clients",
+    originHint:
+      "Ses réponses forment le rapport sur la façon dont les clients vous ont trouvé. Un seul champ peut l’être.",
+    originShort: "Provenance",
+    position: "Position",
+    positionHint: "Les plus petits nombres viennent en premier.",
+    where: "Où",
+    withTicket: "Avec la demande",
+    atSignUp: "À l’inscription",
+    inProfile: "Dans le profil",
+    atOrder: "À la commande",
+    byStaff: "Rempli par l’équipe",
   },
   blocks: {
     intro:
@@ -902,6 +957,9 @@ export const setup: StaffTexts["setup"] = {
     subject: "Objet",
     text: "Texte",
     variablesHint: "Ce qui se trouve entre {{#domain}} et {{/domain}} n’est envoyé que s’il y a un domaine.",
+    fieldsHint:
+      "Les champs personnalisés du compte sont désignés par leur clé, par exemple {{fields.origin}}. Un champ vide n’affiche rien.",
+    serviceFieldsHint: "Ceux du service sont désignés de la même façon, par exemple {{serviceFields.hostname}}.",
     preview: "Aperçu",
     previewWaits: "Apparaît ici dès qu’il y a un objet et un texte.",
     previewHint: "Avec des noms et des nombres inventés",
@@ -936,6 +994,7 @@ export const setup: StaffTexts["setup"] = {
       event: "Ce qui s’est passé",
       expiresOn: "Date d’expiration",
       failures: "Échecs",
+      fields: "Champs personnalisés",
       greeting: "Formule d’appel",
       invoice: "Numéro de facture",
       invoices: "Factures à payer",
@@ -963,6 +1022,7 @@ export const setup: StaffTexts["setup"] = {
       renewal: "Renouvellement",
       rule: "Règle",
       server: "Serveur",
+      serviceFields: "Champs du service",
       services: "Services",
       signature: "Formule de politesse",
       status: "Statut",

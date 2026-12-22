@@ -67,6 +67,7 @@ layer(NodeServices.layer)("Secrets", (it) => {
         "affiliates.code",
         "backup_plan.public_key",
         "currencies.code",
+        "fields.key",
         "options.module_key",
         "promotions.code",
         "settings.key",

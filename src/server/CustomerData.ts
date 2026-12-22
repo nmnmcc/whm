@@ -29,6 +29,7 @@ const {
   disputes,
   domains,
   emailLogs,
+  fieldValues,
   invoiceItems,
   invoices,
   jointPayments,
@@ -67,6 +68,8 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
   const invoicesOf = sql`select ${invoices.id} from ${invoices} where ${invoices.customerId} = ${id}`;
   const repliesOf = sql`select ${ticketReplies.id} from ${ticketReplies}
     join ${tickets} on ${tickets.id} = ${ticketReplies.ticketId} where ${tickets.customerId} = ${id}`;
+  const servicesOf = sql`select ${services.id} from ${services} where ${services.customerId} = ${id}`;
+  const ticketsOf = sql`select ${tickets.id} from ${tickets} where ${tickets.customerId} = ${id}`;
   return {
     profile: {
       customer: own(customers, customers.id),
@@ -79,16 +82,15 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       notes: own(customerNotes, customerNotes.customerId),
       // What files are called and how large they are, as with tickets.
       files: own(customerFiles, customerFiles.customerId),
+      // What is filled into custom fields. Passwords are sealed, and stay out.
+      fields: own(fieldValues, fieldValues.customerId),
     },
     orders: { orders: own(orders, orders.customerId) },
     services: {
       services: own(services, services.customerId),
-      cancelRequests: of(
-        cancelRequests,
-        cancelRequests.serviceId,
-        sql`select ${services.id} from ${services} where ${services.customerId} = ${id}`,
-      ),
+      cancelRequests: of(cancelRequests, cancelRequests.serviceId, servicesOf),
       billables: own(billables, billables.customerId),
+      fields: of(fieldValues, fieldValues.serviceId, servicesOf),
     },
     domains: { domains: own(domains, domains.customerId) },
     billing: {
@@ -109,11 +111,8 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
     },
     support: {
       tickets: own(tickets, tickets.customerId),
-      replies: of(
-        ticketReplies,
-        ticketReplies.ticketId,
-        sql`select ${tickets.id} from ${tickets} where ${tickets.customerId} = ${id}`,
-      ),
+      replies: of(ticketReplies, ticketReplies.ticketId, ticketsOf),
+      fields: of(fieldValues, fieldValues.ticketId, ticketsOf),
       // What files are called and how large they are. The files themselves are not in it.
       attachments: of(attachments, attachments.replyId, repliesOf),
     },

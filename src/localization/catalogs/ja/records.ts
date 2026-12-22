@@ -102,6 +102,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   domain: "ドメイン",
   followUp: "フォローアップメール",
   extensionCategory: "拡張子のカテゴリ",
+  field: "カスタム項目",
   download: "ダウンロード",
   export: "エクスポート",
   gateway: "お支払い方法",
@@ -212,6 +213,7 @@ export const activity: Messages["activity"] = (format) => ({
     `注文 ${order} の取消により、請求書 ${number} の ${format.money(amount)} を残高に振替`,
   ServiceEdited: ({ service }) => `サービス ${service} を編集`,
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
+  ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -315,6 +317,9 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailDismissed: ({ sender, ticket }) => `お問い合わせ ${ticket} に届いた ${sender} からのメールを破棄`,
   TicketEdited: ({ ticket, changes }) =>
     `お問い合わせ ${ticket} を編集：${Array.join(Array.map(changes, changed), "、")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `お問い合わせ ${ticket} の${format.list(Array.map(fields, (name) => `「${name}」`))}を変更`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `お問い合わせ ${ticket} の「${field}」のパスワードを表示`,
   TicketDeleted: ({ ticket }) => `お問い合わせ ${ticket} を削除`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} をお問い合わせ ${ticket} に統合`,
   TicketSplit: ({ ticket, into }) => `お問い合わせ ${ticket} のメッセージを新しいお問い合わせ ${into} に分割`,
@@ -340,6 +345,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "アカウントから退出",
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
   ProfileChanged: () => "アカウント情報を変更",
+  FieldPasswordShown: ({ field }) => `「${field}」のパスワードを表示`,
   PayerChanged: ({ payer }) =>
     payer === null ? "請求書の宛名を顧客に戻しました" : `請求書の宛名を ${payer} に変更しました`,
   MailsChosen: () => "受け取るメールを選びました",
@@ -417,6 +423,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `お問い合わせ ${ticket} で「${description}」を ${format.money(amount)} で請求`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "1 番目のネームサーバーのプレフィックス",
+  secondPrefix: "2 番目のネームサーバーのプレフィックス",
+  prefixHint: "例えば ns1 とすると、ホスト名が server1.example.com の場合は ns1.example.com になります。",
+};
 
 export const installation: Messages["installation"] = {
   full: "フルアクセス",

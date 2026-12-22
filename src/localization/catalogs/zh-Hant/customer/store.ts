@@ -45,6 +45,8 @@ export const store: CustomerTexts["store"] = {
     },
     name: "網域",
     nameHint: "例如 example.com，也可以使用中文等各種文字。",
+    hostname: "主機名稱",
+    hostnameHint: "您的伺服器的名稱，例如 server1.example.com。",
     wanted: "您想要哪個名稱？",
     found: "查詢結果",
     states: {
@@ -120,6 +122,8 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "變更購物車",
+    rootPassword: "root 密碼",
+    rootPasswordHint: "留空則由我們設定，您可以在服務頁面查看。",
     strangers: "請登入或建立帳戶以下單。購物車會保留。",
     strangersOnly: "請登入以下單。購物車會保留。",
     notAllowed: "您沒有為此帳戶下單的權限。帳戶擁有者可以授予您該權限。",

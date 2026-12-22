@@ -43,7 +43,6 @@ export const ProjectFields = <M, Whole extends object>(
       label: own.assignee,
       hint: own.assigneeHint,
       none: own.nobody,
-      isExpected: true,
       options: workersIn(workers, reads.session),
     }),
     fields.select(Form.at(about, "status"), { label: own.status, options: statusesIn(words, statuses) }),

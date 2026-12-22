@@ -45,6 +45,7 @@ import {
   ExportId,
   DepartmentId,
   DisputeId,
+  FieldId,
   DomainId,
   DownloadId,
   EmailLogId,
@@ -238,7 +239,9 @@ export const StaffRoute = Route.union({
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["edit", "handover", "suspend", "password", "cancel", "move"])),
+      form: Schema.optionalKey(
+        Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"]),
+      ),
     },
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
@@ -249,7 +252,7 @@ export const StaffRoute = Route.union({
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "nameservers"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "nameservers", "registry"])) },
   }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
   HostedDomains: Route.make("/admin/hosted-domains", { search: HostedFilter.fields }),
@@ -364,6 +367,10 @@ export const StaffRoute = Route.union({
     },
   }),
   MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
+  /** Those of customers, or of the department that the address names. */
+  CustomFields: Route.make("/admin/custom-fields", {
+    search: { department: Schema.optionalKey(DepartmentId), edit: editing(FieldId) },
+  }),
   Departments: Route.make("/admin/departments", {
     search: { edit: editing(DepartmentId), remove: Schema.optionalKey(DepartmentId) },
   }),
@@ -397,6 +404,10 @@ export const StaffRoute = Route.union({
     params: { id: ProductId },
     /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
     search: { copied: Schema.optionalKey(Schema.Literal("yes")) },
+  }),
+  ProductFields: Route.make("/admin/products/:id/fields", {
+    params: { id: ProductId },
+    search: { edit: editing(FieldId) },
   }),
   ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
   Addons: Route.make("/admin/addons"),
@@ -605,6 +616,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Website: "settings",
   MailFilters: "support",
   Departments: "settings",
+  CustomFields: "settings",
   TicketStatuses: "settings",
   TicketRules: "settings",
   Announcements: "content",
@@ -620,6 +632,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Products: "catalog",
   NewProduct: "catalog.change",
   Product: "catalog",
+  ProductFields: "catalog",
   ProductGroups: "catalog",
   Addons: "catalog",
   NewAddon: "catalog.change",

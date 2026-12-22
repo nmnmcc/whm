@@ -1,0 +1,79 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f5700207-a09e-407d-9216-2ff180acaa8e",
+  "prevIds": [
+    "1edb8657-202c-426d-a37d-ed915d11fde7",
+    "2b139c3c-d746-4169-9c90-de57494a3b15"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "ended_on"
+      ],
+      "writes": [
+        "s|col|public.domains.ended_on",
+        "n|col|public.domains.ended_on",
+        "e|col|public.domains.ended_on"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "fields"
+      ],
+      "writes": [
+        "s|ck|public.fields.fields_shown",
+        "n|ck|public.fields.fields_shown",
+        "e|ck|public.fields.fields_shown",
+        "n|con|public.fields.fields_shown"
+      ],
+      "reads": [
+        "n|tbl|public.fields",
+        "n|sch|public",
+        "n|col|public.fields.on_invoice",
+        "n|col|public.fields.origin",
+        "n|col|public.fields.shape"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "ended_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_shown",
+        "value": "not (\"on_invoice\" or \"origin\") or \"shape\" ->> '_tag' <> 'Password'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

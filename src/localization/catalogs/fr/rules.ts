@@ -211,7 +211,7 @@ export const rule: Messages["rule"] = {
   pay_method_removal_closed: "Seule notre équipe peut supprimer un moyen de paiement enregistré. Veuillez nous écrire.",
   gateway_not_chosen: "Cette facture se paie de la manière choisie pour elle. Veuillez nous écrire pour la changer.",
   profile_incomplete:
-    "Il manque une information dont nous avons besoin. Veuillez remplir tout ce qui n’est pas indiqué comme facultatif.",
+    "Il manque une information dont nous avons besoin. Veuillez remplir tout ce qui est marqué d’un astérisque.",
   profile_locked: "Seule notre équipe peut modifier certaines de ces informations. Veuillez nous contacter.",
   password_short: "Ce mot de passe est trop court pour cette installation. Veuillez en choisir un plus long.",
   password_leaked:
@@ -254,6 +254,21 @@ export const rule: Messages["rule"] = {
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
   mail_templates_name_taken: "Un modèle porte déjà ce nom.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
+  field_answer: "Un champ n’est pas rempli comme il le faut.",
+  field_kind_kept:
+    "Des valeurs sont enregistrées pour ce champ : son type ne peut donc pas changer. Ajoutez plutôt un nouveau champ.",
+  field_unknown: "Un champ a été rempli alors qu’il n’est pas demandé ici.",
+  field_not_settable:
+    "Seul un champ du service d’assistance où se trouvera alors la demande peut être défini, et jamais un mot de passe.",
+  field_setting_department:
+    "Une règle ne définit un champ que si elle porte sur un seul service d’assistance ou y déplace les demandes.",
+  field_setting_kept:
+    "Une règle ou une action planifiée donne à ce champ une valeur qui ne lui conviendrait plus. Modifiez-la d’abord.",
+  placeholder_unknown:
+    "Le texte contient une variable que wsctl ne connaît pas, par exemple un champ personnalisé qui n’existe pas, qui contient un mot de passe ou qui est réservé à l’équipe.",
+  fields_key_taken: "Un autre champ porte déjà ce nom.",
+  fields_origin: "Seul un champ des clients peut demander comment ils vous ont connu.",
+  fields_on_invoice: "Un champ des demandes ne peut pas figurer sur les factures.",
   ticket_changed:
     "Quelqu’un a modifié cette demande ou y a répondu entre-temps. Regardez ce qui est nouveau, puis envoyez à nouveau.",
   ticket_closed_by_staff: "Seule notre équipe peut fermer cette demande.",

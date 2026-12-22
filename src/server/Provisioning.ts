@@ -41,6 +41,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as HandWork from "./HandWork.ts";
@@ -186,6 +187,7 @@ const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched
       ...(yield* featuresOf(service, switched)),
     },
     data: service.moduleData,
+    fields: yield* CustomFields.secretsOf(service),
   };
   const place =
     server === undefined || Predicate.isNull(module)

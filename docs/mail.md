@@ -115,6 +115,10 @@ Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
 {{/lines}}
 ```
 
+- [Custom fields](fields.md) are named by their key: `{{fields.tax_office}}` is what the customer filled in, and in mails about a
+  service `{{serviceFields.project}}` is what was filled in for that. One that is empty or not there says nothing, and passwords
+  and what is only for staff never do. `{{#fields.tax_office}}` and `{{/fields.tax_office}}` keep a sentence for those who filled it in.
+
 A text with a word that the mail does not know is refused, so a typing error never reaches a customer.
 
 ### Sender, copies and files
@@ -191,12 +195,13 @@ one list one has to apply:
   registered,
 - services: of which products, with which running add-ons, on which servers, in which billing cycles and statuses, and how
   many of them, at least and at most; zero for both means those who have none,
-- domains: with which extensions, in which statuses, and how many.
+- domains: with which extensions, in which statuses, and how many,
+- [custom fields](fields.md) of customers: that one is filled in or ticked, or has one of some values.
 
 Every condition must apply. To mean those who have Starter and no Business, add two conditions on services. Below the
 conditions stands how many customers they mean at the moment.
 
-A group, a product, an add-on or a server that a condition names cannot be deleted while a follow-up or a campaign that has not
+A group, a product, an add-on, a server or a custom field that a condition names cannot be deleted while a follow-up or a campaign that has not
 begun names it.
 
 ### Campaigns

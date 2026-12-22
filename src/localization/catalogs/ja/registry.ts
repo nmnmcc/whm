@@ -8,7 +8,6 @@ export const registry: RegistryWords = {
     organization: "組織名",
     email: "メールアドレス",
     phone: "電話番号",
-    phoneHint: "「+」と国番号から始めてご入力ください。",
   },
   part: {
     records: "DNS レコード",
@@ -125,6 +124,11 @@ export const registry: RegistryWords = {
     question: (domain) => `${domain} を完全に削除しますか？`,
     consequence:
       "この名前のウェブサイトとメールはすぐに使えなくなり、ほかの人が登録できるようになります。お支払い済みの料金は返金されません。",
+  },
+  asked: {
+    title: "レジストリに伝える情報",
+    forDomain: (domain: string) => `${domain} のレジストリに伝える情報`,
+    hint: "レジストリはこの情報がなければドメインを登録しません。情報は公開されることがあります。",
   },
   together: {
     title: "チェックしたドメインに対して",

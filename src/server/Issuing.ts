@@ -1,6 +1,6 @@
-/** How a document becomes final: it gets its number, and names who issues and who pays it as they are then. */
+/** How a document becomes final: it gets its number, and says who issues and who pays it as they are then. */
 import { eq } from "drizzle-orm";
-import { Effect, Predicate } from "effect";
+import { Array, Effect, Equal, Predicate } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ContactId } from "#domain/Ids";
@@ -9,6 +9,7 @@ import type { Prospect } from "#domain/Quotes";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 
+import * as CustomFields from "./CustomFields.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Electronic from "./Electronic.ts";
@@ -67,6 +68,37 @@ export const parties = Effect.gen(function* () {
   return { seller: sellerOf(settings), buyer: buyerOf(yield* payer) };
 });
 
+/** The service whose custom fields a line prints. Setup fees and discounts beside it do not repeat them. */
+const serviceOf = ({ kind, serviceId }: Invoice["items"][number]) => (kind === "service" ? serviceId : null);
+
+/**
+ * Writes the custom fields that an invoice prints on it and on its lines for
+ * services, as they are now. Like the names of who sells and who buys, they
+ * are part of what it says, so that no later answer changes it.
+ */
+export const fillIn = Effect.fn("Issuing.fillIn")(function* (invoice: Invoice) {
+  const writer = yield* Writer;
+  const { invoiceItems, invoices } = tables;
+  const { ofCustomer, ofService } = yield* CustomFields.printed(
+    invoice.customerId,
+    Array.filter(Array.dedupe(Array.map(invoice.items, serviceOf)), Predicate.isNotNull),
+  );
+  if (!Equal.equals(invoice.fields, ofCustomer)) {
+    yield* writer.update(invoices).set({ fields: ofCustomer }).where(eq(invoices.id, invoice.id));
+  }
+  const items = yield* Effect.forEach(
+    invoice.items,
+    Effect.fnUntraced(function* (item) {
+      const serviceId = serviceOf(item);
+      const fields = serviceId === null ? [] : ofService(serviceId);
+      if (Equal.equals(item.fields, fields)) return item;
+      yield* writer.update(invoiceItems).set({ fields }).where(eq(invoiceItems.id, item.id));
+      return { ...item, fields };
+    }),
+  );
+  return { ...invoice, fields: ofCustomer, items } satisfies Invoice;
+});
+
 /**
  * Asks for the payment of a proforma, which becomes an invoice when it is paid. An invoice that could not be described
  * for its account is refused now, and not when the money has come.
@@ -77,7 +109,7 @@ export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice,
   const number = yield* Numbers.take("proforma");
   const dueOn = CalendarDate.max(invoice.dueOn, today);
   const paying = yield* payer;
-  yield* Electronic.ofInvoice(invoice, policy, paying, { number, issuedOn: today, dueOn });
+  yield* Electronic.ofInvoice(yield* fillIn(invoice), policy, paying, { number, issuedOn: today, dueOn });
   yield* writer
     .update(tables.invoices)
     .set({
@@ -100,7 +132,7 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
   const number = yield* Numbers.take("invoice");
   const due = CalendarDate.max(invoice.dueOn, today);
   const paying = yield* payer;
-  const electronic = yield* Electronic.ofInvoice(invoice, policy, paying, {
+  const electronic = yield* Electronic.ofInvoice(yield* fillIn(invoice), policy, paying, {
     number,
     issuedOn: today,
     dueOn: due,

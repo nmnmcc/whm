@@ -238,7 +238,7 @@ export const settings: Messages["settings"] = {
       help: "Les clients choisissent des factures impayées et paient la somme en une fois. Chaque facture reste et reçoit sa part. Votre équipe peut toujours le proposer.",
     },
     chargeDaysBefore: {
-      label: "Débiter les moyens de paiement enregistrés",
+      label: "Débiter les moyens enregistrés",
       help: "Avec 0, ils sont débités le jour de l’échéance.",
     },
     cancelInvoicesAfter: {
@@ -382,9 +382,9 @@ export const settings: Messages["settings"] = {
       label: "Ce que les clients ne peuvent pas modifier eux-mêmes",
       help: "Ils peuvent encore remplir ce qui est vide. Ensuite, seule l’équipe peut le modifier.",
     },
-    consentBox: {
-      label: "Question sur les actualités et les offres à l’inscription",
-      help: "Dans l’Union européenne notamment, une case cochée d’avance ne vaut pas consentement.",
+    askForConsent: {
+      label: "Poser la question des actualités et des offres à l’inscription",
+      help: "Avec une case à cocher. Seule une case que la personne coche elle-même vaut consentement.",
     },
     consentText: {
       label: "Texte à côté de la case",
@@ -407,7 +407,7 @@ export const settings: Messages["settings"] = {
       help: "De 12 à 64 caractères. Cela vaut pour les mots de passe choisis à partir de maintenant.",
     },
     passwordHistory: {
-      label: "Anciens mots de passe interdits de réemploi",
+      label: "Anciens mots de passe refusés",
       help: "L’actuel compte toujours, ainsi que ceux qui le précèdent. wsctl n’en garde que les empreintes.",
     },
     askForLeaks: {
@@ -427,7 +427,7 @@ export const settings: Messages["settings"] = {
       help: "Sans cela, lire une boîte aux lettres ne suffit pas pour entrer. Un collègue ou la ligne de commande peut toujours produire un lien.",
     },
     blockStaffAfter: {
-      label: "Échecs de connexion de l’équipe avant une pause",
+      label: "Connexions échouées de l’équipe",
       help: "Ce nombre d’échecs depuis un même réseau, pendant la durée d’une pause, est de trop. Laissez vide pour ne pas faire de pause.",
     },
     blockStaffFor: {
@@ -558,7 +558,7 @@ export const settings: Messages["settings"] = {
       help: "Combien de jours après l’expiration d’un domaine ils sont prévenus, par exemple 3. Pour les domaines génériques, l’ICANN exige un avis dans les 5 jours.",
     },
     domainsDueBefore: {
-      label: "Échéance du renouvellement des domaines",
+      label: "Échéance des renouvellements",
       help: "Avec 0, le renouvellement est dû le jour où le domaine expire. Quelques jours d’avance laissent une marge, car un domaine renouvelé trop tard peut coûter plus cher ou être perdu.",
     },
     syncDomainsEvery: {
@@ -679,7 +679,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "Téléphone pour les factures",
-      help: "XRechnung l’exige, avec l’adresse e-mail de votre entreprise.",
+      help: "XRechnung l’exige, avec l’adresse e-mail de votre entreprise. Sans + ni indicatif du pays, le numéro est lu tel qu’on le compose dans le pays de votre entreprise.",
     },
     bankAccount: {
       label: "Compte bancaire",

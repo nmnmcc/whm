@@ -132,7 +132,6 @@ export const ProjectTasks = Html.component({
           fields.optionalSelect(fields.cell("assigneeId"), {
             label: own.assignee,
             none: own.nobody,
-            isExpected: true,
             options: workersIn(workers, visit.session),
           }),
           fields.optionalDay(fields.cell("dueOn"), { label: shown.dueOn }),

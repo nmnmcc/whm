@@ -4,6 +4,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { keptFacts } from "#components/CustomFields";
 import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -120,7 +121,7 @@ export const Domain = Html.component({
               props: { subject: { id, isAutomatic: true }, label: own.turnOn, look: "plain" },
             });
 
-        const opening = (which: "edit" | "handover", label: string) =>
+        const opening = (which: "edit" | "handover" | "registry", label: string) =>
           Opening(h, {
             key: which,
             props: { label, href: StaffRoute.Domain.href({ params: { id }, search: { form: which } }) },
@@ -207,6 +208,18 @@ export const Domain = Html.component({
               ],
             ]),
           ),
+          Array.isReadonlyArrayNonEmpty(domain.registryFields) &&
+            h.section.class("stack").children(
+              h.h2(messages.registry.asked.title),
+              Facts(
+                h,
+                Array.map(keptFacts(words, domain.registryFields), ([field, kept]) => [
+                  field,
+                  kept === "" ? common.notGiven : kept,
+                ]),
+              ),
+              visit.may("services.commands") && h.div.class("row").children(opening("registry", common.edit)),
+            ),
           h.section.class("stack").children(
             h.h2(own.notices.title),
             Table(h, words, {

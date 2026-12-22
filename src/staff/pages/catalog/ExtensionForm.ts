@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
@@ -152,12 +153,11 @@ export const ExtensionInputs = <M, Whole extends Values>(
         ExtensionPriceFields(h, words, texts, form, priced, currencies, null),
         // Only what differs is worth the room, as most groups pay what everyone pays.
         ...Array.map(others.customerGroups, (group) =>
-          h.details
-            .key(group.id)
-            .children(
-              h.summary(own.groupPrices(group.name)),
-              ExtensionPriceFields(h, words, texts, form, priced, currencies, group),
-            ),
+          Unfold(
+            h,
+            own.groupPrices(group.name),
+            ExtensionPriceFields(h, words, texts, form, priced, currencies, group),
+          ).key(group.id),
         ),
       ),
     h.div
@@ -166,12 +166,11 @@ export const ExtensionInputs = <M, Whole extends Values>(
       .children(
         ExtensionFeeFields(h, words, texts, form, charged, currencies, null, extras),
         ...Array.map(others.customerGroups, (group) =>
-          h.details
-            .key(group.id)
-            .children(
-              h.summary(own.groupFees(group.name)),
-              ExtensionFeeFields(h, words, texts, form, charged, currencies, group, extras),
-            ),
+          Unfold(
+            h,
+            own.groupFees(group.name),
+            ExtensionFeeFields(h, words, texts, form, charged, currencies, group, extras),
+          ).key(group.id),
         ),
       ),
     h.div

@@ -8,7 +8,7 @@ import * as Action from "#components/Action";
 import { ElectronicButtons, ElectronicLinks } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { PartyLines } from "#components/PartyLines";
+import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Head } from "#components/Record";
 import { Badge, Day, Facts } from "#components/Show";
 import { Table } from "#components/Table";
@@ -271,19 +271,22 @@ export const Invoice = Html.component({
             columns: [
               {
                 name: document.description,
-                cell: ({ description, domainId, serviceId, standing }) => {
+                cell: ({ description, domainId, fields, serviceId, standing }) => {
                   const href =
                     serviceId !== null && visit.sees("Service")
                       ? StaffRoute.Service.href({ params: { id: serviceId } })
                       : domainId !== null && visit.sees("Domain")
                         ? StaffRoute.Domain.href({ params: { id: domainId } })
                         : undefined;
-                  return h.div
-                    .class("row")
-                    .children(
-                      href === undefined ? h.span(description) : h.a.attr("href", href).children(description),
-                      standing !== "billed" && Badge(h, "quiet", vocabulary.standing[standing]),
-                    );
+                  return h.div.children(
+                    h.div
+                      .class("row")
+                      .children(
+                        href === undefined ? h.span(description) : h.a.attr("href", href).children(description),
+                        standing !== "billed" && Badge(h, "quiet", vocabulary.standing[standing]),
+                      ),
+                    FieldLines(h, words, fields),
+                  );
                 },
               },
               ...(Array.some(lines, ({ credited }) => credited !== 0)
@@ -323,7 +326,7 @@ export const Invoice = Html.component({
           Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
           invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
           notes !== "" && h.section.class("stack").children(h.h2(document.notes), h.p.class("written").children(notes)),
-          h.section.class("stack").children(h.h2(document.billTo), PartyLines(h, words, invoice.buyer)),
+          h.section.class("stack").children(h.h2(document.billTo), PartyLines(h, words, invoice.buyer, invoice.fields)),
           ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
         ];
       };
