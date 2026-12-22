@@ -213,6 +213,14 @@ const affiliateOf = Effect.fn("affiliateOf")(function* (browser: Browser, url: s
 });
 
 const Found = Schema.Struct({ entries: Schema.Array(Schema.Struct({ id: Schema.String })) });
+
+/** The first that staff find in a list. */
+const firstOf = Effect.fn("firstOf")(function* (staff: BrowserContext, list: string) {
+  const found = yield* asked(() => staff.request.get(at(`/api/staff/${list}`)));
+  const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
+  return yield* Effect.fromOption(Array.head(entries));
+});
+
 const Entry = Schema.Struct({ url: Schema.String });
 
 /** A link with which a program of the operator lets the sample customer in. It works once. */
@@ -222,10 +230,9 @@ const entryOf = Effect.fn("entryOf")(function* (browser: Browser, url: string) {
   const headers = { "sec-fetch-site": "same-origin" };
   // The operator has to let programs make them first.
   yield* asked(() => staff.request.put(at("/api/staff/settings/safeguards"), { headers, data: { entryLinks: true } }));
-  const found = yield* asked(() => staff.request.get(at(`/api/staff/customers?search=${lena}`)));
-  const [customer] = (yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()))).entries;
+  const customer = yield* firstOf(staff, `customers?search=${lena}`);
   const made = yield* asked(() =>
-    staff.request.post(at(`/api/staff/customers/${customer?.id ?? ""}/entry-links`), {
+    staff.request.post(at(`/api/staff/customers/${customer.id}/entry-links`), {
       headers,
       data: { to: "/invoices" },
     }),
@@ -900,6 +907,103 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say whose something is, and what sticks to them, wherever something of a customer is shown", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const { id } = yield* firstOf(office, `customers?search=${lena}`);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const kinds = [
+        "services",
+        "domains",
+        "orders",
+        "invoices",
+        "transactions",
+        "billables",
+        "quotes",
+        "disputes",
+        "projects",
+        "tickets",
+      ];
+      yield* Effect.forEach(kinds, (kind) =>
+        Effect.gen(function* () {
+          const record = yield* firstOf(office, `${kind}?customerId=${id}`);
+          yield* asked(() => page.goto(at(`/admin/${kind}/${record.id}`), { waitUntil: "networkidle" }));
+          yield* asked(() => page.getByText("Wants a call before anything").first().waitFor());
+          const whose = page.locator("main .customer-line");
+          yield* asked(() => whose.getByRole("link", { name: "Lena Schmidt" }).waitFor());
+          yield* asked(() => whose.getByText("active", { exact: true }).waitFor());
+        }),
+      );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep the customer open beside one page after the other, and the way back to where one came from", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const { id } = yield* firstOf(office, `customers?search=${lena}`);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize({ width: 1680, height: 1000 }));
+      yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "All services" }).click());
+      const list = `**/admin/services?customerId=${id}`;
+      yield* asked(() => page.waitForURL(list));
+      const service = page.locator("main tbody th a").first();
+      yield* asked(() => service.click());
+      yield* asked(() => page.waitForURL("**/admin/services/*"));
+      const beside = page.locator(".side").getByText(lena);
+      yield* asked(() => page.getByRole("button", { name: "Show the customer beside the page" }).click());
+      yield* asked(() => beside.waitFor());
+      yield* asked(() => page.locator("main a[href*='/admin/orders/']").first().click());
+      yield* asked(() => page.waitForURL("**/admin/orders/*"));
+      yield* asked(() => beside.waitFor());
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.waitForURL(list));
+      yield* asked(() => service.waitFor());
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.waitForURL(`**/admin/customers/${id}`));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let staff agree on a term with one press and take it back, and change one part of the details alone", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const { id } = yield* firstOf(office, `customers?search=${hanako}`);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const sent = (end: string) =>
+        asked(() =>
+          page.waitForRequest((request) => request.method() === "PATCH" && String.endsWith(end)(request.url())),
+        );
+      yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
+      const term = page.getByRole("switch", { name: "Pays no late fees" });
+      const [agreed] = yield* Effect.all([sent(`/${id}/terms`), asked(() => term.click())], {
+        concurrency: "unbounded",
+      });
+      assert.deepStrictEqual(agreed.postDataJSON(), { lateFeeExempt: true });
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => page.getByText("Undone").waitFor());
+      assert.isFalse(yield* asked(() => term.isChecked()));
+
+      yield* asked(() => page.goto(at(`/admin/customers/${id}/profile`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main a[href*='edit=address']").click());
+      const front = page.locator("[aria-modal=true]");
+      yield* asked(() => front.locator("[name='address.locality']").fill("Kyoto"));
+      const [changed] = yield* Effect.all([sent(`/${id}`), asked(() => front.locator("button[type=submit]").click())], {
+        concurrency: "unbounded",
+      });
+      assert.hasAllKeys(changed.postDataJSON(), ["address"]);
+      yield* asked(() => page.waitForURL(`**/admin/customers/${id}/profile`));
+      yield* asked(() => page.locator("main").getByText("Kyoto").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("propose no name that the search rules out, while new proposals are still on their way", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -1229,6 +1333,12 @@ layer(services, {
         yield* signIn(context, url, "staff", email);
         const { offering, problems } = yield* walk(context, StaffRoute, [at("/admin")]);
         assert.deepStrictEqual(problems, []);
+        // They see what is agreed with a customer all the same.
+        const { id } = yield* firstOf(context, `customers?search=${lena}`);
+        const page = yield* opened(context);
+        yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
+        assert.strictEqual(yield* asked(() => page.getByRole("switch").count()), 8);
+        assert.strictEqual(yield* asked(() => page.locator("[role=switch][aria-readonly=true]").count()), 8);
         // These are about themselves, and the planning of their own work, which every colleague does.
         assert.deepStrictEqual(offering, [
           "Board",

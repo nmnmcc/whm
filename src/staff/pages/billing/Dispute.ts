@@ -17,7 +17,8 @@ import { DisputeId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -121,7 +122,6 @@ export const Dispute = Html.component({
 
         const details = () => [
           Facts(h, [
-            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [document.amount, format.money(amount)],
             [
               own.payment,
@@ -184,6 +184,7 @@ export const Dispute = Html.component({
               .class("stack")
               .children(
                 Head(h, { title: page.title(h.h1), state: Badge(h, lookOf[state], vocabulary.disputeState[state]) }),
+                CustomerBar(h, customer),
                 ...(search.form === "answer" && mayAnswer ? [answering()] : details()),
               ),
         });

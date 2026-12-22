@@ -1,7 +1,7 @@
 /** The names of things. They lead to their pages whoever may open those. */
 import type { Html } from "effect/ui/html";
 
-import { Tag } from "#components/Show";
+import { Breaking, Tag } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { DomainId } from "#domain/Ids";
@@ -77,7 +77,7 @@ export const ServiceLink = <M>(
       StaffRoute.Service.href({ params: { id } }),
       counted(words, words.translate(product), quantity),
     ),
-    domain !== null && h.div.class("faint small").children(words.format.host(domain)),
+    domain !== null && h.div.class("faint small").children(Breaking(h, words.format.host(domain))),
   );
 
 /** The same as a text. */

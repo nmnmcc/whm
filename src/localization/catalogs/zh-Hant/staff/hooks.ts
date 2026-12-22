@@ -171,6 +171,7 @@ export const hooks: StaffTexts["hooks"] = {
     CustomerErased: "已清除客戶資料",
     CustomersMerged: "已合併帳戶",
     ProfileChanged: "已修改帳戶資料",
+    TermChanged: "已變更約定條款",
     GroupChanged: "已變更客戶群組",
     FieldPasswordShown: "已查看自訂欄位的密碼",
     EmailChanged: "已變更電子郵件地址",

@@ -23,7 +23,8 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
-import { CustomerLink, OrderLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -132,7 +133,6 @@ export const Domain = Html.component({
           registrar === null && h.p.class("notice").children(own.noRegistrar),
           h.section.class("stack").children(
             Facts(h, [
-              [titles.Customer, CustomerLink(h, words, visit, customer)],
               [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
               [own.autoRenew, h.div.class("row").children(domain.autoRenew ? own.isOn : own.isOff, renewal)],
               [sales.nextDue, Day(h, words, domain.nextDue)],
@@ -244,6 +244,7 @@ export const Domain = Html.component({
           view: (page) =>
             h.article.class("stack stack-l").children(
               h.div.class("row").children(page.title(h.h1), DomainBadge(h, words, domain.status)),
+              CustomerBar(h, customer),
               ...(form === undefined
                 ? details()
                 : [

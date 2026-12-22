@@ -34,6 +34,7 @@ import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
 import type { Suspension } from "#domain/Suspension";
 import type { TemplateName, Variable } from "#domain/Templates";
+import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
   CancelKind,
@@ -240,6 +241,7 @@ export interface Vocabulary {
   readonly cycle: Names<Cycle>;
   readonly dataPart: Names<DataPart>;
   readonly customerStatus: Names<CustomerStatus>;
+  readonly term: Names<Term>;
   readonly contactState: Names<ContactState>;
   /** Whole sentences, as they stand in a mail. */
   readonly signInChange: Names<SignInChange>;

@@ -4,17 +4,20 @@ import type { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Copyable } from "#components/Copyable";
 import type { Failure } from "#components/Failure";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { CustomerBadge } from "#components/Status";
+import { Head } from "#components/Record";
 import type { Wording } from "#components/Words";
 import type { CustomerView } from "#domain/Accounts";
 import type { CustomerId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
+import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { Marks } from "./Marks.ts";
 import { StickyNotes } from "./StickyNotes.ts";
 
 export class GetCustomer extends UiHttpApi.QueryService<GetCustomer>()("staff/GetCustomer", {
@@ -67,20 +70,35 @@ const tabsOf = (id: CustomerId, { customers, titles }: StaffTexts) => {
 };
 
 /** A page about a customer. Its heading is the customer, and only the title of the window says which page it is. */
-export const CustomerPage = <M, C extends View.Content<M, any>>(
+export const CustomerPage = <M, C extends View.Content<M, any>, Actions extends View.Children<M>[number] = null>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
   customer: AsyncResult.AsyncResult<Customer, Failure>,
   current: Tab,
   view: (customer: Customer) => C,
+  /** What can be done for the customer, on the page where that is looked for. */
+  actionsFor?: (customer: Customer) => Actions,
 ) =>
   LoadedPage(h, words, customer, (found) =>
     Page(h, {
       props: { title: current === "Customer" ? found.name : `${texts.titles[current]} · ${found.name}` },
       view: () =>
         h.section.class("stack-l stack").children(
-          h.header.class("stack").children(
-            h.div.class("row").children(h.h1(found.name), CustomerBadge(h, words, found.status)),
+          h.div.class("stack").children(
+            Head(h, {
+              title: h.h1(found.name),
+              state: h.div
+                .class("row")
+                .children(Marks(h, { texts, words }, found), found.group !== null && GroupTag(h, found.group)),
+              about: h.div
+                .class("row")
+                .children(
+                  Copyable(h, { props: { text: found.email, href: `mailto:${found.email}` } }),
+                  found.phone !== null &&
+                    h.a.class("whole").attr("href", `tel:${found.phone}`).children(words.format.phone(found.phone)),
+                ),
+              ...(actionsFor === undefined ? {} : { actions: [actionsFor(found)] }),
+            }),
             h.nav
               .class("tabs")
               .attr("aria-label", texts.titles.Customer)

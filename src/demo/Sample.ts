@@ -3,10 +3,10 @@
  * is something to see on every page. What it writes into the database by
  * itself is only that people have confirmed their addresses.
  */
-import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema, Struct } from "effect";
+import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { ContactInput, CustomerFacts, GroupInput, Registration } from "#domain/Accounts";
+import { ContactInput, GroupInput, Registration } from "#domain/Accounts";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -1075,11 +1075,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   const id = yield* idOf(lena);
-  const account = yield* accounts.get({ params: { id } });
-  yield* accounts.edit({
-    params: { id },
-    payload: { ...Struct.pick(account, Struct.keys(CustomerFacts.fields)), groupId },
-  });
+  yield* accounts.edit({ params: { id }, payload: { groupId } });
 
   // One of the family does the books, and the accountant only wants to have the invoices.
   yield* visitor.customer.account.addContact({

@@ -15,6 +15,7 @@ import { OrderId } from "#domain/Ids";
 import { WithdrawnStatus } from "#domain/Orders";
 
 import { commands, queries } from "../../Client.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
 import { CustomerLink, DomainLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -100,7 +101,6 @@ export const Order = Html.component({
 
         const details = () => [
           Facts(h, [
-            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [sales.orderedOn, Day(h, words, order.placedOn)],
             [sales.ip, order.ip],
             [document.total, words.format.money(order.total)],
@@ -192,6 +192,7 @@ export const Order = Html.component({
               .class("stack-l stack")
               .children(
                 h.div.class("row").children(page.title(h.h1), OrderBadge(h, words, status), LabelTag(h, label)),
+                CustomerBar(h, customer),
                 ...(form === undefined ? details() : [formOf(form)]),
               ),
         });

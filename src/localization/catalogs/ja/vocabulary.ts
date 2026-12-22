@@ -26,6 +26,16 @@ export const vocabulary: Messages["vocabulary"] = {
     inactive: "未利用",
     closed: "閉鎖",
   },
+  term: {
+    taxExempt: "税金を請求しない",
+    chargeExempt: "自動で請求しない",
+    noticeExempt: "督促メールを送らない",
+    lateFeeExempt: "延滞料を請求しない",
+    overdueExempt: "未払いでもサービスを停止しない",
+    separateInvoices: "サービスやドメインごとに請求書を分ける",
+    separateLines: "請求書の明細をまとめない",
+    staysActive: "自動で未利用にしない",
+  },
   contactPermission: {
     profile: "アカウント情報",
     contacts: "担当者とその権限",

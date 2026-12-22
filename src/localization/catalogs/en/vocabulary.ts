@@ -26,6 +26,16 @@ export const vocabulary: Messages["vocabulary"] = {
     inactive: "Inactive",
     closed: "Closed",
   },
+  term: {
+    taxExempt: "Pays no taxes",
+    chargeExempt: "Pays by hand",
+    noticeExempt: "Not told of overdue invoices",
+    lateFeeExempt: "Pays no late fees",
+    overdueExempt: "Never suspended for not paying",
+    separateInvoices: "An invoice for each service and domain",
+    separateLines: "Every line of an invoice by itself",
+    staysActive: "Stays active",
+  },
   contactPermission: {
     profile: "Account details",
     contacts: "Contacts and their permissions",

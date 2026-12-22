@@ -37,7 +37,8 @@ import {
 } from "#domain/Support";
 
 import { addresses, commands } from "../../Client.ts";
-import { CustomerLink, ServiceLink } from "../../Links.ts";
+import { CustomerLine } from "../../CustomerBar.ts";
+import { ServiceLink } from "../../Links.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -394,7 +395,10 @@ export const Talk = Html.component({
                       filing.priority === "high" && Badge(h, "bad", tickets.high),
                       filing.pinned && Badge(h, "warn", tickets.pinned),
                     ),
-                  about: requester._tag === "Customer" ? CustomerLink(h, words, visit, requester) : requester.name,
+                  about:
+                    requester._tag === "Customer"
+                      ? CustomerLine(h, { props: { customer: requester } })
+                      : requester.name,
                   actions: [
                     visit.session !== null &&
                       filing.assigneeId !== visit.session.id &&
