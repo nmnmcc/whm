@@ -170,6 +170,9 @@ server {
     # Ten files of 8 MB each with a message, or one of 100 MB to download.
     client_max_body_size 110m;
 
+    # Links in mails let people in, and the log of nginx would have them.
+    access_log off;
+
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
@@ -206,6 +209,7 @@ location /billing {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_read_timeout 15m;
     client_max_body_size 90m;
+    access_log off;
 }
 ```
 

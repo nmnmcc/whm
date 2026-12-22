@@ -283,10 +283,11 @@ Failed work**.
 
 ### Backups by hand
 
-Without wsctl, or more often than once a day:
+Without wsctl, or more often than once a day, as root. With `umask 077` nobody else on the machine can read them:
 
 ```bash
-sudo -u postgres pg_dump --format=custom --file=/var/backups/wsctl.dump wsctl
+umask 077
+sudo -u postgres pg_dump --format=custom wsctl > /var/backups/wsctl.dump
 tar --create --gzip --file=/var/backups/wsctl-files.tar.gz --directory=/var/lib/wsctl attachments
 ```
 
@@ -300,19 +301,21 @@ recovery to a point in time.
 2. Restore the database into an empty one, and the files. From a backup that wsctl made:
 
    ```bash
-   mkdir /tmp/restore
-   tar --extract --file=wsctl-20261221T030000Z.tar --directory=/tmp/restore
+   umask 077
+   restore=$(mktemp --directory)
+   tar --extract --file=wsctl-20261221T030000Z.tar --directory="$restore"
    sudo -u postgres createdb --owner=wsctl wsctl
-   sudo -u postgres pg_restore --no-owner --role=wsctl --dbname=wsctl /tmp/restore/database.dump
-   sudo -u wsctl cp --recursive /tmp/restore/attachments /var/lib/wsctl/
-   rm --recursive /tmp/restore
+   sudo -u postgres pg_restore --no-owner --role=wsctl --dbname=wsctl < "$restore/database.dump"
+   cp --recursive "$restore/attachments" /var/lib/wsctl/
+   chown --recursive wsctl: /var/lib/wsctl/attachments
+   rm --recursive "$restore"
    ```
 
    From a backup by hand:
 
    ```bash
    sudo -u postgres createdb --owner=wsctl --encoding=UTF8 --template=template0 wsctl
-   sudo -u postgres pg_restore --dbname=wsctl /var/backups/wsctl.dump
+   sudo -u postgres pg_restore --dbname=wsctl < /var/backups/wsctl.dump
    tar --extract --gzip --file=/var/backups/wsctl-files.tar.gz --directory=/var/lib/wsctl
    ```
 

@@ -31,7 +31,7 @@ const shape: Readonly<Record<Shape, string>> = {
     "Utilisez des lettres minuscules, des chiffres et des tirets bas, en commençant par une lettre, par exemple tax_office.",
   field_pattern: "La valeur n’a pas la forme que demande la description du champ.",
   pattern:
-    "Saisissez une expression régulière dans la syntaxe de RE2. Les références arrière et les assertions avant ou arrière ne sont pas possibles.",
+    "Saisissez une expression régulière dans la syntaxe de RE2. Les références arrière, les assertions avant ou arrière et les répétitions par centaines ne sont pas possibles.",
   seen_by_customers: "Seul un champ que voient les clients peut être obligatoire, car eux seuls doivent le remplir.",
   shown_not_secret:
     "Un mot de passe n’est jamais affiché : il ne peut donc ni figurer sur les factures ni être compté dans les rapports.",
