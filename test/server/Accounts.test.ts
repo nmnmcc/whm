@@ -559,6 +559,17 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       yield* operation(Sessions.end(own));
       assert.isFalse(yield* isSignedIn(token));
 
+      // What a program began with a key is over when the key is.
+      const { id: keyId, key } = yield* operation(
+        Staff.addKey(agent.id, { description: "Portal", permissions: ["customers.act"], networks: [] }),
+      );
+      const { program } = yield* known(Effect.map(Staff.ofKey(key, here), Option.getOrUndefined));
+      const byProgram = as({ _tag: "Admin", id: agent.id, ip: here, program });
+      const begun = yield* World.onAccount(customerId, Sessions.act(agent)).pipe(byProgram);
+      assert.isTrue(yield* isSignedIn(begun));
+      yield* operation(Staff.removeKey(keyId));
+      assert.isFalse(yield* isSignedIn(begun));
+
       const again = yield* begin;
       yield* operation(
         Writer.use((writer) =>

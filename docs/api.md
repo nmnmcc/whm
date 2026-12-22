@@ -180,7 +180,7 @@ browsers send it. They are refused with 403 otherwise.
 What wsctl has a person [confirm first](security.md#before-what-weighs-much), such as a new contact, answers such a session with
 403 and `{"_tag": "Unconfirmed"}`. The calls for staff do the same with the key alone.
 
-The session ends when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
+The session ends with the key, when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
 it was.
 
 ## Lead someone in from a portal

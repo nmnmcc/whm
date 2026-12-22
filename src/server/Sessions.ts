@@ -32,7 +32,7 @@ import * as Tokens from "./security/Tokens.ts";
 const { admins, contacts, customers, passkeys, portraits, roles, sessions, users } = tables;
 
 type Session = typeof sessions.$inferSelect;
-type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "userId">;
+type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "keyId" | "userId">;
 
 /** For how long it is not written down that a session is still used. */
 const untold = Duration.minutes(5);
@@ -152,7 +152,9 @@ export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSessio
   // Nobody is signed in to an account that is closed.
   if (customer.status === "closed") return yield* refuse("account_closed");
   yield* auditAccount({ _tag: "ActingBegun" });
-  return yield* start({ adminId: id, customerId: customer.id }, false);
+  const actor = yield* Actor;
+  const keyId = actor._tag === "Admin" ? (actor.program?.keyId ?? null) : null;
+  return yield* start({ adminId: id, customerId: customer.id, keyId }, false);
 });
 
 const isOf = Person.match({

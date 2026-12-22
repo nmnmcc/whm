@@ -26,6 +26,7 @@ import { Receiving, receivesAsUsual } from "#domain/Electronic";
 import type {
   ActivityId,
   AdminId,
+  ApiKeyId,
   ApplicationId,
   ContactId,
   CustomerFileId,
@@ -64,7 +65,7 @@ import type { Placed } from "../../Places.ts";
 import { bytes, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
-import { admins, storeOf } from "./system.ts";
+import { admins, apiKeys, storeOf } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 /** An account that was erased keeps what the books need of it, and nothing of its customer. */
@@ -553,6 +554,10 @@ export const sessions = snakeCase.table(
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
+    /** The key with which a program began it. Without the key it is no more. */
+    keyId: uuid()
+      .$type<ApiKeyId>()
+      .references(() => apiKeys.id, { onDelete: "cascade" }),
     ip: text().notNull(),
     createdAt: instant().notNull(),
     /** When it was last used, to a few minutes. */
