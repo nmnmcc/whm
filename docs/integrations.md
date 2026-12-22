@@ -479,7 +479,8 @@ wsctl reads all accounts of a server whose panel lists them, as the table above 
 and [takes them over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
 account was made or taken over, else by the user name, and then by the domain. A service entered by hand is found by its
 user name at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx, Plesk and Virtualmin, but by its user name
-if it is a reseller at Plesk. At Enhance, wsctl acts only on a service that it made or took over, as it needs the IDs that
+if it is a reseller at Plesk. An account found by its domain has to have the user name of the service too. If it has another one, it
+is somebody else’s, and wsctl leaves it alone. At Enhance, wsctl acts only on a service that it made or took over, as it needs the IDs that
 Enhance gave.
 
 - Accounts that a reseller made are left out. At DirectAdmin and Plesk these are the accounts of the resellers' customers;

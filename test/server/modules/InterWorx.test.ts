@@ -101,8 +101,39 @@ const playing = Effect.fnUntraced(function* (answers: Readonly<Record<string, Re
 
 const product = { package: "Fifteens", ip: "" };
 
+/** An account as `listAccounts` gives it in the documentation, with what differs. */
+const summary = (values: Readonly<Record<string, Schema.Json>> = {}) => ({
+  siteworx_id: 1,
+  uniqname: "joshop",
+  date_created: 1578808273,
+  status: "active",
+  nodeworx_id: 1,
+  package_id: 3,
+  nickname: "Example User",
+  email: "jo@example.org",
+  user_type: "master",
+  domain: "example.com",
+  domain_type: "master",
+  storage: "0",
+  storage_pct: 0.0,
+  bandwidth: "0",
+  bandwidth_pct: 0.0,
+  max_bandwidth: "999999999",
+  max_storage: "999999999",
+  is_favorite: 0,
+  php_version: "system-php",
+  homedir: "/home/joshop",
+  domainroot: "/home/joshop/example.com",
+  docroot: "/home/joshop/example.com/html",
+  unixuser: "joshop",
+  ...values,
+});
+
+const listed = (...summaries: ReadonlyArray<Schema.Json>) => done(summaries);
+
+/** An InterWorx that has the account of the service, unless it is told to answer otherwise. */
 const open = Effect.fnUntraced(function* (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = product) {
-  const { calls, driver } = yield* playing(answers);
+  const { calls, driver } = yield* playing({ "/nodeworx/siteworx listAccounts": listed(summary()), ...answers });
   return {
     panel: yield* driver.open(server, settings),
     routes: Effect.map(
@@ -191,35 +222,7 @@ const fifteens = {
   OPT_SAVE_XFER_LOGS: 1,
 };
 
-/** An account as `listAccounts` gives it in the documentation, with what differs. */
-const summary = (values: Readonly<Record<string, Schema.Json>> = {}) => ({
-  siteworx_id: 1,
-  uniqname: "joshop",
-  date_created: 1578808273,
-  status: "active",
-  nodeworx_id: 1,
-  package_id: 3,
-  nickname: "Example User",
-  email: "jo@example.org",
-  user_type: "master",
-  domain: "example.com",
-  domain_type: "master",
-  storage: "0",
-  storage_pct: 0.0,
-  bandwidth: "0",
-  bandwidth_pct: 0.0,
-  max_bandwidth: "999999999",
-  max_storage: "999999999",
-  is_favorite: 0,
-  php_version: "system-php",
-  homedir: "/home/joshop",
-  domainroot: "/home/joshop/example.com",
-  docroot: "/home/joshop/example.com/html",
-  unixuser: "joshop",
-  ...values,
-});
-
-const listed = (...summaries: ReadonlyArray<Schema.Json>) => done(summaries);
+const lookedUp = ["/nodeworx/siteworx listAccounts", {}] as const;
 
 const key =
   "-----BEGIN v2 INTERWORX API KEY-----\n" +
@@ -452,7 +455,6 @@ describe("A SiteWorx account", () => {
       });
       assert.deepStrictEqual(yield* create(listed(summary())), { username: "joshop", data: {} });
       const refusal = { reason: "Refused", detail: "Domain already exists (status 902)" };
-      assert.deepStrictEqual(yield* failureOf(create(listed(summary({ email: "bo@example.net" })))), refusal);
       assert.deepStrictEqual(yield* failureOf(create(listed(summary({ uniqname: "examplec" })))), refusal);
       assert.deepStrictEqual(yield* failureOf(create(listed())), refusal);
     }),
@@ -468,8 +470,11 @@ describe("A SiteWorx account", () => {
       yield* panel.suspend(account, "");
       yield* panel.unsuspend(account);
       assert.deepStrictEqual(yield* inputs, [
+        lookedUp,
         ["/nodeworx/siteworx suspend", { domain: ["example.com"], message: "Overdue" }],
+        lookedUp,
         ["/nodeworx/siteworx suspend", { domain: ["example.com"] }],
+        lookedUp,
         ["/nodeworx/siteworx unsuspend", { domain: ["example.com"] }],
       ]);
     }),
@@ -501,13 +506,12 @@ describe("A SiteWorx account", () => {
       const { inputs, panel } = yield* open({ "/nodeworx/siteworx delete": done() });
       yield* panel.terminate(account);
       assert.deepStrictEqual(yield* inputs, [
+        lookedUp,
         ["/nodeworx/siteworx delete", { domain: ["example.com"], confirm_action: [1] }],
       ]);
-      const gone = yield* open({
-        "/nodeworx/siteworx delete": failed(1002, "Domain not found"),
-        "/nodeworx/siteworx listAccounts": listed(summary({ domain: "other.example" })),
-      });
+      const gone = yield* open({ "/nodeworx/siteworx listAccounts": listed(summary({ domain: "other.example" })) });
       yield* gone.panel.terminate(account);
+      assert.deepStrictEqual(yield* gone.inputs, [lookedUp]);
       const kept = yield* open({
         "/nodeworx/siteworx delete": failed(1102, "Error deleting SiteWorx account"),
         "/nodeworx/siteworx listAccounts": listed(summary()),
@@ -519,6 +523,29 @@ describe("A SiteWorx account", () => {
     }),
   );
 
+  it.effect("is not that of someone else with the same domain", () =>
+    Effect.gen(function* () {
+      const { panel, inputs } = yield* open({ "/nodeworx/siteworx listAccounts": listed(summary({ uniqname: "bo" })) });
+      yield* panel.terminate(account);
+      const attempts = [
+        panel.suspend(account, ""),
+        panel.unsuspend(account),
+        panel.change(account),
+        givePassword(panel, account),
+        panel.usage?.(account) ?? Effect.void,
+      ];
+      yield* Effect.forEach(attempts, (attempt) =>
+        Effect.map(failureOf(attempt), (failure) =>
+          assert.deepStrictEqual(failure, {
+            reason: "Refused",
+            detail: "InterWorx has no account joshop with the domain of the service.",
+          }),
+        ),
+      );
+      assert.deepStrictEqual(yield* inputs, [lookedUp, ...Array.map(attempts, () => lookedUp)]);
+    }),
+  );
+
   it.effect("is given the limits of its package and its options again", () =>
     Effect.gen(function* () {
       const { inputs, panel } = yield* open({
@@ -527,6 +554,7 @@ describe("A SiteWorx account", () => {
       });
       yield* panel.change({ ...account, options: { databases: "3", cron: "0" } });
       assert.deepStrictEqual(yield* inputs, [
+        lookedUp,
         ["/nodeworx/packages listDetails", {}],
         ["/nodeworx/siteworx edit", { domain: "example.com", ...fifteens, OPT_MYSQL_DBS: 3, OPT_CRONTAB: 0 }],
       ]);
@@ -538,6 +566,7 @@ describe("A SiteWorx account", () => {
       const { inputs, panel } = yield* open({ "/nodeworx/siteworx edit": done() });
       yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* inputs, [
+        lookedUp,
         [
           "/nodeworx/siteworx edit",
           {
