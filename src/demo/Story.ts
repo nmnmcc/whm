@@ -1,13 +1,11 @@
 /**
  * What happened before someone opens the demo: a hosting company has been in
  * business for some months. Customers came, most of them paid, and wsctl did the
- * rest. All of it went through the API or came by mail, and nothing was
- * written by hand into the database.
+ * rest. All of it went through the API or came by mail.
  */
 import { Array, DateTime, Effect, Option, Redacted, Stream } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-import { Registration } from "#domain/Accounts";
 import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NetworkIssueInput } from "#domain/Content";
@@ -18,9 +16,9 @@ import { ReceivedPayment } from "#domain/Payments";
 import { Slug } from "#domain/Text";
 import * as Inbound from "#server/Inbound";
 
-import { type Browser, given, open, password, signIn } from "./Browser.ts";
+import { type Browser, given, open, signIn } from "./Browser.ts";
 import { pay, putEarlier } from "./Elsewhere.ts";
-import { furnish, people, staffEmail } from "./Sample.ts";
+import { furnish, people, signUp, staffEmail } from "./Sample.ts";
 import { passDay, settled } from "./Time.ts";
 import { World } from "./World.ts";
 
@@ -303,19 +301,15 @@ const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: 
 const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
   const { domain, origin, pays, place, product, ...person } = newcomer;
   const [country, postcode, locality, line, area = "", district = ""] = place;
-  const { customer, shared } = yield* open(address.href);
-  yield* shared.entrance.register({
-    payload: yield* given(Registration, {
-      company: "",
-      taxId: "",
-      ...person,
-      phone: null,
-      timeZone: null,
-      marketing: true,
-      answers: origin === undefined ? {} : { origin: Redacted.make(origin) },
-      address: { country, area, locality, district, postcode, sortingCode: "", lines: [line] },
-      password: Redacted.make(password),
-    }),
+  const { customer } = yield* signUp(address.href, {
+    company: "",
+    taxId: "",
+    ...person,
+    phone: null,
+    timeZone: null,
+    marketing: true,
+    answers: origin === undefined ? {} : { origin: Redacted.make(origin) },
+    address: { country, area, locality, district, postcode, sortingCode: "", lines: [line] },
   });
   const offer = yield* customer.store.product({
     params: { slug: Slug.make(product) },

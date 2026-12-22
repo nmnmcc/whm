@@ -1,8 +1,10 @@
 /**
  * Fills a fresh installation through its API, as people would, so that there
- * is something to see on every page.
+ * is something to see on every page. What it writes into the database by
+ * itself is only that people have confirmed their addresses.
  */
-import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
+import { Array, Cause, DateTime, Effect, Redacted, Schema, Struct } from "effect";
+import { SqlClient } from "effect/sql";
 
 import { ContactInput, CustomerFacts, GroupInput, Registration } from "#domain/Accounts";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
@@ -880,7 +882,26 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
   });
 });
 
-/** Fills the installation at an address. Answers the mails that people wrote meanwhile. */
+/**
+ * Somebody signs up, and shows that the address is theirs. Nobody here has a mailbox in which to follow the link, so
+ * this is written as wsctl would have written it, which only whoever holds its database can do.
+ */
+export const signUp = Effect.fn("Sample.signUp")(function* (
+  baseUrl: string,
+  person: Omit<typeof Registration.Encoded, "password">,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  const visitor = yield* open(baseUrl);
+  yield* visitor.shared.entrance.register({
+    payload: yield* given(Registration, { ...person, password: Redacted.make(password) }),
+  });
+  const confirmed = yield* sql`UPDATE users SET verified_at = now() WHERE email = ${person.email} RETURNING id`;
+  return Array.isReadonlyArrayNonEmpty(confirmed)
+    ? visitor
+    : yield* new Cause.NoSuchElementError(`The database has no ${person.email}. Is it that of ${baseUrl}?`);
+});
+
+/** Fills the installation at an address, whose database this is. Answers the mails that people wrote meanwhile. */
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
@@ -889,15 +910,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* mailings(office, starter);
   yield* questions(office);
 
-  const visitors = yield* Effect.forEach(people, (person) =>
-    Effect.gen(function* () {
-      const visitor = yield* open(baseUrl);
-      yield* visitor.shared.entrance.register({
-        payload: yield* given(Registration, { ...person, password: Redacted.make(password) }),
-      });
-      return visitor;
-    }),
-  );
+  const visitors = yield* Effect.forEach(people, (person) => signUp(baseUrl, person));
   const customers = yield* office.staff.customers.list({ query: {} });
   yield* office.staff.reports.addExport({
     payload: yield* given(ExportInput, {
