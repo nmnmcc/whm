@@ -59,6 +59,12 @@ const Page = Component.provide(
           route._tag === "OrderLabels" &&
             h.div(
               NameForm(h, { props: { subject: null, initial: { name: "" } }, view: (form) => field("Name", form) }),
+              NameForm(h, {
+                key: "order",
+                props: { subject: null, initial: { name: "" } },
+                onEmit: { Sent: () => Message.Went() },
+                view: (form) => field("Bestellung", form),
+              }),
               FilterForm(h, { props: { subject: null, initial: { name: "" } }, view: (form) => field("Filter", form) }),
               Front(h, {
                 props: { name: "edit", title: route.search.edit === undefined ? null : "Neues Etikett" },
@@ -123,6 +129,38 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.type(textbox("Filter"), "a");
         yield* play.click(button("Weiter"));
         assert.strictEqual(yield* here, "/admin/tickets");
+      }),
+    );
+
+    effect("is not asked about where sending it leads to another page", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        yield* play.type(textbox("Bestellung"), "Ada");
+        yield* play.click(button("Bestellung speichern"));
+        assert.strictEqual(yield* here, "/admin/tickets");
+        yield* play.expect(question).toBeAbsent();
+      }),
+    );
+
+    effect("is not asked about where sending what is in front of the page closes it", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        yield* play.click(button("Neu"));
+        yield* play.type(textbox("Etikett"), "Wichtig");
+        yield* play.click(button("Etikett speichern"));
+        assert.strictEqual(yield* here, "/admin/order-statuses");
+        yield* play.expect(question).toBeAbsent();
+      }),
+    );
+
+    effect("is asked about where something else is sent that leads to another page", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        yield* play.type(textbox("Name"), "Ada");
+        yield* play.type(textbox("Bestellung"), "Ada");
+        yield* play.click(button("Bestellung speichern"));
+        yield* play.expect(question).toExist();
+        assert.strictEqual(yield* here, "/admin/order-statuses");
       }),
     );
 

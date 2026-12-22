@@ -259,8 +259,15 @@ const consentOf = Effect.fn("consentOf")(function* (browser: Browser, customer: 
   return `${pathname}${search}`;
 });
 
+/** An address in the country that a browser from Great Britain proposes. */
+const residence = {
+  "address.lines": "1 High Street",
+  "address.locality": "Leeds",
+  "address.postcode": "LS1 4AP",
+};
+
 /** Fills in the form of a page and sends it, which leads to another page. */
-const send = Effect.fn("send")(function* (page: Page, values: Readonly<Record<string, string>>, next: string) {
+const send = Effect.fn("send")(function* (page: Page, values: Readonly<Record<string, string>>, next: string | RegExp) {
   yield* Effect.forEach(Record.toEntries(values), ([name, value]) =>
     asked(() => page.locator(`main form [name="${name}"]`).fill(value)),
   );
@@ -346,16 +353,15 @@ layer(services, {
       yield* send(
         page,
         {
+          ...residence,
           name: "Sam Reed",
           email: "sam@example.com",
           password,
-          "address.lines": "1 High Street",
-          "address.locality": "Leeds",
-          "address.postcode": "LS1 4AP",
         },
         "**/checkout",
       );
-      yield* send(page, {}, "**/invoices/*");
+      // What is typed here is sent with the order, so nobody is held back for it afterwards.
+      yield* send(page, { notes: "The old site goes on 1 March." }, "**/invoices/*");
       const invoice = String.slice(path.length)(new URL(page.url()).pathname);
 
       const office = yield* visitor(browser, { baseURL: url, locale: "en" });
@@ -476,6 +482,45 @@ layer(services, {
           assert.strictEqual(yield* asked(() => format.inputValue()), before);
         }),
       );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("go on to where a form leads that was filled in and sent, and hold nobody back", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const office = yield* visitor(browser, { baseURL: url, locale: "en-GB" });
+      yield* signIn(office, url, "staff", staffEmail);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
+      yield* send(page, { ...residence, name: "Noor Haddad", email: "noor@example.com" }, /\/[\da-f-]{36}$/u);
+
+      yield* asked(() => page.goto(at("/admin/order-statuses?edit=new"), { waitUntil: "networkidle" }));
+      const inFront = page.getByRole("alertdialog");
+      yield* asked(() => inFront.getByRole("textbox").first().fill("Waits for a call"));
+      yield* asked(() => inFront.locator("button[type=submit]").click());
+      yield* asked(() => page.waitForURL("**/admin/order-statuses"));
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+
+      // This page comes again as a whole, as the name of whoever reads it stands on all of them.
+      yield* asked(() => page.goto(at("/admin/profile"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main form [name=signature]").fill("Ask for me."));
+      yield* asked(() =>
+        Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Save", exact: true }).click()]),
+      );
+      yield* asked(() => page.getByText("Ask for me.").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+
+      const customer = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(customer, url, "customer", hanako);
+      const ticket = yield* opened(customer);
+      const others = listenTo(ticket);
+      yield* asked(() => ticket.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => ticket.locator("main form").getByRole("combobox").first().click());
+      yield* asked(() => ticket.getByRole("option").first().click());
+      yield* send(ticket, { subject: "A question", message: "Where do I begin?" }, /\/tickets\/[A-Z\d]+$/u);
+      assert.deepStrictEqual(others, []);
     }).pipe(Effect.scoped),
   );
 
