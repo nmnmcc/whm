@@ -375,8 +375,8 @@
   @media (width >= 1200px) {
     .stays {
       position: sticky;
-      inset-block-start: var(--gap-l);
-      max-block-size: calc(100dvh - 2 * var(--gap-l));
+      inset-block-start: calc(var(--bar) + var(--gap-l));
+      max-block-size: calc(100dvh - var(--bar) - 2 * var(--gap-l));
       overflow-y: auto;
     }
   }
@@ -768,6 +768,8 @@
   /* The label that will stand on the line waits unseen and enlarged, and would make a small page wider. */
   .md-text-field {
     overflow-x: clip;
+    /* Its outline lies above its label, but not above the bars that it scrolls below. */
+    isolation: isolate;
   }
   .choice-control {
     inline-size: 100%;
