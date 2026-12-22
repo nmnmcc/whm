@@ -4,7 +4,7 @@
  * between, the next round only deletes it.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, Cause, DateTime, Duration, Effect, Number, Predicate } from "effect";
+import { Array, DateTime, Duration, Effect, Number, Predicate } from "effect";
 
 import type { MailAccountId } from "#domain/Ids";
 
@@ -58,10 +58,7 @@ const takeIn = Effect.fnUntraced(function* (account: Account, mailbox: Mailbox, 
     isWhole,
   ).pipe(
     Effect.as(0),
-    Effect.catchCauseIf(
-      (cause) => !Cause.hasInterruptsOnly(cause),
-      (cause) => Effect.as(Effect.logError("A mail could not be filed.", cause), 1),
-    ),
+    Effect.catchCause((cause) => Effect.as(Effect.logError("A mail could not be filed.", cause), 1)),
   );
   if (failures > 0) return failures;
   yield* mailbox.remove(uid);

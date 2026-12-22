@@ -42,6 +42,8 @@ export const codes = {
   mistake: 70,
   /** Something is missing or set up wrong, and stays so until somebody changes it. */
   configuration: 78,
+  /** Whoever runs the command has left at a question, as with Ctrl+C anywhere else. */
+  left: 130,
 } as const;
 
 /** Ends a command with a code, and with what there is to say, unless that was said already. */
@@ -99,8 +101,7 @@ const mistake = (error: unknown) =>
   });
 
 /** Whether something went wrong in wsctl itself, of which only a log can tell more. */
-export const isMistake = (cause: Cause.Cause<unknown>): boolean =>
-  !Cause.hasInterruptsOnly(cause) && Option.isNone(knownEnd(Cause.squash(cause)));
+export const isMistake = (cause: Cause.Cause<unknown>): boolean => Option.isNone(knownEnd(Cause.squash(cause)));
 
 /** Whether `Command.run` has said it: how a command is written, or an error that has words of its own for people. */
 const isSaid = (error: unknown): boolean =>
@@ -113,7 +114,7 @@ export const plainly = <A, E, R>(command: Effect.Effect<A, E, R>) =>
     if (Schema.is(CliError.ShowHelp)(error) && Array.isReadonlyArrayNonEmpty(error.errors)) {
       return Effect.fail(new Ended({ code: codes.usage }));
     }
-    if (Cause.hasInterruptsOnly(cause) || isSaid(error)) return Effect.failCause(cause);
+    if (isSaid(error)) return Effect.failCause(cause);
     const end = Option.getOrElse(knownEnd(error), () => mistake(error));
     return Effect.andThen(end.says === undefined ? Effect.void : Console.error(end.says), Effect.fail(end));
   });

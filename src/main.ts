@@ -130,7 +130,10 @@ const newPassword = Effect.gen(function* () {
           Effect.mapError(({ message }) => message),
         ),
     }),
-  ).pipe(Effect.flatMap((password) => Schema.decodeEffect(NewPassword)(password)));
+  ).pipe(
+    Effect.catchTag("QuitError", () => Effect.fail(new Ending.Ended({ code: Ending.codes.left }))),
+    Effect.flatMap((password) => Schema.decodeEffect(NewPassword)(password)),
+  );
 });
 
 const ownZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;

@@ -9,7 +9,7 @@
  * requires `Account`, and only `withAccount` provides it.
  */
 import { and, eq, or, sql } from "drizzle-orm";
-import { Array, Cause, Context, DateTime, Effect, Option, Predicate, Ref, Schema, Struct } from "effect";
+import { Array, Context, DateTime, Effect, Option, Predicate, Ref, Schema, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
@@ -264,10 +264,11 @@ export const accountMoney = (amount: Amount.Amount) =>
 
 /**
  * Lets something that is done again and again fail without harm to what is done beside it. What went wrong is in the
- * log of the program.
+ * log of the program. Whoever is stopped comes to no handler, so an interruption that one sees is a failure as any
+ * other: what a driver or a plugin gives has interrupted itself.
  */
 export const onItsOwn = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string): Effect.Effect<void, never, R> =>
   effect.pipe(
     Effect.asVoid,
-    Effect.catchCause((cause) => (Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.logError(problem, cause))),
+    Effect.catchCause((cause) => Effect.logError(problem, cause)),
   );

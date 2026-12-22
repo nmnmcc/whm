@@ -10,20 +10,7 @@
  */
 import { and, count, eq, exists, inArray, isNotNull, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import {
-  Array,
-  Cause,
-  Context,
-  DateTime,
-  Duration,
-  Effect,
-  Number,
-  Order,
-  pipe,
-  Predicate,
-  Result,
-  String,
-} from "effect";
+import { Array, Context, DateTime, Duration, Effect, Number, Order, pipe, Predicate, Result, String } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -60,7 +47,7 @@ import {
 } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
-import { audit, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
+import { audit, first, inquiry, known, Office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
@@ -111,15 +98,15 @@ const attempt = <A, E, R>(task: DailyTask, subject: Subject | null, effect: Effe
   effect.pipe(
     Effect.as<Failures>(0),
     Effect.catchCause((cause) =>
-      Cause.hasInterruptsOnly(cause)
-        ? Effect.interrupt
-        : Effect.logError(`The daily work failed: ${task}`, cause).pipe(
-            Effect.andThen(operation(note(task, subject, troubleOf(cause)))),
-            Effect.catchCause((another) =>
-              Effect.logError("A failure of the daily work was not written down", another),
-            ),
-            Effect.as<Failures>(1),
+      Effect.logError(`The daily work failed: ${task}`, cause).pipe(
+        Effect.andThen(
+          onItsOwn(
+            operation(note(task, subject, troubleOf(cause))),
+            "A failure of the daily work was not written down",
           ),
+        ),
+        Effect.as<Failures>(1),
+      ),
     ),
   );
 

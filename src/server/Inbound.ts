@@ -605,7 +605,6 @@ export const takeFrom = Effect.fn("Inbound.takeFrom")(
  */
 export const forMailServers = <A, E, R>(receiving: Effect.Effect<A, E, R>) =>
   Effect.catchCause(receiving, (cause): Effect.Effect<never, Postponed | Undeliverable> => {
-    if (Cause.hasInterruptsOnly(cause)) return Effect.interrupt;
     const refusal = Option.filter(Cause.findErrorOption(cause), Schema.is(Undeliverable));
     return Option.isSome(refusal)
       ? Effect.fail(refusal.value)
