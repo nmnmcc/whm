@@ -12,7 +12,6 @@ import { noAction } from "#domain/Automation";
 import { Email, HostName } from "#domain/Text";
 import * as Automation from "#server/Automation";
 import * as Collecting from "#server/Collecting";
-import * as Daily from "#server/Daily";
 import { Database } from "#server/database/Database";
 import { Backend } from "#server/http/Backend";
 import * as Inbound from "#server/Inbound";
@@ -47,7 +46,7 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
   test.effect("is written down by the daily work, which goes on", () =>
     Effect.gen(function* () {
       yield* World.setRules({ ratesDaily: true });
-      const failures = yield* Effect.provideService(Daily.run, ExchangeRates, { latest: Effect.interrupt });
+      const failures = yield* Effect.provideService(World.dailyWork, ExchangeRates, { latest: Effect.interrupt });
       assert.strictEqual(failures, 1);
       const entries = yield* Database.use(({ read }) => read.query.dailyEntries.findMany());
       World.isWith(entries[0], { task: "exchange_rates", trouble: { _tag: "Fault" } });

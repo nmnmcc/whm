@@ -5,10 +5,12 @@ import { CurrentUser, customerCookie, elsewhereCookie } from "#domain/api/Access
 import { Api } from "#domain/api/Api";
 import type { ReturnAnswer } from "#domain/Identities";
 
+import * as FirstOrders from "../FirstOrders.ts";
 import * as Identities from "../Identities.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import { asStranger, enter } from "./Entrance.ts";
+import { told } from "./Orders.ts";
 
 /** The note that the browser has brought back, if any. */
 const note = Effect.map(HttpApiBuilder.securityDecode(elsewhereCookie), (token) => {
@@ -62,6 +64,13 @@ export const ElsewhereLive = HttpApiBuilder.group(Api, "elsewhere", (handlers) =
         yield* keep(null);
         yield* enter("customer", token);
         return { next };
+      }),
+    order: ({ payload }) =>
+      Effect.gen(function* () {
+        const { token, ...placed } = yield* asStranger(FirstOrders.placeFromElsewhere(yield* note, payload));
+        yield* keep(null);
+        yield* enter("customer", token);
+        return told(placed);
       }),
   }),
 );

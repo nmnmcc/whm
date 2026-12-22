@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Config, Console, Effect, Layer, Option, Path, Redacted, Schema, Stdio } from "effect";
+import { Array, Config, Console, Effect, Layer, Logger, Option, Path, Redacted, Schema, Stdio } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
@@ -9,6 +9,7 @@ import { Base64 } from "effect/encoding";
 import * as Ending from "#cli/Ending";
 import { doctor, status } from "#cli/Examining";
 import { migrate, rollback } from "#cli/Updating";
+import { work } from "#cli/Working";
 import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
 import { ModuleName } from "#domain/Modules";
@@ -90,6 +91,11 @@ const serve = Command.make("serve", {}, () =>
     Effect.scoped,
   ),
 ).pipe(Command.withDescription("Serve the installation, and do its work in the background"));
+
+/** The answer is all that stands in the output, so that programs can read it. */
+const atWork = Layer.merge(outside, Layer.succeed(Actor, system)).pipe(
+  Layer.provideMerge(Layer.succeed(Logger.LogToStderr, true)),
+);
 
 /** Asks for what is not given as a flag, until it fits. */
 const asked = <A>(
@@ -271,6 +277,7 @@ Command.make("wsctl").pipe(
     install,
     doctor,
     status,
+    work.pipe(Command.provide(Requirements.after(Requirements.withoutPages, atWork))),
     recover,
     receive,
     plugins,

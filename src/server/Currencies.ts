@@ -51,7 +51,7 @@ export const list = remembering<ReadonlyArray<typeof currencies.$inferSelect>>()
 type Currency = Effect.Success<typeof list>[number];
 
 /** Those beside the default one. */
-const others = Effect.map(
+export const others = Effect.map(
   list,
   Array.filter(({ isDefault }) => !isDefault),
 );
@@ -305,8 +305,3 @@ export const takeRates = Effect.gen(function* () {
     }),
   );
 }).pipe(Effect.withSpan("Currencies.takeRates"));
-
-/** The same with the daily work, if the operator wants that. */
-export const takeDaily = Effect.flatMap(office, ({ settings }) =>
-  Effect.when(takeRates, Effect.succeed(settings.ratesDaily)),
-);

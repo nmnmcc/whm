@@ -5,7 +5,6 @@ import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { catalogs } from "#localization/Catalogs";
-import * as Daily from "#server/Daily";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
@@ -155,7 +154,7 @@ layer(services, { buildPerTest: true })("A call with a key of its own", (test) =
         message: catalogs.en.rule.in_progress,
       });
       yield* client`UPDATE kept_calls SET begun_at = begun_at - interval '25 hours'`;
-      yield* Daily.run;
+      yield* World.dailyWork;
       assert.strictEqual((yield* add).status, 200);
       assert.strictEqual(yield* customers, 2);
     }),

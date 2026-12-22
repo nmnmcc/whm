@@ -269,11 +269,11 @@ const humanCheck = Layer.effect(
     Effect.context<Database | Digest.Digest | Vault | Http | RateLimiter.RateLimiter>(),
     (services) => (httpEffect, called) =>
       Effect.gen(function* () {
-        const place = Context.getOption(annotationsOf(called), ProvenHuman);
-        if (Option.isSome(place)) {
+        const places = Context.getOption(annotationsOf(called), ProvenHuman);
+        if (Option.isSome(places)) {
           const { headers } = yield* HttpServerRequest.HttpServerRequest;
           const actor = yield* Actor;
-          yield* Effect.provideContext(Captcha.check(place.value, actor, headers[proofHeader]), services);
+          yield* Effect.provideContext(Captcha.check(places.value, actor, headers[proofHeader]), services);
         }
         return yield* httpEffect;
       }),

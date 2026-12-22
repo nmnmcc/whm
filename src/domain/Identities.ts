@@ -5,10 +5,11 @@
  */
 import { Schema, SchemaIssue, Struct } from "effect";
 
-import { Registration } from "./Accounts.ts";
+import { FirstAccount, Registration } from "./Accounts.ts";
 import { SignInAnswer } from "./Credentials.ts";
 import { IdentityProviderId } from "./Ids.ts";
 import { Secret } from "./Modules.ts";
+import { Placement } from "./Orders.ts";
 import { PasskeyProof } from "./Passkeys.ts";
 import { SecondCode } from "./Password.ts";
 import { reachable } from "./Phone.ts";
@@ -93,8 +94,8 @@ export const ReturnAnswer = Schema.TaggedUnion({
   /** Signed in, or connected, and on the way to where they wanted to go. */
   Entered: { next: Schema.String },
   SecondStep: SignInAnswer.cases.SecondStep.fields,
-  /** Nobody has connected that account yet, and they can make one here with it. */
-  Unknown: {},
+  /** Nobody has connected that account yet, and they can make one here with it, on the way to where they wanted to go. */
+  Unknown: { next: Schema.String },
 });
 export type ReturnAnswer = typeof ReturnAnswer.Type;
 
@@ -110,3 +111,10 @@ export type Newcomer = typeof Newcomer.Type;
 /** An account that is made for whoever has come back from the service. They choose no password. */
 export const NewcomerRegistration = reachable(Schema.Struct(Struct.omit(Registration.to.fields, ["password"])));
 export type NewcomerRegistration = typeof NewcomerRegistration.Type;
+
+/** The same for an order with which the account comes. */
+export const NewcomerOrder = Schema.Struct({
+  account: reachable(Schema.Struct(Struct.omit(FirstAccount.to.fields, ["password"]))),
+  order: Placement,
+});
+export type NewcomerOrder = typeof NewcomerOrder.Type;

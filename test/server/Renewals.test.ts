@@ -7,7 +7,6 @@ import type { CustomerId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import type { RenewalChoice } from "#domain/Renewals";
 import * as Billing from "#server/Billing";
-import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
@@ -148,7 +147,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
       yield* World.liveThrough("2025-02-01");
       yield* World.setDay("2025-02-20");
-      yield* Daily.run;
+      yield* World.dailyWork;
       assert.include(yield* World.waiting, "suspendOverdue");
       const [renewal] = yield* World.unpaid(id);
       assert(renewal !== undefined);

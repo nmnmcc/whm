@@ -356,6 +356,7 @@ export const vocabulary: Messages["vocabulary"] = {
     affiliate_month: "Affiliates told what they earned in the month",
     delete: "Old records deleted",
     erase: "Inactive accounts erased",
+    sweep: "Unused files removed",
     move: "Moves of files resumed",
     backup: "Backups ordered",
   },

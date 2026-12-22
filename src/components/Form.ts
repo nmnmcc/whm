@@ -221,7 +221,7 @@ const anyhow = { disableChecks: true };
  * there again for whoever comes back to the page. It is declared over the whole,
  * because the library looks there for secrets, and keeps no state that has one.
  */
-const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whole> =>
+export const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whole> =>
   Schema.declareConstructor<Whole>()(
     [whole],
     ([held]) => {

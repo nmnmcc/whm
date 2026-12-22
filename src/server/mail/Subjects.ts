@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, Number, Option, pipe, Predicate, Redacted, Struct } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Redacted } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -24,7 +24,6 @@ import type {
   TicketReplyId,
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
-import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import type { Currency } from "#domain/Money";
@@ -44,6 +43,7 @@ import {
 } from "#domain/Vocabulary";
 import { differencesOf, moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
+import { troubleText } from "#localization/Refusals";
 import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
 
@@ -444,13 +444,6 @@ const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
     }),
   };
 });
-
-const reasonOf = (trouble: Trouble, { messages }: Wording): string =>
-  Trouble.match(trouble, {
-    Rule: ({ rule, detail }) => Array.join([messages.rule[rule], ...(detail === null ? [] : [detail])], "\n"),
-    Elsewhere: Struct.get("detail"),
-    Fault: () => messages.mail.fault,
-  });
 
 /** What a customer has, and what they have to pay. */
 const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
@@ -953,13 +946,12 @@ const abouts = {
       facts: ({ format }) => ({ todo: title, details: text, dueOn: dueOn === null ? "" : format.day(dueOn), link }),
     };
   }),
-  StaffSummary: Effect.fnUntraced(function* ({ day }) {
-    const { counts } = yield* DailyHistory.summary(day);
-    const { href: link } = yield* Site.staffDailyDayPage(day);
-    const failures = Number.sumAll(Array.map(counts, ({ failed }) => failed));
+  StaffSummary: Effect.fnUntraced(function* ({ runId }) {
+    const { counts, run } = yield* DailyHistory.summary(runId);
+    const { href: link } = yield* Site.staffDailyRunPage(runId);
     return {
       facts: ({ format, messages }) => ({
-        day: format.day(day),
+        day: format.day(run.day),
         details: Array.join(
           Array.map(
             Array.filter(counts, ({ done }) => done > 0),
@@ -967,7 +959,7 @@ const abouts = {
           ),
           "\n",
         ),
-        failures: failures === 0 ? "" : format.number(failures),
+        failures: run.failed === 0 ? "" : format.number(run.failed),
         link,
       }),
     };
@@ -985,7 +977,7 @@ const abouts = {
       facts: (wording) => ({
         task: wording.messages.vocabulary.task[task],
         subject,
-        reason: reasonOf(trouble, wording),
+        reason: troubleText(trouble, wording.messages),
         link,
       }),
     };
