@@ -22,6 +22,7 @@ import {
   Ref,
   Result,
   Schema,
+  String,
   Struct,
 } from "effect";
 import { Kdf } from "effect/crypto";
@@ -43,7 +44,7 @@ import type { Recurring } from "#domain/Cycle";
 import { DisputeState } from "#domain/Disputes";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
-import { type Job, taskOf } from "#domain/Job";
+import { Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import type { MachineAction, PanelPlan } from "#domain/Modules";
 import { Money } from "#domain/Money";
@@ -84,7 +85,7 @@ import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
-import { known, first, operation, withAccount } from "#server/Operation";
+import { customerOf, known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { verifyArea } from "#server/Places";
@@ -568,6 +569,12 @@ const mailboxes = (outside: Outer) =>
       }),
   });
 
+const AsText = Schema.fromJsonString(Schema.toCodecJson(Job));
+// oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
+const asText = Schema.encodeSync(AsText);
+// oxlint-disable-next-line effecttsgo/schema-sync -- It was a job before.
+const asJob = Schema.decodeSync(AsText);
+
 const jobs = ({ waiting }: Outer) =>
   makeJobs({
     offer: (job, options) =>
@@ -577,6 +584,14 @@ const jobs = ({ waiting }: Outer) =>
           : Array.append(all, { id: options?.id, job }),
       ),
     backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
+    drop: (keys) =>
+      Ref.update(waiting, (all) =>
+        Array.filter(all, ({ job }) => !Array.some(keys, (key) => String.includes(asText(job), `"${key}"`))),
+      ),
+    redirect: (from, to) =>
+      Ref.update(waiting, (all) =>
+        Array.map(all, ({ id, job }) => ({ id, job: asJob(String.replaceAll(asText(job), from, to)) })),
+      ),
     take: () => () => Effect.die("Tests have jobs done with `work`."),
   });
 
@@ -891,7 +906,12 @@ export const onAccount = <A, E, R>(id: CustomerId, effect: Effect.Effect<A, E, R
 export const ownerOf = (id: CustomerId) =>
   Effect.gen(function* () {
     const { read } = yield* Database;
-    const { ownerId } = yield* known(read.query.customers.findFirst({ where: { id }, columns: { ownerId: true } }));
+    const ownerId = yield* known(
+      Effect.map(
+        read.query.customers.findFirst({ where: { id }, columns: { ownerId: true } }),
+        (found) => found?.ownerId ?? undefined,
+      ),
+    );
     return { _tag: "User", id: ownerId } as const;
   });
 
@@ -913,7 +933,7 @@ export const addCustomer = (
       const language = values.language ?? "en";
       const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name })).id;
       const kept = yield* Effect.orDie(verifyArea(address));
-      return yield* known(
+      const stored = yield* known(
         first(
           writer
             .insert(tables.customers)
@@ -921,6 +941,7 @@ export const addCustomer = (
             .returning(),
         ),
       );
+      return yield* known(Effect.succeed(customerOf(stored)));
     }),
   );
 

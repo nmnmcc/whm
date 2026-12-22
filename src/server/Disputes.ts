@@ -171,7 +171,7 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
       "\n",
     ),
     customerName: name,
-    customerEmailAddress: email,
+    customerEmailAddress: email ?? "",
     billingAddress: address === null ? "" : Array.join(linesOf(address), "\n"),
   };
   return {

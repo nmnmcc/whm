@@ -79,7 +79,7 @@ export const Disputes = Html.component({
                           .attr("href", StaffRoute.Dispute.href({ params: { id } }))
                           .children(Moment(h, words, createdAt)),
                     },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: billing.money.processor, cell: ({ gateway }) => moduleName(gateway, messages) },
                     { name: own.reason, cell: ({ reason }) => reason },
                     {

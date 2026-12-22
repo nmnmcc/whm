@@ -3,6 +3,8 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import {
+  AccountErasure,
+  AccountMerger,
   ContactInput,
   CustomerCard,
   CustomerEdit,
@@ -44,9 +46,22 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       payload: Schema.Struct({ status: Schema.Literals(["active", "inactive"]) }),
       error,
     }),
+    /** Closes the account: what it owes is cancelled, and what it has ends here. Nothing on servers is ended. */
     HttpApiEndpoint.post("close", "/customers/:id/closure", { params, error }).annotate(
       NeedsOfStaff,
       "customers.close",
+    ),
+    /** Makes one account of this and another one, and answers which it is. Both need the same currency. It cannot be undone. */
+    HttpApiEndpoint.post("merge", "/customers/:id/merger", {
+      params,
+      payload: AccountMerger,
+      success: CustomerId,
+      error,
+    }).annotate(NeedsOfStaff, "customers.delete"),
+    /** Erases the customer. The books keep the invoices and payments as they were issued. It cannot be undone. */
+    HttpApiEndpoint.post("erase", "/customers/:id/erasure", { params, payload: AccountErasure, error }).annotate(
+      NeedsOfStaff,
+      "customers.delete",
     ),
     HttpApiEndpoint.put("handOver", "/customers/:id/owner", {
       params,

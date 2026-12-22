@@ -137,6 +137,7 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `${format.money(total)} の請求書の下書きを作成`,
+  DraftDeleted: ({ total }) => `${format.money(total)} の請求書の下書きを削除`,
   DraftEdited: () => "請求書の下書きを編集",
   DraftCancelled: () => "請求書の下書きを取消",
   InvoiceCreated: ({ invoice: number, total }) => `請求書 ${number}（${format.money(total)}）を作成`,
@@ -331,6 +332,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
+  CustomerErased: () => "顧客情報を消去（会計記録は保持）",
+  CustomersMerged: ({ from }) => `アカウント ${from} をこのアカウントに統合`,
   AccountMarked: ({ status }) => ({ active: "顧客を有効に戻しました", inactive: "顧客を未利用にしました" })[status],
   AccountEntered: () => "このアカウントに切り替え",
   AccountJoined: () => "アカウントへの招待を承諾",

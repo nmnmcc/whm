@@ -17,6 +17,7 @@ import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing } from "./database/Search.ts";
+import * as Erasure from "./Erasure.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
@@ -155,8 +156,10 @@ export const leave = Effect.fn("Users.leave")(function* (id: UserId, customerId:
 /** Forgets someone who is in no account, not even in one that is closed. */
 export const remove = Effect.fn("Users.remove")(function* (id: UserId) {
   const writer = yield* Writer;
-  const { name } = yield* asked(first(writer.delete(users).where(eq(users.id, id)).returning({ name: users.name })));
-  yield* audit({ _tag: "RecordDeleted", record: "user", name });
+  yield* asked(first(writer.select({ id: users.id }).from(users).where(eq(users.id, id))));
+  yield* Erasure.forgetUsers([id]);
+  // The log keeps that someone was deleted, and not who it was.
+  yield* audit({ _tag: "RecordDeleted", record: "user", name: id });
 });
 
 /** Forgets oneself. */
@@ -173,8 +176,9 @@ export const removeIdle = Effect.gen(function* () {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const before = DateTime.subtractDuration(now, kept);
-  yield* writer
-    .delete(users)
+  const idle = yield* writer
+    .select({ id: users.id })
+    .from(users)
     .where(
       and(
         sql`coalesce(${users.lastLoginAt}, ${users.createdAt}) < ${sql.param(before, users.createdAt)}`,
@@ -182,6 +186,7 @@ export const removeIdle = Effect.gen(function* () {
         sql`not exists (select from ${contacts} where ${contacts.userId} = ${users.id})`,
       ),
     );
+  yield* Erasure.forgetUsers(Array.map(idle, Struct.get("id")));
 }).pipe(Effect.withSpan("Users.removeIdle"));
 
 /** What tells whether someone shows more than the password. */

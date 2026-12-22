@@ -51,9 +51,9 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
 
   test.effect("of other systems can be reduced to one of them and to what failed", () =>
     Effect.gen(function* () {
-      yield* Effect.void.pipe(Modules.logged("stripe", "charge", "1"));
-      yield* Effect.exit(refused("No.").pipe(Modules.logged("stripe", "refund", "2")));
-      yield* Effect.void.pipe(Modules.logged("cpanel", "create", "3"));
+      yield* Effect.void.pipe(Modules.logged("stripe", "charge", "1", null));
+      yield* Effect.exit(refused("No.").pipe(Modules.logged("stripe", "refund", "2", null)));
+      yield* Effect.void.pipe(Modules.logged("cpanel", "create", "3", null));
       assert.deepStrictEqual(yield* requests({}), ["3", "2", "1"]);
       assert.deepStrictEqual(yield* requests({ module: "stripe" }), ["2", "1"]);
       assert.deepStrictEqual(yield* requests({ only: "failed" }), ["2"]);

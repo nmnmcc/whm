@@ -71,7 +71,7 @@ export const Services = Html.component({
                   columns: [
                     { name: titles.Service, cell: (service) => ServiceLink(h, words, visit, service) },
                     { name: own.state, cell: ({ status }) => ServiceBadge(h, words, status) },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: own.username, cell: ({ username }) => (username === "" ? null : h.code(username)) },
                     {
                       name: own.nextDue,

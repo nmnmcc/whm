@@ -105,7 +105,7 @@ export const Service = Html.component({
         const details = () => [
           h.section.class("stack").children(
             Facts(h, [
-              [titles.Customer, CustomerLink(h, visit, customer)],
+              [titles.Customer, CustomerLink(h, words, visit, customer)],
               [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
               [sales.price, service.billing?._tag === "Once" ? null : format.money(service.recurring)],
               [own.cycle, vocabulary.cycle[service.cycle]],

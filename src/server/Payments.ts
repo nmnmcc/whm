@@ -44,6 +44,7 @@ import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
 import * as Disputes from "./Disputes.ts";
 import * as Holds from "./Holds.ts";
+import * as Jobs from "./Jobs.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
@@ -416,7 +417,9 @@ export const checkout = Effect.fn("Payments.checkout")(function* (subject: Subje
   yield* inquiry(holdTo(subject, gateway));
   const opened = yield* Modules.gateway(gateway);
   const payable = yield* beginning(subject, gateway);
-  const begun = yield* opened.checkout(payable).pipe(Modules.logged(gateway, "checkout", payable.number));
+  const begun = yield* opened
+    .checkout(payable)
+    .pipe(Modules.logged(gateway, "checkout", payable.number, subject.customerId));
   if (begun._tag === "Posted") return (yield* forwarded(begun, payable.customer.language)) satisfies Checkout;
   return (
     begun._tag === "Instructions" ? { ...begun, ...Struct.pick(payable, ["number", "amount"]) } : begun
@@ -481,7 +484,7 @@ export const returned = Effect.fn("Payments.returned")(function* (
   if (opened.returned === undefined) return "pending";
   const events = yield* opened
     .returned(payable.value, parameters)
-    .pipe(Modules.logged(gateway, "return", payable.value.number));
+    .pipe(Modules.logged(gateway, "return", payable.value.number, customerId));
   if (yield* book(gateway, events)) return null;
   const unpaid: Unpaid = Array.some(events, ({ _tag }) => _tag === "Failed") ? "failed" : "pending";
   return unpaid;
@@ -557,7 +560,7 @@ const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, token
   const payable = yield* beginning(subject, gateway);
   const events = yield* opened
     .charge(payable, Redacted.make(token), started)
-    .pipe(Modules.logged(gateway, "charge", payable.number));
+    .pipe(Modules.logged(gateway, "charge", payable.number, subject.customerId));
   return yield* book(gateway, events);
 });
 
@@ -740,7 +743,7 @@ const refundThroughGateway = Effect.fnUntraced(function* (
   // What is left tells a second refund of the same amount from a repeated call.
   const events = yield* opened
     .refund(reference, money, `${id}:${left}`)
-    .pipe(Modules.logged(gateway, "refund", reference));
+    .pipe(Modules.logged(gateway, "refund", reference, customerId));
   return yield* book(gateway, events, terms);
 });
 
@@ -943,7 +946,7 @@ export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
   if (opened.keep === undefined || (side === "staff" && opened.keepsFromHolder === true))
     return yield* Ledger.refuse("gateway_disabled");
   const keeping = yield* keepingOf(gateway, side).pipe(ofAccount(customerId), inquiry);
-  const { held, ...way } = yield* opened.keep(keeping).pipe(Modules.logged(gateway, "keep", customerId));
+  const { held, ...way } = yield* opened.keep(keeping).pipe(Modules.logged(gateway, "keep", customerId, customerId));
   const begun: KeepingView = way._tag === "Posted" ? yield* forwarded(way, keeping.customer.language) : way;
   return { begun, note: held === undefined ? null : yield* noteOf(gateway, customerId, held) };
 });
@@ -964,7 +967,9 @@ export const finishKeeping = Effect.fn("Payments.finishKeeping")(function* (
   if (opened.kept === undefined) return "pending" satisfies KeptOutcome;
   const customer = yield* holder.pipe(ofAccount(customerId), inquiry);
   const held = yield* heldIn(note, gateway, customerId);
-  const events = yield* opened.kept(customer, parameters, held).pipe(Modules.logged(gateway, "kept", customerId));
+  const events = yield* opened
+    .kept(customer, parameters, held)
+    .pipe(Modules.logged(gateway, "kept", customerId, customerId));
   yield* book(gateway, events);
   const outcome: KeptOutcome = Array.some(events, ({ _tag }) => _tag === "Kept") ? "kept" : "pending";
   return outcome;
@@ -993,7 +998,7 @@ export const edit = Effect.fn("Payments.edit")(function* (
   if (!told && opened.change !== undefined) {
     yield* opened
       .change(Redacted.make(method.token), changed)
-      .pipe(Modules.logged(method.gateway, "change", method.label));
+      .pipe(Modules.logged(method.gateway, "change", method.label, method.customerId));
   }
   const { payMethods } = tables;
   yield* operation(
@@ -1029,10 +1034,10 @@ export const prefer = Effect.fn("Payments.prefer")(function* (id: PayMethodId) {
   yield* auditAccount({ _tag: "PayMethodPreferred", label });
 });
 
-/** Forgets a payment method here and, if that can be reached, at its processor. */
+/** Forgets a payment method here, and has its processor forget it too. */
 export const forget = Effect.fn("Payments.forget")(function* (customerId: CustomerId, id: PayMethodId) {
   const { payMethods } = tables;
-  const { gateway, token } = yield* operation(
+  yield* operation(
     withAccount(customerId)(
       Effect.gen(function* () {
         const writer = yield* Writer;
@@ -1045,16 +1050,16 @@ export const forget = Effect.fn("Payments.forget")(function* (customerId: Custom
           ),
         );
         yield* auditAccount({ _tag: "PayMethodRemoved", label: removed.label });
-        return removed;
+        yield* Jobs.forget(removed.gateway, removed.token);
       }),
     ),
   );
-  yield* Modules.formerGateway(gateway).pipe(
-    Effect.flatMap((opened) => opened.forget?.(Redacted.make(token)) ?? Effect.void),
-    Effect.catchTag(["ModuleError", "Refused"], (error) =>
-      Effect.logWarning("A payment method was not forgotten", error),
-    ),
-  );
+});
+
+/** Has a processor forget a payment method. One that was never set up has nothing to forget. */
+export const letGo = Effect.fn("Payments.letGo")(function* (gateway: GatewayName, token: string) {
+  const opened = yield* Modules.formerGateway(gateway);
+  yield* opened.forget?.(Redacted.make(token)) ?? Effect.void;
 });
 
 /** Has a customer remove a payment method, if the operator lets them. */

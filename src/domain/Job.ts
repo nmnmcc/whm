@@ -18,7 +18,7 @@ import {
   ServiceId,
 } from "./Ids.ts";
 import { Message } from "./Message.ts";
-import { AuthorityName } from "./Modules.ts";
+import { AuthorityName, GatewayName } from "./Modules.ts";
 import { Person } from "./Person.ts";
 import { FileKind } from "./Stores.ts";
 import { Email } from "./Text.ts";
@@ -88,11 +88,17 @@ export const Recipient = Schema.TaggedUnion({
 });
 export type Recipient = typeof Recipient.Type;
 
+/** Whom a mail was for and what it was about. What concerns a customer is found again by it. */
+export const Addressed = Schema.Struct({ recipient: Recipient, message: Message });
+export type Addressed = typeof Addressed.Type;
+
 export const Job = Schema.TaggedUnion({
   Provision: { serviceId: ServiceId, work: ServiceJob },
   Registrar: { domainId: DomainId, work: DomainJob },
   /** Pays an invoice with the payment method kept for it. */
   Charge: { invoiceId: InvoiceId },
+  /** Has a processor forget a payment method that is no longer kept here. */
+  Forget: { gateway: GatewayName, token: Schema.String },
   /** By its ID a repeated attempt knows who has got the mail already. */
   Mail: { id: MailId, recipient: Recipient, message: Message },
   /** Sends what happened to where a hook leads. */
@@ -124,6 +130,7 @@ export const Task = Schema.Literals([
   ...ServiceJob.literals,
   ...DomainJob.literals,
   "charge",
+  "forget",
   "mail",
   "tell",
   "taxId",
@@ -143,6 +150,7 @@ export const taskOf = Job.match({
   Provision: ({ work }): Task => work,
   Registrar: ({ work }): Task => work,
   Charge: (): Task => "charge",
+  Forget: (): Task => "forget",
   Mail: (): Task => "mail",
   Tell: (): Task => "tell",
   TaxId: (): Task => "taxId",

@@ -3,7 +3,6 @@ import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
@@ -16,6 +15,7 @@ import type { HostName } from "#domain/Text";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { DueInvoices } from "./DueInvoices.ts";
 
 class ListRenewals extends UiHttpApi.QueryService<ListRenewals>()("staff/ListRenewals", {
   ...queries,
@@ -27,20 +27,11 @@ class InvoiceAhead extends UiHttpApi.CommandService<InvoiceAhead>()("staff/Invoi
   group: "staffBilling",
   endpoint: "invoiceAhead",
 }) {}
-class InvoiceDue extends UiHttpApi.CommandService<InvoiceDue>()("staff/InvoiceDue", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "invoiceDue",
-}) {}
 
 const AheadForm = Form.about("InvoiceAheadForm", CustomerId, {
   input: RenewalChoice,
   command: InvoiceAhead,
   args: (payload, id) => ({ params: { id }, payload }),
-});
-const DueButton = Action.make("InvoiceDueButton", CustomerId, {
-  command: InvoiceDue,
-  args: (id) => ({ params: { id } }),
 });
 
 const Message = UiSchema.TaggedEnum({ Invoiced: {} });
@@ -118,14 +109,10 @@ export const Renewals = Html.component({
                   })
                 : h.p(own.none),
               h.h2(own.due),
-              h.p(own.dueHint),
-              DueButton(h, {
-                props: { subject: id, label: own.due },
-                onEmit: { Done: () => Message.Invoiced() },
-              }),
+              DueInvoices(h, { props: { id } }),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([ListRenewals.layer, InvoiceAhead.layer, InvoiceDue.layer]));
+  .pipe(Component.provide([ListRenewals.layer, InvoiceAhead.layer]));

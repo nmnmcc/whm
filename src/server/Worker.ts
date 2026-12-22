@@ -9,7 +9,7 @@ import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
-import { authorities } from "#domain/Modules";
+import { authorities, gateways } from "#domain/Modules";
 import { isHandWork } from "#domain/Todos";
 
 import { Actor, system } from "./Actor.ts";
@@ -79,6 +79,7 @@ const perform = Job.match({
       domain.registrar === null && isHandWork(work) ? Registration.leave(domain, work) : Registration.run(domain, work),
     ),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
+  Forget: ({ gateway, token }) => Payments.letGo(gateway, token),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
@@ -115,7 +116,8 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   const trouble = troubleOf(cause);
   if (Schema.is(Refused)(error)) {
     const { rule } = error;
-    const isSettled = Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge");
+    const isSettled =
+      Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge" || job._tag === "Forget");
     return isSettled ? { _tag: "Settled" } : { _tag: rule === "action_in_progress" ? "Again" : "GivenUp", trouble };
   }
   if (Schema.is(ModuleError)(error)) {
@@ -134,6 +136,7 @@ const subjectOf = Job.match({
     }),
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
+  Forget: ({ gateway }) => Effect.succeed(gateways[gateway].label),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
   TaxId: ({ number }) => Effect.succeed(number),

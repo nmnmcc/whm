@@ -78,6 +78,7 @@ export const needsOfEvent = {
   InvoiceReduced: "billing",
   InvoicePaid: "billing",
   InvoiceCancelled: "billing",
+  DraftDeleted: "billing",
   InvoiceDeferred: "billing",
   InvoiceWayChosen: "billing",
   InvoiceReplaced: "billing",
@@ -193,6 +194,8 @@ export const needsOfEvent = {
 
   AccountCreated: "customers",
   AccountClosed: "customers",
+  CustomerErased: "customers",
+  CustomersMerged: "customers",
   AccountMarked: "customers",
   AccountEntered: "customers",
   AccountJoined: "customers",

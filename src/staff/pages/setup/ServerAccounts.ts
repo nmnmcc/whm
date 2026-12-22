@@ -220,7 +220,7 @@ export const ServerAccounts = Html.component({
                           ? h.span.class("faint").children(own.stray.nobody)
                           : customer === null
                             ? Badge(h, "quiet", own.stray.newCustomer)
-                            : CustomerLink(h, visit, customer),
+                            : CustomerLink(h, words, visit, customer),
                     },
                     {
                       name: own.stray.since,
@@ -338,7 +338,7 @@ export const ServerAccounts = Html.component({
                           ServiceLink(h, words, visit, service),
                         ),
                     },
-                    { name: own.customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: own.customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: own.username, cell: ({ username }) => username },
                     { name: own.state, cell: ({ status }) => ServiceBadge(h, words, status) },
                   ],
@@ -388,7 +388,7 @@ export const ServerAccounts = Html.component({
                   key: ({ service }) => service.id,
                   columns: [
                     { name: own.different.service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
-                    { name: own.customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: own.customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     {
                       name: own.different.differences,
                       cell: ({ differences, entry }) =>

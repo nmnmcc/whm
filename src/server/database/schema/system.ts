@@ -28,7 +28,6 @@ import type {
   ExportId,
   FailureId,
   HookId,
-  ModuleLogId,
   PortraitId,
   RoleId,
   StoreId,
@@ -349,19 +348,6 @@ export const exports = snakeCase.table("exports", {
   kind: text().$type<ExportKind>().notNull(),
   columns: json(Schema.Array(ExportColumn)).notNull(),
   filters: json(Schema.Array(Filter)).notNull(),
-});
-
-/** A call to a panel, registrar or gateway, without its secrets. */
-export const moduleLogs = snakeCase.table("module_logs", {
-  id: id<ModuleLogId>(),
-  module: text().notNull(),
-  action: text().notNull(),
-  request: text().notNull(),
-  response: text().notNull(),
-  failed: boolean().notNull(),
-  createdAt: instant()
-    .notNull()
-    .default(sql`now()`),
 });
 
 /** Has a program, a channel or someone told of what happens. Triggers keep what its conditions name from being deleted. */

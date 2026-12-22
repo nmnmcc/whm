@@ -17,10 +17,11 @@ import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Erasure from "#server/Erasure";
 import * as Installations from "#server/Installations";
 import * as Logs from "#server/Logs";
 import * as MailDomains from "#server/MailDomains";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation, present } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
@@ -73,7 +74,7 @@ const lastLink = Effect.gen(function* () {
 
 const isSignedIn = (token: Redacted.Redacted) => Effect.map(Sessions.customerOf(token), Option.isSome);
 
-const customer = Database.use(({ read }) => known(read.query.customers.findFirst()));
+const customer = Database.use(({ read }) => Effect.flatMap(known(read.query.customers.findFirst()), present));
 const person = Database.use(({ read }) => known(read.query.users.findFirst()));
 
 const names = (search: string) =>
@@ -335,20 +336,11 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     }),
   );
 
-  test.effect("leave an account that has nothing open", () =>
+  test.effect("leave an account that is closed", () =>
     Effect.gen(function* () {
       const token = yield* register();
       const { id } = yield* customer;
-      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const service = yield* World.running(id, product);
-      const close = answer(World.onAccount(id, Accounts.close()));
-      assert.strictEqual(yield* close, "account_in_use");
-      yield* operation(
-        Writer.use((writer) =>
-          writer.update(tables.services).set({ status: "terminated" }).where(eq(tables.services.id, service.id)),
-        ),
-      );
-      assert.strictEqual(yield* close, "done");
+      yield* World.onAccount(id, Erasure.close());
       assert.isFalse(yield* isSignedIn(token));
       // They are still someone who can sign in, but get into no account.
       assert.isFalse(yield* isSignedIn(yield* signIn()));
@@ -376,7 +368,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.deepStrictEqual(yield* offered("navy"), ["Grace Hopper"]);
       assert.deepStrictEqual(yield* offered("example.com"), ["Grace Hopper", "Ada Lovelace"]);
       World.isWith(yield* inquiry(ofAccount(lovelace.id)(Accounts.card)), { name: "Ada Lovelace", company: "" });
-      yield* World.onAccount(hopper.id, Accounts.close());
+      yield* World.onAccount(hopper.id, Erasure.close());
       assert.deepStrictEqual(yield* offered(""), ["Ada Lovelace"]);
     }),
   );
@@ -578,7 +570,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       );
       assert.isFalse(yield* isSignedIn(again));
 
-      yield* World.onAccount(customerId, Accounts.close());
+      yield* World.onAccount(customerId, Erasure.close());
       assert.strictEqual(yield* answer(begin), "account_closed");
     }),
   );

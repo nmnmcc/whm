@@ -339,6 +339,9 @@ who writes SQL by hand:
 - An address belongs to one person only, and every account to one owner.
 - A person is in an account only once, and not beside owning it.
 - The currency of a customer is fixed once there is an order, an invoice or credit.
+- The books of an account go to another only as a whole, when two accounts [become one](billing.md#two-accounts-of-one-customer),
+  and only in the same currency.
+- An account that was [erased](#erasing-a-customer) says nothing of its customer. The books, which keep it, stay as they were.
 
 ## What you have to do
 
@@ -377,12 +380,63 @@ If a customer asks for their data or for its deletion, you have to know this:
   log, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
   and the tokens of payment providers are never in it, nor are the files of tickets and of the account, only their names. It needs the
   permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.
-- **There is no deletion of a customer.** **Close the account** lets nobody in any more and keeps the records. In most countries
-  invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
-  The invoices keep what they were issued with.
+- **Erase the account** on the page of a customer forgets them, and keeps the books. [Below](#erasing-a-customer) is what goes and
+  what stays.
 - The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Setup → Automation**
   has an age for each, at which the daily work deletes it. Tickets and attachments go only when the ticket is closed. Nothing is
   deleted before 30 days, so that a slip costs no log in the next night. Calls to other systems are deleted after **Keep the module
   log for**, and the log of the mails that came in after **Keep received mails for**.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.
+
+### Erasing a customer
+
+Two duties meet when a customer wants to be forgotten. Article 17 of the GDPR gives them the right to it, and tax law wants
+your invoices for years. The same article settles it: the right ends where a law obliges you to keep something (paragraph 3
+(b)). So wsctl erases the person and keeps the books, as they were issued. It needs the permission to **Delete** customers,
+and it cannot be undone.
+
+| What                                                                                                              | What becomes of it                                                  | Why                                                            |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Invoices with a number, credit and debit notes, with the name and address they were issued with                   | Stay. Those that are unpaid are cancelled first, with a credit note | They are the books, and the law says how long you keep them    |
+| Payments, refunds and credit, and what they paid                                                                  | Stay                                                                | The same                                                       |
+| What tax authorities answered about the tax number                                                                | Stays if there is an invoice                                        | It proves that an invoice was right to charge no tax           |
+| Deliveries of invoices through Peppol                                                                             | Stay                                                                | They prove that the invoice was delivered                      |
+| What was paid to an affiliate, without the code and whom they brought                                             | Stays                                                               | It is an expense in the books                                  |
+| Name, company, addresses, phone and tax number of the account                                                     | Go. Lists show **Erased** instead                                   |                                                                |
+| Contacts, sessions, invitations and links to sign in                                                              | Go                                                                  |                                                                |
+| Tickets with all messages and files, also those written from the same address without an account                  | Go                                                                  |                                                                |
+| Mails that were sent or came in, notes, files, quotes, orders and projects                                        | Go                                                                  |                                                                |
+| Services and domains with their passwords, transfer codes and registrants                                         | Go from wsctl only                                                  | [Nothing on servers is ended](#what-erasing-does-not-do)       |
+| Drafts, pro forma invoices without a payment, and work that was not invoiced                                      | Go                                                                  | They were never in the books                                   |
+| Payment methods                                                                                                   | Go, and a job has the payment provider forget them                  |                                                                |
+| Disputes that are decided, with their evidence                                                                    | Go                                                                  | What they took back is among the payments                      |
+| What campaigns and follow-ups sent                                                                                | Goes                                                                |                                                                |
+| Entries in the activity log, the module log and the daily work, deliveries of notifications, jobs and failed work | Go if they name the customer, or anything of theirs that went       | A copy is personal data too                                    |
+| People who sign in                                                                                                | Go if you choose so, and if they are in no other account            | They have a right of their own, and may be customers elsewhere |
+
+The activity log then has one entry: that the customer was erased, when and by whom. It has their number and no name, and
+[notifications](notifications.md) can tell other programs of it, so that these forget the customer too.
+
+Two things have to be settled first, and wsctl refuses to erase until then. Credit that the account holds is the money of the
+customer, so pay it out. A dispute that is open needs what is known of the payment, as evidence (paragraph 3 (e)).
+
+**Setup → Automation** can do it by itself: **Erase inactive and closed accounts** erases those in which no invoice was paid and
+no payment was made for as many months as you choose. An account in which nobody ever paid goes in the next night. One that
+holds credit, or in which something runs or is unpaid, stays. It is off until you choose a number, and
+**Erase people who are in no other account** is off as well.
+
+### What erasing does not do
+
+- **It ends nothing on servers and at registrars.** End services and domains first if they shall not go on. What
+  panels, registrars, payment providers, tax authorities, your mail server and other programs keep, you have to delete there.
+- **It does not reach into backups.** A customer who was erased is back if you restore one from before. Choose how long
+  [backups](operating.md#backups) are kept, and erase again after you had to restore one.
+- **It does not read what staff wrote elsewhere**: a note on the board, a to-do, an event in the calendar, or a ticket of another
+  customer. It finds what names the customer by number or by address, and not a name in a sentence. The list of blocked senders stays as
+  well, as an address is there so that it stays blocked.
+- **It does not take back what it had to pass on.** The job that has the payment provider forget a payment method holds the
+  provider’s own number for it until it is done, and is deleted 30 days later.
+- **It does not delete the invoices when the law no longer wants them.** They stay until you decide otherwise.
+- **Files do not leave their store at once.** Those of the account and its tickets go in the next [daily
+  work](operating.md#the-daily-work), and one that is not a day old in the one after that.

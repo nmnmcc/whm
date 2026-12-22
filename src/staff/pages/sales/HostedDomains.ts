@@ -88,7 +88,7 @@ export const HostedDomains = Html.component({
                           .attr("href", StaffRoute.Service.href({ params: { id: serviceId } }))
                           .children(words.format.host(domain)),
                     },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: titles.Server, cell: ({ server }) => server },
                     {
                       name: facts.leads,

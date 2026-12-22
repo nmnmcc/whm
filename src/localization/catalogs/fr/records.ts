@@ -141,6 +141,7 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Création d’un brouillon de facture de ${format.money(total)}`,
+  DraftDeleted: ({ total }) => `Suppression d’un brouillon de facture de ${format.money(total)}`,
   DraftEdited: () => "Modification d’un brouillon de facture",
   DraftCancelled: () => "Annulation d’un brouillon de facture",
   InvoiceCreated: ({ invoice: number, total }) => `Création de la facture ${number} de ${format.money(total)}`,
@@ -355,6 +356,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
+  CustomerErased: () => "Effacement du client, la comptabilité est conservée",
+  CustomersMerged: ({ from }) => `Fusion du compte ${from} dans celui-ci`,
   AccountMarked: ({ status }) =>
     ({ active: "A marqué le client comme actif", inactive: "A marqué le client comme inactif" })[status],
   AccountEntered: () => "Passage à ce compte",

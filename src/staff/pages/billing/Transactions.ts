@@ -66,7 +66,7 @@ export const Transactions = Html.component({
                       cell: ({ id, paidOn }) =>
                         h.a.attr("href", StaffRoute.Transaction.href({ params: { id } })).children(format.day(paidOn)),
                     },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     {
                       name: titles.Invoices,
                       cell: ({ invoices }) =>

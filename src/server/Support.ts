@@ -261,7 +261,7 @@ export const tellRequester = Effect.fnUntraced(function* (ticket: Ticket, messag
   const asking = Array.filter(contacts, ({ id }) => id === contactId);
   const told = Array.filter(contacts, (contact) => Array.contains(contact.copies, "support"));
   const others = Array.difference(Array.dedupe([...Array.map(asking, ({ email: address }) => address), ...copies]), [
-    email,
+    ...Array.fromNullishOr(email),
     ...Array.map(told, ({ email: address }) => address),
   ]);
   return Array.isReadonlyArrayEmpty(others)
@@ -632,10 +632,9 @@ export const asGuest = (key: Redacted.Redacted) =>
  * Keeps with whom the tickets of an account are when it gets another owner:
  * what nobody else has asked or said is the owner's, and was the former one's.
  */
-export const handOver = Effect.fn("Support.handOver")(function* (former: ContactId) {
+export const handOver = Effect.fn("Support.handOver")(function* (customerId: CustomerId, former: ContactId) {
   const writer = yield* Writer;
-  const { customer } = yield* Account;
-  const own = eq(tickets.customerId, customer.id);
+  const own = eq(tickets.customerId, customerId);
   yield* writer
     .update(ticketReplies)
     .set({ contactId: former })
@@ -1165,7 +1164,7 @@ export const dismissMail = Effect.fn("Support.dismissMail")(function* (id: Ticke
   );
 });
 
-/** Who asks. The database makes sure that a ticket is either a customer's or a guest's. */
+/** Who asks. The database makes sure that a ticket is either a customer's or a guest's, and tickets go with an erased account. */
 const requesterOf = ({
   contact,
   customer,
@@ -1173,7 +1172,12 @@ const requesterOf = ({
   guestName,
 }: Pick<Loaded, "contact" | "customer" | "guestEmail" | "guestName">): Effect.Effect<RequesterView> =>
   Predicate.isNotNull(customer)
-    ? Effect.succeed({ _tag: "Customer", ...customer, contact })
+    ? Effect.map(known(Effect.succeed(customer.email ?? undefined)), (email) => ({
+        _tag: "Customer",
+        ...customer,
+        email,
+        contact,
+      }))
     : Option.all({ name: Option.fromNullOr(guestName), email: Option.fromNullOr(guestEmail) }).pipe(
         Effect.fromOption,
         Effect.orDie,

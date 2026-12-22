@@ -487,6 +487,14 @@ export const settings: Messages["settings"] = {
       label: "已關閉工單刪除期限",
       help: "至少 30 天，從最後一則訊息算起。訊息、備註和附件會一併刪除。",
     },
+    eraseAccountsAfter: {
+      label: "清除未使用和已關閉的帳戶",
+      help: "從最後一張已付帳單或最後一筆付款算起。從未付款的帳戶會立即清除。帳單、貸項通知單和付款依法保留。",
+    },
+    eraseLoneUsers: {
+      label: "一併清除沒有其他帳戶的使用者",
+      help: "只登入此帳戶的使用者會隨帳戶一起清除。",
+    },
     domainContact: {
       label: "所有網域的聯絡人",
       help: "在註冊局負責所有網域的管理、技術和付款事宜的人。如留空，則由各網域的註冊人負責。",

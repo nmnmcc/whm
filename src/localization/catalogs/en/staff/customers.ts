@@ -198,7 +198,32 @@ export const customers = {
     close: "Close the account",
     closeQuestion: (name: string) => `Close the account of ${name}?`,
     closeConsequence:
-      "The customer and all contacts are signed out and cannot sign in any more. Invoices and mails are kept, and the account can be opened again. This is only possible once no service or domain runs and no invoice is unpaid.",
+      "The customer and all contacts are signed out and cannot sign in any more. Unpaid invoices are cancelled, and services, domains and orders end here. Nothing is ended on servers or at registrars. Credit, invoices and mails are kept, and the account can be opened again without what has ended.",
+  },
+  /** Making two accounts one. */
+  merge: {
+    open: "Merge with another account",
+    title: (name: string) => `Merge the account of ${name}`,
+    hint: "Two accounts of the same customer become one. Both need the same currency.",
+    other: "Other account",
+    remains: "Which account remains",
+    consequence: (from: string, to: string) =>
+      `Everything of ${from} moves to ${to}, with credit, payments, mails and contacts. Whoever owns the account of ${from} gets into the account of ${to} and may use all of it. The account of ${from} is no more then. This cannot be undone.`,
+    moves: (from: string) => `What moves from ${from}`,
+    submit: "Merge the accounts",
+    done: "The two accounts are one now.",
+  },
+  /** Forgetting a customer for good. */
+  erase: {
+    open: "Erase the account",
+    title: (name: string) => `Erase ${name}?`,
+    goes: "Everything that tells of this customer goes for good: tickets, mails, files, notes, contacts, orders, services, domains, payment methods and the log, with every copy. Unpaid invoices are cancelled. This cannot be undone.",
+    stays:
+      "Invoices, credit notes and payments stay as they were issued, as the law wants them kept. Nothing is ended on servers or at registrars, so end there first what shall not go on.",
+    withUsers: "Also erase people who are in no other account",
+    withUsersHint: "Otherwise they can still sign in, but get into no account.",
+    submit: "Erase for good",
+    done: "The account was erased.",
   },
   contacts: {
     intro: "People besides the owner who may sign in to the account or get copies of its mails.",

@@ -200,7 +200,32 @@ export const customers: StaffTexts["customers"] = {
     close: "Encerrar a conta",
     closeQuestion: (name: string) => `Encerrar a conta de ${name}?`,
     closeConsequence:
-      "O cliente e todos os contatos são desconectados e não podem mais entrar. As faturas e os e-mails são mantidos, e a conta pode ser reaberta. Isso só é possível quando não há serviço ou domínio ativo nem fatura em aberto.",
+      "O cliente e todos os contatos são desconectados e não podem mais entrar. As faturas em aberto são canceladas, e serviços, domínios e pedidos terminam aqui. Nada é encerrado em servidores nem em registradores. O crédito, as faturas e os e-mails são mantidos, e a conta pode ser reaberta, sem o que terminou.",
+  },
+  /** Making two accounts one. */
+  merge: {
+    open: "Unir com outra conta",
+    title: (name: string) => `Unir a conta de ${name}`,
+    hint: "Duas contas do mesmo cliente viram uma só. As duas precisam ter a mesma moeda.",
+    other: "Outra conta",
+    remains: "Qual conta permanece",
+    consequence: (from: string, to: string) =>
+      `Tudo de ${from} passa para ${to}, com crédito, pagamentos, e-mails e contatos. O titular da conta de ${from} entra na conta de ${to} e pode usar tudo nela. A conta de ${from} deixa de existir. Isso não pode ser desfeito.`,
+    moves: (from: string) => `O que vem de ${from}`,
+    submit: "Unir as contas",
+    done: "As duas contas agora são uma só.",
+  },
+  /** Forgetting a customer for good. */
+  erase: {
+    open: "Eliminar a conta",
+    title: (name: string) => `Eliminar ${name}?`,
+    goes: "Tudo o que fala deste cliente desaparece de vez: chamados, e-mails, arquivos, notas, contatos, pedidos, serviços, domínios, formas de pagamento e o registro de atividades, com todas as cópias. As faturas em aberto são canceladas. Isso não pode ser desfeito.",
+    stays:
+      "Faturas, notas de crédito e pagamentos ficam como foram emitidos, pois a lei exige que sejam guardados. Nada é encerrado em servidores nem em registradores: encerre antes, lá, o que não deve continuar.",
+    withUsers: "Eliminar também as pessoas que não estão em outra conta",
+    withUsersHint: "Caso contrário, elas ainda podem entrar, mas sem acesso a nenhuma conta.",
+    submit: "Eliminar de vez",
+    done: "A conta foi eliminada.",
   },
   contacts: {
     intro: "Pessoas, além do titular, que podem entrar na conta ou receber cópias dos e-mails.",

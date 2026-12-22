@@ -91,6 +91,8 @@ export const common: Common = {
   menu: "メニュー",
   language: "言語",
   account: "アカウント",
+  /** In place of the name of a customer whose account was erased, and what was bought in it. */
+  erased: "消去済み",
   more: "その他の操作",
   /** Whether the pages are light or dark. */
   appearance: "表示",

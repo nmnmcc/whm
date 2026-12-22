@@ -4,6 +4,7 @@ import { SqlClient } from "effect/sql";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { isRequired } from "#domain/Health";
+import { CustomerId } from "#domain/Ids";
 import { Email } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -97,6 +98,28 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         // One that is being done is not late.
         yield* sql`update jobs set acquired_at = now()`;
         assert.isNull((yield* jobs.backlog).late);
+      }),
+    );
+
+    real.effect("can forget the jobs that name something, or have them name another", () =>
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const jobs = yield* Jobs;
+        yield* sql`delete from jobs`;
+        const one = CustomerId.make("01940000-4a55-7a57-9a53-0a6f0f8a1d01");
+        const other = CustomerId.make("01940000-4a55-7a57-9a53-0a6f0f8a1d02");
+        const left = Effect.map(
+          sql<{ customer: string }>`select element::jsonb ->> 'customerId' as customer from jobs order by sequence`,
+          Array.map(Struct.get("customer")),
+        );
+        yield* jobs.offer({ _tag: "TaxId", customerId: one, number: "XI123456789" });
+        yield* jobs.offer({ _tag: "TaxId", customerId: other, number: "XI987654321" });
+        yield* jobs.redirect(one, other);
+        assert.deepStrictEqual(yield* left, [other, other]);
+        yield* jobs.drop([one, "XI123456789"]);
+        assert.deepStrictEqual(yield* left, [other]);
+        yield* jobs.drop([other]);
+        assert.deepStrictEqual(yield* left, []);
       }),
     );
   });

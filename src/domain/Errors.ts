@@ -72,13 +72,17 @@ export const StoredRule = Schema.Literals([
   "identities_taken",
   "identities_one_each",
   "in_use",
+  "invoices_stay",
+  "accounts_currency_differs",
 ]);
 
 /** Rules the program enforces. */
 export const ProgramRule = Schema.Literals([
   "account_closed",
   "action_not_offered",
-  "account_in_use",
+  "account_has_credit",
+  "account_disputed",
+  "accounts_same",
   "action_in_progress",
   "address_area_unknown",
   "address_unknown",

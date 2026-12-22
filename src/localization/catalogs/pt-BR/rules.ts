@@ -63,7 +63,13 @@ export const rule: Messages["rule"] = {
   identities_one_each: "Você já vinculou uma conta deste serviço. Desvincule-a primeiro.",
   account_closed: "Esta conta está encerrada.",
   action_not_offered: "Isso não pode ser feito com a máquina aqui. Escreva para nós.",
-  account_in_use: "Esta conta ainda tem serviços, domínios ou faturas em aberto. Encerre-os primeiro.",
+  account_has_credit: "A conta ainda tem crédito, que é dinheiro do cliente. Reembolse-o primeiro.",
+  account_disputed:
+    "Uma contestação de um pagamento desta conta ainda está aberta. A conta pode ser eliminada quando ela for decidida.",
+  invoices_stay:
+    "Uma fatura emitida permanece nos registros contábeis. Cancele-a ou estorne-a com uma nota de crédito.",
+  accounts_same: "Escolha duas contas diferentes.",
+  accounts_currency_differs: "As duas contas precisam ter a mesma moeda, pois os valores não são convertidos.",
   action_in_progress: "Isto está sendo processado. Tente novamente em alguns minutos.",
   address_area_unknown: "Este estado, província ou região não pertence ao país do endereço. Escolha um item da lista.",
   address_unknown:

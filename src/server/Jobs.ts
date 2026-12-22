@@ -3,7 +3,7 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Context, type DateTime, Duration, Effect, Layer, Schedule, Schema } from "effect";
+import { Context, type DateTime, Duration, Effect, Layer, Record, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { PersistedQueue } from "effect/persistence";
 import { SqlClient } from "effect/sql";
@@ -24,7 +24,7 @@ import {
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
-import type { AuthorityName } from "#domain/Modules";
+import type { AuthorityName, GatewayName } from "#domain/Modules";
 
 /**
  * Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up, nor for a
@@ -36,6 +36,7 @@ const laneOf = Job.match({
   Provision: (): Lane => "work",
   Registrar: ({ work }): Lane => (work === "sync" ? "upkeep" : "work"),
   Charge: (): Lane => "work",
+  Forget: (): Lane => "work",
   Mail: (): Lane => "mail",
   Tell: (): Lane => "news",
   TaxId: (): Lane => "work",
@@ -90,6 +91,33 @@ const backlog = Effect.map(SqlClient.SqlClient, (sql) => {
   );
 });
 
+const encodeKeys = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Boolean)));
+
+/**
+ * Forgets the jobs that name any of some keys, done or not: what is erased has
+ * no copy left in them. A job that names none, such as one that has a processor
+ * forget a payment method, still runs.
+ */
+const dropping = Effect.map(
+  SqlClient.SqlClient,
+  (sql) => (keys: ReadonlyArray<string>) =>
+    encodeKeys(Record.fromIterableWith(keys, (key) => [key, true])).pipe(
+      Effect.flatMap((set) => sql`delete from jobs where mentions(element::jsonb, ${set}::jsonb)`),
+      Effect.asVoid,
+      Effect.orDie,
+    ),
+);
+
+/** Has the jobs that name one record name another, which has taken its place. */
+const redirecting = Effect.map(
+  SqlClient.SqlClient,
+  (sql) => (from: string, to: string) =>
+    sql`update jobs set element = replace(element, ${from}, ${to}) where mentions(element::jsonb, jsonb_build_object(${from}::text, true))`.pipe(
+      Effect.asVoid,
+      Effect.orDie,
+    ),
+);
+
 type Queue = Effect.Success<ReturnType<typeof laneQueue>>;
 
 export class Jobs extends Context.Service<
@@ -107,6 +135,10 @@ export class Jobs extends Context.Service<
     readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<MailId>;
     /** What is still to be done. */
     readonly backlog: Effect.Effect<Backlog>;
+    /** Forgets every job that names one of some keys, such as IDs of records or addresses. */
+    readonly drop: (keys: ReadonlyArray<string>) => Effect.Effect<void>;
+    /** Has every job that names one record name another, which has taken its place. */
+    readonly redirect: (from: string, to: string) => Effect.Effect<void>;
     /** Waits for a job of a lane and runs it. */
     readonly take: (lane: Lane) => Queue["take"];
   }
@@ -133,6 +165,8 @@ export class Jobs extends Context.Service<
             )
             .pipe(Effect.orDie, Effect.asVoid),
         backlog: yield* backlog,
+        drop: yield* dropping,
+        redirect: yield* redirecting,
         take: (lane) => queues[lane].take,
       });
     }),
@@ -167,6 +201,10 @@ export const tell = (deliveryId: HookDeliveryId) =>
 
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
+
+/** Has the processor of a payment method that was removed here forget it too. */
+export const forget = (gateway: GatewayName, token: string) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Forget", gateway, token }, { id: `forget:${gateway}:${token}` }));
 
 /** Asks an authority about the number of a customer. */
 export const askAuthority = (customerId: CustomerId, number: string) =>

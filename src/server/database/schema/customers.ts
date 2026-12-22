@@ -42,6 +42,7 @@ import type {
   TicketReplyId,
   UserId,
 } from "#domain/Ids";
+import { Addressed } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
@@ -66,7 +67,8 @@ import { currencies, customerGroups } from "./catalog.ts";
 import { admins, storeOf } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
-export const customerStatus = pgEnum("customer_status", CustomerStatus.literals);
+/** An account that was erased keeps what the books need of it, and nothing of its customer. */
+export const customerStatus = pgEnum("customer_status", [...CustomerStatus.literals, "erased"]);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
 export const providerKind = pgEnum("provider_kind", ProviderKind.literals);
 
@@ -104,10 +106,9 @@ export const customers = snakeCase.table(
   "customers",
   {
     id: id<CustomerId>(),
-    /** May do everything in it. There is always one, who cannot be deleted for that. */
+    /** May do everything in it. There is always one, who cannot be deleted for that, until the account is erased. */
     ownerId: uuid()
       .$type<UserId>()
-      .notNull()
       .references(() => users.id),
     groupId: uuid()
       .$type<CustomerGroupId>()
@@ -118,7 +119,7 @@ export const customers = snakeCase.table(
       .references(() => currencies.code),
     status: customerStatus().notNull().default("active"),
     /** Where everything about the account is sent. Its owner may sign in with another address. */
-    email: text().$type<Email>().notNull(),
+    email: text().$type<Email>(),
     /** The whole name, written as its bearer writes it. */
     name: text().notNull(),
     company: text().notNull().default(""),
@@ -171,6 +172,17 @@ export const customers = snakeCase.table(
     index().on(t.payerId),
     check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
     check("customers_credit_covers", sql`${t.credit} >= 0`),
+    // What the books refer to stays, and nothing that tells who the customer was.
+    check(
+      "customers_erased",
+      sql`(${t.status} = 'erased') = (${t.ownerId} is null) and (${t.status} = 'erased') = (${t.email} is null)
+        and (${t.status} = 'erased') = (${t.name} = '')
+        and (${t.status} <> 'erased' or ${t.company} = '' and ${t.address} is null
+          and ${t.phone} is null and ${t.taxId} = '' and ${t.confirmedTaxId} is null and ${t.timeZone} is null
+          and ${t.payerId} is null and ${t.gateway} is null and not ${t.marketing} and ${t.lastLoginAt} is null
+          and ${t.receiving} ->> 'leitwegId' is null and ${t.receiving} ->> 'reference' = ''
+          and ${t.receiving} ->> 'peppolId' is null)`,
+    ),
   ],
 );
 
@@ -646,6 +658,8 @@ export const emailLogs = snakeCase.table(
      */
     replyId: uuid().$type<TicketReplyId>(),
     message: text().$type<MessageName>().notNull(),
+    /** What the mail was asked for. Mails to staff about an account are found by it when the account is erased. */
+    about: json(Addressed).notNull(),
     recipient: text().$type<Email>().notNull(),
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),

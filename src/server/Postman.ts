@@ -185,6 +185,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           mailId: id,
           replyId: ticket?.replyId ?? null,
           message: message._tag,
+          about: { recipient, message },
           recipient: address,
         })
         .onConflictDoUpdate({ target: [tables.emailLogs.mailId, tables.emailLogs.recipient], set: entry }),
