@@ -279,7 +279,6 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
           at("/password/token"),
           at("/invitation/token"),
           at("/unsubscribe/token"),
-          at("/enter/token"),
           at("/login/with/google?error=access_denied"),
           at(`/a/${code}`),
         ]);
@@ -291,8 +290,11 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
         // Other applications send customers here, to ask them whether they may learn who they are.
         const consent = yield* consentOf(browser, context, url);
         const customers = yield* walk(context, CustomerRoute, [at("/cart"), at("/"), at("/verify/token"), consent]);
-        assert.deepStrictEqual([...strangers.problems, ...customers.problems], []);
-        assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["NotFound"]);
+        // A program of the operator lets them in too, but only to one account, and not to what is theirs alone.
+        const entry = yield* entryOf(browser, url);
+        const entered = yield* look(yield* visitor(browser, { baseURL: url, locale: "en" }), entry);
+        assert.deepStrictEqual([...strangers.problems, ...customers.problems, ...entered.problems], []);
+        assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["Enter", "NotFound"]);
       }),
     { timeout: walking },
   );
