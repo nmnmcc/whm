@@ -6,7 +6,7 @@ import { Email, HostName } from "#domain/Text";
 import { enhance } from "#server/modules/panels/Enhance";
 
 import { type Received, type Reply, simulate } from "../../support/http.ts";
-import { account, failureOf, givePassword, server } from "../../support/panels.ts";
+import { account, addressTaken, failureOf, givePassword, server, unproven } from "../../support/panels.ts";
 
 const main = "8b7f2a51-6c3e-4f0a-9d2b-1e4c5a6b7c8d";
 const customer = "3d1c9e72-0b4a-4c8e-a5f1-6e2d7b9a0c13";
@@ -281,6 +281,33 @@ describe("Enhance", () => {
           Option.some([`DELETE /api/orgs/${customer}?force=true`]),
         );
       }),
+  );
+
+  it.effect("gives nobody the organization or the login of an address that may be a stranger's", () =>
+    Effect.gen(function* () {
+      const answers = {
+        [`GET /api/orgs/${main}/plans`]: plans,
+        [`GET /api/orgs/${main}/customers`]: listing([org()]),
+        [`POST /api/orgs/${main}/customers`]: json({ id: "2f7c" }, 201),
+        [`DELETE /api/orgs/2f7c`]: none(204),
+        "POST /api/logins": none(409),
+        "GET /api/orgs/2f7c/subscriptions": listing([subscription()]),
+      };
+      const { panel, requests } = yield* open(answers);
+      assert.deepStrictEqual(yield* failureOf(panel.create(unproven(account))), addressTaken);
+      assert.strictEqual((yield* requests).length, 2);
+
+      const alone = yield* open({ ...answers, [`GET /api/orgs/${main}/customers`]: listing([]) });
+      assert.deepStrictEqual(yield* failureOf(alone.panel.create(unproven(account))), addressTaken);
+      assert.deepStrictEqual(Array.last(yield* alone.requests), Option.some(["DELETE /api/orgs/2f7c?force=true"]));
+
+      const again = yield* open({
+        ...answers,
+        [`GET /api/orgs/${main}/customers`]: listing([org(), org({ id: "2f7c", ownerEmail: "old@example.org" })]),
+      });
+      const made = yield* again.panel.create(unproven({ ...account, domain: null }, [{ orgId: "2f7c" }]));
+      assert.deepStrictEqual(made.data, { orgId: "2f7c", subscriptionId: "42" });
+    }),
   );
 
   it.effect("refuses a plan that the main organization does not have", () =>

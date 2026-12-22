@@ -38,6 +38,8 @@ export interface Owner {
   readonly name: string;
   readonly company: string;
   readonly email: Email;
+  /** Whether the address is known to be theirs. If not, whoever has it at the panel may be somebody else. */
+  readonly isProven: boolean;
   readonly language: Language;
   readonly country: CountryCode | null;
 }
@@ -59,6 +61,8 @@ export interface Account {
   readonly options: Readonly<Record<string, string>>;
   /** What the driver asked to be kept when it created the account. */
   readonly data: Readonly<Record<string, string>>;
+  /** The same of the other accounts that the customer has or had at the server, the latest first. */
+  readonly others: ReadonlyArray<Readonly<Record<string, string>>>;
 }
 
 /** What a link in a panel is for, as the panel groups them. */

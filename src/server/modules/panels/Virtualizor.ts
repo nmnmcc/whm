@@ -6,7 +6,7 @@
  *
  * Virtualizor answers with status 200 also when it refuses, and names what is
  * wrong in `error`. A machine belongs to a user, whom it knows by the e-mail
- * address, so all machines of a customer share one user there. Users stay
+ * address, and all machines of a customer share one user there. Users stay
  * when their machines are deleted, as nothing tells which of them wsctl made.
  *
  * Nothing on a machine can carry a mark of wsctl. If the answer to its
@@ -41,11 +41,12 @@ import { type Limit, panels, type PanelSettings } from "#domain/Modules";
 
 import { text } from "../../security/Tokens.ts";
 import { exchange, Http, isSuccess, json } from "../Http.ts";
-import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
+import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { limitsOf } from "./Limits.ts";
 import { once } from "./Once.ts";
+import { personFor } from "./Person.ts";
 
 const usualPort = 4085;
 
@@ -134,7 +135,7 @@ const resourcesOf = Effect.fn("Virtualizor.resources")(function* (
 
 const hostNameOf = ({ domain, username }: Account): string => domain ?? username;
 
-const keptOf = ({ data }: Account) =>
+const keptOf = ({ data }: Pick<Account, "data">) =>
   Schema.decodeUnknownEffect(Kept)(data).pipe(
     Effect.catchTag("SchemaError", () => refused("It is not known which machine the service has.")),
   );
@@ -238,25 +239,25 @@ const connect = (
       ),
     );
 
-  /** The user of the owner of a service, who is made if there is none. */
-  const userOf = Effect.fn("Virtualizor.userOf")(function* ({ owner, password }: Account) {
-    const found = yield* userWith(owner.email);
-    if (Option.isSome(found)) return found.value;
-    const added = ask(
-      order("adduser", {}, { adduser: 1, newemail: owner.email, newpass: password, priority: 0, fname: owner.name }),
-      Added,
-    );
-    // An earlier attempt may have made the user, and its answer got lost.
-    return yield* added.pipe(
-      Effect.map(({ uid }) => uid),
-      Effect.catchIf(isRefusal, (refusal) =>
-        Effect.flatMap(
-          userWith(owner.email),
-          Option.match({ onNone: () => Effect.fail(refusal), onSome: Effect.succeed }),
+  /** The user of a customer, who is made with their first machine. */
+  const userOf = (account: Account) => {
+    const { owner, password } = account;
+    return personFor(account, {
+      named: userWith(owner.email),
+      known: (data) => Effect.option(Effect.map(keptOf({ data }), ({ uid }) => uid)),
+      add: Effect.map(
+        ask(
+          order(
+            "adduser",
+            {},
+            { adduser: 1, newemail: owner.email, newpass: password, priority: 0, fname: owner.name },
+          ),
+          Added,
         ),
+        ({ uid }) => uid,
       ),
-    );
-  });
+    });
+  };
 
   const isRunning = (vpsid: number) =>
     Effect.map(ask(command("vs", { vs_status: vpsid }), Running), ({ status }) => {

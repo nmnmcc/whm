@@ -163,9 +163,9 @@ wsctl uses `/api` at the address of the control panel, at port 443.
 
 - Each customer is an organisation of its own, a customer of yours, owned by a login with the e-mail address of the
   customer. wsctl makes both with the first service of a customer, with the password of that service and the language of
-  the customer, and finds the organisation again by the address of its owner, so that a customer signs in once for all
-  their services. This address is the user name of each service. If Enhance has a login with that address already, it
-  becomes the owner. Organisations and logins stay when services are deleted. If the answer to the making of an
+  the customer, and uses the organisation again for all [that they order](#whose-user-it-is), so that a customer signs in
+  once for all their services. This address is the user name of each service. If Enhance has a login with that address
+  already, it becomes the owner. Organisations and logins stay when services are deleted. If the answer to the making of an
   organisation gets lost, the organisation stays behind without an owner, and wsctl makes another one: delete the empty
   one in Enhance.
 - Each service is a subscription of that organisation to the **Service plan** of your organisation, named by the ID of the
@@ -302,7 +302,7 @@ those of the plan, if they are given.
 
 - A machine belongs to a user of Virtualizor, who signs in to its panel with the e-mail address of the customer. wsctl
   makes the user with the first machine of a customer, with the password of that service, and all later machines of the
-  customer belong to the same user. Users stay when their machines are deleted.
+  customer belong to the [same user](#whose-user-it-is). Users stay when their machines are deleted.
 - The host name of a machine is the domain of its service, or else the user name that wsctl chose. If the answer to the
   creation of a machine gets lost, wsctl takes the machine of the user with this host name. So give the machines of one
   customer different domains.
@@ -408,8 +408,8 @@ object such as `{"SERVER_JARFILE": "server.jar"}`, the **Location ID** where Pte
 and the limits: memory, swap, disk, processor, block I/O weight, databases, additional ports and backups.
 
 - A server belongs to the user of Pterodactyl with the e-mail address of the customer. wsctl makes the user with the
-  first server of a customer, with the password of that service, and all later servers of the customer belong to the same
-  user. Users stay when their servers are deleted. Pterodactyl 2.0 sends a new user a mail.
+  first server of a customer, with the password of that service, and all later servers of the customer belong to the
+  [same user](#whose-user-it-is). Users stay when their servers are deleted. Pterodactyl 2.0 sends a new user a mail.
 - Pterodactyl wants the name of a user in two parts. wsctl proposes them from the name of the customer, as for domains; a
   person with one name has it in both.
 - Each server has the ID of its service as its external ID, which is how wsctl finds it, also when an earlier attempt
@@ -421,6 +421,19 @@ and the limits: memory, swap, disk, processor, block I/O weight, databases, addi
 
 When the product or an option changes, the limits change with it; the egg, the image, the startup command and the
 variables stay those that the server was made with.
+
+### Whose user it is
+
+At Enhance, Pterodactyl and Virtualizor a customer is a user who gets into everything that is theirs. So wsctl makes sure
+whose user it takes for a new service:
+
+- If the customer has [shown that their address is theirs](security.md#whose-an-address-is), it is the user with this address,
+  also one that wsctl did not make.
+- Otherwise it is the user of another service that the customer has at this server, or a new one. If somebody has the
+  address there already, the service waits in **Reports → Failed work** and is tried again, until the customer has opened the
+  link in the mail with which wsctl asked them to confirm the address.
+- A service that is [given to another customer](billing.md#another-customer-takes-over) stays with the user of the one who
+  had it, as does one of an account whose address changes. Whoever shall not get in any more has to be removed there.
 
 ### Options that change a setting
 

@@ -960,7 +960,9 @@ sold. A service takes its add-ons and options along, and both take the time that
 - What is renewed costs the new customer what was agreed with the old one, with the discount of the new customer's group.
 - Both customers must have the same currency, and the first invoice must be paid.
 - Tickets and orders stay with the old customer. They do not name the service any more.
-- The panel and the registrar learn nothing. The holder of a domain stays the same until somebody changes it.
+- The panel and the registrar learn nothing. The holder of a domain stays the same until somebody changes it. At
+  [Enhance, Pterodactyl and Virtualizor](integrations.md#whose-user-it-is) the service stays with the user of the old
+  customer, who still gets in there.
 - wsctl sends no mail about it.
 
 ## Discounts
