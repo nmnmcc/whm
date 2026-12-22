@@ -8,7 +8,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { type ModuleError, unreachable, unsupported } from "../modules/ModuleError.ts";
 import * as Variables from "../Variables.ts";
-import { announcement } from "./Postgres.ts";
+import { announcement } from "./TableChanges.ts";
 
 /** Removes everything, and leaves the database as `createdb` makes one. */
 const clearing = `

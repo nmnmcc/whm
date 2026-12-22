@@ -82,6 +82,14 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
         const attached = path.join(env.WSCTL_DATA_DIR, "attachments");
         yield* files.makeDirectory(attached, { recursive: true });
         yield* files.writeFileString(path.join(attached, "one"), "One");
+        // Three backups are kept. The oldest one goes, but cannot, and what somebody made by hand is left alone.
+        const backups = path.join(env.WSCTL_DATA_DIR, "backups");
+        const stubborn = "wsctl-20260101T000000Z";
+        const made = [stubborn, "wsctl-20260102T000000Z", "wsctl-20260103T000000Z", "by-hand"];
+        yield* Effect.forEach(made, (name) => write(path.join(backups, name), { "database.dump": "" }));
+        yield* Effect.acquireRelease(files.chmod(path.join(backups, stubborn), 0o500), () =>
+          Effect.ignore(files.chmod(path.join(backups, stubborn), 0o700)),
+        );
         assert.deepStrictEqual(yield* run(["migrate"], env, old), { out: "", err: "", code: 0 });
         const server = yield* serving(env, old);
 
@@ -111,7 +119,8 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
         const updated = yield* Fiber.join(updating);
         assert.deepStrictEqual({ err: updated.err, code: updated.code }, { err: "", code: 0 });
         const [, now] = yield* versionsOf(env);
-        const backup = path.join(env.WSCTL_DATA_DIR, "backups", now?.backup ?? "");
+        const backup = path.join(backups, now?.backup ?? "");
+        assert.include(yield* files.readDirectory(backups), "by-hand");
         assert.include(updated.out, `wsctl 1.1.0. What was there before is in ${backup}`);
         assert.include(updated.out, "goes back to 1.0.0");
         assert.sameMembers(yield* files.readDirectory(backup), ["database.dump", "attachments"]);
@@ -145,7 +154,7 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
         yield* files.writeFileString(path.join(attached, "two"), "Two");
         const back = yield* run(["rollback", "--yes"], env, next);
         assert.deepStrictEqual({ err: back.err, code: back.code }, { err: "", code: 0 });
-        assert.match(back.out, /^The data is that of wsctl 1\.0\.0 again, as of [^\n]+\. Start that version now\.\n/);
+        assert.match(back.out, /^The data is that of wsctl 1\.0\.0 again, as of [^\n]+\. Start that version now\.$/m);
         assert.deepStrictEqual(yield* names(env), ["Grace"]);
         assert.deepStrictEqual(yield* files.readDirectory(attached), ["one"]);
         assert.strictEqual(yield* files.readFileString(path.join(attached, "one")), "One");

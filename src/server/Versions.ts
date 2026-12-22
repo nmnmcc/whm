@@ -11,7 +11,7 @@
 import { Array, type Cause, Data, DateTime, Effect, Exit, FileSystem, Option, Order, Path, String } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { nameOf as archiveOf } from "#domain/Backups";
+import { madeAtOf, nameOf as archiveOf } from "#domain/Backups";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { Actor, system } from "./Actor.ts";
@@ -19,6 +19,7 @@ import { Database, lostRace, Writer } from "./database/Database.ts";
 import { Dumper } from "./database/Dumper.ts";
 import * as Postgres from "./database/Postgres.ts";
 import { versions } from "./database/schema/index.ts";
+import { announcement } from "./database/TableChanges.ts";
 import { commit } from "./Ground.ts";
 import * as Migrations from "./Migrations.ts";
 import { audit, operation } from "./Operation.ts";
@@ -82,21 +83,21 @@ const backUp = Effect.gen(function* () {
   return name;
 });
 
-/** Removes the oldest backups if there are too many. */
+/** Removes the oldest backups if there are too many. What came before is done, whether that succeeds or not. */
 const prune = Effect.gen(function* () {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = yield* backups;
-  // Their names begin with the moment at which they were made.
-  const made = Array.sort(yield* files.readDirectory(directory), Order.flip(Order.String));
+  // Their names tell when they were made. What has another name is not one of them.
+  const made = Array.filter(yield* files.readDirectory(directory), (name) => Option.isSome(madeAtOf(`${name}.tar`)));
   yield* Effect.forEach(
-    Array.drop(made, mostKept),
+    Array.drop(Array.sort(made, Order.flip(Order.String)), mostKept),
     (name) => files.remove(path.join(directory, name), { recursive: true }),
     {
       discard: true,
     },
   );
-});
+}).pipe(Effect.catchTag("PlatformError", (error) => Effect.logWarning("Old backups could not be removed", error)));
 
 /** Everyone can go on reading. Whoever wants to write waits until the transaction ends. */
 const writersWait = Effect.gen(function* () {
@@ -162,13 +163,13 @@ export const upgrade = Effect.gen(function* () {
       }),
     ).pipe(Effect.provideService(Actor, system));
     yield* writersEnd;
-    yield* sql.unsafe(Postgres.announcement);
+    yield* sql.unsafe(announcement);
     return Option.some({ from, to, backup });
   }).pipe(
     sql.withTransaction,
     Effect.scoped,
-    Effect.tap(Option.match({ onNone: () => Effect.void, onSome: () => prune })),
     Effect.catchCause((cause) => Effect.fail(new Unchanged({ to, cause }))),
+    Effect.tap(Option.match({ onNone: () => Effect.void, onSome: () => prune })),
   );
 }).pipe(Effect.withSpan("Versions.upgrade"));
 

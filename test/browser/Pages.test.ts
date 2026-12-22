@@ -1350,7 +1350,8 @@ layer(services, {
         yield* signIn(context, url, "staff", staffEmail);
         const staff = yield* walk(context, StaffRoute, [at("/admin"), at("/admin/search?q=lena")]);
         assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
-        assert.deepStrictEqual(Array.intersection(strangers.unseen, staff.unseen), ["NotFound"]);
+        // Only the server tells where it is set up, and `Updating.test.ts` goes there.
+        assert.deepStrictEqual(Array.intersection(strangers.unseen, staff.unseen), ["Installation", "NotFound"]);
       }),
     { timeout: walking },
   );

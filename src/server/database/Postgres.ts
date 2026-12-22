@@ -12,6 +12,7 @@ import * as Variables from "../Variables.ts";
 import { Database, Queries } from "./Database.ts";
 import * as Queue from "./Queue.ts";
 import { relations } from "./relations.ts";
+import { channel } from "./TableChanges.ts";
 
 /** A query that fails is told without its values, as these are what customers wrote, and who they are. */
 const drizzle = Drizzle.makeWithDefaults({ relations, paramsInErrors: false });
@@ -101,12 +102,6 @@ export const progress = Effect.gen(function* () {
     unknown: [...own.unknown, ...jobs.unknown],
   } satisfies Migrations;
 });
-
-/** Everyone who waits here learns that the tables have changed, as soon as that is complete. */
-const channel = "wsctl_tables";
-
-/** Tells everyone at the end of the transaction that the tables have changed. */
-export const announcement = `notify ${channel}`;
 
 /** Comes at once, and whenever the tables may have changed since. */
 export const announcements = PgClient.PgClient.use((client) =>
