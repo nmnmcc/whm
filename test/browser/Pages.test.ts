@@ -843,10 +843,8 @@ layer(services, {
 
   it.effect("let staff work off the orders that wait, one after the other, with one key for each", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
       const rows = page.locator(".pane-list .records tbody tr");
       const shown = page.locator(".pane-entry").getByRole("heading", { name: /^Order \d+$/u });
@@ -903,10 +901,8 @@ layer(services, {
 
   it.effect("let staff order for a customer whom they find by the address, and say what is missing", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
       const sum = page.getByRole("region", { name: "What it comes to" });
       const take = (what: string, option: string) =>

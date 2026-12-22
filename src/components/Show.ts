@@ -41,7 +41,7 @@ export const Empty = <M>(
     Icon(h, icon),
     h.p(text),
     // Who may not add anything does not see the way to it.
-    add !== undefined && Opening(h, { props: { ...add, look: "first", icon: "add" } }),
+    add !== undefined && Opening(h, { key: "first", props: { ...add, look: "first", icon: "add" } }),
   );
 
 /** Names with what they stand for. Those without anything are left out. */
