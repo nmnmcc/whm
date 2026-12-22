@@ -1,8 +1,7 @@
 /** What search engines show of a page, where the operator wants to say it otherwise than on the page itself. */
 import { Schema } from "effect";
 
-import { MaybeLine } from "./Front.ts";
-import { TranslatedNotes } from "./Translated.ts";
+import { MaybeLine, TranslatedNotes } from "./Translated.ts";
 
 export const SearchTexts = Schema.Struct({ title: MaybeLine, description: TranslatedNotes });
 export type SearchTexts = typeof SearchTexts.Type;

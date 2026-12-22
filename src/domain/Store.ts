@@ -2,13 +2,22 @@
  * The store as visitors and customers see it. Texts of the operator come in
  * the language of the reader, or else in another one that there is.
  */
-import { Array, type Option, Order, pipe, Schema } from "effect";
+import { Array, Option, Order, pipe, Predicate, Record, Schema, Struct } from "effect";
 
 import { Amount, Price } from "./Amount.ts";
 import { AskedField } from "./CustomFields.ts";
 import { Cycle, isRecurring, monthsOf, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
-import { DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
+import {
+  DomainId,
+  ExtensionCategoryId,
+  OptionId,
+  OptionValueId,
+  ProductGroupId,
+  ProductId,
+  ServiceId,
+  TraitId,
+} from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { PromotionCode } from "./Promotions.ts";
@@ -46,6 +55,9 @@ const product = {
   termDays: Schema.NullOr(Schema.Int),
 };
 
+/** How much a product has of a trait. Without a text it simply has it. */
+const TraitValue = Schema.NullOr(FoundText);
+
 /** A section of the store with what is sold there. */
 export const StoreGroup = Schema.Struct({
   id: ProductGroupId,
@@ -53,9 +65,32 @@ export const StoreGroup = Schema.Struct({
   name: FoundText,
   headline: FoundText,
   searchTexts: SearchTextsView,
-  products: Schema.Array(Schema.Struct(product)),
+  /** What its products are compared by: first what tells them apart, then what all of them have alike. */
+  traits: Schema.Array(Schema.Struct({ id: TraitId, name: FoundText })),
+  /** The product that the operator recommends, and what stands at it if not the usual word. */
+  recommendation: Schema.NullOr(Schema.Struct({ productId: ProductId, text: Schema.NullOr(FoundText) })),
+  products: Schema.Array(
+    Schema.Struct({
+      ...product,
+      /** What it has of these traits. One that is missing it has not. */
+      traits: Schema.Record(TraitId, TraitValue),
+    }),
+  ),
 });
 export type StoreGroup = typeof StoreGroup.Type;
+
+/** How much a product has of a trait, for whoever compares: nothing at all, or that it has it, or a text. */
+const hadOf = ({ traits }: StoreGroup["products"][number], id: TraitId): string | null =>
+  Option.match(Record.get(traits, id), { onNone: () => null, onSome: (value) => value?.text ?? "" });
+
+/** Puts what tells products apart before what all of them have alike, and leaves out what none of them has. */
+export const comparedBy = ({ products, traits }: Pick<StoreGroup, "products" | "traits">): StoreGroup["traits"] =>
+  pipe(
+    Array.map(traits, (trait) => ({ trait, had: Array.dedupe(Array.map(products, (one) => hadOf(one, trait.id))) })),
+    Array.filter(({ had }) => Array.some(had, Predicate.isNotNull)),
+    Array.sortBy(Order.mapInput(Order.Boolean, ({ had }) => had.length === 1)),
+    Array.map(Struct.get("trait")),
+  );
 
 /** What the cheapest product costs that can be had now. What is free, such as a trial, says nothing about the others. */
 export const leastOf = ({ products }: Pick<StoreGroup, "products">): Option.Option<Offer> =>
@@ -106,6 +141,8 @@ export const StoreProduct = Schema.Struct({
   currency: Currency,
   group: Schema.Struct({ slug: Slug, name: FoundText }),
   searchTexts: SearchTextsView,
+  /** What it has, in the order of its section. */
+  traits: Schema.Array(Schema.Struct({ name: FoundText, value: TraitValue })),
   /** What it is ordered for, if anything: a domain, which can be registered along with it, or the host name of a server. */
   naming: Schema.NullOr(Schema.Literals(["domain", "hostname"])),
   options: Schema.Array(StoreOption),

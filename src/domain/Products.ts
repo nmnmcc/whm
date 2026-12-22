@@ -1,13 +1,13 @@
 /** The products on sale, as staff edit them. */
 import { Schema } from "effect";
 
-import { OptionGroupId, ProductGroupId, ProductId, TemplateId } from "./Ids.ts";
+import { OptionGroupId, ProductGroupId, ProductId, TemplateId, TraitId } from "./Ids.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { OnetimePrices, RecurringPrices } from "./Prices.ts";
 import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
 import { Line, OptionalLine, Slug } from "./Text.ts";
-import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { PayType, ProductKind, Quantities, Setup } from "./Vocabulary.ts";
 
 /** How a product is paid for, with the prices that fit. */
@@ -34,6 +34,13 @@ export const Stock = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_
 export const Place = Schema.Struct({ groupId: ProductGroupId, slug: Slug });
 export type Place = typeof Place.Type;
 
+/** The same, with what the product has there of everything that the section compares its products by. */
+const ComparedPlace = Schema.Struct({
+  ...Place.fields,
+  /** How much it has of a trait, such as "10 GB". Without a text it simply has it, and what is missing it has not. */
+  traits: Schema.Record(TraitId, MaybeLine),
+});
+
 /** A setting of the account of a service, which an add-on for it changes. */
 export const Feature = Schema.Struct({
   /** The name of the setting at the panel. */
@@ -56,7 +63,7 @@ export type Delivery = typeof Delivery.Type;
 
 export const ProductInput = Schema.Struct({
   /** What has no place in the store is an add-on: it is sold with other products only. */
-  place: Schema.NullOr(Place),
+  place: Schema.NullOr(ComparedPlace),
   name: TranslatedLine,
   description: TranslatedNotes,
   /** What search engines show. It stays as it is if it is left out. */
