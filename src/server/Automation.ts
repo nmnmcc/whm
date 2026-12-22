@@ -4,7 +4,7 @@
  * and the closing of those to which nobody answers any more.
  */
 import { and, eq, or, sql } from "drizzle-orm";
-import { Array, Cause, DateTime, Duration, Effect, HashSet, Option, Predicate, Struct } from "effect";
+import { Array, type Cause, DateTime, Duration, Effect, HashSet, Option, Predicate, Struct } from "effect";
 
 import {
   soleDepartment,
@@ -393,12 +393,10 @@ const doDue = Effect.gen(function* () {
         : operation(doPlan(ticketId, id)).pipe(
             Effect.as(false),
             Effect.catchCause((cause) =>
-              Cause.hasInterruptsOnly(cause)
-                ? Effect.interrupt
-                : Effect.logWarning("What was planned for a ticket did not work", cause).pipe(
-                    Effect.annotateLogs({ ticketId }),
-                    Effect.andThen(operation(regret(ticketId, id, cause))),
-                  ),
+              Effect.logWarning("What was planned for a ticket did not work", cause).pipe(
+                Effect.annotateLogs({ ticketId }),
+                Effect.andThen(operation(regret(ticketId, id, cause))),
+              ),
             ),
             Effect.map((isStuck) => (isStuck ? HashSet.add(stuck, ticketId) : stuck)),
             Effect.catchTag("NotFound", () => Effect.succeed(stuck)),

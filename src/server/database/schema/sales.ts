@@ -267,8 +267,10 @@ export const invoices = snakeCase.table(
     replacedById: uuid()
       .$type<InvoiceId>()
       .references((): AnyPgColumn => invoices.id),
-    /** How many of the notices about it were sent, and how many attempts to charge it were made. */
+    /** Up to which of the notices about it the days have come, and how many attempts to charge it were made. */
     remindersSent: integer().notNull().default(0),
+    /** How often its customer was told that it is overdue. */
+    overdueNotices: integer().notNull().default(0),
     chargesTried: integer().notNull().default(0),
     lateFeeAdded: boolean().notNull().default(false),
     /** What it says as EN 16931 describes it, for those who receive electronic invoices. Made when it is issued. */
@@ -1190,6 +1192,8 @@ export const affiliates = snakeCase.table(
     /** Whether renewals earn commission too. */
     recurring: boolean().notNull(),
     visitors: bigint({ mode: "number" }).notNull().default(0),
+    /** The last day of the month about which they were told what it brought. */
+    toldUntil: day(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

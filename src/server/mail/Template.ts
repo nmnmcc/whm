@@ -3,7 +3,7 @@
  * wsctl and those of the operator are the same to it. The result is plain text:
  * nothing in a template or in a fact is markup.
  */
-import { Array, Effect, Option, Record, Result, Schema, String } from "effect";
+import { Array, Effect, Option, pipe, Record, Result, Schema, String } from "effect";
 import Mustache from "mustache";
 
 import { FieldKey } from "#domain/CustomFields";
@@ -23,6 +23,13 @@ const plain: Mustache.RenderOptions = { escape: (text: string) => text };
 /** Fills in a template. A fact that is not there is an empty text. Each call has its own writer, as that keeps what it reads. */
 export const fill = (template: string, facts: Texts): string =>
   new Mustache.Writer().render(template, facts, {}, plain);
+
+/** Fills in both parts of a mail. */
+export const fillBoth = ({ subject, body }: Draft, facts: Texts): Draft => ({
+  subject: pipe(fill(subject, facts), String.replaceAll(/\s+/g, " "), String.trim),
+  // Something that is not said leaves its empty lines behind.
+  body: pipe(fill(body, facts), String.replaceAll(/\r\n?/g, "\n"), String.replaceAll(/\n{3,}/g, "\n\n"), String.trim),
+});
 
 const listed: Readonly<Record<string, ReadonlyArray<Variable>>> = lists;
 const entriesOf = (name: string): ReadonlyArray<Variable> => Option.getOrElse(Record.get(listed, name), () => []);

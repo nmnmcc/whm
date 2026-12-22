@@ -17,7 +17,7 @@ import { panels, type PanelSettings } from "#domain/Modules";
 
 import { exchange, Http, isSuccess, json } from "../Http.ts";
 import { isRefusal, type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
-import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
+import { type Account, define, type Held, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 
 const usualPort = 8006;
@@ -234,7 +234,7 @@ const connect = (http: Http["Service"], server: Server) => {
     );
 
   /** The guest of a service, wherever it was moved to, if it still exists. */
-  const find = Effect.fn("Proxmox.find")(function* ({ data: { vmid }, id }: Account) {
+  const find = Effect.fn("Proxmox.find")(function* ({ data: { vmid }, id }: Held) {
     if (vmid === undefined) return yield* refused("It is not known which guest the service has.");
     const guests = yield* ask(get("/cluster/resources", { urlParams: { type: "vm" } }), Guests);
     const found = Array.findFirst(guests, (guest) => `${guest.vmid}` === vmid);
@@ -249,7 +249,7 @@ const connect = (http: Http["Service"], server: Server) => {
       : yield* refused(`Proxmox does not list the guest ${vmid}, but does not call its ID free either.`);
   });
 
-  const existing = (account: Account) =>
+  const existing = (account: Held) =>
     Effect.flatMap(
       find(account),
       Option.match({ onNone: () => refused("The guest does not exist any more."), onSome: Effect.succeed }),
@@ -341,7 +341,7 @@ export const proxmox: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
         yield* finish(account, wanted, { ...guest, node: guest.type === "lxc" ? guest.node : wanted.node });
       });
 
-      const usage = Effect.fn("Proxmox.usage")(function* (account: Account) {
+      const usage = Effect.fn("Proxmox.usage")(function* (account: Held) {
         const guest = yield* existing(account);
         const { disk, maxdisk } = yield* ask(get(pathTo(guest, "status", "current")), Disk);
         return {

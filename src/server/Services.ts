@@ -73,6 +73,7 @@ import {
 import { Vault } from "./security/Vault.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
+import { termsOf } from "./Terms.ts";
 
 export type Service = typeof tables.services.$inferSelect;
 
@@ -234,6 +235,42 @@ export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: Serv
         ),
       ),
     );
+});
+
+/**
+ * The day on which the daily work suspends the first service of an unpaid
+ * invoice if nobody pays until then. There is none if all of them go on.
+ */
+export const suspensionFor = Effect.fn("Services.suspensionFor")(function* ({
+  customerId,
+  id,
+}: Pick<typeof tables.invoices.$inferSelect, "customerId" | "id">) {
+  const { read } = yield* Database;
+  const {
+    settings: { suspendAfter },
+    today,
+  } = yield* Office;
+  const customer = yield* known(read.query.customers.findFirst({ where: { id: customerId } }));
+  if (Predicate.isNull(suspendAfter) || (yield* termsOf(customer)).overdueExempt) return null;
+  const lines = yield* read.query.invoiceItems.findMany({
+    where: {
+      invoiceId: id,
+      kind: "service",
+      standing: "billed",
+      service: { status: "active", overdueExempt: false, nextDue: { isNotNull: true } },
+    },
+    with: { service: { columns: { nextDue: true, spareUntil: true } } },
+  });
+  const days = Array.flatMap(lines, ({ service }) => {
+    if (Predicate.isNullish(service?.nextDue)) return [];
+    const { nextDue, spareUntil } = service;
+    // On the day itself nobody is late yet, and on the last day that a service is spared it still runs.
+    const late = CalendarDate.addDays(nextDue, Math.max(1, suspendAfter));
+    return [Predicate.isNull(spareUntil) ? late : CalendarDate.max(late, CalendarDate.addDays(spareUntil, 1))];
+  });
+  return Array.isReadonlyArrayNonEmpty(days)
+    ? CalendarDate.max(today, Array.reduce(days, days[0], CalendarDate.min))
+    : null;
 });
 
 /** The day up to which something is paid for, if what lines have paid for turns out to be unpaid. */

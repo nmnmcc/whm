@@ -1,88 +1,39 @@
 /** Makes a mail of a template: a plain text, and simple HTML that says the same. */
-import { Array, Function, Option, Order, pipe, Predicate, Record, Redacted, String } from "effect";
+import { Array, Function, Option, Order, pipe, Predicate, Record, String } from "effect";
 
 import { addressesIn } from "#domain/Links";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { taggedNumber, ticketTag } from "#domain/Support";
-import type { Keyed, List, lists, Rendition, Variable } from "#domain/Templates";
+import { actionOf, type Rendition } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import { companyLines } from "../Places.ts";
 import type { Wording } from "../Wording.ts";
-import { framed, lookOf } from "./Frame.ts";
-import { Passage } from "./Passage.ts";
+import { concealed, each, type Facts, isList, textOf } from "./Facts.ts";
+import { button, framed, lookOf, tableOf } from "./Frame.ts";
+import { Block, layoutOf, previewOf } from "./Layout.ts";
 import { borderOf } from "./Quoted.ts";
-import { fill, type Texts } from "./Template.ts";
+import { fillBoth, type Texts } from "./Template.ts";
 
-/** What is said for a variable. The log does not repeat what is `Redacted`. */
-export type Fact = string | Redacted.Redacted | Passage;
-/** What is said for some variables, for lists what each of their entries says, and for custom fields what each says. */
-type Told<A> = Readonly<Record<string, A | ReadonlyArray<Readonly<Record<string, A>>> | Readonly<Record<string, A>>>>;
-export type Facts = Told<Fact>;
-
-/** What is said for some variables: a fact for each, for a list those of every entry, for fields those by their keys. */
-export type FactsFor<Name extends Variable> = {
-  readonly [Each in Name]: Each extends List
-    ? ReadonlyArray<{ readonly [Part in (typeof lists)[Each][number]]: Fact }>
-    : Each extends Keyed
-      ? Readonly<Record<string, Fact>>
-      : Fact;
-};
-
-const isFact = (told: Facts[string]): told is Fact =>
-  Predicate.isString(told) || Redacted.isRedacted(told) || told instanceof Passage;
-const textOf = (fact: Fact): string => {
-  if (Redacted.isRedacted(fact)) return Redacted.value(fact);
-  return Predicate.isString(fact) ? fact : fact.text;
-};
-
-/** What others read in place of a secret. */
-export const hidden = (fact: Fact): Fact => (Redacted.isRedacted(fact) ? "••••••••" : fact);
-
-/** A list has an entry after another, and fields have a text by each key. */
-const isList = <A>(told: ReadonlyArray<A> | Readonly<Record<string, unknown>>): told is ReadonlyArray<A> =>
-  Array.isArray(told);
-
-const each = <A>(facts: Facts, say: (fact: Fact) => A): Told<A> =>
-  Record.map(facts, (told) => {
-    if (isFact(told)) return say(told);
-    return isList(told) ? Array.map(told, Record.map(say)) : Record.map(told, say);
-  });
-
-/** The same facts for somebody else, without what only the reader may know. */
-export const concealed = (facts: Facts): Facts => each(facts, hidden);
-
-/** What stands for a passage until its HTML is put there. No text has this character, as PostgreSQL does not take it. */
-const placeOf = (name: string): string => `\u0000${name}\u0000`;
+/** What an address looks like. A copy of a mail has none where only its reader may go. */
+const isAddress = String.startsWith("http");
 
 /** The addresses to which the facts lead. */
 const linksIn = ({ link, ...texts }: Texts): ReadonlyArray<string> => [
-  ...(Predicate.isString(link) && String.startsWith("http")(link) ? [link] : []),
+  ...(Predicate.isString(link) && isAddress(link) ? [link] : []),
   // What customers filled in never becomes a link.
   ...Array.flatMap(Record.values(texts), (told) =>
     !Predicate.isString(told) && isList(told) ? Array.flatMap(told, (entry) => linksIn(entry)) : [],
   ),
 ];
 
-const write = ({ subject, body }: Draft, texts: Texts) => ({
-  subject: pipe(fill(subject, texts), String.replaceAll(/\s+/g, " "), String.trim),
-  // Something that is not said leaves its empty lines behind.
-  body: pipe(fill(body, texts), String.replaceAll(/\r\n?/g, "\n"), String.replaceAll(/\n{3,}/g, "\n\n"), String.trim),
-});
-
 /**
  * Makes paragraphs of a text in which nothing is markup. Only the given
  * addresses become links, so that nobody gets one of their own into a mail by
- * the name of an account. A passage that is a paragraph of its own is shown as
- * it is drawn, and within another one as it was written.
+ * the name of an account.
  */
-const toHtml = (
-  text: string,
-  addresses: ReadonlyArray<string>,
-  passages: Readonly<Record<string, Passage>> = {},
-): string => {
-  if (text === "") return "";
+const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
   const longestFirst = Array.sort(
     Array.map(addresses, escaped),
     Order.mapInput(Order.flip(Order.Number), (address: string) => address.length),
@@ -99,22 +50,11 @@ const toHtml = (
         '<a href="$&">$&</a>',
       )
     : Function.identity<string>;
-  const all = Record.toEntries(passages);
-  const inWords = (paragraph: string): string =>
-    Array.reduce(all, paragraph, (rest, [name, passage]) =>
-      Array.join(String.split(rest, placeOf(name)), passage.text),
-    );
   return pipe(
-    String.split(text, "\n\n"),
-    Array.map((paragraph) =>
-      Option.match(
-        Array.findFirst(all, ([name]) => paragraph === placeOf(name)),
-        {
-          onNone: () => `<p>${String.replaceAll("\n", "<br>")(linked(escaped(inWords(paragraph))))}</p>`,
-          onSome: ([, { html }]) => html,
-        },
-      ),
-    ),
+    String.replaceAll(/\r\n?/g, "\n")(text),
+    String.split(/\n{2,}/),
+    Array.filter(String.isNonEmpty),
+    Array.map((paragraph) => `<p>${String.replaceAll("\n", "<br>")(linked(escaped(paragraph)))}</p>`),
     Array.join("\n"),
   );
 };
@@ -175,13 +115,9 @@ export const compose = (
     signature: signature === "" ? messages.mail.signature(settings.companyName) : signature,
   };
   const texts = each(all, textOf);
-  const passages = Record.filter(all, (told) => told instanceof Passage);
-  const places = Record.map(passages, (_, name) => placeOf(name));
-  const written = write(draft, texts);
-  const logged = write(
-    draft,
-    each(all, (fact) => textOf(hidden(fact))),
-  );
+  const written = fillBoth(draft, texts);
+  const open = concealed(all);
+  const logged = fillBoth(draft, each(open, textOf));
   const subject = withTag(written.subject, ticket);
   const isForStaff = kinds[purpose] === "staff";
   const header = isForStaff ? "" : translate(settings.mailHeader);
@@ -190,22 +126,41 @@ export const compose = (
   const border = isAnswerable ? borderOf(messages.mail.border) : "";
   const above = Array.filter([border, header], String.isNonEmpty);
   const text = Array.join([...above, written.body], "\n\n");
+  // On the screen of a locked telephone, everyone reads the preview.
+  const preview = previewOf(draft, open);
+  const look = lookOf(settings, url);
+  const label = Option.map(actionOf(purpose), (action) => messages.mail.action[action]);
+  const drawn = Block.$match({
+    Words: ({ text: words }) => toHtml(words, links),
+    Passage: ({ html }) => html,
+    Table: ({ kind, rows }) => tableOf(kind, rows, look),
+    Action: ({ text: address }) =>
+      Option.match(
+        Option.filter(label, () => isAddress(address)),
+        {
+          onNone: () => toHtml(address, links),
+          onSome: (says) => button(address, says, look),
+        },
+      ),
+  });
   return {
     record: { subject: withTag(logged.subject, ticket), text: logged.body },
     rendition: {
       subject,
+      preview,
       // Programs know by this line where the mail itself ends.
       text: footer === "" ? `${text}\n` : `${text}\n\n-- \n${footer}\n`,
       html: framed(
         {
           subject,
+          preview,
           border: toHtml(border, []),
           header: toHtml(header, addressesIn(header)),
-          content: toHtml(write(draft, { ...texts, ...places }).body, links, passages),
+          content: Array.join(Array.map(layoutOf(draft, all), drawn), "\n"),
           footer: toHtml(footer, addressesIn(footer)),
         },
         language,
-        lookOf(settings, url),
+        look,
       ),
     },
   };

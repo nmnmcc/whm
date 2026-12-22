@@ -30,6 +30,7 @@ sent later. The links to reset a password are held back as well.
 | Order confirmation                                                        | An order was placed                                                                                                          |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                      |
 | Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)                                                             |
+| Payment under way                                                         | [One was begun that takes some days](billing.md#payments-that-take-some-days), such as a bank debit                          |
 | Payment received, Automatic payment failed                                | An invoice was paid, or a kept card was declined                                                                             |
 | Nothing kept to charge                                                    | [An invoice to be charged has nothing kept for its provider](billing.md#the-payment-provider-of-a-service-and-of-an-invoice) |
 | Card ends                                                                 | [A kept card is in its last month](billing.md#kept-payment-methods)                                                          |
@@ -45,7 +46,9 @@ sent later. The links to reset a password are held back as well.
 | Question how good the help was                                            | A ticket was closed, if [its department asks](support.md#opinions)                                                           |
 | Message that was not accepted                                             | A mail [from a mailbox](#from-a-mailbox) was refused                                                                         |
 | Quote                                                                     | Staff sent it                                                                                                                |
+| Quote accepted                                                            | The customer accepted it, or staff did so and chose to tell them. It says what is due when                                   |
 | Commission paid out                                                       | A commission became credit                                                                                                   |
+| Affiliate’s figures of the month                                          | [Something came through their link](billing.md#affiliates) in the last month                                                 |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                                                                         |
 | To staff: cancellation requested, To staff: account details changed       | A customer did that. Staff who do it themselves cause no mail                                                                |
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                         |
@@ -124,6 +127,25 @@ Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
   and what is only for staff never do. `{{#fields.tax_office}}` and `{{/fields.tax_office}}` keep a sentence for those who filled it in.
 
 A text with a word that the mail does not know is refused, so a typing error never reaches a customer.
+
+### How a text becomes a mail
+
+The lines of a text decide how the mail looks. None of this needs a mark of its own:
+
+| A line that only has                                                             | becomes                                                                                  |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `{{link}}`                                                                       | a button that says what it leads to, such as **View invoice**, and below it the address  |
+| `{{items}}`                                                                      | a table with what each line costs at its end                                             |
+| a name, a colon and an amount or a day, such as `Total: {{total}}`               | a row in which the amount stands at the end                                              |
+| a name, a colon and what somebody gets in with, such as `Password: {{password}}` | a row in a box for such things. One press on what is in it marks all of it, to be copied |
+| `{{message}}`, in mails about tickets                                            | the message as its page shows it, with its links, lists and code                         |
+
+Within a sentence, each of them is a word like any other. Whoever reads mails without HTML gets the text just as it is written
+here, with the address in full.
+
+Lists of mails show the beginning of a mail beside its subject. wsctl makes that of your text as well: of what it says up to the
+button, without the greeting. It is above the mail beside your text. A password or a link that lets somebody in is never in it, as
+it also stands on the screen of a locked telephone.
 
 ### Sender, copies and files
 

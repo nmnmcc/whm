@@ -27,6 +27,39 @@
   "ignorePatterns": ["**/dist"],
   "overrides": [
     {
+      "files": ["src/**", "plugins/**"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Cause",
+            "property": "hasInterruptsOnly",
+            "message": "Whoever is stopped comes to no handler. An interruption that one sees is a failure as any other."
+          },
+          {
+            "object": "Cause",
+            "property": "hasInterrupts",
+            "message": "Whoever is stopped comes to no handler. An interruption that one sees is a failure as any other."
+          },
+          {
+            "object": "Cause",
+            "property": "isInterruptReason",
+            "message": "Whoever is stopped comes to no handler. An interruption that one sees is a failure as any other."
+          },
+          {
+            "object": "Cause",
+            "property": "findInterrupt",
+            "message": "Whoever is stopped comes to no handler. An interruption that one sees is a failure as any other."
+          },
+          {
+            "object": "Exit",
+            "property": "hasInterrupts",
+            "message": "Whoever is stopped comes to no handler. An interruption that one sees is a failure as any other."
+          }
+        ]
+      }
+    },
+    {
       "files": ["plugins/**"],
       "rules": {
         "no-restricted-imports": [

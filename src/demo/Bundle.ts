@@ -33,7 +33,7 @@ export const bundle = Effect.fn("Bundle.bundle")(function* (directory: string) {
     resolve: { alias: [{ find: /^\.\/Countries\.ts$/, replacement: path.join(root, "Countries.ts") }] },
     // The server renders every page. Their parts would be asked for one after the other, each over the network.
     worker: { format: "es", plugins: () => [packed()], rolldownOptions: { output: { codeSplitting: false } } },
-    build: { outDir: directory, emptyOutDir: true, target: browsers, chunkSizeWarningLimit: 4000 },
+    build: { outDir: directory, emptyOutDir: false, target: browsers, chunkSizeWarningLimit: 4000 },
   });
   // A service worker rules over what lies below it, so that it is beside the page. Not every browser takes a module.
   yield* made({

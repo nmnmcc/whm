@@ -10,20 +10,7 @@
  */
 import { and, count, eq, exists, inArray, isNotNull, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import {
-  Array,
-  Cause,
-  Context,
-  DateTime,
-  Duration,
-  Effect,
-  Number,
-  Order,
-  pipe,
-  Predicate,
-  Result,
-  String,
-} from "effect";
+import { Array, Context, DateTime, Duration, Effect, Number, Order, pipe, Predicate, Result, String } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -35,6 +22,7 @@ import type { Settings } from "#domain/Settings";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
 import * as Currencies from "./Currencies.ts";
@@ -60,7 +48,7 @@ import {
 } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
-import { audit, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
+import { audit, first, inquiry, known, Office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
@@ -111,15 +99,15 @@ const attempt = <A, E, R>(task: DailyTask, subject: Subject | null, effect: Effe
   effect.pipe(
     Effect.as<Failures>(0),
     Effect.catchCause((cause) =>
-      Cause.hasInterruptsOnly(cause)
-        ? Effect.interrupt
-        : Effect.logError(`The daily work failed: ${task}`, cause).pipe(
-            Effect.andThen(operation(note(task, subject, troubleOf(cause)))),
-            Effect.catchCause((another) =>
-              Effect.logError("A failure of the daily work was not written down", another),
-            ),
-            Effect.as<Failures>(1),
+      Effect.logError(`The daily work failed: ${task}`, cause).pipe(
+        Effect.andThen(
+          onItsOwn(
+            operation(note(task, subject, troubleOf(cause))),
+            "A failure of the daily work was not written down",
           ),
+        ),
+        Effect.as<Failures>(1),
+      ),
     ),
   );
 
@@ -405,8 +393,15 @@ const reminders = part("remind", {
         const writer = yield* Writer;
         const invoice = yield* Ledger.invoiceOf(id);
         if (invoice.status !== "unpaid" || Predicate.isNotNull(invoice.hold)) return;
-        yield* writer.update(tables.invoices).set({ remindersSent: reached }).where(eq(tables.invoices.id, id));
-        yield* mailCustomer(customerId, { _tag: isOverdue ? "InvoiceOverdue" : "InvoiceReminder", invoiceId: id });
+        const notice = invoice.overdueNotices + 1;
+        yield* writer
+          .update(tables.invoices)
+          .set({ remindersSent: reached, ...(isOverdue ? { overdueNotices: notice } : {}) })
+          .where(eq(tables.invoices.id, id));
+        yield* mailCustomer(
+          customerId,
+          isOverdue ? { _tag: "InvoiceOverdue", invoiceId: id, notice } : { _tag: "InvoiceReminder", invoiceId: id },
+        );
       }),
     ),
 });
@@ -741,6 +736,13 @@ const followUps = part("follow_up", {
   act: FollowUps.send,
 });
 
+/** Affiliates learn once a month what the last one brought, if it brought anything. */
+const affiliateMonths = part("affiliate_month", {
+  find: Affiliates.untold,
+  about: ({ customerId }) => ({ customerId }),
+  act: ({ customerId, id }) => withAccount(customerId)(Affiliates.tellMonth(id)),
+});
+
 /** Accounts in which nobody has paid anything for as long as the operator keeps them. */
 const erasures = part("erase", {
   find: Erasure.forgettable(),
@@ -888,6 +890,7 @@ export const run = Effect.gen(function* () {
       taxIds,
       usage,
       followUps,
+      affiliateMonths,
       erasures,
       leftovers,
       attempt("delete", null, Stores.sweep),

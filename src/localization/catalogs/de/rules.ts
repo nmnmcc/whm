@@ -61,8 +61,6 @@ export const rule: Messages["rule"] = {
   invoice_items_credited: "Von einem Posten kann nicht mehr zurückgenommen werden, als davon übrig ist.",
   transactions_refund_limit: "Es kann nicht mehr erstattet werden, als gezahlt wurde.",
   transactions_reference_taken: "Eine Buchung mit dieser Referenz ist bereits erfasst.",
-  transactions_reference_missing:
-    "Geben Sie die Nummer ein, unter der die Bank oder der Zahlungsanbieter diese Zahlung führt.",
   identity_providers_slug_taken: "Ein anderer Dienst hat diesen Namen bereits in seiner Adresse.",
   identities_taken: "Dieses Konto bei dem Dienst ist hier bereits mit jemand anderem verbunden.",
   identities_one_each: "Sie haben bereits ein Konto bei diesem Dienst verbunden. Bitte trennen Sie es zuerst.",
@@ -237,6 +235,8 @@ export const rule: Messages["rule"] = {
   payment_declined: "Die Zahlung wurde abgelehnt.",
   payment_by_processor: "Diese Zahlung hat der Zahlungsanbieter gemeldet. Ändern lässt sich nur Ihr Vermerk.",
   payment_in_future: "Der Tag einer Zahlung kann nicht in der Zukunft liegen.",
+  payment_without_reference:
+    "Geben Sie die Nummer ein, unter der die Bank oder der Zahlungsanbieter diese Zahlung führt.",
   payment_under_way: "Für diese Rechnung ist bereits eine Zahlung unterwegs.",
   payout_below_minimum: "Das Guthaben hat den Mindestbetrag für eine Auszahlung noch nicht erreicht.",
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",

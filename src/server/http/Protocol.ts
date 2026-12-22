@@ -15,6 +15,7 @@ import {
   Iterable,
   Layer,
   Match,
+  Option,
   pipe,
   Predicate,
   Result,
@@ -164,7 +165,7 @@ export const apology = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>)
   const { traceId } = yield* Effect.orDie(Effect.currentSpan);
   const { method, originalUrl } = yield* HttpServerRequest.HttpServerRequest;
   const code = codeOf(traceId);
-  yield* Effect.annotateLogs(ErrorReporter.report(cause), { code });
+  yield* Effect.annotateLogs(Effect.logError("A request failed", cause), { code });
   yield* Mistakes.note(traceId, method, originalUrl);
   const language = languageOf(yield* HttpServerRequest.HttpServerRequest, "en");
   return { code, language, text: catalogs[language].denial.broken(code) };
@@ -177,13 +178,19 @@ const broken = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
 
 const silent = HttpServerResponse.empty({ status: 500 });
 
-/** What comes of a defect. Some are of who sent the request, such as a body without an end, and say so by themselves. */
+/**
+ * What comes of a mistake, which is all that is no error of the contract. Some are of who sent the request, such as a
+ * body without an end, and say so by themselves.
+ */
 const failed = Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>) {
   const defect = Cause.findDefect(cause);
-  if (Result.isFailure(defect) || HttpServerResponse.isHttpServerResponse(defect.success)) {
-    return yield* Effect.failCause(cause);
-  }
-  const response = yield* HttpServerRespondable.toResponseOrElseDefect(defect.success, silent);
+  const isAnswered = Result.match(defect, {
+    onFailure: () => Option.isSome(Cause.findErrorOption(cause)),
+    onSuccess: HttpServerResponse.isHttpServerResponse,
+  });
+  if (isAnswered) return yield* Effect.failCause(cause);
+  const mistake = Result.getOrElse(defect, () => Cause.squash(cause));
+  const response = yield* HttpServerRespondable.toResponseOrElseDefect(mistake, silent);
   if (response.status === 413) return yield* new TooLarge();
   return response.status < 500 ? response : yield* broken(cause);
 });

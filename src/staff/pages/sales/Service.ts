@@ -4,7 +4,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { keptFactsWith } from "#components/CustomFields";
+import { keptFactsWith, withGaps } from "#components/CustomFields";
 import { LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
@@ -211,10 +211,13 @@ export const Service = Html.component({
               h.h2(titles.CustomFields),
               Facts(
                 h,
-                keptFactsWith(words, service.fields, ({ key }) =>
-                  FieldPassword(h, {
-                    props: { id: { id, key }, label: own.showPassword, hint: sales.shownHint },
-                  }),
+                withGaps(
+                  words,
+                  keptFactsWith(words, service.fields, ({ key }) =>
+                    FieldPassword(h, {
+                      props: { id: { id, key }, label: own.showPassword, hint: sales.shownHint },
+                    }),
+                  ),
                 ),
               ),
               h.div.class("row").children(opening("fields", common.edit)),

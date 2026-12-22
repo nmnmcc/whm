@@ -18,7 +18,7 @@ import { namesOf } from "#domain/Registrant";
 
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
 import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
+import { type Account, define, type Held, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
 import { personFor } from "./Person.ts";
@@ -132,12 +132,12 @@ const connect = (http: Http["Service"], server: Server) => {
     );
 
   /** The server of a service, if it exists. */
-  const find = Effect.fn("Pterodactyl.find")(function* ({ id }: Account) {
+  const find = Effect.fn("Pterodactyl.find")(function* ({ id }: Held) {
     const answer = yield* send(get(application(`/servers/external/${id}`)));
     return answer.status === 404 ? Option.none<Machine>() : Option.some((yield* json(One)(answer)).attributes);
   });
 
-  const existing = (account: Account) =>
+  const existing = (account: Held) =>
     Effect.flatMap(
       find(account),
       Option.match({ onNone: () => refused("The server does not exist any more."), onSome: Effect.succeed }),

@@ -34,7 +34,11 @@ let
       ubl = rules "UBL" "6436303f7a2c1a4bf5eddd5c89fb0c60e2d563cd725f2ab12b2fd5ad98680ad6";
       cii = rules "CII" "c59662cf01b1a770f65506aec04bd05b19e2687d402a2ad430b097ba8712d38e";
       schxslt = pkgs.fetchurl {
-        url = "https://repo1.maven.org/maven2/name/dmaus/schxslt/schxslt/1.10.1/schxslt-1.10.1.jar";
+        # Maven Central turns away callers that ask often, as the runners of CI do together.
+        urls = map (at: "${at}/name/dmaus/schxslt/schxslt/1.10.1/schxslt-1.10.1.jar") [
+          "https://repo1.maven.org/maven2"
+          "https://maven-central.storage-download.googleapis.com/maven2"
+        ];
         sha256 = "4f4f21edab7b37f96ad59ae12a344d3510f1092ac46b6d81a4efa0120b73cb58";
       };
     in

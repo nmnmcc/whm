@@ -239,7 +239,7 @@ export const extend = Effect.fn("Ledger.extend")(function* (invoice: Invoice, du
   const writer = yield* Writer;
   yield* writer
     .update(tables.invoices)
-    .set({ status: "unpaid", dueOn: due, remindersSent: 0, chargesTried: 0 })
+    .set({ status: "unpaid", dueOn: due, remindersSent: 0, overdueNotices: 0, chargesTried: 0 })
     .where(eq(tables.invoices.id, invoice.id));
   return yield* again(invoice);
 });
@@ -364,7 +364,7 @@ export const checkReference = Effect.fnUntraced(function* ({
   reference: name,
 }: Pick<Payment, "gateway" | "reference">) {
   const providers = yield* Gateways;
-  return name === "" && providers.has(gateway) ? yield* refuse("transactions_reference_missing") : undefined;
+  return name === "" && providers.has(gateway) ? yield* refuse("payment_without_reference") : undefined;
 });
 
 /** Enters money that moved into the books. What became of it is entered next. */

@@ -33,7 +33,7 @@ import type { RuleName, Section } from "#domain/Settings";
 import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
 import type { Suspension } from "#domain/Suspension";
-import type { TemplateName, Variable } from "#domain/Templates";
+import type { MailAction, TemplateName, Variable } from "#domain/Templates";
 import type {
   ActorKind,
   CancelKind,
@@ -319,6 +319,8 @@ export interface MailWords {
   readonly draft: Readonly<Record<TemplateName, Draft>>;
   /** What each variable stands for. */
   readonly variable: Names<Variable>;
+  /** What the button says that leads to a page, in two or three words. */
+  readonly action: Names<MailAction>;
   /** Without a name if it is not known. */
   readonly greeting: (name: string | null) => string;
   readonly signature: (company: string) => string;

@@ -333,6 +333,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_ids: "重新核驗稅號",
     usage: "向伺服器查詢其服務的用量",
     follow_up: "傳送後續郵件",
+    affiliate_month: "傳送推廣月報",
     delete: "刪除舊紀錄",
     erase: "清除不活躍的帳戶",
     move: "繼續移動檔案",

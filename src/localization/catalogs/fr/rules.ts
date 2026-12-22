@@ -62,7 +62,6 @@ export const rule: Messages["rule"] = {
   invoice_items_credited: "On ne peut pas reprendre d’une ligne plus que ce qu’il en reste.",
   transactions_refund_limit: "Le remboursement ne peut pas dépasser le montant payé.",
   transactions_reference_taken: "Une transaction portant cette référence est déjà enregistrée.",
-  transactions_reference_missing: "Saisissez le numéro que la banque ou le prestataire a attribué à ce paiement.",
   identity_providers_slug_taken: "Un autre service utilise déjà ce nom dans son adresse.",
   identities_taken: "Ce compte du service est déjà associé à une autre personne ici.",
   identities_one_each: "Vous avez déjà associé un compte de ce service. Veuillez d’abord le dissocier.",
@@ -232,6 +231,7 @@ export const rule: Messages["rule"] = {
   payment_by_processor:
     "Ce paiement a été signalé par le prestataire de paiement. Seule votre note peut être modifiée.",
   payment_in_future: "La date d’un paiement ne peut pas être dans le futur.",
+  payment_without_reference: "Saisissez le numéro que la banque ou le prestataire a attribué à ce paiement.",
   payment_under_way: "Un paiement est déjà en cours pour cette facture.",
   payout_below_minimum: "Le solde n’a pas atteint le minimum requis pour un versement.",
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
