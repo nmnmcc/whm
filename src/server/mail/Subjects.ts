@@ -68,7 +68,7 @@ import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
 import type { Wording } from "../Wording.ts";
-import type { Fact, Facts, FactsFor } from "./Letter.ts";
+import { type Fact, type Facts, type FactsFor, hidden } from "./Letter.ts";
 import { drawn, passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
@@ -279,13 +279,13 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
       "customer",
     );
     const { server } = service;
-    const facts = (wording: Wording) => ({
+    const facts = (wording: Wording, { getsIn }: Reader) => ({
       ...factsOf(wording),
       server: server?.hostname ?? "",
       ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
       nameservers: Array.join(server?.nameservers ?? [], "\n"),
       username: service.username,
-      password,
+      password: getsIn ? password : hidden(password),
       serviceFields,
     });
     return { service, facts };

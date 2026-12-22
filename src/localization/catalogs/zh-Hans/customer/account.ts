@@ -72,6 +72,7 @@ export const account: CustomerTexts["account"] = {
   phonePin: {
     title: "电话 PIN 码",
     intro: "您来电时，我们的员工会询问此 PIN 码以确认您的身份。我们主动致电或发送邮件时绝不会询问。",
+    show: "显示 PIN 码",
     make: "生成 PIN 码",
     renew: "生成新的 PIN 码",
   },

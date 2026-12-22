@@ -217,6 +217,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "O valor é maior que a comissão disponível.",
   note_not_yours: "Você pode ler esta nota, mas não alterá-la.",
   permission_not_yours: "Você só pode conceder permissões que você mesmo tem.",
+  copies_not_yours: "Você só pode mandar enviar cópias de mensagens cujo conteúdo você mesmo pode ver.",
   price_changed: "O preço mudou nesse meio-tempo. Confira-o e faça o pedido novamente.",
   price_change_outdated: "Algo mudou desde a verificação. Verifique novamente o que mudaria de preço.",
   product_not_available: "Este produto não está disponível.",

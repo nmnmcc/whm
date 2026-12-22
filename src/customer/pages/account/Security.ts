@@ -1,5 +1,5 @@
 /** What belongs to whoever is signed in, whichever account they are in: their name, and how they sign in. */
-import { Array, Effect, Redacted, Schema } from "effect";
+import { Array, Effect, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -12,6 +12,7 @@ import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
+import * as Revealed from "#components/Revealed";
 import { Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -44,6 +45,17 @@ class GetPhonePin extends UiHttpApi.QueryService<GetPhonePin>()("customer/GetPho
   group,
   endpoint: "phonePin",
 }) {}
+class ShowPhonePin extends UiHttpApi.CommandService<ShowPhonePin>()("customer/ShowPhonePin", {
+  ...commands,
+  invalidates: () => [],
+  group,
+  endpoint: "showPhonePin",
+}) {}
+const PhonePin = Revealed.make("PhonePin", Schema.Null, {
+  command: ShowPhonePin,
+  args: () => ({}),
+  secretOf: ({ pin }) => pin,
+});
 class RenewPhonePin extends UiHttpApi.CommandService<RenewPhonePin>()("customer/RenewPhonePin", {
   ...commands,
   group,
@@ -173,7 +185,7 @@ const filled = Form.filled(UserProfile);
 
 const RemovalButton = Action.make("RemovalButton", Schema.Null, { command: RemoveSelf, args: () => ({}) });
 
-const Message = UiSchema.TaggedEnum({ Removed: {}, Away: { url: Schema.String } });
+const Message = UiSchema.TaggedEnum({ Renewed: {}, Removed: {}, Away: { url: Schema.String } });
 
 const EmailForm = Form.make("EmailForm", {
   input: EmailChange,
@@ -185,7 +197,8 @@ const EmailForm = Form.make("EmailForm", {
 export const Security = Html.component({
   name: "SecurityPage",
   props: Schema.Struct({ route: CustomerRoute.subset(["Security"]) }),
-  model: Schema.Null,
+  /** How often another PIN was made, as the one that is shown is wrong then. */
+  model: Schema.Struct({ pins: Schema.Int }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -197,12 +210,13 @@ export const Security = Html.component({
   },
 })
   .make({
-    init: () => null,
+    init: () => ({ pins: 0 }),
     update: {
+      Renewed: ({ model }) => ({ pins: model.pins + 1 }),
       Removed: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
       Away: ($, { url }) => $.run(Leave.make({ to: url }).pipe(Command.asNoop)),
     },
-    view: (h) => {
+    view: (h, { pins }) => {
       const { texts, visit, words } = h.reads;
       const { email: emailTexts, person: own, profile } = texts.account;
       // The rules would refuse everyone else.
@@ -211,14 +225,12 @@ export const Security = Html.component({
       const phonePin = h.section.class("stack").children(
         h.h2(texts.account.phonePin.title),
         h.p(texts.account.phonePin.intro),
-        Loaded(h, words, h.queries.phonePin, ({ pin }) =>
+        Loaded(h, words, h.queries.phonePin, ({ isMade }) =>
           h.div.class("stack").children(
-            pin !== null && h.p(h.code(Redacted.value(pin))),
+            isMade && PhonePin(h, { key: `${pins}`, props: { id: null, label: texts.account.phonePin.show } }),
             RenewPinButton(h, {
-              props: {
-                subject: null,
-                label: pin === null ? texts.account.phonePin.make : texts.account.phonePin.renew,
-              },
+              props: { subject: null, label: isMade ? texts.account.phonePin.renew : texts.account.phonePin.make },
+              onEmit: { Done: () => Message.Renewed() },
             }),
           ),
         ),
@@ -421,6 +433,7 @@ export const Security = Html.component({
       Disconnect.layer,
       ListAllowed.layer,
       Withdraw.layer,
+      ShowPhonePin.layer,
       RenewPhonePin.layer,
       RemoveSelf.layer,
       GetSignIn.layer,

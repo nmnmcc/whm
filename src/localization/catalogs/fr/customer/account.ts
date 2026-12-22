@@ -78,6 +78,7 @@ export const account: CustomerTexts["account"] = {
     title: "Code téléphonique",
     intro:
       "Notre équipe vous le demande quand vous nous appelez, pour s’assurer qu’il s’agit bien de vous. Nous ne le demandons jamais quand nous vous appelons, ni par e-mail.",
+    show: "Afficher le code",
     make: "Créer un code",
     renew: "Créer un nouveau code",
   },

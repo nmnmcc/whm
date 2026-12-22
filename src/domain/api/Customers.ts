@@ -99,7 +99,9 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       payload: EntryRequest,
       success: EntryLink,
       error,
-    }).annotate(NeedsOfStaff, "customers.act"),
+    })
+      .annotate(NeedsOfStaff, "customers.act")
+      .middleware(Confirmed),
     HttpApiEndpoint.get("consents", "/customers/:id/consents", {
       params,
       success: Schema.Array(ActivityEntry),

@@ -75,6 +75,7 @@ export const account = {
     title: "Telephone PIN",
     intro:
       "Our team asks for it when you call us, to know that it is you. We never ask for it when we call you, nor in a mail.",
+    show: "Show the PIN",
     make: "Make a PIN",
     renew: "Make a new PIN",
   },

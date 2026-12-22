@@ -36,7 +36,9 @@ const textOf = (fact: Fact): string => {
   if (Redacted.isRedacted(fact)) return Redacted.value(fact);
   return Predicate.isString(fact) ? fact : fact.text;
 };
-const hidden = (fact: Fact): Fact => (Redacted.isRedacted(fact) ? "••••••••" : fact);
+
+/** What others read in place of a secret. */
+export const hidden = (fact: Fact): Fact => (Redacted.isRedacted(fact) ? "••••••••" : fact);
 
 /** A list has an entry after another, and fields have a text by each key. */
 const isList = <A>(told: ReadonlyArray<A> | Readonly<Record<string, unknown>>): told is ReadonlyArray<A> =>

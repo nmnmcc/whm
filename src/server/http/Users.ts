@@ -7,7 +7,7 @@ import type { UserId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
 import * as Credentials from "../Credentials.ts";
-import { inquiry, operation } from "../Operation.ts";
+import { asked, inquiry, operation } from "../Operation.ts";
 import * as PhonePins from "../PhonePins.ts";
 import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
@@ -27,8 +27,10 @@ export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
     changeEmail: ({ payload }) => own((id) => Credentials.changeEmail(id, payload.email)),
     requestVerification: () => own((id) => operation(Credentials.requestVerification({ _tag: "User", id }))),
     verifyEmail: ({ payload }) => own((id) => operation(Credentials.verifyEmail(id, payload.token))),
-    phonePin: () => own((id) => Effect.map(inquiry(PhonePins.of(id)), (pin) => ({ pin: Option.getOrNull(pin) }))),
-    renewPhonePin: () => own((id) => Effect.map(operation(PhonePins.renew(id)), (pin) => ({ pin }))),
+    phonePin: () => own((id) => Effect.map(inquiry(PhonePins.of(id)), (pin) => ({ isMade: Option.isSome(pin) }))),
+    showPhonePin: () =>
+      own((id) => Effect.map(asked(Effect.map(inquiry(PhonePins.of(id)), Option.getOrUndefined)), (pin) => ({ pin }))),
+    renewPhonePin: () => own((id) => operation(PhonePins.renew(id))),
     remove: () => own((id) => operation(Users.remove(id))),
     accounts: () => own((id) => inquiry(Sessions.memberships(id))),
     openAccount: ({ payload }) =>

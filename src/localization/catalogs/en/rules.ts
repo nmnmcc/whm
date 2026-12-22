@@ -211,6 +211,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "There is less commission than that to pay out.",
   note_not_yours: "You may read this note, but not change it.",
   permission_not_yours: "You can only grant permissions that you have yourself.",
+  copies_not_yours: "You can only have copies sent of mails whose content you may see yourself.",
   price_changed: "The price has changed in the meantime. Please check it and order again.",
   price_change_outdated:
     "Something has changed since you checked. Check again to see what would get another price now.",

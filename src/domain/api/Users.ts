@@ -50,9 +50,15 @@ export class SelfApi extends HttpApiGroup.make("self")
       payload: Schema.Struct({ token: LinkToken }),
       error,
     }),
-    HttpApiEndpoint.get("phonePin", "/self/phone-pin", { success: PhonePin, error }),
+    /** Whether they have a PIN for the phone. */
+    HttpApiEndpoint.get("phonePin", "/self/phone-pin", {
+      success: Schema.Struct({ isMade: Schema.Boolean }),
+      error,
+    }),
+    /** Answers with the PIN, with which staff on the phone take somebody for this person. */
+    HttpApiEndpoint.post("showPhonePin", "/self/phone-pin", { success: PhonePin, error }).middleware(Confirmed),
     /** Makes another PIN. The one before is wrong from then on. */
-    HttpApiEndpoint.post("renewPhonePin", "/self/phone-pin", { success: PhonePin, error }),
+    HttpApiEndpoint.post("renewPhonePin", "/self/new-phone-pin", { error }),
     /** Forgets the person, if no account needs them any more. */
     HttpApiEndpoint.delete("remove", "/self", { error }).middleware(Confirmed),
 

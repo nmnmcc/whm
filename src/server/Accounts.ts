@@ -23,12 +23,14 @@ import type { Receiving } from "#domain/Electronic";
 import type { ContactId, CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
+import { includes } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
 import type { CurrencyCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import type { AccountOpening } from "#domain/Users";
 import {
   AccountMailKind,
+  type ContactMailKind,
   ContactPermission,
   type ContactState,
   LiveServiceStatus,
@@ -283,11 +285,23 @@ const contactOf = Effect.fnUntraced(function* (id: ContactId) {
   return yield* asked(read.query.contacts.findFirst({ where: { id, customerId: customer.id } }));
 });
 
-/** Goes on only if whoever acts may do all of that in the account themselves. */
-const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<ContactPermission>) {
+/** With which permission somebody reads on the pages what the mails of a kind say. */
+const readWith: Readonly<Record<ContactMailKind, ContactPermission>> = {
+  general: "profile",
+  invoice: "billing",
+  product: "services",
+  domain: "domains",
+  support: "support",
+};
+
+/** Goes on only if whoever acts may do in the account what a contact may, and read what the contact gets copies of. */
+const requireOwn = Effect.fnUntraced(function* ({ copies, permissions }: Pick<ContactInput, "copies" | "permissions">) {
   const acting = contactId(yield* Actor);
-  const isCovered = Predicate.isNull(acting) || includesAll((yield* contactOf(acting)).permissions, permissions);
-  return isCovered ? undefined : yield* refuse("permission_not_yours");
+  if (Predicate.isNull(acting)) return undefined;
+  const { permissions: own } = yield* contactOf(acting);
+  if (!includesAll(own, permissions)) return yield* refuse("permission_not_yours");
+  const isRead = (kind: ContactMailKind) => includes(own, "mails") || includes(own, readWith[kind]);
+  return Array.every(copies, isRead) ? undefined : yield* refuse("copies_not_yours");
 });
 
 /** Changes how documents arrive, and what they name to find their reader. */
@@ -314,17 +328,17 @@ const requireUnlocked = Effect.gen(function* () {
   return isLocked ? yield* refuse("profile_locked") : undefined;
 });
 
-/** A contact with no more permissions than whoever acts has. */
+/** A contact who may do and read no more than whoever acts. */
 const managed = Effect.fnUntraced(function* (id: ContactId) {
   const contact = yield* contactOf(id);
-  yield* requireOwn(contact.permissions);
+  yield* requireOwn(contact);
   return contact;
 });
 
 export const addContact = Effect.fn("Accounts.addContact")(function* (input: ContactInput) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  yield* requireOwn(input.permissions);
+  yield* requireOwn(input);
   const address = yield* verifyArea(input.address);
   const contact = yield* known(
     first(
@@ -343,7 +357,7 @@ export const editContact = Effect.fn("Accounts.editContact")(function* (id: Cont
   const writer = yield* Writer;
   const before = yield* managed(id);
   const { customer } = yield* Account;
-  yield* requireOwn(input.permissions);
+  yield* requireOwn(input);
   const address = yield* verifyArea(input.address);
   if (customer.payerId === id) {
     if (Predicate.isNull(address)) return yield* refuse("payer_without_address");

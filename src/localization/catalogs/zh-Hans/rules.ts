@@ -196,6 +196,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "金额超过了可支付的佣金。",
   note_not_yours: "您可以阅读此便笺，但不能修改。",
   permission_not_yours: "您只能授予自己拥有的权限。",
+  copies_not_yours: "您只能让他人收到您自己有权查看其内容的邮件副本。",
   price_changed: "价格已发生变化。请核对后重新下单。",
   price_change_outdated: "检查之后情况有变。请重新检查哪些内容会调价。",
   product_not_available: "该产品不可用。",

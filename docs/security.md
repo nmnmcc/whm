@@ -31,6 +31,10 @@ The owner decides for each contact what they may do, and can do all of it:
 | Mails of the account                 | Read what was sent                       |                                             |
 | Details of the account, and contacts | Change them                              | Give others no more than one has            |
 
+Copies of mails say what the pages say, so nobody hands out more of them than they could read themselves: with the permission for the
+invoices, the services or what else a mail is about, or with the one for the mails of the account. The password of a
+service is only in the copies of those who may use its control panel; others read dots in its place.
+
 Only the owner can change the address to which everything about the account is sent, and **hand the account over** to a
 contact who has accepted the invitation. For both the owner [confirms that it is them](#before-what-weighs-much), and whoever
 is concerned is told. The owner until then becomes a contact.
@@ -142,10 +146,11 @@ being filled in again, and nobody is asked again for ten minutes. Signing in cou
 
 This is so for
 
-- **everyone** who changes how they sign in: the password, the address, the second step, and other services,
+- **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
+  PIN for the phone shown,
 - **customers** who change contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
   away: its registrant, its transfer code, its release and its removal,
-- **staff** who change administrators, roles, API keys, applications and web hooks, how a customer gets in, or whose a service or a
+- **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys, applications and web hooks, how a customer gets in, or whose a service or a
   domain is, who [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who
   set up what wsctl gets into (servers, registrars, payment, mail and storage), who change the settings under **Sign-in and
   security**, **Search, statistics, scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a
@@ -239,7 +244,7 @@ the first application, and is not replaced. Staff do not sign in to these applic
 ### On the phone
 
 With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they see
-under **Sign-in and security**. When they call, staff enter it in **Customers → People** on the page of the person, and learn
+under **Sign-in and security** once they have shown again who they are. When they call, staff enter it in **Customers → People** on the page of the person, and learn
 only whether it is right. The log has who asked and what came out. After five tries in an hour not even the right PIN is
 confirmed. wsctl has no security questions: what can be found out about somebody does not show who they are.
 

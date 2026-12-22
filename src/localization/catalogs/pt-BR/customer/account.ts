@@ -78,6 +78,7 @@ export const account: CustomerTexts["account"] = {
     title: "PIN de telefone",
     intro:
       "Nossa equipe o pede quando você nos liga, para saber que é você mesmo. Nunca o pedimos quando ligamos para você nem por e-mail.",
+    show: "Mostrar o PIN",
     make: "Criar um PIN",
     renew: "Criar um novo PIN",
   },

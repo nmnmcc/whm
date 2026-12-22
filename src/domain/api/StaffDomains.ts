@@ -71,7 +71,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
     ...registrarViews,
     setAutoRenew.annotate(NeedsOfStaff, "services.change"),
-    showAuthCode.annotate(NeedsOfStaff, "services.passwords"),
+    showAuthCode.annotate(NeedsOfStaff, "services.passwords").middleware(Confirmed),
   )
   .annotate(AreaOfStaff, "services")
   .middleware(StaffAccess)

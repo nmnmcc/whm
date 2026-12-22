@@ -312,9 +312,9 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.isTrue(Option.isNone(yield* inquiry(PhonePins.of(id))));
       assert.isFalse(yield* compare(""));
 
-      const pin = Redacted.value(yield* operation(PhonePins.renew(id)));
+      yield* operation(PhonePins.renew(id));
+      const pin = Redacted.value(yield* Effect.fromOption(yield* inquiry(PhonePins.of(id))));
       assert.match(pin, /^\d{6}$/);
-      assert.deepStrictEqual(Option.map(yield* inquiry(PhonePins.of(id)), Redacted.value), Option.some(pin));
       assert.isTrue(yield* compare(`${String.slice(0, 3)(pin)} ${String.slice(3)(pin)}`));
       assert.isFalse(yield* compare(String.slice(1)(pin)));
       yield* Effect.ignore(compare(pin));
@@ -368,10 +368,34 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       );
       const managing = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
         outcome(World.onAccount(customerId, effect).pipe(asUser(manager.userId, manager.id)));
-      const adding = (email: string, permissions: ReadonlyArray<ContactPermission>) =>
-        managing(Accounts.addContact({ ...contact, email: Email.make(email), permissions }));
-      assert.strictEqual(yield* adding("one@example.org", ["services"]), "done");
+      const adding = (
+        email: string,
+        permissions: ReadonlyArray<ContactPermission>,
+        copies: ContactInput["copies"] = [],
+      ) => managing(Accounts.addContact({ ...contact, email: Email.make(email), permissions, copies }));
+      assert.strictEqual(yield* adding("one@example.org", ["services"], ["product"]), "done");
       assert.strictEqual(yield* adding("two@example.org", ["billing"]), "permission_not_yours");
+      assert.strictEqual(yield* adding("two@example.org", [], ["invoice"]), "copies_not_yours");
+
+      // Whoever gets copies cannot be given another address either, to which they would go then.
+      const copied = yield* World.onAccount(
+        customerId,
+        Accounts.addContact({ ...contact, email: Email.make("copies@example.org"), canSignIn: false, permissions: [] }),
+      );
+      assert.strictEqual(
+        yield* managing(Accounts.editContact(copied, { ...contact, permissions: [], copies: [] })),
+        "copies_not_yours",
+      );
+      const reader = yield* addMember(customerId, {
+        email: Email.make("reader@example.org"),
+        permissions: ["contacts", "mails"],
+      });
+      assert.strictEqual(
+        yield* outcome(
+          World.onAccount(customerId, Accounts.removeContact(copied)).pipe(asUser(reader.userId, reader.id)),
+        ),
+        "done",
+      );
       assert.strictEqual(yield* managing(Accounts.removeContact(owner)), "permission_not_yours");
       assert.strictEqual(
         yield* managing(Accounts.editContact(owner, { ...contact, permissions: [] })),

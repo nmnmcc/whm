@@ -55,7 +55,9 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       params: { ...params, key: FieldKey },
       success: ShownPassword,
       error,
-    }).annotate(NeedsOfStaff, "services.passwords"),
+    })
+      .annotate(NeedsOfStaff, "services.passwords")
+      .middleware(Confirmed),
     /** Gives it to another customer, with its add-ons and the time that is paid for. They get into its panel then. */
     HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error })
       .annotate(NeedsOfStaff, "services.passwords")
@@ -101,7 +103,9 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       params,
       success: ShownPassword,
       error,
-    }).annotate(NeedsOfStaff, "services.passwords"),
+    })
+      .annotate(NeedsOfStaff, "services.passwords")
+      .middleware(Confirmed),
 
     HttpApiEndpoint.get("cancelRequests", "/cancel-requests", {
       query: CancelRequestFilter,

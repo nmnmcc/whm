@@ -78,6 +78,7 @@ export const account: CustomerTexts["account"] = {
     title: "電話用 PIN",
     intro:
       "お電話をいただいた際に、ご本人であることを確認するためにお尋ねします。こちらからのお電話やメールでお尋ねすることはありません。",
+    show: "PIN を表示する",
     make: "PIN を作成する",
     renew: "新しい PIN を作成する",
   },

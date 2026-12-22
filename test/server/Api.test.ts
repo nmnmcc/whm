@@ -13,6 +13,7 @@ import {
   Redacted,
   Result,
   Schema,
+  SchemaAST,
   String,
   Struct,
 } from "effect";
@@ -62,13 +63,31 @@ interface Called {
   readonly annotations: Context.Context<never>;
   /** Whether it has whoever is signed in show again that it is them. */
   readonly isGuarded: boolean;
+  /** Whether it answers with something secret. */
+  readonly isRevealing: boolean;
 }
+
+/** Whether something holds a secret, which only says that it is one to whoever writes it down. */
+const holdsSecret = (ast: SchemaAST.AST): boolean =>
+  SchemaAST.isObjects(ast)
+    ? Array.some(ast.propertySignatures, ({ type }) => holdsSecret(type))
+    : SchemaAST.isArrays(ast)
+      ? Array.some([...ast.elements, ...ast.rest], holdsSecret)
+      : SchemaAST.isUnion(ast)
+        ? Array.some(ast.types, holdsSecret)
+        : SchemaAST.isDeclaration(ast) && ast.annotations?.["expected"] === "Redacted";
 
 /** Every endpoint that there is, so that none can be forgotten. */
 const all = Array.empty<Called>();
 HttpApi.reflect(Api, {
   onGroup: Function.constVoid,
-  onEndpoint: ({ endpoint: { identifier, method, path }, group, mergedAnnotations: annotations, middleware }) => {
+  onEndpoint: ({
+    endpoint: { identifier, method, path },
+    group,
+    mergedAnnotations: annotations,
+    middleware,
+    successes,
+  }) => {
     const isGuarded = Iterable.some(middleware, ({ key }) => key === Confirmed.key);
     all.push({
       name: `${group.identifier}.${identifier}`,
@@ -77,6 +96,10 @@ HttpApi.reflect(Api, {
       path,
       annotations,
       isGuarded,
+      isRevealing: Iterable.some(
+        successes.values(),
+        Array.some(({ ast }) => holdsSecret(ast)),
+      ),
     });
   },
 });
@@ -170,6 +193,16 @@ describe("The contract", () => {
       "customers.removeContact",
       "users.comparePhonePin",
       "backups.makeCopy",
+    ]);
+  });
+
+  it("asks again who somebody is before it answers with a secret", () => {
+    const unguarded = Array.filter(all, ({ isGuarded, isRevealing }) => isRevealing && !isGuarded);
+    // These are for whoever has just made something, and open nothing else.
+    assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
+      "tickets.open",
+      "guestTickets.open",
+      "services.newPassword",
     ]);
   });
 
