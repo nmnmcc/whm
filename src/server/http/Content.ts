@@ -59,6 +59,7 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
     picture: ({ params }) => Effect.map(inquiry(Pictures.sending(params.id)), (shown) => picture(shown, true)),
     networkIssues: ({ query }) =>
       forReader(query.language, (reader) => inquiry(Network.issueList(reader, query.before))),
+    issueNotices: ({ query }) => forReader(query.language, (reader) => inquiry(Network.notices(reader))),
     networkServers: () => forAnyone((reader) => inquiry(Network.serverList(reader))),
     networkFeed: ({ query }) => forReader(query.language, (reader) => inquiry(Feeds.network(reader))),
   }),

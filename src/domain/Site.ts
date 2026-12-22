@@ -7,6 +7,7 @@ import { Format } from "./Electronic.ts";
 import { FileLimits } from "./Files.ts";
 import { FrameView } from "./Front.ts";
 import { OtherSignIn } from "./Identities.ts";
+import { NetworkIssueId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
 import { Currency } from "./Money.ts";
@@ -110,6 +111,8 @@ export const CustomerVisit = Schema.Struct({
   /** The account that they have chosen, if they have. */
   session: Schema.NullOr(CustomerSession),
   others: OthersView,
+  /** The issues of the network that they do not want to be told of any more in this browser. */
+  closedIssues: Schema.Array(NetworkIssueId),
   /** What someone reads who finds the pages closed. */
   closed: Schema.NullOr(Schema.Struct({ text: Schema.NullOr(FoundText) })),
 });

@@ -24,6 +24,11 @@ export const frame: CustomerTexts["frame"] = {
     text: "Estas páginas estão fechadas para manutenção. Volte mais tarde.",
     toOthers: "Só a equipe vê esta página no momento. As páginas dos clientes estão fechadas.",
   },
+  issues: {
+    since: (moment: string): string => `Desde ${moment}`,
+    planned: (moment: string): string => `Previsto a partir de ${moment}`,
+    close: (issue: string): string => `Fechar o aviso: ${issue}`,
+  },
   unverified: "Confirme seu endereço de e-mail pelo link que enviamos a você.",
   sendAgain: "Enviar o link novamente",
   sent: "O link foi enviado.",

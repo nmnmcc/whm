@@ -2,9 +2,10 @@
  * How someone who asks for a page reads: in which language, by the conventions
  * of which place, in what time, and prices in which currency.
  */
-import { Array, DateTime, Option, pipe, Predicate, Schema } from "effect";
+import { Array, DateTime, Option, pipe, Predicate, Schema, String } from "effect";
 import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import { NetworkIssueId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { cookieNames, cookieOf, type Preference } from "#domain/Preferences";
 import type { Settings } from "#domain/Settings";
@@ -68,6 +69,10 @@ export const readingOf = (
     mode: Option.getOrElse(Option.liftPredicate(request.cookies[cookieNames.mode], isMode), () => "system"),
   };
 };
+
+/** The issues of the network whose notices were closed in this browser. */
+export const closedIssuesOf = ({ cookies }: HttpServerRequest.HttpServerRequest): ReadonlyArray<NetworkIssueId> =>
+  Array.filter(String.split(" ")(cookies[cookieNames.closedIssues] ?? ""), Schema.is(NetworkIssueId));
 
 /** Keeps the language and the currency that a link asked for. */
 export const remembering = (

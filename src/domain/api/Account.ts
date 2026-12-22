@@ -15,6 +15,7 @@ import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId } from "../Ids.ts";
+import { Waiting } from "../Waiting.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, CustomerInPerson, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -23,6 +24,8 @@ const params = { id: ContactId };
 export class AccountApi extends HttpApiGroup.make("account")
   .add(
     HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
+    /** What there is to pay, to answer and to decide, as far as whoever asks may do it. */
+    HttpApiEndpoint.get("waiting", "/account/waiting", { success: Waiting, error }).annotate(NeedsOfCustomer, "any"),
     HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error }).annotate(NeedsOfCustomer, "profile"),
     /** Says how invoices, credit notes and debit notes arrive, and what they name to find their reader. */
     HttpApiEndpoint.put("chooseReceiving", "/account/receiving", { payload: Receiving, error }).annotate(

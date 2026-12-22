@@ -776,6 +776,20 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       url: "https://www.thunderbird.net/",
     }),
   });
+  // Two in the morning in Tokyo.
+  const night = DateTime.add(DateTime.startOf(yield* DateTime.now, "day"), { hours: 17 });
+  yield* staffContent.addNetworkIssue({
+    payload: yield* given(NetworkIssueInput, {
+      title: { en: "Mails arrive late", de: "E-Mails kommen verspätet an" },
+      body: { en: "A queue was full. All mails that waited in it have arrived since." },
+      kind: "outage",
+      serverId: null,
+      priority: "medium",
+      status: "resolved",
+      startsAt: DateTime.subtract(night, { days: 9, hours: 4 }),
+      endsAt: DateTime.subtract(night, { days: 9, hours: 1 }),
+    }),
+  });
   yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
       title: { en: "Maintenance of the storage", de: "Wartung des Speichers" },
@@ -784,8 +798,8 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       serverId: null,
       priority: "medium",
       status: "scheduled",
-      startsAt: DateTime.makeUnsafe("2030-03-01T01:00:00Z"),
-      endsAt: DateTime.makeUnsafe("2030-03-01T03:00:00Z"),
+      startsAt: DateTime.add(night, { days: 5 }),
+      endsAt: DateTime.add(night, { days: 5, hours: 2 }),
     }),
   });
   yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });

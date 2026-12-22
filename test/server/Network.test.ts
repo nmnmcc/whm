@@ -1,5 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, MutableHashMap, MutableRef, Schema, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import { type NetworkIssueInput, NetworkIssueView, type ServiceIssue } from "#domain/Content";
 import type { CustomerId, ServerId } from "#domain/Ids";
@@ -83,6 +84,11 @@ const answersOf = (id: ServerId) =>
   );
 
 const told = (id: CustomerId) => inquiry(ofAccount(id)(Network.issuesOfServices("en")));
+const noticed = (who: Reader) =>
+  Effect.map(
+    inquiry(Network.notices(who)),
+    Array.map(({ phase, title }) => `${title.text}: ${phase}`),
+  );
 const titlesOf = (issues: ReadonlyArray<ServiceIssue>) => Array.map(issues, ({ title }) => title.text);
 
 layer(World.layer, { buildPerTest: true })("The state of the network", (test) => {
@@ -121,6 +127,70 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       assert.deepStrictEqual(yield* given(reader(id)), ["done", "done", "done"]);
       yield* World.setRules({ networkReaders: "nobody" });
       assert.deepStrictEqual(yield* given(reader(id)), ["NotFound", "NotFound", "NotFound"]);
+    }),
+  );
+
+  test.effect("is told on every page to those whom it concerns", () =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const { id: serverId } = yield* onlyServer;
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const { id: other } = yield* World.addCustomer("Grace Hopper");
+      yield* tell(serverId);
+      yield* tell(null, {
+        title: { en: "New switches" },
+        status: "scheduled",
+        startsAt: DateTime.add(now, { days: 6 }),
+      });
+      assert.deepStrictEqual(yield* noticed(reader()), ["Outage: current", "New switches: planned"]);
+      assert.deepStrictEqual(yield* noticed(reader(customerId)), ["Outage: current", "New switches: planned"]);
+      assert.deepStrictEqual(yield* noticed(reader(other)), ["New switches: planned"]);
+      // Who may not know which services there are does not learn it here.
+      const contact: Reader = { language: "en", customer: { id: customerId, seesServices: false } };
+      assert.deepStrictEqual(yield* noticed(contact), ["New switches: planned"]);
+
+      yield* World.setRules({ networkReaders: "customers" });
+      assert.deepStrictEqual(yield* noticed(reader()), []);
+      assert.deepStrictEqual(yield* noticed(reader(other)), ["New switches: planned"]);
+      yield* World.setRules({ networkReaders: "nobody" });
+      assert.deepStrictEqual(yield* noticed(reader(customerId)), ["Outage: current"]);
+      assert.deepStrictEqual(yield* noticed(reader(other)), []);
+    }),
+  );
+
+  test.effect("is told from seven days before until it is over", () =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const { id: customerId } = yield* World.addCustomer();
+      const planned = { status: "scheduled", startsAt: DateTime.add(now, { days: 8 }) } as const;
+      const night = yield* tell(null, {
+        ...planned,
+        title: { en: "One night" },
+        endsAt: DateTime.add(planned.startsAt, { hours: 2 }),
+      });
+      const open = yield* tell(null, { ...planned, title: { en: "No end known" } });
+      const seen = noticed(reader(customerId));
+      const phases = Effect.map(inquiry(Network.issueList(reader())), ({ entries }) =>
+        Array.map(entries, ({ phase }) => phase),
+      );
+      assert.deepStrictEqual(yield* seen, []);
+      assert.deepStrictEqual(yield* phases, ["planned", "planned"]);
+      yield* TestClock.adjust("25 hours");
+      assert.deepStrictEqual(yield* seen, ["One night: planned", "No end known: planned"]);
+      yield* TestClock.adjust("7 days");
+      assert.deepStrictEqual(yield* seen, ["One night: current", "No end known: current"]);
+      // Nobody has said that the work is done, but it was planned until now.
+      yield* TestClock.adjust("2 hours");
+      assert.deepStrictEqual(yield* seen, ["No end known: current"]);
+      assert.deepStrictEqual(yield* phases, ["current", "over"]);
+
+      const begun = { startsAt: planned.startsAt, endsAt: DateTime.add(planned.startsAt, { hours: 2 }) };
+      yield* operation(Network.editIssue(night, yield* issueOn(null, { ...begun, status: "in_progress" })));
+      assert.lengthOf(yield* seen, 2);
+      yield* operation(Network.editIssue(night, yield* issueOn(null, { ...begun, status: "resolved" })));
+      yield* operation(Network.editIssue(open, yield* issueOn(null, { ...begun, status: "resolved" })));
+      assert.deepStrictEqual(yield* seen, []);
     }),
   );
 

@@ -1,7 +1,7 @@
 /** Whether everything works, what does not, and what is planned. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component, Router, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
@@ -9,7 +9,7 @@ import { Page } from "#components/Page";
 import { Badge, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import type { NetworkIssueView, NetworkServer } from "#domain/Content";
+import type { IssuePhase, NetworkIssueView, NetworkServer } from "#domain/Content";
 import { addressIn } from "#domain/Site";
 import { ServerCheck } from "#domain/Vocabulary";
 
@@ -53,6 +53,8 @@ export const Status = Html.component({
   .make({
     init: () => null,
     update: ($) => $.model,
+    // A notice leads to an issue on this page, which can only be scrolled to once it is there.
+    subscriptions: ({ queries: { issues } }) => [AsyncResult.isInitial(issues) && Router.unsettled],
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { instant, number } = words.format;
@@ -60,14 +62,21 @@ export const Status = Html.component({
       const { status: own } = texts.content;
       const { before } = h.props.route.search;
       const servers = Option.getOrElse(AsyncResult.value(h.queries.servers), Array.empty);
+      const isAllAnswering = Array.every(servers, ({ answers }) =>
+        Array.every(answers, ({ isAnswering }) => isAnswering),
+      );
       const asked = Array.filter(ServerCheck.literals, (check) =>
         Array.some(servers, ({ answers }) => Array.some(answers, (answer) => answer.check === check)),
       );
-      const entry = (issue: typeof NetworkIssueView.Type) => IssueEntry(h, h.reads, issue);
 
       return LoadedPage(h, words, h.queries.issues, (issues) => {
-        const over = Array.filter(issues.entries, ({ status }) => status === "resolved");
-        const current = Array.filter(issues.entries, ({ status }) => status !== "resolved");
+        const inPhase = (wanted: IssuePhase) => Array.filter(issues.entries, ({ phase }) => phase === wanted);
+        const listed = (heading: string, entries: ReadonlyArray<NetworkIssueView>) =>
+          Array.isReadonlyArrayNonEmpty(entries) &&
+          h.section
+            .class("stack")
+            .children(h.h2(heading), ...Array.map(entries, (issue) => IssueEntry(h, h.reads, issue)));
+        const current = inPhase("current");
         return Page(h, {
           props: { title: texts.titles.Status },
           view: (page) =>
@@ -75,9 +84,11 @@ export const Status = Html.component({
               page.title(h.h1),
               before === undefined &&
                 Array.isReadonlyArrayEmpty(current) &&
+                isAllAnswering &&
                 h.p.class("notice notice-good").children(own.calm),
-              Array.isReadonlyArrayNonEmpty(current) &&
-                h.section.class("stack").children(h.h2(own.current), ...Array.map(current, entry)),
+              listed(own.current, current),
+              // What comes first stands first.
+              listed(own.planned, Array.reverse(inPhase("planned"))),
               before === undefined &&
                 Array.isReadonlyArrayNonEmpty(servers) &&
                 h.section.class("stack").children(
@@ -123,8 +134,7 @@ export const Status = Html.component({
                     ],
                   }),
                 ),
-              Array.isReadonlyArrayNonEmpty(over) &&
-                h.section.class("stack").children(h.h2(own.past), ...Array.map(over, entry)),
+              listed(own.past, inPhase("over")),
               Pager(h, words, before, nextOf(issues), (search) => CustomerRoute.Status.href({ search })),
               // Programs that read feeds are signed in nowhere.
               visit.site.networkReaders === "everyone" &&

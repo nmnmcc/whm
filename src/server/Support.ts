@@ -779,6 +779,17 @@ export const list = Effect.fn("Support.list")(function* (before?: TicketId) {
   return pageOf(Array.map(found, entryOf));
 });
 
+/** The tickets of the account in which the next word is with its customer, those with the latest answers first. */
+export const awaitingCustomer = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  return yield* read.query.tickets.findMany({
+    where: { customerId: customer.id, state: { meaning: "resting" } },
+    columns: { id: true, number: true, subject: true, lastReplyAt: true },
+    orderBy: { lastReplyAt: "desc", id: "desc" },
+  });
+}).pipe(Effect.withSpan("Support.awaitingCustomer"));
+
 /** A ticket with its messages, with those that only staff see if they are asked for. */
 const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for the requester") {
   const { read } = yield* Database;
