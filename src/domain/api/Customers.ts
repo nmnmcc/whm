@@ -31,6 +31,7 @@ import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Refusals } from "../Several.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
+import { TermsChange } from "../Terms.ts";
 import { OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -76,8 +77,16 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     HttpApiEndpoint.get("get", "/customers/:id", { params, success: CustomerView, error }),
     /** What a customer has, has paid and owes. */
     HttpApiEndpoint.get("totals", "/customers/:id/totals", { params, success: CustomerTotals, error }),
-    /** Changes who a customer is, and what is agreed with them. */
-    HttpApiEndpoint.put("edit", "/customers/:id", { params, payload: CustomerEdit, error }).annotate(
+    /** Changes what is written down about a customer. What is left out stays as it is. */
+    HttpApiEndpoint.patch("edit", "/customers/:id", { params, payload: CustomerEdit, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
+    /**
+     * Changes what is agreed with a customer apart from all others, such as that they pay no late fees. What is left out
+     * stays as it is, and the log has a line for each term that is different now.
+     */
+    HttpApiEndpoint.patch("agree", "/customers/:id/terms", { params, payload: TermsChange, error }).annotate(
       NeedsOfStaff,
       "customers.change",
     ),

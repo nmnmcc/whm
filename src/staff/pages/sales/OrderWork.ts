@@ -33,6 +33,7 @@ import { type Acceptance, StaffOrderFilter, type StaffOrderView, WithdrawnStatus
 import { moduleName } from "#localization/Cells";
 
 import { commands, outside, queries } from "../../Client.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
@@ -474,9 +475,7 @@ export const OrderWork = Html.component({
         Head(h, {
           title,
           state: h.span.class("row").children(OrderBadge(h, words, order.status), LabelTag(h, order.label)),
-          about: h.span
-            .class("row")
-            .children(CustomerLink(h, words, visit, order.customer), h.span(words.format.money(order.total))),
+          about: words.format.money(order.total),
           actions:
             mayChange && order.status === "pending"
               ? [
@@ -532,6 +531,7 @@ export const OrderWork = Html.component({
                 .class("stack stack-l")
                 .children(
                   head(order, page.title(h.h1)),
+                  CustomerBar(h, order.customer),
                   order.status === "pending" && keys(true),
                   Beside(h, facts(order), ...parts(order)),
                   front(order),
@@ -576,6 +576,7 @@ export const OrderWork = Html.component({
                     .children(own.title(order.number)),
                 ),
               ),
+              CustomerBar(h, order.customer),
               ...parts(order),
               h.section.class("card").children(facts(order)),
               front(order),

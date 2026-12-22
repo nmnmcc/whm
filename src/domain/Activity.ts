@@ -18,6 +18,7 @@ import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
+import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
   CancelKind,
@@ -360,6 +361,8 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** Staff agreed something with the customer apart from all others, or it does not hold any more. */
+  TermChanged: { term: Term, on: Schema.Boolean },
   /** Staff put the customer into a group, or took them out of the one that they were in. */
   GroupChanged: { group: Schema.NullOr(Text) },
   FieldPasswordShown: { field: Text },

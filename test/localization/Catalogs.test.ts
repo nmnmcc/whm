@@ -14,6 +14,7 @@ import { Money } from "#domain/Money";
 import { DeliveryState } from "#domain/Peppol";
 import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
+import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
 import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
@@ -108,6 +109,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   state: Array.dedupe([...PlanState.literals, ...DisputeState.literals, ...DeliveryState.literals]),
   subject: ["Maintenance"],
   task: Task.literals,
+  term: Term.literals,
   text: ["Store"],
   ticket: ["TCK-8"],
   to: ["Aoi Tanaka"],
@@ -158,6 +160,7 @@ const inWords = HashSet.make(
   "state",
   "status",
   "task",
+  "term",
 );
 
 /** What a reader must find of an entry in its text. */

@@ -27,12 +27,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
+import { ListNotes } from "./StickyNotes.ts";
 
-class ListNotes extends UiHttpApi.QueryService<ListNotes>()("staff/ListNotes", {
-  ...queries,
-  group: "customerNotes",
-  endpoint: "list",
-}) {}
 class ListNoteColleagues extends UiHttpApi.QueryService<ListNoteColleagues>()("staff/ListNoteColleagues", {
   ...queries,
   group: "customerNotes",

@@ -53,8 +53,8 @@ switch on the authorities that know their numbers in **Setup → Tax authorities
 and Northern Ireland and needs nothing but the switch. **HMRC** knows those of the United Kingdom and needs an
 [application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what follows.
 
-Who pays no taxes for another reason, such as a charity, gets **Pays no taxes** in their account. wsctl does not decide
-that by itself.
+Who pays no taxes for another reason, such as a charity, gets **Pays no taxes** under **Terms** on their
+page. wsctl does not decide that by itself.
 
 ## 3. Currencies
 

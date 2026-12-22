@@ -841,8 +841,9 @@ What a payment provider kept of a payment that a dispute took back, and what it 
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
 the customer has been one.
 
-**Invoice what is due** above them issues at once what the daily work would invoice today, and asks whether the customer gets
-the invoices by mail. **Invoice credit** issues an invoice for an amount that becomes credit once it is paid.
+**Invoice what is due** in the menu at the top of that page issues at once what the daily work would invoice today, and asks
+whether the customer gets the invoices by mail. **Invoice credit** issues an invoice for an amount that becomes credit once it is
+paid.
 
 ## Correcting an invoice
 
@@ -1088,12 +1089,12 @@ page, or several at once: tick them in **Customers → Customers** and choose **
 
 - **Discount**, as above.
 - **Never suspended for not paying**: their services are neither suspended nor ended, and they still get their reminders.
-- **Each service and domain is renewed with an invoice of its own**. Otherwise everything that is to be renewed on one day is
-  on one invoice. A service keeps its add-ons on its invoice.
-- **Lines of an invoice that are alike are shown one by one**, as below.
+- **An invoice for each service and domain**: each is renewed with an invoice of its own. Otherwise everything that is to be
+  renewed on one day is on one invoice. A service keeps its add-ons on its invoice.
+- **Every line of an invoice by itself**, as below.
 - **Colour**, by which staff recognise its customers in lists and tickets.
 
-All but the discount and the colour can also be switched on for one customer alone.
+All but the discount and the colour can also be agreed with one customer alone.
 
 Whoever has five hosting packages that cost the same reads “5 × Web hosting” on the invoice, in mails and on the PDF. That is
 **Group lines that are alike** in the settings. Some customers want to see each line, and so does staff on the page of the invoice.
@@ -1104,14 +1105,24 @@ empty, the group pays what everyone pays. A domain keeps the price to renew it t
 
 ## Terms for one customer
 
-In the **Customer details** staff can also say for one customer alone:
+**Terms** on the page of a customer are what is agreed with them apart from all others. Each is a switch that holds at once,
+and **Undo** takes it back. The log says who agreed on what, and two of you can agree on different things at the same time.
+What the group of the customer has already is on, and is changed there. Whoever may not change customers sees how all of
+them stand.
 
+- **Pays no taxes**: new invoices have none, whatever the tax rules say.
+- **Pays by hand**: kept payment methods are never charged automatically. The customer pays each invoice themselves, with a kept
+  one if they like.
 - **Not told of overdue invoices**: the reminder before the due date still goes, and nothing after it.
-- **Kept payment methods are never charged automatically**. The customer pays each invoice by hand, with a kept one if they like.
-- **Preferred way to pay**. It is proposed first on all open and new invoices, unless the customer chose another in the order.
-- **Never marked as inactive automatically**. wsctl otherwise marks those for whom nothing runs, who have nothing to pay
-  and who have not signed in for the time in **Mark customers as inactive (days)**, 90 at first. This only sorts your
-  lists, and an order makes them active again.
+- **Pays no late fees**.
+- **Never suspended for not paying**, **An invoice for each service and domain** and **Every line of an invoice by itself**, as
+  for a group.
+- **Stays active**: wsctl otherwise marks those as inactive for whom nothing runs, who have nothing to pay and who have not
+  signed in for the time in **Mark customers as inactive (days)**, 90 at first. This only sorts your lists, and an order makes
+  them active again.
+
+The **Preferred way to pay** is under **Billing** in the **Customer details**. It is proposed first on all open and new
+invoices, unless the customer chose another in the order.
 
 ## Several currencies
 

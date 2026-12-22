@@ -1,116 +1,147 @@
-/** What is written down about a customer, and what staff have agreed with them. */
-import { Array, Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+/** What is written down about a customer, in parts. Each is changed by itself, so that nobody undoes what others do meanwhile. */
+import { LinkButton } from "@nmnmcc/material/Button";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { ReceivingFields } from "#components/Electronic";
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
+import * as Action from "#components/Action";
+import { Copyable } from "#components/Copyable";
+import { keptFacts, withGaps } from "#components/CustomFields";
+import { peppolIdText } from "#components/Electronic";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
-import { shared } from "#components/SharedClient";
-import { Empty } from "#components/Show";
+import { Part } from "#components/Record";
+import { Breaking, Empty, Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { CustomerEdit, CustomerFacts } from "#domain/Accounts";
-import { EmailChange } from "#domain/Credentials";
-import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
-import { CustomerId } from "#domain/Ids";
-import { reachable } from "#domain/Phone";
+import { endonyms } from "#domain/Language";
 import { moduleName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
-import { StaffRoute } from "../../routes.ts";
+import { queries } from "../../Client.ts";
+import { GroupTag } from "../../Links.ts";
+import { type ProfilePart, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { activityText } from "../logs/ActivityText.ts";
 import { Days, LogLine } from "../logs/Log.ts";
-import { CustomerPage, GetCustomer } from "./Frame.ts";
+import { type Customer, CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
-import { ProfileInputs } from "./ProfileInputs.ts";
+import { needOf, ProfileForm } from "./ProfileForm.ts";
 
-class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/ListOpenGateways", {
-  ...queries,
-  ...shared,
-  group: "gateways",
-  endpoint: "list",
-}) {}
 class ListConsents extends UiHttpApi.QueryService<ListConsents>()("staff/ListConsents", {
   ...queries,
   group: "customers",
   endpoint: "consents",
 }) {}
-class EditCustomer extends UiHttpApi.CommandService<EditCustomer>()("staff/EditCustomer", {
-  ...commands,
-  group: "customers",
-  endpoint: "edit",
-}) {}
+const Message = UiSchema.TaggedEnum({ Saved: {} });
 
-class ChangeEmail extends UiHttpApi.CommandService<ChangeEmail>()("staff/ChangeCustomerEmail", {
-  ...commands,
-  group: "customers",
-  endpoint: "changeEmail",
-}) {}
-
-const EmailForm = Form.about("EmailForm", CustomerId, {
-  input: EmailChange,
-  command: ChangeEmail,
-  args: (payload, id) => ({ params: { id }, payload }),
-  needs: "customers.access",
-});
-const EditForm = Form.about("EditForm", CustomerId, {
-  input: reachable(withQuestions(CustomerEdit.to.fields)),
-  command: EditCustomer,
-  args: (values, id) => ({ params: { id }, payload: withAnswers(values) }),
-});
-const filled = Form.filled(CustomerFacts);
+const { CustomerProfile: address } = Router.navigable(StaffRoute);
 
 export const CustomerProfile = Html.component({
   name: "CustomerProfile",
   props: Schema.Struct({ route: StaffRoute.subset(["CustomerProfile"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
     groups: { query: ListGroups, args: () => ({}) },
-    gateways: { query: ListGateways, args: () => ({}) },
     consents: { query: ListConsents, args: ({ props }) => ({ params: props.route.params }) },
   },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const own = texts.customers.fields;
+      const { format, messages } = words;
+      const { common, entrance, vocabulary } = messages;
       const { activities: log } = texts.logs;
-      const { actorKind } = words.messages.vocabulary;
+      const { edit, parts } = texts.customers.profile;
+      const own = texts.customers.fields;
+      const { params, search } = h.props.route;
 
-      const address = (id: CustomerId, email: string) => {
-        const { done, hint, save, title } = texts.customers.email;
-        return h.section.class("stack").children(
-          h.h2(title),
-          EmailForm(h, {
-            props: { success: done, subject: id, initial: { email } },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.text(fields.cell("email"), { label: words.messages.entrance.signIn.email, hint, type: "email" }),
-                fields.submit(save),
-              );
-            },
-          }),
-        );
+      const opening = (part: ProfilePart, label: string) =>
+        visit.may(needOf(part)) &&
+        LinkButton(h, {
+          label,
+          ...Action.looks.plain,
+          href: StaffRoute.CustomerProfile.href({ params, search: { edit: part } }),
+        }).attr("aria-label", edit[part]);
+
+      const given = (value: string | null) => (value === null || value === "" ? common.notGiven : value);
+      const answer = (isSo: boolean) => (isSo ? common.yes : common.no);
+
+      const factsIn = {
+        contact: ({ company, email, name, phone }: Customer) =>
+          Facts(h, [
+            [own.name, name],
+            [own.company, company === "" ? common.notGiven : Copyable(h, { props: { text: company, isName: true } })],
+            [entrance.signIn.email, h.div.class("row").children(Breaking(h, email), opening("email", edit.email))],
+            [own.phone, phone === null ? common.notGiven : h.span.class("whole").children(format.phone(phone))],
+          ]),
+        address: ({ address: place, postal }: Customer) =>
+          place === null
+            ? h.p.class("faint").children(common.notGiven)
+            : h.div.children(
+                ...Array.map([...postal, format.country(place.country)], (line, index) =>
+                  h.div.key(`${index}`).children(line),
+                ),
+              ),
+        billing: ({ currency, gateway, groupId, taxId }: Customer) =>
+          Facts(h, [
+            [own.taxId, given(taxId)],
+            [own.currency, format.currency(currency)],
+            [
+              own.group,
+              Option.match(
+                Option.flatMap(
+                  AsyncResult.value(h.queries.groups),
+                  Array.findFirst(({ id }) => id === groupId),
+                ),
+                { onNone: () => common.none, onSome: (group) => GroupTag(h, group) },
+              ),
+            ],
+            [own.gateway, gateway === null ? common.none : moduleName(gateway, words.naming)],
+          ]),
+        einvoices: ({ receiving: { format: kind, leitwegId, peppolId, reference } }: Customer) =>
+          Facts(h, [
+            [
+              common.einvoice.format,
+              kind === null
+                ? common.einvoice.usual(vocabulary.einvoiceFormat[visit.site.einvoices.usual])
+                : vocabulary.einvoiceFormat[kind],
+            ],
+            [common.einvoice.leitwegId, given(leitwegId)],
+            [common.einvoice.reference, given(reference)],
+            [common.einvoice.peppolValue, given(peppolId === null ? null : peppolIdText(peppolId))],
+          ]),
+        communication: ({ entryLinks, language, marketing, timeZone }: Customer) =>
+          Facts(h, [
+            [own.language, endonyms[language]],
+            [own.timeZone, timeZone ?? own.timeZoneNone],
+            [own.marketing, answer(marketing)],
+            [own.entryLinks, answer(entryLinks)],
+          ]),
+        questions: ({ fields }: Customer) => Facts(h, withGaps(words, keptFacts(words, fields))),
       };
 
-      const consents = h.section.class("stack").children(
-        h.h2(own.consents),
+      const part = (name: Exclude<ProfilePart, "email">, customer: Customer) =>
+        h.div
+          .key(name)
+          .class("card")
+          .children(Part(h, { title: parts[name], more: opening(name, common.edit) }, factsIn[name](customer)));
+
+      const consents = Part(
+        h,
+        { title: own.consents },
         Loaded(h, words, h.queries.consents, (entries) =>
           Array.isReadonlyArrayNonEmpty(entries)
             ? Days(h, h.reads, entries, ({ activity, actor, createdAt, id, ip, name, program }) =>
                 LogLine(h, words, {
                   id,
                   title: activityText(h.reads, activity),
-                  about: [name ?? actorKind[actor], program === null ? "" : log.withKey(program), ip],
+                  about: [name ?? vocabulary.actorKind[actor], program === null ? "" : log.withKey(program), ip],
                   createdAt,
                   icon: "how_to_reg",
                 }),
@@ -119,77 +150,31 @@ export const CustomerProfile = Html.component({
         ),
       );
 
-      return CustomerPage(h, h.reads, h.queries.customer, "CustomerProfile", (customer) =>
-        h.div.class("stack-l stack").children(
-          EditForm(h, {
-            props: {
-              subject: customer.id,
-              initial: { ...filled(customer), questions: questionsOf(customer.fields) },
-            },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              const { whole } = form;
-              return fields.form(
-                ProfileInputs(
-                  h,
-                  h.reads,
-                  fields,
-                  { ...whole, set: (profile) => ({ ...whole.value, ...profile }) },
-                  customer.fields,
-                ),
-                Loaded(h, words, h.queries.groups, (groups) =>
-                  fields.optionalSelect(fields.cell("groupId"), {
-                    label: own.group,
-                    options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
-                  }),
-                ),
-                h.fieldset.class("stack").children(
-                  h.legend.class("hidden").children(own.exempt),
-                  fields.checkbox(fields.cell("taxExempt"), { label: own.taxExempt }),
-                  fields.checkbox(fields.cell("lateFeeExempt"), { label: own.lateFeeExempt }),
-                  fields.checkbox(fields.cell("overdueExempt"), { label: own.overdueExempt }),
-                  fields.checkbox(fields.cell("separateInvoices"), { label: own.separateInvoices }),
-                  fields.checkbox(fields.cell("separateLines"), { label: own.separateLines }),
-                  fields.checkbox(fields.cell("noticeExempt"), {
-                    label: own.noticeExempt,
-                    hint: own.noticeExemptHint,
-                  }),
-                  fields.checkbox(fields.cell("chargeExempt"), { label: own.chargeExempt }),
-                  fields.checkbox(fields.cell("staysActive"), { label: own.staysActive }),
-                  fields.checkbox(fields.cell("entryLinks"), { label: own.entryLinks, hint: own.entryLinksHint }),
-                ),
-                Loaded(h, words, h.queries.gateways, (gateways) =>
-                  fields.optionalSelect(fields.cell("gateway"), {
-                    label: own.gateway,
-                    hint: own.gatewayHint,
-                    options: Array.map(gateways, ({ gateway: value }) => ({
-                      value,
-                      label: moduleName(value, words.naming),
-                    })),
-                  }),
-                ),
-                fields.group(
-                  "receiving",
-                  { label: words.messages.common.einvoice.title },
-                  ReceivingFields(h, words, fields, fields.cell("receiving"), visit.site.einvoices),
-                ),
-                fields.save(),
-              );
+      return CustomerPage(h, h.reads, h.queries.customer, "CustomerProfile", (customer) => {
+        const which = search.edit !== undefined && visit.may(needOf(search.edit)) ? search.edit : null;
+        return h.div.class("stack-l stack").children(
+          h.div
+            .class("columns columns-l")
+            .children(
+              part("contact", customer),
+              part("address", customer),
+              part("billing", customer),
+              part("einvoices", customer),
+              part("communication", customer),
+              Array.isReadonlyArrayNonEmpty(customer.fields) && part("questions", customer),
+            ),
+          Front(h, {
+            props: { name: "edit", title: which === null ? null : edit[which] },
+            slots: {
+              form:
+                which === null
+                  ? null
+                  : ProfileForm(h, { props: { customer, part: which }, onEmit: { Saved: () => Message.Saved() } }),
             },
           }),
-          visit.may("customers.access") && address(customer.id, customer.email),
           consents,
-        ),
-      );
+        );
+      });
     },
   })
-  .pipe(
-    Component.provide([
-      ListConsents.layer,
-      ListGateways.layer,
-      GetCustomer.layer,
-      ListGroups.layer,
-      EditCustomer.layer,
-      ChangeEmail.layer,
-    ]),
-  );
+  .pipe(Component.provide([ListConsents.layer, GetCustomer.layer, ListGroups.layer]));

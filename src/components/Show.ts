@@ -1,7 +1,7 @@
 /** How single values are shown, the same on every page. */
 import { LinkButton } from "@nmnmcc/material/Button";
 import { Icon } from "@nmnmcc/material/Icon";
-import { Array, DateTime } from "effect";
+import { Array, DateTime, String } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -17,6 +17,17 @@ export const Moment = <M>(h: Html.H<M>, { format }: Wording, at: DateTime.Utc) =
 
 export const Day = <M>(h: Html.H<M>, { format }: Wording, day: CalendarDate) =>
   h.time.attr("datetime", day).children(format.day(day));
+
+/**
+ * An address, a host or a name of a company. It goes on in the next line only where one of its parts ends, and what
+ * still finds no room is cut.
+ */
+export const Breaking = <M>(h: Html.H<M>, text: string) =>
+  h.span
+    .class("breaking")
+    .children(
+      ...Array.flatMap(String.split(text, /(?<=[@.-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
+    );
 
 /** A text in one line. What finds no room is there for whoever points at it. */
 export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);

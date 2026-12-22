@@ -26,6 +26,16 @@ export const vocabulary: Messages["vocabulary"] = {
     inactive: "Inactif",
     closed: "Fermé",
   },
+  term: {
+    taxExempt: "Exonéré de taxes",
+    chargeExempt: "Paiement manuel",
+    noticeExempt: "Aucune relance en cas de retard",
+    lateFeeExempt: "Exonéré de frais de retard",
+    overdueExempt: "Jamais suspendu pour impayé",
+    separateInvoices: "Une facture par service et par domaine",
+    separateLines: "Lignes de facture une par une",
+    staysActive: "Reste actif",
+  },
   contactPermission: {
     profile: "Informations du compte",
     contacts: "Contacts et leurs droits",
