@@ -537,8 +537,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       yield* later;
       assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "failed", ["failed", "transit", "waiting"]]]);
       assert.strictEqual(yield* World.mailsOf("StaffDelivery"), 1);
-      const { read: reading } = yield* Database;
-      const [failure] = yield* reading.query.failures.findMany();
+      const [failure] = yield* World.failures;
       const given = yield* known(Effect.succeed(failure));
       World.isWith(given.job, { _tag: "Deliver" });
       World.isWith(given.trouble, { _tag: "Rule", rule: "einvoice_undelivered" });
@@ -561,8 +560,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       const { id } = yield* raise(customerId);
       yield* World.work;
       assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "waiting", ["waiting"]]]);
-      const { read: reading } = yield* Database;
-      const [waiting] = yield* reading.query.failures.findMany();
+      const [waiting] = yield* World.failures;
       World.isWith(waiting?.trouble, { _tag: "Rule", rule: "einvoice_no_access_point" });
 
       yield* accessPoint;

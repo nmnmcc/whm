@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Refused } from "../Errors.ts";
 import { PriceChange, PriceChangeChoices, PriceChangeOrder, PriceChangePreview } from "../PriceChanges.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = Refused;
 
@@ -16,15 +16,15 @@ export class PriceChangesApi extends HttpApiGroup.make("priceChanges")
       payload: PriceChange,
       success: PriceChangePreview,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "services.change"),
     /** Changes the prices. They count from the next invoice on, and cannot be set back. */
     HttpApiEndpoint.post("make", "/price-changes", {
       payload: PriceChangeOrder,
       success: Schema.Struct({ count: Schema.Int }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "services.change"),
   )
-  .annotate(NeedsOfStaff, "services")
+  .annotate(AreaOfStaff, "services")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

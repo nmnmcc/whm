@@ -5,8 +5,7 @@ import { SqlClient } from "effect/sql";
 import { CalendarDate } from "#domain/CalendarDate";
 import { isRequired } from "#domain/Health";
 import { Email } from "#domain/Text";
-import { Writer } from "#server/database/Database";
-import * as tables from "#server/database/schema/index";
+import * as Failures from "#server/Failures";
 import * as Health from "#server/Health";
 import { Jobs } from "#server/Jobs";
 import * as Modules from "#server/Modules";
@@ -56,15 +55,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
           },
         }),
       );
-      yield* operation(
-        Writer.use((writer) =>
-          writer.insert(tables.failures).values({
-            job: { _tag: "Daily", day: day },
-            subject: "",
-            trouble: { _tag: "Elsewhere", detail: "" },
-          }),
-        ),
-      );
+      yield* operation(Failures.record({ _tag: "Daily", day }, "", { _tag: "Elsewhere", detail: "" }));
       assert.deepStrictEqual(Array.map(yield* findings, Struct.get("_tag")), [
         "WorkFailed",
         "SystemSilent",

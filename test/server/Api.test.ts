@@ -2,7 +2,7 @@ import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import {
   Array,
-  type Context,
+  Context,
   Effect,
   Function,
   Layer,
@@ -19,7 +19,14 @@ import { HttpEffect, HttpServer } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
-import { customerCookie, needOfCustomer, needOfStaff, staffCookie } from "#domain/api/Access";
+import {
+  AreaOfStaff,
+  customerCookie,
+  needOfCustomer,
+  needOfStaff,
+  NeedsOfStaff,
+  staffCookie,
+} from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 import { proofHeader } from "#domain/Captcha";
@@ -126,6 +133,14 @@ describe("The contract", () => {
       "elsewhere.newcomer",
       "elsewhere.register",
     ]);
+  });
+
+  it("guesses of nothing that staff change what it needs", () => {
+    const area = Context.make(AreaOfStaff, "customers");
+    const needs = Array.map(["GET", "POST", "PUT", "PATCH", "DELETE"], (method) => needOfStaff(method, area));
+    assert.deepStrictEqual(Array.getSomes(needs), [["customers"]]);
+    const declared = needOfStaff("POST", Context.add(area, NeedsOfStaff, "customers.access"));
+    assert.deepStrictEqual(declared, Option.some(["customers.access"]));
   });
 
   it("keeps what belongs to staff apart from what belongs to customers", () => {
@@ -290,6 +305,28 @@ layer(services, { buildPerTest: true })("The API", (test) => {
           );
         }),
       );
+    }),
+  );
+
+  test.effect("has panels and registrars do nothing for those who may only change records", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const nothing = "01948a3e-0000-7000-8000-000000000000";
+      const recording = yield* staffSession(yield* makeAdmin("recording", ["services.change"]));
+      const commanding = yield* staffSession(yield* makeAdmin("commanding", ["services.change", "services.commands"]));
+      const order = (headers: Readonly<Record<string, string>>, work: Schema.Json) =>
+        send(`/api/staff/customers/${customerId}/holdings/work`, {
+          method: "POST",
+          headers,
+          body: { services: [nothing], domains: [nothing], work },
+        }).pipe(Effect.map(({ status }) => status));
+      const atPanel = { _tag: "Panel", work: { _tag: "Terminate" } };
+      const atRegistrar = { _tag: "Registrar", work: "renew" };
+      assert.strictEqual(yield* order(recording, { _tag: "NextDue", on: "2027-01-01" }), 200);
+      assert.strictEqual(yield* order(recording, atPanel), 403);
+      assert.strictEqual(yield* order(recording, atRegistrar), 403);
+      assert.strictEqual(yield* order(commanding, atPanel), 200);
+      assert.strictEqual(yield* order(commanding, atRegistrar), 200);
     }),
   );
 
@@ -482,6 +519,22 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.isTrue(String.startsWith("__Host-wsctl-keeping=")(cookie));
       // It comes back from another site, so a strict cookie would not.
       assert.sameMembers(attributes, ["Max-Age=3600", "Path=/", "HttpOnly", "Secure", "SameSite=Lax"]);
+    }),
+  );
+
+  test.effect("gives sign-in operations to customer access, not customer change", () =>
+    Effect.gen(function* () {
+      const id = "01948a3e-0000-7000-8000-000000000000";
+      const changing = yield* staffSession(yield* makeAdmin("customer-change", ["customers.change"]));
+      const accessing = yield* staffSession(yield* makeAdmin("customer-access", ["customers.access"]));
+      const reset = (headers: Readonly<Record<string, string>>) =>
+        send(`/api/staff/users/${id}/password`, { method: "POST", headers });
+      const pin = (headers: Readonly<Record<string, string>>) =>
+        send(`/api/staff/users/${id}/phone-pin`, { method: "POST", headers, body: { pin: "0000" } });
+      assert.strictEqual((yield* reset(changing)).status, 403);
+      assert.notStrictEqual((yield* reset(accessing)).status, 403);
+      assert.strictEqual((yield* pin(changing)).status, 403);
+      assert.notStrictEqual((yield* pin(accessing)).status, 403);
     }),
   );
 

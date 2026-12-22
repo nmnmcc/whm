@@ -64,7 +64,7 @@ import {
   TicketMeaning,
 } from "#domain/Vocabulary";
 
-import { address, id, instant, json } from "../columns.ts";
+import { address, bytes, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
@@ -155,8 +155,8 @@ export const tickets = snakeCase.table(
     id: id<TicketId>(),
     /** The number people see. */
     number: text().$type<TicketNumber>().notNull(),
-    /** Lets a guest read the ticket. Customers sign in instead. */
-    accessKey: text(),
+    /** Lets a guest read the ticket, sealed for `ticket`. Customers sign in instead. */
+    accessKey: bytes(),
     departmentId: uuid()
       .$type<DepartmentId>()
       .notNull()
@@ -227,7 +227,7 @@ export const ticketAliases = snakeCase.table(
     id: uuid().$type<TicketId>().primaryKey(),
     number: text().$type<TicketNumber>().notNull(),
     /** Only of the guest who has the other ticket now. */
-    accessKey: text(),
+    accessKey: bytes(),
     ticketId: uuid()
       .$type<TicketId>()
       .notNull()

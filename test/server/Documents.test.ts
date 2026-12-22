@@ -429,7 +429,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const enclosuresOf = yield* Enclosures;
       const enclosed = [
         yield* enclosuresOf({ _tag: "QuoteDelivered", quoteId: quote }),
-        yield* enclosuresOf({ _tag: "VerifyEmail", link: "" }),
+        yield* enclosuresOf({ _tag: "VerifyEmail", link: Redacted.make("") }),
       ];
       assert.deepStrictEqual(Array.map(enclosed, Array.length), [1, 0]);
       yield* World.setRules({ mailsCarryDocuments: false });

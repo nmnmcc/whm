@@ -218,7 +218,7 @@ export const Domain = Html.component({
                   kept === "" ? common.notGiven : kept,
                 ]),
               ),
-              h.div.class("row").children(opening("registry", common.edit)),
+              visit.may("services.commands") && h.div.class("row").children(opening("registry", common.edit)),
             ),
           h.section.class("stack").children(
             h.h2(own.notices.title),

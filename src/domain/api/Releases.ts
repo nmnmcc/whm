@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { NewRelease } from "../Releases.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 export class ReleasesApi extends HttpApiGroup.make("releases")
   .add(
@@ -14,7 +14,7 @@ export class ReleasesApi extends HttpApiGroup.make("releases")
       error: [Refused, NotFound],
     }),
   )
-  .annotate(NeedsOfStaff, "all")
+  .annotate(AreaOfStaff, "all")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

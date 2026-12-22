@@ -34,6 +34,7 @@ import type { ProviderKind } from "#domain/Vocabulary";
 import { refuse } from "../Ledger.ts";
 import { exchange, Http, isSuccess, json } from "../modules/Http.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
+import { isSame } from "./Sameness.ts";
 
 /** A service as the operator has set it up. */
 export interface Service {
@@ -58,7 +59,7 @@ export interface Account {
 export interface Visit {
   readonly state: string;
   readonly nonce: string;
-  readonly verifier: string;
+  readonly verifier: Redacted.Redacted;
 }
 
 /** Those that wsctl knows by name. Microsoft lets in everybody, unless the operator names a directory of their own. */
@@ -87,7 +88,8 @@ const Discovery = Schema.Struct({
 });
 type Discovery = typeof Discovery.Type;
 
-const Tokens = Schema.Struct({ access_token: Schema.String, id_token: Schema.optionalKey(Schema.String) });
+const Token = Schema.RedactedFromValue(Schema.String);
+const Tokens = Schema.Struct({ access_token: Token, id_token: Schema.optionalKey(Token) });
 
 /** Some services write the truth as a string. */
 const Truth = Schema.Union([Schema.Boolean, Schema.Literals(["true", "false"])]);
@@ -141,8 +143,6 @@ const isDirectories = (issuer: string, described: string): boolean =>
 
 /** Some services end their address with a slash and some do not, and the operator may type it either way. */
 const withoutSlash = String.replace(/\/$/, "");
-
-const bearer = (token: string) => HttpClientRequest.setHeader("authorization", `Bearer ${token}`);
 
 export class OpenId extends Context.Service<
   OpenId,
@@ -202,11 +202,18 @@ export class OpenId extends Context.Service<
       });
 
       const randomText = Effect.map(random.randomBytes(32), Base64Url.encode);
-      const challengeOf = (verifier: string) =>
-        Effect.map(Effect.orDie(digest.digest(Digest.sha256, new TextEncoder().encode(verifier))), Base64Url.encode);
+      const challengeOf = (verifier: Redacted.Redacted) =>
+        Effect.map(
+          Effect.orDie(digest.digest(Digest.sha256, new TextEncoder().encode(Redacted.value(verifier)))),
+          Base64Url.encode,
+        );
 
       const depart = Effect.fn("OpenId.depart")(function* (service: Service, returnUrl: string) {
-        const visit: Visit = { state: yield* randomText, nonce: yield* randomText, verifier: yield* randomText };
+        const visit: Visit = {
+          state: yield* randomText,
+          nonce: yield* randomText,
+          verifier: Redacted.make(yield* randomText),
+        };
         const isGitHub = service.kind === "github";
         const url = new URL(
           isGitHub ? github.authorize : (yield* Cache.get(discoveries, issuerOf(service))).authorization_endpoint,
@@ -230,17 +237,18 @@ export class OpenId extends Context.Service<
         address: string,
         service: Service,
         methods: ReadonlyArray<string>,
-        parameters: Record.ReadonlyRecord<string, string>,
+        parameters: Record.ReadonlyRecord<string, string | Redacted.Redacted>,
       ) {
         const { clientId, secret } = service;
         const isBasic = Array.isReadonlyArrayEmpty(methods) || Array.contains(methods, "client_secret_basic");
-        const body = isBasic
-          ? parameters
-          : { ...parameters, client_id: clientId, client_secret: Redacted.value(secret) };
+        const body = isBasic ? parameters : { ...parameters, client_id: clientId, client_secret: secret };
         const request = HttpClientRequest.post(address, { acceptJson: true }).pipe(
           HttpClientRequest.bodyUrlParams(body),
           isBasic
-            ? HttpClientRequest.basicAuth(encodeURIComponent(clientId), encodeURIComponent(Redacted.value(secret)))
+            ? HttpClientRequest.basicAuth(
+                encodeURIComponent(clientId),
+                Redacted.make(encodeURIComponent(Redacted.value(secret))),
+              )
             : (same) => same,
         );
         const answer = yield* exchange(client, request);
@@ -255,7 +263,7 @@ export class OpenId extends Context.Service<
         code: Redacted.Redacted,
       ) {
         const { access_token } = yield* tokensFrom(github.token, service, ["client_secret_post"], {
-          code: Redacted.value(code),
+          code,
           redirect_uri: returnUrl,
           code_verifier: verifier,
         });
@@ -263,7 +271,7 @@ export class OpenId extends Context.Service<
           exchange(
             client,
             HttpClientRequest.get(`${github.api}${path}`, { acceptJson: true }).pipe(
-              bearer(access_token),
+              HttpClientRequest.bearerToken(access_token),
               HttpClientRequest.setHeader("user-agent", "wsctl"),
             ),
           );
@@ -292,15 +300,15 @@ export class OpenId extends Context.Service<
           found.token_endpoint_auth_methods_supported ?? [],
           {
             grant_type: "authorization_code",
-            code: Redacted.value(code),
+            code,
             redirect_uri: returnUrl,
             code_verifier: verifier,
           },
         );
-        if (tokens.id_token === undefined || tokens.id_token.length > 20_000)
-          return yield* failed("There was no ID token.");
+        const shown = tokens.id_token === undefined ? "" : Redacted.value(tokens.id_token);
+        if (shown === "" || shown.length > 20_000) return yield* failed("There was no ID token.");
         const keys = yield* Cache.get(keySets, found.jwks_uri);
-        const { claims } = yield* Jwt.verifyWithKeySet(Claims, tokens.id_token, {
+        const { claims } = yield* Jwt.verifyWithKeySet(Claims, shown, {
           algorithms,
           audience: service.clientId,
           requiredClaims: ["iss", "sub", "aud", "exp", "iat"],
@@ -315,7 +323,7 @@ export class OpenId extends Context.Service<
         const audiences = Predicate.isString(claims.aud) ? [claims.aud] : claims.aud;
         const isMeant =
           claims.iss === issuer &&
-          claims.nonce === nonce &&
+          isSame(Redacted.make(claims.nonce), Redacted.make(nonce)) &&
           (audiences.length === 1 || claims.azp === service.clientId);
         if (!isMeant) return yield* failed("The ID token was meant for somebody else.");
         // Some services tell the address only when asked.
@@ -323,7 +331,9 @@ export class OpenId extends Context.Service<
           claims.email === undefined && found.userinfo_endpoint !== undefined
             ? yield* exchange(
                 client,
-                HttpClientRequest.get(found.userinfo_endpoint, { acceptJson: true }).pipe(bearer(tokens.access_token)),
+                HttpClientRequest.get(found.userinfo_endpoint, { acceptJson: true }).pipe(
+                  HttpClientRequest.bearerToken(tokens.access_token),
+                ),
               ).pipe(Effect.flatMap(json(UserInfo)))
             : undefined;
         const person = more?.sub === claims.sub ? { ...claims, ...more } : claims;

@@ -1,19 +1,23 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Ref } from "effect";
+import { Array, Effect, Exit, Layer, Logger, Redacted, Ref } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { MailId } from "#domain/Ids";
+import type { Job } from "#domain/Job";
 import { Database } from "#server/database/Database";
+import { Unsettled } from "#server/Jobs";
 import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import { Postman } from "#server/Postman";
 import * as Provisioning from "#server/Provisioning";
 import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
 
-const failures = Database.use(({ read }) => read.query.failures.findMany());
+const failures = World.failures;
 
 /** A paid order whose service is not set up yet. */
 const paid = Effect.gen(function* () {
@@ -62,6 +66,37 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       assert(failure !== undefined);
       yield* operation(Logs.dismiss(failure.id));
       World.isWith(yield* Effect.flip(operation(Logs.dismiss(failure.id))), { _tag: "NotFound" });
+    }),
+  );
+
+  test.effect("at which wsctl fails leave the cause in the log, and no word of it where staff read", () =>
+    Effect.gen(function* () {
+      const { ownerId: id } = yield* World.addCustomer();
+      const job: Job = {
+        _tag: "Mail",
+        id: MailId.make("01948a3e-0000-7000-8000-000000000002"),
+        recipient: { _tag: "Person", person: { _tag: "User", id } },
+        message: { _tag: "ResetPassword", link: Redacted.make("https://my.example/reset/one-time-secret") },
+      };
+      const lines = Array.empty<string>();
+      const logger = Logger.map(Logger.formatLogFmt, (line) => lines.push(line));
+      const broken = Postman.of({
+        deliver: ({ message }) => Effect.die(new Error("A broken pipe", { cause: message })),
+      });
+      const loggers = yield* Layer.build(Logger.layer([logger]));
+      const run = (attempt: number) =>
+        Worker.handle(job, attempt).pipe(Effect.provideService(Postman, broken), Effect.provideContext(loggers));
+      assert.instanceOf(yield* Effect.flip(run(1)), Unsettled);
+      yield* run(8);
+      const [failure] = yield* failures;
+      assert(failure !== undefined);
+      assert.deepStrictEqual(failure.trouble, { _tag: "Fault" });
+      const [again = "", givenUp = "", ...more] = lines;
+      assert.isEmpty(more);
+      assert.include(again, "A broken pipe");
+      assert.include(givenUp, "A broken pipe");
+      assert.include(givenUp, `failure=${failure.id}`);
+      assert.notInclude(Array.join(lines, "\n"), "one-time-secret");
     }),
   );
 

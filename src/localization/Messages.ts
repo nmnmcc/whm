@@ -335,6 +335,8 @@ export interface MailWords {
   };
   /** What registrars know differently, in two lists. */
   readonly findings: Names<"more" | "open" | "taken">;
+  /** Why work failed because of a defect, without its possibly secret cause. */
+  readonly fault: string;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */

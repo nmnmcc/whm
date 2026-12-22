@@ -7,7 +7,7 @@
  * signature or by asking the processor. Each event has the processor's name
  * for the payment, which makes a repeated one harmless.
  */
-import { Context, type DateTime, Effect, type Redacted, Schema } from "effect";
+import { Context, type DateTime, Effect, type Redacted, type Schema } from "effect";
 import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
@@ -22,8 +22,8 @@ import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
 import type { Placed } from "../Places.ts";
+import { discreet, settingsIn } from "./Discretion.ts";
 import type { ModuleError } from "./ModuleError.ts";
-import { refused } from "./ModuleError.ts";
 
 /** The customer who pays, or who has a payment method kept. */
 export interface Holder {
@@ -278,11 +278,7 @@ export const define = <Name extends GatewayName>(
   name: Name,
   open: (settings: GatewaySettings<Name>) => Gateway,
 ): GatewayDriver => ({
-  open: (settings) =>
-    Schema.decodeEffect(Schema.toCodecJson(gateways[name].settings))(settings).pipe(
-      Effect.catchTag("SchemaError", (error) => refused(`The settings are incomplete: ${error.message}`)),
-      Effect.map(open),
-    ),
+  open: (settings) => Effect.map(settingsIn(gateways[name].settings, settings), (own) => discreet(open(own), own)),
 });
 
 export class Gateways extends Context.Service<Gateways, Readonly<Record<GatewayName, GatewayDriver>>>()(

@@ -63,12 +63,14 @@ const HandoverForm = Form.about("DomainHandoverForm", DomainId, {
 const NameserversForm = Form.about("NameserversForm", DomainId, {
   input: Schema.Struct({ nameservers: Delegation }),
   command: SetNameservers,
+  needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
 const RegistryForm = Form.about("RegistryForm", DomainId, {
   input: Schema.Struct({ questions: Questions }),
   command: AnswerRegistry,
+  needs: "services.commands",
   args: ({ questions }, id) => ({ params: { id }, payload: { answers: answersOf(questions) } }),
 });
 

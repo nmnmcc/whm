@@ -1,5 +1,6 @@
 import { assert, describe, layer } from "@effect/vitest";
-import { Array, Effect, Struct } from "effect";
+import { eq, sql as raw } from "drizzle-orm";
+import { Array, Cause, Effect, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
@@ -25,6 +26,19 @@ describe("Database", () => {
           Array.filter(StoredRule.literals, (rule) => !known.has(rule)),
           [],
         );
+      }),
+    );
+
+    it.effect("does not repeat what a query was about when it fails", () =>
+      Effect.gen(function* () {
+        const { read } = yield* Database;
+        const failing = read
+          .select({ none: raw`1 / 0` })
+          .from(users)
+          .where(eq(users.email, Email.make("ada@example.com")));
+        const told = Cause.pretty(yield* Effect.flip(Effect.sandbox(failing)));
+        assert.include(told, "Failed query");
+        assert.notInclude(told, "ada@example.com");
       }),
     );
 

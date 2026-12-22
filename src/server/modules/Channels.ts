@@ -17,6 +17,7 @@ import { HttpClientRequest } from "effect/http";
 import type { Destination } from "#domain/Hooks";
 
 import type { Telling } from "../hooks/Telling.ts";
+import { without } from "./Discretion.ts";
 import { type Answer, exchange, Http, isSuccess } from "./Http.ts";
 import { type ModuleError, refused, unreachable } from "./ModuleError.ts";
 
@@ -167,12 +168,13 @@ const requestFor = (destination: Channelled, { id, json, secrets, telling }: Par
 export const send = Effect.fn("Channels.send")(function* (destination: Channelled, parcel: Parcel) {
   const { outward } = yield* Http;
   const request = yield* requestFor(destination, parcel);
-  return yield* exchange(outward, HttpClientRequest.setHeader(request, "user-agent", "wsctl")).pipe(
+  const answer = yield* exchange(outward, HttpClientRequest.setHeader(request, "user-agent", "wsctl")).pipe(
     Effect.timeoutOrElse({
       duration: "15 seconds",
       orElse: () => unreachable("There was no answer within 15 seconds."),
     }),
   );
+  return { ...answer, text: without([destination, parcel.secrets], answer.text) };
 });
 
 const busy = 429;

@@ -26,6 +26,7 @@ class SetForwards extends UiHttpApi.CommandService<SetForwards>()("registrar/Set
 const ForwardsForm = Form.about("ForwardsForm", DomainId, {
   input: ForwardsInput,
   command: SetForwards,
+  needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const filled = Form.filled(ForwardsInput);

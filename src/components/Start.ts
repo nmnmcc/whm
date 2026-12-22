@@ -70,7 +70,7 @@ export const replaceWhenOutdated = ({ adopted }: { readonly adopted: Effect.Effe
 export const isInOwnTime = ({ isOwnTime, timeZone: shown }: Reading) =>
   Effect.gen(function* () {
     const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-    yield* tell("wsctl_time_zone", timeZone);
+    yield* tell("timeZone", timeZone);
     if (isOwnTime || timeZone === shown) return true;
     return yield* Effect.gen(function* () {
       const kept = yield* KeyValueStore.KeyValueStore;

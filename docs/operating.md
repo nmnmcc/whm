@@ -71,7 +71,8 @@ requests. A job that fails is tried 8 times within about three hours. Then it is
 page of the staff shows how many there are.
 
 Each entry says why it failed and what to look at, and leads there. **Reports → Module calls** has the question and the
-answer. Then
+answer. If something went wrong in wsctl itself, the cause is in [the log](#watching-it), in a line with
+`message="A job was given up"` and the ID of the entry as `failure`. Then
 
 - press **Try again** once the cause is gone, such as a full server or a wrong password, or **Try all again** after a system was
   away for a while,

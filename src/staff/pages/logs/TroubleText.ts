@@ -14,5 +14,5 @@ export const TroubleText = <M>(
     Rule: ({ detail, rule }) =>
       h.div(words.messages.rule[rule], detail !== null && h.div.class("written small").children(detail)),
     Elsewhere: ({ detail }) => h.div.class("written").children(detail),
-    Fault: ({ detail }) => h.details(h.summary(texts.logs.failures.fault), h.pre.class("small").children(detail)),
+    Fault: () => h.div(texts.logs.failures.advice.fault),
   });

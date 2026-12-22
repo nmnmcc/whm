@@ -84,7 +84,6 @@ export const logs: StaffTexts["logs"] = {
   failures: {
     intro: "wsctl 多次嘗試後放棄的工作。排除原因後，可以讓它重新執行。",
     none: "沒有失敗的工作。",
-    fault: "wsctl 內部錯誤：",
     dismiss: "放棄",
     question: "要放棄這個工作嗎？",
     consequence: "它不會再次執行，仍需完成的事情必須手動處理。",
@@ -93,7 +92,7 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}：${subject}`,
     advice: {
       rule: "請先解決上述限制，再重試。",
-      fault: "wsctl 內部發生錯誤。請重試；若再次出現，請附上下方文字回報。",
+      fault: "wsctl 內部發生錯誤，原因見程式記錄。請重試；若再次出現，請回報。",
       panel: "這是伺服器的回應。請檢查伺服器是否運作、wsctl 能否登入，以及帳戶是否存在。",
       registrar: "這是註冊商的回應。請檢查您在那裡的餘額，以及 wsctl 是否有權使用您的帳戶。",
       processor: "這是付款服務商的回應。請檢查存取設定。客戶仍可用其他方式支付帳單。",

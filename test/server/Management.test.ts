@@ -216,15 +216,14 @@ describe("Domains at their registrar", () => {
       Effect.gen(function* () {
         const { domain } = yield* World.holding({}, { registrar: null });
         yield* operation(Writer.use((writer) => writer.update(tables.domains).set({ status: "active" })));
-        const { read } = yield* Database;
-        const before = (yield* read.query.failures.findMany()).length;
+        const before = (yield* World.failures).length;
         yield* Management.setContacts(domain, onlyRegistrant(person("new@example.com"))).pipe(asCustomer(domain));
         yield* Management.setNameservers(domain, [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")]);
         yield* World.work;
         const now = yield* World.domainNow(domain.id);
         assert.strictEqual(now.registrant.email, "new@example.com");
         assert.lengthOf(now.nameservers, 2);
-        const failures = Array.drop(yield* read.query.failures.findMany({ orderBy: { id: "asc" } }), before);
+        const failures = Array.drop(yield* World.failures, before);
         assert.deepStrictEqual<unknown>(
           Array.map(failures, ({ job, trouble }) => ({ job, trouble })),
           Array.map(["contacts", "nameservers"], (work) => ({

@@ -3,7 +3,7 @@
  * address, and the links that are sent to them.
  */
 import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
-import { DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
+import { DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
 import type { Realm } from "#domain/Access";
 import type { EmailChange, PasswordChange, PasswordReset, SignIn } from "#domain/Credentials";
@@ -167,7 +167,7 @@ const linkWith = Effect.fnUntraced(function* (
   const { now } = yield* Office;
   const { digest, token } = yield* Tokens.make;
   yield* writer.insert(tokens).values({ ...subject, digest, purpose, expiresAt: DateTime.addDuration(now, validFor) });
-  return (yield* Site.tokenPage(purpose, token)).href;
+  return Redacted.make((yield* Site.tokenPage(purpose, token)).href);
 });
 
 /** Makes a link for someone. It replaces the one made before. */

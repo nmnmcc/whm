@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, Number, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
+import { Array, Effect, Number, Option, pipe, Predicate, Redacted, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -24,7 +24,7 @@ import type {
   TicketReplyId,
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
-import { taskOf, Trouble } from "#domain/Job";
+import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import type { Currency } from "#domain/Money";
@@ -54,6 +54,7 @@ import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
+import * as GuestKeys from "../GuestKeys.ts";
 import { linesOf, tellingOf } from "../hooks/Telling.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
@@ -365,7 +366,8 @@ const findReply = Effect.fnUntraced(function* (id: TicketReplyId, side: "for sta
 /** Where each of those who get a mail about a ticket finds it. Only those who can open its page are sent there. */
 const linksTo = Effect.fnUntraced(function* ({ accessKey, customerId, guestEmail, number }: Conversation) {
   const page = yield* Site.ticketPage(number, null);
-  const guestPage = yield* Site.ticketPage(number, accessKey);
+  const key = accessKey === null ? null : Redacted.value(yield* GuestKeys.open(accessKey));
+  const guestPage = yield* Site.ticketPage(number, key);
   return (reader: Reader): Fact => {
     if (reader.customerId !== null && reader.customerId === customerId) return page.href;
     return reader.address === guestEmail ? Redacted.make(guestPage.href) : "";
@@ -438,14 +440,11 @@ const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
   };
 });
 
-const firstLine = (text: string): string => Array.join(Array.take(String.split(text, "\n"), 1), "");
-
 const reasonOf = (trouble: Trouble, { messages }: Wording): string =>
   Trouble.match(trouble, {
     Rule: ({ rule, detail }) => Array.join([messages.rule[rule], ...(detail === null ? [] : [detail])], "\n"),
     Elsewhere: Struct.get("detail"),
-    // What follows is where in wsctl it happened, which the list of failures has.
-    Fault: ({ detail }) => firstLine(detail),
+    Fault: () => messages.mail.fault,
   });
 
 /** What a customer has, and what they have to pay. */
@@ -509,14 +508,13 @@ const abouts = {
     Effect.map(Site.signInPage, ({ href: link }) => ({
       facts: (_: Wording, { address }: Reader) => ({ email: address, link }),
     })),
-  VerifyEmail: ({ link }) => Effect.succeed({ facts: () => ({ link: Redacted.make(link) }) }),
-  ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link: Redacted.make(link) }) }),
-  Invitation: ({ link }) =>
-    Effect.succeed({ facts: (_, { address }) => ({ email: address, link: Redacted.make(link) }) }),
+  VerifyEmail: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
+  ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
+  Invitation: ({ link }) => Effect.succeed({ facts: (_, { address }) => ({ email: address, link }) }),
   AccountInvitation: Effect.fnUntraced(function* ({ contactId: id, link }) {
     const { read } = yield* Database;
     const { customer } = yield* asked(read.query.contacts.findFirst({ where: { id }, with: { customer: true } }));
-    return { facts: () => ({ customer: customer.name, link: Redacted.make(link) }) };
+    return { facts: () => ({ customer: customer.name, link }) };
   }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   SignInChanged: ({ change }) =>
@@ -905,11 +903,16 @@ const abouts = {
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;
-    const { job, subject, trouble } = yield* asked(read.query.failures.findFirst({ where: { id } }));
+    const { task, subject, trouble } = yield* asked(
+      read.query.failures.findFirst({
+        columns: { task: true, subject: true, trouble: true },
+        where: { id },
+      }),
+    );
     const { href: link } = yield* Site.staffFailuresPage;
     return {
       facts: (wording) => ({
-        task: wording.messages.vocabulary.task[taskOf(job)],
+        task: wording.messages.vocabulary.task[task],
         subject,
         reason: reasonOf(trouble, wording),
         link,
