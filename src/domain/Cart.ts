@@ -2,8 +2,10 @@
 import { Array, Schema, Struct } from "effect";
 
 import { Choices } from "./Choice.ts";
+import { Answers } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
 import { DomainId, ProductId, ServiceId } from "./Ids.ts";
+import { NewPassword } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { HostName, isInternational, likelyLanguage, Line, NameLanguage } from "./Text.ts";
@@ -38,15 +40,38 @@ export const CartProduct = Schema.Struct({
   domain: Schema.NullOr(HostName),
   choices: Choices,
   addons: extrasOf(CartAddon),
+  /** The answers to the custom fields of the product. */
+  answers: Schema.optionalKey(Answers),
+  /** The password for the root user of a server. Without one, wsctl chooses it. */
+  rootPassword: Schema.optionalKey(NewPassword),
 });
 export type CartProduct = typeof CartProduct.Type;
+
+/** What of an ordered product is only said when the order is placed, so that no browser keeps a password in a cart. */
+export const saidLast = ["answers", "rootPassword"] as const;
 
 export const Years = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }));
 
 /** Only a new name in other letters than a to z has a language for its registry. */
 const hasLanguage = (kind: DomainKind, name: HostName): boolean => kind === "register" && isInternational(name);
 
-export const CartDomain = Schema.Struct({
+/** The rule for the language of a domain, whoever writes it down. */
+const languageFits = fitting(
+  "language",
+  "idn_language",
+  ({
+    kind,
+    language,
+    name,
+  }: {
+    readonly kind: DomainKind;
+    readonly language: string | null;
+    readonly name: HostName;
+  }) => language === null || hasLanguage(kind, name),
+);
+
+/** A domain as the browser keeps it until it is ordered. */
+export const KeptDomain = Schema.Struct({
   name: HostName,
   kind: DomainKind,
   years: Years,
@@ -60,9 +85,14 @@ export const CartDomain = Schema.Struct({
    * registrar is told none.
    */
   language: Schema.NullOr(NameLanguage),
-}).check(
-  fitting("language", "idn_language", ({ kind, language, name }) => language === null || hasLanguage(kind, name)),
-);
+}).check(languageFits);
+export type KeptDomain = typeof KeptDomain.Type;
+
+export const CartDomain = Schema.Struct({
+  ...KeptDomain.fields,
+  /** What the registry of the extension asks. It is only said when the order is placed, as it tells who someone is. */
+  answers: Schema.optionalKey(Answers),
+}).check(languageFits);
 export type CartDomain = typeof CartDomain.Type;
 
 /** The language of a domain as it was chosen, or as it is likely, where it has one. */

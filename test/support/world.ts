@@ -18,6 +18,7 @@ import {
   HashSet,
   Layer,
   Option,
+  Record,
   Redacted,
   Ref,
   Result,
@@ -40,6 +41,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { SignIn } from "#domain/Credentials";
+import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
 import { DisputeState } from "#domain/Disputes";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
@@ -59,6 +61,7 @@ import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#do
 import { Actor, system } from "#server/Actor";
 import * as Balances from "#server/Balances";
 import * as Credentials from "#server/Credentials";
+import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
@@ -123,6 +126,8 @@ export interface PanelAccount {
   /** What was chosen, and what add-ons set. */
   readonly options: Panel.Account["options"];
   readonly password: string;
+  /** What was filled into the custom fields of the service. */
+  readonly fields?: Readonly<Record<string, string>>;
   readonly isSuspended: boolean;
   /** What only accounts have that wsctl did not make. */
   readonly email?: Email;
@@ -254,6 +259,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         domain: account.domain,
         ...limitsOf(account, plan),
         password: Redacted.value(account.password),
+        fields: Record.map(account.fields, Redacted.value),
         isSuspended: false,
         links: [],
       });
@@ -1055,6 +1061,7 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
   nameservers: [],
   isLocked: true,
   contacts: inRoles(onlyRegistrant(registrant), null),
+  fields: {},
   isVerified: true,
   idProtection: false,
   records: [],
@@ -1094,6 +1101,24 @@ export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | nu
       gateway: null,
       notes: "",
       referrer,
+    }),
+  );
+
+/** A custom field that takes a line of text and is asked of customers, unless something else is said. */
+export const addField = (owner: FieldOwner, key: string, values: Partial<FieldInput> = {}) =>
+  operation(
+    CustomFields.add(owner, {
+      key: FieldKey.make(key),
+      name: { en: key },
+      description: {},
+      shape: { _tag: "Line", most: 100, pattern: null },
+      staffOnly: false,
+      required: false,
+      asked: true,
+      onInvoice: false,
+      origin: false,
+      position: 0,
+      ...values,
     }),
   );
 

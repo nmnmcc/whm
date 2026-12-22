@@ -1,5 +1,5 @@
 /** The fields of an address, as they are filled in where it is. */
-import { Array, Layer, Option, Schema } from "effect";
+import { Array, Layer, Option, Order, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -87,8 +87,13 @@ export const AddressFields = <M, Whole extends object>(
   fields: Fields<M, Whole>,
   address: Form.Cell<Written, Whole>,
 ) => {
-  const { format, language } = words;
+  const { companyCountry, format, language } = words;
   const { common } = words.messages;
+  /** Many customers are where the operator is, so that country is found first. */
+  const isElsewhere = Order.mapInput(
+    Order.Boolean,
+    ({ value }: { readonly value: string }) => value !== companyCountry,
+  );
   return PlaceForm(h, {
     props: { country: Schema.decodeOption(CountryCode)(address.value.country), language },
     view: ({ codes, failure, place }) =>
@@ -103,7 +108,11 @@ export const AddressFields = <M, Whole extends object>(
             // The areas of another country have other codes.
             set: (country) => address.set({ ...address.value, country, area: "" }),
           },
-          { label: common.country, autocomplete: "country", options: countries(format, codes) },
+          {
+            label: common.country,
+            autocomplete: "country",
+            options: Array.sort(countries(format, codes), isElsewhere),
+          },
         ),
         ...Option.match(place, {
           onNone: () => [],
@@ -120,7 +129,7 @@ export const AddressFields = <M, Whole extends object>(
               const options = {
                 label: common.place[each.name],
                 autocomplete: autocomplete[each.part],
-                isExpected: each.isUsual,
+                hint: each.isUsual && cell.value === "" ? common.usualPart : undefined,
               };
               return each.part === "area" && Array.isReadonlyArrayNonEmpty(areas)
                 ? fields.select(cell, {

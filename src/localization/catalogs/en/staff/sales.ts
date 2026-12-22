@@ -382,6 +382,12 @@ export const sales = {
     language: "Language of the name",
     languageHint: "Its registry is told it when it is registered. Some want to know it.",
     noLanguage: "Not given",
+    registry: {
+      edit: "Change the details for the registry",
+      hint: "The registrar is told at once if the domain is registered there.",
+      fixed: (names: string) =>
+        `The registry does not take a change of these: ${names}. For a registered domain they are only noted here.`,
+    },
     years: "Years for each renewal",
   },
 };

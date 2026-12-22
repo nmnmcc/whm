@@ -24,6 +24,12 @@ const shapes = {
   end_after_start: "an end after the beginning",
   bucket: "the name of a bucket, of letters, digits, dots, hyphens and underscores",
   extension: "a domain extension such as .com",
+  choice: "one of the choices",
+  field_key: "a name of small letters, digits and underscores that begins with a letter, such as tax_office",
+  field_pattern: "a value as the description of the field asks for",
+  pattern: "a regular expression in the syntax of RE2, without back-references and look-around",
+  seen_by_customers: "a field that customers see, as only they are asked to fill it in",
+  shown_not_secret: "a field other than a password, as passwords are never shown",
   file_extension: "a file extension such as .pdf",
   file_size: "a file that is not larger than what is accepted",
   file_type: "a file of a type that is accepted",
@@ -51,7 +57,7 @@ const shapes = {
   one_day: "an end at most a day after the beginning",
   number_period: "{YEAR} if numbers begin anew, and {MONTH} if they do so each month",
   one_file: "a single file",
-  phone: "a telephone number that begins with + and the country calling code",
+  phone: "a telephone number as it is dialled in the country of the address, or with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
   publishable_key: "a publishable key, which begins with pk_",
   readable: "well-formed text",
@@ -225,14 +231,15 @@ const collect = (issue: SchemaIssue.Issue, path: string): ReadonlyArray<readonly
     }
     case "Encoding":
       return collect(issue.issue, path);
-    case "Filter": {
-      const problem = pipe(
-        ofCheck(issue.filter),
-        Option.map((found) => (Array.isArray(issue.input) ? ofList(found) : found)),
-        Option.getOrElse(() => unknown),
-      );
-      return Array.map(placesOf(issue.issue, path), (place) => [place, problem]);
-    }
+    case "Filter":
+      return Option.match(ofCheck(issue.filter), {
+        // A check of several parts that has no name of its own tells what is wrong with each of them.
+        onNone: () => collect(issue.issue, path),
+        onSome: (found) => {
+          const problem = Array.isArray(issue.input) ? ofList(found) : found;
+          return Array.map(placesOf(issue.issue, path), (place) => [place, problem]);
+        },
+      });
     case "MissingKey":
       return [[path, missing]];
     default:

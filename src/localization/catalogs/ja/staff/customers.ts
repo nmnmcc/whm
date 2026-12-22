@@ -8,7 +8,6 @@ export const customers: StaffTexts["customers"] = {
     name: "名前",
     company: "会社名",
     phone: "電話番号",
-    phoneHint: "「+」と国番号から始めてください。",
     hasAddress: "住所を登録する",
     taxId: "税務登録番号",
     taxIdHint: "VAT 番号は、DE や GB などの国コードから始まります。",

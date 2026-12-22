@@ -1,17 +1,20 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer, vi } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Layer, Number, Redacted, Schema, String, Struct } from "effect";
+import { Array, Effect, Layer, Number, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { InvoiceId } from "#domain/Ids";
+import type { FieldInput } from "#domain/CustomFields";
+import type { InvoiceId, ServiceId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
+import * as CustomFields from "#server/CustomFields";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import {
+  correctionPdf,
   enclosures,
   invoicePdf,
   invoicesInFile,
@@ -29,7 +32,7 @@ import * as Thread from "#server/documents/Thread";
 import { type Line, typeset, wrap } from "#server/documents/Typesetting";
 import * as Invoices from "#server/Invoices";
 import { Enclosures } from "#server/mail/Enclosures";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 
 import { addressIn } from "../support/places.ts";
@@ -58,6 +61,76 @@ const line = (description: string, amount: number, taxable = true) => ({
   description,
   amount: Amount.Amount.make(amount),
   taxable,
+});
+
+/** A line that bills a service. */
+const subscribed = (serviceId: ServiceId) => ({ ...line("Server", 1000), kind: "service" as const, serviceId });
+
+/** Answers as they are sent: texts may be secrets. */
+const typed = (values: Readonly<Record<string, string | boolean>>) =>
+  Record.map(values, (value) => (Predicate.isString(value) ? Redacted.make(value) : value));
+
+/** What an invoice says of the first custom field of its customer, and in its first line. */
+const saidBy = (invoiceId: InvoiceId) =>
+  Effect.map(sheetOf(invoicePdf(invoiceId)), ({ buyer, items }) => [buyer.lines[3], items.rows[0]?.[0]]);
+
+/** A customer who writes German with three services of a product, and answers to custom fields that invoices print and to some that they do not. */
+const asked = Effect.gen(function* () {
+  const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+  const customers = { _tag: "Customers" } as const;
+  const printed = (key: string, name: string, values: Partial<FieldInput> = {}) =>
+    World.addField(customers, key, { name: { en: key, de: name }, onInvoice: true, ...values });
+  yield* printed("cost_centre", "Kostenstelle", { position: 1 });
+  yield* printed("legal_form", "Rechtsform", {
+    position: 2,
+    shape: { _tag: "Choice", choices: [{ value: "limited", text: { en: "Limited company", de: "GmbH" } }] },
+  });
+  yield* printed("seat", "Sitz", { position: 3, shape: { _tag: "Country" } });
+  yield* printed("resells", "Wiederverkauf", { position: 4, shape: { _tag: "Tick" } });
+  yield* printed("exempt", "Befreit", { position: 5, shape: { _tag: "Tick" } });
+  yield* printed("remark", "Vermerk", { position: 6, shape: { _tag: "Lines", pattern: null } });
+  yield* World.addField(customers, "birthday");
+  yield* World.addField(customers, "panel_password", { shape: { _tag: "Password", pattern: null } });
+  yield* World.addField({ _tag: "Product", productId }, "system", { name: { en: "System" }, onInvoice: true });
+  yield* World.addField({ _tag: "Product", productId }, "root_password", {
+    shape: { _tag: "Password", pattern: null },
+  });
+
+  const { id } = yield* World.addCustomer("Ada", { address: address("DE"), language: "de" });
+  const service = Effect.map(World.running(id, productId), Struct.get("id"));
+  const services = yield* Effect.all([service, service, service]);
+  /** Answers for the customer and, if a system is among it, for some of the services. */
+  const answers = (
+    { system, ...own }: Readonly<Record<string, string | boolean>>,
+    those: ReadonlyArray<ServiceId> = services,
+  ) =>
+    World.onAccount(
+      id,
+      Effect.gen(function* () {
+        yield* CustomFields.answer({ _tag: "Customer", customerId: id }, typed(own), "staff");
+        if (system === undefined) return;
+        const answered = typed({ system, root_password: "hunter2" });
+        yield* Effect.forEach(
+          those,
+          (serviceId) => CustomFields.answer({ _tag: "Service", serviceId, productId }, answered, "staff"),
+          { discard: true },
+        );
+      }),
+    );
+  yield* answers({
+    cost_centre: "4711",
+    legal_form: "limited",
+    seat: "AT",
+    resells: true,
+    exempt: false,
+    remark: "Bitte\nzweifach",
+    birthday: "1815-12-10",
+    panel_password: "hunter2",
+    system: "Debian",
+  });
+  const [one, two, three] = services;
+  yield* answers({ system: "Ubuntu" }, [three]);
+  return { id, one, two, three, answers };
 });
 
 const rowsOf = (invoiceId: InvoiceId) =>
@@ -197,6 +270,91 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ separateLines: false })));
       yield* World.setRules({ groupLines: false });
       assert.lengthOf(yield* rowsOf((yield* World.onAccount(id, Invoices.raise(bill))).id), 5);
+    }),
+  );
+
+  test.effect("an invoice prints the custom fields that it shall, as they were when it was issued", () =>
+    Effect.gen(function* () {
+      const { answers, id, one, three, two } = yield* asked;
+      const bill = {
+        lines: [subscribed(one), subscribed(two), subscribed(three), { ...subscribed(one), kind: "setup" as const }],
+        due: World.begin,
+      };
+      const invoice = yield* World.onAccount(id, Invoices.raise(bill));
+      const sheet = yield* sheetOf(invoicePdf(invoice.id));
+      const head = ["1 Street", "12345 Town", "Deutschland"];
+      assert.deepStrictEqual(sheet.buyer.lines, [
+        ...head,
+        "Kostenstelle: 4711",
+        "Rechtsform: GmbH",
+        "Sitz: Österreich",
+        "Wiederverkauf: Ja",
+        "Vermerk: Bitte",
+        "zweifach",
+      ]);
+      const lines = ["2 × Server\nSystem: Debian", "Server\nSystem: Ubuntu", "Server"];
+      assert.deepStrictEqual(
+        Array.map(sheet.items.rows, ([what]) => what),
+        lines,
+      );
+      const { fields, lines: seen } = yield* inquiry(ofAccount(id)(Billing.view(invoice.id)));
+      assert.lengthOf(fields, 5);
+      assert.deepStrictEqual(seen[1]?.fields, [{ name: { en: "System" }, value: { _tag: "Written", text: "Ubuntu" } }]);
+
+      // Neither other answers nor other texts of a choice change what was issued, nor what corrects it.
+      yield* answers({ cost_centre: "0815", legal_form: "", system: "Windows" });
+      yield* operation(Writer.use((writer) => writer.update(tables.fields).set({ name: { en: "Renamed" } })));
+      assert.deepStrictEqual(yield* sheetOf(invoicePdf(invoice.id)), sheet);
+      const [item] = (yield* World.invoiceNow(invoice.id)).items;
+      const note = yield* operation(
+        Billing.withOwnerOf(invoice.id)(
+          Billing.credit(invoice.id, {
+            lines: [{ id: (yield* known(Effect.succeed(item))).id, amount: Amount.NotZero.make(100) }],
+            reason: "",
+            time: null,
+            notify: false,
+          }),
+        ),
+      );
+      const credited = yield* sheetOf(correctionPdf(note));
+      assert.deepStrictEqual(credited.buyer, sheet.buyer);
+      assert.deepStrictEqual(
+        Array.map(credited.items.rows, ([what]) => what),
+        ["Server\nSystem: Debian"],
+      );
+      const later = yield* World.onAccount(id, Invoices.raise(bill));
+      const { buyer, items } = yield* sheetOf(invoicePdf(later.id));
+      assert.deepStrictEqual(buyer.lines, [
+        ...head,
+        "Renamed: 0815",
+        "Renamed: Österreich",
+        "Renamed: Ja",
+        "Renamed: Bitte",
+        "zweifach",
+      ]);
+      assert.deepStrictEqual(
+        Array.map(items.rows, ([what]) => what),
+        ["3 × Server\nRenamed: Windows", "Server"],
+      );
+    }),
+  );
+
+  test.effect("a draft and a proforma print custom fields too, and the invoice that they become prints them anew", () =>
+    Effect.gen(function* () {
+      const { answers, id, one } = yield* asked;
+      const bill = { lines: [subscribed(one)], due: World.begin };
+      const draft = yield* World.onAccount(id, Invoices.raise({ ...bill, draft: true }));
+      assert.deepStrictEqual(yield* saidBy(draft.id), ["Kostenstelle: 4711", "Server\nSystem: Debian"]);
+      yield* World.setRules({ proformaNumbers: { format: "PF-{NUMBER}", restarts: "never" } });
+      yield* answers({ cost_centre: "0815", system: "Arch" });
+      yield* World.onAccount(id, Invoices.publish(draft.id, false));
+      assert.deepStrictEqual(yield* saidBy(draft.id), ["Kostenstelle: 0815", "Server\nSystem: Arch"]);
+      yield* answers({ cost_centre: "42", system: "" });
+      yield* World.pay(yield* World.invoiceNow(draft.id), "pi_1");
+      World.isWith(yield* World.invoiceNow(draft.id), { status: "paid", isFinal: true });
+      assert.deepStrictEqual(yield* saidBy(draft.id), ["Kostenstelle: 42", "Server"]);
+      yield* answers({ cost_centre: "", system: "Arch" });
+      assert.deepStrictEqual(yield* saidBy(draft.id), ["Kostenstelle: 42", "Server"]);
     }),
   );
 

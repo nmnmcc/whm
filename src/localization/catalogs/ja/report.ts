@@ -14,12 +14,18 @@ export const report: Messages["report"] = {
     },
     countries: {
       title: "国別の顧客",
-      about: "解約されていないアカウントを住所の国ごとに示し、そのうち有効なサービスのある数も示します。",
+      about:
+        "解約されていないアカウントを住所の国ごとに示し、そのうち有効なサービスのある数と、有効なサービスの数も示します。追加オプションは数えません。",
+    },
+    origins: {
+      title: "顧客の流入元",
+      about:
+        "期間内に登録した顧客を、月ごと、およびどこで知ったかを尋ねるカスタム項目への回答ごとに数えます。回答のない顧客も「回答なし」として数えます。この質問をする項目がない間は、レポートは空です。",
     },
     lifetimes: {
       title: "サービスの継続期間",
       about:
-        "サービスとドメインのうち継続中の数と終了した数、および登録から終了まで（継続中なら今日まで）の平均月数です。追加オプションは終了日が保存されないため含みません。",
+        "サービス・追加オプション・ドメインのうち継続中の数と終了した数を、商品またはドメイン拡張子とお支払いサイクルごとに示し、終了したものが登録から終了日まで何か月続いたかを平均と中央値で示します。取り消された注文など、一度も稼働しなかったものは含みません。",
     },
     daily: {
       title: "日ごとの業務",
@@ -126,7 +132,10 @@ export const report: Messages["report"] = {
     customers: "顧客数",
     live: "継続中",
     ended: "終了",
-    months: "平均月数",
+    averageMonths: "平均月数",
+    medianMonths: "月数の中央値",
+    services: "有効なサービス数",
+    origin: "流入元",
     newOrders: "受付した注文",
     acceptedOrders: "承認した注文",
     invoicesIssued: "発行した請求書",
@@ -262,6 +271,8 @@ export const report: Messages["report"] = {
   },
   source: { product: "商品", addon: "追加オプション", domain: "ドメイン" },
   answer: { yes: "はい", no: "いいえ" },
+  unanswered: "回答なし",
+  everyYears: (years) => `${years.text} 年ごと`,
   perCurrency: "金額は通貨ごとに表示し、異なる通貨の金額は合算しません。",
   converted: "合計（設定された為替レートで換算）",
 };

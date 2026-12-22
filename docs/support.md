@@ -46,6 +46,26 @@ department that you do not see.
 While somebody writes the subject of a new ticket, wsctl shows the [help articles](content.md) that may already have the
 answer.
 
+## What a department asks
+
+A department can ask for more than a subject and a message, such as the name of a server or the version of a program: its
+[custom fields](fields.md), under **Setup → Custom fields**. They are asked when a ticket is opened there, by a customer, by a
+visitor, by your staff and through [the API](api.md), and checked in the same way everywhere. Visitors are asked what customers
+are asked, and see as little of what is **Only for staff**.
+
+A mail cannot answer them, and is not turned away for it: a ticket that is opened by mail begins with empty fields, also the
+required ones, until somebody fills them in.
+
+The fields stand beside the conversation, on both sides, and both can change them at any time: customers and visitors their
+own, staff all of them. Customers have to fill in the required ones once they save them. Each change is under **What has
+happened**, with the names of the fields, but never with what they hold. Whoever may change tickets can look at a
+[password](fields.md#passwords) that was filled in there.
+
+When a ticket moves to another department, that department's fields are asked from then on. What was filled in for the
+former department stays with the ticket, and both sides see it apart, but nobody can change it any more. If the ticket moves
+back, it is asked again as it was. When tickets are merged, the one that is left takes over the values of the other for each
+field that it has none of. A ticket that is split off a message starts with empty fields.
+
 ## Writing
 
 Messages are written in [Markdown](https://commonmark.org/help/), on both sides. The buttons above the field set its marks, quote
@@ -60,6 +80,11 @@ Staff can also insert:
 - **a canned reply**, from **Support → Canned replies**. Each can have a category, and you find them by their names,
 - **a placeholder**, which becomes the name of the requester, the number of the ticket and the like once the message is sent.
   They also work in canned replies and in signatures. In code they stay as they are.
+
+A custom field is a placeholder by its key, such as `{{fields.server_name}}`. It becomes the value of the ticket, or if the
+ticket has none, that of its customer, or else nothing. Passwords and what is only for staff are no placeholders, as nobody
+should send them by accident. A canned reply, a rule or a plan with a placeholder that wsctl does not know is not saved, and
+the form says which one it is. In an answer such a word stays as you typed it.
 
 Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
 be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits.
@@ -105,7 +130,7 @@ the **Maximum size of files to download** in the settings. Files of accounts lie
 ## Changing what is there
 
 - **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.
-- **Give to another customer or contact**, in the menu of the ticket, is for mail from an address that wsctl does not
+- **Give to someone else**, in the menu of the ticket, is for mail from an address that wsctl does not
   know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it
   instead of their name.
 - **A message can be edited**, for example because there is a password in it. It is replaced in the ticket, and in the log of
@@ -136,7 +161,13 @@ of [notifications](notifications.md#conditions). The same goes for a department.
 
 Under **Setup → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule can look at the
 department, the status and the priority. It can change all of these, give the ticket to somebody, pin it to the top of the
-list, leave a note, answer the requester, and tell people by mail: those whom you choose, the whole department, or both.
+list, set a [custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom
+you choose, the whole department, or both.
+
+A rule or a plan can set a field of the department that the ticket is in by then, but no password. For a rule, that is one
+department: the one that it moves the tickets to, or the only one that it is about. The value has to fit the field when the rule
+or the plan is saved, and again when it is done. A field cannot be changed so that such a value would not fit it any more:
+change the rule or the plan first. If a field is removed, rules and plans do the rest of what they say.
 
 - A rule does its work **once per ticket**, and again only after somebody has written there. A note does not count.
 - It is about tickets that were **opened after the rule was made**, so a new rule does not write to everybody who has ever

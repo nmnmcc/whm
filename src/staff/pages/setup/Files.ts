@@ -1,5 +1,5 @@
 /** Where files are kept: on this server, or in buckets of object stores, chosen for each kind of file. */
-import { Array, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -15,6 +15,7 @@ import { Head, Part } from "#components/Record";
 import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
+import { gathered } from "#domain/Completed";
 import { StoreId } from "#domain/Ids";
 import { type FilesView, Homes, StoreEdit, StoreInput, type StoreView } from "#domain/Stores";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -65,9 +66,7 @@ const StoreValues = Schema.Struct({
 type Values = typeof StoreValues.Encoded;
 
 const AddForm = Form.make("AddForm", {
-  input: StoreValues.pipe(
-    Schema.decodeTo(Schema.toType(StoreInput), SchemaTransformation.passthrough({ strict: false })),
-  ),
+  input: gathered(StoreValues, StoreInput),
   command: AddStore,
   args: (payload) => ({ payload }),
 });
@@ -115,7 +114,7 @@ const StoreInputs = <M>(
 ) => {
   const fields = Fields.of(h, words, form);
   const own = setup.files;
-  const { bucket, prefix, secretKey } = form.whole.value;
+  const { bucket, prefix } = form.whole.value;
   return fields.form(
     fields.text(fields.cell("name"), { label: setup.name }),
     fields.text(fields.cell("endpoint"), { label: own.endpoint, hint: own.endpointHint, type: "url" }),
@@ -125,17 +124,7 @@ const StoreInputs = <M>(
     !isNew && h.p.class("faint").children(own.where(placeOf({ bucket, prefix }))),
     fields.checkbox(fields.cell("pathStyle"), { label: own.pathStyle, hint: own.pathStyleHint }),
     fields.text(fields.cell("accessKey"), { label: own.accessKey, autocomplete: "off" }),
-    fields.secret(
-      {
-        path: "secretKey",
-        value: secretKey,
-        set: (typed) =>
-          typed === undefined
-            ? Struct.omit(form.whole.value, ["secretKey"])
-            : { ...form.whole.value, secretKey: typed },
-      },
-      { label: own.secretKey, isStored: !isNew },
-    ),
+    fields.secret(fields.cell("secretKey"), { label: own.secretKey, isStored: !isNew }),
     h.p.class("faint").children(own.trial),
     fields.finish(words.messages.common.save, StaffRoute.Files.href()),
   );

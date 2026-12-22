@@ -530,16 +530,18 @@ const bringAffiliate = Effect.fnUntraced(function* (mergedId: CustomerId, remain
 
 /**
  * Takes away of the account that is merged what an account has only once and
- * the other has already: a payment method, a mail of a campaign, a line in the
- * list of the daily work. Who is in it signs in to the other from then on.
+ * the other has already: a payment method, what was filled in for a custom
+ * field, a mail of a campaign, a line in the list of the daily work. Who is in
+ * it signs in to the other from then on.
  */
 const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { campaignRecipients, dailyEntries, payMethods, sessions, tokens } = tables;
-  const [there, methods, entries] = [
+  const { campaignRecipients, dailyEntries, fieldValues, payMethods, sessions, tokens } = tables;
+  const [there, methods, entries, values] = [
     alias(campaignRecipients, "there"),
     alias(payMethods, "there"),
     alias(dailyEntries, "there"),
+    alias(fieldValues, "there"),
   ];
   yield* writer.delete(payMethods).where(
     and(
@@ -572,6 +574,17 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
         ),
       ),
     );
+  yield* writer.delete(fieldValues).where(
+    and(
+      eq(fieldValues.customerId, mergedId),
+      exists(
+        writer
+          .select()
+          .from(values)
+          .where(and(eq(values.customerId, remainingId), eq(values.fieldId, fieldValues.fieldId))),
+      ),
+    ),
+  );
   yield* writer.delete(campaignRecipients).where(
     and(
       eq(campaignRecipients.customerId, mergedId),

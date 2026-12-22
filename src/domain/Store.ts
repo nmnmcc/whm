@@ -5,6 +5,7 @@
 import { pipe, Schema, SchemaTransformation, String } from "effect";
 
 import { Amount, Price } from "./Amount.ts";
+import { AskedField } from "./CustomFields.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
 import { DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
@@ -91,7 +92,8 @@ export const StoreProduct = Schema.Struct({
   currency: Currency,
   group: Schema.Struct({ slug: Slug, name: FoundText }),
   searchTexts: SearchTextsView,
-  requireDomain: Schema.Boolean,
+  /** What it is ordered for, if anything: a domain, which can be registered along with it, or the host name of a server. */
+  naming: Schema.NullOr(Schema.Literals(["domain", "hostname"])),
   options: Schema.Array(StoreOption),
   addons: Schema.Array(StoreAddon),
 });
@@ -194,6 +196,10 @@ export const CartQuote = Schema.Struct({
       period: Schema.NullOr(Period),
       /** What the next renewal costs with its add-ons, before taxes; nothing if it does not recur. */
       renewal: Schema.NullOr(Amount),
+      /** The custom fields of the product, which the order asks. */
+      fields: Schema.Array(AskedField),
+      /** Whether whoever orders it can choose the password of its root user, as it is a server. */
+      hasRoot: Schema.Boolean,
     }),
   ),
   domains: Schema.Array(
@@ -204,6 +210,8 @@ export const CartQuote = Schema.Struct({
       renewal: Amount,
       /** Whether the registry wants more for this name than for others. It is ordered and renewed year by year. */
       premium: Schema.Boolean,
+      /** What the registry asks, in the language of the reader, and has to know when the name is ordered. */
+      fields: Schema.Array(AskedField),
     }),
   ),
   renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),

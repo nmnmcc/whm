@@ -13,6 +13,7 @@ import {
   Rating,
   ReplyInput,
   TicketEntry,
+  TicketFieldsInput,
   TicketInput,
   TicketNumber,
   TicketView,
@@ -55,6 +56,11 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
       payload: rating,
       error,
     }).annotate(NeedsOfCustomer, "support"),
+    /** Changes what is filled in for the custom fields of the ticket. Those that are left out stay as they are. */
+    HttpApiEndpoint.put("fill", "/tickets/:number/fields", { params, payload: TicketFieldsInput, error }).annotate(
+      NeedsOfCustomer,
+      "support",
+    ),
     HttpApiEndpoint.post("close", "/tickets/:number/closure", { params, error }).annotate(NeedsOfCustomer, "support"),
     /** Says how good the help was in a ticket that is closed, if its department wants to know. */
     HttpApiEndpoint.put("judge", "/tickets/:number/opinion", { params, payload: OpinionInput, error }).annotate(
@@ -95,6 +101,7 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
       payload: rating,
       error,
     }),
+    HttpApiEndpoint.put("fill", "/guest-tickets/:number/fields", { params, query, payload: TicketFieldsInput, error }),
     HttpApiEndpoint.post("close", "/guest-tickets/:number/closure", { params, query, error }),
     HttpApiEndpoint.put("judge", "/guest-tickets/:number/opinion", { params, query, payload: OpinionInput, error }),
     HttpApiEndpoint.get("download", "/guest-tickets/:number/attachments/:id", {

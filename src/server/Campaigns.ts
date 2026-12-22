@@ -3,7 +3,7 @@
  * when it begins, and looked at again when their turn comes: whoever has
  * closed the account or wants no news any more does not get it.
  */
-import { and, count, eq, exists, isNotNull, lte, ne, sql } from "drizzle-orm";
+import { and, count, eq, exists, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Struct } from "effect";
 
 import {
@@ -22,6 +22,7 @@ import {
 import type { CampaignId, CustomerId, MailId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
+import { OpenCustomerStatus } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
 import { ofCustomers } from "./Conditions.ts";
@@ -40,7 +41,7 @@ type Campaign = typeof campaigns.$inferSelect;
 
 /** Whoever may get a mail at all. */
 export const mayGet = (isMarketing: boolean) =>
-  and(ne(customers.status, "closed"), isMarketing ? eq(customers.marketing, true) : undefined);
+  and(inArray(customers.status, OpenCustomerStatus.literals), isMarketing ? eq(customers.marketing, true) : undefined);
 
 const isMeant = ({ conditions, isMarketing }: typeof Reach.Type) =>
   Effect.map(ofCustomers(conditions), (isAsked) => and(mayGet(isMarketing), isAsked));

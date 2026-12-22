@@ -1,4 +1,7 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("de");
 
 export const report: Messages["report"] = {
   report: {
@@ -15,12 +18,17 @@ export const report: Messages["report"] = {
     countries: {
       title: "Kundenkonten nach Land",
       about:
-        "Nicht geschlossene Kundenkonten nach dem Land ihrer Adresse, und wie viele davon einen aktiven Dienst haben.",
+        "Nicht geschlossene Kundenkonten nach dem Land ihrer Adresse: wie viele davon einen aktiven Dienst haben und wie viele aktive Dienste es gibt. Zusatzleistungen zählen nicht mit.",
+    },
+    origins: {
+      title: "Woher die Kundschaft kommt",
+      about:
+        "Kundenkonten, die im Zeitraum eröffnet wurden, nach Monat und nach der Antwort auf das Zusatzfeld, das fragt, wie man Sie gefunden hat. Konten ohne Antwort werden als solche gezählt. Solange kein Feld danach fragt, bleibt der Bericht leer.",
     },
     lifetimes: {
       title: "Laufzeit von Diensten",
       about:
-        "Wie viele Dienste und Domains noch laufen und wie viele beendet sind, und wie viele Monate sie im Durchschnitt liefen: von ihrer Registrierung bis zu ihrem Ende oder bis heute. Zusatzleistungen sind nicht enthalten, da der Tag, an dem eine endet, nicht gespeichert wird.",
+        "Wie viele Dienste, Zusatzleistungen und Domains noch laufen und wie viele beendet sind, nach Produkt oder Domainendung und Abrechnungszeitraum, und wie viele Monate die beendeten liefen, im Durchschnitt und im Median: von ihrer Registrierung bis zu dem Tag, an dem sie endeten. Was nie lief, etwa aus einer stornierten Bestellung, ist nicht enthalten.",
     },
     daily: {
       title: "Arbeit nach Tagen",
@@ -158,7 +166,10 @@ export const report: Messages["report"] = {
     customers: "Kundenkonten",
     live: "Laufen noch",
     ended: "Beendet",
-    months: "Monate im Durchschnitt",
+    averageMonths: "Monate im Durchschnitt",
+    medianMonths: "Monate im Median",
+    services: "Aktive Dienste",
+    origin: "Herkunft",
     newOrders: "Aufgegebene Bestellungen",
     acceptedOrders: "Angenommene Bestellungen",
     invoicesIssued: "Ausgestellte Rechnungen",
@@ -294,6 +305,8 @@ export const report: Messages["report"] = {
   },
   source: { product: "Produkt", addon: "Zusatzleistung", domain: "Domain" },
   answer: { yes: "Ja", no: "Nein" },
+  unanswered: "Keine Antwort",
+  everyYears: (years) => plural(years, { one: "Jährlich", other: `Alle ${years.text} Jahre` }),
   perCurrency: "Beträge sind nach Währung aufgeführt und werden nicht über Währungen hinweg addiert.",
   converted: "Summe, umgerechnet zu Ihren Wechselkursen",
 };

@@ -197,6 +197,10 @@ export interface DocumentWords {
   readonly method: string;
   /** How money moved, with what that was. */
   readonly moved: (kind: string, way: string) => string;
+  /** The value of a custom field that is a box, if it is ticked. */
+  readonly ticked: string;
+  /** A custom field that is printed. */
+  readonly field: (name: string, value: string) => string;
   readonly reference: string;
   readonly notes: string;
   /** Stands above the account to which the money goes. */
@@ -377,6 +381,10 @@ export interface ReportWords {
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly answer: Names<"no" | "yes">;
+  /** What a customer is counted as who did not say where they found the operator. */
+  readonly unanswered: string;
+  /** How often a domain is billed that is registered for some years at a time. */
+  readonly everyYears: (years: Count) => string;
   /** Stands under a table with amounts. */
   readonly perCurrency: string;
   /** Names a sum over several currencies. */
@@ -400,6 +408,12 @@ export interface Messages {
     readonly billing: string;
     readonly onHold: string;
     readonly inProgress: string;
+  };
+  /** What a product of servers asks when it is ordered, from the start: its custom fields, which staff can change. */
+  readonly serverFields: {
+    readonly firstPrefix: string;
+    readonly secondPrefix: string;
+    readonly prefixHint: string;
   };
   /** The rules of the operator. */
   readonly settings: {

@@ -26,6 +26,12 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "O fim precisa vir depois do início.",
   one_day: "Um registro pode ter no máximo um dia.",
   extension: "Digite uma extensão de domínio, como .com ou .jp.",
+  choice: "Escolha uma das opções.",
+  field_key: "Use letras minúsculas, dígitos e sublinhados, começando por uma letra, como tax_office.",
+  field_pattern: "O valor não está no formato que a descrição do campo pede.",
+  pattern: "Digite uma expressão regular na sintaxe do RE2. Referências anteriores e lookarounds não são possíveis.",
+  seen_by_customers: "Só um campo que os clientes veem pode ser obrigatório, pois só eles precisam preenchê-lo.",
+  shown_not_secret: "Uma senha nunca é exibida, por isso não pode constar nas faturas nem ser contada nos relatórios.",
   bucket: "Digite o nome de um bucket: letras, números, pontos, hifens e sublinhados.",
   host_key: "Digite uma impressão digital que comece com SHA256:, como o ssh-keygen -l mostra.",
   certificate_fingerprint:
@@ -51,7 +57,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_formats: "Dois tipos de documento teriam os mesmos números. Dê a cada um o seu próprio formato.",
   number_period:
     "Números que recomeçam em 1 a cada ano precisam de {YEAR}, e os que recomeçam a cada mês também de {MONTH}. Caso contrário, um número seria usado duas vezes.",
-  phone: "Digite o número com + e o código do país, como +81 3 1234 5678.",
+  phone: "Digite o número como é discado no país do endereço, ou com + e o código do país, como +81 3 1234 5678.",
   promotion_code: "Use apenas letras, números, hifens e sublinhados.",
   readable: "O texto contém caracteres ilegíveis.",
   return_address:
@@ -174,6 +180,7 @@ export const common: Common = {
   yes: "Sim",
   no: "Não",
   none: "Nenhum",
+  notGiven: "Não informado",
   optional: "opcional",
   choose: "Escolha uma opção",
   stored: "Já armazenado – digite para substituir",
@@ -208,6 +215,9 @@ export const common: Common = {
   country: "País ou região",
   street: "Endereço (rua, número e complemento)",
   address: "Endereço",
+  usualPart: "A maioria dos endereços deste país tem esta informação.",
+  phoneHint: "Como é discado no país do endereço, ou com + e o código do país.",
+  phoneRead: (number) => `Será salvo como ${number}.`,
   place: {
     area: "Área",
     city: "Cidade",

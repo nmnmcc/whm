@@ -34,6 +34,7 @@ import { Forward, Ipv4, type RecordKind, ZoneRecord } from "#domain/Zone";
 import { type Answer, exchange, Http } from "../Http.ts";
 import { isRefusal, ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
 import { define, type RegistrarDriver } from "../Registrar.ts";
+import { askedBy, namecheap as attributes, toldOf } from "./Attributes.ts";
 import {
   contactOf,
   didNotCome,
@@ -694,7 +695,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namecheap">
 };
 
 export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map(Http, (http) =>
-  define("namecheap", (settings) => {
+  define("namecheap", askedBy.namecheap, (settings) => {
     const account = connect(http, settings);
     const { addressOf, ask, contactsOf, costsOf, details, find, forwardsOf, hostsOf, order } = account;
     return {
@@ -723,7 +724,7 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
           };
         });
       }),
-      register: ({ contacts, idProtection, language, name, nameservers, premium, years }) =>
+      register: ({ contacts, fields, idProtection, language, name, nameservers, premium, years }) =>
         Effect.flatMap(priceOf(premium), (price) =>
           orderOnce(
             find(name),
@@ -738,6 +739,7 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
                 IdnCode: language === null ? undefined : languageCodes[language],
                 ...price,
                 ...contactsIn(contacts),
+                ...toldOf(attributes, name, fields),
               },
               ["DomainCreateResult"],
               Creation,
@@ -754,7 +756,7 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
             }),
           ),
         ),
-      // The domain keeps its contacts and nameservers, and gets one year, whatever was ordered.
+      // The domain keeps its contacts, what its registry was told and its nameservers, and gets one year, whatever was ordered.
       transfer: ({ authCode, idProtection, name }) =>
         orderOnce(
           find(name),
@@ -808,12 +810,17 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
               billing: recordedIn(told, "billing"),
             }),
           ),
-        set: Effect.fn("Namecheap.contacts.set")(function* (name, contacts) {
-          // Some registries want more than contacts, such as a reason to have the domain. That stays.
+        set: Effect.fn("Namecheap.contacts.set")(function* (name, contacts, fields) {
+          // Some registries want more than contacts, such as a reason to have the domain. What is not given stays.
           const { CurrentAttributes: more = {} } = yield* contactsOf(name);
           yield* order(
             "domains.setContacts",
-            { DomainName: name, ...Record.filter(more, String.isNonEmpty), ...contactsIn(contacts) },
+            {
+              DomainName: name,
+              ...Record.filter(more, String.isNonEmpty),
+              ...toldOf(attributes, name, fields),
+              ...contactsIn(contacts),
+            },
             "DomainSetContactResult",
             "issuccess",
           );

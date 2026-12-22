@@ -198,9 +198,19 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
   const translate = (name: Translated) => resolve(name, [invoice.language, settings.language]);
   return {
     ...Struct.omit(entryOf(invoice), ["customer"]),
-    ...Struct.pick(invoice, ["paidOn", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
+    ...Struct.pick(invoice, [
+      "paidOn",
+      "seller",
+      "buyer",
+      "fields",
+      "subtotal",
+      "taxInclusive",
+      "paid",
+      "credit",
+      "notes",
+    ]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
-    lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
+    lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount", "fields"])),
     taxes: Tax.charges(Corrections.policyOf(invoice), items, translate),
     corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
       ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
@@ -269,7 +279,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     gateway: invoice.gateway,
     orders: invoice.orders,
     lines: Array.map(invoice.items, (item) => ({
-      ...Struct.pick(item, ["id", "kind", "description", "amount", "taxable", "standing", "credited"]),
+      ...Struct.pick(item, ["id", "kind", "description", "fields", "amount", "taxable", "standing", "credited"]),
       ...Struct.pick(item, ["serviceId", "domainId", "correctionId"]),
       coversTime: coversTime(item),
     })),

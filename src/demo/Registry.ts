@@ -10,11 +10,13 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
 import { Information } from "#domain/Domains";
 import { Contacts } from "#domain/Registrant";
+import { RegistryValues } from "#domain/RegistryFields";
 import { CurrencyCode, Extension, HostName } from "#domain/Text";
 import { isComingDomain } from "#domain/Vocabulary";
 import { Forward, Host, ZoneRecord } from "#domain/Zone";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Registrar from "#server/modules/Registrar";
+import { askedBy } from "#server/modules/registrars/Attributes";
 import { Registries } from "#server/modules/Registries";
 
 /** What the registrar knows of a domain. */
@@ -27,6 +29,7 @@ export const RegisteredDomain = Schema.Struct({
   nameservers: Schema.Array(HostName),
   isLocked: Schema.Boolean,
   contacts: Schema.toEncoded(Contacts),
+  fields: RegistryValues,
   isVerified: Schema.Boolean,
   idProtection: Schema.Boolean,
   records: Schema.Array(ZoneRecord),
@@ -96,7 +99,7 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
   });
   const begin = Effect.fnUntraced(function* (
     call: string,
-    { contacts, idProtection, name, nameservers, years }: Registrar.Transfer | Registrar.Registration,
+    { contacts, fields, idProtection, name, nameservers, years }: Registrar.Transfer | Registrar.Registration,
     status: RegisteredDomain["status"],
   ) {
     yield* heard(call);
@@ -107,6 +110,7 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
       nameservers: Array.isReadonlyArrayNonEmpty(nameservers) ? nameservers : ownNameservers,
       isLocked: true,
       contacts: yield* Effect.orDie(Schema.encodeEffect(Contacts)(contacts)),
+      fields,
       isVerified: false,
       idProtection,
       records: [],
@@ -158,10 +162,11 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
     authCode: (name: HostName) => Effect.as(find(name), Redacted.make(`EPP-${String.toUpperCase(name)}`)),
     contacts: {
       get: (name: HostName) => Effect.map(find(name), Struct.get("contacts")),
-      set: (name: HostName, contacts: Contacts) =>
-        Effect.flatMap(Effect.orDie(Schema.encodeEffect(Contacts)(contacts)), (encoded) =>
-          change("contacts", name, { contacts: encoded }),
-        ),
+      set: Effect.fnUntraced(function* (name: HostName, contacts: Contacts, fields: RegistryValues) {
+        const encoded = yield* Effect.orDie(Schema.encodeEffect(Contacts)(contacts));
+        const { fields: known } = yield* find(name);
+        yield* change("contacts", name, { contacts: encoded, fields: { ...known, ...fields } });
+      }),
     },
     verification: {
       get: (name: HostName) => Effect.map(find(name), ({ isVerified }) => ({ isVerified, isChanging: false })),
@@ -221,11 +226,13 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
 /** The registrars that wsctl knows, each played with what it can do. */
 export const registrarsOf = (all: ReturnType<typeof play>) =>
   Registrar.Registrars.of({
-    namecheap: Registrar.define("namecheap", () =>
+    namecheap: Registrar.define("namecheap", askedBy.namecheap, () =>
       Struct.omit(all, ["authCode", "release", "removal", "suggestions", "verification"]),
     ),
-    namesilo: Registrar.define("namesilo", () => Struct.omit(all, ["release", "removal", "suggestions"])),
-    resellerclub: Registrar.define("resellerclub", () => Struct.omit(all, ["forwards"])),
+    namesilo: Registrar.define("namesilo", askedBy.namesilo, () =>
+      Struct.omit(all, ["release", "removal", "suggestions"]),
+    ),
+    resellerclub: Registrar.define("resellerclub", askedBy.resellerclub, () => Struct.omit(all, ["forwards"])),
   });
 
 /** A domain as an RDAP server describes it (RFC 9083). */

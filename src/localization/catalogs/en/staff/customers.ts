@@ -7,7 +7,6 @@ export const customers = {
     name: "Name",
     company: "Company",
     phone: "Phone",
-    phoneHint: "With + and the country calling code.",
     hasAddress: "The address is known",
     taxId: "Tax ID",
     taxIdHint: "A VAT number begins with its country, such as DE or GB.",

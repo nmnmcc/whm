@@ -8,7 +8,6 @@ export const registry: RegistryWords = {
     organization: "組織",
     email: "電子郵件地址",
     phone: "電話",
-    phoneHint: "請以 + 和國家／地區代碼開頭。",
   },
   part: {
     records: "DNS 記錄",
@@ -122,6 +121,11 @@ export const registry: RegistryWords = {
     remove: "刪除網域",
     question: (domain) => `要徹底刪除 ${domain} 嗎？`,
     consequence: "使用此名稱的網站和郵件會立即停止運作，其他人可以註冊此網域。已支付的費用不予退還。",
+  },
+  asked: {
+    title: "註冊局要求的資訊",
+    forDomain: (domain: string) => `${domain} 的註冊局要求的資訊`,
+    hint: "註冊局只有收到這些資訊才會核准註冊網域，並且可能會公開這些資訊。",
   },
   together: {
     title: "對已勾選的網域",

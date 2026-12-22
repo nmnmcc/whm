@@ -49,6 +49,7 @@ import { shown } from "#localization/Sums";
 import type { StoredFile } from "../Attachments.ts";
 import * as Books from "../Books.ts";
 import { policyOf } from "../Corrections.ts";
+import * as CustomFields from "../CustomFields.ts";
 import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -273,6 +274,10 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
     const vault = yield* Vault;
     const { service, factsOf } = yield* aboutService(...statuses)(id);
     const password = service.password === null ? "" : yield* vault.open("service", service.password);
+    const serviceFields = yield* CustomFields.textsOf(
+      { _tag: "Service", serviceId: id, productId: service.productId },
+      "customer",
+    );
     const { server } = service;
     const facts = (wording: Wording) => ({
       ...factsOf(wording),
@@ -281,6 +286,7 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
       nameservers: Array.join(server?.nameservers ?? [], "\n"),
       username: service.username,
       password,
+      serviceFields,
     });
     return { service, facts };
   });

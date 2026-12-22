@@ -6,6 +6,7 @@ import type { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
+import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
 import type { FileLimits } from "#domain/Files";
 import { type Delivery, DeliveryInput, type TemplateFile, TemplateKey } from "#domain/Templates";
@@ -53,11 +54,11 @@ export const DeliveryPart = <M>(
 ) => {
   const own = setup.delivery;
   const kept = Array.map(files, Struct.get("id"));
-  return h.details
-    .class("card folded")
-    .attr("open", isOpen ? "" : undefined)
-    .children(
-      h.summary(h.h2(own.title), h.span.class("faint small").children(own.about)),
+  return h.div.class("card").children(
+    Unfold(
+      h,
+      h.h2(own.title),
+      h.p.class("faint small").children(own.about),
       DeliveryForm(h, {
         // Once files have been added, the form begins anew with them.
         key: Array.join(kept, " "),
@@ -88,5 +89,6 @@ export const DeliveryPart = <M>(
           );
         },
       }),
-    );
+    ).attr("open", isOpen ? "" : undefined),
+  );
 };

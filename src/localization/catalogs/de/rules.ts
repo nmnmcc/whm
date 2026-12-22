@@ -219,7 +219,7 @@ export const rule: Messages["rule"] = {
   gateway_not_chosen:
     "Diese Rechnung wird auf die dafür gewählte Weise bezahlt. Bitte schreiben Sie uns, um das zu ändern.",
   profile_incomplete:
-    "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was nicht als optional gekennzeichnet ist.",
+    "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was mit einem Stern gekennzeichnet ist.",
   profile_locked: "Einiges davon kann nur unser Team ändern. Bitte wenden Sie sich an uns.",
   password_short: "Dieses Passwort ist für diese Installation zu kurz. Bitte wählen Sie ein längeres.",
   password_leaked:
@@ -264,6 +264,20 @@ export const rule: Messages["rule"] = {
     "Die Vorlage ist nicht lesbar: Eine Markierung wird nicht geschlossen oder schließt etwas, das nicht geöffnet wurde.",
   mail_templates_name_taken: "Eine Vorlage mit diesem Namen gibt es bereits.",
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",
+  field_answer: "Ein Feld ist nicht so ausgefüllt, wie es sein muss.",
+  field_kind_kept:
+    "Für dieses Feld sind Werte gespeichert, daher kann sich seine Art nicht ändern. Legen Sie stattdessen ein neues Feld an.",
+  field_unknown: "Es wurde ein Feld ausgefüllt, nach dem hier nicht gefragt wird.",
+  field_not_settable: "Gesetzt werden kann nur ein Feld der Abteilung, in der die Anfrage dann ist, und kein Passwort.",
+  field_setting_department:
+    "Eine Regel setzt ein Feld nur, wenn sie für genau eine Abteilung gilt oder die Anfragen in eine verschiebt.",
+  field_setting_kept:
+    "Eine Regel oder eine geplante Aktion setzt dieses Feld auf einen Wert, der dann nicht mehr passen würde. Ändern Sie zuerst die Regel oder die Aktion.",
+  placeholder_unknown:
+    "Der Text enthält einen Platzhalter, den wsctl nicht kennt, etwa ein Zusatzfeld, das es nicht gibt, das ein Passwort enthält oder das nur für das Team ist.",
+  fields_key_taken: "Ein anderes Feld trägt diesen Namen bereits.",
+  fields_origin: "Nur ein Feld der Kundschaft kann fragen, wie sie auf Sie aufmerksam wurde.",
+  fields_on_invoice: "Ein Feld von Anfragen kann nicht auf Rechnungen stehen.",
   ticket_changed:
     "Jemand hat diese Anfrage inzwischen geändert oder beantwortet. Bitte sehen Sie sich an, was neu ist, und senden Sie dann noch einmal.",
   ticket_closed_by_staff: "Nur unser Team kann diese Anfrage schließen.",

@@ -99,7 +99,9 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 3. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
    as the memory of a virtual machine: give it the **Name at the panel** that [its panel
    expects](integrations.md#options-that-change-a-setting).
-4. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
+4. Under **Custom fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
+   product of the kind **Server** asks for its host name and root password by itself.
+5. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
    add-on has an account of its own or changes that of the service.
 
 A new product is in the store at once, unless you mark it as **Hidden**. Whoever knows the address of a hidden product can

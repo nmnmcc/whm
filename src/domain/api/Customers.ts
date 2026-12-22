@@ -19,10 +19,12 @@ import {
   StaffContactView,
 } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
+import { AskedField, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
+import { ShownPassword } from "../Password.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
@@ -42,6 +44,8 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.change",
     ),
+    /** The custom fields of customers, as staff fill them in. */
+    HttpApiEndpoint.get("fields", "/customer-fields/asked", { success: Schema.Array(AskedField), error }),
     HttpApiEndpoint.get("get", "/customers/:id", { params, success: CustomerView, error }),
     HttpApiEndpoint.get("totals", "/customers/:id/totals", { params, success: CustomerTotals, error }),
     HttpApiEndpoint.put("edit", "/customers/:id", { params, payload: CustomerEdit, error }).annotate(
@@ -106,6 +110,14 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.change",
     ),
+    /** Answers with a password that was filled in for a custom field. The log keeps who has seen it. */
+    HttpApiEndpoint.post("showPassword", "/customers/:id/fields/:key/password", {
+      params: { ...params, key: FieldKey },
+      success: ShownPassword,
+      error,
+    })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
     HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
       params,
       success: Schema.Array(StaffContactView),

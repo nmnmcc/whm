@@ -79,6 +79,9 @@ export type CustomerNoteId = typeof CustomerNoteId.Type;
 export const DepartmentId = id.pipe(Schema.brand("DepartmentId"));
 export type DepartmentId = typeof DepartmentId.Type;
 
+export const FieldId = id.pipe(Schema.brand("FieldId"));
+export type FieldId = typeof FieldId.Type;
+
 export const DomainId = id.pipe(Schema.brand("DomainId"));
 export type DomainId = typeof DomainId.Type;
 

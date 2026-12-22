@@ -11,6 +11,7 @@ import { IdentityProviderId } from "./Ids.ts";
 import { Secret } from "./Modules.ts";
 import { PasskeyProof } from "./Passkeys.ts";
 import { SecondCode } from "./Password.ts";
+import { reachable } from "./Phone.ts";
 import { expects } from "./Problem.ts";
 import { Email, Line, Slug, WebAddress } from "./Text.ts";
 import { ProviderKind } from "./Vocabulary.ts";
@@ -107,5 +108,5 @@ export const Newcomer = Schema.Struct({
 export type Newcomer = typeof Newcomer.Type;
 
 /** An account that is made for whoever has come back from the service. They choose no password. */
-export const NewcomerRegistration = Schema.Struct(Struct.omit(Registration.fields, ["password"]));
+export const NewcomerRegistration = reachable(Schema.Struct(Struct.omit(Registration.to.fields, ["password"])));
 export type NewcomerRegistration = typeof NewcomerRegistration.Type;

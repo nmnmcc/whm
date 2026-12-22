@@ -28,6 +28,12 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "The end must come after the beginning.",
   one_day: "An entry can be at most a day long.",
   extension: "Enter a domain extension, such as .com or .jp.",
+  choice: "Choose one of the choices.",
+  field_key: "Use small letters, digits and underscores, beginning with a letter, such as tax_office.",
+  field_pattern: "This is not in the form that the description of the field asks for.",
+  pattern: "Enter a regular expression in the syntax of RE2. Back-references and look-around are not possible.",
+  seen_by_customers: "Only a field that customers see can be required, as only customers are held to it.",
+  shown_not_secret: "A password is never shown, so it can be neither printed on invoices nor counted in reports.",
   bucket: "Enter the name of a bucket: letters, digits, dots, hyphens and underscores.",
   host_key: "Enter a fingerprint that begins with SHA256:, as ssh-keygen -l shows it.",
   certificate_fingerprint:
@@ -53,7 +59,8 @@ const shape: Readonly<Record<Shape, string>> = {
   number_formats: "Two kinds of documents would get the same numbers. Give each its own format.",
   number_period:
     "Numbers that begin at 1 each year need {YEAR}, and those that do so each month also need {MONTH}. Otherwise a number would be given twice.",
-  phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
+  phone:
+    "Enter the number as it is dialled in the country of the address, or with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
   readable: "This contains characters that cannot be read.",
   return_address:
@@ -177,6 +184,8 @@ export const common = {
   yes: "Yes",
   no: "No",
   none: "None",
+  /** Stands where nobody has answered yet, which is no answer. */
+  notGiven: "Not given",
   optional: "optional",
   /** A choice that has not been made yet. */
   choose: "Please choose",
@@ -211,6 +220,11 @@ export const common = {
   street: "Street address",
   /** Where the city is part of it. */
   address: "Address",
+  /** Beside a part of an address that is still empty. Nobody can know that every address has it. */
+  usualPart: "Most addresses in this country have it.",
+  phoneHint: "As it is dialled in the country of the address, or with + and the country calling code.",
+  /** How a number without a calling code was understood. */
+  phoneRead: (number: string) => `Will be saved as ${number}.`,
   /** What people call the parts of an address, which depends on the country. */
   place: {
     area: "Area",

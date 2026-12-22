@@ -94,7 +94,6 @@ export const NewProject = Html.component({
                         label: own.taskList,
                         hint: own.taskListHint,
                         none: own.noTaskList,
-                        isExpected: true,
                         options: Array.map(lists, ({ id, name }) => ({ value: id, label: name })),
                       }),
                     fields.submit(own.create),

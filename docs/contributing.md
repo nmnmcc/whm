@@ -76,6 +76,8 @@ with `refused` if asking again is no use, with `unreachable` if it may be, and w
 at all.
 
 Registrars, payment providers and tax authorities work the same way, with `Registrar.ts`, `Gateway.ts` and `Authority.ts`.
+A registrar also declares what the registries of its extensions ask, as fields with their texts in every language. Pages ask
+them and the server checks them without any code of their own, and the driver gets the values with each registration.
 Say in your pull request whether you tried the driver with a real account.
 
 ## Add a page
@@ -90,8 +92,8 @@ Start from a page that is like yours, such as `src/staff/pages/content/Announcem
 4. Its texts in every catalog, and for staff the entry in `Navigation.ts`.
 
 The test of the pages finds it as soon as a link leads to it. It fails on errors in the console, on what is not accessible,
-and on what does not fit a small screen. It also looks at the pages as someone who may change nothing, and fails on a button
-that is offered all the same.
+on what does not fit a small screen, on text that is cut off, and on a star at a field that may be blank, or a field without one
+that may not. It also looks at the pages as someone who may change nothing, and fails on a button that is offered all the same.
 
 ## The guides
 

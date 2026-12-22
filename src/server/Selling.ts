@@ -1,5 +1,5 @@
 /** What staff sell to a customer: what there is to choose from, what it costs, and the order for it. */
-import { Array, Effect, Option, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, HashMap, Option, pipe, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
@@ -18,6 +18,7 @@ import { Account, asked, Office } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Promotions from "./Promotions.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
@@ -53,6 +54,12 @@ export const assortment = Effect.gen(function* () {
     },
     orderBy: { position: "asc", id: "asc" },
   });
+  const registrars = HashMap.fromIterable(
+    Array.map(
+      yield* read.query.tlds.findMany({ columns: { tld: true, registrar: true } }),
+      ({ registrar, tld }) => [tld, registrar] as const,
+    ),
+  );
   const money = (amount: Pricing.PricedService["firstAmount"]) => ({ amount, currency });
   return {
     currency,
@@ -70,7 +77,11 @@ export const assortment = Effect.gen(function* () {
         }),
       ),
     })),
-    extensions: yield* Store.extensionsFor(buyer),
+    extensions: yield* Effect.forEach(yield* Store.extensionsFor(buyer), (offered) => {
+      const { extension } = offered;
+      const registrar = Option.getOrNull(HashMap.get(registrars, extension));
+      return Effect.map(RegistryFields.askedAt({ extension, registrar }), (fields) => ({ ...offered, fields }));
+    }),
     contact: {
       ...Struct.pick(customer, ["name", "company", "email", "address"]),
       phone: customer.phone ?? "",
@@ -154,7 +165,7 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
   if (Predicate.isNotNull(promotion)) yield* Pricing.lockPromotion(promotion);
   const priced = yield* Renewals.cart({ products, domains, renewals: [], renewedServices: [], promotion }, buyer);
   const isPaid = invoicing === "none";
-  const booked = yield* Orders.book(priced, { ...sale, isPaid });
+  const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff" });
   const { id, number } = booked.order;
   if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: id });
   const invoice = isPaid

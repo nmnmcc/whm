@@ -6,7 +6,6 @@ export const account: CustomerTexts["account"] = {
     nameHint: "Votre nom complet, tel que vous l’écrivez.",
     company: "Entreprise",
     phone: "Téléphone",
-    phoneHint: "Avec + et l’indicatif du pays.",
     hasAddress: "Indiquer une adresse",
     locked: "Contactez-nous si l’une de ces informations a changé :",
     taxId: "Numéro fiscal ou de TVA",

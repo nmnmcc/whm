@@ -39,12 +39,14 @@ import { type Extension, extensionOf, HostName, isInternational, type Slug } fro
 import type { Translated } from "#domain/Translated";
 
 import { Actor, columns } from "./Actor.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
 import * as Limits from "./Limits.ts";
 import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIds from "./TaxIds.ts";
@@ -288,7 +290,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     currency,
     group: { slug: group.slug, name: textOf(group.name) },
     searchTexts: searchTextsFor(buyer, found.searchTexts),
-    requireDomain: found.requireDomain,
+    naming: found.requireDomain ? (found.kind === "server" ? "hostname" : "domain") : null,
     options: pipe(
       Array.flatMap(found.optionGroups, Struct.get("options")),
       Array.map((option) => optionOf(option, entry.offers, found, buyer)),
@@ -536,25 +538,33 @@ export const quoteOf = Effect.fnUntraced(function* (
   buyer: Pricing.Buyer,
   currency: Currency,
 ) {
+  const questions = yield* Effect.forEach(products, (item) =>
+    CustomFields.askedFields({ _tag: "Product", productId: item.product.id }, "first"),
+  );
   return {
     currency,
-    products: Array.map(products, (item) => ({
+    products: Array.map(Array.zip(products, questions), ([item, fields]) => ({
       productId: item.product.id,
       cycle: item.cycle,
       lines: Array.map(Pricing.linesOf(item), shownLine),
       period: item.period ?? null,
       renewal: renewalOf(item, buyer),
+      fields,
+      hasRoot: item.product.kind === "server",
     })),
-    domains: Array.map(domains, ({ extras, item, line, premium, recurringAmount }) => ({
-      name: item.name,
-      kind: item.kind,
-      premium: Predicate.isNotNull(premium),
-      lines: Array.map([line, ...Array.map(extras, Struct.get("line"))], shownLine),
-      renewal: sumAll([
-        due(recurringAmount, buyer.terms, line),
-        ...Array.map(extras, (extra) => times(due(extra.recurringAmount, buyer.terms, extra.line), item.years)),
-      ]),
-    })),
+    domains: yield* Effect.forEach(domains, ({ extras, item, line, premium, recurringAmount, tld }) =>
+      Effect.map(RegistryFields.askedAt({ registrar: tld.registrar, extension: tld.tld }), (fields) => ({
+        fields: Array.map(fields, RegistryFields.readBy(buyer.wording)),
+        name: item.name,
+        kind: item.kind,
+        premium: Predicate.isNotNull(premium),
+        lines: Array.map([line, ...Array.map(extras, Struct.get("line"))], shownLine),
+        renewal: sumAll([
+          due(recurringAmount, buyer.terms, line),
+          ...Array.map(extras, (extra) => times(due(extra.recurringAmount, buyer.terms, extra.line), item.years)),
+        ]),
+      })),
+    ),
     renewals: Array.map(renewals, ({ domain, lines }) => ({ domainId: domain.id, lines: Array.map(lines, shownLine) })),
     renewedServices: Array.map(renewedServices, ({ line, service }) => ({
       serviceId: service.id,

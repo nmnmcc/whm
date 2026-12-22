@@ -63,6 +63,11 @@ export interface Account {
   readonly data: Readonly<Record<string, string>>;
   /** The same of the other accounts that the customer has or had at the server, the latest first. */
   readonly others: ReadonlyArray<Readonly<Record<string, string>>>;
+  /**
+   * What was filled into the custom fields of the service, by the keys that the
+   * operator gave them. A ticked box is `on`, and passwords are opened.
+   */
+  readonly fields: Readonly<Record<string, Redacted.Redacted>>;
 }
 
 /** What a link in a panel is for, as the panel groups them. */

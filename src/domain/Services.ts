@@ -6,6 +6,7 @@ import { Price } from "./Amount.ts";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
+import { FilledField } from "./CustomFields.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
@@ -233,6 +234,8 @@ export const ServiceView = Schema.Struct({
   server: Schema.NullOr(Schema.Struct({ hostname: HostName, nameservers: Schema.Array(HostName) })),
   suspension: Schema.NullOr(Suspension),
   choices: Choices,
+  /** The custom fields of its product with what was filled in, as far as the reader sees them. */
+  fields: Schema.Array(FilledField),
   options: Schema.Array(ChosenOption),
   /** The service that it is an add-on for. */
   parent: Schema.NullOr(ServiceName),

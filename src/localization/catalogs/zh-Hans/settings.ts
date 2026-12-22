@@ -302,9 +302,9 @@ export const settings: Messages["settings"] = {
       label: "客户不能自行更改的项目",
       help: "尚未填写的项目仍可由客户填写，之后只有员工可以更改。",
     },
-    consentBox: {
-      label: "注册时是否询问接收新闻与优惠",
-      help: "在欧盟等地区，预先勾选不构成同意。",
+    askForConsent: {
+      label: "注册时询问是否接收新闻与优惠",
+      help: "显示一个选项框。只有本人勾选才构成同意。",
     },
     consentText: {
       label: "勾选框旁的文字",
@@ -563,7 +563,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "账单联系电话",
-      help: "XRechnung 需要此项，以及贵公司的电子邮件地址。",
+      help: "XRechnung 需要此项，以及贵公司的电子邮件地址。号码若没有 + 和国家/地区代码，则视为贵公司所在国家或地区的本地号码。",
     },
     bankAccount: {
       label: "银行账户",

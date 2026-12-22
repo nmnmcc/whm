@@ -11,6 +11,7 @@ import { Currency, Money } from "./Money.ts";
 import { PromotionCode, PromotionInput } from "./Promotions.ts";
 import { InvoiceName, OrderName, ProductName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
+import { RegistryField } from "./RegistryFields.ts";
 import { StoreExtension } from "./Store.ts";
 import { Notes } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -105,7 +106,8 @@ export type SellableProduct = typeof SellableProduct.Type;
 export const Assortment = Schema.Struct({
   currency: Currency,
   products: Schema.Array(SellableProduct),
-  extensions: Schema.Array(StoreExtension),
+  /** With what the registry of each asks when a name is ordered. */
+  extensions: Schema.Array(Schema.Struct({ ...StoreExtension.fields, fields: Schema.Array(RegistryField) })),
   contact: Schema.Struct({
     name: Schema.String,
     company: Schema.String,

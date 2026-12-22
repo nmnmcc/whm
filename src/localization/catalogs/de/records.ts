@@ -106,6 +106,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   domain: "Domain",
   followUp: "Folgemail",
   extensionCategory: "Kategorie von Endungen",
+  field: "Zusatzfeld",
   download: "Datei zum Herunterladen",
   export: "Export",
   gateway: "Zahlungsart",
@@ -220,6 +221,7 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} der Rechnung ${number} in Guthaben umgewandelt, da Bestellung ${order} zurückgezogen wurde`,
   ServiceEdited: ({ service }) => `Dienst ${service} bearbeitet`,
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
+  ServiceFieldPasswordShown: ({ field, service }) => `Passwort unter „${field}“ von Dienst ${service} angezeigt`,
   MailboxMade: ({ service, address }) => `Postfach ${address} für Dienst ${service} angelegt`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -340,6 +342,9 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailDismissed: ({ sender, ticket }) => `E-Mail von ${sender} in der Anfrage ${ticket} verworfen`,
   TicketEdited: ({ ticket, changes }) =>
     `Anfrage ${ticket} bearbeitet: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `${format.list(Array.map(fields, (name) => `„${name}“`))} in Anfrage ${ticket} geändert`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `Passwort unter „${field}“ in Anfrage ${ticket} angezeigt`,
   TicketDeleted: ({ ticket }) => `Anfrage ${ticket} gelöscht`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} mit Anfrage ${ticket} zusammengeführt`,
   TicketSplit: ({ ticket, into }) => `Nachrichten aus Anfrage ${ticket} in die neue Anfrage ${into} verschoben`,
@@ -366,6 +371,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Konto verlassen",
   OwnerChanged: ({ owner }) => `Konto an ${owner} übergeben`,
   ProfileChanged: () => "Kontodaten geändert",
+  FieldPasswordShown: ({ field }) => `Passwort unter „${field}“ angezeigt`,
   PayerChanged: ({ payer }) =>
     payer === null
       ? "Lässt Rechnungen wieder auf die Kundin oder den Kunden ausstellen"
@@ -455,6 +461,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `${format.money(amount)} für „${description}“ in Anfrage ${ticket} abgerechnet`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "Präfix des ersten Nameservers",
+  secondPrefix: "Präfix des zweiten Nameservers",
+  prefixHint: "Etwa ns1, woraus beim Hostnamen server1.example.com der Name ns1.example.com wird.",
+};
 
 export const installation: Messages["installation"] = {
   full: "Voller Zugriff",

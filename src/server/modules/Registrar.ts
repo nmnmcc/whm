@@ -6,6 +6,7 @@ import type { Cost } from "#domain/Costs";
 import type { Information, Verification } from "#domain/Domains";
 import { type abilities, type RegistrarName, registrars, type RegistrarSettings } from "#domain/Modules";
 import type { RecordedContacts, Role } from "#domain/Registrant";
+import type { RegistryField, RegistryValues } from "#domain/RegistryFields";
 import type { Extension, HostName, NameLanguage } from "#domain/Text";
 import type { Forward, Forwarding, Host, Zone, ZoneRecord } from "#domain/Zone";
 
@@ -28,6 +29,8 @@ export interface Registration {
   readonly premium: Cost | null;
   /** The language of a name in other letters than a to z, which some registries ask for. */
   readonly language: NameLanguage | null;
+  /** What the registry asks beside the contacts, by the keys of the fields that the registrar has for the extension. */
+  readonly fields: RegistryValues;
 }
 
 export interface Transfer extends Omit<Registration, "language" | "premium"> {
@@ -92,7 +95,11 @@ interface Extras {
   readonly authCode: (name: HostName) => Effect.Effect<Redacted.Redacted | null, ModuleError>;
   readonly contacts: {
     readonly get: (name: HostName) => Effect.Effect<RecordedContacts, ModuleError>;
-    readonly set: (name: HostName, contacts: Contacts) => Effect.Effect<void, ModuleError>;
+    /**
+     * Gives a domain these contacts, and tells what the registry asks beside
+     * them as far as that can change. What is not given stays as it is there.
+     */
+    readonly set: (name: HostName, contacts: Contacts, fields: RegistryValues) => Effect.Effect<void, ModuleError>;
   };
   readonly verification: {
     readonly get: (name: HostName) => Effect.Effect<Verification, ModuleError>;
@@ -147,16 +154,23 @@ type Able<Name extends RegistrarName> = Basics &
   Pick<Extras, Offered<Name>> &
   Readonly<Partial<Record<Exclude<keyof Extras, Offered<Name>>, never>>>;
 
+/** What the registries of some extensions ask beside the contacts, by the extension, such as `.co.uk`. */
+export type Asked = Readonly<Record<string, ReadonlyArray<RegistryField>>>;
+
 /** How the core reaches a registrar of any kind. */
 export interface RegistrarDriver {
+  /** Known without opening it, as people are asked long before a registrar is. */
+  readonly fields: Asked;
   readonly open: (settings: Schema.Json) => Effect.Effect<Registrar, ModuleError>;
 }
 
 /** Makes a driver whose settings are checked before it sees them. */
 export const define = <Name extends RegistrarName>(
   name: Name,
+  fields: Asked,
   open: (settings: RegistrarSettings<Name>) => Able<Name>,
 ): RegistrarDriver => ({
+  fields,
   open: (settings) => Effect.map(settingsIn(registrars[name].settings, settings), (own) => discreet(open(own), own)),
 });
 

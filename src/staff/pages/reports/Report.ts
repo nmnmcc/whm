@@ -133,6 +133,8 @@ export const Report = Html.component({
           " · ",
         );
         const title = currency === null ? column : own.chart.inCurrency(column, currency.code);
+        const isFew =
+          currency === null && Array.every(series, ({ values }) => Array.every(values, (value) => value < 4));
         return h.section.class("card chart", series.length === 1 && "chart-one").children(
           BarChart(h, {
             key: title,
@@ -144,6 +146,8 @@ export const Report = Html.component({
             series: Array.map(series, (each) => ({ label: report.column[each.column], data: each.values })),
             horizontal: !isUpright(picture),
             height: isUpright(picture) ? 280 : 56 + 40 * categories.length,
+            // An axis has about five marks, which would stand between whole numbers if there are fewer of something.
+            max: isFew ? 4 : undefined,
             format: (value) =>
               written(asCell({ currency, value: Math.round(value * 10 ** (currency?.decimals ?? 0)) })),
             locale: format.locale,

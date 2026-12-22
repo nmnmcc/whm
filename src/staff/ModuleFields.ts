@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
-import { type Input, onlyFor, type SettingName } from "#domain/Modules";
+import { type Input, neededBy, onlyFor, type SettingName } from "#domain/Modules";
 import { TranslatedNotes } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -78,7 +78,7 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
       const options = {
         label: modules.setting[name],
         hint: help[`${module.name}.${name}`],
-        isExpected: guestOf[name] !== undefined,
+        isDemanded: Array.contains<SettingName>(neededBy, name),
       };
       const at = <A extends Setting>(value: A): Form.Cell<A, Whole> => ({
         path: `${cell.path}.${name}`,
@@ -104,7 +104,7 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
                 set: (typed) =>
                   cell.set(typed === undefined ? Record.remove(cell.value, name) : { ...cell.value, [name]: typed }),
               },
-              { ...options, isStored: Array.contains(module.stored ?? [], name) },
+              { ...options, isDemanded: true, isStored: Array.contains(module.stored ?? [], name) },
             ),
           Text: () => fields.text(at(Predicate.isString(setting) ? setting : ""), options),
           Translated: () => fields.translated(at(isTranslated(setting) ? setting : {}), { ...options, rows: 6 }),

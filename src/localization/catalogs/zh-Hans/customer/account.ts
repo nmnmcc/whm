@@ -6,7 +6,6 @@ export const account: CustomerTexts["account"] = {
     nameHint: "请按照您平时的写法填写全名。",
     company: "公司",
     phone: "电话",
-    phoneHint: "请以 + 和国家/地区代码开头。",
     hasAddress: "填写地址",
     locked: "以下信息如有变动，请与我们联系：",
     taxId: "税号",

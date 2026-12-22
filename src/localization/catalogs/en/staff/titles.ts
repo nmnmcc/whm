@@ -85,6 +85,8 @@ export const titles = {
   OwnWords: "Texts of the pages",
   Website: "Building blocks for your website",
   Departments: "Departments",
+  CustomFields: "Custom fields",
+  ProductFields: "Custom fields of a product",
   Announcements: "News",
   Articles: "Help articles",
   NewArticle: "New help article",

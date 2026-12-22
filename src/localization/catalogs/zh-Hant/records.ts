@@ -102,6 +102,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   domain: "網域",
   followUp: "後續郵件",
   extensionCategory: "後綴分類",
+  field: "自訂欄位",
   download: "下載檔案",
   export: "匯出",
   gateway: "付款方式",
@@ -209,6 +210,7 @@ export const activity: Messages["activity"] = (format) => ({
     `撤銷訂單 ${order}，將帳單 ${number} 中的 ${format.money(amount)} 轉為餘額`,
   ServiceEdited: ({ service }) => `修改服務 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
+  ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
   MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -308,6 +310,9 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `將 ${sender} 的郵件加入工單 ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `捨棄工單 ${ticket} 中來自 ${sender} 的郵件`,
   TicketEdited: ({ ticket, changes }) => `修改工單 ${ticket}：${Array.join(Array.map(changes, changed), "；")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `修改工單 ${ticket} 的${format.list(Array.map(fields, (name) => `「${name}」`))}`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `查看工單 ${ticket} 的「${field}」中的密碼`,
   TicketDeleted: ({ ticket }) => `刪除工單 ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `將工單 ${format.list(merged)} 合併到工單 ${ticket}`,
   TicketSplit: ({ ticket, into }) => `將工單 ${ticket} 的部分訊息拆分為新工單 ${into}`,
@@ -333,6 +338,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "退出帳戶",
   OwnerChanged: ({ owner }) => `將帳戶轉讓給 ${owner}`,
   ProfileChanged: () => "修改帳戶資料",
+  FieldPasswordShown: ({ field }) => `查看「${field}」中的密碼`,
   PayerChanged: ({ payer }) => (payer === null ? "帳單抬頭已改回客戶" : `帳單抬頭已改為 ${payer}`),
   MailsChosen: () => "選擇了要接收的郵件",
   ReceivingChosen: () => "選擇了帳單的接收方式",
@@ -405,6 +411,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `在工單 ${ticket} 中為「${description}」計費 ${format.money(amount)}`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "第一個名稱伺服器的前置詞",
+  secondPrefix: "第二個名稱伺服器的前置詞",
+  prefixHint: "例如 ns1：主機名稱為 server1.example.com 時，即為 ns1.example.com。",
+};
 
 export const installation: Messages["installation"] = {
   full: "完整存取權限",

@@ -3,11 +3,13 @@ import { Array, Equal, Option, Redacted, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
+import { answersOf, Questions, questionsOf } from "#domain/CustomFields";
 import { Handover } from "#domain/Holdings";
 import { ServiceId } from "#domain/Ids";
 import { NewPassword } from "#domain/Password";
@@ -34,6 +36,11 @@ class EditService extends UiHttpApi.CommandService<EditService>()("staff/EditSer
   ...commands,
   group: "staffServices",
   endpoint: "edit",
+}) {}
+class AnswerFields extends UiHttpApi.CommandService<AnswerFields>()("staff/AnswerServiceFields", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "answer",
 }) {}
 class MoveDueDay extends UiHttpApi.CommandService<MoveDueDay>()("staff/MoveDueDay", {
   ...commands,
@@ -66,6 +73,12 @@ const EditForm = Form.about("EditForm", Schema.Struct({ id: ServiceId, billing: 
   }),
 });
 const filled = Form.filled(ServiceEdit);
+
+const FieldsForm = Form.about("ServiceFieldsForm", ServiceId, {
+  input: Schema.Struct({ questions: Questions }),
+  command: AnswerFields,
+  args: ({ questions }, id) => ({ params: { id }, payload: answersOf(questions) }),
+});
 
 const SuspendForm = Form.about("SuspendForm", ServiceId, {
   input: Schema.Struct({ note: OptionalLine }),
@@ -109,7 +122,7 @@ export const ServiceForms = Html.component({
   name: "ServiceForms",
   props: Schema.Struct({
     service: StaffServiceView,
-    form: Schema.Literals(["edit", "handover", "suspend", "password", "cancel", "move"]),
+    form: Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"]),
   }),
   model: Schema.Null,
   message: Message,
@@ -184,6 +197,19 @@ export const ServiceForms = Html.component({
               h.p(sales.handover.service),
               CustomerField(h, { texts, words }, form, fields.cell("customerId"), { label: sales.handover.customer }),
               fields.finish(sales.handover.submit, back),
+            );
+          },
+        });
+
+      const answering = () =>
+        FieldsForm(h, {
+          props: { subject: id, initial: { questions: questionsOf(service.fields) } },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              ...QuestionFields(h, words, fields, fields.cell("questions"), service.fields),
+              fields.finish(common.save, back),
             );
           },
         });
@@ -282,6 +308,7 @@ export const ServiceForms = Html.component({
       return h.section.class("card stack").children(
         ...{
           edit: () => [h.h2(own.edit), Loaded(h, words, h.queries.places, editing)] as const,
+          fields: () => [h.h2(texts.titles.CustomFields), answering()] as const,
           handover: () => [h.h2(sales.handover.link), handingOver()] as const,
           suspend: () => [h.h2(own.suspendTitle), suspending()] as const,
           password: () => [h.h2(own.password), choosingPassword()] as const,
@@ -296,6 +323,7 @@ export const ServiceForms = Html.component({
       ListPlaces.layer,
       EditService.layer,
       HandOver.layer,
+      AnswerFields.layer,
       MoveDueDay.layer,
       WorkAtPanel.layer,
       SetPassword.layer,

@@ -217,7 +217,7 @@ export const settings: Messages["settings"] = {
       help: "The most that a customer can add at once, in the default currency. Leave it empty for no limit.",
     },
     creditLimit: {
-      label: "Highest credit that can be bought up to",
+      label: "Credit can be bought up to",
       help: "Customers can add credit only as long as they have less than this. Refunds and overpayments count, but are never refused. Leave it empty for no limit.",
     },
     creditNeedsOrder: {
@@ -362,9 +362,9 @@ export const settings: Messages["settings"] = {
       label: "What customers cannot change by themselves",
       help: "They can still fill in what is empty. After that, only staff change it.",
     },
-    consentBox: {
-      label: "Question about news and offers when someone registers",
-      help: "In the European Union, among others, a box that is ticked already is no consent.",
+    askForConsent: {
+      label: "Ask about news and offers when someone registers",
+      help: "With a box to tick. Only what people tick themselves is consent.",
     },
     consentText: {
       label: "Words beside the box",
@@ -387,7 +387,7 @@ export const settings: Messages["settings"] = {
       help: "From 12 to 64. It counts for passwords that are chosen from now on.",
     },
     passwordHistory: {
-      label: "Earlier passwords that nobody may use again",
+      label: "Earlier passwords to refuse",
       help: "The present one always counts, and so many before it. wsctl keeps only their hashes.",
     },
     askForLeaks: {
@@ -499,7 +499,7 @@ export const settings: Messages["settings"] = {
       help: "Every mail also goes to this address, and its readers do not see that. Passwords, and links with which someone gets into an account, are left out.",
     },
     staffSender: {
-      label: "Sender of mails to your colleagues",
+      label: "Sender of mails to staff",
       help: "Otherwise they come from the name of your company.",
     },
     mailHeader: {
@@ -656,7 +656,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "Telephone for invoices",
-      help: "XRechnung needs it, together with the e-mail address of your company.",
+      help: "XRechnung needs it, together with the e-mail address of your company. Without + and the country calling code, it is read as it is dialled where your company is.",
     },
     bankAccount: {
       label: "Bank account",

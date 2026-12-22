@@ -5,7 +5,7 @@ import { addressesIn } from "#domain/Links";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { taggedNumber, ticketTag } from "#domain/Support";
-import type { List, lists, Rendition, Variable } from "#domain/Templates";
+import type { Keyed, List, lists, Rendition, Variable } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import { companyLines } from "../Places.ts";
@@ -17,15 +17,17 @@ import { fill, type Texts } from "./Template.ts";
 
 /** What is said for a variable. The log does not repeat what is `Redacted`. */
 export type Fact = string | Redacted.Redacted | Passage;
-/** What is said for some variables, and for lists what each of their entries says. */
-type Told<A> = Readonly<Record<string, A | ReadonlyArray<Readonly<Record<string, A>>>>>;
+/** What is said for some variables, for lists what each of their entries says, and for custom fields what each says. */
+type Told<A> = Readonly<Record<string, A | ReadonlyArray<Readonly<Record<string, A>>> | Readonly<Record<string, A>>>>;
 export type Facts = Told<Fact>;
 
-/** What is said for some variables: a fact for each, or for a list those of every entry. */
+/** What is said for some variables: a fact for each, for a list those of every entry, for fields those by their keys. */
 export type FactsFor<Name extends Variable> = {
   readonly [Each in Name]: Each extends List
     ? ReadonlyArray<{ readonly [Part in (typeof lists)[Each][number]]: Fact }>
-    : Fact;
+    : Each extends Keyed
+      ? Readonly<Record<string, Fact>>
+      : Fact;
 };
 
 const isFact = (told: Facts[string]): told is Fact =>
@@ -36,8 +38,15 @@ const textOf = (fact: Fact): string => {
 };
 const hidden = (fact: Fact): Fact => (Redacted.isRedacted(fact) ? "••••••••" : fact);
 
+/** A list has an entry after another, and fields have a text by each key. */
+const isList = <A>(told: ReadonlyArray<A> | Readonly<Record<string, unknown>>): told is ReadonlyArray<A> =>
+  Array.isArray(told);
+
 const each = <A>(facts: Facts, say: (fact: Fact) => A): Told<A> =>
-  Record.map(facts, (told) => (isFact(told) ? say(told) : Array.map(told, Record.map(say))));
+  Record.map(facts, (told) => {
+    if (isFact(told)) return say(told);
+    return isList(told) ? Array.map(told, Record.map(say)) : Record.map(told, say);
+  });
 
 /** The same facts for somebody else, without what only the reader may know. */
 export const concealed = (facts: Facts): Facts => each(facts, hidden);
@@ -48,8 +57,9 @@ const placeOf = (name: string): string => `\u0000${name}\u0000`;
 /** The addresses to which the facts lead. */
 const linksIn = ({ link, ...texts }: Texts): ReadonlyArray<string> => [
   ...(Predicate.isString(link) && String.startsWith("http")(link) ? [link] : []),
+  // What customers filled in never becomes a link.
   ...Array.flatMap(Record.values(texts), (told) =>
-    Predicate.isString(told) ? [] : Array.flatMap(told, (entry) => linksIn(entry)),
+    !Predicate.isString(told) && isList(told) ? Array.flatMap(told, (entry) => linksIn(entry)) : [],
   ),
 ];
 

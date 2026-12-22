@@ -72,6 +72,8 @@ export const support: StaffTexts["support"] = {
     after: "Status danach",
     unchanged: "Bleibt, wie er ist",
     filing: "Bearbeitung",
+    fields: "Zusatzfelder",
+    keptFields: "Aus früheren Abteilungen",
     copies: "Kopien an",
     copiesHint: "Eine Adresse pro Zeile. Jede bekommt unsere Antworten und kann per E-Mail zurückschreiben.",
     pinned: "Oben in der Liste anheften",
@@ -96,7 +98,7 @@ export const support: StaffTexts["support"] = {
     allOfCustomer: "Alle Anfragen dieses Kontos",
     meanwhile: "Seit Sie diese Seite geöffnet haben, ist mit der Anfrage etwas geschehen:",
     noticed: "Zur Kenntnis genommen",
-    move: "Einem anderen Konto oder Kontakt zuordnen",
+    move: "Jemand anderem zuordnen",
     bill: "Dem Kunden berechnen",
     moveHint:
       "Wer die Anfrage bisher hatte, kann sie danach nicht mehr öffnen. Die bisherigen Nachrichten bleiben mit der Adresse stehen.",
@@ -165,6 +167,8 @@ export const support: StaffTexts["support"] = {
     name: "Name",
     nameHint: "Nur das Team sieht ihn bei der Auswahl.",
     message: "Text",
+    messageHint:
+      "Ein Platzhalter eines Zusatzfelds wie {{fields.server_name}} nimmt den Wert der Anfrage, sonst den der Kundschaft.",
     question: (name) => `„${name}“ entfernen?`,
     consequence: "Bereits gesendete Antworten bleiben, wie sie sind.",
   },
@@ -190,6 +194,11 @@ export const support: StaffTexts["support"] = {
     note: "Interne Notiz",
     answer: "Antwort an die Kundschaft",
     answerHint: "Sie geht wie jede andere Antwort per E-Mail hinaus.",
+    field: "Zusatzfeld",
+    emptied: "Geleert",
+    fieldsOfOne:
+      "Eine Regel kann ein Zusatzfeld setzen, sobald sie für genau eine Abteilung gilt oder die Anfragen in eine verschiebt.",
+    noFields: "Diese Abteilung hat keine Zusatzfelder, die hier gesetzt werden können.",
   },
   rules: {
     intro:
@@ -282,5 +291,6 @@ export const support: StaffTexts["support"] = {
     staff: "Team",
     state: "Status",
     public: "Für alle",
+    fieldsOf: (name: string) => `Zusatzfelder von ${name}`,
   },
 };

@@ -17,6 +17,7 @@ import { Unlinked } from "#components/Prose";
 import { Head } from "#components/Record";
 import { Badge, Facts, Moment } from "#components/Show";
 import { TicketBadge } from "#components/Status";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
@@ -41,6 +42,7 @@ import { Moving } from "./Moving.ts";
 import { Others } from "./Others.ts";
 import { Planning, Plans } from "./Plans.ts";
 import { Rewriting } from "./Rewriting.ts";
+import { TicketFields } from "./TicketFields.ts";
 import { TicketMenu } from "./TicketMenu.ts";
 
 class RemoveReply extends UiHttpApi.CommandService<RemoveReply>()("staff/RemoveReply", {
@@ -131,7 +133,7 @@ export const Talk = Html.component({
       const { plans, ticket: own, tickets } = texts.support;
       const { common, vocabulary } = words.messages;
       const { isStale, search, ticket } = h.props;
-      const { colleagues, departments, statuses } = h.queries;
+      const { colleagues, departments, placeholders, statuses } = h.queries;
       const { id, language, requester } = ticket;
       const asking = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
       const roles = { staff: own.staff, customer: own.customer, guest: own.guest };
@@ -252,7 +254,7 @@ export const Talk = Html.component({
                   })
                 : search.form === "plan"
                   ? Planning(h, {
-                      props: { ticketId: id, choices: offered },
+                      props: { ticketId: id, departmentId: ticket.departmentId, choices: offered },
                       onEmit: { Planned: ({ latest }) => Message.Finished({ latest }) },
                     })
                   : search.form === "bill" && requester._tag === "Customer"
@@ -278,7 +280,12 @@ export const Talk = Html.component({
               [own.watchers, words.format.list(Array.map(ticket.watchers, ({ name }) => name))],
             ]),
           ),
-          Loaded(h, words, AsyncResult.all({ colleagues, departments, statuses }), (offered) =>
+          (Array.isReadonlyArrayNonEmpty(ticket.fields) || Array.isReadonlyArrayNonEmpty(ticket.keptFields)) &&
+            TicketFields(h, {
+              props: { ticket, seen },
+              onEmit: { Filled: ({ latest }) => Message.Known({ latest }) },
+            }),
+          Loaded(h, words, AsyncResult.all({ colleagues, departments, statuses, placeholders }), (offered) =>
             h.div.class("stack").children(
               Filing(h, {
                 props: { ticket, seen, choices: offered },
@@ -312,9 +319,7 @@ export const Talk = Html.component({
           }),
           h.section
             .class("card")
-            .children(
-              h.details(h.summary(own.history), h.ul.class("brief").children(...Array.map(ticket.events, happened))),
-            ),
+            .children(Unfold(h, own.history, h.ul.class("brief").children(...Array.map(ticket.events, happened)))),
         );
 
       return Page(h, {

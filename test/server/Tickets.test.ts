@@ -60,6 +60,7 @@ const guest = (departmentId: DepartmentId) => ({
   name: "Grace Hopper",
   email: "grace@example.org",
   language: "en",
+  answers: {},
 });
 
 const cookieOf = (id: CustomerId) =>
@@ -107,7 +108,14 @@ layer(services, { buildPerTest: true })("Tickets over HTTP", (test) => {
       const desk = yield* addDepartment("Desk", { customersOnly: true });
       const { id } = yield* World.addCustomer();
       const headers = yield* cookieOf(id);
-      const input = { departmentId: desk, subject: "No mail", message: "None", priority: "low", serviceId: null };
+      const input = {
+        departmentId: desk,
+        subject: "No mail",
+        message: "None",
+        priority: "low",
+        serviceId: null,
+        answers: {},
+      };
       const response = yield* ask("/api/tickets", { ...(yield* form(input)), headers });
       const { key, number } = yield* bodyOf(OpenedTicket)(response);
       assert.isNull(key);

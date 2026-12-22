@@ -10,17 +10,12 @@ import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { ProductId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ProductState } from "./Parts.ts";
+import { GetProduct, ProductState } from "./Parts.ts";
 import { choiceLayers, choices, choicesIn, EditForm, EditProduct, filledWith, ProductInputs } from "./ProductForm.ts";
 
-class GetProduct extends UiHttpApi.QueryService<GetProduct>()("staff/GetProduct", {
-  ...queries,
-  group: "catalog",
-  endpoint: "product",
-}) {}
 class DuplicateProduct extends UiHttpApi.CommandService<DuplicateProduct>()("staff/DuplicateProduct", {
   ...commands,
   group: "catalog",
@@ -90,6 +85,10 @@ export const Product = Html.component({
                       onNone: () => null,
                       onSome: (href) => h.a.class("button").attrs({ href, rel: "external" }).children(common.view),
                     }),
+                    h.a
+                      .class("button")
+                      .attr("href", StaffRoute.ProductFields.href({ params: { id: product.id } }))
+                      .children(texts.titles.CustomFields),
                     DuplicateButton(h, {
                       props: { subject: product.id, label: own.duplicate },
                       onEmit: { Done: ({ result }) => Message.Duplicated({ id: result }) },

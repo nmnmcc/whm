@@ -106,6 +106,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   domain: "domínio",
   followUp: "mensagem de acompanhamento",
   extensionCategory: "categoria de extensões",
+  field: "campo personalizado",
   download: "arquivo para baixar",
   export: "exportação",
   gateway: "forma de pagamento",
@@ -214,6 +215,7 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} da fatura ${number} convertido em crédito com o cancelamento do pedido ${order}`,
   ServiceEdited: ({ service }) => `Serviço ${service} editado`,
   ServicePasswordShown: ({ service }) => `Senha do serviço ${service} consultada`,
+  ServiceFieldPasswordShown: ({ field, service }) => `Senha em “${field}” do serviço ${service} consultada`,
   MailboxMade: ({ service, address }) => `Caixa de e-mail ${address} criada para o serviço ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -334,6 +336,9 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} aceito no chamado ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} descartado do chamado ${ticket}`,
   TicketEdited: ({ ticket, changes }) => `Chamado ${ticket} editado: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `Alteração de ${format.list(Array.map(fields, (name) => `“${name}”`))} no chamado ${ticket}`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `Senha em “${field}” no chamado ${ticket} consultada`,
   TicketDeleted: ({ ticket }) => `Chamado ${ticket} excluído`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} unidos ao chamado ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Mensagens do chamado ${ticket} movidas para o novo chamado ${into}`,
@@ -360,6 +365,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Saída da conta",
   OwnerChanged: ({ owner }) => `Conta transferida para ${owner}`,
   ProfileChanged: () => "Dados da conta alterados",
+  FieldPasswordShown: ({ field }) => `Senha em “${field}” consultada`,
   PayerChanged: ({ payer }) =>
     payer === null ? "Faturas voltam a sair em nome do cliente" : `Faturas passam a sair em nome de ${payer}`,
   MailsChosen: () => "Escolheu quais e-mails receber",
@@ -453,6 +459,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `${format.money(amount)} cobrados por “${description}” no chamado ${ticket}`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "Prefixo do primeiro servidor de nomes",
+  secondPrefix: "Prefixo do segundo servidor de nomes",
+  prefixHint: "Como ns1, que com o nome do host server1.example.com resulta em ns1.example.com.",
+};
 
 export const installation: Messages["installation"] = {
   full: "Acesso total",

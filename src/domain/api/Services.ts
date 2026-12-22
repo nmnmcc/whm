@@ -9,7 +9,7 @@ import { ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
-import { NewPassword } from "../Password.ts";
+import { NewPassword, ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import { RenewalFilter, RenewalOffer } from "../Renewals.ts";
 import {
@@ -91,7 +91,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** Has the panel choose a new password, where it does that itself, and answers with it. */
     HttpApiEndpoint.post("newPassword", "/services/:id/new-password", {
       params,
-      success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
+      success: ShownPassword,
       error,
     }).annotate(NeedsOfCustomer, "services.access"),
 

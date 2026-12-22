@@ -4,7 +4,6 @@ export const account = {
     nameHint: "Your whole name, as you write it.",
     company: "Company",
     phone: "Phone",
-    phoneHint: "With + and the country calling code.",
     hasAddress: "Add an address",
     locked: "Please contact us if any of this has changed:",
     taxId: "Tax ID",

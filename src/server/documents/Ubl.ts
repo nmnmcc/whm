@@ -164,7 +164,14 @@ export const ubl = (description: Electronic.Description): string => {
           line.period === null
             ? null
             : cac("InvoicePeriod", cbc("StartDate", line.period.start), cbc("EndDate", line.period.end)),
-          cac("Item", cbc("Name", line.name), categoryOf(line)),
+          cac(
+            "Item",
+            cbc("Name", line.name),
+            categoryOf(line),
+            ...Array.map(line.attributes, ({ name, value }) =>
+              cac("AdditionalItemProperty", cbc("Name", name), cbc("Value", value)),
+            ),
+          ),
           cac("Price", money("PriceAmount", Amount.Amount.make(Math.abs(line.net)))),
         ),
       ),

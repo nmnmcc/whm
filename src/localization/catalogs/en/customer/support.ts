@@ -30,6 +30,9 @@ export const support = {
     closed: "This ticket is closed. If you write again, it opens again.",
     solved: "Is everything answered? Then you can close the ticket. A new message opens it again.",
     close: "Close ticket",
+    details: "Details",
+    detailsHint: "You can change them at any time.",
+    kept: "Given while the ticket was with another department",
     rate: "How good was this answer?",
     opinion: {
       title: "How good was our help?",

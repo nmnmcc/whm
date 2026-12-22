@@ -1,5 +1,5 @@
 /** The form for a server, whether it is new or there already. */
-import { Array, Option, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -7,8 +7,9 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Badge } from "#components/Show";
 import type { Wording } from "#components/Words";
+import { gathered } from "#domain/Completed";
 import { ServerId } from "#domain/Ids";
-import { PanelName, panels } from "#domain/Modules";
+import { hasSecretKeys, PanelName, panels } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { hasUser, ServerEdit, ServerInput, type ServerView } from "#domain/Servers";
 import { ServerCheck } from "#domain/Vocabulary";
@@ -33,9 +34,7 @@ const ServerValues = Schema.Struct({ ...ServerEdit.fields, module: PanelName }).
 type Values = typeof ServerValues.Encoded;
 
 export const AddForm = Form.make("AddForm", {
-  input: ServerValues.pipe(
-    Schema.decodeTo(Schema.toType(ServerInput), SchemaTransformation.passthrough({ strict: false })),
-  ),
+  input: gathered(ServerValues, ServerInput),
   command: AddServer,
   args: (payload) => ({ payload }),
 });
@@ -98,7 +97,7 @@ export const ServerInputs = <M>(
 ) => {
   const fields = Fields.of(h, words, form);
   const own = setup.servers;
-  const { module, secret, username } = form.whole.value;
+  const { module, username } = form.whole.value;
   /** What each panel lets a program in with. A token alone needs no user name. */
   const access: { readonly username: Fields.Labelled | null; readonly secret: Fields.Labelled } = {
     cpanel: { username: { label: own.username }, secret: { label: own.token } },
@@ -140,16 +139,9 @@ export const ServerInputs = <M>(
         }),
       fields.text(fields.cell("hostname"), { label: own.hostname }),
       fields.optionalInteger(fields.cell("port"), { label: own.port, none: own.usualPort }),
-      access.username !== null && fields.text(fields.cell("username"), access.username),
-      fields.secret(
-        {
-          path: "secret",
-          value: secret,
-          set: (typed) =>
-            typed === undefined ? Struct.omit(form.whole.value, ["secret"]) : { ...form.whole.value, secret: typed },
-        },
-        { ...access.secret, isStored: !isNew },
-      ),
+      access.username !== null &&
+        fields.text(fields.cell("username"), { ...access.username, isDemanded: !hasSecretKeys(module) }),
+      fields.secret(fields.cell("secret"), { ...access.secret, isStored: !isNew }),
       fields.checkbox(fields.cell("verified"), { label: own.verified, hint: own.verifiedHint }),
     ),
     fields.group(

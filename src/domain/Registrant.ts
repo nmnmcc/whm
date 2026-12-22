@@ -2,18 +2,20 @@
 import { Array, Equal, pipe, Schema, String } from "effect";
 
 import { Address } from "./Address.ts";
-import { Phone } from "./Phone.ts";
+import { Phone, reachable } from "./Phone.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 
-export const Registrant = Schema.Struct({
-  givenName: Line,
-  /** Left empty by people who have one name only. */
-  familyName: OptionalLine,
-  organization: OptionalLine,
-  email: Email,
-  phone: Phone,
-  address: Address,
-});
+export const Registrant = reachable(
+  Schema.Struct({
+    givenName: Line,
+    /** Left empty by people who have one name only. */
+    familyName: OptionalLine,
+    organization: OptionalLine,
+    email: Email,
+    phone: Phone,
+    address: Address,
+  }),
+);
 export type Registrant = typeof Registrant.Type;
 
 /** What someone may be to a domain. Registries keep one contact for each. */

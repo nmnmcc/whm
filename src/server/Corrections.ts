@@ -214,7 +214,7 @@ export const debit = Effect.fn("Corrections.debit")(function* (
   dueOn: CalendarDate,
 ) {
   const writer = yield* Writer;
-  const added = Array.map(lines, (line) => ({ ...line, period: null }));
+  const added = Array.map(lines, (line) => ({ ...line, fields: [], period: null }));
   const id = yield* write(invoice, "debit_note", Tax.compute(policyOf(invoice), lines), reason, added, dueOn);
   yield* writer
     .insert(tables.invoiceItems)

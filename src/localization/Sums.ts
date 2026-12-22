@@ -3,6 +3,7 @@ import { Array, pipe, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CorrectionView } from "#domain/Corrections";
+import type { Printed } from "#domain/CustomFields";
 import type { InvoiceView } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
 import type { PaymentView } from "#domain/Payments";
@@ -11,26 +12,34 @@ import type { Charged } from "#domain/Tax";
 
 import { counted } from "./Counted.ts";
 import type { Messages } from "./Messages.ts";
+import { printedLines } from "./Shown.ts";
 import type { Words } from "./Words.ts";
 
 type Wording = Pick<Words<Pick<Messages, "document" | "vocabulary">>, "format" | "messages">;
 
 interface Shown {
   readonly description: string;
+  readonly fields: ReadonlyArray<Printed>;
   readonly amount: Amount.Amount;
   readonly taxable: boolean;
 }
+
+/** What a line says of what is billed: its description, and below it the custom fields that are printed. */
+export const linesOf = (
+  { description, fields }: Pick<Shown, "description" | "fields">,
+  wording: Words<Pick<Messages, "document">>,
+): string => Array.join([description, ...printedLines(wording, fields)], "\n");
 
 /** The lines of an invoice as its readers see them: those that are alike as one, if it is written so. */
 export const shown = <L extends Shown>(
   { groupsLines }: { readonly groupsLines: boolean },
   lines: ReadonlyArray<L>,
-  wording: Pick<Words<Pick<Messages, "document">>, "format" | "messages">,
+  wording: Words<Pick<Messages, "document">>,
 ): ReadonlyArray<L> =>
   groupsLines
     ? pipe(
         lines,
-        Array.groupBy(({ amount, description, taxable }) => `${amount} ${taxable} ${description}`),
+        Array.groupBy((line) => `${line.amount} ${line.taxable} ${linesOf(line, wording)}`),
         Record.values,
         Array.map((alike) =>
           alike.length === 1

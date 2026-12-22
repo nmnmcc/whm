@@ -71,6 +71,8 @@ export const support: StaffTexts["support"] = {
     after: "Status depois",
     unchanged: "Continua como está",
     filing: "Atendimento",
+    fields: "Campos personalizados",
+    keptFields: "De departamentos anteriores",
     copies: "Cópias para",
     copiesHint: "Um endereço por linha. Cada um recebe nossas respostas e pode responder por e-mail.",
     pinned: "Fixar no topo da lista",
@@ -95,7 +97,7 @@ export const support: StaffTexts["support"] = {
     allOfCustomer: "Todos os chamados deste cliente",
     meanwhile: "Desde que você abriu esta página, algo aconteceu com o chamado:",
     noticed: "Estou ciente",
-    move: "Passar para outro cliente ou contato",
+    move: "Passar para outra pessoa",
     bill: "Cobrar do cliente",
     moveHint: "Quem tinha o chamado até agora deixa de ter acesso a ele. O que escreveu permanece, com o endereço.",
     noContact: "A própria conta",
@@ -161,6 +163,8 @@ export const support: StaffTexts["support"] = {
     name: "Nome",
     nameHint: "Só a equipe vê, na hora de escolher.",
     message: "Texto",
+    messageHint:
+      "Um marcador de campo personalizado, como {{fields.server_name}}, recebe o valor do chamado ou, se não houver, o do cliente.",
     question: (name) => `Remover “${name}”?`,
     consequence: "As respostas já enviadas continuam como estão.",
   },
@@ -186,6 +190,11 @@ export const support: StaffTexts["support"] = {
     note: "Nota interna",
     answer: "Resposta ao cliente",
     answerHint: "Ela é enviada por e-mail como qualquer outra resposta.",
+    field: "Campo personalizado",
+    emptied: "Esvaziado",
+    fieldsOfOne:
+      "Uma regra pode definir um campo personalizado quando vale para um único departamento ou move os chamados para um.",
+    noFields: "Este departamento não tem campos personalizados que possam ser definidos aqui.",
   },
   rules: {
     intro:
@@ -277,5 +286,6 @@ export const support: StaffTexts["support"] = {
     staff: "Equipe",
     state: "Situação",
     public: "Para todos",
+    fieldsOf: (name: string) => `Campos personalizados de ${name}`,
   },
 };

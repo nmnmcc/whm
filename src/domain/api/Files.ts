@@ -5,7 +5,7 @@ import { HttpApiMiddleware, HttpApiSchema } from "effect/http-api";
 
 import type { Actor } from "../Actor.ts";
 import { Refused } from "../Errors.ts";
-import type { FilePurpose } from "../Files.ts";
+import { besideFiles, type FilePurpose } from "../Files.ts";
 
 /** Limits how much a request can bring to what the operator accepts, and how often anyone but staff brings something. */
 export class UploadLimit extends HttpApiMiddleware.Service<UploadLimit, { requires: Actor }>()(
@@ -21,7 +21,7 @@ export const FilesFor = Context.Reference<FilePurpose>("wsctl/api/FilesFor", { d
 /** A form with two fields: `input` is JSON, and `files` is there once for each file. */
 export const withFiles = <S extends Schema.Constraint>(input: S) =>
   Schema.Struct({
-    input: Schema.fromJsonString(input),
+    input: besideFiles(input),
     files: Schema.optionalKey(Multipart.FilesSchema),
   }).pipe(HttpApiSchema.asMultipart());
 

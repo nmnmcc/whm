@@ -26,7 +26,7 @@ import {
 } from "effect";
 import { Digest } from "effect/crypto";
 import { HttpClient } from "effect/http";
-import type { Browser, BrowserContext, Page } from "playwright-core";
+import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
 import { CustomerRoute } from "#customer/routes";
 import { given, open, password, signIn as enter } from "#demo/Browser";
@@ -39,7 +39,7 @@ import { StaffRoute } from "#staff/routes";
 
 import { proofFor } from "../support/proof.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
+import { asked, browsers, cutOff, listenTo, obstacles, opened, untrueStars, visitor, wide } from "./person.ts";
 
 interface Route {
   readonly _tag: string;
@@ -86,10 +86,14 @@ const look = Effect.fn("look")(function* (context: BrowserContext, address: stri
       .evaluateAll((all) => all.map((link) => link.getAttribute("href"))),
   );
   const missing = yield* asked(() => page.locator("main [role=alert]").allInnerTexts());
+  const offers = (yield* asked(() => page.locator(changing).count())) > 0;
+  const cut = yield* cutOff(page);
+  // From here on the page complains, as nothing that it sends arrives.
+  const problems = [...heard, ...found, ...missing, ...cut];
   return {
     links: Array.filter(links, (link) => link !== null),
-    problems: [...heard, ...found, ...missing],
-    offers: (yield* asked(() => page.locator(changing).count())) > 0,
+    problems: [...problems, ...(yield* untrueStars(page))],
+    offers,
   };
 }, Effect.scoped);
 
@@ -242,6 +246,13 @@ const follow = Effect.fn("follow")(function* (page: Page, address: string) {
   yield* asked(() => page.waitForURL(`**${address}`));
 });
 
+/** Where something ends, as English is written. */
+const endOf = (part: Locator) =>
+  Effect.map(
+    asked(() => part.boundingBox()),
+    (box) => box !== null && Math.round(box.x + box.width),
+  );
+
 /** Puts a product with a domain into the cart, without which nothing leads to the checkout. */
 const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* follow(page, at("/store/web-hosting"));
@@ -334,6 +345,41 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       yield* asked(() => page.goto(at("/services")));
       yield* asked(() => page.getByText("flow.example").waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have the state of a ticket at the end of its line, on a wide screen and on a narrow one", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      yield* asked(() => page.goto(at("/tickets")));
+      yield* asked(() => page.locator("main .list th a").first().click());
+      const line = page.locator("main .row-apart:has(h1)");
+      yield* asked(() => line.waitFor());
+      yield* Effect.forEach([1280, 390], (width) =>
+        Effect.gen(function* () {
+          yield* asked(() => page.setViewportSize({ width, height: 900 }));
+          assert.strictEqual(yield* endOf(line.locator(".badge")), yield* endOf(line));
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("propose the country of a visitor only if the browser tells it, and that of the operator first", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "de" }));
+      const country = page.getByRole("combobox", { name: "Land" });
+      yield* asked(() => page.goto(at("/register"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => country.inputValue()), "");
+      yield* asked(() => country.click());
+      assert.strictEqual(yield* asked(() => page.getByRole("option").first().innerText()), "Japan");
+      const abroad = yield* opened(yield* visitor(browser, { baseURL: url, locale: "de-AT" }));
+      yield* asked(() => abroad.goto(at("/register"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => abroad.getByRole("combobox", { name: "Land" }).inputValue()), "Österreich");
     }).pipe(Effect.scoped),
   );
 

@@ -84,6 +84,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
           }),
         ),
       ),
+    answer: ({ params, payload }) => operation(Services.withOwnerOf(params.id)(Services.answer(params.id, payload))),
+    showAnswer: ({ params: { id, key } }) => operation(Services.withOwnerOf(id)(Services.answeredPassword(id, key))),
     handOver: ({ params, payload }) => operation(Holdings.giveService(params.id, payload.customerId)),
     remove: ({ params }) => operation(Services.withOwnerOf(params.id)(Services.remove(params.id))),
     places: () => inquiry(Services.places),

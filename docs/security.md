@@ -72,7 +72,8 @@ Staff correct the address of an account on its page, for which they need **Decid
 owner who has never signed in gets the invitation at the new address.
 
 In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
-themselves** once it is there, such as the name. They can still fill in what is empty. If the name, the company, the address
+themselves** once it is there, such as the name. They can still fill in what is empty. Everybody writes a telephone number as
+it is dialled in the country of their address, and wsctl keeps it with the country calling code. If the name, the company, the address
 or the tax number is locked, only staff choose [another payer](billing.md#who-pays) too. Staff can change everything, and can have
 a mail with the old and the new details whenever a customer changes them: each colleague chooses **Details that customers
 change** in **Your profile**.
@@ -80,9 +81,9 @@ change** in **Your profile**.
 ### News and offers
 
 Only those customers get [news and offers](mail.md#write-to-customers) who want them. When somebody makes an account,
-wsctl shows a box to tick, one that is ticked already, or does not ask. The words beside it are yours if you write some.
-A box that is ticked already is no consent in the European Union, among others. Customers change their mind in their
-account, or with the link at the end of every such mail.
+wsctl shows a box to tick, or does not ask. The words beside it are yours if you write some. The box is never ticked
+already, as that is no consent. Customers change their mind in their account, or with the link at the end of every such
+mail.
 
 The **Customer details** list since when they want them: when they said so, who did it, from which address, and in which of
 your words they were asked.
@@ -339,8 +340,9 @@ asked; say so in your privacy policy.
 ## Secrets
 
 What wsctl has to read again, such as the token of a server, is [sealed with your key](configuration.md#the-secret-key).
-It is never shown again, not to staff either. There are two exceptions: the password of a service, which staff with the
-right permission can look at, and the log keeps that they did, and the transfer code of a domain. A new password that a
+It is never shown again, not to staff either. There are two exceptions: passwords of services and those that customers filled into
+[custom fields](fields.md#passwords), which staff with the right permission can look at, and the log keeps that they did, and the
+transfer code of a domain. A new password that a
 panel chooses itself is shown once to the customer who asked for it. wsctl sends the token of a server only to a server
 whose certificate is valid, or is the one that staff [trust](integrations.md#panels) for it.
 
@@ -425,7 +427,8 @@ If you find a hole in wsctl, please tell the maintainers before you tell everyon
 ## Personal data
 
 wsctl stores of a person who signs in: name, address, language, and when and from which IP address they last did. It
-stores of a customer: name, company, addresses, phone number and tax number; what they ordered, paid and wrote; the
+stores of a customer: name, company, addresses, phone number and tax number; what your [custom fields](fields.md) ask; what they
+ordered, paid and wrote; the
 mails that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
@@ -468,6 +471,7 @@ wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 | Name, company, addresses, phone and tax number of the account                                                     | Go. Lists show **Erased** instead                                   |                                                                |
 | Contacts, sessions, invitations and links to sign in                                                              | Go                                                                  |                                                                |
 | Tickets with all messages and files, also those written without an account from an address that is confirmed      | Go                                                                  |                                                                |
+| [Custom fields](fields.md) of the account, its services and its tickets, passwords among them                     | Go. What was printed on an invoice stays on it                      |                                                                |
 | Mails that were sent or came in, notes, files, quotes, orders and projects                                        | Go                                                                  |                                                                |
 | Services and domains with their passwords, transfer codes and registrants                                         | Go from wsctl only                                                  | [Nothing on servers is ended](#what-erasing-does-not-do)       |
 | Drafts, pro forma invoices without a payment, and work that was not invoiced                                      | Go                                                                  | They were never in the books                                   |

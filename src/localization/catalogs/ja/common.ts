@@ -24,6 +24,12 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "終了は開始より後にしてください。",
   one_day: "1 件の記録は 1 日以内にしてください。",
   extension: "ドメインの拡張子を入力してください（例：.com、.jp）。",
+  choice: "選択肢から選んでください。",
+  field_key: "英小文字・数字・アンダースコアを使い、英字で始めてください（例：tax_office）。",
+  field_pattern: "項目の説明にある形式と一致しません。",
+  pattern: "RE2 の構文で正規表現を入力してください。後方参照と先読み・後読みは使えません。",
+  seen_by_customers: "必須にできるのは顧客に表示される項目だけです。入力を求められるのは顧客だけだからです。",
+  shown_not_secret: "パスワードは表示されないため、請求書への記載やレポートでの集計はできません。",
   bucket: "バケット名を入力してください（英数字、ピリオド、ハイフン、アンダースコア）。",
   host_key: "ssh-keygen -l が表示する、SHA256: で始まるフィンガープリントを入力してください。",
   certificate_fingerprint:
@@ -49,7 +55,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_formats: "2 種類の文書に同じ番号が付いてしまいます。それぞれ別の形式にしてください。",
   number_period:
     "毎年 1 から始める場合は {YEAR}、毎月の場合は {MONTH} も必要です。ないと、同じ番号が 2 回使われてしまいます。",
-  phone: "＋と国番号から始まる電話番号を入力してください（例：+81 3 1234 5678）。",
+  phone: "住所の国で使う番号か、＋と国番号から始まる番号を入力してください（例：+81 3 1234 5678）。",
   promotion_code: "文字、数字、ハイフン、アンダースコアだけが使えます。",
   readable: "読み取れない文字が含まれています。",
   return_address:
@@ -171,6 +177,7 @@ export const common: Common = {
   yes: "はい",
   no: "いいえ",
   none: "なし",
+  notGiven: "未回答",
   optional: "任意",
   choose: "選択してください",
   stored: "保存済み（変更する場合のみ入力）",
@@ -205,6 +212,9 @@ export const common: Common = {
   country: "国・地域",
   street: "番地・建物名",
   address: "市区町村・番地・建物名",
+  usualPart: "この国の住所では通常必要です。",
+  phoneHint: "住所の国で使う番号、または「+」と国番号から始まる番号をご入力ください。",
+  phoneRead: (number) => `${number} として保存されます。`,
   place: {
     area: "地域",
     city: "市区町村",

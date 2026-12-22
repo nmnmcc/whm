@@ -4,8 +4,9 @@ import { Array, Effect, Option, pipe, Predicate, Redacted, Result, Struct } from
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { CartDomain } from "#domain/Cart";
+import type { CartDomain, CartProduct, saidLast } from "#domain/Cart";
 import { after as daysAfter, isRecurring } from "#domain/Cycle";
+import { Refused } from "#domain/Errors";
 import type { CustomerId, OrderId, ServiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type {
@@ -27,6 +28,7 @@ import * as Accounts from "./Accounts.ts";
 import { Actor, columns } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import { isVerified } from "./Credentials.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
@@ -41,6 +43,7 @@ import * as Payments from "./Payments.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
@@ -51,6 +54,8 @@ interface Ordered {
   readonly record: { readonly orderId: OrderId; readonly gateway: GatewayName | null };
   /** Whether its first period counts as paid, as nothing is invoiced for it. */
   readonly isPaid: boolean;
+  /** Who answers the custom fields of the products: customers have to, staff may later. */
+  readonly asking: CustomFields.Asking;
 }
 
 /** An order for which no invoice was written counts as paid. */
@@ -74,14 +79,20 @@ export const isDomainDue = (order: Invoiced, { status }: { readonly status: Doma
 
 /** Records a service that was ordered, and gives the lines that bill it. */
 const addService = Effect.fnUntraced(function* (
-  { isPaid, record }: Ordered,
+  { asking, isPaid, record }: Ordered,
   priced: Pricing.PricedService,
   parentId: ServiceId | null,
+  { answers = {}, rootPassword }: Pick<CartProduct, (typeof saidLast)[number]> = {},
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
+  const vault = yield* Vault;
   const { anchorDay, cycle, lines, period, product } = priced;
+  // Only a server has a root user, whose password is that of the service.
+  if (rootPassword !== undefined && product.kind !== "server") {
+    return yield* new Refused({ rule: "field_unknown", part: "rootPassword" });
+  }
   // An add-on for a service that is due today begins with the next invoice of that.
   const billedFrom = period?.end ?? today;
   const billed = isRecurring(cycle)
@@ -112,12 +123,14 @@ const addService = Effect.fnUntraced(function* (
           ...record,
           parentId,
           productId: product.id,
+          password: rootPassword === undefined ? null : yield* vault.seal("service", rootPassword),
           registeredOn: today,
           ...billed,
         })
         .returning({ id: tables.services.id }),
     ),
   );
+  yield* CustomFields.answer({ _tag: "Service", serviceId: id, productId: product.id }, answers, asking);
   return { id, parentId, product, lines: Array.map(lines, (line): Invoices.Line => ({ ...line, serviceId: id })) };
 });
 
@@ -125,7 +138,8 @@ const addService = Effect.fnUntraced(function* (
 const addItem = Effect.fnUntraced(function* (ordered: Ordered, item: Pricing.PricedItem) {
   const services = yield* Effect.forEach(Array.replicate(item, item.services), () =>
     Effect.gen(function* () {
-      const service = yield* addService(ordered, item, item.parentId);
+      const service = yield* addService(ordered, item, item.parentId, item);
+      // The fields of add-ons are for staff, who fill them in later.
       const addons = yield* Effect.forEach(item.addons, (addon) => addService(ordered, addon, service.id));
       return [service, ...addons];
     }),
@@ -155,6 +169,8 @@ const addDomain = Effect.fnUntraced(function* (
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { item, tld, extras, firstAmount, premium, recurringAmount, period, line } = priced;
+  const { registrar, tld: extension } = tld;
+  const { values } = yield* RegistryFields.answeredAt({ registrar, extension }, {}, item.answers ?? {});
   const { id } = yield* known(
     first(
       writer
@@ -163,7 +179,7 @@ const addDomain = Effect.fnUntraced(function* (
           ...record,
           customerId: customer.id,
           name: item.name,
-          registrar: tld.registrar,
+          registrar,
           kind: item.kind,
           years: item.years,
           firstAmount,
@@ -174,6 +190,7 @@ const addDomain = Effect.fnUntraced(function* (
           authCode: yield* sealed(item),
           premium,
           registrant,
+          registryValues: values,
           nameservers: item.nameservers,
           language: item.language,
         })
@@ -194,18 +211,20 @@ const addDomains = Effect.fnUntraced(function* (
   if (domains.length === 0) return [];
   if (Predicate.isNull(registrant)) return yield* Ledger.refuse("registrant_required");
   const placed = yield* verifyRegistrant(registrant);
-  return yield* Effect.forEach(domains, (domain) => addDomain(ordered, domain, placed));
+  return yield* Effect.forEach(domains, (domain, index) =>
+    addDomain(ordered, domain, placed).pipe(Pricing.about(`domains.${index}`)),
+  );
 });
 
 /** How an order is recorded, whoever places it. */
-interface Booking extends Pick<Placement, "gateway" | "notes" | "registrant"> {
+interface Booking extends Pick<Placement, "gateway" | "notes" | "registrant">, Pick<Ordered, "asking"> {
   readonly isPaid: boolean;
 }
 
 /** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
 export const book = Effect.fn("Orders.book")(function* (
   { domains, products, promotion, renewals, renewedServices, totals }: Renewals.PricedCart,
-  { gateway, isPaid, notes, registrant }: Booking,
+  { asking, gateway, isPaid, notes, registrant }: Booking,
 ) {
   const writer = yield* Writer;
   const actor = yield* Actor;
@@ -232,7 +251,7 @@ export const book = Effect.fn("Orders.book")(function* (
   );
   // Whoever orders is there again.
   if (customer.status === "inactive") yield* Accounts.mark("active");
-  const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid };
+  const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid, asking };
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
   const registered = yield* addDomains(ordered, domains, registrant);
   yield* Renewals.prepare({ renewals, renewedServices });
@@ -277,7 +296,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
-  const { lines, order, services } = yield* book(priced, { ...placement, isPaid: false });
+  const { lines, order, services } = yield* book(priced, { ...placement, isPaid: false, asking: "first" });
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) {
     // An add-on earns nothing by itself.

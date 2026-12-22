@@ -1,5 +1,5 @@
 /** The form for an account at a mail server, whether it is new or there already. */
-import { Array, Match, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, Match, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -8,6 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Badge } from "#components/Show";
 import type { Wording } from "#components/Words";
+import { gathered } from "#domain/Completed";
 import { MailAccountId } from "#domain/Ids";
 import {
   consentPath,
@@ -42,9 +43,7 @@ type Server = typeof MailServer.Encoded;
 
 /** Both forms hold the same. They differ in whether there has to be a secret. */
 export const AddForm = Form.make("AddForm", {
-  input: MailAccountEdit.pipe(
-    Schema.decodeTo(Schema.toType(MailAccountInput), SchemaTransformation.passthrough({ strict: false })),
-  ),
+  input: gathered(MailAccountEdit, MailAccountInput),
   command: AddMailAccount,
   args: (payload) => ({ payload }),
 });
@@ -118,7 +117,7 @@ export const MailAccountInputs = <M>(
 ) => {
   const fields = Fields.of(h, words, form);
   const own = setup.mailAccounts;
-  const { secret, service } = form.whole.value;
+  const { service } = form.whole.value;
 
   /** A part of what is asked about a service, by the form that this service has. */
   const about = <S extends Service, K extends keyof S & string>(known: S, key: K) =>
@@ -194,15 +193,10 @@ export const MailAccountInputs = <M>(
           .class("notice stack")
           .children(h.p(own.register), h.p(Copyable(h, { props: { text: addressIn(site, consentPath) } }))),
       ...asked,
-      fields.secret(
-        {
-          path: "secret",
-          value: secret,
-          set: (typed) =>
-            typed === undefined ? Struct.omit(form.whole.value, ["secret"]) : { ...form.whole.value, secret: typed },
-        },
-        { label: hasConsent ? own.clientSecret : isKnownByKey ? own.key : own.password, isStored: !isNew },
-      ),
+      fields.secret(fields.cell("secret"), {
+        label: hasConsent ? own.clientSecret : isKnownByKey ? own.key : own.password,
+        isStored: !isNew,
+      }),
     ),
     fields.group(
       "purpose",

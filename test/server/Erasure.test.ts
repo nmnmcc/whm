@@ -2,11 +2,13 @@
 import { assert, layer } from "@effect/vitest";
 import { count, eq, is, sql } from "drizzle-orm";
 import { getTableConfig, PgTable, snakeCase, text, uuid } from "drizzle-orm/pg-core";
-import { Array, Effect, Exit, Option, Order, Record, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, Exit, Option, Order, Record, Redacted, Ref, Schema, String, Struct } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { SqlClient } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
+import { anyCustomer } from "#domain/Conditions";
+import { type Answers, FieldKey } from "#domain/CustomFields";
 import { Destination, unconditional } from "#domain/Hooks";
 import { type CustomerId, MailId } from "#domain/Ids";
 import { Job } from "#domain/Job";
@@ -14,11 +16,14 @@ import type { Message } from "#domain/Message";
 import { Phone } from "#domain/Phone";
 import { CurrencyCode, Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
+import * as Accounts from "#server/Accounts";
 import * as Affiliates from "#server/Affiliates";
 import * as Attachments from "#server/Attachments";
 import * as Billing from "#server/Billing";
+import * as Campaigns from "#server/Campaigns";
 import * as CustomerFiles from "#server/CustomerFiles";
 import * as CustomerNotes from "#server/CustomerNotes";
+import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -27,8 +32,9 @@ import * as Failures from "#server/Failures";
 import * as Hooks from "#server/hooks/Hooks";
 import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
+import * as Mails from "#server/Mails";
 import * as Modules from "#server/Modules";
-import { operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
@@ -115,6 +121,9 @@ const addCustomer = (values: Parameters<typeof World.addCustomer>[1] = {}) =>
     ...values,
   });
 
+const answer = (customerId: CustomerId, answers: Answers) =>
+  World.onAccount(customerId, CustomFields.answer({ _tag: "Customer", customerId }, answers, "customer"));
+
 /** An account in which much has happened, with something personal in every place that has room for it. */
 const lived = Effect.gen(function* () {
   yield* World.setRules({ affiliates: true, minimumPayout: 1, projects: true, projectsShown: ["tasks"] });
@@ -134,8 +143,16 @@ const lived = Effect.gen(function* () {
   const { id } = yield* addCustomer();
   const contact = yield* Desk.addMember(id, { email: contactEmail, name: "Barnaby Quill" });
 
+  yield* World.addField({ _tag: "Customers" }, "nickname", { onInvoice: true });
+  yield* World.addField({ _tag: "Customers" }, "old_panel", { shape: { _tag: "Password", pattern: null } });
+  yield* answer(id, { nickname: Redacted.make("Zenobia the Quill"), old_panel: Redacted.make("hunter2") });
+  yield* World.addField({ _tag: "Department", departmentId: desk }, "seen_by");
+
   const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
-  const service = yield* World.running(id, plan);
+  yield* World.addField({ _tag: "Product", productId: plan }, "project");
+  const service = yield* World.running(id, plan, {
+    products: [{ ...World.cartProduct(plan), answers: { project: Redacted.make("Loom of Zenobia") } }],
+  });
   const { invoice: named } = yield* World.order(id, {
     domains: [World.cartDomain("quillworks.com", { authCode: "code" })],
   });
@@ -146,7 +163,16 @@ const lived = Effect.gen(function* () {
 
   const ticket = yield* World.onAccount(
     id,
-    Support.open({ ...Desk.question, message: "Zenobia here.", departmentId: desk, serviceId: service.id }, []),
+    Support.open(
+      {
+        ...Desk.question,
+        message: "Zenobia here.",
+        departmentId: desk,
+        serviceId: service.id,
+        answers: { seen_by: Redacted.make("Barnaby") },
+      },
+      [],
+    ),
   );
   yield* Attachments.withFiles(
     [Desk.upload("zenobia.pdf")],
@@ -252,6 +278,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
         "domains",
         "email_logs",
         "failures",
+        "field_values",
         "hook_deliveries",
         "incoming_mails",
         "invoices",
@@ -267,6 +294,8 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
       yield* World.onAccount(id, Erasure.erase(true));
       assert.strictEqual(yield* statusOf(id), "erased");
       assert.deepStrictEqual(yield* tablesWith(personal), inBooks);
+      // A password is sealed, so that no text tells that it is still there.
+      assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.fieldValues)), 0);
       assert.deepStrictEqual(yield* jobsNaming(id), []);
       assert.deepStrictEqual(yield* jobsNaming("quillworks"), []);
       assert.deepStrictEqual(yield* activitiesOf(id), ["CustomerErased"]);
@@ -304,7 +333,15 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
   test.effect("is there for nobody any more, and nothing of it can be changed", () =>
     Effect.gen(function* () {
       const { id } = yield* lived;
+      const readers = inquiry(
+        Effect.all([
+          Mails.count({ audience: { _tag: "Everyone" }, isMarketing: false }),
+          Campaigns.reach({ conditions: anyCustomer, isMarketing: false }),
+        ]),
+      ).pipe(Effect.map(Array.map(Struct.get("customers"))));
+      assert.deepStrictEqual(yield* readers, [1, 1]);
       yield* World.onAccount(id, Erasure.erase(false));
+      assert.deepStrictEqual(yield* readers, [0, 0]);
       assert.strictEqual(yield* Desk.answerOf(World.onAccount(id, Erasure.close())), "NotFound");
       assert.strictEqual(yield* Desk.answerOf(World.onAccount(id, Erasure.erase(false))), "NotFound");
     }),
@@ -539,6 +576,39 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
       const people = yield* read.query.contacts.findMany({ where: { customerId: remaining } });
       assert.strictEqual(people.length, 1);
       World.isWith(people[0], { userId: null, canSignIn: true, permissions: ContactPermission.literals });
+    }),
+  );
+
+  test.effect("have what was filled in for either, and what was filled in for both as in the one that remains", () =>
+    Effect.gen(function* () {
+      const { admin, id, service, ticket } = yield* lived;
+      yield* World.addField({ _tag: "Customers" }, "tax_office");
+      yield* answer(id, { tax_office: Redacted.make("Mitte") });
+      const { id: remaining } = yield* World.addCustomer("Grace Hopper");
+      yield* answer(remaining, { nickname: Redacted.make("Amazing Grace") });
+      yield* operation(Erasure.merge(id, remaining));
+      const { read } = yield* Database;
+      const kept = yield* read
+        .select({ key: tables.fields.key, value: tables.fieldValues.value })
+        .from(tables.fieldValues)
+        .innerJoin(tables.fields, eq(tables.fields.id, tables.fieldValues.fieldId))
+        .orderBy(tables.fields.key);
+      assert.deepStrictEqual(kept, [
+        { key: FieldKey.make("nickname"), value: "Amazing Grace" },
+        { key: FieldKey.make("old_panel"), value: null },
+        { key: FieldKey.make("project"), value: "Loom of Zenobia" },
+        { key: FieldKey.make("seen_by"), value: "Barnaby" },
+        { key: FieldKey.make("tax_office"), value: "Mitte" },
+      ]);
+      const { password } = yield* World.onAccount(
+        remaining,
+        Accounts.answeredPassword(FieldKey.make("old_panel")),
+      ).pipe(Desk.asAdmin(admin));
+      assert.strictEqual(Redacted.value(password), "hunter2");
+      const held = yield* read.query.fieldValues.findMany({
+        where: { OR: [{ serviceId: service.id }, { ticketId: ticket.id }] },
+      });
+      assert.lengthOf(held, 2);
     }),
   );
 

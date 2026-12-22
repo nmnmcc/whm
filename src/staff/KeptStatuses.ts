@@ -109,7 +109,6 @@ export const KeptStatuses = <
         fields.optionalSelect(fields.cell("hue"), {
           label: own.hue,
           none: own.usualHue,
-          isExpected: true,
           options: Array.map(Hue.literals, (value) => ({ value, label: customers.groups.hues[value] })),
         }),
         possible.length > 1 &&

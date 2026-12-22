@@ -13,7 +13,7 @@ import { Page } from "#components/Page";
 import { Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { noAction, TicketRuleInput } from "#domain/Automation";
+import { noAction, soleDepartment, TicketRuleInput } from "#domain/Automation";
 import { TicketRuleId } from "#domain/Ids";
 import { Priority } from "#domain/Vocabulary";
 
@@ -87,7 +87,7 @@ export const TicketRules = Html.component({
       const { texts, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { rules: own, tickets } = texts.support;
-      const { colleagues, departments, rules: rulesNow, statuses } = h.queries;
+      const { colleagues, departments, placeholders, rules: rulesNow, statuses } = h.queries;
 
       const namesOf = <A extends string>(
         options: ReadonlyArray<{ readonly value: A; readonly label: string }>,
@@ -104,31 +104,40 @@ export const TicketRules = Html.component({
       const inputs = (form: Fields.Parts<typeof TicketRuleInput.Encoded>, offered: Choices) => {
         const fields = Fields.of(h, words, form);
         const when = fields.cell("when");
+        const departmentIds = Form.at(when, "departmentIds");
         const tells = fields.cell("tells");
         return fields.form(
           fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
           h.h3(own.when),
           fields.integer(Form.at(when, "silentMinutes"), { label: own.silent, unit: own.minutes }),
-          fields.checks(Form.at(when, "departmentIds"), {
-            label: own.departments,
-            hint: own.every,
-            isExpected: true,
-            options: departmentsIn(words, offered.departments),
-          }),
+          fields.checks(
+            {
+              ...departmentIds,
+              // The field that a rule sets is one of its only department, unless it moves the tickets elsewhere.
+              set: (ids) => {
+                const { does, ...rule } = form.whole.value;
+                const field = does.departmentId === null ? null : does.field;
+                return { ...rule, when: { ...when.value, departmentIds: ids }, does: { ...does, field } };
+              },
+            },
+            {
+              label: own.departments,
+              hint: own.every,
+              options: departmentsIn(words, offered.departments),
+            },
+          ),
           fields.checks(Form.at(when, "statuses"), {
             label: own.statuses,
             hint: own.everyOpen,
-            isExpected: true,
             options: statusesIn(words, offered.statuses),
           }),
           fields.checks(Form.at(when, "priorities"), {
             label: own.priorities,
             hint: own.every,
-            isExpected: true,
             options: priorities,
           }),
           h.h3(own.does),
-          ActionFields(h, h.reads, form, fields.cell("does"), offered),
+          ActionFields(h, h.reads, form, fields.cell("does"), offered, soleDepartment(when.value.departmentIds)),
           h.h3(own.tells),
           fields.checkbox(Form.at(tells, "department"), { label: own.tellsDepartment }),
           fields.checks(Form.at(tells, "adminIds"), {
@@ -151,7 +160,7 @@ export const TicketRules = Html.component({
             Loaded(
               h,
               words,
-              AsyncResult.all({ rules: rulesNow, colleagues, departments, statuses }),
+              AsyncResult.all({ rules: rulesNow, colleagues, departments, statuses, placeholders }),
               ({ rules, ...offered }) =>
                 h.div.class("stack").children(
                   Editing(h, h.props.route.search.edit, rules, {

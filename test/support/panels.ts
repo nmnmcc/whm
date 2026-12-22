@@ -37,6 +37,7 @@ export const account: Account = {
   options: {},
   data: {},
   others: [],
+  fields: {},
 };
 
 /** The last part of the address. */

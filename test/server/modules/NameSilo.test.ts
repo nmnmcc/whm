@@ -21,6 +21,7 @@ import {
   play,
   registration,
   transfer,
+  valuesOf,
 } from "../../support/registrars.ts";
 
 const key = "s3cr3t-key";
@@ -277,6 +278,41 @@ describe("NameSilo", () => {
         ["checkTransferStatus", { domain: name }],
         ["registerDomain", { ...ordered, years: "2" }],
       ]);
+    }),
+  );
+
+  it.effect("tells the registry of .us what it asks, with the contact of the registrant", () =>
+    Effect.gen(function* () {
+      const american = HostName.make("example.us");
+      const fields = valuesOf({ us_nexus: "C21", us_purpose: "P1" });
+      const { calls, lastCall, registrar } = yield* open({
+        ...nothing,
+        registerDomain: ok(),
+        transferDomain: ok(),
+        // Ada is there twice: once as someone of whom the registry knows something else.
+        contactList: ok(
+          Array.join(
+            [String.replace("<fax/>", "<fax/><usnc>C11</usnc><usap>P3</usap>")(adaListed("1")), graceListed("2")],
+            "",
+          ),
+        ),
+        contactAdd: ok("<contact_id>3</contact_id>"),
+      });
+      yield* registrar.register({ ...alone, name: american, fields });
+      const expected = { ...ordered, domain: american, usnc: "C21", usap: "P1" };
+      assert.deepStrictEqual(yield* lastCall, ["registerDomain", { ...expected, years: "2" }]);
+      yield* registrar.transfer({ ...arriving, name: american, fields, authCode: null });
+      assert.deepStrictEqual(yield* lastCall, ["transferDomain", expected]);
+      yield* registrar.register({ ...registration, name: american, fields });
+      const parametersIn = Effect.fnUntraced(function* (wanted: string) {
+        const [, parameters] = yield* Effect.fromOption(
+          Array.findLast(yield* calls, ([command]) => command === wanted),
+        );
+        return parameters;
+      });
+      const added = yield* parametersIn("contactAdd");
+      assert.deepStrictEqual([added["fn"], added["usnc"], added["usap"]], ["Ada", "C21", "P1"]);
+      assert.strictEqual((yield* parametersIn("registerDomain"))["contact_id"], "3");
     }),
   );
 
@@ -565,18 +601,38 @@ describe("NameSilo", () => {
         contactDomainAssociate: ok(),
       });
       const { set } = extra(registrar.contacts);
-      yield* set(name, { registrant: ada, admin: grace, tech: grace, billing: ada });
+      yield* set(name, { registrant: ada, admin: grace, tech: grace, billing: ada }, {});
       assert.deepStrictEqual(yield* calls, [
         ["contactList", { offset: "0" }],
         ["contactAdd", graceAsked],
         ["getDomainInfo", { domain: name }],
         ["contactDomainAssociate", { domain: name, administrative: "2", technical: "2" }],
       ]);
-      yield* set(name, everyRole(ada));
+      yield* set(name, everyRole(ada), {});
       assert.deepStrictEqual(Array.drop(yield* calls, 4), [
         ["contactList", { offset: "0" }],
         ["getDomainInfo", { domain: name }],
       ]);
+    }),
+  );
+
+  it.effect("gives a domain of .us another contact when its registrant is told of differently", () =>
+    Effect.gen(function* () {
+      const american = HostName.make("example.us");
+      const { calls, registrar } = yield* open({
+        getDomainInfo: info(),
+        contactList: ok(adaListed("1")),
+        contactAdd: ok("<contact_id>2</contact_id>"),
+        contactDomainAssociate: ok(),
+      });
+      const fields = valuesOf({ us_nexus: "C12", us_purpose: "P3" });
+      yield* extra(registrar.contacts).set(american, everyRole(ada), fields);
+      assert.deepStrictEqual(
+        Array.map(yield* calls, ([command]) => command),
+        ["contactList", "contactAdd", "getDomainInfo", "contactDomainAssociate"],
+      );
+      const [, , , associated] = yield* calls;
+      assert.deepStrictEqual(associated?.[1], { domain: american, registrant: "2" });
     }),
   );
 
@@ -600,7 +656,7 @@ describe("NameSilo", () => {
           getDomainInfo: info(),
         },
       );
-      yield* extra(registrar.contacts).set(name, everyRole(ada));
+      yield* extra(registrar.contacts).set(name, everyRole(ada), {});
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command]) => command),
         ["contactList0", "contactList1000", "getDomainInfo"],
