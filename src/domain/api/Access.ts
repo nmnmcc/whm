@@ -3,12 +3,12 @@
  * closed to everyone.
  */
 import { Context, Option, Predicate, type Redacted } from "effect";
-import { HttpApiMiddleware, HttpApiSecurity } from "effect/http-api";
+import { HttpApiError, HttpApiMiddleware, HttpApiSecurity } from "effect/http-api";
 
 import type { CustomerNeed, CustomerSession, StaffSession, UserSession } from "../Access.ts";
 import type { Actor, ActorKind } from "../Actor.ts";
 import type { CaptchaPlace } from "../Captcha.ts";
-import { Forbidden, Unauthorized, Unconfirmed, Unproven } from "../Errors.ts";
+import { Forbidden, Refused, Reused, Unauthorized, Unconfirmed, Unproven } from "../Errors.ts";
 import type { Need, Permission } from "../Permission.ts";
 import type { Person } from "../Person.ts";
 
@@ -62,12 +62,13 @@ interface Call {
   readonly ip: string;
 }
 
-interface StaffCall extends Call {
-  readonly session: StaffSession;
-  /** The token of the session, unless a program calls for the administrator. */
-  readonly token: Redacted.Redacted | null;
-  readonly program: Extract<ActorKind, { readonly _tag: "Admin" }>["program"];
-}
+type Program = NonNullable<Extract<ActorKind, { readonly _tag: "Admin" }>["program"]>;
+
+/** An administrator calls with the token of their session, or a program does for them with its key. */
+type StaffCall = Call & { readonly session: StaffSession } & (
+    | { readonly token: Redacted.Redacted; readonly program: null }
+    | { readonly token: null; readonly program: Program }
+  );
 
 /** The administrator who calls, whatever they may do. */
 export class StaffCaller extends Context.Service<StaffCaller, StaffCall>()("wsctl/api/StaffCaller") {}
@@ -102,6 +103,13 @@ export class CurrentPerson extends Context.Service<
 >()("wsctl/api/CurrentPerson") {}
 
 /**
+ * How a call is refused that has a key of its own, by which wsctl does once
+ * what a program asks for several times: another with the key is still being
+ * worked on, or was for something else, or wsctl cannot tell whose the key is.
+ */
+const repeated = [Refused, Reused, HttpApiError.BadRequestProblem];
+
+/**
  * Finds out which administrator calls.
  *
  * @effect-expect-leaking HttpServerRequest | ParsedSearchParams | RouteContext
@@ -115,20 +123,21 @@ export class StaffIdentity extends HttpApiMiddleware.Service<StaffIdentity, { pr
 export class StaffAccess extends HttpApiMiddleware.Service<
   StaffAccess,
   { requires: StaffCaller; provides: Actor | CurrentStaff | SessionToken }
->()("wsctl/api/StaffAccess", { error: Forbidden }) {}
+>()("wsctl/api/StaffAccess", { error: [Forbidden, ...repeated] }) {}
 
 /** Lets in who is signed in to an account, and may do it there. */
 export class CustomerAccess extends HttpApiMiddleware.Service<
   CustomerAccess,
   { provides: Actor | CurrentCustomer | SessionToken }
 >()("wsctl/api/CustomerAccess", {
-  error: [Unauthorized, Forbidden],
+  error: [Unauthorized, Forbidden, ...repeated],
   security: { customerSession: customerCookie },
 }) {}
 
 /** Lets in everyone. */
 export class VisitorAccess extends HttpApiMiddleware.Service<VisitorAccess, { provides: Actor | CurrentVisitor }>()(
   "wsctl/api/VisitorAccess",
+  { error: repeated },
 ) {}
 
 /** Nobody else may change how an administrator signs in. */
@@ -150,7 +159,10 @@ export class CustomerInPerson extends HttpApiMiddleware.Service<
 export class UserAccess extends HttpApiMiddleware.Service<
   UserAccess,
   { provides: Actor | CurrentPerson | CurrentUser | SessionToken }
->()("wsctl/api/UserAccess", { error: Unauthorized, security: { customerSession: customerCookie } }) {}
+>()("wsctl/api/UserAccess", {
+  error: [Unauthorized, ...repeated],
+  security: { customerSession: customerCookie },
+}) {}
 
 /**
  * Whoever sits at the screen shows again that it is them, unless they did a few

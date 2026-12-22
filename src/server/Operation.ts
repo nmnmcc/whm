@@ -96,6 +96,11 @@ export class Herald extends Context.Service<
   { readonly tell: (news: News) => Effect.Effect<void, Failure, Writer | Office> }
 >()("wsctl/server/Herald") {}
 
+/** What the first change of a call has to note as well, for whoever makes sure that nothing is changed twice. */
+export const Claim = Context.Reference<Effect.Effect<void, Failure, Writer>>("wsctl/server/Claim", {
+  defaultValue: () => Effect.void,
+});
+
 /** Runs an effect in a transaction. When it ends and everything is as it will be, others are told of what it did. */
 export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
@@ -103,6 +108,7 @@ export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     const { tell } = yield* Herald;
     return yield* transaction(
       Effect.gen(function* () {
+        yield* yield* Claim;
         const desk = yield* Ref.make<ReadonlyArray<News>>([]);
         const result = yield* Effect.provideService(effect, Newsdesk, desk);
         yield* Effect.forEach(yield* Ref.get(desk), tell, { discard: true });

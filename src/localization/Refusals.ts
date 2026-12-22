@@ -22,6 +22,7 @@ export const denialText = (denial: Denial, { format, messages }: Wording): strin
   const { denial: texts } = messages;
   return Match.valueTags(denial, {
     Refused: (refused) => refusalText(refused, messages),
+    Reused: () => texts.reused,
     NotFound: () => texts.missing,
     Unauthorized: () => texts.unauthorized,
     // The browser has solved the puzzle by itself, unless that failed or somebody closed the one of a service.

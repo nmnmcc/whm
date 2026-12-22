@@ -7,7 +7,7 @@
 import {
   Array,
   Cause,
-  type Context,
+  Context,
   DateTime,
   Duration,
   Effect,
@@ -42,12 +42,12 @@ import { Denial } from "#domain/Errors";
 import { catalogs } from "#localization/Catalogs";
 import { denialText } from "#localization/Refusals";
 
-import type { Database } from "../database/Database.ts";
+import { Database } from "../database/Database.ts";
 import { office } from "../Operation.ts";
 import { wordingFor } from "../Wording.ts";
 import { languageOf, readingOf } from "./Reader.ts";
 
-const isDenial = Schema.is(Denial);
+export const isDenial = Schema.is(Denial);
 const encodeDenial = Schema.encodeEffect(Denial);
 const decodeDenial = Schema.decodeEffect(Denial);
 
@@ -80,8 +80,11 @@ const headersOf = (denial: Denial, endpoint: HttpApiEndpoint.Top, now: DateTime.
     Match.orElse(() => ({})),
   );
 
-/** A denial with its text is of the same kind as without, so the call declares it all the same. */
 const isDeclared = (error: unknown): error is Types.unhandled => isDenial(error);
+
+/** Fails with a denial that the call has declared, as one like it has come of the call itself. */
+export const denying = (denial: Denial): Effect.Effect<never, Types.unhandled> =>
+  isDeclared(denial) ? Effect.fail(denial) : Effect.die(denial);
 
 const denied = Effect.fnUntraced(function* (denial: Denial, endpoint: HttpApiEndpoint.Top) {
   const message = denialText(denial, yield* wordsFor(yield* HttpServerRequest.HttpServerRequest));
@@ -90,7 +93,7 @@ const denied = Effect.fnUntraced(function* (denial: Denial, endpoint: HttpApiEnd
     Effect.flatMap((fields) => decodeDenial({ ...fields, message })),
     Effect.orDie,
   );
-  return yield* isDeclared(spoken) ? Effect.fail(spoken) : Effect.die(spoken);
+  return yield* denying(spoken);
 });
 
 /** Everything that is wrong is only looked for in what is not longer, in characters, as each item of a list could be. */
@@ -184,8 +187,8 @@ const failed = Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>) {
 export const layer = Layer.effect(
   Protocol,
   Effect.map(
-    Effect.context<Database>(),
-    (services: Context.Context<Database>) =>
+    Effect.map(Effect.context<Database>(), Context.pick(Database)),
+    (services) =>
       (httpEffect, { endpoint }) =>
         Effect.gen(function* () {
           const response = yield* httpEffect;

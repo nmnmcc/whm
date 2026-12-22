@@ -139,6 +139,7 @@ export const rule: Messages["rule"] = {
   gateway_disabled: "このお支払い方法は利用できません。",
   invitation_not_open: "この担当者には、承諾待ちの招待がありません。",
   in_use: "使用中のため削除できません。",
+  in_progress: "同じリクエストをすでに受け付けており、まだ処理中です。少し待ってからもう一度お試しください。",
   reference_missing: "ここで選ばれた項目の一部はすでに存在しません。ページを再読み込みして選び直してください。",
   invoice_covers_time:
     "この請求書はサービスまたはドメインの利用期間を対象としています。その期間を無償にするか、改めて請求するかを選択してください。",
@@ -288,6 +289,7 @@ export const rule: Messages["rule"] = {
 
 export const denial: Messages["denial"] = {
   missing: "すでに存在しません。",
+  reused: "この Idempotency-Key は、すでに別のリクエストで使われています。リクエストごとに別のキーを使ってください。",
   unauthorized: "サインインしていないか、サインインの期限が切れています。サインインしてください。",
   forbidden: {
     permission: "この操作を行う権限がありません。",

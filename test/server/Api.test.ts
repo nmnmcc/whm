@@ -18,20 +18,11 @@ import {
   Struct,
 } from "effect";
 import { Base64Url } from "effect/encoding";
-import { HttpEffect, HttpServer } from "effect/http";
+import { HttpServer } from "effect/http";
 import { HttpApi, HttpApiError } from "effect/http-api";
 import { TestClock } from "effect/testing";
 
-import type { Realm } from "#domain/Access";
-import {
-  AreaOfStaff,
-  Confirmed,
-  customerCookie,
-  needOfCustomer,
-  needOfStaff,
-  NeedsOfStaff,
-  staffCookie,
-} from "#domain/api/Access";
+import { AreaOfStaff, Confirmed, needOfCustomer, needOfStaff, NeedsOfStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 import { proofHeader } from "#domain/Captcha";
@@ -54,6 +45,7 @@ import * as Settings from "#server/Settings";
 import * as Staff from "#server/Staff";
 import * as Users from "#server/Users";
 
+import { cookieOf, jsonOf, send, type Sent } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
 import { proofFor, proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
@@ -217,44 +209,6 @@ describe("The contract", () => {
   });
 });
 
-const origin = "https://my.example.com";
-const cookieNames = { customer: customerCookie.key, staff: staffCookie.key };
-const cookieOf = (realm: Realm, token: Redacted.Redacted) => `${cookieNames[realm]}=${Redacted.value(token)}`;
-
-interface Sent {
-  readonly method?: string;
-  readonly headers?: Readonly<Record<string, string>>;
-  readonly body?: Schema.Json;
-  /** Browsers say from which site a request comes, and programs do not. */
-  readonly isProgram?: boolean;
-}
-
-/** Sends a request, like a page of this site does unless a program is to be the sender. */
-const send = Effect.fnUntraced(function* (
-  path: string,
-  { body, headers = {}, isProgram = false, method = "GET" }: Sent = {},
-) {
-  const { answer } = yield* Backend;
-  const handle = HttpEffect.toWebHandler(answer);
-  const context = yield* Effect.context();
-  const content =
-    body === undefined ? {} : { body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Json))(body) };
-  return yield* Effect.promise(() =>
-    handle(
-      new Request(new URL(path, origin), {
-        method,
-        ...content,
-        headers: {
-          ...(isProgram ? {} : { "sec-fetch-site": "same-origin" }),
-          ...(body === undefined ? {} : { "content-type": "application/json" }),
-          ...headers,
-        },
-      }),
-      context,
-    ),
-  );
-});
-
 /** Calls an endpoint about things that do not exist. */
 const call = ({ method, path: pattern }: Called, headers: Readonly<Record<string, string>>) => {
   const path = pipe(
@@ -272,12 +226,6 @@ const bodyOf = <A, I>(answer: Response, schema: Schema.Codec<A, I>) =>
   Effect.flatMap(
     Effect.promise(() => answer.json()),
     Schema.decodeUnknownEffect(schema),
-  );
-
-const jsonOf = (answer: Response) =>
-  Effect.flatMap(
-    Effect.promise(() => answer.json()),
-    Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown)),
   );
 
 /** Those of the calls that first have whoever makes them show again that it is them. */
@@ -354,6 +302,15 @@ const services = Layer.effectDiscard(makeAdmin("everything", ["all"])).pipe(
 );
 
 const isLetIn = (status: number) => status !== 401 && status !== 403;
+
+const signIn = (secret: string) =>
+  proven((headers) =>
+    send("/api/sessions/staff", {
+      method: "POST",
+      headers,
+      body: { email: " Grace@Example.com", password: secret, code: null },
+    }),
+  );
 
 layer(services, { buildPerTest: true })("The API", (test) => {
   test.effect("describes itself to programs", () =>
@@ -898,19 +855,19 @@ layer(services, { buildPerTest: true })("The API", (test) => {
   test.effect("says when there is another try for whoever tried too often", () =>
     Effect.gen(function* () {
       yield* makeAdmin("grace", ["support"]);
-      const signIn = proven((headers) =>
+      const wrong = proven((headers) =>
         send("/api/sessions/staff", {
           method: "POST",
           headers: { ...headers, "accept-language": "en-GB" },
           body: { email: "grace@example.com", password: "wrong", code: null },
         }),
       );
-      const statuses = yield* Effect.replicateEffect(signIn, 10);
+      const statuses = yield* Effect.replicateEffect(wrong, 10);
       assert.deepStrictEqual(
         Array.map(statuses, ({ status }) => status),
         Array.replicate(409, 10),
       );
-      const answer = yield* signIn;
+      const answer = yield* wrong;
       assert.strictEqual(answer.status, 429);
       const header = (name: string) => answer.headers.get(name);
       assert.deepStrictEqual(
@@ -931,14 +888,6 @@ layer(services, { buildPerTest: true })("The API", (test) => {
   test.effect("signs in and out", () =>
     Effect.gen(function* () {
       yield* makeAdmin("grace", ["support"]);
-      const signIn = (secret: string) =>
-        proven((headers) =>
-          send("/api/sessions/staff", {
-            method: "POST",
-            headers,
-            body: { email: " Grace@Example.com", password: secret, code: null },
-          }),
-        );
       assert.strictEqual((yield* signIn("wrong")).status, 409);
       const { headers, status } = yield* signIn(Redacted.value(password));
       assert.strictEqual(status, 200);

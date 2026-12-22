@@ -155,6 +155,7 @@ export const rule: Messages["rule"] = {
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
   invitation_not_open: "Für diesen Kontakt steht keine Einladung aus.",
   in_use: "Dieser Eintrag wird noch verwendet und kann nicht gelöscht werden.",
+  in_progress: "Dieselbe Anfrage ist schon eingegangen und wird noch bearbeitet. Bitte fragen Sie gleich noch einmal.",
   reference_missing:
     "Etwas, das hier ausgewählt ist, gibt es nicht mehr. Bitte laden Sie die Seite neu und wählen Sie erneut.",
   invoice_covers_time:
@@ -320,6 +321,8 @@ export const rule: Messages["rule"] = {
 
 export const denial: Messages["denial"] = {
   missing: "Das gibt es nicht mehr.",
+  reused:
+    "Dieser Idempotency-Key kam schon mit einer anderen Anfrage. Bitte geben Sie jeder Anfrage einen eigenen Schlüssel.",
   unauthorized: "Sie sind nicht oder nicht mehr angemeldet. Bitte melden Sie sich an.",
   forbidden: {
     permission: "Dazu haben Sie keine Berechtigung.",

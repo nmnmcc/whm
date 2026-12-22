@@ -453,6 +453,8 @@ export interface Messages {
   /** The same where it is not a rule that forbids it. */
   readonly denial: {
     readonly missing: string;
+    /** Only those who write programs read it. */
+    readonly reused: string;
     readonly unauthorized: string;
     readonly forbidden: Readonly<Record<Obstacle, string>>;
     /** When there is another try. */

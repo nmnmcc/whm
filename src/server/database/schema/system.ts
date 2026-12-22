@@ -91,6 +91,28 @@ export const tries = snakeCase.table("tries", {
   backAt: instant().notNull(),
 });
 
+/**
+ * What came of the calls to which a program gave a key of its own, so that it
+ * can ask again without anything being done again. A call is noted with the
+ * first change that it makes.
+ */
+export const keptCalls = snakeCase.table(
+  "kept_calls",
+  {
+    /** A digest of the session or of the ID of the key that made the call. */
+    caller: bytes().notNull(),
+    key: text().notNull(),
+    /** A digest of what was asked for. */
+    fingerprint: bytes().notNull(),
+    /** The one of several calls at the same time that does it. */
+    holder: uuid().notNull(),
+    /** Sealed, as it can have a secret. There is none before the call ends, or if wsctl did not live to see that. */
+    answer: bytes(),
+    begunAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.caller, t.key] }), index().on(t.begunAt)],
+);
+
 const transactionId = customType<{ data: string }>({ dataType: () => "xid8" });
 
 /**

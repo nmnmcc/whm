@@ -769,7 +769,17 @@ const leftovers = Effect.gen(function* () {
   const { now, settings, today } = yield* Office;
   const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
   const { accessTokens, authorizationCodes, blocks, changes, dailyDays, failures, hookDeliveries } = tables;
-  const { domainFindings: findings, incomingMails, leases, moduleLogs, premiumNames, sessions, tokens, tries } = tables;
+  const {
+    domainFindings: findings,
+    incomingMails,
+    keptCalls,
+    leases,
+    moduleLogs,
+    premiumNames,
+    sessions,
+    tokens,
+    tries,
+  } = tables;
   const ago = (days: number) => DateTime.subtractDuration(now, Duration.days(days));
   const old = ago(settings.keepModuleLogs);
   const ifOld = (days: number | null, table: PgTable, isOld: (than: DateTime.Utc) => SQL) =>
@@ -787,6 +797,7 @@ const leftovers = Effect.gen(function* () {
   yield* writer.delete(accessTokens).where(lt(accessTokens.expiresAt, now));
   yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
   yield* writer.delete(tries).where(lt(tries.backAt, sql`now()`));
+  yield* writer.delete(keptCalls).where(lt(keptCalls.begunAt, sql`now() - interval '1 day'`));
   yield* writer.delete(premiumNames).where(lt(premiumNames.foundAt, Premiums.outdated(now)));
   yield* Users.removeIdle;
   yield* writer.delete(findings).where(and(findings.isTaken, lt(findings.foundAt, old)));

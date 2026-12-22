@@ -135,6 +135,7 @@ export const rule: Messages["rule"] = {
   gateway_disabled: "此付款方式無法使用。",
   invitation_not_open: "此聯絡人沒有待接受的邀請。",
   in_use: "此項目仍在使用中，無法刪除。",
+  in_progress: "相同的請求先前已經收到，仍在處理中。請稍後再試。",
   reference_missing: "此處所選的某個項目已不存在，請重新載入頁面後再選擇。",
   invoice_covers_time: "此帳單對應某項服務或網域的一段期間。請選擇免除這段期間的費用，或重新開立帳單。",
   invoice_not_draft: "此操作僅適用於草稿。",
@@ -262,6 +263,7 @@ export const rule: Messages["rule"] = {
 
 export const denial: Messages["denial"] = {
   missing: "內容已不存在。",
+  reused: "此 Idempotency-Key 已隨另一個請求使用過。請為每個請求使用各自的鍵。",
   unauthorized: "您尚未登入，或登入已失效。請登入。",
   forbidden: {
     permission: "您沒有執行此操作的權限。",

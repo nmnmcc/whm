@@ -142,6 +142,7 @@ export const rule: Messages["rule"] = {
   gateway_disabled: "This payment method is not available.",
   invitation_not_open: "This contact has no open invitation.",
   in_use: "This is still in use and cannot be deleted.",
+  in_progress: "The same request came before and is still being worked on. Please ask again in a moment.",
   reference_missing: "Something chosen here no longer exists. Please reload the page and choose again.",
   invoice_covers_time:
     "This invoice is for a period of a service or domain. Please choose whether that period is free of charge or invoiced again.",
@@ -287,6 +288,7 @@ export const rule: Messages["rule"] = {
 
 export const denial: Messages["denial"] = {
   missing: "This does not exist any more.",
+  reused: "This Idempotency-Key came with another request before. Please give each request a key of its own.",
   unauthorized: "You are not signed in, or not any more. Please sign in.",
   forbidden: {
     permission: "You do not have permission to do this.",

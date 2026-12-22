@@ -202,6 +202,7 @@ export const ProgramRule = Schema.Literals([
   "project_other_customer",
   "project_without_tasks",
   "project_without_customer",
+  "in_progress",
   "ticket_without_customer",
   "projects_disabled",
   "product_not_available",
@@ -296,6 +297,13 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
   override readonly [ErrorReporter.ignore] = true;
 }
 
+/** The key of a call came with another one before. */
+export class Reused extends Schema.TaggedError<Reused, { readonly brand: unique symbol }>()("Reused", spoken, {
+  httpApiStatus: 422,
+}) {
+  override readonly [ErrorReporter.ignore] = true;
+}
+
 /** What was asked for does not exist or belongs to someone else. Nobody can tell the two apart. */
 export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()("NotFound", spoken, {
   httpApiStatus: 404,
@@ -380,5 +388,14 @@ export class TooMany extends Schema.TaggedError<TooMany, { readonly brand: uniqu
 }
 
 /** Everything that wsctl answers instead of doing what was asked. */
-export const Denial = Schema.Union([Refused, NotFound, Unauthorized, Unproven, Unconfirmed, Forbidden, TooMany]);
+export const Denial = Schema.Union([
+  Refused,
+  Reused,
+  NotFound,
+  Unauthorized,
+  Unproven,
+  Unconfirmed,
+  Forbidden,
+  TooMany,
+]);
 export type Denial = typeof Denial.Type;

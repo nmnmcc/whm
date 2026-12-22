@@ -185,15 +185,28 @@ your program and wsctl did for each other in one place.
 
 ## Trying again
 
-If an answer gets lost, you do not know whether the call was done. There is no key for such a case that makes a second call
-harmless. What helps:
+If an answer gets lost, you do not know whether the call was done. So give every call that makes something, which are those with
+`POST`, a key of its own in the header `Idempotency-Key`. If there is no answer, send the same call with the same key again. wsctl
+does it once and answers both alike:
 
-- `GET` changes nothing, and can be repeated.
-- A payment with the same `gateway` and `reference` is booked only once. The second call is refused with
-  `transactions_reference_taken`, so take a reference that belongs to the payment and not to the call.
-- One person can own several accounts, so a second call to make a customer makes another one. Look with `?search=` whether
-  the first one is there.
-- An invoice is a draft until it is issued, and it cannot be issued twice. Look for the draft before you write another one.
+```bash
+curl "$WSCTL/api/staff/invoices/$INVOICE/issue" --header "Authorization: Bearer $KEY" \
+  --header 'Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"' --json '{ "announce": true }'
+```
+
+- A key has up to 255 characters without spaces. Take something random such as a UUID, or something that belongs to what you do,
+  such as the number of the order in your shop.
+- wsctl keeps the answer for a day at least. One that comes again has the header `Idempotent-Replayed: true`.
+- What came first may still be running. The second call waits up to ten seconds for its answer, and then is refused with the rule
+  `in_progress`. If that stays so for longer than the call can take, wsctl was stopped in the middle of it. Look whether it was
+  done before you take another key.
+- A call that was refused before it changed anything is not kept. Mend what was wrong and send it with the same key.
+- A key that comes with another address or another body is a mistake of your program, and gets status 422. The files of a form are
+  not compared.
+- Keys are your own: nobody else sees your answers with them. So they need a key of the API or a session. Whoever has neither
+  gets status 400.
+
+`GET`, `PUT`, `PATCH` and `DELETE` need no such key, as doing them twice changes no more than doing them once.
 
 ## Limits
 

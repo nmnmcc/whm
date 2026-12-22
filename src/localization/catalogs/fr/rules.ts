@@ -153,6 +153,7 @@ export const rule: Messages["rule"] = {
   gateway_disabled: "Ce moyen de paiement n’est pas disponible.",
   invitation_not_open: "Ce contact n’a pas d’invitation en attente.",
   in_use: "Cet élément est encore utilisé et ne peut pas être supprimé.",
+  in_progress: "La même demande est déjà arrivée et son traitement est en cours. Veuillez redemander dans un instant.",
   reference_missing: "Un élément choisi ici n’existe plus. Veuillez recharger la page et choisir à nouveau.",
   invoice_covers_time:
     "Cette facture porte sur une période d’un service ou d’un domaine. Veuillez choisir si cette période est offerte ou facturée à nouveau.",
@@ -319,6 +320,8 @@ export const rule: Messages["rule"] = {
 
 export const denial: Messages["denial"] = {
   missing: "Cet élément n’existe plus.",
+  reused:
+    "Cette clé Idempotency-Key accompagnait déjà une autre requête. Veuillez donner à chaque requête sa propre clé.",
   unauthorized: "Vous n’êtes pas connecté, ou ne l’êtes plus. Veuillez vous connecter.",
   forbidden: {
     permission: "Vous n’avez pas l’autorisation de faire cela.",
