@@ -264,7 +264,7 @@ customer, and that is also what the API says.
 | Invitations                                   | 20 in an hour for an account                                                        |
 | Answers to an invitation                      | 20 in an hour for a visitor                                                         |
 | Orders, and attempts to pay                   | 30 each in an hour for a customer                                                   |
-| Search for domains                            | 30 in a minute for a visitor                                                        |
+| Search for domains                            | 60 in a minute for a visitor                                                        |
 | Tickets of people without an account          | 10 in an hour for a visitor                                                         |
 | Mails to the departments                      | 10 in 15 minutes for an address                                                     |
 

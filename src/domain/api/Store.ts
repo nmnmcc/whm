@@ -38,7 +38,9 @@ export class StoreApi extends HttpApiGroup.make("store")
       },
       success: FoundDomains,
       error,
-    }),
+    })
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, "domainSearch"),
     /** Other names that are free and come near to the wanted one. */
     HttpApiEndpoint.get("suggestDomains", "/suggestions", {
       query: { ...Look.fields, wanted: WantedDomain },
