@@ -23,6 +23,7 @@ import { Database } from "./database/Database.ts";
 import * as Failures from "./Failures.ts";
 import * as Courier from "./hooks/Courier.ts";
 import * as Hosted from "./Hosted.ts";
+import * as Installations from "./Installations.ts";
 import { Jobs, type Lane, maxAttempts, Unsettled } from "./Jobs.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
@@ -260,8 +261,15 @@ const work = Effect.fnUntraced(function* (lane: Lane) {
     );
 });
 
-const everyMinute = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  effect.pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
+/**
+ * Does something every minute, once wsctl is set up. Until then nobody has said in which time zone a day begins, and
+ * there is nobody to do anything for.
+ */
+const everyMinute = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string) =>
+  onItsOwn(Effect.when(effect, Installations.isSetUp), problem).pipe(
+    Effect.repeat(Schedule.spaced(Duration.minutes(1))),
+    Effect.forkScoped,
+  );
 
 /** Does jobs as long as the program runs. */
 export const layer = Layer.effectDiscard(
@@ -271,12 +279,12 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* everyMinute(onItsOwn(Daily.orderOnTime, "The daily work was not ordered"));
-    yield* everyMinute(onItsOwn(Registration.orderSyncs, "No domain was ordered to be compared with its registrar"));
-    yield* everyMinute(onItsOwn(Collecting.order, "No mailbox was ordered to be read"));
-    yield* everyMinute(onItsOwn(Campaigns.advance, "No campaign went on"));
-    yield* everyMinute(onItsOwn(Peppol.orderLooks, "No access point was ordered to be asked about deliveries"));
-    yield* everyMinute(Automation.run);
-    yield* everyMinute(Watching.run);
+    yield* everyMinute(Daily.orderOnTime, "The daily work was not ordered");
+    yield* everyMinute(Registration.orderSyncs, "No domain was ordered to be compared with its registrar");
+    yield* everyMinute(Collecting.order, "No mailbox was ordered to be read");
+    yield* everyMinute(Campaigns.advance, "No campaign went on");
+    yield* everyMinute(Peppol.orderLooks, "No access point was ordered to be asked about deliveries");
+    yield* everyMinute(Automation.run, "The planned work was not done");
+    yield* everyMinute(Watching.run, "wsctl was not looked over");
   }),
 );

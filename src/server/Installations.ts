@@ -101,7 +101,8 @@ export const install = Effect.fn("Installations.install")(function* ({
   );
 });
 
-const isSetUp = Database.use(({ read }) =>
+/** Whether somebody has set wsctl up, on a page or with the command for it. */
+export const isSetUp = Database.use(({ read }) =>
   read.select({ key: tables.settings.key }).from(tables.settings).where(eq(tables.settings.key, settingsKey)),
 ).pipe(Effect.orDie, Effect.map(Array.isReadonlyArrayNonEmpty));
 
