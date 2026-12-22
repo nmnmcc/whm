@@ -5,8 +5,8 @@
  * from plugins, which are on or off as a whole, and each of their modules is in
  * use or not.
  */
-import { eq, like, or } from "drizzle-orm";
-import { Array, Effect, Function, Option, Record, Redacted, Result, Schema, String, Struct } from "effect";
+import { eq, inArray, like, or } from "drizzle-orm";
+import { Array, Effect, Option, Record, Redacted, Result, Schema, String, Struct } from "effect";
 
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
@@ -324,25 +324,39 @@ export const authorityList = Effect.flatMap(Authorities, (modules) =>
   ),
 ).pipe(Effect.withSpan("Modules.authorityList"));
 
-const PluginState = Schema.Struct({ enabled: Schema.Boolean });
+/** What is stored in the open of a plugin, and of a module beside its sealed settings. */
+const Switch = Schema.Struct({ enabled: Schema.Boolean });
 
-/** Whether a plugin is asked for anything. A plugin is on until staff switch it off. */
-export const isOn = Effect.fn("Modules.isOn")(function* (plugin: ModuleName) {
+type SwitchKey = Key | `plugin:${ModuleName}`;
+
+/** How some plugins and modules are switched, if anything is stored of them. */
+const switchesOf = Effect.fnUntraced(function* (keys: ReadonlyArray<SwitchKey>) {
   const { read } = yield* Database;
+  const { key, value } = tables.settings;
   const rows = yield* Effect.orDie(
     read
-      .select(stored)
+      .select({ key, value })
       .from(tables.settings)
-      .where(eq(tables.settings.key, `plugin:${plugin}`)),
+      .where(inArray(key, [...keys])),
   );
-  return Option.match(Array.head(rows), {
-    onNone: Function.constTrue,
-    onSome: ({ value }) =>
-      Option.match(Schema.decodeUnknownOption(PluginState)(value), {
-        onNone: Function.constTrue,
-        onSome: Struct.get("enabled"),
-      }),
-  });
+  const switches = yield* Effect.forEach(rows, (row) =>
+    Effect.map(
+      Effect.orDie(Schema.decodeUnknownEffect(Switch)(row.value)),
+      ({ enabled }) => [row.key, enabled] as const,
+    ),
+  );
+  const all = new Map(switches);
+  return (one: SwitchKey) => all.get(one);
+});
+
+type Switches = Effect.Success<ReturnType<typeof switchesOf>>;
+
+/** A plugin is on until staff switch it off. */
+const isOnIn = (switches: Switches, plugin: ModuleName) => switches(`plugin:${plugin}`) ?? true;
+
+/** Whether a plugin is asked for anything. */
+export const isOn = Effect.fn("Modules.isOn")(function* (plugin: ModuleName) {
+  return isOnIn(yield* switchesOf([`plugin:${plugin}`]), plugin);
 });
 
 /** Switches a plugin on or off. What has begun with its modules goes on, and its settings and records stay. */
@@ -350,7 +364,7 @@ export const switchPlugin = Effect.fn("Modules.switchPlugin")(function* (plugin:
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const value = yield* Effect.orDie(Schema.encodeEffect(PluginState)({ enabled }));
+      const value = yield* Effect.orDie(Schema.encodeEffect(Switch)({ enabled }));
       yield* writer
         .insert(tables.settings)
         .values({ key: `plugin:${plugin}`, value })
@@ -360,12 +374,19 @@ export const switchPlugin = Effect.fn("Modules.switchPlugin")(function* (plugin:
   );
 });
 
-/** Whether a module is offered: its plugin is on, and it is set up and switched on. */
-const isOffered = <Nature, Opened>(module: Module<Nature, Opened>, record: "authority" | "gateway") =>
-  Effect.map(
-    Effect.all([isOn(module.plugin), settingsOf(`${record}:${module.name}`)]),
-    ([on, found]) => on && Option.exists(found, Struct.get("enabled")),
+/** The names of those modules that are offered: their plugin is on, and they are set up and switched on. */
+const offeredOf = Effect.fnUntraced(function* <Nature, Opened>(
+  record: "authority" | "gateway",
+  modules: ReadonlyArray<Module<Nature, Opened>>,
+) {
+  const switches = yield* switchesOf(
+    Array.flatMap(modules, ({ name, plugin }) => [`plugin:${plugin}`, `${record}:${name}`] as const),
   );
+  return Array.filterMap(modules, ({ name, plugin }) =>
+    isOnIn(switches, plugin) && switches(`${record}:${name}`) === true ? Result.succeed(name) : Result.failVoid,
+  );
+});
+
 /** Every access point there is, in use or not. */
 export const accessPointList = Effect.forEach(AccessPointName.literals, (name) =>
   shown(`accessPoint:${name}`, name, accessPoints[name].secrets, Schema.decodeEffect(AccessPointJson.shown)),
@@ -390,11 +411,10 @@ export const gateway = Effect.fn("Modules.gateway")((name: GatewayName) =>
   openGateway(name, (module, { enabled }) => (enabled ? isOn(module.plugin) : Effect.succeed(false))),
 );
 
-/** Whether customers can pay through a payment provider. */
-export const isOfferedGateway = Effect.fn("Modules.isOfferedGateway")(function* (name: GatewayName) {
-  const module = Option.fromNullishOr((yield* Gateways).get(name));
-  return Option.isSome(module) && (yield* isOffered(module.value, "gateway"));
-});
+/** The payment providers that customers can pay through. */
+export const offeredGateways = Effect.flatMap(Gateways, (modules) =>
+  offeredOf("gateway", Array.fromIterable(modules.values())),
+).pipe(Effect.withSpan("Modules.offeredGateways"));
 
 /**
  * A payment provider that was set up, for what has begun with it: switching
@@ -420,14 +440,10 @@ const settingsInUse = (key: Key) => Effect.map(settingsOf(key), Option.filter(St
  * all, which its first payment shows.
  */
 export const inTestMode = Effect.gen(function* () {
-  const providers = yield* Effect.filter(Array.fromIterable((yield* Gateways).keys()), (name) =>
-    Effect.flatMap(isOfferedGateway(name), (isInUse) =>
-      isInUse
-        ? gateway(name).pipe(
-            Effect.map(({ isTest }) => isTest === true),
-            Effect.orElseSucceed(() => false),
-          )
-        : Effect.succeed(false),
+  const providers = yield* Effect.filter(yield* offeredGateways, (name) =>
+    gateway(name).pipe(
+      Effect.map(({ isTest }) => isTest === true),
+      Effect.orElseSucceed(() => false),
     ),
   );
   const sandboxes = yield* Effect.filter(RegistrarName.literals, (name) =>
@@ -453,13 +469,13 @@ export const authorityNames = Effect.map(Authorities, (modules) => Array.fromIte
 /** Whether an authority is asked about numbers. */
 export const isAsked = Effect.fn("Modules.isAsked")(function* (name: AuthorityName) {
   const module = Option.fromNullishOr((yield* Authorities).get(name));
-  return Option.isSome(module) && (yield* isOffered(module.value, "authority"));
+  return Array.contains(yield* offeredOf("authority", Option.toArray(module)), name);
 });
 
 /** An authority that is in use, if it is. */
 export const authority = Effect.fn("Modules.authority")(function* (name: AuthorityName) {
   const module = Option.fromNullishOr((yield* Authorities).get(name));
-  if (Option.isNone(module) || !(yield* isOffered(module.value, "authority"))) return Option.none();
+  if (Option.isNone(module) || !(yield* isAsked(name))) return Option.none();
   const found = yield* settingsOf(`authority:${name}`);
   return yield* Effect.transposeOption(Option.map(found, ({ settings }) => module.value.open(settings)));
 });
