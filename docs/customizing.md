@@ -56,6 +56,27 @@ What is free, sold out or, next to something that is paid again and again, paid 
 Customers who are signed in see [what waits for them](billing.md#what-waits-for-a-customer) there instead, and below it their
 services, their tickets and the news.
 
+## Plans side by side
+
+The store shows the products of a group beside each other, and on a phone one below the other. What they are compared by is up
+to you:
+
+1. Open the group in **Catalog → Product groups**, and enter its **Features to compare**, such as **Storage** or **Daily
+   backups**, in the order in which they matter.
+2. Each product of the group then has these features under **What it has**. Mark those that it has, and enter **How much**
+   where there is more to say than that, such as **10 GB**. Without an amount, a tick stands there. What is not marked is
+   shown as not included.
+
+Every product has the same lines in the same place. Those in which the products differ come first, then those that all of them
+have alike, and a feature that none of them has is not shown. A product that moves to another group starts anew there, as that
+one compares by something else. If you remove a feature from the group, it goes from all its products.
+
+One product of a group can be the **Recommended product**. **Recommended** stands at it, or your own words in the languages
+of your customers. The order is that of **Catalog → Products**; from small to large is the easiest to read.
+
+While someone configures a product, a summary beside the form shows what it costs today and what comes after that. On a phone
+the sum and the button stay at the lower edge.
+
 ## Menu and foot
 
 **Setup → Menu and foot** has what stands around every page for customers:

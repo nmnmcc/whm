@@ -287,12 +287,19 @@ const endOf = (part: Locator) =>
     (box) => box !== null && Math.round(box.x + box.width),
   );
 
+/** Whether somebody sees the whole of something without scrolling. */
+const isInSight = (page: Page, part: Locator) =>
+  Effect.map(
+    asked(() => part.boundingBox()),
+    (box) => box !== null && box.y >= 0 && box.y + box.height <= (page.viewportSize()?.height ?? 0),
+  );
+
 /** Puts a product with a domain into the cart, without which nothing leads to the checkout. */
 const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* follow(page, at("/store/web-hosting"));
   yield* follow(page, at("/store/web-hosting/starter"));
-  yield* asked(() => page.getByRole("combobox", { name: /domain/i }).click());
-  yield* asked(() => page.getByRole("option").last().click());
+  // One that they have already is the last choice.
+  yield* asked(() => page.getByRole("radio").last().check());
   yield* send(page, { "domain.name": "flow.example" }, "**/cart");
 });
 
@@ -378,6 +385,77 @@ layer(services, {
       yield* asked(() => page.goto(at("/services")));
       yield* asked(() => page.getByText("flow.example").waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("compare plans line by line, beside each other or one below the other", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide }));
+      yield* asked(() => page.goto(at("/store/web-hosting"), { waitUntil: "networkidle" }));
+      assert.deepStrictEqual(yield* asked(() => page.locator("main .plan .md-button--filled").allInnerTexts()), [
+        "Choose Trial",
+        "Choose Starter",
+        "Choose Business",
+      ]);
+      assert.deepStrictEqual(yield* asked(() => page.locator("main .plan:has(.badge) h2").allInnerTexts()), [
+        "Starter",
+      ]);
+
+      const plans = yield* asked(() => page.locator("main .plan").all());
+      const lines = Effect.forEach(plans, (plan) => asked(() => plan.locator("dt").allInnerTexts()));
+      const heights = Effect.forEach(plans, (plan) =>
+        Effect.flatMap(
+          asked(() => plan.locator("dt").all()),
+          Effect.forEach((line) =>
+            Effect.map(
+              asked(() => line.boundingBox()),
+              (box) => Math.round(box?.y ?? 0),
+            ),
+          ),
+        ),
+      );
+      const [first = [], ...others] = yield* lines;
+      // All of them have a certificate, which says nothing about which one to take.
+      assert.deepStrictEqual(first, ["Storage", "Websites", "Mail accounts", "Daily backups", "TLS certificate"]);
+      assert.deepStrictEqual(others, [first, first]);
+      const [row = [], ...rows] = yield* heights;
+      assert.deepStrictEqual(rows, [row, row]);
+
+      yield* asked(() => page.setViewportSize({ width: 390, height: 900 }));
+      assert.deepStrictEqual(yield* lines, [first, first, first]);
+      const [top = 0, middle = 0, bottom = 0] = Array.map(yield* heights, ([y = 0]) => y);
+      assert.isTrue(top < middle && middle < bottom);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep what a plan costs in sight while it is configured, on a wide screen and on a narrow one", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const total = page.locator("main .sum-total");
+      const put = page.getByRole("button", { name: "Add to cart" });
+      const inSight = Effect.all([isInSight(page, total), isInSight(page, put)]);
+      yield* Effect.forEach([1280, 390], (width) =>
+        Effect.gen(function* () {
+          yield* asked(() => page.setViewportSize({ width, height: 900 }));
+          yield* asked(() => page.goto(at("/store/web-hosting/starter"), { waitUntil: "networkidle" }));
+          assert.deepStrictEqual(yield* inSight, [true, true]);
+          yield* asked(() => total.getByText("€15.40").waitFor());
+
+          yield* asked(() => page.getByRole("radio", { name: /per year/u }).check());
+          yield* asked(() => total.getByText("€55.00").waitFor());
+          assert.deepStrictEqual(yield* inSight, [true, true]);
+
+          const last = page.getByRole("textbox", { name: "Domain name" });
+          yield* asked(() => last.focus());
+          assert.deepStrictEqual(yield* inSight, [true, true]);
+          const [field, sum] = yield* Effect.all([asked(() => last.boundingBox()), asked(() => total.boundingBox())]);
+          assert(field !== null && sum !== null);
+          const isBeside = field.x + field.width <= sum.x;
+          assert.isTrue(isBeside || field.y + field.height <= sum.y, "the sum covers no field");
+        }),
+      );
     }).pipe(Effect.scoped),
   );
 

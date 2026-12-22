@@ -8,7 +8,8 @@
  * saved, and when the stock of a product runs out or fills up again. Customers
  * see the prices of their group, and quotes are never kept.
  */
-import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Struct } from "effect";
+import { asc, eq } from "drizzle-orm";
+import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
 import { type Amount, sumAll, times } from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
@@ -22,27 +23,29 @@ import type { CustomerId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { SearchTexts } from "#domain/SearchTexts";
-import type {
-  CartQuote,
-  DomainState,
-  FoundDomain,
-  FoundDomains,
-  Look,
-  Narrowing,
-  Offer,
-  StoreExtension,
-  StoreExtensions,
-  Storefront,
-  StoreGroup,
-  StoreProduct,
-  StoreSection,
+import {
+  type CartQuote,
+  comparedBy,
+  type DomainState,
+  type FoundDomain,
+  type FoundDomains,
+  type Look,
+  type Narrowing,
+  type Offer,
+  type StoreExtension,
+  type StoreExtensions,
+  type Storefront,
+  type StoreGroup,
+  type StoreProduct,
+  type StoreSection,
 } from "#domain/Store";
 import { type Extension, extensionOf, type HostName, isInternational, type Slug } from "#domain/Text";
-import type { Translated } from "#domain/Translated";
+import type { Found, Translated } from "#domain/Translated";
 
 import { Actor, columns } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
+import { productTraits, traits } from "./database/schema/index.ts";
 import * as Limits from "./Limits.ts";
 import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
@@ -108,6 +111,12 @@ const textsFor =
   ({ wording }: Pricing.Buyer) =>
   (text: Translated) =>
     wording.find(text) ?? { text: "", language: wording.language };
+
+/** The same for a text that need not be there. */
+const maybeTextFor =
+  ({ wording }: Pricing.Buyer) =>
+  (text: Translated): Found | null =>
+    wording.find(text) ?? null;
 
 /** What search engines are told in the language of the buyer, if the operator has written anything for them. */
 const searchTextsFor = ({ wording }: Pricing.Buyer, { description, title }: SearchTexts) => ({
@@ -181,11 +190,14 @@ const sections = Effect.fnUntraced(function* (
 ) {
   const { read } = yield* Database;
   const textOf = textsFor(buyer);
+  const maybeTextOf = maybeTextFor(buyer);
   const found = yield* read.query.productGroups.findMany({
     columns: { id: true, slug: true, name: true, headline: true, searchTexts: true },
     where,
     orderBy: { position: "asc", id: "asc" },
     with: {
+      traits: { columns: { id: true, name: true }, orderBy: { position: "asc" } },
+      recommendation: { columns: { productId: true, text: true } },
       products: {
         columns: {
           id: true,
@@ -201,18 +213,40 @@ const sections = Effect.fnUntraced(function* (
         },
         where: { hidden: false, retired: false },
         orderBy: { position: "asc", id: "asc" },
-        with: { prices: { where: { currency: buyer.currency } } },
+        with: {
+          prices: { where: { currency: buyer.currency } },
+          traits: { columns: { traitId: true, value: true } },
+        },
       },
     },
   });
-  return Array.map(found, ({ id, slug, name, headline, products, searchTexts }): StoreGroup => ({
-    id,
-    slug,
-    name: textOf(name),
-    headline: textOf(headline),
-    searchTexts: searchTextsFor(buyer, searchTexts),
-    products: Array.getSomes(Array.map(products, (product) => entryOf(product, buyer))),
-  }));
+  return Array.map(found, ({ headline, id, name, recommendation, searchTexts, slug, ...group }): StoreGroup => {
+    const products = Array.getSomes(
+      Array.map(group.products, ({ traits: had, ...product }) =>
+        Option.map(entryOf(product, buyer), (entry) => ({
+          ...entry,
+          traits: Record.fromIterableWith(had, ({ traitId, value }) => [traitId, maybeTextOf(value)]),
+        })),
+      ),
+    );
+    return {
+      id,
+      slug,
+      name: textOf(name),
+      headline: textOf(headline),
+      searchTexts: searchTextsFor(buyer, searchTexts),
+      traits: comparedBy({
+        products,
+        traits: Array.map(group.traits, (trait) => ({ id: trait.id, name: textOf(trait.name) })),
+      }),
+      // Nobody learns of a product that is not for sale to them.
+      recommendation:
+        recommendation !== null && Array.some(products, (product) => product.id === recommendation.productId)
+          ? { productId: recommendation.productId, text: maybeTextOf(recommendation.text) }
+          : null,
+      products,
+    };
+  });
 });
 
 /** The front of the store: every section that is not hidden and has something for sale. */
@@ -287,9 +321,17 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
   const found = yield* asked(first(Pricing.findProducts({ slug }, buyer.currency)));
   const entry = yield* asked(Effect.succeed(found.retired ? undefined : Option.getOrUndefined(entryOf(found, buyer))));
   const group = yield* asked(Effect.succeed(found.group ?? undefined));
+  const { read } = yield* Database;
+  const had = yield* read
+    .select({ name: traits.name, value: productTraits.value })
+    .from(productTraits)
+    .innerJoin(traits, eq(traits.id, productTraits.traitId))
+    .where(eq(productTraits.productId, found.id))
+    .orderBy(asc(traits.position));
   return {
     ...entry,
     currency,
+    traits: Array.map(had, ({ name, value }) => ({ name: textOf(name), value: maybeTextFor(buyer)(value) })),
     group: { slug: group.slug, name: textOf(group.name) },
     searchTexts: searchTextsFor(buyer, found.searchTexts),
     naming: found.requireDomain ? (found.kind === "server" ? "hostname" : "domain") : null,

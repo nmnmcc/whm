@@ -30,6 +30,9 @@ export const inSomeLanguage = Schema.makeFilter(
 /** One line in at least one language. */
 export const TranslatedLine = inEach(Line).check(inSomeLanguage);
 
+/** One line, which may be missing in every language. */
+export const MaybeLine = inEach(Line);
+
 /** Text of several lines in at least one language. */
 export const TranslatedBody = TranslatedNotes.check(inSomeLanguage);
 

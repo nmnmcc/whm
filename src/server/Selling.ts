@@ -44,7 +44,6 @@ export const assortment = Effect.gen(function* () {
       hidden: true,
       payType: true,
       quantities: true,
-      requireDomain: true,
       taxable: true,
     },
     where: { retired: false, groupId: { isNotNull: true } },

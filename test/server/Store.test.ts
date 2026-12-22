@@ -1,13 +1,14 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, HashMap, Record, Ref, Schema, String, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
 import { due } from "#domain/Discount";
 import { WantedDomain } from "#domain/DomainIdeas";
-import type { CustomerId } from "#domain/Ids";
+import type { CustomerId, ProductId } from "#domain/Ids";
 import type { RegistrarName } from "#domain/Modules";
+import type { ProductInput } from "#domain/Products";
 import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CartQuote, FoundDomains, type Narrowing, type Offer, Storefront, StoreProduct } from "#domain/Store";
@@ -17,6 +18,7 @@ import * as tables from "#server/database/schema/index";
 import * as Extensions from "#server/Extensions";
 import { inquiry, operation } from "#server/Operation";
 import * as Options from "#server/Options";
+import * as ProductGroups from "#server/ProductGroups";
 import * as Promotions from "#server/Promotions";
 import * as Store from "#server/Store";
 import * as TaxRules from "#server/TaxRules";
@@ -91,6 +93,56 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       assert.deepStrictEqual(slugsOf(inYen), ["plan-4"], "only what is free has no price in yen");
       const gone = yield* inquiry(Store.front({ ...guest, currency: CurrencyCode.make("XTS") }));
       assert.strictEqual(gone.currency.code, World.usd, "a currency that is not on offer is the default one");
+    }),
+  );
+
+  test.effect("compares what is for sale, and tells nothing of the rest", () =>
+    Effect.gen(function* () {
+      const group = {
+        name: { en: "Websites" },
+        slug: Slug.make("websites"),
+        headline: {},
+        hidden: false,
+        traits: Array.map(["Certificate", "Storage", "Root access"], (name) => ({ id: null, name: { en: name } })),
+        recommendation: null,
+      };
+      const groupId = yield* operation(ProductGroups.add(group));
+      const groups = yield* inquiry(ProductGroups.list);
+      const traits = Array.flatMap(groups, ({ id, traits: all }) => (id === groupId ? all : []));
+      const [certificate, storage, root] = Array.map(traits, Struct.get("id"));
+      assert(certificate !== undefined && storage !== undefined && root !== undefined);
+      const add = Effect.fnUntraced(function* (hidden: boolean, had: NonNullable<ProductInput["place"]>["traits"]) {
+        const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values: { hidden, groupId } });
+        const rows = Array.map(Record.toEntries(had), ([traitId, value]) => ({ productId, groupId, traitId, value }));
+        yield* operation(Writer.use((writer) => writer.insert(tables.productTraits).values(rows)));
+        return productId;
+      });
+      const small = yield* add(false, { [certificate]: {}, [storage]: { en: "10 GB", fr: "10 Go" } });
+      yield* add(false, { [certificate]: {} });
+      const secret = yield* add(true, { [certificate]: {}, [root]: {} });
+      const recommend = (productId: ProductId) =>
+        operation(ProductGroups.edit(groupId, { ...group, traits, recommendation: { productId, text: {} } }));
+      const shown = Effect.map(inquiry(Store.front({ ...guest, language: "fr" })), (front) => front.groups[0]);
+
+      yield* recommend(small);
+      const section = yield* shown;
+      assert.deepStrictEqual(
+        Array.map(section?.traits ?? [], ({ name }) => name.text),
+        ["Storage", "Certificate"],
+      );
+      assert.deepStrictEqual(section?.recommendation, { productId: small, text: null });
+      assert.deepStrictEqual(section?.products[0]?.traits, {
+        [certificate]: null,
+        [storage]: { text: "10 Go", language: "fr" },
+      });
+      const { traits: own } = yield* inquiry(Store.product(Slug.make("plan-1"), guest));
+      assert.deepStrictEqual(own, [
+        { name: { text: "Certificate", language: "en" }, value: null },
+        { name: { text: "Storage", language: "en" }, value: { text: "10 GB", language: "en" } },
+      ]);
+
+      yield* recommend(secret);
+      assert.isNull((yield* shown)?.recommendation);
     }),
   );
 

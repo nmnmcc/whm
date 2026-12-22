@@ -287,6 +287,9 @@ export type TemplateFileId = typeof TemplateFileId.Type;
 export const TemplateId = id().pipe(Schema.brand("TemplateId"));
 export type TemplateId = typeof TemplateId.Type;
 
+export const TraitId = id().pipe(Schema.brand("TraitId"));
+export type TraitId = typeof TraitId.Type;
+
 export const TodoId = id().pipe(Schema.brand("TodoId"));
 export type TodoId = typeof TodoId.Type;
 
