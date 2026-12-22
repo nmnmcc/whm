@@ -183,8 +183,6 @@ export const ServerInputs = <M>(
       }),
       fields.optionalText(fields.cell("statusUrl"), { label: own.statusUrl, hint: own.statusUrlHint, type: "url" }),
     ),
-    isNew
-      ? fields.finish(words.messages.common.save, StaffRoute.Servers.href())
-      : fields.submit(words.messages.common.save),
+    isNew ? fields.finish(words.messages.common.save, StaffRoute.Servers.href()) : fields.save(),
   );
 };

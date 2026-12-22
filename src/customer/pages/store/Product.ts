@@ -25,6 +25,7 @@ const ConfigurationForm = Form.about("ConfigurationForm", Subject, {
   input: Configuration,
   command: Trial,
   args: (configuration, subject) => ({ wanted: wantedOf(configuration, subject), look: subject.look }),
+  isFleeting: true,
 });
 
 const Message = UiSchema.TaggedEnum({ Configured: { wanted: Wanted } });

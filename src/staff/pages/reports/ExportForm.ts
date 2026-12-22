@@ -212,6 +212,6 @@ export const ExportInputs = <M>(
           ),
       }),
     ).pipe(Option.getOrNull),
-    back === undefined ? fields.submit(words.messages.common.save) : fields.finish(words.messages.common.save, back),
+    back === undefined ? fields.save() : fields.finish(words.messages.common.save, back),
   );
 };

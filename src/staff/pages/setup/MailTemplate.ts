@@ -151,7 +151,7 @@ export const MailTemplate = Html.component({
                       const fields = Fields.of(h, words, form);
                       return fields.sections(
                         DraftFields(h, texts, fields, form.whole, { language, purpose: message }),
-                        fields.submit(words.messages.common.save),
+                        fields.save(),
                       );
                     },
                   }),

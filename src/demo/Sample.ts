@@ -1244,16 +1244,9 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { number: ticket.number },
     payload: yield* written(ReplyInput, { message: "Vielen Dank!" }),
   });
-  const filed = yield* office.staff.staffTickets.get({ params: { id: ticket.id } });
   yield* office.staff.staffTickets.edit({
     params: { id: ticket.id },
-    payload: yield* given(TicketEdit, {
-      ...Struct.pick(filed, ["subject", "departmentId", "priority", "pinned", "closedBy", "copies"]),
-      status: filed.status.id,
-      assigneeId: null,
-      serviceId: null,
-      tags: ["umlaut", "registrar"],
-    }),
+    payload: yield* given(TicketEdit, { assigneeId: null, tags: ["umlaut", "registrar"] }),
   });
   yield* office.staff.staffTickets.watch({ params: { id: ticket.id }, payload: { watches: true } });
   const asked = yield* office.staff.staffTickets.openForGuest({

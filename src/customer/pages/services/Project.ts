@@ -129,6 +129,7 @@ export const Project = Html.component({
                                   addresses.ownProjects.download({ params: { id, fileId: file.id } }),
                                 ),
                                 rel: "external",
+                                download: "",
                               })
                               .children(file.name),
                             h.div.class("faint small").children(format.fileSize(file.size)),

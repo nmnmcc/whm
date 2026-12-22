@@ -79,7 +79,7 @@ export const Export = Html.component({
                         icon: "download",
                         color: "outlined",
                         href: addressIn(visit.site, addresses.reports.exportFile({ params: { id: wanted.id } })),
-                      }).attr("rel", "external"),
+                      }).attrs({ rel: "external", download: "" }),
                       Menu(h, {
                         props: {
                           subject: wanted.id,

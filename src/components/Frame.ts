@@ -10,6 +10,7 @@ import { ToastProvider } from "effect/ui/kit";
 
 import type { SiteView } from "#domain/Site";
 
+import { Question, Unsaved } from "./Unsaved.ts";
 import type { Wording } from "./Words.ts";
 
 export interface TabLink {
@@ -78,12 +79,26 @@ export const Brand = <M>(h: Html.H<M>, { companyName, logo }: SiteView, href: st
           )),
     );
 
-/** A page together with what is told at the edge of its window. */
-export const Telling = <M, R>(h: Html.H<M>, { messages: { common } }: Wording, page: () => View.Content<M, R>) =>
+/** A page together with what is told at the edge of its window. Whoever leaves it with something unsaved is asked. */
+export const Telling = <M, R>(
+  h: Html.H<M>,
+  { messages: { common } }: Wording,
+  page: () => View.Content<M, R>,
+  /** Hears of the button in what is told, for pages that have something to take back. */
+  onAction?: (id: string) => M,
+) =>
   ToastProvider(h, {
     props: SnackbarProviderProps,
     view: (toasts) =>
-      h.div
-        .class("window")
-        .children(page(), Snackbars(h, toasts, { label: common.notifications, closeLabel: common.close })),
+      Unsaved(h, {
+        props: { isInFront: false },
+        view: () =>
+          h.div
+            .class("window")
+            .children(
+              page(),
+              Question(h, { props: { of: "page" } }),
+              Snackbars(h, toasts, { label: common.notifications, closeLabel: common.close, onAction }),
+            ),
+      }),
   });

@@ -32,7 +32,8 @@ export const Ticket = Html.component({
     view: (h) =>
       LoadedPage(h, h.reads.words, h.queries.ticket, (ticket) =>
         Talk(h, {
-          key: ticket.id,
+          // A ticket that becomes a part of another one stays the page on which somebody writes.
+          key: h.props.route.params.id,
           props: { ticket, isStale: h.queries.ticket._tag === "Failure", search: h.props.route.search },
         }),
       ),

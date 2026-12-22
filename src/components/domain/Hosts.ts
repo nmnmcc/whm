@@ -115,7 +115,7 @@ export const Hosts = Html.component({
               return fields.form(
                 fields.text(fields.cell("label"), { label: own.label(domain), hint: own.labelHint }),
                 fields.lines(fields.cell("addresses"), { label: own.addressLines, hint: own.addressHint }),
-                fields.submit(common.save),
+                fields.save(),
               );
             },
           }),

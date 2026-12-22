@@ -91,7 +91,7 @@ export const Together = Html.component({
     view: (h, { outcomes }) => {
       const { words } = h.reads;
       const { format } = words;
-      const { common, registry, rule } = words.messages;
+      const { registry, rule } = words.messages;
       const own = registry.together;
       const { domains } = h.props;
       const ids = Array.map(domains, Struct.get("id"));
@@ -136,7 +136,7 @@ export const Together = Html.component({
                     hint: own.nameserversHint,
                     rows: 4,
                   }),
-                  fields.submit(common.save),
+                  fields.save(),
                 );
               },
             }),
@@ -154,7 +154,7 @@ export const Together = Html.component({
                   return fields.form(
                     h.p(own.registrantHint),
                     RegistrantFields(h, words, fields, fields.cell("registrant")),
-                    fields.submit(common.save),
+                    fields.save(),
                   );
                 },
               }),

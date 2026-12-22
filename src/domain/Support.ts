@@ -1,5 +1,5 @@
 /** Conversations with customers and guests, and the departments that hold them. */
-import { Array, Option, pipe, Predicate, Record, Schema, String } from "effect";
+import { Array, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 
 import { Activity } from "./Activity.ts";
 import { TicketPlanView } from "./Automation.ts";
@@ -18,6 +18,7 @@ import {
   ServiceId,
   TicketId,
   TicketReplyId,
+  UserId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -145,9 +146,9 @@ export const TicketFieldsInput = Schema.Struct({ answers: Answers });
 export type TicketFieldsInput = typeof TicketFieldsInput.Type;
 
 /**
- * The last thing that had happened to the ticket when someone began to write.
- * If it is told, and somebody else has done something since, nothing happens
- * but a refusal.
+ * The last thing that had happened to the ticket when someone looked at it. If
+ * it is told, and somebody else has done something since, nothing happens but
+ * a refusal. What they did themselves since then does not count.
  */
 const seen = Schema.optionalKey(Schema.NullOr(ActivityId));
 
@@ -165,8 +166,8 @@ export type StaffReplyInput = typeof StaffReplyInput.Type;
 /** How many people can get copies of a ticket. */
 export const maxCopies = 20;
 
-/** How staff file a ticket. */
-export const TicketEdit = Schema.Struct({
+/** How a ticket is filed. */
+export const TicketFiling = Schema.Struct({
   subject: Line,
   /** The service of the customer that it is about. */
   serviceId: Schema.NullOr(ServiceId),
@@ -186,6 +187,10 @@ export const TicketEdit = Schema.Struct({
     Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
   ),
 });
+export type TicketFiling = typeof TicketFiling.Type;
+
+/** What staff change of that. What is left out stays as it is. */
+export const TicketEdit = TicketFiling.mapFields(Struct.map(Schema.optionalKey));
 export type TicketEdit = typeof TicketEdit.Type;
 
 export const TicketEditInput = Schema.Struct({ ...TicketEdit.fields, seen });
@@ -381,6 +386,8 @@ export const TicketEvent = Schema.Struct({
   actor: ActorKind,
   /** The administrator, the customer or the contact who acted. */
   name: Schema.NullOr(Schema.String),
+  /** Whether it was whoever looks. */
+  isOwn: Schema.Boolean,
   activity: Activity,
   createdAt: Schema.DateTimeUtc,
 });
@@ -401,6 +408,8 @@ export const StaffTicketView = Schema.Struct({
   /** The language to answer in. */
   language: Language,
   createdAt: Schema.DateTimeUtc,
+  /** Who asks for the customer, if they sign in. */
+  userId: Schema.NullOr(UserId),
   service: Schema.NullOr(ServiceName),
   formerNumbers: Schema.Array(TicketNumber),
   replies: Schema.Array(StaffReplyView),

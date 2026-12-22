@@ -52,7 +52,7 @@ export const Statement = Html.component({
                   icon: "download",
                   color: "outlined",
                   href: addressIn(visit.site, addresses.statements.document({ query: search })),
-                }).attr("rel", "external"),
+                }).attrs({ rel: "external", download: "" }),
               ],
             }),
             SpanChips(h, { props: { span, from: search.from, until: search.until, today: words.today } }),

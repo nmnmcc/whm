@@ -45,7 +45,7 @@ export const Forwards = Html.component({
     view: (h) => {
       const { words } = h.reads;
       const { id, name } = h.props;
-      const { common, registry } = words.messages;
+      const { registry } = words.messages;
       const own = registry.forwards;
 
       return h.div.class("stack stack-l").children(
@@ -72,7 +72,7 @@ export const Forwards = Html.component({
                             fields.text(Form.at(line, "target"), { label: own.target, type: "email" }),
                           ),
                     }),
-                    fields.submit(common.save),
+                    fields.save(),
                   );
                 },
               }),

@@ -29,6 +29,10 @@ first. The list renews itself while it is open.
 Tick some tickets to close them, pin them, make one of them or delete them, all at once. **Block senders and delete** is for
 unwanted mail: wsctl ignores mail from those who asked there from now on, as **Setup → Unwanted mail** shows.
 
+Whoever answers a ticket that nobody looks after yet looks after it from then on, whether the answer comes from the page, by
+mail or from a program. The page says so below the field. A note changes nothing about that, and neither does an automatic
+answer.
+
 ## Finding them again
 
 **Tags** are words of your own by which you find tickets again, whatever their department or status is. You write them under
@@ -56,7 +60,7 @@ are asked, and see as little of what is **Only for staff**.
 A mail cannot answer them, and is not turned away for it: a ticket that is opened by mail begins with empty fields, also the
 required ones, until somebody fills them in.
 
-The fields stand beside the conversation, on both sides, and both can change them at any time: customers and visitors their
+The fields stand beside the conversation, on both sides, and both can change them at any time, staff with **Edit** at them: customers and visitors their
 own, staff all of them. Customers have to fill in the required ones once they save them. Each change is under **What has
 happened**, with the names of the fields, but never with what they hold. Whoever may change tickets can look at a
 [password](fields.md#passwords) that was filled in there.
@@ -89,11 +93,20 @@ the form says which one it is. In an answer such a word stays as you typed it.
 Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
 be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits.
 
+The field for an answer is always in view below the conversation, which scrolls on its own. It takes one line until you write
+in it. Whoever is about to leave a page on which something is typed and not sent is asked first.
+
 Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Setup → Support**.
+
+## The customer beside the ticket
+
+Beside a ticket stands what you may see of its customer elsewhere: what is unpaid, and what of it is overdue, the credit, the
+services and domains with their prices and the days on which they are due next, and what happened in the account last. Whoever
+may help customers with signing in can also compare the [telephone PIN](security.md#on-the-phone) there.
 
 ## Two who answer at once
 
-If something happens to a ticket while you have it open, the page says so, above the field in which you write, and lists
+If somebody else does something to a ticket while you have it open, the page says so, above the field in which you write, and lists
 what it was. Until you have seen that, wsctl does not take your answer, so that nobody answers a question that was taken
 back, or gives the answer that a colleague has just given. What you have written stays in the field.
 
@@ -129,11 +142,14 @@ the **Maximum size of files to download** in the settings. Files of accounts lie
 
 ## Changing what is there
 
-- **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.
+- **The status, the department, the priority, the tags, the service and who looks after it** are under **Handling**, beside
+  the conversation. A change holds as soon as you have made it. For a few seconds **Undo** takes it back. If a ticket goes to a
+  department and to a person that are not yours, you see it no more, so wsctl asks before.
+- **Subject and copies** are in the menu of the ticket.
 - **Give to someone else**, in the menu of the ticket, is for mail from an address that wsctl does not
   know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it
   instead of their name.
-- **A message can be edited**, for example because there is a password in it. It is replaced in the ticket, and in the log of
+- **A message can be edited**, in the menu at it, for example because there is a password in it. It is replaced in the ticket, and in the log of
   the mails that went out with it. Customers see that it was edited, and when. Mails that were sent already are sent.
 - **A message or a whole ticket can be deleted**, with its files. This needs the permission **Delete tickets and messages**, and
   cannot be undone. Closed tickets stay for as long as you like, so closing is usually enough.

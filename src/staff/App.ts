@@ -9,6 +9,7 @@ import { Array, Number, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
+import { ToasterRelay } from "effect/ui/kit";
 
 import { AccountMenu } from "#components/AccountMenu";
 import * as Address from "#components/Address";
@@ -17,6 +18,7 @@ import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
 import { Rights } from "#components/Rights";
+import { Undo } from "#components/Undo";
 import { catalog, Words } from "#components/Words";
 import { Mode, StaffVisit } from "#domain/Site";
 import { Confirm } from "#entrance/Confirm";
@@ -38,6 +40,8 @@ const Message = UiSchema.TaggedEnum({
   AskedToCreate: { isOpen: Schema.Boolean },
   ChoseMode: { mode: Mode },
   SignedOut: {},
+  /** Somebody takes back what they were just told of. */
+  TookBack: { id: Schema.String },
 });
 
 /** The page is made with what was true when it was opened, so this is asked for once it is there. */
@@ -86,6 +90,7 @@ const Frame = Html.component({
     AskedToCreate: ($, { isOpen }) => ({ ...$.model, isCreating: isOpen }),
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: StaffRoute.SignIn.href() }).pipe(Command.asNoop)),
+    TookBack: ($, { id }) => $.run(Undo.make({ id }).pipe(Command.asNoop)),
   },
   subscriptions: ({ model }) => [
     Router.subscription(StaffRoute, model.route, (route) => Message.ChangedRoute({ route })),
@@ -171,8 +176,9 @@ const Frame = Html.component({
           ),
       });
 
-    return Telling(h, words, () =>
+    const office = () =>
       h.div.class("office").children(
+        ToasterRelay(h, {}),
         skip,
         NavigationRail(h, {
           label: common.menu,
@@ -275,8 +281,8 @@ const Frame = Html.component({
           h.footer.class("foot").children(h.a.attr("href", site.sourceUrl).children(common.source)),
         ),
         Confirm(h, { props: { realm: "staff" } }),
-      ),
-    );
+      );
+    return Telling(h, words, office, (id) => Message.TookBack({ id }));
   },
 });
 
@@ -293,6 +299,7 @@ const Provided = Component.provide(Frame, [
   GetCounts.layer,
   CountTickets.layer,
   FindEverything.layer,
+  Undo.layer,
 ]);
 
 /** The page as the installation is now. Whoever changes its name or a role sees that at once. */

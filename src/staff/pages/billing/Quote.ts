@@ -292,7 +292,7 @@ export const Quote = Html.component({
                     label: billing.pdf,
                     href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
                     color: "outlined",
-                  }).attr("rel", "external"),
+                  }).attrs({ rel: "external", download: "" }),
                 ],
               }),
               ...(open === undefined || stage === "accepted"

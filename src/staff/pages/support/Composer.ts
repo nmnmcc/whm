@@ -1,4 +1,8 @@
-/** Where staff answer a ticket, or leave a note for each other. */
+/**
+ * Where staff answer a ticket, or leave a note for each other. It takes one
+ * line until somebody writes, so that there is room for what was said.
+ */
+import { IconButton } from "@nmnmcc/material/IconButton";
 import { SegmentedButton } from "@nmnmcc/material/SegmentedButton";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -60,8 +64,8 @@ const AnswerForm = Form.about("AnswerForm", Schema.Struct({ id: TicketId, seen: 
   forget: (values) => ({ ...values, message: "", status: null, enclosures: { ...values.enclosures, files: [] } }),
 });
 
-const Message = UiSchema.TaggedEnum({ Sent: { latest: Latest, isNote: Schema.Boolean } });
-const Events = UiSchema.TaggedEnum({ Written: { latest: Latest, isNote: Schema.Boolean } });
+const Message = UiSchema.TaggedEnum({ Sent: { isNote: Schema.Boolean }, Turned: { isOpen: Schema.Boolean } });
+const Events = UiSchema.TaggedEnum({ Written: { isNote: Schema.Boolean } });
 
 export const Composer = Html.component({
   name: "Composer",
@@ -73,10 +77,12 @@ export const Composer = Html.component({
     language: Language,
     /** The last thing of the ticket that the reader knows of. */
     seen: Latest,
+    /** Whether nobody takes care of the ticket yet, as whoever answers it does from then on. */
+    isUntaken: Schema.Boolean,
     /** What was said so far, to be quoted. */
     replies: Schema.Array(StaffReplyView),
   }),
-  model: Schema.Null,
+  model: Schema.Struct({ isOpen: Schema.Boolean }),
   message: Message,
   events: Events,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -88,12 +94,15 @@ export const Composer = Html.component({
   },
 })
   .make({
-    init: () => null,
-    update: { Sent: ($, { isNote, latest }) => $.emit(Events.Written({ latest, isNote })) },
-    view: (h) => {
+    init: () => ({ isOpen: false }),
+    update: {
+      Sent: ($, { isNote }) => $.set({ isOpen: false }).emit(Events.Written({ isNote })),
+      Turned: (_, { isOpen }) => ({ isOpen }),
+    },
+    view: (h, { isOpen }) => {
       const { texts, visit, words } = h.reads;
       const { ticket: own } = texts.support;
-      const { departmentId, language, replies, requester, seen, ticketId } = h.props;
+      const { departmentId, isUntaken, language, replies, requester, seen, ticketId } = h.props;
       const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
@@ -111,63 +120,83 @@ export const Composer = Html.component({
             enclosures: { files: [], limits: visit.site.files.messages },
           },
         },
-        onEmit: { Sent: ({ result, values }) => Message.Sent({ latest: result, isNote: values.internal }) },
+        onEmit: { Sent: ({ values }) => Message.Sent({ isNote: values.internal }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const message = fields.cell("message");
           const internal = fields.cell("internal");
           const isNote = internal.value;
-          return h.section.class(isNote ? "card message-note" : "card").children(
-            fields.form(
-              h.h2(own.write),
-              form.control(h, internal.path, (within, tell) =>
-                SegmentedButton(within, {
-                  ariaLabel: own.write,
-                  required: true,
-                  segments: [
-                    { value: "answer", label: own.answer },
-                    { value: "note", label: own.note },
-                  ],
-                  value: [isNote ? "note" : "answer"],
-                  onChange: (chosen) => tell(internal.set(Array.contains(chosen, "note"))),
-                }),
-              ),
-              h.p
-                .class("small")
-                .attr("role", "status")
-                .children(isNote ? own.noteHint : own.answerHint(requester, endonyms[language])),
-              fields.writing(message, {
-                label: isNote ? own.note : own.answer,
-                hint: isNote || visit.session === null || visit.session.signature === "" ? undefined : own.signed,
-                rows: 8,
-                isOwn: true,
-                lang: isNote ? undefined : language,
-                ready: [
-                  cannedIn(texts, canned),
-                  quotesIn(
-                    words,
-                    replies,
-                    ({ author, name }) =>
-                      name ?? { staff: own.staff, customer: own.customer, guest: own.guest }[author],
+          return h.section
+            .class("composer", isNote && "message-note")
+            .attrs({ "aria-label": own.write, "data-open": isOpen ? "" : undefined })
+            .children(
+              fields.form(
+                h.div.class("composer-kind").children(
+                  form.control(h, internal.path, (within, tell) =>
+                    SegmentedButton(within, {
+                      ariaLabel: own.write,
+                      required: true,
+                      segments: [
+                        { value: "answer", label: own.answer },
+                        { value: "note", label: own.note },
+                      ],
+                      value: [isNote ? "note" : "answer"],
+                      onChange: (chosen) => tell(internal.set(Array.contains(chosen, "note"))),
+                    }),
                   ),
-                  isNote
-                    ? mentionsIn(texts, colleagues, departmentId, visit.session)
-                    : placeholdersIn(words, texts, placeholders),
-                ],
-                enclosures: fields.cell("enclosures"),
-              }),
-              fields.optionalSelect(fields.cell("status"), {
-                label: own.after,
-                none: isNote || Option.isNone(answered) ? own.unchanged : statusName(words, answered.value),
-                // A message does not make a ticket one that waits for staff.
-                options: statusesIn(
-                  words,
-                  Array.filter(statuses, ({ id, meaning }) => id !== "answered" && meaning !== "waiting"),
                 ),
-              }),
-              fields.submit(isNote ? own.saveNote : own.send),
-            ),
-          );
+                h.p
+                  .class("composer-hint small")
+                  .attr("role", "status")
+                  .children(isNote ? own.noteHint : own.answerHint(requester, endonyms[language])),
+                h.div.class("composer-tools").children(
+                  IconButton(h, {
+                    icon: isOpen ? "keyboard_arrow_down" : "keyboard_arrow_up",
+                    ariaLabel: own.tools,
+                    onPress: Message.Turned({ isOpen: !isOpen }),
+                  }).attrs({ title: own.tools, "aria-expanded": isOpen ? "true" : "false" }),
+                ),
+                h.div
+                  .class("composer-text")
+                  // Whoever begins to write sees all that belongs to it.
+                  .on("focusin", Message.Turned({ isOpen: true }))
+                  .children(
+                    fields.writing(message, {
+                      label: isNote ? own.note : own.answer,
+                      hint: isNote || visit.session === null || visit.session.signature === "" ? undefined : own.signed,
+                      rows: 1,
+                      isOwn: true,
+                      lang: isNote ? undefined : language,
+                      ready: [
+                        cannedIn(texts, canned),
+                        quotesIn(
+                          words,
+                          replies,
+                          ({ author, name }) =>
+                            name ?? { staff: own.staff, customer: own.customer, guest: own.guest }[author],
+                        ),
+                        isNote
+                          ? mentionsIn(texts, colleagues, departmentId, visit.session)
+                          : placeholdersIn(words, texts, placeholders),
+                      ],
+                      enclosures: fields.cell("enclosures"),
+                    }),
+                  ),
+                h.div.class("composer-status").children(
+                  fields.optionalSelect(fields.cell("status"), {
+                    label: own.after,
+                    none: isNote || Option.isNone(answered) ? own.unchanged : statusName(words, answered.value),
+                    // A message does not make a ticket one that waits for staff.
+                    options: statusesIn(
+                      words,
+                      Array.filter(statuses, ({ id, meaning }) => id !== "answered" && meaning !== "waiting"),
+                    ),
+                  }),
+                ),
+                fields.submit(isNote ? own.saveNote : own.send),
+                !isNote && isUntaken && h.p.class("composer-takes small").children(own.takes),
+              ),
+            );
         },
       });
     },

@@ -167,7 +167,7 @@ export const Cart = Html.component({
                       label: store.domain.nameservers,
                       hint: store.domain.nameserversHint,
                     }),
-                    fields.submit(common.save),
+                    fields.save(),
                   );
                 },
               }),

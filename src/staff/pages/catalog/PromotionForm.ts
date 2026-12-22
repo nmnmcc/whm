@@ -168,6 +168,6 @@ export const PromotionInputs = <M>(
     h.section
       .class("form")
       .children(fields.area(fields.cell("notes"), { label: own.notes, hint: own.notesHint, rows: 2 })),
-    fields.submit(words.messages.common.save),
+    fields.save(),
   );
 };

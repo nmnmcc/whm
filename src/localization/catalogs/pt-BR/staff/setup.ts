@@ -142,6 +142,7 @@ export const setup: StaffTexts["setup"] = {
     leadsTo: "Leva a",
     ownLink: "Um endereço seu",
     addAccount: "Adicionar uma conta",
+    contents: "Nesta página",
     projectParts: "O que mais eles veem",
     network: "Rede",
     groups: {

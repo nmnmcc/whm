@@ -85,7 +85,7 @@ export const DeliveryPart = <M>(
                 options: Array.map(files, ({ id, name }) => ({ value: id, label: name })),
               }),
             fields.files(fields.cell("enclosures")),
-            fields.submit(words.messages.common.save),
+            fields.save(),
           );
         },
       }),

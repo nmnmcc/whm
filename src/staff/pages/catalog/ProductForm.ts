@@ -557,6 +557,6 @@ export const ProductInputs = <M>(
       }),
       fields.checkbox(fields.cell("retired"), { label: common.retired, hint: common.retiredHint }),
     ),
-    fields.submit(words.messages.common.save),
+    fields.save(),
   );
 };

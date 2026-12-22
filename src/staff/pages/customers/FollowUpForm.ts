@@ -108,6 +108,6 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
     }),
     h.h2(campaigns.mail),
     Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: topics[value._tag] }),
-    fields.submit(words.messages.common.save),
+    fields.save(),
   );
 };

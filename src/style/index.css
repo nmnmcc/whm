@@ -50,6 +50,8 @@
     --margin: 1.5rem;
     --measure: 45rem;
     --bar: 4rem;
+    /* Those of the pages that belong together, with their line. */
+    --tabs: 3.0625rem;
     --rail: 6rem;
 
     --faint: var(--md-sys-color-on-surface-variant);
@@ -132,6 +134,9 @@
   fieldset {
     border: 0;
     min-inline-size: 0;
+  }
+  ul.row {
+    list-style: none;
   }
   legend {
     padding: 0;
@@ -381,6 +386,10 @@
   .beside .form {
     max-inline-size: none;
   }
+  .beside > aside .brief > li {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
   @media (width >= 600px) {
     .beside > aside .facts {
       grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
@@ -528,10 +537,33 @@
     border-radius: var(--md-sys-shape-corner-large);
     background: var(--md-sys-color-surface-container-low);
   }
+  /* On a small window it would take more room than it spares. */
+  @media (width < 600px) {
+    .contents {
+      display: none;
+    }
+  }
+  a.chip {
+    padding-inline: var(--gap-m);
+    text-decoration: none;
+  }
   .form-sheet > .group > legend {
     float: inline-start;
     margin: 0;
     font: var(--title-medium);
+  }
+  /* What is not saved yet is said at the lower edge of the window, until its end is reached. */
+  .unsaved {
+    position: sticky;
+    inset-block-end: var(--gap-m);
+    z-index: 2;
+    justify-self: start;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding: var(--gap-s) var(--gap-s) var(--gap-s) var(--gap-l);
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background: var(--md-sys-color-surface-container-high);
+    box-shadow: var(--md-sys-elevation-level3);
   }
   .finish {
     display: flex;
@@ -791,6 +823,11 @@
     inline-size: 32rem;
     max-inline-size: 100%;
     padding-block: var(--gap-s) var(--gap-m);
+  }
+  /* A question about a form that fills a small window stands in the middle of it, and does not fill it too. */
+  .md-dialog__viewport:has(> .md-dialog--basic) {
+    place-items: center;
+    padding: var(--gap-l);
   }
   /* What it is about may take two lines above it on a small screen. */
   .md-dialog__top-bar .md-dialog__headline {
@@ -1891,6 +1928,170 @@
     --faint: currentColor;
   }
 
+  .message-end {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+    /* The menu has room at its edges already. */
+    margin-block: calc(-1 * var(--gap-s));
+    margin-inline-end: calc(-1 * var(--gap-s));
+  }
+
+  /*
+   * A ticket fills the window beside its facts: what was said scrolls on its
+   * own, so that the place for an answer is always in view. In a very low
+   * window it is a page like any other.
+   */
+  .workbench {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-m);
+  }
+  .talk {
+    border-radius: var(--md-sys-shape-corner-large);
+  }
+  @media (height >= 600px) {
+    .workbench {
+      block-size: calc(100dvb - var(--bar) - var(--tabs) - var(--gap-l) - var(--gap-m));
+    }
+    .workbench > :not(.talk, .composer) {
+      flex: none;
+    }
+    .workbench > [role="status"]:empty {
+      display: none;
+    }
+    .workbench > :is(.sticky-notes, [role="status"]) {
+      max-block-size: 25%;
+      overflow-y: auto;
+    }
+    .talk {
+      flex: 1 1 0;
+      min-block-size: 6rem;
+      overflow-y: auto;
+    }
+    /* It begins at its end, where the last message is, and stays there when another one comes. */
+    .talk-ends {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+    .talk-ends > * {
+      margin-block-end: auto;
+    }
+    .composer {
+      min-block-size: 3.5rem;
+      overflow-y: auto;
+    }
+  }
+  @media (width >= 1200px) and (height >= 600px) {
+    .workbench {
+      position: sticky;
+      inset-block-start: calc(var(--bar) + var(--tabs) + var(--gap-l));
+    }
+  }
+
+  /* Its parts stand in lines beside each other as far as there is room, as what was said needs that more. */
+  .composer {
+    padding: var(--gap-s) var(--gap-m);
+    border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-surface-container-high);
+  }
+  .composer .form,
+  .composer .stack:has(> .writing) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-s) var(--gap-m);
+  }
+  .composer-text,
+  .composer-text > .stack {
+    display: contents;
+  }
+  .composer .stack:has(> .writing),
+  .composer .stack > :is(.card, .writing),
+  .composer-takes {
+    flex: 1 1 100%;
+  }
+  .composer .stack > .row {
+    flex: 1;
+  }
+  .composer-hint {
+    flex: 1 1 12rem;
+  }
+  .composer-status {
+    flex: 0 1 14rem;
+    margin-inline-start: auto;
+  }
+  .composer textarea {
+    min-block-size: 5rem;
+    max-block-size: 30dvb;
+    padding-block: 0.75rem;
+  }
+  /* The two buttons above say what it is, and how many files there can be is told once there are too many. */
+  .composer[data-open] :is(.writing-label, .attach + .group-hint) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .composer .writing-label {
+    white-space: nowrap;
+  }
+  /* On a small window each kind of tool takes one line, and the notes about the customer make room while somebody writes. */
+  @media (width < 600px) {
+    .workbench:has(> .composer[data-open]) > .sticky-notes {
+      display: none;
+    }
+    .composer .stack:has(> .writing) {
+      min-inline-size: 0;
+    }
+    .composer :is(.marks, .stack > .row) {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      min-inline-size: 0;
+      overflow-x: auto;
+    }
+    .composer :is(.marks, .stack > .row) > * {
+      flex: none;
+    }
+    .composer-status {
+      flex: 1 1 8rem;
+    }
+    .composer [type="submit"] {
+      margin-inline-start: auto;
+    }
+    .composer[data-open] textarea {
+      min-block-size: 4rem;
+    }
+  }
+  /* As long as nobody writes, it is the field with its name before it. */
+  .composer:not([data-open])
+    :is(
+      .composer-kind,
+      .composer-hint,
+      .composer-status,
+      .marks,
+      .stack > .row,
+      .group-hint,
+      .composer-text > .stack > :last-child:not(:first-child),
+      .composer-takes,
+      [type="submit"]
+    ) {
+    display: none;
+  }
+  .composer:not([data-open]) :is(.form, .stack:has(> .writing)) {
+    flex: 1;
+    flex-wrap: nowrap;
+  }
+  .composer:not([data-open]) .composer-tools {
+    order: 1;
+  }
+  .composer:not([data-open]) textarea {
+    min-block-size: 0;
+    max-block-size: 3rem;
+    resize: none;
+  }
+
   .stars {
     display: inline-flex;
   }
@@ -1935,6 +2136,17 @@
 @layer pages {
   .window {
     --md-snackbar-bottom: 1rem;
+  }
+  /* Where the place for an answer never moves, what is told for a moment stands above it, and not in front of the button that sends. */
+  @media (width >= 1200px) and (height >= 600px) {
+    @supports (anchor-name: --composer) {
+      .composer {
+        anchor-name: --composer;
+      }
+      .window:has(.composer):not(:has(.md-dialog)) {
+        --md-snackbar-bottom: calc(anchor(--composer top, 0.5rem) + var(--gap-s));
+      }
+    }
   }
 
   /* Without sticky notes about a customer, they take no room. */
@@ -2536,7 +2748,7 @@
   .office {
     display: block;
   }
-  :is(.bar, .foot, .skip, .filter, .md-button, .md-icon-button, .tabs, .md-navigation-rail, .office-bar) {
+  :is(.bar, .foot, .skip, .filter, .md-button, .md-icon-button, .tabs, .md-navigation-rail, .office-bar, .composer) {
     display: none !important;
   }
   .content {
@@ -2544,6 +2756,14 @@
     padding: 0;
   }
   .scroll {
+    overflow: visible;
+  }
+  .workbench {
+    position: static;
+    block-size: auto;
+  }
+  .talk {
+    display: block;
     overflow: visible;
   }
   .list {
