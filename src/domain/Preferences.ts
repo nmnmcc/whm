@@ -12,6 +12,8 @@ export const cookieNames = {
   currency: "wsctl_currency",
   timeZone: "wsctl_time_zone",
   mode: "wsctl_mode",
+  /** The issues of the network that are not told of any more on every page, by their IDs. */
+  closedIssues: "wsctl_closed_issues",
 } as const;
 export type Preference = keyof typeof cookieNames;
 

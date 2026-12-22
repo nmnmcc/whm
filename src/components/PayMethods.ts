@@ -8,7 +8,7 @@ import type { Html } from "effect/ui/html";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { GatewayName, gateways } from "#domain/Modules";
-import type { PayMethodEdit, PayMethodView } from "#domain/Payments";
+import { hasEnded, type PayMethodEdit, type PayMethodView } from "#domain/Payments";
 import type { CountryCode } from "#domain/Text";
 import { moduleName } from "#localization/Cells";
 
@@ -21,10 +21,6 @@ import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
 type Content<M> = View.Children<M>[number];
-
-/** Whether a method has ended, which is so after its last month. Months written `YYYY-MM` sort as they follow each other. */
-export const hasEnded = ({ expires }: Pick<PayMethodView, "expires">, today: CalendarDate) =>
-  expires !== null && expires < String.slice(0, 7)(today);
 
 /** The methods of a customer, beginning with the one that is charged by itself, with what can be done with each. */
 export const PayMethodTable = <M, Actions extends Content<M>>(

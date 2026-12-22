@@ -30,7 +30,9 @@ export const content: CustomerTexts["content"] = {
   status: {
     kind: "種類",
     calm: "現在確認されている問題はありません。",
-    current: "現在と今後の予定",
+    trouble: "障害・メンテナンス情報",
+    current: "発生中",
+    planned: "予定",
     past: "過去の情報",
     begin: "開始",
     end: "終了",

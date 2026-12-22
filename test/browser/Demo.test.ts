@@ -117,7 +117,8 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
       const problems = listenTo(page);
       const shop = page.frameLocator("iframe[title=Customer]");
-      const link = (name: string) => shop.getByRole("link", { name, exact: true });
+      // Until its styles have arrived, a page has the navigation of small screens as well.
+      const link = (name: string) => shop.getByRole("link", { name, exact: true }).first();
 
       yield* asked(() => page.goto(`${url}/`));
       yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());

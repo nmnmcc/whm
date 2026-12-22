@@ -24,6 +24,11 @@ export const frame: CustomerTexts["frame"] = {
     text: "メンテナンスのため、ページを閉じています。後でもう一度アクセスしてください。",
     toOthers: "このページは現在スタッフにのみ表示されています。顧客向けページは閉じています。",
   },
+  issues: {
+    since: (moment: string): string => `${moment} から`,
+    planned: (moment: string): string => `${moment} から予定`,
+    close: (issue: string): string => `お知らせを閉じる：${issue}`,
+  },
   unverified: "お送りしたメールのリンクから、メールアドレスの確認をお願いします。",
   sendAgain: "リンクを再送する",
   sent: "リンクを送信しました。",

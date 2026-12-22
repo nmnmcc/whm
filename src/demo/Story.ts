@@ -10,6 +10,7 @@ import { HttpClientRequest } from "effect/http";
 import { Registration } from "#domain/Accounts";
 import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { NetworkIssueInput } from "#domain/Content";
 import { Agreed } from "#domain/Discount";
 import { GatewayInput, RegistrarInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
@@ -390,6 +391,25 @@ const tidyUp = Effect.fnUntraced(function* ({ staff: { customers } }: Browser) {
   yield* settled;
 });
 
+/** Tells of work on the server in the coming days, which concerns whoever has a service there. */
+const announce = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }: Browser) {
+  // Two in the morning in Tokyo.
+  const night = DateTime.add(DateTime.startOf(yield* DateTime.now, "day"), { hours: 17 });
+  const [server] = yield* setup.servers();
+  yield* staffContent.addNetworkIssue({
+    payload: yield* given(NetworkIssueInput, {
+      title: { en: "A faster network for Tokyo 1", de: "Ein schnelleres Netz für Tokyo 1" },
+      body: { en: "The server is moved to another switch, and cannot be reached for some minutes." },
+      kind: "maintenance",
+      serverId: server?.id ?? null,
+      priority: "medium",
+      status: "scheduled",
+      startsAt: DateTime.add(night, { days: 3 }),
+      endsAt: DateTime.add(night, { days: 3, hours: 1 }),
+    }),
+  });
+});
+
 /** Lives through the months. It begins on the day that the clock shows, and ends `days` later. */
 export const live = Effect.gen(function* () {
   const letters = yield* furnish(address.href);
@@ -411,4 +431,5 @@ export const live = Effect.gen(function* () {
     }),
   );
   yield* tidyUp(office);
+  yield* announce(office);
 });

@@ -167,10 +167,27 @@ export type NetworkIssueInput = typeof NetworkIssueInput.Type;
 
 export const NetworkIssueRecord = Schema.Struct({ ...NetworkIssueInput.fields, id: NetworkIssueId });
 
+/** Whether trouble is still ahead, is there now, or is over. */
+export const IssuePhase = Schema.Literals(["planned", "current", "over"]);
+export type IssuePhase = typeof IssuePhase.Type;
+
+/** Work that was planned is over at its end, whether or not somebody says so. All else lasts until it is resolved. */
+export const phaseOf = (
+  { endsAt, startsAt, status }: Pick<NetworkIssueInput, "endsAt" | "startsAt" | "status">,
+  now: DateTime.Utc,
+): IssuePhase =>
+  status === "resolved" ||
+  (status === "scheduled" && Predicate.isNotNull(endsAt) && DateTime.isLessThanOrEqualTo(endsAt, now))
+    ? "over"
+    : DateTime.isGreaterThan(startsAt, now)
+      ? "planned"
+      : "current";
+
 export const NetworkIssueView = Schema.Struct({
   ...foundText,
   id: NetworkIssueId,
   kind: IssueKind,
+  phase: IssuePhase,
   /** The public name of the server that it is about, if it has one. */
   server: Schema.NullOr(Line),
   priority: Priority,
@@ -178,10 +195,17 @@ export const NetworkIssueView = Schema.Struct({
   startsAt: Schema.DateTimeUtc,
   endsAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+export type NetworkIssueView = typeof NetworkIssueView.Type;
 
 /** What is wrong, or soon will be, with the server of some services of a customer. */
 export const ServiceIssue = Schema.Struct({ ...NetworkIssueView.fields, services: Schema.Array(ServiceId) });
 export type ServiceIssue = typeof ServiceIssue.Type;
+
+/** The same in short, as every page tells of it, with the services of the reader that it concerns. */
+export const IssueNotice = Schema.Struct(
+  Struct.pick(ServiceIssue.fields, ["id", "title", "kind", "phase", "startsAt", "services"]),
+);
+export type IssueNotice = typeof IssueNotice.Type;
 
 /** A server as the page with the state of the network shows it. */
 export const NetworkServer = Schema.Struct({ id: ServerId, name: Line, ...ServerHealth.fields });

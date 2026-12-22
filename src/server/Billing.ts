@@ -21,6 +21,7 @@ import type {
   StaffCreditEntryView,
 } from "#domain/Credit";
 import { NotFound } from "#domain/Errors";
+import { isPaying } from "#domain/Hold";
 import type { CreditEntryId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
@@ -140,6 +141,18 @@ export const list = Effect.fn("Billing.list")(function* (filter: InvoiceFilter) 
   const found = yield* select({ ...filter, customerId: customer.id }, issued);
   return pageOf(Array.map(found, (invoice) => Struct.omit(entryOf(invoice), ["customer"])));
 });
+
+/** What the account can pay now, beginning with what is due first. Nobody pays again while a payment is under way. */
+export const payable = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read.query.invoices.findMany({
+    where: { customerId: customer.id, status: "unpaid", ...issued },
+    columns: { id: true, number: true, dueOn: true, hold: true, payable: true, paid: true, credit: true },
+    orderBy: { dueOn: "asc", id: "asc" },
+  });
+  return Array.filter(found, ({ hold }) => !isPaying(hold));
+}).pipe(Effect.withSpan("Billing.payable"));
 
 const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;

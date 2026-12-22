@@ -38,7 +38,10 @@ export const ServiceIssues = Html.component({
         Array.isReadonlyArrayNonEmpty(issues) &&
           h.section
             .class("stack")
-            .children(h.h2(h.reads.texts.home.issues), ...Array.map(issues, (issue) => IssueEntry(h, h.reads, issue))),
+            .children(
+              h.h2(h.reads.texts.content.status.trouble),
+              ...Array.map(issues, (issue) => IssueEntry(h, h.reads, issue)),
+            ),
       );
     },
   })

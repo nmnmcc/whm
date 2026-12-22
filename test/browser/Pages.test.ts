@@ -12,6 +12,7 @@ import {
   Array,
   Cause,
   Context,
+  DateTime,
   Effect,
   HashMap,
   HashSet,
@@ -33,6 +34,7 @@ import { CustomerRoute } from "#customer/routes";
 import { given, open, password, signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 import type { Realm } from "#domain/Access";
+import { NetworkIssueInput } from "#domain/Content";
 import { PasswordReset } from "#domain/Credentials";
 import { Permission } from "#domain/Permission";
 import { AdminInput, RoleInput } from "#domain/Staff";
@@ -433,7 +435,9 @@ layer(services, {
       yield* asked(() => subject.fill("Another subject"));
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
-      yield* asked(() => subject.waitFor({ state: "detached" }));
+      // What closes is there until it has faded out.
+      yield* asked(() => question.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => subject.count()), 0);
       assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
 
       yield* asked(() => projects.click());
@@ -468,7 +472,7 @@ layer(services, {
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
-      yield* signIn(context, url, "customer", lena);
+      yield* signIn(context, url, "customer", hanako);
       const page = yield* opened(context);
       yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator("main form textarea").first().fill("Half a question"));
@@ -489,6 +493,119 @@ layer(services, {
       );
       yield* asked(() => question.getByRole("button").last().click());
       yield* asked(() => page.waitForURL("**/services"));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("lead from the first page to the payment of everything that is open with one click", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/"), { waitUntil: "networkidle" }));
+      const invoices = yield* asked(() => page.locator("main .notice a[href*='/invoices/']").allInnerTexts());
+      assert.isAbove(invoices.length, 1);
+      const filled = page.locator("main .md-button--filled");
+      assert.strictEqual(yield* asked(() => filled.count()), 1);
+      yield* asked(() => filled.click());
+      yield* asked(() => page.waitForURL("**/joint-payments"));
+      yield* Effect.forEach(invoices, (number) =>
+        asked(() => page.getByRole("checkbox", { name: `${number}:`, checked: true }).waitFor()),
+      );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say the same of a ticket wherever they name it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const ticket = "a[href*='/tickets/']";
+      yield* asked(() => page.goto(at("/")));
+      const line = page
+        .locator("main .brief li")
+        .filter({ has: page.locator(ticket) })
+        .first();
+      const said = yield* asked(() => line.locator(".badge").innerText());
+      const href = yield* asked(() => line.locator(ticket).getAttribute("href"));
+      yield* asked(() => page.goto(at("/tickets")));
+      const row = page.locator("main .list tr").filter({ has: page.locator(`a[href='${href}']`) });
+      assert.strictEqual(yield* asked(() => row.locator(".badge").first().innerText()), said);
+      yield* asked(() => page.goto(href ?? ""));
+      assert.strictEqual(yield* asked(() => page.locator("main .row-apart:has(h1) .badge").innerText()), said);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("name a current issue to those whom it concerns, until they close it or it is over", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const office = yield* open(url);
+      yield* enter(office, "staff", staffEmail);
+      const { setup, staffContent, staffServices } = office.staff;
+      const [server] = yield* setup.servers();
+      const serverId = server?.id ?? null;
+      const { entries } = yield* staffServices.list({ query: { search: "toechter.example", status: "active" } });
+      yield* Effect.forEach(entries, ({ id }) =>
+        Effect.gen(function* () {
+          const service = yield* staffServices.get({ params: { id } });
+          const payload = { ...Struct.omit(service, ["billing"]), serverId, firstAmount: service.first.amount };
+          yield* staffServices.edit({ params: { id }, payload });
+        }),
+      );
+      const title = "No mails on this server";
+      const begun = DateTime.subtract(yield* DateTime.now, { hours: 1 });
+      const issue = NetworkIssueInput.make({
+        title: { en: title },
+        body: { en: "We are looking for the cause." },
+        kind: "outage",
+        serverId,
+        priority: "high",
+        status: "investigating",
+        startsAt: begun,
+        endsAt: null,
+      });
+      const id = yield* staffContent.addNetworkIssue({ payload: issue });
+
+      const visit = Effect.fnUntraced(function* (email: string) {
+        const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+        yield* signIn(context, url, "customer", email);
+        return yield* opened(context);
+      });
+      /** Those of the pages that name the issue. */
+      const naming = (page: Page, addresses: ReadonlyArray<string>) =>
+        Effect.filter(addresses, (address) =>
+          Effect.gen(function* () {
+            yield* asked(() => page.goto(address));
+            return (yield* asked(() => page.locator(".notices").getByRole("link", { name: title }).count())) > 0;
+          }),
+        );
+      const pages = [at("/cart"), at("/invoices"), at("/tickets")];
+
+      const concerned = yield* visit(lena);
+      yield* asked(() => concerned.goto(at("/invoices")));
+      const invoice = yield* asked(() => concerned.locator("main a[href*='/invoices/']").first().getAttribute("href"));
+      const theirs = [...pages, invoice ?? ""];
+      assert.deepStrictEqual(yield* naming(concerned, theirs), theirs);
+      assert.deepStrictEqual(yield* naming(yield* visit(hanako), pages), []);
+
+      // The browser remembers what was closed, and another one does not know of it.
+      yield* asked(() => concerned.waitForLoadState("networkidle"));
+      yield* asked(() => concerned.locator(".notices li").filter({ hasText: title }).getByRole("button").click());
+      yield* asked(() => concerned.getByRole("link", { name: title }).waitFor({ state: "detached" }));
+      assert.deepStrictEqual(yield* naming(concerned, theirs), []);
+      const elsewhere = yield* visit(lena);
+      assert.deepStrictEqual(yield* naming(elsewhere, pages), pages);
+      // It leads to the entry itself, though the page has to ask for that first.
+      yield* asked(() => elsewhere.waitForLoadState("networkidle"));
+      yield* asked(() => elsewhere.getByRole("link", { name: title }).click());
+      yield* asked(() => elsewhere.locator(`[id="${id}"]:focus`).waitFor());
+
+      yield* staffContent.editNetworkIssue({ params: { id }, payload: { ...issue, status: "resolved" } });
+      assert.deepStrictEqual(yield* naming(elsewhere, pages), []);
     }).pipe(Effect.scoped),
   );
 
@@ -537,7 +654,7 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).first().click());
       yield* asked(() => page.getByRole("button", { name: "Act for this customer" }).click());
       yield* asked(() => page.waitForURL(`${url}/`));
-      yield* asked(() => page.getByRole("heading", { name: "To pay" }).waitFor());
+      yield* asked(() => page.getByRole("heading", { name: "Waiting for you" }).waitFor());
       yield* asked(() => page.getByRole("button", { name: "Back to the customer" }).click());
       yield* asked(() => page.waitForURL("**/admin/customers/*"));
       yield* asked(() => page.goto(at("/account")));
