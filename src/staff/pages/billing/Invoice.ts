@@ -185,6 +185,7 @@ export const Invoice = Html.component({
                     .attrs({
                       href: addressIn(visit.site, addresses.staffDocuments.correction({ params: { id } })),
                       rel: "external",
+                      download: "",
                     })
                     .children(document.numbered(vocabulary.documentKind[kind], number)),
               },
@@ -356,7 +357,7 @@ export const Invoice = Html.component({
                     label: billing.pdf,
                     href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
                     color: "outlined",
-                  }).attr("rel", "external"),
+                  }).attrs({ rel: "external", download: "" }),
                   ...(einvoice === null
                     ? []
                     : ElectronicButtons(h, words, (syntax) =>

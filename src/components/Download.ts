@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { Confirmer } from "./Confirming.ts";
 
-/** The address answers with a file to keep, so that the page stays. */
+/** The address answers with a file to keep. A link says so to the browser, which then knows that the page stays. */
 class Keep extends Command.Service<Keep>()("Keep", { args: { href: Schema.String } }) {
   static readonly layer = this.toLayer(
     Effect.map(
@@ -14,7 +14,11 @@ class Keep extends Command.Service<Keep>()("Keep", { args: { href: Schema.String
       ({ ask }) =>
         ({ href }) =>
           Effect.map(ask, (isConfirmed) => {
-            if (isConfirmed) window.location.assign(href);
+            if (!isConfirmed) return;
+            const link = Object.assign(document.createElement("a"), { href, download: "" });
+            document.body.append(link);
+            link.click();
+            link.remove();
           }),
     ),
   );

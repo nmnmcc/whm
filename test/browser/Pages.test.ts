@@ -11,6 +11,7 @@ import { assert, layer } from "@effect/vitest";
 import {
   Array,
   Cause,
+  Context,
   Effect,
   HashMap,
   HashSet,
@@ -175,6 +176,19 @@ const signIn = (context: BrowserContext, url: string, realm: Realm, email: strin
   );
 };
 
+/** Staff at work, for all who need nothing but to be signed in, as nobody may sign in as often as there are tests. */
+class Office extends Context.Service<Office, BrowserContext>()("wsctl/test/Office") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      return context;
+    }),
+  );
+}
+
 const Affiliate = Schema.Struct({ code: Schema.String });
 
 /** The affiliate whom the sample has. */
@@ -262,7 +276,12 @@ const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* send(page, { "domain.name": "flow.example" }, "**/cart");
 });
 
-layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.provideMerge(Digest.layerWebCrypto)), {
+const services = Office.layer.pipe(
+  Layer.provideMerge(Installation.layer),
+  Layer.provideMerge(Layer.merge(NodeHttpClient.layerNodeHttp, Digest.layerWebCrypto)),
+);
+
+layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
 })("The pages", (it) => {
@@ -364,10 +383,8 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
 
   it.effect("keep the field for an answer in view, and change a ticket where it says what it is", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
       const sent = Array.empty<string>();
       page.on("request", (request) => {
@@ -428,10 +445,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
 
   it.effect("keep the way to save a long form in view as long as something is not saved", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const browser = yield* browsers;
-      const session = yield* visitor(browser, { baseURL: url, locale: "en" });
-      yield* signIn(session, url, "staff", staffEmail);
+      const session = yield* Office;
       yield* Effect.forEach([wide, narrow], (viewport) =>
         Effect.gen(function* () {
           const page = yield* opened(session);
@@ -496,10 +510,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
 
   it.effect("let staff find a customer with the keyboard alone", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
       // Until its scripts run, the search is a link to its page, and nothing listens for the key.
@@ -595,6 +606,8 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       const choice = page.locator("main form", { has: page.locator("[name=allowed]") });
       const save = asked(() => choice.locator("button[type=submit]").click());
       const dialog = page.getByRole("alertdialog");
+      const company = page.locator("main [name=company]").first();
+      yield* asked(() => company.fill("Not saved yet"));
       const confirming = (shown: string) =>
         Effect.andThen(
           asked(() => dialog.locator("[name=password]").fill(shown)),
@@ -608,6 +621,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       yield* asked(() => dialog.getByRole("alert").waitFor());
       yield* confirming(password);
       yield* asked(() => page.getByText("Gespeichert").waitFor());
+      assert.strictEqual(yield* asked(() => company.inputValue()), "Not saved yet");
       // From now on they are the person whom the link was made for.
       yield* asked(() => page.goto(at("/account/security")));
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Anmeldung und Sicherheit" }).waitFor());
@@ -616,10 +630,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
 
   it.effect("tick at a line by hand what the operator has decided about taxes", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
       const forProspect = asked(() => page.getByRole("combobox").first().click()).pipe(
         Effect.andThen(asked(() => page.getByRole("option").last().click())),
       );
@@ -641,10 +652,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
 
   it.effect("offer what a mail can say to those who type a brace", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
       const text = page.getByRole("textbox", { name: "Text" });
       const { keyboard } = page;
       yield* asked(() => page.goto(at("/admin/mail-templates/InvoiceCreated"), { waitUntil: "networkidle" }));

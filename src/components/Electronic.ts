@@ -70,10 +70,10 @@ export const peppolIdText = ({ scheme, value }: ParticipantId): string => `${sch
 /** The e-invoice of a document in each syntax, as buttons beside the one for its PDF. */
 export const ElectronicButtons = <M>(h: Html.H<M>, { messages }: Wording, hrefOf: (syntax: Syntax) => string) =>
   Array.map(Syntax.literals, (syntax) =>
-    LinkButton(h, { label: messages.common.einvoice[syntax], href: hrefOf(syntax), color: "outlined" }).attr(
-      "rel",
-      "external",
-    ),
+    LinkButton(h, { label: messages.common.einvoice[syntax], href: hrefOf(syntax), color: "outlined" }).attrs({
+      rel: "external",
+      download: "",
+    }),
   );
 
 /** The same as links, as a row of a table has them. */
@@ -82,7 +82,7 @@ export const ElectronicLinks = <M>(h: Html.H<M>, { messages }: Wording, hrefOf: 
     Array.map(Syntax.literals, (syntax) =>
       h.a
         .key(syntax)
-        .attrs({ href: hrefOf(syntax), rel: "external" })
+        .attrs({ href: hrefOf(syntax), rel: "external", download: "" })
         .children(messages.common.einvoice[syntax]),
     ),
   );

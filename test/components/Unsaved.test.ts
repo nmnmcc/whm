@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Fiber, Layer, Schema, Stream } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -136,6 +136,26 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button("Etikett speichern"));
         assert.strictEqual(yield* here, "/admin/order-statuses");
+        yield* play.expect(textbox("Name")).toHaveValue("Ada");
+      }),
+    );
+
+    effect("is asked about too by a step right after another one that keeps it", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        const routing = yield* Router.Router;
+        yield* play.type(textbox("Name"), "Ada");
+        yield* play.click(button("Neu"));
+        const next = yield* routing.changes.pipe(
+          Stream.filter(({ url }) => url === "/admin/order-statuses"),
+          Stream.runHead,
+          Effect.andThen(Effect.yieldNow),
+          Effect.andThen(routing.navigate(StaffRoute.Tickets.href())),
+          Effect.forkChild({ startImmediately: true }),
+        );
+        yield* play.click(button(shared.common.close));
+        assert.strictEqual(yield* Fiber.join(next), "blocked");
+        yield* play.expect(question).toExist();
         yield* play.expect(textbox("Name")).toHaveValue("Ada");
       }),
     );

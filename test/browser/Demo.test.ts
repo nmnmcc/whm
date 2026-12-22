@@ -2,6 +2,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, Layer, String } from "effect";
+import type { Locator } from "playwright-core";
 
 import * as Demo from "#demo/Demo";
 import { Host } from "#website/Host";
@@ -26,6 +27,12 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const places = page.getByRole("tab");
       const shop = page.frameLocator("iframe[title=Customer]");
       const office = page.frameLocator("iframe[title=Staff]");
+      const fs = yield* FileSystem.FileSystem;
+      /** What the browser keeps when something is pressed. */
+      const kept = Effect.fnUntraced(function* (pressed: Locator) {
+        const [file] = yield* asked(() => Promise.all([page.waitForEvent("download"), pressed.click()]));
+        return yield* fs.readFileString(yield* asked(() => file.path()));
+      });
 
       yield* asked(() => page.goto(`${url}/`));
       // Chosen while the world opens, which is there as soon as it can be.
@@ -34,6 +41,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.getByRole("button", { name: "Pay by card" }).click());
       yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());
       yield* asked(() => shop.getByText("This invoice is paid.").waitFor());
+      assert.match(yield* kept(shop.getByRole("link", { name: "PDF" })), /^%PDF-/u);
 
       yield* asked(() => places.filter({ hasText: "Mails" }).click());
       // The contacts who want invoices get copies, each in their own language.
@@ -44,18 +52,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
           .click(),
       );
       yield* asked(() => page.getByRole("heading", { name: "Payment received" }).waitFor());
-      const [file] = yield* asked(() =>
-        Promise.all([
-          page.waitForEvent("download"),
-          page
-            .getByRole("button", { name: /\.pdf$/u })
-            .first()
-            .click(),
-        ]),
-      );
-      const fs = yield* FileSystem.FileSystem;
-      const printed = yield* fs.readFileString(yield* asked(() => file.path()));
-      assert.match(printed, /^%PDF-/u);
+      assert.match(yield* kept(page.getByRole("button", { name: /\.pdf$/u }).first()), /^%PDF-/u);
 
       yield* asked(() => page.getByRole("button", { name: "30 days later" }).click());
       yield* asked(() => page.getByText(/^Meanwhile – invoices: [1-9]/u).waitFor());

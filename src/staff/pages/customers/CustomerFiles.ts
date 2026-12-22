@@ -170,6 +170,7 @@ export const CustomerFiles = Html.component({
                             addresses.customerFiles.download({ params: { id: customer.id, fileId: id } }),
                           ),
                           rel: "external",
+                          download: "",
                         })
                         .children(title),
                       h.div.class("faint small").children(`${name} · ${words.format.fileSize(size)}`),

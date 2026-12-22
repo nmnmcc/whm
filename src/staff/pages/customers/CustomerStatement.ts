@@ -68,7 +68,7 @@ export const CustomerStatement = Html.component({
                   icon: "download",
                   color: "outlined",
                   href: addressIn(visit.site, addresses.staffStatements.document({ params, query: search })),
-                }).attr("rel", "external"),
+                }).attrs({ rel: "external", download: "" }),
                 SendButton(h, {
                   props: { subject: { id, span }, label: own.send, look: "primary", success: own.sent },
                 }),

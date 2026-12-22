@@ -137,7 +137,7 @@ export const Quote = Html.component({
                     label: texts.billing.invoice.pdf,
                     href: addressIn(visit.site, addresses.documents.quote({ params: { id } })),
                     color: "outlined",
-                  }).attr("rel", "external"),
+                  }).attrs({ rel: "external", download: "" }),
                 ],
               }),
               h.div.attr("role", "status").children(answer(quote)),
