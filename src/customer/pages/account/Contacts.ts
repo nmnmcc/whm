@@ -21,16 +21,12 @@ import { ContactForm, contactName, InviteForm } from "#domain/Accounts";
 import { ContactId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListContacts } from "./ListContacts.ts";
 
-class ListContacts extends UiHttpApi.QueryService<ListContacts>()("customer/ListContacts", {
-  ...queries,
-  group: "account",
-  endpoint: "contacts",
-}) {}
 class AddContact extends UiHttpApi.CommandService<AddContact>()("customer/AddContact", {
   ...commands,
   group: "account",

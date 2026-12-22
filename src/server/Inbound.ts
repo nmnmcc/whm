@@ -465,7 +465,7 @@ const file = Effect.fnUntraced(function* (
     return { outcome: "answered", ticketId, replyId } satisfies Incoming.Verdict;
   }
   if (Option.isNone(department)) return yield* refuse("no_department");
-  const question = { departmentId: department.value.id, priority: "medium", subject, message } as const;
+  const question = { departmentId: department.value.id, subject, message };
   if (!department.value.opensByMail) return yield* refuse("replies_only");
   if (!Array.isReadonlyArrayNonEmpty(senders) && department.value.customersOnly) return yield* refuse("customers_only");
   // Nothing says for which of several accounts someone writes. It is asked for the one that they have had the longest.

@@ -402,7 +402,8 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - With **Copies to those whom a mail names in Cc** in the settings, these people get the answers as well and can write to the
   ticket, up to 20 of them. They hear nothing before someone of the staff has answered. This works only for mails of which your
   mail server notes in `Authentication-Results` that DMARC has passed: anybody could write under the address of a customer
-  otherwise, and have your answers sent to themselves.
+  otherwise, and have your answers sent to themselves. Customers can also name such people
+  [on the page of the ticket](support.md#what-customers-do-in-a-ticket).
 
 ### What became of a mail
 

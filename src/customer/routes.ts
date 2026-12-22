@@ -24,7 +24,6 @@ import {
   ProjectId,
   QuoteId,
   ServiceId,
-  TicketId,
 } from "#domain/Ids";
 import { InvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
@@ -34,7 +33,7 @@ import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
-import { TicketNumber } from "#domain/Support";
+import { OwnTicketFilter, TicketNumber } from "#domain/Support";
 import { HostName, Line, Slug, Tag } from "#domain/Text";
 
 const text = Schema.optional(Schema.String);
@@ -157,10 +156,16 @@ export const CustomerRoute = Route.union({
   Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),
   Quote: Route.make("/quotes/:id", { params: { id: QuoteId } }),
 
-  Tickets: Route.make("/tickets", { search: { before: Schema.optionalKey(TicketId) } }),
-  NewTicket: Route.make("/tickets/new"),
+  Tickets: Route.make("/tickets", { search: OwnTicketFilter.fields }),
+  /** What the message is about, if a page leads here that is about it. */
+  NewTicket: Route.make("/tickets/new", {
+    search: { service: Schema.optionalKey(ServiceId), subject: Schema.optionalKey(Line) },
+  }),
   /** Guests have the key of their ticket in the link. */
-  Ticket: Route.make("/tickets/:number", { params: { number: TicketNumber }, search: { key: text } }),
+  Ticket: Route.make("/tickets/:number", {
+    params: { number: TicketNumber },
+    search: { key: text, edit: Schema.optionalKey(Schema.Literal("copies")) },
+  }),
   Help: Route.make("/help", { search: { search: text, tag: Schema.optionalKey(Tag) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
   Article: Route.make("/help/:id", { params: { id: ArticleId } }),

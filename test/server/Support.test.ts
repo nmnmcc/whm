@@ -4,7 +4,14 @@ import { Array, DateTime, Duration, Effect, Inspectable, Record, Redacted, Schem
 import { TestClock } from "effect/testing";
 
 import type { AdminId, TicketId } from "#domain/Ids";
-import { numberAlphabet, StaffTicketView, type TicketFilter, TicketNumber, TicketView } from "#domain/Support";
+import {
+  numberAlphabet,
+  type OwnTicketFilter,
+  StaffTicketView,
+  type TicketFilter,
+  TicketNumber,
+  TicketView,
+} from "#domain/Support";
 import { Email, HostName } from "#domain/Text";
 import { withFiles } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
@@ -30,6 +37,7 @@ import {
   openAsGuest,
   question,
   reply,
+  share,
   staffView,
   status,
   stored,
@@ -224,6 +232,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         asEve(Support.view(ticket.number)),
         asEve(Support.reply(ticket.number, { message: "Hello" }, [])),
         asEve(Support.close(ticket.number)),
+        asEve(Filing.share(ticket.number, { copies: [Email.make("eve@example.com")] })),
         asEve(Support.rate(ticket.number, answered.id, 1)),
         asEve(Support.attachment(ticket.number, file.id)),
       ]);
@@ -473,19 +482,26 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
               departmentId: desk,
               copies: [],
               language: "en" as const,
+              // The last ones wait for the customer.
+              status: index < 49 ? ("open" as const) : ("answered" as const),
               // Two of them were answered last at the same time.
               lastReplyAt: DateTime.subtractDuration(now, Duration.minutes(Math.floor(index / 2))),
             })),
           ),
         ),
       );
-      const part = (before?: TicketId) => inquiry(ofAccount(id)(Support.list(before)));
+      const part = (before?: TicketId) => inquiry(ofAccount(id)(Support.list(before === undefined ? {} : { before })));
       const one = yield* part();
       assert.lengthOf(one.entries, 50);
       assert.isFalse(one.isLast);
       const two = yield* part(one.entries.at(-1)?.id);
       assert.isTrue(two.isLast);
-      assert.lengthOf(Array.dedupe(Array.map([...one.entries, ...two.entries], Struct.get("id"))), 52);
+      const both = [...one.entries, ...two.entries];
+      assert.lengthOf(Array.dedupe(Array.map(both, Struct.get("id"))), 52);
+      assert.deepStrictEqual(
+        Array.map(Array.take(both, 4), ({ subject }) => subject),
+        ["Question 49 of 100%", "Question 50 of 100%", "Question 51 of 100%", "Question 0 of 100%"],
+      );
 
       yield* openAsGuest(desk);
       const found = (search: string) =>
@@ -493,6 +509,93 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const expected = { "question 51": 1, "0%": 50, "100_": 0, nbv: 1, LOVELACE: 50, "grace@": 1, hopper: 1, "": 50 };
       const results = yield* Effect.forEach(Struct.keys(expected), found);
       assert.deepStrictEqual(results, Record.values(expected));
+    }),
+  );
+
+  test.effect("shows customers first what waits for them, and finds what was said to them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const eve = yield* World.addCustomer("Eve");
+      const desk = yield* addDepartment("Desk");
+      const admin = yield* addAdmin("Grace");
+      const ask = (subject: string, of = id) =>
+        TestClock.adjust("1 minute").pipe(
+          Effect.andThen(World.onAccount(of, Support.open({ ...question, subject, departmentId: desk }, []))),
+        );
+      const mailbox = yield* ask("Mailbox");
+      const domain = yield* ask("Domain");
+      const closed = yield* ask("Invoice");
+      const other = yield* ask("Certificate", eve.id);
+      yield* answer(admin, mailbox.id, { message: "Your quota was too small. Is it ﾌﾙ now?" });
+      yield* answer(admin, domain.id, { message: "Ask the reseller", internal: true });
+      yield* answer(admin, other.id, { message: "The quota of Eve" });
+      yield* World.onAccount(id, Support.asCustomer(Support.close(closed.number)));
+
+      const subjects = (filter: OwnTicketFilter = {}) =>
+        Effect.map(inquiry(ofAccount(id)(Support.list(filter))), ({ entries }) =>
+          Array.map(entries, ({ subject }) => subject),
+        );
+      const count = (search?: string) =>
+        inquiry(ofAccount(id)(Support.ownCounts(search === undefined ? {} : { search })));
+      assert.deepStrictEqual(yield* subjects(), ["Mailbox", "Invoice", "Domain"]);
+      assert.deepStrictEqual(yield* count(), { yours: 1, open: 1, closed: 1 });
+      assert.deepStrictEqual(yield* subjects({ turn: "yours" }), ["Mailbox"]);
+      assert.deepStrictEqual(yield* subjects({ turn: "open" }), ["Domain"]);
+      assert.deepStrictEqual(yield* subjects({ turn: "closed" }), ["Invoice"]);
+
+      // One word may be in the subject and another in an answer.
+      const expected = {
+        QUOTA: ["Mailbox"],
+        "mailbox quota": ["Mailbox"],
+        フル: ["Mailbox"],
+        "quota domain": [],
+        eve: [],
+        reseller: [],
+        "100%": [],
+        " ": ["Mailbox", "Invoice", "Domain"],
+        [domain.number]: ["Domain"],
+      };
+      const found = yield* Effect.forEach(Struct.keys(expected), (search) => subjects({ search }));
+      assert.deepStrictEqual(found, Record.values(expected));
+      assert.deepStrictEqual(yield* count("quota"), { yours: 1, open: 0, closed: 0 });
+      assert.deepStrictEqual(yield* subjects({ search: "quota", turn: "open" }), []);
+
+      // The number that a ticket had leads to the one that it has become a part of.
+      yield* operation(Filing.merge({ tickets: [mailbox.id, domain.id] })).pipe(asAdmin(admin));
+      assert.deepStrictEqual(yield* subjects({ search: domain.number }), ["Mailbox"]);
+    }),
+  );
+
+  test.effect("sends the answers also to whom the customer names, once staff have written", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk");
+      const admin = yield* addAdmin("Grace");
+      const { id: ticketId, number } = yield* open(id, desk);
+      const bo = Email.make("bo@example.net");
+      const owner = yield* World.ownerOf(id);
+      const asOwner = as({ ...owner, contactId: null, ip: "192.0.2.7" });
+      assert.deepStrictEqual(yield* telling(share(id, number, bo).pipe(asOwner)), []);
+      assert.deepStrictEqual((yield* view(id, number)).copies, [bo]);
+      assert.deepStrictEqual(yield* telling(answer(admin, ticketId)), [
+        "TicketReplied to Customer",
+        "TicketReplied to bo@example.net",
+      ]);
+      const { events } = yield* staffView(admin, ticketId);
+      assert.deepStrictEqual(
+        Array.flatMap(events, ({ activity, actor }) =>
+          activity._tag === "TicketEdited"
+            ? Array.map(activity.changes, ({ field, to }) => ({ actor, field, to }))
+            : [],
+        ),
+        [
+          // Whoever answers first looks after it.
+          { actor: "admin", field: "assignee", to: "Grace" },
+          { actor: "customer", field: "copies", to: bo },
+        ],
+      );
+      yield* share(id, number);
+      assert.deepStrictEqual(yield* telling(answer(admin, ticketId)), ["TicketReplied to Customer"]);
     }),
   );
 

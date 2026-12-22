@@ -5,8 +5,19 @@ export const support = {
     state: "Status",
     lastReply: "Last message",
     empty: "You have not written to us yet.",
+    /** Nothing has these words, or there is nothing of this kind. */
+    none: "No ticket was found.",
+    search: "Search in your tickets",
+    /** What a ticket is to whoever asked, with how many there are. */
+    turns: {
+      yours: (count: string): string => `Waiting for you (${count})`,
+      open: (count: string): string => `Open (${count})`,
+      closed: (count: string): string => `Closed (${count})`,
+    },
   },
   question: {
+    /** Below what the message would be about, before the way to it. */
+    ask: "Is something unclear, or not working?",
     visitor: "If you have an account, please sign in first. We then know which services you mean.",
     email: "E-mail address",
     emailHint: "Our answer goes there.",
@@ -30,6 +41,13 @@ export const support = {
     closed: "This ticket is closed. If you write again, it opens again.",
     solved: "Is everything answered? Then you can close the ticket. A new message opens it again.",
     close: "Close ticket",
+    copies: {
+      title: "Who else gets the answers",
+      nobody: "Nobody",
+      hint: "They get a copy of each answer and can reply by e-mail. They see nothing else of your account.",
+      addresses: "E-mail addresses",
+      each: "One per line.",
+    },
     details: "Details",
     detailsHint: "You can change them at any time.",
     kept: "Given while the ticket was with another department",
