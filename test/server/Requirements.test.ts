@@ -85,11 +85,16 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
 
   it.effect("tells which PostgreSQL it found, and which it needs", () =>
     Effect.sync(() => {
-      assert.deepStrictEqual(Requirements.judged({ version: "16.9", major: 16, hasTrigrams: true }), [
+      assert.deepStrictEqual(Requirements.judged({ version: "16.9", major: 16, available: [] }), [
         { name: "PostgresTooOld", ok: false, says: "PostgreSQL 16 found, 18 needed." },
       ]);
-      const judged = Requirements.judged({ version: "18.0", major: 18, hasTrigrams: false });
-      assert.deepStrictEqual(Array.map(judged, Struct.get("ok")), [true, false]);
+      const judged = Array.map([["pg_trgm"], ["btree_gist", "pg_trgm"]], (available) =>
+        Array.map(Requirements.judged({ version: "18.0", major: 18, available }), Struct.get("ok")),
+      );
+      assert.deepStrictEqual(judged, [
+        [true, false],
+        [true, true],
+      ]);
     }),
   );
 });

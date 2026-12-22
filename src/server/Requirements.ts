@@ -21,6 +21,7 @@ import { SqlClient, type SqlError } from "effect/sql";
 import type { Check, Migrations } from "#domain/Health";
 
 import packageJson from "../../package.json" with { type: "json" };
+import { extensions } from "./database/Database.ts";
 import * as Postgres from "./database/Postgres.ts";
 import * as Fonts from "./documents/Fonts.ts";
 import * as Assets from "./http/Assets.ts";
@@ -48,7 +49,7 @@ const node = String.replace(/^>=(\d+)\..*$/, "$1")(packageJson.engines.node);
 export const needs = {
   NodeTooOld: `Node.js ${node} or later`,
   PostgresTooOld: `PostgreSQL ${postgres} or later`,
-  ExtensionMissing: "The extension pg_trgm of PostgreSQL",
+  ExtensionMissing: `The extensions ${Array.join(extensions, " and ")} of PostgreSQL`,
   DirectoryClosed: "A directory for files",
   FontsMissing: "Noto Sans and Noto Sans CJK",
 } satisfies { readonly [Name in Lack]?: string };
@@ -71,20 +72,24 @@ const ofVariables = Effect.map(
   }),
 );
 
-const About = Schema.Tuple([Schema.Struct({ version: Schema.String, major: Schema.Int, hasTrigrams: Schema.Boolean })]);
+const About = Schema.Tuple([
+  Schema.Struct({ version: Schema.String, major: Schema.Int, available: Schema.Array(Schema.String) }),
+]);
 
 /** What is to be said of a server of PostgreSQL. */
-export const judged = ({ hasTrigrams, major, version }: (typeof About.Type)[0]): ReadonlyArray<Check> =>
+export const judged = ({ available, major, version }: (typeof About.Type)[0]): ReadonlyArray<Check> =>
   major < postgres
     ? [unmet("PostgresTooOld", `PostgreSQL ${major} found, ${postgres} needed.`)]
     : [
         met("PostgresTooOld", `${needs.PostgresTooOld} (${version})`),
-        hasTrigrams
-          ? met("ExtensionMissing", needs.ExtensionMissing)
-          : unmet(
+        Array.match(Array.difference(extensions, available), {
+          onEmpty: () => met("ExtensionMissing", needs.ExtensionMissing),
+          onNonEmpty: (lacking) =>
+            unmet(
               "ExtensionMissing",
-              "PostgreSQL lacks its extension pg_trgm. Some systems have it in a package of its own, postgresql-contrib.",
+              `PostgreSQL lacks ${Array.join(lacking, " and ")}. Some systems have its extensions in a package of its own, postgresql-contrib.`,
             ),
+        }),
       ];
 
 /** Where a database is, without the user and the password. */
@@ -125,7 +130,7 @@ const ofDatabase = Effect.gen(function* () {
     const [about] = yield* sql`
       select split_part(current_setting('server_version'), ' ', 1) as version,
         current_setting('server_version_num')::int / 10000 as major,
-        exists (select from pg_available_extensions where name = 'pg_trgm') as "hasTrigrams"
+        array(select name::text from pg_available_extensions) as available
     `.pipe(Effect.flatMap(Schema.decodeUnknownEffect(About)), Effect.catchTag("SchemaError", Effect.die));
     const checks = [met("DatabaseSilent", `The database answers at ${place}`), ...judged(about)];
     return about.major < postgres ? checks : [...checks, ofProgress(yield* Postgres.progress)];

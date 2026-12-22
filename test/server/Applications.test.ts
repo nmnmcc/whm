@@ -70,7 +70,7 @@ const forum = Effect.gen(function* () {
   const { clientId, secret } = yield* operation(
     Applications.add({ name: "Forum", address: new URL("https://forum.example"), returnAddresses: [home] }),
   );
-  const { id } = yield* World.addCustomer();
+  const { id } = yield* World.addCustomer("Ada Lovelace", { isProven: false });
   const person = yield* World.ownerOf(id);
   const token = yield* operation(Sessions.begin(person));
   const cookie = `${customerCookie.key}=${Redacted.value(token)}`;

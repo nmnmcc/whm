@@ -8,13 +8,13 @@ wsctl is installed from its source. There is no release, no package and no conta
 
 ## What you need
 
-| What                                  | Why                                                                                            |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Node.js 26 or later                   | wsctl runs on it. The source is TypeScript, which Node.js runs as it is                        |
-| PostgreSQL 18 or later                | Holds all data and the queue of jobs. Earlier versions lack the IDs that wsctl uses (`uuidv7`) |
-| The extension `pg_trgm` of PostgreSQL | Finds parts of words. Some systems have it in a package of its own, `postgresql-contrib`       |
-| A directory for files                 | Attachments, downloads and pictures lie there. Only the user that runs wsctl writes into it    |
-| Noto Sans and Noto Sans CJK           | The fonts of invoices. On Debian they are `fonts-noto-core` and `fonts-noto-cjk`               |
+| What                                                    | Why                                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Node.js 26 or later                                     | wsctl runs on it. The source is TypeScript, which Node.js runs as it is                                                                    |
+| PostgreSQL 18 or later                                  | Holds all data and the queue of jobs. Earlier versions lack the IDs that wsctl uses (`uuidv7`)                                             |
+| The extensions `btree_gist` and `pg_trgm` of PostgreSQL | Keep an account at a server to one customer, and find parts of words. Some systems have them in a package of its own, `postgresql-contrib` |
+| A directory for files                                   | Attachments, downloads and pictures lie there. Only the user that runs wsctl writes into it                                                |
+| Noto Sans and Noto Sans CJK                             | The fonts of invoices. On Debian they are `fonts-noto-core` and `fonts-noto-cjk`                                                           |
 
 wsctl does not start without any of these, and [`doctor`](#check-it) says which one is missing. To be of use it needs two
 more:
@@ -92,7 +92,7 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 ✓ The variables of the environment
 ✓ The database answers at /run/postgresql/.s.PGSQL.5432
 ✓ PostgreSQL 18 or later (18.7)
-✓ The extension pg_trgm of PostgreSQL
+✓ The extensions btree_gist and pg_trgm of PostgreSQL
 ✗ The database has no tables yet. Run `wsctl install`.
 ✓ A directory for files (/var/lib/wsctl)
 ✓ Noto Sans and Noto Sans CJK
