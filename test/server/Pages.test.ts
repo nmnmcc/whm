@@ -17,9 +17,12 @@ import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { staffCookie } from "#domain/api/Access";
+import { FieldKey } from "#domain/CustomFields";
+import type { AdminId } from "#domain/Ids";
 import { HostName } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
 import * as Captcha from "#server/Captcha";
+import * as CustomFields from "#server/CustomFields";
 import { Writer } from "#server/database/Database";
 import { backupPlan } from "#server/database/schema/index";
 import { Assets } from "#server/http/Assets";
@@ -31,19 +34,30 @@ import { inquiry, operation } from "#server/Operation";
 import * as Search from "#server/Search";
 import * as Sessions from "#server/Sessions";
 
-import { addAdmin, asAdmin } from "../support/desk.ts";
+import * as TestDatabase from "../support/database.ts";
+import { addAdmin, addDepartment, asAdmin, openAsGuest } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
-const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, tags: () => "" })).pipe(
+const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, build: null, tags: () => "" })).pipe(
   Layer.provideMerge(HttpServer.layerServices),
+  // As long as nobody has set it up, the site is closed.
+  Layer.provideMerge(Layer.effectDiscard(World.setRules({}))),
   Layer.provideMerge(World.layer),
 );
 
-/** Waits until someone waits for what the database does not give out yet. */
-const held = SqlClient.SqlClient.use((client) => client`SELECT FROM pg_locks WHERE NOT granted`).pipe(
-  Effect.repeat({ while: (rows) => rows.length === 0 }),
-);
+/** What a page says to one of the staff who has just signed in. */
+const shownTo = Effect.fnUntraced(function* (admin: AdminId, path: string) {
+  const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
+  const token = yield* operation(Sessions.begin({ _tag: "Admin", id: admin }));
+  const headers = { "accept-language": "en", cookie: `${staffCookie.key}=${Redacted.value(token)}` };
+  const response = yield* Effect.provideService(
+    answer,
+    HttpServerRequest.HttpServerRequest,
+    HttpServerRequest.fromWeb(new Request(`https://my.example.com${path}`, { headers })),
+  );
+  return yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
+});
 
 layer(services)("A page", (test) => {
   test.effect("is whole, however long the database takes", () =>
@@ -69,7 +83,7 @@ layer(services)("A page", (test) => {
         Effect.map((response) => HttpServerResponse.toWeb(response)),
         Effect.forkChild,
       );
-      yield* held;
+      yield* TestDatabase.blocked;
       yield* TestClock.adjust("1 minute");
       yield* Deferred.succeed(free, undefined);
       yield* Fiber.join(other);
@@ -107,21 +121,41 @@ layer(services)("A page", (test) => {
     }),
   );
 
+  test.effect(
+    "of a ticket names what its department asks and nobody has filled in, and no fields where there are none",
+    () =>
+      Effect.gen(function* () {
+        const admin = yield* addAdmin("Grace");
+        const plain = yield* openAsGuest(yield* addDepartment("Sales"));
+        const departmentId = yield* addDepartment("Desk");
+        const asking = yield* openAsGuest(departmentId);
+        yield* operation(
+          CustomFields.add(
+            { _tag: "Department", departmentId },
+            {
+              key: FieldKey.make("server_name"),
+              name: { en: "Name of the server" },
+              description: {},
+              shape: { _tag: "Line", most: 40, pattern: null },
+              staffOnly: false,
+              required: false,
+              asked: true,
+              onInvoice: false,
+              origin: false,
+              position: 0,
+            },
+          ),
+        ).pipe(asAdmin(admin));
+        const page = yield* shownTo(admin, `/admin/tickets/${asking.id}`);
+        assert.include(page, "Custom fields</h2>");
+        assert.match(page, /<dt[^>]*>Name of the server<\/dt><dd[^>]*>Not given<\/dd>/u);
+        assert.notInclude(yield* shownTo(admin, `/admin/tickets/${plain.id}`), "Custom fields</h2>");
+      }),
+  );
+
   test.effect("about the health of wsctl says only what is so", () =>
     Effect.gen(function* () {
-      const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
-      const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Ada") }));
-      const shown = answer.pipe(
-        Effect.provideService(
-          HttpServerRequest.HttpServerRequest,
-          HttpServerRequest.fromWeb(
-            new Request("https://my.example.com/admin/health", {
-              headers: { "accept-language": "en", cookie: `${staffCookie.key}=${Redacted.value(token)}` },
-            }),
-          ),
-        ),
-        Effect.flatMap((response) => Effect.promise(() => HttpServerResponse.toWeb(response).text())),
-      );
+      const shown = shownTo(yield* addAdmin("Ada"), "/admin/health");
 
       const without = yield* shown;
       assert.include(without, "A mail server is set up");

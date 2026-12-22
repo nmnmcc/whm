@@ -245,7 +245,13 @@ layer(World.layer)("The database", (test) => {
           AND NOT EXISTS (SELECT FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgfoid = 'note_change'::regproc)
         ORDER BY name`;
       // No answer shows what these say.
-      assert.deepStrictEqual(unnoted, [{ name: "changes" }, { name: "kept_calls" }, { name: "tries" }]);
+      assert.deepStrictEqual(unnoted, [
+        { name: "changes" },
+        { name: "jobs" },
+        { name: "jobs_migrations" },
+        { name: "kept_calls" },
+        { name: "tries" },
+      ]);
     }),
   );
 });

@@ -324,6 +324,7 @@ export const common: Common = {
     title: "Etwas ist schiefgegangen",
     invalid: "Im Formular stimmt etwas nicht. Bitte prüfen Sie Ihre Angaben.",
     tooLarge: "Was Sie gesendet haben, ist zu groß.",
+    outdated: "Diese Seite stammt aus der Zeit vor einer Aktualisierung. Laden Sie sie neu, um fortzufahren.",
     unreachable: "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
   },

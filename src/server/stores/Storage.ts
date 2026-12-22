@@ -35,6 +35,12 @@ export interface Place {
   readonly list: Stream.Stream<Listed, ModuleError>;
 }
 
+/** Where files lie that do not lie elsewhere. */
+export const directory = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  return path.join(yield* Variables.dataDirectory.config, "attachments");
+});
+
 const missing = (name: string) => refused(`${name} is not there.`);
 
 export class Storage extends Context.Service<
@@ -50,9 +56,9 @@ export class Storage extends Context.Service<
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = path.join(yield* Variables.dataDirectory.config, "attachments");
-      yield* files.makeDirectory(directory, { recursive: true, mode: 0o700 });
-      const pathOf = (name: string) => path.join(directory, name);
+      const place = yield* directory;
+      yield* files.makeDirectory(place, { recursive: true, mode: 0o700 });
+      const pathOf = (name: string) => path.join(place, name);
       const disk: Place = {
         write: (name, content) =>
           Effect.scoped(
@@ -70,7 +76,7 @@ export class Storage extends Context.Service<
             Stream.orDie,
           ),
         remove: (name) => Effect.orDie(files.remove(pathOf(name), { force: true })),
-        list: files.readDirectory(directory).pipe(
+        list: files.readDirectory(place).pipe(
           Effect.flatMap(
             Effect.forEach((name) =>
               files.stat(pathOf(name)).pipe(

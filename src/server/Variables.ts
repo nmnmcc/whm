@@ -123,8 +123,8 @@ export const trustedProxies = variable(
   networks,
 );
 
-export const hookNetworks = variable(
-  "WSCTL_HOOK_NETWORKS",
+export const reachableNetworks = variable(
+  "WSCTL_REACHABLE_NETWORKS",
   "the networks of your own that notifications and plugins may go to, each with its length, such as 10.0.5.17/32",
   networks,
 );
@@ -195,7 +195,7 @@ export const all: ReadonlyArray<Variable<unknown>> = [
   smtpUser,
   smtpPassword,
   mailFrom,
-  hookNetworks,
+  reachableNetworks,
   fonts,
   sourceUrl,
   plugins,

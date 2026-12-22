@@ -394,7 +394,7 @@ by someone else: [notifications](notifications.md#who-may-do-this), whose addres
 registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, the websites of hosted domains whose
 certificates wsctl reads, and whatever [plugins](plugins.md#what-a-plugin-may-use) connect to. These go to the internet
 only, and with encryption unless a registry speaks WHOIS. Notifications and plugins can also go to a network of your own
-that you open with [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). The address that a connection is made to is
+that you open with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). The address that a connection is made to is
 checked, whether it was written as a number, found for a name, or reached by a redirect.
 
 ## What the pages allow
@@ -429,8 +429,8 @@ who writes SQL by hand:
 
 ## What you have to do
 
-- Keep the operating system, Node.js, PostgreSQL and wsctl up to date. There are no releases and no list of
-  announcements yet, so watch the [repository](https://github.com/nmnmcc/wsctl).
+- Keep the operating system, Node.js, PostgreSQL and wsctl up to date. The overview says when a [newer
+  release](operating.md#new-releases) is out, and with Docker wsctl can take fixes [by itself](operating.md#by-itself).
 - Let nobody but the web server reach wsctl, and nobody but wsctl reach PostgreSQL.
 - Protect `/etc/wsctl/wsctl.env`. With it and the database, one can read the credentials of your panels and mail
   accounts.

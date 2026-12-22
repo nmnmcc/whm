@@ -3,8 +3,28 @@
  * under names that change with their content, and a manifest that tells which
  * source became which file. While wsctl is developed they come from Vite, whose
  * address is in `WSCTL_VITE_URL`.
+ *
+ * Pages stay open while another version takes over, and ask for scripts of
+ * their own version then. So each build is kept in `WSCTL_DATA_DIR/builds` for
+ * those that come after it, and every answer names the build that it is from.
  */
-import { Array, Context, Effect, FileSystem, HashSet, Layer, Option, Path, pipe, Record, Schema, String } from "effect";
+import {
+  Array,
+  Context,
+  DateTime,
+  Effect,
+  FileSystem,
+  HashSet,
+  Layer,
+  Option,
+  Order,
+  Path,
+  pipe,
+  Record,
+  Schema,
+  String,
+} from "effect";
+import { Digest } from "effect/crypto";
 import {
   HttpRouter,
   HttpServerRequest,
@@ -12,6 +32,8 @@ import {
   HttpServerResponse,
   HttpStaticServer,
 } from "effect/http";
+
+import { buildHeader } from "#domain/Build";
 
 import { Site } from "../Site.ts";
 import * as Variables from "../Variables.ts";
@@ -94,6 +116,8 @@ export class Assets extends Context.Service<
      * modules that the page needs besides can be loaded along with it.
      */
     readonly tags: (entry: string, isWanted: (source: string) => boolean) => string;
+    /** What tells this build from others, if there is one. */
+    readonly build: string | null;
     /** Where they come from, if it is not the site itself. */
     readonly vite: URL | null;
   }
@@ -102,11 +126,19 @@ export class Assets extends Context.Service<
     this,
     Effect.gen(function* () {
       const vite = yield* Variables.viteUrl.config;
-      if (Option.isSome(vite)) return Assets.of({ vite: vite.value, tags: fromVite(vite.value) });
+      if (Option.isSome(vite)) return Assets.of({ vite: vite.value, build: null, tags: fromVite(vite.value) });
       const files = yield* FileSystem.FileSystem;
       const text = yield* files.readFileString(yield* manifestFile);
       const { url } = yield* Site;
-      return Assets.of({ vite: null, tags: fromBuild(yield* Schema.decodeEffect(Manifest)(text), url) });
+      const tags = fromBuild(yield* Schema.decodeEffect(Manifest)(text), url);
+      // Every file has a name of its content, and the manifest has all of them.
+      const digest = yield* Digest.Digest;
+      const build = String.slice(0, 16)(yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(text)));
+      return Assets.of({
+        vite: null,
+        build,
+        tags: (entry, isWanted) => `<meta name="${buildHeader}" content="${build}">${tags(entry, isWanted)}`,
+      });
     }),
   );
 }
@@ -118,26 +150,89 @@ const takesBrotli = (accepted = ""): boolean =>
     (coding) => /^\s*br\s*(;|$)/i.test(coding) && !/;\s*q=0(\.0*)?\s*$/i.test(coding),
   );
 
+const buildsDirectory = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  return path.join(yield* Variables.dataDirectory.config, "builds");
+});
+
+/** So many builds are kept, with the one that is served. */
+const mostKept = 4;
+
+/** Puts the build where those that come after it find it, and removes the oldest ones. */
+const keep = Effect.fnUntraced(function* (build: string) {
+  const files = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const [own, builds, now] = yield* Effect.all([directory, buildsDirectory, DateTime.now]);
+  const place = path.join(builds, build);
+  if (!(yield* files.exists(place))) {
+    yield* files.makeDirectory(builds, { recursive: true, mode: 0o700 });
+    // It is there as a whole or not at all.
+    const unfinished = yield* files.makeTempDirectoryScoped({ directory: builds, prefix: "." });
+    const copy = path.join(unfinished, build);
+    yield* files.copy(own, copy);
+    yield* files.rename(copy, place);
+  }
+  const { epochMilliseconds } = now;
+  yield* files.utimes(place, epochMilliseconds / 1000, epochMilliseconds / 1000);
+  const kept = yield* Effect.forEach(yield* files.readDirectory(builds), (name) =>
+    Effect.map(files.stat(path.join(builds, name)), ({ mtime }) => ({
+      name,
+      servedAt: Option.match(mtime, { onNone: () => 0, onSome: (date) => date.getTime() }),
+    })),
+  );
+  const oldest = Array.drop(
+    Array.sort(
+      kept,
+      Order.mapInput(Order.flip(Order.Number), ({ servedAt }: { readonly servedAt: number }) => servedAt),
+    ),
+    mostKept,
+  );
+  yield* Effect.forEach(oldest, ({ name }) => files.remove(path.join(builds, name), { recursive: true, force: true }), {
+    discard: true,
+  });
+}, Effect.scoped);
+
 /**
  * Answers with the files of the build, and with those that it has compressed
  * for whoever takes them. A name never stands for another content, so browsers
- * need not ask twice.
+ * need not ask twice. What another build had is looked for among those that
+ * are kept.
  */
 export const files = Layer.unwrap(
   Effect.gen(function* () {
-    const { vite } = yield* Assets;
-    if (vite !== null) return Layer.empty;
+    const { build } = yield* Assets;
+    if (build === null) return Layer.empty;
+    const system = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const from = (folder: string) =>
-      Effect.flatMap(directory, (build) =>
-        HttpStaticServer.make({
-          root: path.join(build, folder),
-          index: undefined,
-          cacheControl: "public, max-age=31536000, immutable",
-        }),
+    const [own, builds] = yield* Effect.all([directory, buildsDirectory]);
+    yield* keep(build).pipe(
+      // Pages of this version may have to be loaded anew after the next update then, and nothing worse.
+      Effect.catchTag("PlatformError", (error) => Effect.logWarning("The build could not be kept", error)),
+    );
+    const from = (place: string, folder: string) =>
+      HttpStaticServer.make({
+        root: path.join(place, folder),
+        index: undefined,
+        cacheControl: "public, max-age=31536000, immutable",
+      });
+    /** The first answer that there is in any build. Another version may have come or gone since the last time. */
+    const found = (folder: string) =>
+      Effect.map(
+        from(own, folder),
+        Effect.catchTag("HttpServerError", (missing) =>
+          Effect.orElseSucceed(system.readDirectory(builds), () => []).pipe(
+            Effect.flatMap((names) =>
+              Effect.firstSuccessOf([
+                ...Array.map(names, (name) => Effect.flatten(from(path.join(builds, name), folder))),
+                Effect.fail(missing),
+              ]),
+            ),
+            Effect.mapError(() => missing),
+          ),
+        ),
       );
-    const whole = yield* from("assets");
-    const compressed = yield* from("br/assets");
+    const whole = yield* found("assets");
+    const compressed = yield* found("br/assets");
     const answer = Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) =>
       takesBrotli(headers["accept-encoding"])
         ? compressed.pipe(

@@ -42,7 +42,7 @@ import { type Limit, panels, type PanelSettings } from "#domain/Modules";
 import { text } from "../../security/Tokens.ts";
 import { exchange, Http, isSuccess, json } from "../Http.ts";
 import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
+import { type Account, define, type Held, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { limitsOf } from "./Limits.ts";
 import { once } from "./Once.ts";
@@ -135,7 +135,7 @@ const resourcesOf = Effect.fn("Virtualizor.resources")(function* (
 
 const hostNameOf = ({ domain, username }: Account): string => domain ?? username;
 
-const keptOf = ({ data }: Pick<Account, "data">) =>
+const keptOf = ({ data }: Pick<Held, "data">) =>
   Schema.decodeUnknownEffect(Kept)(data).pipe(
     Effect.catchTag("SchemaError", () => refused("It is not known which machine the service has.")),
   );
@@ -215,7 +215,7 @@ const connect = (
   });
 
   /** The machine of a service, which has to exist. */
-  const existing = Effect.fn("Virtualizor.existing")(function* (account: Account) {
+  const existing = Effect.fn("Virtualizor.existing")(function* (account: Held) {
     const { uid, vpsid } = yield* keptOf(account);
     const { vps } = yield* ask(command("managevps", { vpsid }), Managed);
     return vps.uid === uid ? vpsid : yield* belongsElsewhere(vpsid);

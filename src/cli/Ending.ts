@@ -26,7 +26,10 @@ import { Refused } from "#domain/Errors";
 import type { Check } from "#domain/Health";
 import { catalogs } from "#localization/Catalogs";
 import { refusalText } from "#localization/Refusals";
+import { complaintOf } from "#server/database/Database";
+import { ModuleError } from "#server/modules/ModuleError";
 import { Unready } from "#server/Requirements";
+import { NoWayBack, Unchanged } from "#server/Versions";
 
 /** Those above 60 are of `sysexits.h`, so that systemd and mail servers know them as well. */
 export const codes = {
@@ -42,6 +45,8 @@ export const codes = {
   mistake: 70,
   /** Something is missing or set up wrong, and stays so until somebody changes it. */
   configuration: 78,
+  /** Whoever runs the command has left at a question, as with Ctrl+C anywhere else. */
+  left: 130,
 } as const;
 
 /** Ends a command with a code, and with what there is to say, unless that was said already. */
@@ -60,6 +65,15 @@ const messageOf = (error: unknown): string =>
     onNone: () => "",
     onSome: ({ message }) => message,
   });
+
+/** Why a version could not be changed: in the words of PostgreSQL or of its programs, if it was them. */
+const reasonOf = (cause: Cause.Cause<unknown>): string => {
+  const error = Cause.squash(cause);
+  const whole = Schema.is(ModuleError)(error)
+    ? error.detail
+    : Option.getOrElse(complaintOf(error), () => messageOf(error));
+  return String.trim(String.replaceAll(/\s*\n\s*/g, " ")(whole));
+};
 
 /** What somebody can do something about, or nothing if it is a mistake of wsctl. */
 const knownEnd = (error: unknown): Option.Option<Ended> => {
@@ -81,6 +95,25 @@ const knownEnd = (error: unknown): Option.Option<Ended> => {
       }),
     );
   }
+  if (error instanceof Unchanged) {
+    return Option.some(
+      new Ended({
+        code: codes.mistake,
+        says: `wsctl could not be brought to ${error.to}: ${reasonOf(error.cause)}\nEverything is as it was. The option --log-level debug shows more.`,
+      }),
+    );
+  }
+  if (error instanceof NoWayBack) {
+    return Option.some(
+      new Ended({
+        code: codes.refused,
+        says:
+          error.backup === null
+            ? "There was no version before this one, so there is no way back."
+            : `The backup ${error.backup} is not in WSCTL_DATA_DIR any more, so there is no way back but another backup.`,
+      }),
+    );
+  }
   if (error instanceof Config.ConfigError) {
     return Option.some(
       new Ended({
@@ -99,8 +132,7 @@ const mistake = (error: unknown) =>
   });
 
 /** Whether something went wrong in wsctl itself, of which only a log can tell more. */
-export const isMistake = (cause: Cause.Cause<unknown>): boolean =>
-  !Cause.hasInterruptsOnly(cause) && Option.isNone(knownEnd(Cause.squash(cause)));
+export const isMistake = (cause: Cause.Cause<unknown>): boolean => Option.isNone(knownEnd(Cause.squash(cause)));
 
 /** Whether `Command.run` has said it: how a command is written, or an error that has words of its own for people. */
 const isSaid = (error: unknown): boolean =>
@@ -113,7 +145,7 @@ export const plainly = <A, E, R>(command: Effect.Effect<A, E, R>) =>
     if (Schema.is(CliError.ShowHelp)(error) && Array.isReadonlyArrayNonEmpty(error.errors)) {
       return Effect.fail(new Ended({ code: codes.usage }));
     }
-    if (Cause.hasInterruptsOnly(cause) || isSaid(error)) return Effect.failCause(cause);
+    if (isSaid(error)) return Effect.failCause(cause);
     const end = Option.getOrElse(knownEnd(error), () => mistake(error));
     return Effect.andThen(end.says === undefined ? Effect.void : Console.error(end.says), Effect.fail(end));
   });

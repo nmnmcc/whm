@@ -14,6 +14,9 @@ export const pages = {
   ForgotPassword: Component.lazy("ForgotPassword", () =>
     import("./pages/entrance/ForgotPassword.ts").then((file) => file.ForgotPassword),
   ),
+  Installation: Component.lazy("Installation", () =>
+    import("./pages/entrance/Installation.ts").then((file) => file.Installation),
+  ),
   Profile: Component.lazy("Profile", () => import("./pages/profile/Profile.ts").then((file) => file.Profile)),
   Security: Component.lazy("Security", () => import("./pages/profile/Security.ts").then((file) => file.Security)),
   OwnKeys: Component.lazy("OwnKeys", () => import("./pages/profile/OwnKeys.ts").then((file) => file.OwnKeys)),
@@ -356,6 +359,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Overview: (route) => pages.Overview(h, of(route)),
     SignIn: (route) => pages.SignIn(h, of(route)),
     ForgotPassword: (route) => pages.ForgotPassword(h, of(route)),
+    Installation: (route) => pages.Installation(h, of(route)),
     Profile: (route) => pages.Profile(h, of(route)),
     Security: (route) => pages.Security(h, of(route)),
     OwnKeys: (route) => pages.OwnKeys(h, of(route)),

@@ -151,6 +151,7 @@ export const StaffRoute = Route.union({
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
   ForgotPassword: Route.make("/admin/password"),
+  Installation: Route.make("/admin/installation/:token", { params: { token: Schema.String } }),
 
   Profile: Route.make("/admin/profile"),
   Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
@@ -559,6 +560,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Overview: "any",
   SignIn: "any",
   ForgotPassword: "any",
+  Installation: "any",
   Search: "any",
   Profile: "any",
   Security: "self",
@@ -752,6 +754,6 @@ export const usualOn = (route: StaffRoute): Need | null => {
   );
 };
 
-const entrances: ReadonlyArray<Tag> = ["SignIn", "ForgotPassword"];
+const entrances: ReadonlyArray<Tag> = ["SignIn", "ForgotPassword", "Installation"];
 export const isEntrance = ({ _tag }: StaffRoute): boolean => Array.contains(entrances, _tag);
 export const isOpen = isEntrance;

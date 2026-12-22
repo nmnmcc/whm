@@ -127,3 +127,13 @@ export const keptFactsWith = <Field extends FilledField, Shown>(
     words.translate(field.name),
     Predicate.isObject(field.value) && field.value.isStored ? password(field) : keptText(words, field),
   ]);
+
+/**
+ * The same facts for a part of a page that is about nothing else. `Facts` leaves out what is empty, but here it has to be
+ * told that nobody has filled in a field, or else a part with none filled in would stand there without a word.
+ */
+export const withGaps = <Shown>(
+  { messages: { common } }: Wording,
+  facts: ReadonlyArray<readonly [name: string, value: string | Shown]>,
+): ReadonlyArray<readonly [name: string, value: string | Shown]> =>
+  Array.map(facts, ([name, value]) => [name, value === "" ? common.notGiven : value]);

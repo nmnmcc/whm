@@ -119,6 +119,8 @@ describe("The contract", () => {
       "entrance.requestReset",
       "entrance.resetPassword",
       "entrance.enter",
+      "entrance.isInstallable",
+      "entrance.install",
       "places.list",
       "places.get",
       "invitations.get",

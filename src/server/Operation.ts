@@ -9,7 +9,7 @@
  * requires `Account`, and only `withAccount` provides it.
  */
 import { and, eq, or, sql } from "drizzle-orm";
-import { Array, Cause, Context, DateTime, Effect, Option, Predicate, Ref, Schema, Struct } from "effect";
+import { Array, Context, DateTime, Effect, MutableRef, Option, Predicate, Ref, Schema, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
@@ -23,6 +23,7 @@ import { Registrant } from "#domain/Registrant";
 import { companyCountry, setting, Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 import type { CustomerStatus } from "#domain/Vocabulary";
+import { inEachLanguage } from "#localization/Catalogs";
 
 import { Actor, type ActorKind, columns } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
@@ -52,10 +53,31 @@ export class Office extends Context.Service<
 /** Where the rules of the operator are stored. */
 export const settingsKey = "settings";
 
-export const decodeSettings = (stored: ReadonlyArray<{ readonly value: Schema.Json }>) =>
-  Schema.decodeUnknownEffect(KeptSettings)(
-    Option.match(Array.head(stored), { onNone: () => ({}), onSome: Struct.get("value") }),
-  ).pipe(Effect.orDie);
+/** Until somebody has set it up, visitors only read what is to be done. */
+const beforeInstallation: Partial<typeof Settings.Encoded> = {
+  maintenance: true,
+  maintenanceText: inEachLanguage(({ installation }) => installation.notSetUp),
+};
+
+/** The rules as `decodeSettings` reads them. */
+export const storedSettings = { text: sql<string>`${tables.settings.value}::text` };
+
+const SettingsText = Schema.fromJsonString(KeptSettings);
+
+/** Every operation reads the rules, and they seldom change. So what the last text said is not found out again. */
+const decoded = MutableRef.make<{ readonly text: string | null; readonly settings: KeptSettings } | null>(null);
+
+export const decodeSettings = Effect.fnUntraced(function* (stored: ReadonlyArray<{ readonly text: string }>) {
+  const text = Option.getOrNull(Option.map(Array.head(stored), Struct.get("text")));
+  const before = MutableRef.get(decoded);
+  if (before !== null && before.text === text) return before.settings;
+  const settings =
+    text === null
+      ? yield* Schema.decodeEffect(KeptSettings)(beforeInstallation)
+      : yield* Schema.decodeEffect(SettingsText)(text);
+  MutableRef.set(decoded, { text, settings });
+  return settings;
+}, Effect.orDie);
 
 const officeOf = (settings: KeptSettings) =>
   Effect.map(DateTime.now, (now) =>
@@ -66,7 +88,7 @@ const rules = remembering<KeptSettings>()(
   settingsKey,
   Database.use(({ read }) =>
     read
-      .select({ value: tables.settings.value })
+      .select(storedSettings)
       .from(tables.settings)
       .where(eq(tables.settings.key, settingsKey))
       .pipe(Effect.orDie, Effect.flatMap(decodeSettings)),
@@ -264,10 +286,11 @@ export const accountMoney = (amount: Amount.Amount) =>
 
 /**
  * Lets something that is done again and again fail without harm to what is done beside it. What went wrong is in the
- * log of the program.
+ * log of the program. Whoever is stopped comes to no handler, so an interruption that one sees is a failure as any
+ * other: what a driver or a plugin gives has interrupted itself.
  */
 export const onItsOwn = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string): Effect.Effect<void, never, R> =>
   effect.pipe(
     Effect.asVoid,
-    Effect.catchCause((cause) => (Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.logError(problem, cause))),
+    Effect.catchCause((cause) => Effect.logError(problem, cause)),
   );

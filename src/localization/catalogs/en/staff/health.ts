@@ -92,6 +92,9 @@ export const health = {
     jobs: "Jobs that wait",
     lastBackup: "Last backup",
     noBackup: "None yet",
+    lastUpdate: "Last update",
+    fromTo: (from: string | null, to: string) => (from === null ? `the plugins of ${to}` : `from ${from} to ${to}`),
+    backupBefore: "Backup made before it",
     backups: {
       unplanned:
         "wsctl makes no backups as long as nobody has said where they go. Until then, the database, the directory of the attachments and the secret key belong into yours.",

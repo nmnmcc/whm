@@ -1,7 +1,6 @@
-/** Makes the demo: `node src/demo/build.ts <directory>`. */
+/** Makes the demo: `node src/demo/build.ts <directory>`. What was in the directory is gone then. */
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Console, Effect, Layer, Path, Schema, Stdio } from "effect";
-import { Digest } from "effect/crypto";
+import { Console, Effect, Path, Schema, Stdio } from "effect";
 
 import * as Demo from "./Demo.ts";
 
@@ -11,4 +10,4 @@ Effect.gen(function* () {
   const path = yield* Path.Path;
   yield* Demo.make(path.resolve(directory));
   yield* Console.log(`The demo is in ${directory}`);
-}).pipe(Effect.provide(Layer.merge(NodeServices.layer, Digest.layerWebCrypto)), NodeRuntime.runMain);
+}).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain);

@@ -4,6 +4,7 @@ export const titles: StaffTexts["titles"] = {
   Overview: "總覽",
   SignIn: "登入",
   ForgotPassword: "忘記密碼",
+  Installation: "設定 wsctl",
   Search: "搜尋",
   Profile: "個人資料",
   Security: "登入與安全",

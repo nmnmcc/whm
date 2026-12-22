@@ -75,9 +75,9 @@ export class Reach extends Context.Service<
     });
 
   /**
-   * `WSCTL_HOOK_NETWORKS` lists networks of the operator that hooks may lead to
-   * as well, such as `10.0.5.0/24`. Only whoever runs wsctl can say so, and not
-   * those who may edit hooks.
+   * `WSCTL_REACHABLE_NETWORKS` lists networks of the operator that hooks and
+   * plugins may go to as well, such as `10.0.5.0/24`. Only whoever runs wsctl
+   * can say so, and not those who may edit hooks or write plugins.
    */
-  static readonly layer = Layer.effect(this, Effect.map(Variables.hookNetworks.config, Reach.within));
+  static readonly layer = Layer.effect(this, Effect.map(Variables.reachableNetworks.config, Reach.within));
 }

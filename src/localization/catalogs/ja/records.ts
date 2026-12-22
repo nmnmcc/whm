@@ -418,6 +418,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "バックアップサーバーへのサインイン用に新しい鍵を作成",
   BackupMade: ({ name, size }) => `バックアップを作成：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `バックアップをダウンロード：${name}`,
+  VersionChanged: ({ backup, from, to }) =>
+    `${from === null ? `wsctl ${to} のプラグインを更新` : `wsctl を ${from} から ${to} に更新`}（直前のバックアップ：${backup}）`,
   NoteAdded: ({ sticky }) => (sticky ? "ピン留めしたメモを追加" : "メモを追加"),
   NoteEdited: ({ sticky }) => (sticky ? "ピン留めしたメモを変更" : "メモを変更"),
   NoteRemoved: () => "メモを削除",
@@ -441,6 +443,8 @@ export const installation: Messages["installation"] = {
   billing: "お支払い",
   onHold: "保留",
   inProgress: "対応中",
+  notSetUp:
+    "wsctl は動作していますが、まだ初期設定が済んでいません。設定用のリンクはサーバーの出力に表示されています。",
 };
 
 export const event: Messages["event"] = {

@@ -1,6 +1,7 @@
 /** The ways to pay as customers see them, and payments that a way takes in another currency than the invoice. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Option, Ref, Struct } from "effect";
+import { Array, DateTime, Effect, Number, Option, Ref, Struct } from "effect";
+import { Statement } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -56,7 +57,24 @@ const paymentOf = (customerId: CustomerId) => known(Effect.map(paymentsOf(custom
 const invoiceOf = (id: InvoiceId) =>
   Database.use(({ read }) => known(read.query.invoices.findFirst({ where: { id } })));
 
+/** How often an effect asks the database. */
+const questionsOf = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
+  const count = yield* Ref.make(0);
+  yield* Effect.provideService(effect, Statement.CurrentTransformer, (statement) =>
+    Effect.as(Ref.update(count, Number.increment), statement),
+  );
+  return yield* Ref.get(count);
+});
+
 layer(World.layer, { buildPerTest: true })("Ways to pay", (test) => {
+  test.effect("are found with two questions, however many the plugins bring", () =>
+    Effect.gen(function* () {
+      const names = Array.map(yield* Ways.list, Struct.get("gateway"));
+      assert.isAbove(names.length, 2);
+      assert.strictEqual(yield* questionsOf(Payments.available), 2);
+    }),
+  );
+
   test.effect("are offered in their order, under the names that the operator gave them", () =>
     Effect.gen(function* () {
       yield* Payments.saveGateway({

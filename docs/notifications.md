@@ -54,7 +54,7 @@ have one tell less, what it does not tell any more disappears from its list as w
 **Where they can lead.** An address that somebody types in must not become a way into your network. So wsctl goes to
 addresses of the internet only, and with encryption only. It looks at the very address that it connects to, so a name
 that stands for something inside does not help, and it does not follow redirects. If a program of yours listens inside,
-whoever runs wsctl can open its network with [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead).
+whoever runs wsctl can open its network with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go).
 Nobody can do that on the pages.
 
 ## What is sent, and what never is

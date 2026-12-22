@@ -49,6 +49,14 @@ says the same without installing anything. `wsctl migrate` brings the [tables](#
 those of wsctl. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
 removing a plugin is what an [update](operating.md#updates) of wsctl is: install, migrate, restart.
 
+With [Docker](installation.md#with-docker), `WSCTL_PLUGINS` stands in `.env`, and these are the three steps:
+
+```bash
+docker compose run --rm --no-deps wsctl plugins install
+docker compose run --rm migrate
+docker compose up --detach
+```
+
 A plugin is loaded whole, or wsctl does not start, as it would not with a part of its own missing. That is so when the
 plugin is not installed, when its import fails, when its default export was not made by `Plugin.make`, when it is made
 for another version of wsctl, when an English text is missing, when a setting is of no shape that a form can show, or
@@ -356,7 +364,7 @@ A module is given what its `open` asks for, and a plugin that hears of something
   `pinned` takes only the one whose fingerprint staff trust, for a server whose certificate is not valid, such as one
   that it signed itself. Each goes only where wsctl lets addresses go that someone typed in: to the internet, with
   encryption, and to the networks that whoever runs wsctl opens with
-  [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). A plugin runs with the rights of wsctl, and
+  [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). A plugin runs with the rights of wsctl, and
   what it may reach is for wsctl to decide.
 - `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.

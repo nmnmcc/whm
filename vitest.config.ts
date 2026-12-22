@@ -16,18 +16,19 @@ export default defineConfig({
           ...shared,
           name: "wsctl",
           include: ["src/**/*.test.ts", "test/**/*.test.ts"],
-          exclude: [...configDefaults.exclude, "test/browser/**"],
+          exclude: [...configDefaults.exclude, "test/browser/**", "test/image/**"],
         },
       },
       // Plugins talk to nothing but their fakes, and have their tables in a database in memory.
       { test: { ...shared, name: "plugins", include: ["plugins/**/test/**/*.test.ts"] } },
       // The whole of wsctl in a browser wants a machine of its own: beside the other tests, a small one took
-      // longer than its limits for it. So these come one after the other, once everything else is done.
+      // longer than its limits for it. So these come one after the other, once everything else is done. The same goes for
+      // the image.
       {
         test: {
           ...shared,
           name: "browser",
-          include: ["test/browser/**/*.test.ts"],
+          include: ["test/browser/**/*.test.ts", "test/image/**/*.test.ts"],
           maxWorkers: 1,
           sequence: { ...shared.sequence, groupOrder: 1 },
         },

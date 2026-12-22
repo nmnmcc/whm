@@ -6,6 +6,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { isRequired } from "#domain/Health";
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
+import * as Queue from "#server/database/Queue";
 import * as Failures from "#server/Failures";
 import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
@@ -13,7 +14,6 @@ import { Jobs } from "#server/Jobs";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import { queue } from "#server/Program";
 import * as Templates from "#server/Templates";
 
 import * as Desk from "../support/desk.ts";
@@ -115,7 +115,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
   );
 
   // What tests use in place of the queue knows no time, so this one takes the real one.
-  test.layer(Layer.provide(Jobs.layer, queue))((real) => {
+  test.layer(Layer.provide(Jobs.layer, Queue.layer))((real) => {
     real.effect("is bad if nobody does the jobs", () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;

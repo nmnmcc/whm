@@ -513,8 +513,9 @@ layer(services, {
         Effect.gen(function* () {
           yield* asked(() => page.setViewportSize({ width, height: 900 }));
           yield* asked(() => page.goto(at("/store/web-hosting/starter"), { waitUntil: "networkidle" }));
-          assert.deepStrictEqual(yield* inSight, [true, true]);
+          // The sum is on the page before it has its amount.
           yield* asked(() => total.getByText("€15.40").waitFor());
+          assert.deepStrictEqual(yield* inSight, [true, true]);
 
           yield* asked(() => page.getByRole("radio", { name: /per year/u }).check());
           yield* asked(() => total.getByText("€55.00").waitFor());
@@ -1422,9 +1423,15 @@ layer(services, {
         ]);
         const context = yield* visitor(browser, { baseURL: url, locale: "en" });
         yield* signIn(context, url, "staff", staffEmail);
-        const staff = yield* walk(context, StaffRoute, [at("/admin"), at("/admin/search?q=lena")]);
+        // What can be done with a service depends on whether it runs, and other tests order some that do not yet.
+        const office = yield* open(url);
+        yield* enter(office, "staff", staffEmail);
+        const { entries } = yield* office.staff.staffServices.list({ query: { status: "active" } });
+        const running = Array.map(Array.take(entries, 1), ({ id }) => at(`/admin/services/${id}`));
+        const staff = yield* walk(context, StaffRoute, [...running, at("/admin"), at("/admin/search?q=lena")]);
         assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
-        assert.deepStrictEqual(Array.intersection(strangers.unseen, staff.unseen), ["NotFound"]);
+        // Only the server tells where it is set up, and `Updating.test.ts` goes there.
+        assert.deepStrictEqual(Array.intersection(strangers.unseen, staff.unseen), ["Installation", "NotFound"]);
       }),
     { timeout: walking },
   );

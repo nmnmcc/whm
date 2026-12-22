@@ -22,7 +22,7 @@ import { panels, type PanelSettings } from "#domain/Modules";
 
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
 import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
+import { type Account, define, type Held, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
 
@@ -108,7 +108,7 @@ const connect = (http: Http["Service"], server: Server) => {
     );
 
   /** The machine of a service, if it still exists. */
-  const find = Effect.fn("SolusVm2.find")(function* ({ data, id }: Account) {
+  const find = Effect.fn("SolusVm2.find")(function* ({ data, id }: Held) {
     const { id: machine } = yield* Schema.decodeUnknownEffect(Kept)(data).pipe(
       Effect.catchTag("SchemaError", () => refused("It is not known which machine the service has.")),
     );
@@ -122,7 +122,7 @@ const connect = (http: Http["Service"], server: Server) => {
         );
   });
 
-  const existing = (account: Account) =>
+  const existing = (account: Held) =>
     Effect.flatMap(
       find(account),
       Option.match({ onNone: () => refused("The machine does not exist any more."), onSome: Effect.succeed }),

@@ -461,6 +461,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Nouvelle clé créée pour la connexion au serveur de sauvegarde",
   BackupMade: ({ name, size }) => `Sauvegarde faite : ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Sauvegarde téléchargée : ${name}`,
+  VersionChanged: ({ backup, from, to }) =>
+    `${from === null ? `Extensions de wsctl ${to} mises à jour` : `wsctl mis à jour de ${from} vers ${to}`}. La sauvegarde ${backup} a été faite avant`,
   NoteAdded: ({ sticky }) => (sticky ? "Ajout d’une note épinglée" : "Ajout d’une note"),
   NoteEdited: ({ sticky }) => (sticky ? "Modification d’une note épinglée" : "Modification d’une note"),
   NoteRemoved: () => "Suppression d’une note",
@@ -487,6 +489,8 @@ export const installation: Messages["installation"] = {
   billing: "Facturation",
   onHold: "En suspens",
   inProgress: "En cours",
+  notSetUp:
+    "wsctl fonctionne, mais n’est pas encore configuré. Le lien pour le faire se trouve dans la sortie du serveur.",
 };
 
 export const event: Messages["event"] = {

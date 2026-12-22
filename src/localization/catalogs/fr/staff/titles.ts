@@ -4,6 +4,7 @@ export const titles: StaffTexts["titles"] = {
   Overview: "Synthèse",
   SignIn: "Se connecter",
   ForgotPassword: "Mot de passe oublié",
+  Installation: "Configurer wsctl",
   Search: "Recherche",
   Profile: "Votre profil",
   Security: "Connexion et sécurité",
