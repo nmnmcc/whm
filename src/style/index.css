@@ -1350,7 +1350,17 @@
     white-space: nowrap;
     cursor: pointer;
   }
+  /* What a chip is set to can be longer than a small screen is wide. The whole of it is in the menu. */
+  .chip,
+  .chip-menu {
+    max-inline-size: 100%;
+  }
+  .chip > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .chip > .md-icon {
+    flex: none;
     font-size: 1.125rem;
   }
   :is(.chip, .day)[data-set] {
