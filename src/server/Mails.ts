@@ -3,6 +3,7 @@ import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { Array, Effect, Option, Record, Redacted, Result, Schema } from "effect";
 import { Base64Url } from "effect/encoding";
 
+import { contactName } from "#domain/Accounts";
 import { NotFound } from "#domain/Errors";
 import { type CustomerFileId, type CustomerId, CustomerId as CustomerIds, type EmailLogId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
@@ -214,11 +215,11 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: Matter
   return {
     people: [
       { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true },
-      ...Array.map(contacts, ({ copies, email, id, name }): Addressed => ({
-        addressee: { _tag: "Contact", id },
-        name,
-        email,
-        isUsual: Array.contains(copies, kind),
+      ...Array.map(contacts, (contact): Addressed => ({
+        addressee: { _tag: "Contact", id: contact.id },
+        name: contactName(contact),
+        email: contact.email,
+        isUsual: Array.contains(contact.copies, kind),
       })),
     ],
     files: yield* CustomerFiles.list(customer.id),

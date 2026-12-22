@@ -35,8 +35,9 @@ import {
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 import { proofHeader } from "#domain/Captcha";
+import { sets } from "#domain/ContactRights";
 import type { AdminId, UserId } from "#domain/Ids";
-import { grants, Permission } from "#domain/Permission";
+import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
@@ -180,6 +181,25 @@ describe("The contract", () => {
     assert.deepStrictEqual(Array.getSomes(needs), [["customers"]]);
     const declared = needOfStaff("POST", Context.add(area, NeedsOfStaff, "customers.access"));
     assert.deepStrictEqual(declared, Option.some(["customers.access"]));
+  });
+
+  it("opens with a set of permissions what its name says and nothing else", () => {
+    const openTo = (set: keyof typeof sets) =>
+      Array.filter(forCustomers, (called) =>
+        Option.exists(ofCustomer(called), (need) => Schema.is(ContactPermission)(need) && includes(sets[set], need)),
+      );
+    const needs = Array.dedupe(Array.map(openTo("billing"), (called) => Option.getOrThrow(ofCustomer(called))));
+    assert.deepStrictEqual(needs, ["billing"]);
+    assert.deepStrictEqual(
+      Array.filter(openTo("look"), ({ method }) => method !== "GET"),
+      [],
+    );
+    const closed = Array.filter(forCustomers, (called) => !Array.contains(openTo("everything"), called));
+    assert.sameMembers(Array.dedupe(Array.map(closed, (called) => Option.getOrThrow(ofCustomer(called)))), [
+      "any",
+      "owner",
+      "self",
+    ]);
   });
 
   it("asks again who somebody is before they let others in", () => {
@@ -424,7 +444,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
           Desk.addMember(customerId, { name, email: Email.make(`${name}@example.org`), permissions }),
           ({ userId }) => ofUser(userId),
         );
-      const none = yield* contactWith("none", []);
+      const least = yield* contactWith("least", ["affiliate"]);
       const every = yield* contactWith("every", ContactPermission.literals);
       const owner = yield* ofUser(ownerId);
       const { id: alone } = yield* operation(
@@ -439,7 +459,8 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         Effect.gen(function* () {
           const need = Option.getOrThrow(ofCustomer(called));
           const isPersonal = need === "self";
-          assert.strictEqual(isLetIn(yield* callStatus(called, none)), isPersonal || need === "any", called.name);
+          const isLeast = isPersonal || need === "any" || need === "affiliate";
+          assert.strictEqual(isLetIn(yield* callStatus(called, least)), isLeast, called.name);
           assert.strictEqual(isLetIn(yield* callStatus(called, every)), need !== "owner", called.name);
           assert.isTrue(isLetIn(yield* callStatus(called, owner)), called.name);
           // Who has not chosen an account gets into none.

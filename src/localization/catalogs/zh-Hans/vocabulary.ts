@@ -43,6 +43,18 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "项目",
     affiliate: "推广计划",
   },
+  permissionArea: {
+    account: "账户",
+    billing: "订单与账单",
+    holdings: "服务与域名",
+    help: "支持与项目",
+  },
+  permissionSet: {
+    everything: "全部",
+    billing: "仅账单与付款",
+    look: "仅查看服务、域名和项目",
+    chosen: "自行选择……",
+  },
   signInChange: {
     password: "您的密码已更改。",
     authenticator_added: "已设置身份验证器。",

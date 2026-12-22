@@ -943,7 +943,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       address: null,
       taxId: "",
       language: "de",
-      canSignIn: true,
       permissions: ["billing", "quotes", "services"],
       copies: ["invoice"],
     }),
@@ -957,8 +956,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       address: null,
       taxId: "",
       language: "de",
-      canSignIn: false,
-      permissions: [],
+      permissions: null,
       copies: ["invoice"],
     }),
   });

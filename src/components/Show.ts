@@ -18,6 +18,9 @@ export const Moment = <M>(h: Html.H<M>, { format }: Wording, at: DateTime.Utc) =
 export const Day = <M>(h: Html.H<M>, { format }: Wording, day: CalendarDate) =>
   h.time.attr("datetime", day).children(format.day(day));
 
+/** A text in one line. What finds no room is there for whoever points at it. */
+export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);
+
 export type Mood = "bad" | "good" | "quiet" | "warn";
 
 /** The state that something is in. It is a word; the colour only repeats it. */

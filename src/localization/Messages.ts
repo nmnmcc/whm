@@ -39,6 +39,8 @@ import type {
   CancelKind,
   Closers,
   ContactPermission,
+  PermissionArea,
+  PermissionSet,
   ContactState,
   CustomerStatus,
   DomainExtra,
@@ -247,6 +249,9 @@ export interface Vocabulary {
   readonly scope: Names<Scope>;
   readonly panelPage: Names<PanelPage>;
   readonly contactPermission: Names<ContactPermission>;
+  /** The parts of an account, above the permissions for each. */
+  readonly permissionArea: Names<PermissionArea>;
+  readonly permissionSet: Names<PermissionSet>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;
   readonly quantities: Names<Quantities>;

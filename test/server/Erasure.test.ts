@@ -568,14 +568,14 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
   test.effect("let in by a mail alone whoever has not shown that the address is theirs", () =>
     Effect.gen(function* () {
       const { id: remaining } = yield* World.addCustomer("Zenobia Quill", { email });
-      yield* Desk.addContact(remaining, { email: contactEmail, permissions: [] });
+      yield* Desk.addContact(remaining, { email: contactEmail });
       const { id: stranger } = yield* World.addCustomer("Zenobia Quill", { email: contactEmail, isProven: false });
       const told = yield* Desk.telling(operation(Erasure.merge(stranger, remaining)));
       assert.deepStrictEqual(told, ["AccountInvitation to Contact"]);
       const { read } = yield* Database;
       const people = yield* read.query.contacts.findMany({ where: { customerId: remaining } });
       assert.strictEqual(people.length, 1);
-      World.isWith(people[0], { userId: null, canSignIn: true, permissions: ContactPermission.literals });
+      World.isWith(people[0], { userId: null, permissions: ContactPermission.literals });
     }),
   );
 

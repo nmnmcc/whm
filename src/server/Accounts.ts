@@ -5,6 +5,7 @@ import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from 
 import { includesAll } from "#domain/Access";
 import {
   type ContactInput,
+  contactName,
   type CustomerCard,
   type CustomerEdit,
   type CustomerFilter,
@@ -189,8 +190,14 @@ const lockedOf = (customer: typeof customers.$inferSelect, { lockedFields }: Set
   Array.filter(lockedFields, (field) => isTold(customer, field));
 
 /** How staff read what a customer says about themselves. */
-const written = ({ address, phone, ...texts }: Pick<Profile, LockableField>): Record<LockableField, string> => ({
-  ...Struct.pick(texts, ["name", "company", "taxId"]),
+const written = ({
+  address,
+  name,
+  phone,
+  ...texts
+}: Omit<Pick<Profile, LockableField>, "name"> & { readonly name: string | null }): Record<LockableField, string> => ({
+  ...Struct.pick(texts, ["company", "taxId"]),
+  name: name ?? "",
   phone: phone ?? "",
   address: address === null ? "" : Array.join([...linesOf(address), address.country], ", "),
 });
@@ -298,8 +305,8 @@ const readWith: Readonly<Record<ContactMailKind, ContactPermission>> = {
 const requireOwn = Effect.fnUntraced(function* ({ copies, permissions }: Pick<ContactInput, "copies" | "permissions">) {
   const acting = contactId(yield* Actor);
   if (Predicate.isNull(acting)) return undefined;
-  const { permissions: own } = yield* contactOf(acting);
-  if (!includesAll(own, permissions)) return yield* refuse("permission_not_yours");
+  const own = (yield* contactOf(acting)).permissions ?? [];
+  if (!includesAll(own, permissions ?? [])) return yield* refuse("permission_not_yours");
   const isRead = (kind: ContactMailKind) => includes(own, "mails") || includes(own, readWith[kind]);
   return Array.every(copies, isRead) ? undefined : yield* refuse("copies_not_yours");
 });
@@ -348,8 +355,8 @@ export const addContact = Effect.fn("Accounts.addContact")(function* (input: Con
         .returning(),
     ),
   );
-  yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: input.name });
-  if (input.canSignIn) yield* Credentials.inviteContact(contact);
+  yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(input) });
+  if (Predicate.isNotNull(input.permissions)) yield* Credentials.inviteContact(contact);
   return contact.id;
 });
 
@@ -363,17 +370,18 @@ export const editContact = Effect.fn("Accounts.editContact")(function* (id: Cont
     if (Predicate.isNull(address)) return yield* refuse("payer_without_address");
     if (!Equal.equals(written(before), written(input))) yield* requireUnlocked;
   }
+  const isLetIn = Predicate.isNotNull(input.permissions);
+  const own =
+    Predicate.isNull(input.name) && Predicate.isNotNull(before.userId) ? yield* Users.introduced(before.userId) : {};
   yield* writer
     .update(contacts)
-    .set({ ...input, address, ...(input.canSignIn ? {} : { userId: null }) })
+    .set({ ...input, ...own, address, ...(isLetIn ? {} : { userId: null }) })
     .where(eq(contacts.id, id));
-  yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: input.name });
-  if (!input.canSignIn) yield* Credentials.withdrawInvitation(id);
+  yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName({ ...input, ...own }) });
+  if (!isLetIn) yield* Credentials.withdrawInvitation(id);
   // Whoever has not come yet needs an invitation that reaches them.
-  const isNew = !before.canSignIn || input.email !== before.email;
-  return input.canSignIn && Predicate.isNull(before.userId) && isNew
-    ? yield* Credentials.inviteContact(before)
-    : undefined;
+  const isNew = Predicate.isNull(before.permissions) || input.email !== before.email;
+  return isLetIn && Predicate.isNull(before.userId) && isNew ? yield* Credentials.inviteContact(before) : undefined;
 });
 
 /** Has invoices written to a contact from now on, or to the customer again. */
@@ -388,15 +396,16 @@ export const choosePayer = Effect.fn("Accounts.choosePayer")(function* (id: Cont
 /** Invites a contact again who has not come yet. The link before works no more. */
 export const inviteAgain = Effect.fn("Accounts.inviteAgain")(function* (id: ContactId) {
   const contact = yield* managed(id);
-  if (!contact.canSignIn || Predicate.isNotNull(contact.userId)) return yield* refuse("invitation_not_open");
+  if (Predicate.isNull(contact.permissions) || Predicate.isNotNull(contact.userId))
+    return yield* refuse("invitation_not_open");
   yield* Credentials.inviteContact(contact);
-  return yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contact.name });
+  return yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(contact) });
 });
 
 export const removeContact = Effect.fn("Accounts.removeContact")(function* (id: ContactId) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { name } = yield* managed(id);
+  const name = contactName(yield* managed(id));
   if (customer.payerId === id) yield* requireUnlocked;
   yield* writer.delete(contacts).where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "RecordDeleted", record: "contact", name });
@@ -425,7 +434,6 @@ export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId)
           customerId,
           userId: before.id,
           ...Struct.pick(before, ["email", "language", "lastLoginAt", "name"]),
-          canSignIn: true,
           permissions: ContactPermission.literals,
           copies: [],
         })
@@ -494,7 +502,10 @@ export const staffView = Effect.gen(function* () {
     owner,
     payer: Predicate.isNull(payerId)
       ? null
-      : yield* known(read.query.contacts.findFirst({ where: { id: payerId }, columns: { id: true, name: true } })),
+      : yield* Effect.map(known(read.query.contacts.findFirst({ where: { id: payerId } })), (contact) => ({
+          id: contact.id,
+          name: contactName(contact),
+        })),
     unwanted: settings.chooseMails ? Array.difference(AccountMailKind.literals, mailKinds) : [],
     taxIdState: yield* TaxIds.state,
     fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "staff"),
@@ -502,9 +513,10 @@ export const staffView = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Accounts.staffView"));
 
 const stateOf = (
-  { canSignIn, userId }: Pick<typeof contacts.$inferSelect, "canSignIn" | "userId">,
+  { permissions, userId }: Pick<typeof contacts.$inferSelect, "permissions" | "userId">,
   isInvited: boolean,
-): ContactState => (Predicate.isNotNull(userId) ? "member" : canSignIn ? (isInvited ? "invited" : "missed") : "copies");
+): ContactState =>
+  Predicate.isNull(permissions) ? "copies" : Predicate.isNotNull(userId) ? "member" : isInvited ? "invited" : "missed";
 
 /** The contacts of the account in the order of their names. */
 export const contactList = Effect.gen(function* () {

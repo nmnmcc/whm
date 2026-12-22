@@ -22,6 +22,7 @@ import { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { Scope } from "#domain/Applications";
+import { Permissions } from "#domain/ContactRights";
 import { Receiving, receivesAsUsual } from "#domain/Electronic";
 import type {
   ActivityId,
@@ -55,7 +56,6 @@ import {
   AccountMailKind,
   ActorKind,
   ContactMailKind,
-  ContactPermission,
   CustomerStatus,
   ProviderKind,
   TokenPurpose,
@@ -269,19 +269,19 @@ export const contacts = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     email: text().$type<Email>().notNull(),
-    /** Whether they may come in, once they have followed the invitation. */
-    canSignIn: boolean().notNull(),
-    /** Who followed it, which may be someone with another address. */
+    /** Who has followed the invitation, which may be someone with another address. */
     userId: uuid()
       .$type<UserId>()
       .references(() => users.id),
-    name: text().notNull(),
+    /** Is missing until whoever is invited comes and says it. */
+    name: text(),
     company: text().notNull().default(""),
     address: json(Address).$type<Placed<Address>>(),
     phone: text().$type<Phone>(),
     taxId: text().notNull().default(""),
     language: text().$type<Language>().notNull(),
-    permissions: json(Schema.Array(ContactPermission)).notNull(),
+    /** What they may do once they have followed the invitation. Those without any are never invited. */
+    permissions: json(Permissions),
     /** The kinds of mail copied to them. */
     copies: json(Schema.Array(ContactMailKind)).notNull(),
     /** When they last came into this account. */
@@ -297,7 +297,12 @@ export const contacts = snakeCase.table(
     index().on(t.userId),
     index().on(t.email),
     check("contacts_email_lower", sql`${t.email} = lower(${t.email})`),
-    check("contacts_sign_in", sql`${t.canSignIn} or ${t.userId} is null`),
+    check("contacts_sign_in", sql`${t.permissions} is not null or ${t.userId} is null`),
+    check("contacts_permissions", sql`jsonb_array_length(${t.permissions}) > 0`),
+    check(
+      "contacts_name",
+      sql`${t.name} is not null or (${t.permissions} is not null and ${t.userId} is null and ${t.address} is null)`,
+    ),
   ],
 );
 

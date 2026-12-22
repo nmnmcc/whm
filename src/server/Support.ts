@@ -37,6 +37,7 @@ import {
   Struct,
 } from "effect";
 
+import { contactName } from "#domain/Accounts";
 import type { Activity } from "#domain/Activity";
 import type { FieldSetting, TicketAction } from "#domain/Automation";
 import { NotFound } from "#domain/Errors";
@@ -158,7 +159,7 @@ const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | nul
     read.query.tickets.findFirst({
       where: { id },
       with: {
-        contact: named,
+        contact: { columns: { name: true, email: true } },
         customer: named,
         department: named,
         service: ofService,
@@ -172,7 +173,7 @@ const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | nul
   const { format, translate } = wordingFor({ language, region: null, timeZone: null }, settings);
   const domain = service?.domain ?? null;
   return filled(Array.join(Array.filter([message, admin?.signature ?? ""], String.isNonEmpty), "\n\n"), {
-    name: contact?.name ?? customer?.name ?? guestName ?? "",
+    name: contact?.name ?? contact?.email ?? customer?.name ?? guestName ?? "",
     ticket: number,
     subject,
     department: translate(department.name),
@@ -813,7 +814,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
           orderBy: { id: settings.latestMessageFirst ? "desc" : "asc" },
           with: {
             admin: named,
-            contact: named,
+            contact: { columns: { name: true, email: true } },
             mail: { columns: { id: true } },
             attachments: { columns: { id: true, name: true, size: true }, orderBy: { id: "asc" } },
           },
@@ -844,7 +845,11 @@ const replyOf =
     rating,
     sender,
   }: Loaded["replies"][number]) => {
-    const names = { staff: admin?.name, customer: contact?.name ?? customer?.name, guest: sender ?? guestName };
+    const names = {
+      staff: admin?.name,
+      customer: contact?.name ?? contact?.email ?? customer?.name,
+      guest: sender ?? guestName,
+    };
     return {
       id,
       author,
@@ -1273,7 +1278,9 @@ const requesterOf = ({
         _tag: "Customer",
         ...Struct.pick(customer, ["id", "name", "group"]),
         email,
-        contact: Predicate.isNull(contact) ? null : Struct.pick(contact, ["id", "name", "email"]),
+        contact: Predicate.isNull(contact)
+          ? null
+          : { ...Struct.pick(contact, ["id", "email"]), name: contactName(contact) },
       }))
     : Option.all({ name: Option.fromNullOr(guestName), email: Option.fromNullOr(guestEmail) }).pipe(
         Effect.fromOption,
