@@ -26,6 +26,15 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "La fin doit venir après le début.",
   one_day: "Une entrée ne peut pas dépasser une journée.",
   extension: "Saisissez une extension de domaine, par exemple .com ou .jp.",
+  choice: "Choisissez l’une des options proposées.",
+  field_key:
+    "Utilisez des lettres minuscules, des chiffres et des tirets bas, en commençant par une lettre, par exemple tax_office.",
+  field_pattern: "La valeur n’a pas la forme que demande la description du champ.",
+  pattern:
+    "Saisissez une expression régulière dans la syntaxe de RE2. Les références arrière, les assertions avant ou arrière et les répétitions par centaines ne sont pas possibles.",
+  seen_by_customers: "Seul un champ que voient les clients peut être obligatoire, car eux seuls doivent le remplir.",
+  shown_not_secret:
+    "Un mot de passe n’est jamais affiché : il ne peut donc ni figurer sur les factures ni être compté dans les rapports.",
   bucket: "Saisissez le nom d’un compartiment : lettres, chiffres, points, tirets et traits de soulignement.",
   host_key: "Saisissez une empreinte qui commence par SHA256:, telle que ssh-keygen -l l’affiche.",
   certificate_fingerprint:
@@ -52,7 +61,8 @@ const shape: Readonly<Record<Shape, string>> = {
   number_formats: "Deux types de documents auraient les mêmes numéros. Donnez à chacun son propre format.",
   number_period:
     "Une numérotation qui repart de 1 chaque année doit contenir {YEAR}, et aussi {MONTH} si elle repart chaque mois. Sinon, un numéro serait attribué deux fois.",
-  phone: "Saisissez le numéro avec + et l’indicatif du pays, par exemple +81 3 1234 5678.",
+  phone:
+    "Saisissez le numéro tel qu’on le compose dans le pays de l’adresse, ou avec + et l’indicatif du pays, par exemple +81 3 1234 5678.",
   promotion_code: "Utilisez uniquement des lettres, des chiffres, des traits d’union et des tirets bas.",
   readable: "Ce texte contient des caractères illisibles.",
   return_address:
@@ -95,6 +105,8 @@ export const common: Common = {
   menu: "Menu",
   language: "Langue",
   account: "Compte",
+  /** In place of the name of a customer whose account was erased, and what was bought in it. */
+  erased: "Effacé",
   more: "Autres actions",
   /** Whether the pages are light or dark. */
   appearance: "Apparence",
@@ -105,6 +117,19 @@ export const common: Common = {
   source: "Code source (AGPL)",
   save: "Enregistrer",
   saved: "Enregistré.",
+  undo: "Annuler",
+  undone: "Modification annulée.",
+  unsaved: (changes: Count): string =>
+    plural(changes, {
+      one: `${changes.text} modification`,
+      many: `${changes.text} de modifications`,
+      other: `${changes.text} modifications`,
+    }),
+  discarding: {
+    question: "Abandonner votre saisie ?",
+    consequence: "Ce que vous avez saisi n’a encore été ni enregistré ni envoyé.",
+    label: "Abandonner",
+  },
   cancel: "Annuler",
   close: "Fermer",
   /** Above the puzzle of a service that is not sure that a person sends a form. */
@@ -174,6 +199,7 @@ export const common: Common = {
   yes: "Oui",
   no: "Non",
   none: "Aucun",
+  notGiven: "Non renseigné",
   optional: "facultatif",
   choose: "Veuillez choisir",
   stored: "Déjà enregistré – à saisir pour remplacer",
@@ -208,6 +234,9 @@ export const common: Common = {
   country: "Pays ou région",
   street: "Adresse (rue et numéro)",
   address: "Adresse",
+  usualPart: "La plupart des adresses de ce pays comportent cette indication.",
+  phoneHint: "Tel qu’on le compose dans le pays de l’adresse, ou avec + et l’indicatif du pays.",
+  phoneRead: (number) => `Sera enregistré sous la forme ${number}.`,
   place: {
     area: "Zone",
     city: "Ville",
@@ -303,6 +332,7 @@ export const common: Common = {
     unreachable: "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.",
     broken: "Une erreur s’est produite de notre côté. Veuillez réessayer plus tard.",
     unproven: "Nous n’avons pas pu vérifier qu’une personne a envoyé ceci. Veuillez réessayer.",
+    unconfirmed: "Rien n’a été fait, car vous n’avez pas confirmé que c’est bien vous.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Veuillez remplir ce champ.",

@@ -66,6 +66,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       place("FirstSteps", StaffRoute.FirstSteps, "checklist"),
       rules("company", "storefront"),
       rules("accounts", "how_to_reg"),
+      place("CustomFields", StaffRoute.CustomFields, "dynamic_form"),
       rules("maintenance", "construction"),
       place("Admins", StaffRoute.Admins, "badge"),
       place("Roles", StaffRoute.Roles, "admin_panel_settings"),
@@ -144,7 +145,11 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
   },
   {
     group: "keeping",
-    places: [place("Files", StaffRoute.Files, "cloud"), place("Backups", StaffRoute.Backups, "backup")],
+    places: [
+      place("Files", StaffRoute.Files, "cloud"),
+      place("Backups", StaffRoute.Backups, "backup"),
+      rules("retention", "auto_delete"),
+    ],
   },
 ];
 

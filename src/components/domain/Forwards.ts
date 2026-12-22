@@ -26,6 +26,7 @@ class SetForwards extends UiHttpApi.CommandService<SetForwards>()("registrar/Set
 const ForwardsForm = Form.about("ForwardsForm", DomainId, {
   input: ForwardsInput,
   command: SetForwards,
+  needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const filled = Form.filled(ForwardsInput);
@@ -44,7 +45,7 @@ export const Forwards = Html.component({
     view: (h) => {
       const { words } = h.reads;
       const { id, name } = h.props;
-      const { common, registry } = words.messages;
+      const { registry } = words.messages;
       const own = registry.forwards;
 
       return h.div.class("stack stack-l").children(
@@ -71,7 +72,7 @@ export const Forwards = Html.component({
                             fields.text(Form.at(line, "target"), { label: own.target, type: "email" }),
                           ),
                     }),
-                    fields.submit(common.save),
+                    fields.save(),
                   );
                 },
               }),

@@ -3,7 +3,7 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import { Context, Effect, type Redacted, Schema } from "effect";
+import { Context, Effect, type Redacted, type Schema } from "effect";
 
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
@@ -13,8 +13,8 @@ import type { Fingerprint } from "#domain/Servers";
 import type { Mailbox, NewMailbox, Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
+import { discreet, settingsIn } from "./Discretion.ts";
 import type { ModuleError } from "./ModuleError.ts";
-import { refused } from "./ModuleError.ts";
 
 /** Where a panel is and how to sign in to it. */
 export interface Server {
@@ -38,6 +38,8 @@ export interface Owner {
   readonly name: string;
   readonly company: string;
   readonly email: Email;
+  /** Whether the address is known to be theirs. If not, whoever has it at the panel may be somebody else. */
+  readonly isProven: boolean;
   readonly language: Language;
   readonly country: CountryCode | null;
 }
@@ -59,6 +61,13 @@ export interface Account {
   readonly options: Readonly<Record<string, string>>;
   /** What the driver asked to be kept when it created the account. */
   readonly data: Readonly<Record<string, string>>;
+  /** The same of the other accounts that the customer has or had at the server, the latest first. */
+  readonly others: ReadonlyArray<Readonly<Record<string, string>>>;
+  /**
+   * What was filled into the custom fields of the service, by the keys that the
+   * operator gave them. A ticked box is `on`, and passwords are opened.
+   */
+  readonly fields: Readonly<Record<string, Redacted.Redacted>>;
 }
 
 /** What a link in a panel is for, as the panel groups them. */
@@ -176,17 +185,15 @@ export type PanelDefinition<Name extends PanelName> = Pick<PanelDriver, "test" |
   };
 
 /** Makes a driver whose settings are checked before it sees them. */
-export const define = <Name extends PanelName>(name: Name, definition: PanelDefinition<Name>): PanelDriver => ({
-  reservedPrefixes: [],
-  ...definition,
-  open: (server, settings) =>
-    Schema.decodeEffect(Schema.toCodecJson(panels[name].settings))(settings).pipe(
-      Effect.catchTag("SchemaError", (error) =>
-        refused(`The settings of the product are incomplete: ${error.message}`),
+export const define = <Name extends PanelName>(name: Name, definition: PanelDefinition<Name>): PanelDriver =>
+  discreet<PanelDriver>({
+    reservedPrefixes: [],
+    ...definition,
+    open: (server, settings) =>
+      Effect.map(settingsIn(panels[name].settings, settings), (own) =>
+        discreet<Panel>(definition.open(server, own), [server, own]),
       ),
-      Effect.map((decoded) => definition.open(server, decoded)),
-    ),
-});
+  });
 
 export class Panels extends Context.Service<Panels, Readonly<Record<PanelName, PanelDriver>>>()(
   "wsctl/server/modules/Panels",

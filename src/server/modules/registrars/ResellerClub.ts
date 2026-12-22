@@ -33,13 +33,14 @@ import type { Cost } from "#domain/Costs";
 import type { Information } from "#domain/Domains";
 import type { RegistrarSettings } from "#domain/Modules";
 import * as Phone from "#domain/Phone";
-import { type Contacts, nameOf, namesOf, type Registrant, type Role } from "#domain/Registrant";
+import { nameOf, namesOf, type Registrant, type Role } from "#domain/Registrant";
 import { CurrencyCode, Extension, HostName } from "#domain/Text";
 import { type Host, Ipv4, Ipv6, ZoneRecord } from "#domain/Zone";
 
 import { exchange, Http, json } from "../Http.ts";
 import { isRefusal, type ModuleError, refused, unsupported } from "../ModuleError.ts";
 import { define, type ExtensionCosts, type Premium, type RegistrarDriver, type Transfer } from "../Registrar.ts";
+import { askedBy, resellerclubContact, resellerclubOrder, toldOf } from "./Attributes.ts";
 import {
   contactOf,
   excludes,
@@ -798,21 +799,26 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"resellerclu
 
   /**
    * The numbers of contacts. Only those are added that neither the domain nor
-   * the customer has, so that they do not pile up, and equal ones are one.
+   * the customer has, so that they do not pile up, and equal ones are one. But
+   * ResellerClub does not tell what a registry was told of a contact, and takes
+   * it only with a new one, so such a registrant is added each time.
    */
   const identify = Effect.fn("ResellerClub.identify")(function* (
-    contacts: Contacts,
+    { contacts, fields: values, name }: Pick<Transfer, "contacts" | "fields" | "name">,
     present: ReadonlyArray<Contact>,
     hasNobody: (role: Role) => boolean,
   ) {
+    const told = toldOf(resellerclubContact, name, values);
     const known = yield* Ref.make(present);
     const idOf = Effect.fnUntraced(function* (role: Role) {
       if (hasNobody(role)) return nobody;
       const fields = fieldsOf(contacts[role]);
-      const among = (some: ReadonlyArray<Contact>) => Array.findFirst(some, (one) => isSame(one.fields, fields));
-      const found = among(yield* Ref.get(known));
+      const own = role === "registrant" ? told : {};
+      const isNew = !Record.isEmptyRecord(own);
+      const among = Array.findFirst<Contact>((one) => isSame(one.fields, fields));
+      const found = among(isNew ? [] : yield* Ref.get(known));
       if (Option.isSome(found)) return found.value.id;
-      const kept = among(yield* contactsWith(fields.email));
+      const kept = among(isNew ? [] : yield* contactsWith(fields.email));
       const id = Option.isSome(kept)
         ? kept.value.id
         : yield* post(
@@ -822,6 +828,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"resellerclu
               type: "Contact",
               ...fields,
               "address-line-2": fields["address-line-2"] || undefined,
+              ...attributes(own),
             },
             Whole,
           );
@@ -839,14 +846,14 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"resellerclu
   /** Orders a domain at the expense of the reseller, without an invoice for the customer. */
   const order = (
     path: string,
-    { contacts, idProtection, name }: Pick<Transfer, "contacts" | "idProtection" | "name">,
+    { contacts, fields, idProtection, name }: Pick<Transfer, "contacts" | "fields" | "idProtection" | "name">,
     own: Effect.Effect<Parameters, ModuleError>,
   ) =>
     orderOnce(
       Effect.map(details(name), informationOf),
       Effect.gen(function* () {
         const parameters = yield* own;
-        const ids = yield* identify(contacts, [], (role) => isWithout(name, role));
+        const ids = yield* identify({ contacts, fields, name }, [], (role) => isWithout(name, role));
         yield* act(path, {
           "domain-name": name,
           "customer-id": settings.customerId,
@@ -969,7 +976,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"resellerclu
 };
 
 export const resellerclub: Effect.Effect<RegistrarDriver, never, Http> = Effect.map(Http, (http) =>
-  define("resellerclub", (settings) => {
+  define("resellerclub", askedBy.resellerclub, (settings) => {
     const account = connect(http, settings);
     const { about, act, details, get, hostsOf, order, post } = account;
 
@@ -1026,12 +1033,13 @@ export const resellerclub: Effect.Effect<RegistrarDriver, never, Http> = Effect.
           "domains/register.json",
           registration,
           Effect.gen(function* () {
-            const { name } = registration;
+            const { fields, name } = registration;
             const accepted = yield* account.accept(name, "register", premium);
             return {
               years,
               ns: yield* account.nameserversOr(nameservers),
               ...attributes({
+                ...toldOf(resellerclubOrder, name, fields),
                 ...(language === null ? {} : { idnLanguageCode: languageCodeOf(name, language) }),
                 ...accepted,
               }),
@@ -1091,10 +1099,14 @@ export const resellerclub: Effect.Effect<RegistrarDriver, never, Http> = Effect.
             billing: inRole(billingcontact),
           };
         }),
-        set: Effect.fn("ResellerClub.contacts.set")(function* (name, contacts: Contacts) {
+        set: Effect.fn("ResellerClub.contacts.set")(function* (name, contacts, fields) {
           const people = yield* about(name, People);
           const present = idsIn(people);
-          const ids = yield* account.identify(contacts, contactsIn(people), (role) => present[role] === nobody);
+          const ids = yield* account.identify(
+            { contacts, fields, name },
+            contactsIn(people),
+            (role) => present[role] === nobody,
+          );
           if (Equal.equals(ids, present)) return;
           yield* act("domains/modify-contact.json", { "order-id": people.orderid, ...inRoles(ids) });
         }),

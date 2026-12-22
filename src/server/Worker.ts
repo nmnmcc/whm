@@ -22,7 +22,7 @@ import { Database } from "./database/Database.ts";
 import * as Failures from "./Failures.ts";
 import * as Courier from "./hooks/Courier.ts";
 import * as Hosted from "./Hosted.ts";
-import { Jobs, type Lane, maxAttempts } from "./Jobs.ts";
+import { Jobs, type Lane, maxAttempts, Unsettled } from "./Jobs.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import * as Modules from "./Modules.ts";
@@ -81,6 +81,7 @@ const perform = Job.match({
       domain.registrar === null && isHandWork(work) ? Registration.leave(domain, work) : Registration.run(domain, work),
     ),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
+  Forget: ({ gateway, token }) => Payments.letGo(gateway, token),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
   Hear: ({ activityId, plugin }) => Listening.hear(plugin, activityId),
@@ -92,7 +93,7 @@ const perform = Job.match({
   Usage: ({ day, serverId }) => Usage.readServer(serverId, day),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
-  Look: ({ serviceIds }) => operation(Hosted.look(serviceIds)),
+  Look: ({ serviceIds }) => Hosted.look(serviceIds),
   Move: ({ kind }) => Stores.move(kind),
   Backup: () => Backups.make,
 });
@@ -120,7 +121,9 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
     const { rule } = error;
     // What a rule refuses a plugin is for its makers to see, whichever it is.
     const isSettled =
-      job._tag !== "Hear" && Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge");
+      job._tag !== "Hear" &&
+      Array.contains(settled, rule) &&
+      (rule !== "gateway_disabled" || job._tag === "Charge" || job._tag === "Forget");
     return isSettled ? { _tag: "Settled" } : { _tag: rule === "action_in_progress" ? "Again" : "GivenUp", trouble };
   }
   if (Schema.is(ModuleError)(error)) {
@@ -128,6 +131,14 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   }
   return { _tag: "Again", trouble };
 };
+
+/** What staff call a module of a plugin. */
+const nameOf = (module: string) =>
+  inquiry(
+    Effect.map(Effect.all([officeWording, Modules.named]), ([{ translate }, modules]) =>
+      moduleName(module, { modules, translate }),
+    ),
+  );
 
 /** What a job is about, in a word that staff know it by. */
 const subjectOf = Job.match({
@@ -139,16 +150,12 @@ const subjectOf = Job.match({
     }),
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
+  Forget: ({ gateway }) => nameOf(gateway),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
   Hear: ({ plugin }) => Effect.succeed(plugin),
   TaxId: ({ number }) => Effect.succeed(number),
-  TaxIds: ({ authority }) =>
-    inquiry(
-      Effect.map(Effect.all([officeWording, Modules.named]), ([{ translate }, modules]) =>
-        moduleName(authority, { modules, translate }),
-      ),
-    ),
+  TaxIds: ({ authority }) => nameOf(authority),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
@@ -179,17 +186,19 @@ const subjectOf = Job.match({
   Backup: () => Effect.succeed(""),
 });
 
+/** Writes a job down for the staff. Answers with what they know it by. */
 const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
   const subject = yield* Effect.catchTag(subjectOf(job), "NotFound", () => Effect.succeed(""));
-  yield* Effect.logError("A job was given up", { job: job._tag, subject, trouble });
-  yield* operation(
+  const failure = yield* operation(
     Effect.gen(function* () {
-      if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return;
-      yield* Failures.record(job, subject, trouble);
+      if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return null;
+      const id = yield* Failures.record(job, subject, trouble);
       if (job._tag === "Registrar" && isHandWork(job.work))
         yield* Todos.leave(yield* findDomain(job.domainId), job.work);
+      return id;
     }),
   );
+  return { subject, failure };
 });
 
 /**
@@ -204,8 +213,18 @@ export const handle = (job: Job, attempt: number) =>
       Effect.fnUntraced(function* (cause) {
         const verdict = judge(job, cause);
         if (verdict._tag === "Settled") return "done" as const;
-        if (verdict._tag === "Again" && attempt < maxAttempts) return yield* Effect.failCause(cause);
-        yield* giveUp(job, verdict.trouble);
+        // The cause goes to the log alone. What staff read, and the database keeps, is only what they can act on.
+        const about = Effect.annotateLogs({ job: job._tag, attempt });
+        if (verdict._tag === "Again" && attempt < maxAttempts) {
+          yield* about(Effect.logWarning("A job will be tried again", cause));
+          return yield* new Unsettled();
+        }
+        const written = yield* Effect.exit(giveUp(job, verdict.trouble));
+        if (Exit.isFailure(written)) {
+          yield* about(Effect.logError("A job was given up, and could not be written down", cause, written.cause));
+          return yield* new Unsettled();
+        }
+        yield* about(Effect.annotateLogs(Effect.logError("A job was given up", cause), written.value));
         return "given_up" as const;
       }),
     ),
@@ -228,10 +247,11 @@ const workers: ReadonlyArray<readonly [Lane, number]> = [
 const work = Effect.fnUntraced(function* (lane: Lane) {
   const jobs = yield* Jobs;
   return yield* jobs
-    .take(lane)((job, { attempts }) => handle(job, attempts))
+    .take(lane)(handle)
     .pipe(
+      Effect.catchTag("Unsettled", () => Effect.sleep("1 second")),
       Effect.catchCause((cause) =>
-        Effect.andThen(Effect.logWarning("A job will be tried again", cause), Effect.sleep("1 second")),
+        Effect.andThen(Effect.logError("A job could not be taken up", cause), Effect.sleep("1 second")),
       ),
       Effect.forever,
     );

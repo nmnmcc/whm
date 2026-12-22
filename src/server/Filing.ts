@@ -32,7 +32,6 @@ import {
   checkService,
   colleague,
   create,
-  latestEvent,
   openedOf,
   ownerOf,
   record,
@@ -45,6 +44,7 @@ import {
   update,
   withCopies,
 } from "./Support.ts";
+import * as TicketFields from "./TicketFields.ts";
 
 const { emailLogs, incomingMails, ticketAliases, ticketPlans, ticketReplies, tickets, ticketWatchers } = tables;
 
@@ -133,15 +133,15 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ..
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
-      if (serviceId !== ticket.serviceId && Predicate.isNotNull(serviceId)) {
-        if (Predicate.isNull(ticket.customerId)) return yield* new NotFound();
-        yield* ofAccount(ticket.customerId)(checkService(serviceId));
+      if (Predicate.isNotNullish(serviceId) && serviceId !== ticket.serviceId) {
+        yield* Predicate.isNull(ticket.customerId)
+          ? new NotFound()
+          : ofAccount(ticket.customerId)(checkService(serviceId));
       }
-      yield* changing(ticket, update(id, values));
-      if (Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId && assigneeId !== adminId) {
+      yield* changing(ticket, Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values));
+      if (Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId && assigneeId !== adminId) {
         yield* tellAssignee(id, assigneeId);
       }
-      return yield* latestEvent(id);
     }),
     seen,
   );
@@ -201,7 +201,6 @@ export const move = Effect.fn("Filing.move")(function* (id: TicketId, { contactI
           serviceId: isSame ? ticket.serviceId : null,
         }),
       );
-      return yield* latestEvent(id);
     }),
   );
 });
@@ -246,7 +245,6 @@ export const editReply = Effect.fn("Filing.editReply")(function* (
         .set({ message: sql`replace(${incomingMails.message}, ${before.message}, ${message})` })
         .where(eq(incomingMails.replyId, id));
       yield* record(ticket, { _tag: "TicketMessageEdited", ...referenceOf(ticket) });
-      return yield* latestEvent(ticketId);
     }),
   );
 });
@@ -262,7 +260,6 @@ export const removeReply = Effect.fn("Filing.removeReply")(function* (ticketId: 
       yield* writer.delete(ticketReplies).where(eq(ticketReplies.id, id));
       yield* settle(ticketId);
       yield* record(ticket, { _tag: "TicketMessageDeleted", ...referenceOf(ticket) });
-      return yield* latestEvent(ticketId);
     }),
   );
 });
@@ -303,6 +300,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
       yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, strangers));
       yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
       yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
+      yield* TicketFields.takeOver(id, formerIds);
       const watching = yield* writer
         .select({ adminId: ticketWatchers.adminId })
         .from(ticketWatchers)
@@ -377,7 +375,7 @@ export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replie
       if (tells) yield* tellRequester(made, { _tag: "TicketOpened", replyId: begin.id });
       yield* record(ticket, { _tag: "TicketSplit", ...referenceOf(ticket), into: made.number }, ticket);
       yield* audit({ _tag: "TicketOpened", ...referenceOf(made) }, ticket.customerId);
-      return openedOf(made);
+      return yield* openedOf(made);
     }),
   );
 });
@@ -419,7 +417,7 @@ const senderOf = Effect.fnUntraced(function* (id: TicketId) {
       with: { contact: { columns: { email: true } }, customer: { columns: { email: true } } },
     }),
   );
-  return yield* known(Effect.succeed(guestEmail ?? contact?.email ?? customer?.email));
+  return yield* known(Effect.succeed(guestEmail ?? contact?.email ?? customer?.email ?? undefined));
 });
 
 /** Ignores mail from whoever asked, as theirs is unwanted, and deletes the ticket. */

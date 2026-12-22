@@ -121,7 +121,7 @@ export const Dispute = Html.component({
 
         const details = () => [
           Facts(h, [
-            [titles.Customer, CustomerLink(h, visit, customer)],
+            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [document.amount, format.money(amount)],
             [
               own.payment,

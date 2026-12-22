@@ -126,9 +126,13 @@ const connect = (http: Http["Service"], server: Server) => {
   /** Does something, and tells what came of it for each thing it was done to. */
   const run = (operator: string, operation: Xml.Element) => Effect.flatMap(send(operator, operation), understood);
 
-  /** Everything of one kind on the server. Without any there is one answer that names none. */
-  const all = Effect.fn("Plesk.all")(function* (operator: string, ...wanted: ReadonlyArray<Xml.Element>) {
-    const results = yield* send(operator, element("get", everything(operator), ...wanted));
+  /** What a filter finds. Without anything there is one answer that names none. */
+  const list = Effect.fn("Plesk.list")(function* (
+    operator: string,
+    filter: Xml.Element,
+    ...wanted: ReadonlyArray<Xml.Element>
+  ) {
+    const results = yield* send(operator, element("get", filter, ...wanted));
     const outcomes = yield* understood(results);
     return yield* Effect.map(
       Effect.forEach(Array.zip(results, outcomes), ([result, outcome]) => {
@@ -138,6 +142,10 @@ const connect = (http: Http["Service"], server: Server) => {
       Array.flatten,
     );
   });
+
+  /** Everything of one kind on the server. */
+  const all = (operator: string, ...wanted: ReadonlyArray<Xml.Element>) =>
+    list(operator, everything(operator), ...wanted);
 
   /** Does something to a single thing. */
   const one = Effect.fn("Plesk.one")(function* (operator: string, operation: Xml.Element) {
@@ -204,7 +212,7 @@ const connect = (http: Http["Service"], server: Server) => {
     return results;
   });
 
-  return { add, all, localeOf, one, read, remove };
+  return { add, all, list, localeOf, one, read, remove };
 };
 
 type Connection = ReturnType<typeof connect>;
@@ -225,6 +233,15 @@ const textsAt = (parent: Xml.Element, ...path: ReadonlyArray<string>): Readonly<
       }),
     ),
   );
+
+/** The user of the system that a subscription belongs to. */
+const userOf = (webspace: Xml.Element): string | undefined => {
+  const properties = Array.map(within(webspace, "data", "hosting", "vrt_hst", "property"), (one) => textsAt(one));
+  return Array.findFirst(properties, ({ name }) => name === "ftp_login").pipe(
+    Option.map(({ value = "" }) => value),
+    Option.getOrUndefined,
+  );
+};
 
 const isOneOf =
   (...names: ReadonlyArray<string>) =>
@@ -286,8 +303,6 @@ const accountsOf = Effect.fn("Plesk.accounts")(function* (http: Http["Service"],
     const info = textsAt(webspace, "data", "gen_info");
     const owner = ownerOf.get(info["owner-id"]) ?? {};
     const provider = owner["owner-login"] ?? info["owner-login"] ?? "";
-    const properties = Array.map(within(webspace, "data", "hosting", "vrt_hst", "property"), (one) => textsAt(one));
-    const login = Array.findFirst(properties, ({ name }) => name === "ftp_login");
     const plan = Array.findFirst(
       within(webspace, "data", "subscriptions", "subscription", "plan"),
       // Those that were added to it are none of these.
@@ -295,7 +310,7 @@ const accountsOf = Effect.fn("Plesk.accounts")(function* (http: Http["Service"],
     );
     return {
       id,
-      username: Option.match(login, { onNone: () => owner["login"] ?? "", onSome: ({ value = "" }) => value }),
+      username: userOf(webspace) ?? owner["login"] ?? "",
       domain: hostIn(info["ascii-name"] ?? info["name"] ?? ""),
       name: owner["pname"] ?? "",
       company: owner["cname"] ?? "",
@@ -329,13 +344,22 @@ const addonsOf = ({ options }: Account): Option.Option<ReadonlyArray<string>> =>
       );
 };
 
-/** The subscription of a service. One that wsctl did not create is known by its domain. */
-const webspaceOf = ({ data: { webspaceId }, domain }: Account): Effect.Effect<Xml.Element, ModuleError> => {
-  if (webspaceId !== undefined) return Effect.succeed(having("id", webspaceId));
-  return domain === null
-    ? refused("The service has neither a subscription nor a domain.")
-    : Effect.succeed(having("name", domain));
-};
+/**
+ * The subscription of a service, if there is one. One that wsctl did not create is known by its domain and its user,
+ * as that of the domain alone may be someone else's.
+ */
+const webspaceFor = Effect.fn("Plesk.webspaceFor")(function* (
+  { list }: Connection,
+  { data: { webspaceId }, domain, username }: Account,
+) {
+  if (webspaceId !== undefined) return Option.some(having("id", webspaceId));
+  if (domain === null) return yield* refused("The service has neither a subscription nor a domain.");
+  const found = yield* list("webspace", having("name", domain), element("dataset", element("hosting")));
+  return Array.findFirst(found, (webspace) => {
+    const { id } = textsAt(webspace);
+    return id !== undefined && userOf(webspace) === username ? Option.some(having("id", id)) : Option.none();
+  });
+});
 
 /**
  * The customer that was created for a service, if wsctl did that. Any other
@@ -456,6 +480,15 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
       const { add, all, localeOf, one, read, remove } = connection;
       const ip = settings.ip || server.ip;
 
+      const webspaceOf = (account: Account) =>
+        Effect.flatMap(
+          webspaceFor(connection, account),
+          Option.match({
+            onNone: () => refused(`Plesk has no subscription of the user ${account.username} with the domain.`),
+            onSome: Effect.succeed,
+          }),
+        );
+
       const change = Effect.fn("Plesk.change")(function* (account: Account, ...values: ReadonlyArray<Xml.Element>) {
         yield* one("webspace", element("set", yield* webspaceOf(account), element("values", ...values)));
       });
@@ -556,7 +589,8 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
         suspend: (account) => setStatus(account, disabledByAdministrator),
         unsuspend: (account) => setStatus(account, active),
         terminate: Effect.fn("Plesk.terminate")(function* (account) {
-          yield* remove("webspace", yield* webspaceOf(account));
+          const webspace = yield* webspaceFor(connection, account);
+          yield* Effect.forEach(Option.toArray(webspace), (found) => remove("webspace", found), { discard: true });
           yield* Effect.forEach(customerOf(account), (customer) => remove("customer", customer), { discard: true });
         }),
         change: Effect.fn("Plesk.changePlan")(function* (account) {

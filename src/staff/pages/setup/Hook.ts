@@ -127,7 +127,7 @@ export const Hook = Html.component({
         const { channel, name: place } = hook.place;
         const { id } = hook;
         const subject = id;
-        const mayChange = Array.every(needsOfHook(hook.events), visit.may);
+        const mayChange = Array.every(needsOfHook(hook), visit.may);
 
         const secrets = h.section.class("card stack").children(
           h.h2(own.signature),
@@ -227,7 +227,7 @@ export const Hook = Html.component({
                         const fields = Fields.of(h, words, form);
                         return fields.form(
                           ...HookInputs(h, words, texts, fields, form.whole, { channel, choices, may: visit.may }),
-                          fields.submit(common.save),
+                          fields.save(),
                         );
                       },
                     }),
@@ -240,7 +240,7 @@ export const Hook = Html.component({
                       props: { subject, initial: leadingTo[channel] },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
-                        return fields.form(...DestinationInputs(fields, texts, form.whole), fields.submit(common.save));
+                        return fields.form(...DestinationInputs(fields, texts, form.whole), fields.save());
                       },
                     }),
                   ),

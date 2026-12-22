@@ -2,10 +2,12 @@
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Array, Config, Console, Effect, Layer, Option, Path, Redacted, Schema, Stdio } from "effect";
-import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
+import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
+import * as Ending from "#cli/Ending";
+import { doctor, status } from "#cli/Examining";
 import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
 import { ModuleName } from "#domain/Modules";
@@ -17,11 +19,13 @@ import * as Credentials from "#server/Credentials";
 import { Dumper } from "#server/database/Dumper";
 import * as Postgres from "#server/database/Postgres";
 import * as Thread from "#server/documents/Thread";
+import * as Ground from "#server/Ground";
 import * as Server from "#server/http/Server";
 import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
 import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
+import * as Migrations from "#server/Migrations";
 import * as Drivers from "#server/modules/Drivers";
 import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
@@ -30,9 +34,9 @@ import { operation } from "#server/Operation";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
 import * as Scaffold from "#server/plugins/Scaffold";
-import * as Tables from "#server/plugins/Tables";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
+import * as Requirements from "#server/Requirements";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
@@ -43,16 +47,9 @@ import { Storage } from "#server/stores/Storage";
 
 import packageJson from "../package.json" with { type: "json" };
 
-/**
- * The plugins that are installed. Every command that touches the installation
- * loads them, as whatever it does is ordered to be told to those that wait for
- * it. They reach only what the guard admits, whatever client they take.
- */
-const installed = Loader.layer(Installed.all).pipe(Layer.provide(Undici.guarded));
-
 /** What every command works with that touches the installation. Files may lie in stores elsewhere. */
 const core = Program.core.pipe(
-  Layer.provideMerge(installed),
+  Layer.provideMerge(Installed.layer),
   Layer.provideMerge(
     Layer.mergeAll(Passwords.layer, Leaks.layer, OpenId.layer, Storage.layer, Ssh.layer, Dumper.layer, Postgres.layer),
   ),
@@ -61,9 +58,9 @@ const core = Program.core.pipe(
 );
 
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
-const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
+const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
   Layer.provideMerge(
-    Layer.mergeAll(Imap.layer, Smtp.layer, Thread.layer, Internet.layer, NodeDns.layer, Releases.layer),
+    Layer.mergeAll(Imap.layer, Smtp.outgoing, Thread.layer, Internet.layer, NodeDns.layer, Releases.layer),
   ),
   Layer.provideMerge(core),
 );
@@ -71,22 +68,21 @@ const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
 const serve = Command.make("serve", {}, () =>
   Layer.merge(Server.layer, Program.background).pipe(
     Layer.provide(outside),
+    // Nobody can have the same happen again to see where it was, as with the other commands.
+    Layer.tapCause((cause) => (Ending.isMistake(cause) ? Effect.logError("wsctl ends", cause) : Effect.void)),
+    (all) => Requirements.after([], all),
     Layer.provide(Observability.layer),
     Layer.launch,
   ),
 ).pipe(Command.withDescription("Serve the installation, and do its work in the background"));
 
-/** The tables of wsctl, and then those of its plugins. */
-const migrated = Effect.andThen(
-  Postgres.migrations,
-  Effect.flatMap(Installed.all, (candidates) => Tables.migrations(candidates, Postgres.migrate)),
-);
-
-const migrate = Command.make("migrate", {}, () => migrated).pipe(
+const migrate = Command.make("migrate", {}, () => Migrations.run).pipe(
   Command.withDescription(
     "Bring the database up to date, as is needed before each new version of wsctl or of a plugin is served",
   ),
-  Command.provide(Postgres.layerClient),
+  Command.provide(
+    Requirements.after(Requirements.beforeMigration, Layer.provideMerge(Program.queue, Postgres.layerClient)),
+  ),
 );
 
 /** Asks for what is not given as a flag, until it fits. */
@@ -156,7 +152,7 @@ const install = Command.make(
   },
   ({ email, name, ...company }) =>
     Effect.gen(function* () {
-      yield* migrated;
+      yield* Migrations.run;
       const admin = { name, email, password: yield* newPassword };
       const isNew = yield* Installations.install(Installation.make({ ...company, admin }));
       const { url } = yield* Site;
@@ -164,21 +160,24 @@ const install = Command.make(
         isNew ? `Done. Sign in at ${addressIn({ url: url.href }, "/admin")}` : "There is an administrator already.",
       );
     }),
-).pipe(Command.withDescription("Set up a new installation, with its first administrator"), Command.provide(core));
+).pipe(
+  Command.withDescription("Set up a new installation, with its first administrator"),
+  Command.provide(Requirements.after(Requirements.beforeMigration, core)),
+);
 
 const recover = Command.make(
   "recover",
   { email: Argument.String("email").pipe(Argument.withSchema(Email)) },
   ({ email }) =>
     operation(Credentials.recover(email)).pipe(
-      Effect.flatMap((link) => Console.log(`Choose a new password within an hour: ${link}`)),
-      Effect.catchTag("NotFound", (cause) =>
-        Effect.fail(new CliError.UserError({ cause, userMessage: "No administrator has this address." })),
+      Effect.flatMap((link) => Console.log(`Choose a new password within an hour: ${Redacted.value(link)}`)),
+      Effect.catchTag("NotFound", () =>
+        Effect.fail(new Ending.Ended({ code: Ending.codes.refused, says: "No administrator has this address." })),
       ),
     ),
 ).pipe(
   Command.withDescription("Let an administrator back in who has lost the password or the authenticator"),
-  Command.provide(Layer.mergeAll(core, Layer.succeed(Actor, system))),
+  Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system)))),
 );
 
 const receive = Command.make("receive", {}, () =>
@@ -224,16 +223,19 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
         Effect.gen(function* () {
           const [kind, ...others] = Array.filter(Scaffold.kinds, (one) => brings[one]);
           if (kind === undefined || Array.isReadonlyArrayNonEmpty(others)) {
-            return yield* new CliError.UserError({
-              cause: brings,
-              userMessage: "Say what it is to bring: either --authority or --gateway.",
+            return yield* new Ending.Ended({
+              code: Ending.codes.usage,
+              says: "Say what it is to bring: either --authority or --gateway.",
             });
           }
           const path = yield* Path.Path;
           const into = yield* Scaffold.make(name, kind, path.resolve(".")).pipe(
-            Effect.catchReason("PlatformError", "AlreadyExists", (cause) =>
+            Effect.catchReason("PlatformError", "AlreadyExists", () =>
               Effect.fail(
-                new CliError.UserError({ cause, userMessage: `There is something called ${name} here already.` }),
+                new Ending.Ended({
+                  code: Ending.codes.refused,
+                  says: `There is something called ${name} here already.`,
+                }),
               ),
             ),
           );
@@ -251,8 +253,10 @@ const keygen = Command.make("keygen", {}, () =>
 
 Command.make("wsctl").pipe(
   Command.withDescription(packageJson.description),
-  Command.withSubcommands([serve, migrate, install, recover, receive, plugins, keygen]),
+  Command.withSubcommands([serve, migrate, install, doctor, status, recover, receive, plugins, keygen]),
+  Command.provide(Ending.traces),
   Command.run({ version: packageJson.version }),
-  Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  Ending.plainly,
+  Effect.provide(Layer.mergeAll(Ending.layer, NodeServices.layer, NodeCrypto.layer)),
   NodeRuntime.runMain,
 );

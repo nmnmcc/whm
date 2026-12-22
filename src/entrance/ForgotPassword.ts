@@ -21,6 +21,7 @@ const AddressForm = Form.about("AddressForm", Realm, {
   input: ResetRequest,
   command: AskForReset,
   args: (payload, realm) => ({ params: { realm }, payload }),
+  isFleeting: true,
 });
 
 export const ForgotPassword = Html.component({

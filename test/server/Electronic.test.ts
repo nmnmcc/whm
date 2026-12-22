@@ -22,6 +22,7 @@ import { LeitwegId } from "#domain/LeitwegId";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
+import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { cii } from "#server/documents/Cii";
@@ -68,7 +69,7 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
         reference: "PO-7",
       },
       payment: { means: "card", account: "", bic: "" },
-      lines: [{ description: "Server", amount: money(5000), taxable: true, period: null }],
+      lines: [{ description: "Server", amount: money(5000), taxable: true, attributes: [], period: null }],
       totals: { subtotal: money(5000), tax1: money(0), tax2: money(0), total: money(5000) },
     },
   ],
@@ -78,8 +79,8 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
       ...sample("xrechnung", "invoice"),
       policy: taxedAt(19, { inclusive: true }),
       lines: [
-        { description: "A", amount: money(1000), taxable: true, period: null },
-        { description: "B", amount: money(500), taxable: true, period: null },
+        { description: "A", amount: money(1000), taxable: true, attributes: [], period: null },
+        { description: "B", amount: money(500), taxable: true, attributes: [], period: null },
       ],
       totals: { subtotal: money(1261), tax1: money(239), tax2: money(0), total: money(1500) },
       paid: money(500),
@@ -92,7 +93,7 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
       seller: { ...sample("facturx", "invoice").seller, registration: "HRB 12345" },
       policy: taxedAt(0),
       untaxed: { category: "O", reason: "Not taxable here" },
-      lines: [{ description: "A", amount: money(1000), taxable: true, period: null }],
+      lines: [{ description: "A", amount: money(1000), taxable: true, attributes: [], period: null }],
       totals: { subtotal: money(1000), tax1: money(0), tax2: money(0), total: money(1000) },
     },
   ],
@@ -111,7 +112,7 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
       },
       payment: { means: null, account: "1234567", bic: "" },
       policy: taxedAt(0),
-      lines: [{ description: "A", amount: money(1000), taxable: false, period: null }],
+      lines: [{ description: "A", amount: money(1000), taxable: false, attributes: [], period: null }],
       totals: { subtotal: money(1000), tax1: money(0), tax2: money(0), total: money(1000) },
     },
   ],
@@ -275,6 +276,41 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
         assert.isNull(yield* electronicOf(plain));
         World.isWith(yield* Effect.flip(inquiry(invoiceXml(plain, "ubl"))), { _tag: "NotFound" });
       }),
+  );
+
+  it.effect("names the custom fields that its invoice prints, in the note and as attributes of the lines", () =>
+    Effect.gen(function* () {
+      yield* office("xrechnung");
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: customerId } = yield* publicBuyer();
+      const { id: serviceId } = yield* World.running(customerId, productId);
+      yield* World.addField({ _tag: "Customers" }, "office", { name: { en: "Office", de: "Amt" }, onInvoice: true });
+      yield* World.addField({ _tag: "Product", productId }, "system", { onInvoice: true });
+      yield* World.onAccount(
+        customerId,
+        Effect.gen(function* () {
+          yield* CustomFields.answer({ _tag: "Customer", customerId }, { office: Redacted.make("Bauamt") }, "staff");
+          const system = { system: Redacted.make("Debian") };
+          yield* CustomFields.answer({ _tag: "Service", serviceId, productId }, system, "staff");
+        }),
+      );
+      const { id } = yield* World.onAccount(
+        customerId,
+        Invoices.raise({
+          lines: [{ ...line("Server", 1000), kind: "service", serviceId }, line("Anfahrt", 500)],
+          due: World.begin,
+          notes: "Danke!",
+        }),
+      );
+      const description = yield* known(Effect.map(electronicOf(id), (found) => found ?? undefined));
+      assert.strictEqual(description.note, "Danke!\nAmt: Bauamt");
+      assert.deepStrictEqual(Array.map(description.lines, Struct.get("attributes")), [
+        [{ name: "system", value: "Debian" }],
+        [],
+      ]);
+      assert.deepStrictEqual(yield* broken(description, "ubl"), []);
+      assert.deepStrictEqual(yield* broken(description, "cii"), []);
+    }).pipe(Effect.scoped),
   );
 
   it.effect("refuses an invoice that would break a rule before it is issued", () =>
@@ -501,8 +537,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       yield* later;
       assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "failed", ["failed", "transit", "waiting"]]]);
       assert.strictEqual(yield* World.mailsOf("StaffDelivery"), 1);
-      const { read: reading } = yield* Database;
-      const [failure] = yield* reading.query.failures.findMany();
+      const [failure] = yield* World.failures;
       const given = yield* known(Effect.succeed(failure));
       World.isWith(given.job, { _tag: "Deliver" });
       World.isWith(given.trouble, { _tag: "Rule", rule: "einvoice_undelivered" });
@@ -525,8 +560,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       const { id } = yield* raise(customerId);
       yield* World.work;
       assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "waiting", ["waiting"]]]);
-      const { read: reading } = yield* Database;
-      const [waiting] = yield* reading.query.failures.findMany();
+      const [waiting] = yield* World.failures;
       World.isWith(waiting?.trouble, { _tag: "Rule", rule: "einvoice_no_access_point" });
 
       yield* accessPoint;

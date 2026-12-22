@@ -6,13 +6,28 @@
 import { findPackageJSON, registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import { Array, Config, Effect, FileSystem, Option, Path, Predicate, Result, Schema, String } from "effect";
+import {
+  Array,
+  Config,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Path,
+  Predicate,
+  Result,
+  Schema,
+  SemVer,
+  SemVerRange,
+  String,
+} from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import semver from "semver";
 
 import packageJson from "../../../package.json" with { type: "json" };
+import * as Undici from "../modules/Undici.ts";
+import * as Variables from "../Variables.ts";
 import { bundled } from "./Bundled.ts";
-import { type Candidate, told } from "./Loader.ts";
+import * as Loader from "./Loader.ts";
 
 /** A plugin as `WSCTL_PLUGINS` names it: a package with a version or range, or the absolute path of a directory. */
 type Named =
@@ -32,14 +47,9 @@ const parse = (entry: string): Named =>
       );
 
 /** What the operator names, in that order. */
-export const named = Config.String("WSCTL_PLUGINS").pipe(
-  Config.withDefault(""),
-  Config.map((list) =>
-    Array.map(Array.filter(Array.map(String.split(list, ","), String.trim), String.isNonEmpty), parse),
-  ),
-);
+export const named = Config.map(Variables.plugins.config, Array.map(parse));
 
-const directory = Effect.map(Effect.all([Config.NonEmptyString("WSCTL_DATA_DIR"), Path.Path]), ([data, path]) =>
+const directory = Effect.map(Effect.all([Variables.dataDirectory.config, Path.Path]), ([data, path]) =>
   path.join(data, "plugins"),
 );
 
@@ -67,9 +77,14 @@ const entryOf = ({ exports, main }: Manifest): string => {
 const unfit = ({ peerDependencies }: Manifest): Option.Option<string> => {
   const range = peerDependencies?.["@nmnmcc/wsctl"];
   if (range === undefined) return Option.some("It does not name @nmnmcc/wsctl among its peer dependencies.");
-  return semver.satisfies(packageJson.version, range)
-    ? Option.none()
-    : Option.some(`It wants @nmnmcc/wsctl ${range}, and this is ${packageJson.version}.`);
+  return Result.match(SemVerRange.parse(range), {
+    onFailure: ({ message }) =>
+      Option.some(`It names the versions of @nmnmcc/wsctl that it works with wrong: ${message}`),
+    onSuccess: (wanted) =>
+      SemVerRange.matches(wanted, SemVer.parseUnsafe(packageJson.version))
+        ? Option.none()
+        : Option.some(`It wants @nmnmcc/wsctl ${range}, and this is ${packageJson.version}.`),
+  });
 };
 
 /** Whether a specifier names a package or something of it. */
@@ -89,7 +104,7 @@ const shared = Effect.sync(() =>
 );
 
 /** Reads a plugin from its directory, or says why it cannot be. */
-const read = (origin: string, root: string, source: Candidate["source"]) =>
+const read = (origin: string, root: string, source: Loader.Candidate["source"]) =>
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -97,7 +112,7 @@ const read = (origin: string, root: string, source: Candidate["source"]) =>
       Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest))),
       Effect.mapError(() => `It is not installed at ${root}. Run wsctl plugins install.`),
     );
-    const failed = (problem: string): Candidate => ({
+    const failed = (problem: string): Loader.Candidate => ({
       source,
       origin,
       version: manifest.version,
@@ -107,8 +122,8 @@ const read = (origin: string, root: string, source: Candidate["source"]) =>
     const problem = unfit(manifest);
     if (Option.isSome(problem)) return failed(problem.value);
     const file = path.join(root, entryOf(manifest));
-    return yield* Effect.tryPromise({ try: () => import(pathToFileURL(file).href), catch: told }).pipe(
-      Effect.map((module: unknown): Candidate => ({
+    return yield* Effect.tryPromise({ try: () => import(pathToFileURL(file).href), catch: Loader.told }).pipe(
+      Effect.map((module: unknown): Loader.Candidate => ({
         source,
         origin,
         version: manifest.version,
@@ -119,7 +134,13 @@ const read = (origin: string, root: string, source: Candidate["source"]) =>
     );
   }).pipe(
     Effect.catch((problem) =>
-      Effect.succeed<Candidate>({ source, origin, version: "", directory: root, exported: Result.fail(problem) }),
+      Effect.succeed<Loader.Candidate>({
+        source,
+        origin,
+        version: "",
+        directory: root,
+        exported: Result.fail(problem),
+      }),
     ),
   );
 
@@ -149,10 +170,17 @@ export const bundledHere = Effect.forEach(bundled, (candidate) =>
 );
 
 /** Every plugin: those that come with wsctl first, and then those that are installed. */
-export const all = Effect.map(Effect.all([bundledHere, installed]), ([own, others]): ReadonlyArray<Candidate> => [
-  ...own,
-  ...others,
-]);
+export const all = Effect.map(
+  Effect.all([bundledHere, installed]),
+  ([own, others]): ReadonlyArray<Loader.Candidate> => [...own, ...others],
+);
+
+/**
+ * All of them, loaded. Every command that touches the installation loads them,
+ * as whatever it does is ordered to be told to those that wait for it. They
+ * reach only what the guard admits, whatever client they take.
+ */
+export const layer = Loader.layer(all).pipe(Layer.provide(Undici.guarded));
 
 /** What pnpm has to know where plugins are installed: their peers are not, as they get those of wsctl. */
 const settings = `autoInstallPeers: false

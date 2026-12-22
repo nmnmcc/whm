@@ -78,7 +78,7 @@ export const perform = <P, A, E1, R1, E2, R2>(
       ),
     );
     const { name: module, opened } = yield* registrarOf(domain);
-    const answer = yield* ask(opened, prepared).pipe(Modules.logged(module, name, domain.name));
+    const answer = yield* ask(opened, prepared).pipe(Modules.logged(module, name, domain.name, domain.customerId));
     // Another customer may have taken it over in the meantime.
     yield* operation(
       Domains.withOwnerOf(id)(

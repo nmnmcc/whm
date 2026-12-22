@@ -93,7 +93,6 @@ export const Categories = Html.component({
                   fields.optionalSelect(fields.cell("parentId"), {
                     label: own.parent,
                     none: own.top,
-                    isExpected: true,
                     // Nothing can be put into itself, nor into what is in it.
                     options: choicesOf(
                       placesOf(

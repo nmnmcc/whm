@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Ref, Schema, Struct } from "effect";
+import { Array, Effect, Redacted, Ref, Schema, Struct } from "effect";
 
 import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -17,6 +17,7 @@ import * as Invoices from "#server/Invoices";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Transactions from "#server/Transactions";
 import * as Worker from "#server/Worker";
 
@@ -69,6 +70,8 @@ const note = (id: InvoiceId, amount: number, reference: string) =>
 const cancel = (id: InvoiceId, time: "rebilled" | "waived" | null = null) =>
   operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time, reason: "" })));
 
+const remove = (id: InvoiceId) => operation(Billing.withOwnerOf(id)(Billing.removeDraft(id)));
+
 const refund = (id: InvoiceId, amount: number, way: Way) =>
   Effect.gen(function* () {
     const { payments } = yield* staffView(id);
@@ -78,13 +81,15 @@ const refund = (id: InvoiceId, amount: number, way: Way) =>
 
 const addMethod = (customerId: CustomerId, token: string, isDefault = false) =>
   operation(
-    Writer.use((writer) =>
-      known(
-        first(
-          writer
-            .insert(tables.payMethods)
-            .values({ customerId, gateway: "stripe", token, label: token, isDefault })
-            .returning({ id: tables.payMethods.id }),
+    Effect.flatMap(PaymentTokens.stored(Redacted.make(token)), (stored) =>
+      Writer.use((writer) =>
+        known(
+          first(
+            writer
+              .insert(tables.payMethods)
+              .values({ customerId, gateway: "stripe", ...stored, label: token, isDefault })
+              .returning({ id: tables.payMethods.id }),
+          ),
         ),
       ),
     ),
@@ -209,6 +214,31 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
       assert.deepStrictEqual(yield* telling(resend), ["InvoicePaid to Customer"]);
       assert.strictEqual(yield* answerOf(edit([fresh])), "invoices_final");
       assert.strictEqual(yield* answerOf(cancel(id)), "invoice_not_unpaid");
+    }),
+  );
+
+  test.effect("are deleted while they are drafts, and stay once they are issued", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* draft(customerId, 1000);
+      yield* remove(id);
+      assert.strictEqual(yield* answerOf(staffView(id)), "NotFound");
+      const activities = yield* Database.use(({ read }) => read.query.activities.findMany({ where: { customerId } }));
+      assert.deepInclude(Array.map(activities, Struct.get("activity")), {
+        _tag: "DraftDeleted",
+        total: World.dollars(1000),
+      });
+
+      // Not even a cancelled one goes, as its number is in the books.
+      const issued = yield* invoiceFor(customerId, 500);
+      assert.strictEqual(yield* answerOf(remove(issued)), "invoices_stay");
+      yield* cancel(issued);
+      assert.strictEqual(yield* answerOf(remove(issued)), "invoices_stay");
+      const around = operation(
+        Writer.use((writer) => writer.delete(tables.invoices).where(eq(tables.invoices.id, issued))),
+      );
+      assert.notStrictEqual(yield* answerOf(around), "done");
+      assert.deepStrictEqual(yield* listFor(customerId), [issued]);
     }),
   );
 });
@@ -481,6 +511,7 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
       ]);
       yield* Payments.forget(customerId, two);
       assert.deepStrictEqual(yield* methods, [[one, true]]);
+      yield* World.work;
       assert.include(yield* Ref.get(calls), "forget two");
     }),
   );

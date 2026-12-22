@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import { HoldingsOrder, HoldingsRefusals } from "../Holdings.ts";
 import { CustomerId } from "../Ids.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 export class HoldingsApi extends HttpApiGroup.make("holdings")
   .add(
@@ -14,9 +14,9 @@ export class HoldingsApi extends HttpApiGroup.make("holdings")
       payload: HoldingsOrder,
       success: HoldingsRefusals,
       error: [Refused, NotFound],
-    }),
+    }).annotate(NeedsOfStaff, "services.change"),
   )
-  .annotate(NeedsOfStaff, "services")
+  .annotate(AreaOfStaff, "services")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

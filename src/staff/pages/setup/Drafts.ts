@@ -13,7 +13,7 @@ import { Loaded } from "#components/Loaded";
 import { type Wording, Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
 import type { Draft } from "#domain/Message";
-import { Attempt, variablesOf } from "#domain/Templates";
+import { Attempt, keyed, variablesOf } from "#domain/Templates";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -149,30 +149,34 @@ export const DraftFields = <M, Whole extends object>(
   const { mails: own } = texts.setup;
   const attempt = read({ purpose, language, draft: draft.value });
   const variables = variablesOf(purpose);
+  // A custom field is named by its key, which the hints below tell.
+  const insertable = Array.filter(variables, (variable) => !Array.contains(keyed, variable));
   return h.div
     .key(language)
     .class("columns columns-l")
     .children(
       h.div.class("stack").children(
-        fields.drawn(draft, (within, tell, problemOf) =>
+        fields.drawn(draft, (within, tell, sayOf) =>
           MailSheet(within, {
             props: {
               draft: draft.value,
               // What is only there in this mail is what one looks for. Who may not change it inserts nothing.
-              insertable: Array.map(fields.maySend ? Array.reverse(variables) : [], (variable) => ({
+              insertable: Array.map(fields.maySend ? Array.reverse(insertable) : [], (variable) => ({
                 variable,
                 label: own.short[variable],
                 about: texts.templates.variable[variable],
               })),
               language,
               path: draft.path,
-              problems: { subject: problemOf("subject"), body: problemOf("body") },
+              says: { subject: sayOf("subject"), body: sayOf("body") },
               labels: Struct.pick(own, ["subject", "text", "insert", "insertHint"]),
             },
             onEmit: { Changed: ({ draft: next }) => tell(draft.set(next)) },
           }),
         ),
         Array.contains(variables, "domain") && h.p.class("faint small").children(own.variablesHint),
+        Array.contains(variables, "fields") && h.p.class("faint small").children(own.fieldsHint),
+        Array.contains(variables, "serviceFields") && h.p.class("faint small").children(own.serviceFieldsHint),
       ),
       h.section.class("stack").children(
         h.div.class("row-apart").children(

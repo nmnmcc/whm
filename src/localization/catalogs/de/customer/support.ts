@@ -32,6 +32,9 @@ export const support: CustomerTexts["support"] = {
     closed: "Diese Anfrage ist geschlossen. Wenn Sie noch einmal schreiben, wird sie wieder geöffnet.",
     solved: "Ist alles geklärt? Dann können Sie die Anfrage schließen. Eine neue Nachricht öffnet sie wieder.",
     close: "Anfrage schließen",
+    details: "Angaben",
+    detailsHint: "Sie können sie jederzeit ändern.",
+    kept: "Angegeben, als die Anfrage bei einer anderen Abteilung lag",
     rate: "Wie gut war diese Antwort?",
     opinion: {
       title: "Wie gut war unsere Hilfe?",

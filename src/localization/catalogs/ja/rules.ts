@@ -21,6 +21,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "このページアドレスは別の商品で使用されています。",
   products_feature: "対象のサービスを変更できるのは、独自のモジュールを持たない追加オプションだけです。",
   services_depth: "追加オプションに、さらに追加オプションを付けることはできません。",
+  services_account_taken: "サーバー上のこのアカウントは、別の顧客のものです。",
   products_in_stock: "この商品は在庫切れです。",
   quantity_not_offered: "この商品は、この数量ではご注文いただけません。",
   options_quantities: "最大数量は最小数量以上にしてください。",
@@ -60,11 +61,17 @@ export const rule: Messages["rule"] = {
   identities_one_each: "このサービスのアカウントはすでに連携済みです。先に連携を解除してください。",
   account_closed: "このアカウントは閉鎖されています。",
   action_not_offered: "この操作はこちらではマシンに対して行えません。お問い合わせください。",
-  account_in_use:
-    "このアカウントには、サービス、ドメイン、または未払いの請求書が残っています。先にそれらを終了してください。",
+  account_has_credit: "このアカウントにはまだ残高（顧客のお金）があります。先に払い戻してください。",
+  account_disputed:
+    "このアカウントのお支払いに対する異議申し立てがまだ解決していません。解決後にアカウントを消去できます。",
+  invoices_stay: "発行済みの請求書は会計記録に残ります。取り消すか、返還請求書で取り消してください。",
+  accounts_same: "異なる2つのアカウントを選んでください。",
+  accounts_currency_differs: "金額は換算されないため、両方のアカウントの通貨が同じである必要があります。",
   action_in_progress: "現在処理中です。数分後にもう一度お試しください。",
   address_area_unknown: "この都道府県・州・地域は、住所の国・地域に属していません。一覧から選んでください。",
   address_unknown: "このアカウントにはメールアドレスもドメインもないため、顧客を割り当てられません。",
+  address_unproven:
+    "このアドレスで登録した人がいますが、本人のものであることがまだ確認されていません。その人のページからパスワードを設定するためのリンクを送信してください。リンクはこのアドレスに届き、確認も済みます。",
   addon_not_offered: "この追加オプションは、このサービスでは利用できません。",
   affiliates_disabled: "アフィリエイトプログラムは現在受け付けていません。",
   affiliate_unknown: "この顧客はアフィリエイトに参加していません。",
@@ -190,7 +197,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "パスワードが正しくありません。",
   pay_method_removal_closed: "保存されたお支払い方法はスタッフだけが削除できます。お問い合わせください。",
   gateway_not_chosen: "この請求書は、指定された方法でお支払いいただきます。変更をご希望の場合はお問い合わせください。",
-  profile_incomplete: "必要な項目が入力されていません。「任意」と表示されていない項目をすべて入力してください。",
+  profile_incomplete: "必要な項目が入力されていません。「*」の付いた項目をすべて入力してください。",
   profile_locked: "一部の項目はスタッフだけが変更できます。お問い合わせください。",
   password_short: "このパスワードは短すぎます。より長いパスワードを選んでください。",
   password_leaked:
@@ -206,6 +213,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "支払い可能な報酬額を超えています。",
   note_not_yours: "このメモは閲覧できますが、変更はできません。",
   permission_not_yours: "付与できるのは、ご自身が持つ権限のみです。",
+  copies_not_yours: "コピーを送れるのは、ご自身が内容を閲覧できるメールのみです。",
   price_changed: "その間に価格が変わりました。ご確認のうえ、もう一度ご注文ください。",
   price_change_outdated: "確認後に対象が変わりました。もう一度確認してください。",
   product_not_available: "この商品は利用できません。",
@@ -231,6 +239,19 @@ export const rule: Messages["rule"] = {
     "テンプレートを解釈できません。閉じられていないタグ、または対応する開始タグのない終了タグがあります。",
   mail_templates_name_taken: "同じ名前のテンプレートがすでにあります。",
   template_variable_unknown: "このメールでは使用できない変数がテンプレートに含まれています。",
+  field_answer: "正しく入力されていない項目があります。",
+  field_kind_kept: "この項目には値が保存されているため、種類を変更できません。代わりに新しい項目を追加してください。",
+  field_unknown: "ここでは求められていない項目が入力されています。",
+  field_not_settable: "設定できるのは、その時点でお問い合わせが属する部署の項目だけです。パスワードは設定できません。",
+  field_setting_department:
+    "ルールで項目を設定できるのは、対象の部署が 1 つの場合か、お問い合わせを 1 つの部署に移す場合だけです。",
+  field_setting_kept:
+    "ルールまたは予定した操作が、この項目に合わなくなる値を設定します。先にそちらを変更してください。",
+  placeholder_unknown:
+    "wsctl が認識できない差し込み項目が含まれています。存在しないカスタム項目、パスワードの項目、スタッフ専用の項目は使えません。",
+  fields_key_taken: "この名前はほかの項目で使われています。",
+  fields_origin: "どこで知ったかを尋ねられるのは顧客の項目だけです。",
+  fields_on_invoice: "お問い合わせの項目は請求書に印刷できません。",
   ticket_changed:
     "このお問い合わせは、その間にほかのスタッフまたは顧客によって更新されました。新しい内容を確認してから、もう一度送信してください。",
   ticket_closed_by_staff: "このお問い合わせを終了できるのはスタッフだけです。",

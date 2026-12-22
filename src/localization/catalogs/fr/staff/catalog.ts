@@ -89,6 +89,8 @@ export const catalog: StaffTexts["catalog"] = {
     when: "Moment de la mise en service",
     requireDomain: "Nécessite un domaine",
     requireDomainHint: "Les clients l’indiquent ou en enregistrent un lors de la commande.",
+    requireHostname: "Nécessite un nom d’hôte",
+    requireHostnameHint: "Les clients l’indiquent lors de la commande et peuvent choisir le mot de passe root.",
     termDays: "Prend fin après (jours)",
     termDaysHint:
       "À compter du jour de la mise en service. Il est alors supprimé, quels que soient les paiements, par exemple après un essai.",

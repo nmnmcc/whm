@@ -27,6 +27,10 @@ Two pages in **Setup** should be right before the first invoice:
   [pro forma invoice](billing.md#pro-forma-invoices) until they have paid. You can change both later, but numbers that were
   given stay, and the next ones go on from there.
 
+As soon as something on such a page is different from what is saved, the lower edge of the window says how many changes
+there are, with **Undo** and **Save** beside it. Whoever leaves the page before is asked first. A long page begins with
+links to its parts.
+
 Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. wsctl reminds, charges
 and suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services that stay
 unpaid** is off at first.
@@ -99,7 +103,9 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 3. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
    as the memory of a virtual machine: give it the **Name at the panel** that [its panel
    expects](integrations.md#options-that-change-a-setting).
-4. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
+4. Under **Custom fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
+   product of the kind **Server** asks for its host name and root password by itself.
+5. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
    add-on has an account of its own or changes that of the service.
 
 A new product is in the store at once, unless you mark it as **Hidden**. Whoever knows the address of a hidden product can
@@ -152,7 +158,8 @@ Their accounts on a panel that [lists them](integrations.md#panels) bring them i
 
 - **Only on the server** has the accounts that no service has. Choose those to take over and, for each plan of the panel,
   the product that they get: one that is set up with this plan, or a new one with its name, which the store does not show.
-  Each account becomes a service of the customer with the same e-mail address, or of a new customer. An account without an
+  Each account becomes a service of the customer with the same e-mail address, if they have shown that [it is
+  theirs](security.md#whose-an-address-is), or of a new customer. An account without an
   e-mail address stands for postmaster at its domain. Its services are paid until the day in their cycle on which the
   account was made, or until a day that you choose for all. New customers get a link to choose a password only if you ask
   for it.

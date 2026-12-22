@@ -6,12 +6,15 @@ import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
+import * as CustomFields from "../CustomFields.ts";
 import * as EntryLinks from "../EntryLinks.ts";
+import * as Erasure from "../Erasure.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import * as TaxIds from "../TaxIds.ts";
 import * as Totals from "../Totals.ts";
+import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 import { keep } from "./Entrance.ts";
 
@@ -35,11 +38,19 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
   handlers.handleAll({
     list: ({ query }) => inquiry(Accounts.list(query)),
     add: ({ payload }) => operation(Accounts.create(payload)),
+    fields: () => inquiry(CustomFields.askedFields({ _tag: "Customers" }, "staff")),
     get: read(Accounts.staffView),
     totals: read(Totals.ofCustomer),
     edit: (request) => change(Accounts.edit(request.payload))(request),
+    changeEmail: (request) => change(Accounts.correctAddress(request.payload.email))(request),
     mark: (request) => change(Accounts.mark(request.payload.status))(request),
-    close: change(Accounts.close()),
+    close: change(Erasure.close()),
+    merge: ({ params, payload: { otherId, remains } }) =>
+      Effect.andThen(
+        permitted("customers.access"),
+        operation(remains === "this" ? Erasure.merge(otherId, params.id) : Erasure.merge(params.id, otherId)),
+      ),
+    erase: (request) => change(Erasure.erase(request.payload.withUsers))(request),
     handOver: (request) => change(Accounts.handOver(request.payload.contactId))(request),
     act: (request) =>
       Effect.gen(function* () {
@@ -49,6 +60,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     makeEntryLink: (request) => change(EntryLinks.make(request.payload))(request),
     consents: ({ params }) => inquiry(Logs.consents(params.id)),
     choosePayer: (request) => change(Accounts.choosePayer(request.payload.contactId))(request),
+    showPassword: (request) => change(Accounts.answeredPassword(request.params.key))(request),
     contacts: read(Accounts.contactList),
     addContact: (request) => change(Accounts.addContact(request.payload))(request),
     editContact: (request) => change(Accounts.editContact(request.params.contactId, request.payload))(request),

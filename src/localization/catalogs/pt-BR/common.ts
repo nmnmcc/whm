@@ -26,6 +26,13 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "O fim precisa vir depois do início.",
   one_day: "Um registro pode ter no máximo um dia.",
   extension: "Digite uma extensão de domínio, como .com ou .jp.",
+  choice: "Escolha uma das opções.",
+  field_key: "Use letras minúsculas, dígitos e sublinhados, começando por uma letra, como tax_office.",
+  field_pattern: "O valor não está no formato que a descrição do campo pede.",
+  pattern:
+    "Digite uma expressão regular na sintaxe do RE2. Referências anteriores, lookarounds e centenas de repetições não são possíveis.",
+  seen_by_customers: "Só um campo que os clientes veem pode ser obrigatório, pois só eles precisam preenchê-lo.",
+  shown_not_secret: "Uma senha nunca é exibida, por isso não pode constar nas faturas nem ser contada nos relatórios.",
   bucket: "Digite o nome de um bucket: letras, números, pontos, hifens e sublinhados.",
   host_key: "Digite uma impressão digital que comece com SHA256:, como o ssh-keygen -l mostra.",
   certificate_fingerprint:
@@ -51,7 +58,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_formats: "Dois tipos de documento teriam os mesmos números. Dê a cada um o seu próprio formato.",
   number_period:
     "Números que recomeçam em 1 a cada ano precisam de {YEAR}, e os que recomeçam a cada mês também de {MONTH}. Caso contrário, um número seria usado duas vezes.",
-  phone: "Digite o número com + e o código do país, como +81 3 1234 5678.",
+  phone: "Digite o número como é discado no país do endereço, ou com + e o código do país, como +81 3 1234 5678.",
   promotion_code: "Use apenas letras, números, hifens e sublinhados.",
   readable: "O texto contém caracteres ilegíveis.",
   return_address:
@@ -93,6 +100,8 @@ export const common: Common = {
   menu: "Menu",
   language: "Idioma",
   account: "Conta",
+  /** In place of the name of a customer whose account was erased, and what was bought in it. */
+  erased: "Eliminado",
   more: "Mais ações",
   /** Whether the pages are light or dark. */
   appearance: "Aparência",
@@ -103,6 +112,19 @@ export const common: Common = {
   source: "Código-fonte (AGPL)",
   save: "Salvar",
   saved: "Salvo.",
+  undo: "Desfazer",
+  undone: "Desfeito.",
+  unsaved: (changes: Count): string =>
+    plural(changes, {
+      one: `${changes.text} alteração`,
+      many: `${changes.text} de alterações`,
+      other: `${changes.text} alterações`,
+    }),
+  discarding: {
+    question: "Descartar o que você preencheu?",
+    consequence: "Isso ainda não foi salvo nem enviado.",
+    label: "Descartar",
+  },
   cancel: "Cancelar",
   close: "Fechar",
   /** Above the puzzle of a service that is not sure that a person sends a form. */
@@ -171,6 +193,7 @@ export const common: Common = {
   yes: "Sim",
   no: "Não",
   none: "Nenhum",
+  notGiven: "Não informado",
   optional: "opcional",
   choose: "Escolha uma opção",
   stored: "Já armazenado – digite para substituir",
@@ -205,6 +228,9 @@ export const common: Common = {
   country: "País ou região",
   street: "Endereço (rua, número e complemento)",
   address: "Endereço",
+  usualPart: "A maioria dos endereços deste país tem esta informação.",
+  phoneHint: "Como é discado no país do endereço, ou com + e o código do país.",
+  phoneRead: (number) => `Será salvo como ${number}.`,
   place: {
     area: "Área",
     city: "Cidade",
@@ -300,6 +326,7 @@ export const common: Common = {
     unreachable: "Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.",
     broken: "Algo deu errado do nosso lado. Tente de novo mais tarde.",
     unproven: "Não foi possível confirmar que uma pessoa enviou isto. Tente de novo.",
+    unconfirmed: "Nada foi feito, porque você não confirmou que é você.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Preencha este campo.",

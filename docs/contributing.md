@@ -75,7 +75,9 @@ Every request goes through `exchange` in `modules/Http.ts`, which sees to timeou
 with `refused` if asking again is no use, with `unreachable` if it may be, and with `unsupported` if the panel cannot do it
 at all.
 
-Registrars work the same way, with `Registrar.ts`. Payment providers and tax authorities are plugins, each a package in
+Registrars work the same way, with `Registrar.ts`. A registrar also declares what the registries of its extensions ask,
+as fields with their texts in every language. Pages ask them and the server checks them without any code of their own, and
+the driver gets the values with each registration. Payment providers and tax authorities are plugins, each a package in
 `plugins` with its tests: [Writing a plugin](plugins.md) says how one is made, and `src/server/plugins/Bundled.ts` lists
 those that come with wsctl. Say in your pull request whether you tried the driver with a real account.
 
@@ -91,8 +93,8 @@ Start from a page that is like yours, such as `src/staff/pages/content/Announcem
 4. Its texts in every catalog, and for staff the entry in `Navigation.ts`.
 
 The test of the pages finds it as soon as a link leads to it. It fails on errors in the console, on what is not accessible,
-and on what does not fit a small screen. It also looks at the pages as someone who may change nothing, and fails on a button
-that is offered all the same.
+on what does not fit a small screen, on text that is cut off, and on a star at a field that may be blank, or a field without one
+that may not. It also looks at the pages as someone who may change nothing, and fails on a button that is offered all the same.
 
 ## The guides
 

@@ -6,7 +6,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { HostedFilter, HostedLook, StaffHostedLook } from "../Hosted.ts";
 import { ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ServiceId };
@@ -16,7 +16,7 @@ const look = HttpApiEndpoint.get("look", "/services/:id/look", { params, success
 
 export class HostedApi extends HttpApiGroup.make("hosted")
   .add(look)
-  .annotate(NeedsOfCustomer, "services")
+  .annotate(AreaOfCustomer, "services")
   .middleware(CustomerAccess) {}
 
 export class StaffHostedApi extends HttpApiGroup.make("staffHosted")
@@ -25,9 +25,9 @@ export class StaffHostedApi extends HttpApiGroup.make("staffHosted")
     /** The hosted domains, those of the newest services first: all, those that lead `astray`, or whose `certificates` need care. */
     HttpApiEndpoint.get("list", "/hosted-domains", { query: HostedFilter, success: Page(StaffHostedLook), error }),
     /** Has all hosted domains looked at again now, at most once an hour. */
-    HttpApiEndpoint.post("lookAgain", "/hosted-domains/looks", { error }),
+    HttpApiEndpoint.post("lookAgain", "/hosted-domains/looks", { error }).annotate(NeedsOfStaff, "services.change"),
   )
-  .annotate(NeedsOfStaff, "services")
+  .annotate(AreaOfStaff, "services")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

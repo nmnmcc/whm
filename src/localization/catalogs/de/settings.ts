@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "Steuern",
     accounts: "Konten",
     security: "Anmeldung und Sicherheit",
+    retention: "Aufbewahrung von Daten",
     affiliates: "Partnerprogramm",
     support: "Support",
     content: "Hilfe, Neuigkeiten und Netzwerk",
@@ -376,9 +377,9 @@ export const settings: Messages["settings"] = {
       label: "Was Kundinnen und Kunden nicht selbst ändern können",
       help: "Was noch leer ist, können sie ausfüllen. Danach ändert es nur noch das Team.",
     },
-    consentBox: {
-      label: "Frage nach Neuigkeiten und Angeboten bei der Registrierung",
-      help: "Unter anderem in der Europäischen Union gilt ein vorab angekreuztes Kästchen nicht als Einwilligung.",
+    askForConsent: {
+      label: "Bei der Registrierung nach Neuigkeiten und Angeboten fragen",
+      help: "Mit einem Kästchen zum Ankreuzen. Nur was jemand selbst ankreuzt, gilt als Einwilligung.",
     },
     consentText: {
       label: "Text neben dem Kästchen",
@@ -401,7 +402,7 @@ export const settings: Messages["settings"] = {
       help: "Von 12 bis 64 Zeichen. Das gilt für Passwörter, die ab jetzt gewählt werden.",
     },
     passwordHistory: {
-      label: "Frühere Passwörter, die nicht wiederkehren dürfen",
+      label: "Gesperrte frühere Passwörter",
       help: "Das jetzige zählt immer, dazu so viele davor. wsctl bewahrt nur ihre Hashes auf.",
     },
     askForLeaks: {
@@ -504,7 +505,7 @@ export const settings: Messages["settings"] = {
       help: "Unter jeder Neuigkeit steht ein Link zu diesen Netzwerken. Sie erfahren von Lesenden erst, wenn jemand ihm folgt.",
     },
     downloadMegabytes: {
-      label: "Höchstgröße von Dateien zum Herunterladen",
+      label: "Höchstgröße von Downloads",
       help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor wsctl muss Anfragen dieser Größe durchlassen.",
     },
     sendMails: {
@@ -552,7 +553,7 @@ export const settings: Messages["settings"] = {
       help: "Wie viele Tage nach dem Ablauf einer Domain sie benachrichtigt werden, zum Beispiel 3. Für generische Domains verlangt die ICANN einen Hinweis innerhalb von 5 Tagen.",
     },
     domainsDueBefore: {
-      label: "Verlängerungen von Domains werden fällig",
+      label: "Domainverlängerungen sind fällig",
       help: "Bei 0 an dem Tag, an dem die Domain abläuft. Ein paar Tage früher schaffen Luft, denn eine zu spät verlängerte Domain kann mehr kosten oder verloren gehen.",
     },
     syncDomainsEvery: {
@@ -605,7 +606,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "Endungen für Vorschläge",
-      help: "Eine pro Zeile. Ist das Feld leer, sind es die ersten vier im Verkauf.",
+      help: "Eine pro Zeile. Ist das Feld leer, sind es die ersten vier im Verkauf, bei denen wsctl sehen kann, was frei ist.",
     },
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren",
@@ -626,6 +627,14 @@ export const settings: Messages["settings"] = {
     deleteTicketsAfter: {
       label: "Geschlossene Anfragen löschen nach",
       help: "Mindestens 30 Tage, gezählt ab der letzten Nachricht. Nachrichten, Notizen und Anhänge werden mit gelöscht.",
+    },
+    eraseAccountsAfter: {
+      label: "Inaktive und geschlossene Kundenkonten löschen",
+      help: "Gezählt ab der letzten bezahlten Rechnung oder Zahlung. Ein Konto ohne jede Zahlung wird sofort gelöscht. Rechnungen, Rechnungskorrekturen und Zahlungen bleiben, wie es das Gesetz verlangt.",
+    },
+    eraseLoneUsers: {
+      label: "Auch Personen löschen, die in keinem anderen Konto sind",
+      help: "Wer sich nur bei diesem Konto anmeldet, wird mit gelöscht.",
     },
     keepIncomingMails: {
       label: "Empfangene E-Mails aufbewahren",
@@ -665,7 +674,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "Telefon für Rechnungen",
-      help: "XRechnung braucht es, zusammen mit der E-Mail-Adresse Ihres Unternehmens.",
+      help: "XRechnung braucht es, zusammen mit der E-Mail-Adresse Ihres Unternehmens. Ohne + und Landesvorwahl gilt die Nummer so, wie sie am Ort Ihres Unternehmens gewählt wird.",
     },
     bankAccount: {
       label: "Bankkonto",

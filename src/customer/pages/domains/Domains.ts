@@ -43,6 +43,7 @@ const TickForm = Form.about("TickedDomains", Schema.Null, {
   input: Schema.Struct({ ids: ManyDomains }),
   command: RenewMany,
   args: (payload) => ({ payload }),
+  isFleeting: true,
 });
 
 const Message = UiSchema.TaggedEnum({ Took: { choices: Schema.Array(RenewalChoice) } });

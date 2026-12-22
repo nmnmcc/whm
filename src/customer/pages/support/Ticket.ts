@@ -1,5 +1,5 @@
 /** A ticket with its messages, for the customer who wrote it, or for a guest who comes with the key from a link. */
-import { Predicate, Schema } from "effect";
+import { Array, Predicate, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -26,6 +26,7 @@ import { Visit } from "../../Visit.ts";
 import { Opinion } from "./Opinion.ts";
 import { either, Reference, shown } from "./Reference.ts";
 import { Stars } from "./Stars.ts";
+import { TicketFields } from "./TicketFields.ts";
 
 /** An answer appears while the page is looked at. */
 const refetchInterval = "20 seconds";
@@ -132,7 +133,20 @@ export const Ticket = Html.component({
         h,
         words,
         result,
-        ({ department, formerNumbers, isClosable, number, opinion, priority, replies, service, status, subject }) => {
+        ({
+          department,
+          fields: asked,
+          formerNumbers,
+          isClosable,
+          keptFields,
+          number,
+          opinion,
+          priority,
+          replies,
+          service,
+          status,
+          subject,
+        }) => {
           const first = isLatestFirst(replies) ? replies.at(-1) : replies[0];
           return Page(h, {
             props: { title: subject, isPrivate: true },
@@ -144,6 +158,7 @@ export const Ticket = Html.component({
                     Conversation(h, words, replies, {
                       voice: voiceOf,
                       href: (id) => addressIn(visit.site, pathOf(reference, id)),
+                      actions: () => null,
                       // What begins a conversation is no answer.
                       below: ({ author, editedAt, id, rating }) =>
                         h.div.children(
@@ -204,6 +219,8 @@ export const Ticket = Html.component({
                         ],
                       ]),
                     ),
+                    (Array.isReadonlyArrayNonEmpty(asked) || Array.isReadonlyArrayNonEmpty(keptFields)) &&
+                      TicketFields(h, { props: { ticket: reference, fields: asked, keptFields } }),
                     isGuest && h.p.class("notice small").children(own.guest),
                     isClosable &&
                       h.div

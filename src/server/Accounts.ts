@@ -1,5 +1,5 @@
 /** The accounts of customers, and the contacts who may use them. */
-import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, exists, ilike, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
@@ -13,36 +13,41 @@ import {
   isTold,
   type NewCustomer,
   type Profile,
+  type ProfileChange,
   type Registration,
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
+import type { FieldKey } from "#domain/CustomFields";
 import type { Receiving } from "#domain/Electronic";
 import type { ContactId, CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
+import { includes } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
 import type { CurrencyCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import type { AccountOpening } from "#domain/Users";
 import {
   AccountMailKind,
+  type ContactMailKind,
   ContactPermission,
   type ContactState,
-  LiveDomainStatus,
   LiveServiceStatus,
   LockableField,
+  OpenCustomerStatus,
 } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns, contactId } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { isTwoStep } from "./Logins.ts";
+import { isProven, isTwoStep, proof } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
@@ -75,7 +80,10 @@ const noteConsent = Effect.fnUntraced(function* (
   yield* audit(wants ? { _tag: "ConsentGiven", words } : { _tag: "ConsentWithdrawn" }, customerId);
 });
 
-const insert = Effect.fnUntraced(function* (values: NewCustomer & { readonly ownerId: UserId }) {
+const insert = Effect.fnUntraced(function* (
+  { answers = {}, ...values }: NewCustomer & { readonly ownerId: UserId },
+  asking: CustomFields.Asking,
+) {
   const writer = yield* Writer;
   const address = yield* verifyArea(values.address);
   yield* currencyOf(values.currency);
@@ -87,6 +95,7 @@ const insert = Effect.fnUntraced(function* (values: NewCustomer & { readonly own
         .returning({ id: customers.id }),
     ),
   );
+  yield* CustomFields.answer({ _tag: "Customer", customerId: id }, answers, asking);
   yield* audit({ _tag: "AccountCreated" }, id);
   yield* noteConsent(id, values.marketing, false, values.language);
   yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
@@ -122,9 +131,9 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   if (settings.registration === "order") yield* expectOrder(cart, values);
   if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
-  const id = yield* insert({ ...values, ownerId: person.id }).pipe(asThemselves(person, ip));
+  const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
-  if (settings.verifyEmail && Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
+  if (Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
   return person;
 });
 
@@ -145,7 +154,7 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
   if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
   yield* Limits.allow(["register", ownerId], registrations);
   const { email } = yield* asked(read.query.users.findFirst({ where: { id: ownerId }, columns: { email: true } }));
-  const id = yield* insert({ ...values, email, ownerId });
+  const id = yield* insert({ ...values, email, ownerId }, "first");
   yield* mailCustomer(id, { _tag: "Welcome" });
   return id;
 });
@@ -153,13 +162,16 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
 /**
  * Makes an account for someone. It belongs to whoever signs in with the
  * address. Who does not yet gets a link to choose a password, unless staff
- * send it later, as they may for accounts taken over from a panel.
+ * send it later, as they may for accounts taken over from a panel. Who has
+ * signed up with the address, but not shown that it is theirs, may be somebody
+ * else and gets nothing.
  */
 export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer, tells = true) {
   const { read } = yield* Database;
-  const before = yield* read.query.users.findFirst({ where: { email: values.email } });
+  const before = yield* read.query.users.findFirst({ ...proof, where: { email: values.email } });
+  if (before !== undefined && !isProven(before)) return yield* refuse("address_unproven");
   const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
-  const id = yield* insert({ ...values, ownerId: owner.id });
+  const id = yield* insert({ ...values, ownerId: owner.id }, "staff");
   if (!tells) return id;
   if (before === undefined) yield* Credentials.invite({ _tag: "User", id: owner.id });
   else yield* mailCustomer(id, { _tag: "Welcome" });
@@ -184,7 +196,10 @@ const written = ({ address, phone, ...texts }: Pick<Profile, LockableField>): Re
 });
 
 /** Changes what customers say about themselves, and tells staff who want to know. */
-export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (profile: Profile) {
+export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
+  answers = {},
+  ...profile
+}: ProfileChange) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   const before = written(customer);
@@ -198,6 +213,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (prof
   if (Array.some(changes, ({ field }) => Array.contains(locked, field))) return yield* refuse("profile_locked");
   if (!isComplete(profile, settings.requiredFields)) return yield* refuse("profile_incomplete");
   yield* update({ ...profile, address: yield* verifyArea(profile.address) });
+  yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "customer");
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, profile.marketing, customer.marketing, profile.language);
   yield* TaxIds.order({ ...customer, taxId: profile.taxId });
@@ -223,50 +239,43 @@ export const moveTo = Effect.fn("Accounts.moveTo")(function* (email: Email) {
   yield* auditAccount({ _tag: "EmailChanged", email });
 });
 
-/** Changes an account as staff see it. */
-export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: CustomerEdit) {
+/** Gives an account another address, as staff do for a customer. */
+export const correctAddress = Effect.fn("Accounts.correctAddress")(function* (email: Email) {
   const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
+  // An owner who has never signed in cannot, if staff mistyped the address.
+  return Predicate.isNull(owner.lastLoginAt) && owner.email === customer.email
+    ? yield* Credentials.moveUser(owner.id, email)
+    : yield* moveTo(email);
+});
+
+/** Changes an account as staff see it. */
+export const edit = Effect.fn("Accounts.edit")(function* ({ answers = {}, ...values }: CustomerEdit) {
   const { customer } = yield* Account;
   yield* currencyOf(values.currency);
   yield* update({ ...values, address: yield* verifyArea(values.address) });
+  yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff");
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, values.marketing, customer.marketing, values.language);
   yield* TaxIds.order({ ...customer, taxId: values.taxId });
-  const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
-  // An owner who has never signed in cannot, if staff mistyped the address.
-  if (Predicate.isNull(owner.passwordHash) && owner.email === customer.email) {
-    return yield* Credentials.moveUser(owner.id, email);
-  }
-  return yield* moveTo(email);
+});
+
+/** A password that was filled in for a custom field of an account, for staff who need it. */
+export const answeredPassword = Effect.fn("Accounts.answeredPassword")(function* (key: FieldKey) {
+  const { customer } = yield* Account;
+  return yield* CustomFields.password(
+    { _tag: "Customer", customerId: customer.id },
+    key,
+    (field) => ({ _tag: "FieldPasswordShown", field }),
+    customer.id,
+  );
 });
 
 /** Opens an account again, or marks one that is open as no longer in use. */
 export const mark = Effect.fn("Accounts.mark")(function* (status: "active" | "inactive") {
   yield* update({ status });
   yield* auditAccount({ _tag: "AccountMarked", status });
-});
-
-/** Closes an account in which nothing runs and nothing is owed. Nobody gets into it any more. */
-export const close = Effect.fn("Accounts.close")(function* () {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const customerId = customer.id;
-  const remaining = yield* Effect.all([
-    read.query.services.findFirst({
-      where: { customerId, status: { in: [...LiveServiceStatus.literals] } },
-      columns: { id: true },
-    }),
-    read.query.domains.findFirst({
-      where: { customerId, status: { in: [...LiveDomainStatus.literals] } },
-      columns: { id: true },
-    }),
-    read.query.invoices.findFirst({ where: { customerId, status: "unpaid" }, columns: { id: true } }),
-  ]);
-  if (Array.some(remaining, Predicate.isNotUndefined)) return yield* refuse("account_in_use");
-  yield* update({ status: "closed" });
-  const others = yield* read.query.contacts.findMany({ where: { customerId }, columns: { id: true } });
-  yield* Effect.forEach(others, ({ id }) => Credentials.withdrawInvitation(id));
-  return yield* auditAccount({ _tag: "AccountClosed" });
 });
 
 /** A contact of the account. */
@@ -276,11 +285,23 @@ const contactOf = Effect.fnUntraced(function* (id: ContactId) {
   return yield* asked(read.query.contacts.findFirst({ where: { id, customerId: customer.id } }));
 });
 
-/** Goes on only if whoever acts may do all of that in the account themselves. */
-const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<ContactPermission>) {
+/** With which permission somebody reads on the pages what the mails of a kind say. */
+const readWith: Readonly<Record<ContactMailKind, ContactPermission>> = {
+  general: "profile",
+  invoice: "billing",
+  product: "services",
+  domain: "domains",
+  support: "support",
+};
+
+/** Goes on only if whoever acts may do in the account what a contact may, and read what the contact gets copies of. */
+const requireOwn = Effect.fnUntraced(function* ({ copies, permissions }: Pick<ContactInput, "copies" | "permissions">) {
   const acting = contactId(yield* Actor);
-  const isCovered = Predicate.isNull(acting) || includesAll((yield* contactOf(acting)).permissions, permissions);
-  return isCovered ? undefined : yield* refuse("permission_not_yours");
+  if (Predicate.isNull(acting)) return undefined;
+  const { permissions: own } = yield* contactOf(acting);
+  if (!includesAll(own, permissions)) return yield* refuse("permission_not_yours");
+  const isRead = (kind: ContactMailKind) => includes(own, "mails") || includes(own, readWith[kind]);
+  return Array.every(copies, isRead) ? undefined : yield* refuse("copies_not_yours");
 });
 
 /** Changes how documents arrive, and what they name to find their reader. */
@@ -307,17 +328,17 @@ const requireUnlocked = Effect.gen(function* () {
   return isLocked ? yield* refuse("profile_locked") : undefined;
 });
 
-/** A contact with no more permissions than whoever acts has. */
+/** A contact who may do and read no more than whoever acts. */
 const managed = Effect.fnUntraced(function* (id: ContactId) {
   const contact = yield* contactOf(id);
-  yield* requireOwn(contact.permissions);
+  yield* requireOwn(contact);
   return contact;
 });
 
 export const addContact = Effect.fn("Accounts.addContact")(function* (input: ContactInput) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  yield* requireOwn(input.permissions);
+  yield* requireOwn(input);
   const address = yield* verifyArea(input.address);
   const contact = yield* known(
     first(
@@ -336,7 +357,7 @@ export const editContact = Effect.fn("Accounts.editContact")(function* (id: Cont
   const writer = yield* Writer;
   const before = yield* managed(id);
   const { customer } = yield* Account;
-  yield* requireOwn(input.permissions);
+  yield* requireOwn(input);
   const address = yield* verifyArea(input.address);
   if (customer.payerId === id) {
     if (Predicate.isNull(address)) return yield* refuse("payer_without_address");
@@ -411,7 +432,7 @@ export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId)
         .returning({ id: contacts.id }),
     ),
   );
-  yield* Support.handOver(former.id);
+  yield* Support.handOver(customerId, former.id);
   yield* writer.delete(contacts).where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "OwnerChanged", owner: after.name });
   const message = { _tag: "OwnerChanged", customerId } as const;
@@ -448,6 +469,7 @@ export const view = Effect.gen(function* () {
     taxIdState: yield* TaxIds.state,
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
     mailKinds: settings.chooseMails ? customer.mailKinds : null,
+    fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "customer"),
   };
 }).pipe(Effect.withSpan("Accounts.view"));
 
@@ -475,6 +497,7 @@ export const staffView = Effect.gen(function* () {
       : yield* known(read.query.contacts.findFirst({ where: { id: payerId }, columns: { id: true, name: true } })),
     unwanted: settings.chooseMails ? Array.difference(AccountMailKind.literals, mailKinds) : [],
     taxIdState: yield* TaxIds.state,
+    fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "staff"),
   };
 }).pipe(Effect.withSpan("Accounts.staffView"));
 
@@ -529,16 +552,38 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
     .where(
       and(
         before === undefined ? undefined : lt(customers.id, before),
-        status === undefined ? undefined : eq(customers.status, status),
+        status === undefined ? ne(customers.status, "erased") : eq(customers.status, status),
         groupId === undefined ? undefined : eq(customers.groupId, groupId),
         pattern === undefined
           ? undefined
-          : or(ilike(customers.name, pattern), ilike(customers.company, pattern), ilike(customers.email, pattern)),
+          : or(
+              ilike(customers.name, pattern),
+              ilike(customers.company, pattern),
+              ilike(customers.email, pattern),
+              // What customers have filled in of their custom fields, which passwords are not.
+              exists(
+                read
+                  .select({ one: sql`1` })
+                  .from(tables.fieldValues)
+                  .where(
+                    and(
+                      eq(tables.fieldValues.customerId, customers.id),
+                      ilike(sql`${tables.fieldValues.value} #>> '{}'`, pattern),
+                    ),
+                  ),
+              ),
+            ),
       ),
     )
     .orderBy(desc(customers.id))
     .limit(size + 1);
-  return pageOf(Array.map(found, ({ address, ...entry }) => ({ ...entry, country: address?.country ?? null })));
+  return pageOf(
+    Array.flatMap(found, ({ address, email, status: state, ...entry }) =>
+      email === null || state === "erased"
+        ? []
+        : [{ ...entry, email, status: state, country: address?.country ?? null }],
+    ),
+  );
 });
 
 const cardOf = {
@@ -551,7 +596,7 @@ export const card = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { money, ...shown } = yield* known(read.query.customers.findFirst({ where: { id: customer.id }, ...cardOf }));
-  return { ...shown, currency: money } satisfies CustomerCard;
+  return { ...shown, email: customer.email, currency: money } satisfies CustomerCard;
 }).pipe(Effect.withSpan("Accounts.card"));
 
 /** The customers with an open account who match, the newest first. */
@@ -559,12 +604,17 @@ export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
   const { read } = yield* Database;
   const like = { ilike: containing(search) };
   const found = yield* read.query.customers.findMany({
-    where: { status: { ne: "closed" }, OR: [{ name: like }, { company: like }, { email: like }] },
+    where: {
+      status: { in: [...OpenCustomerStatus.literals] },
+      OR: [{ name: like }, { company: like }, { email: like }],
+    },
     orderBy: { id: "desc" },
     limit: 10,
     ...cardOf,
   });
-  return Array.map(found, ({ money, ...shown }): CustomerCard => ({ ...shown, currency: money }));
+  return Array.flatMap(found, ({ email, money, ...shown }): ReadonlyArray<CustomerCard> =>
+    email === null ? [] : [{ ...shown, email, currency: money }],
+  );
 });
 
 export const groups = Database.use(({ read }) => read.query.customerGroups.findMany({ orderBy: { name: "asc" } }));

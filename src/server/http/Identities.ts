@@ -69,11 +69,10 @@ export const ElsewhereLive = HttpApiBuilder.group(Api, "elsewhere", (handlers) =
 export const OwnIdentitiesLive = HttpApiBuilder.group(Api, "identities", (handlers) =>
   handlers.handleAll({
     list: () => Effect.flatMap(CurrentUser, ({ session }) => inquiry(Identities.own(session.id))),
-    connect: ({ params, payload }) =>
+    connect: ({ params }) =>
       Effect.gen(function* () {
         const { session } = yield* CurrentUser;
-        const person = { _tag: "User", id: session.id } as const;
-        const { note: text, url } = yield* Identities.setOutToConnect(person, params.slug, payload.password);
+        const { note: text, url } = yield* Identities.setOutToConnect(session.id, params.slug);
         yield* keep(text);
         return { url };
       }),

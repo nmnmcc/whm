@@ -28,14 +28,13 @@ import type {
   ExportId,
   FailureId,
   HookId,
-  ModuleLogId,
   PortraitId,
   RoleId,
   StoreId,
   TemplateFileId,
   TemplateId,
 } from "#domain/Ids";
-import { Job, Trouble } from "#domain/Job";
+import { Matter, Names, Task, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
@@ -333,7 +332,13 @@ export const templateFiles = snakeCase.table(
 /** A job that was given up. Staff have it done again, or do without. */
 export const failures = snakeCase.table("failures", {
   id: id<FailureId>(),
-  job: json(Job).notNull(),
+  /** Sealed for `job`, since a mail job can hold a one-time link. */
+  job: bytes().notNull(),
+  /** What staff read without opening the sealed job. */
+  task: json(Task).notNull(),
+  matter: json(Matter),
+  /** The records and addresses that it names. By them it is found when one of them is erased. */
+  names: json(Names).notNull(),
   /** What it was about: the name of a service or domain, or the number of an invoice. */
   subject: text().notNull(),
   trouble: json(Trouble).notNull(),
@@ -349,19 +354,6 @@ export const exports = snakeCase.table("exports", {
   kind: text().$type<ExportKind>().notNull(),
   columns: json(Schema.Array(ExportColumn)).notNull(),
   filters: json(Schema.Array(Filter)).notNull(),
-});
-
-/** A call to a panel, registrar or gateway, without its secrets. */
-export const moduleLogs = snakeCase.table("module_logs", {
-  id: id<ModuleLogId>(),
-  module: text().notNull(),
-  action: text().notNull(),
-  request: text().notNull(),
-  response: text().notNull(),
-  failed: boolean().notNull(),
-  createdAt: instant()
-    .notNull()
-    .default(sql`now()`),
 });
 
 /** Has a program, a channel or someone told of what happens. Triggers keep what its conditions name from being deleted. */

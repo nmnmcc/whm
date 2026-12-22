@@ -1,18 +1,20 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Duration, Effect, Layer, Redacted, Struct } from "effect";
+import { Array, type Context, DateTime, Duration, Effect, Layer, Redacted, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { isRequired } from "#domain/Health";
+import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
-import { Writer } from "#server/database/Database";
-import * as tables from "#server/database/schema/index";
+import * as Failures from "#server/Failures";
+import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
 import { Jobs } from "#server/Jobs";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import { queue } from "#server/Program";
+import * as Templates from "#server/Templates";
 
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -27,7 +29,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const before = yield* inquiry(Health.state);
-      assert.match(before.vitals.database, /^\d+\.\d+/);
+      assert.match(before.program.database, /^\d+\.\d+/);
       assert.isAbove(before.vitals.databaseBytes, 0);
       assert.isEmpty(before.findings);
 
@@ -53,15 +55,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
           settings: { apiKey: Redacted.make("key"), sandbox: true },
         }),
       );
-      yield* operation(
-        Writer.use((writer) =>
-          writer.insert(tables.failures).values({
-            job: { _tag: "Daily", day: day },
-            subject: "",
-            trouble: { _tag: "Elsewhere", detail: "" },
-          }),
-        ),
-      );
+      yield* operation(Failures.record({ _tag: "Daily", day }, "", { _tag: "Elsewhere", detail: "" }));
       assert.deepStrictEqual(Array.map(yield* findings, Struct.get("_tag")), [
         "WorkFailed",
         "SystemSilent",
@@ -72,6 +66,51 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       yield* sql`update admins set created_at = '2025-01-15'`;
       yield* World.setDay("2025-01-18");
       assert.deepInclude(yield* findings, { _tag: "DailyWorkLate", endedAt: null });
+    }),
+  );
+
+  test.effect("is only as good as the machines around it", () =>
+    Effect.gen(function* () {
+      const from = Email.make("billing@example.com");
+      const found = (ground: Partial<Context.Service.Shape<typeof Footing>>) =>
+        inquiry(Health.state).pipe(
+          Effect.provideService(Footing, {
+            commit: null,
+            disk: Effect.succeed({ free: 10, size: 100 }),
+            mailServer: Effect.succeed({ address: "mail.example.com:587", from, trouble: null }),
+            lacking: () => Effect.succeedSome([]),
+            isProxyKnown: true,
+            clockLead: Effect.succeed(-59.4),
+            ...ground,
+          }),
+        );
+      const well = yield* found({});
+      assert.isEmpty(well.findings);
+      assert.includeMembers(
+        [...well.fine],
+        ["DiskFull", "MailServerClosed", "SenderUnproven", "ProxyUnknown", "ClocksApart"],
+      );
+      // What nobody has done yet cannot be well.
+      assert.notInclude(well.fine, "BackupLate");
+
+      const senderAddress = Email.make("news@offers.example");
+      yield* operation(Templates.deliver("Welcome", { ...usualDelivery, senderAddress, files: [] }, []));
+      const bad = yield* found({
+        disk: Effect.succeed({ free: 9, size: 100 }),
+        mailServer: Effect.succeed({ address: "mail.example.com:587", from, trouble: "Refused: No." }),
+        lacking: (domain) =>
+          domain === "offers.example" ? Effect.succeedSome(["DMARC" as const]) : Effect.succeedNone,
+        isProxyKnown: false,
+        clockLead: Effect.succeed(-3600),
+      });
+      assert.deepStrictEqual(bad.findings, [
+        { _tag: "DiskFull", free: 9, size: 100 },
+        { _tag: "MailServerClosed", address: "mail.example.com:587", detail: "Refused: No." },
+        { _tag: "SenderUnproven", domain: "offers.example", lacks: ["DMARC"] },
+        { _tag: "ProxyUnknown" },
+        { _tag: "ClocksApart", seconds: 3600 },
+      ]);
+      assert.notInclude(bad.fine, "SenderUnproven");
     }),
   );
 

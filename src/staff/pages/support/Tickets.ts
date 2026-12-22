@@ -97,7 +97,7 @@ export const Tickets = Html.component({
         asking._tag === "Guest"
           ? h.div(asking.name, h.div.class("faint small").children(asking.email))
           : h.div(
-              CustomerLink(h, visit, asking),
+              CustomerLink(h, words, visit, asking),
               asking.contact !== null && h.div.class("faint small").children(asking.contact.name),
             );
 

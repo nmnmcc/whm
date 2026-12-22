@@ -18,6 +18,7 @@ import {
   HashSet,
   Layer,
   Option,
+  Record,
   Redacted,
   Ref,
   Result,
@@ -40,11 +41,13 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { SignIn } from "#domain/Credentials";
+import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
 import { DisputeState } from "#domain/Disputes";
+import { WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
-import { type Job, taskOf } from "#domain/Job";
+import { Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import { type MachineAction, notificationsPath, type PanelPlan } from "#domain/Modules";
 import { Money } from "#domain/Money";
@@ -60,6 +63,7 @@ import type { Plugin } from "#plugin/Plugin";
 import { Actor, system } from "#server/Actor";
 import * as Balances from "#server/Balances";
 import * as Credentials from "#server/Credentials";
+import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
@@ -67,10 +71,12 @@ import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
 import * as Domains from "#server/Domains";
+import { Footing } from "#server/Footing";
 import * as Fulfilment from "#server/Fulfilment";
 import * as Herald from "#server/hooks/Herald";
 import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
+import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
@@ -85,7 +91,7 @@ import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
-import { known, first, operation, withAccount } from "#server/Operation";
+import { customerOf, known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { verifyArea } from "#server/Places";
@@ -97,6 +103,7 @@ import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
+import * as PaymentTokens from "#server/security/PaymentTokens";
 import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
@@ -123,6 +130,8 @@ export interface PanelAccount {
   /** What was chosen, and what add-ons set. */
   readonly options: Panel.Account["options"];
   readonly password: string;
+  /** What was filled into the custom fields of the service. */
+  readonly fields?: Readonly<Record<string, string>>;
   readonly isSuspended: boolean;
   /** What only accounts have that wsctl did not make. */
   readonly email?: Email;
@@ -254,6 +263,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         domain: account.domain,
         ...limitsOf(account, plan),
         password: Redacted.value(account.password),
+        fields: Record.map(account.fields, Redacted.value),
         isSuspended: false,
         links: [],
       });
@@ -568,6 +578,12 @@ const mailboxes = (outside: Outer) =>
       }),
   });
 
+const AsText = Schema.fromJsonString(Job);
+// oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
+const asText = Schema.encodeSync(AsText);
+// oxlint-disable-next-line effecttsgo/schema-sync -- It was a job before.
+const asJob = Schema.decodeSync(AsText);
+
 const jobs = ({ waiting }: Outer) =>
   makeJobs({
     offer: (job, options) =>
@@ -577,6 +593,14 @@ const jobs = ({ waiting }: Outer) =>
           : Array.append(all, { id: options?.id, job }),
       ),
     backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
+    drop: (keys) =>
+      Ref.update(waiting, (all) =>
+        Array.filter(all, ({ job }) => !Array.some(keys, (key) => String.includes(asText(job), `"${key}"`))),
+      ),
+    redirect: (from, to) =>
+      Ref.update(waiting, (all) =>
+        Array.map(all, ({ id, job }) => ({ id, job: asJob(String.replaceAll(asText(job), from, to)) })),
+      ),
     take: () => () => Effect.die("Tests have jobs done with `work`."),
   });
 
@@ -875,6 +899,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       storage,
       Ssh.layer,
       Releases.none,
+      Footing.none,
       printer,
       Layer.succeed(Actor, system),
     ).pipe(
@@ -901,7 +926,12 @@ export const onAccount = <A, E, R>(id: CustomerId, effect: Effect.Effect<A, E, R
 export const ownerOf = (id: CustomerId) =>
   Effect.gen(function* () {
     const { read } = yield* Database;
-    const { ownerId } = yield* known(read.query.customers.findFirst({ where: { id }, columns: { ownerId: true } }));
+    const ownerId = yield* known(
+      Effect.map(
+        read.query.customers.findFirst({ where: { id }, columns: { ownerId: true } }),
+        (found) => found?.ownerId ?? undefined,
+      ),
+    );
     return { _tag: "User", id: ownerId } as const;
   });
 
@@ -910,9 +940,12 @@ export const addCustomer = (
   name = "Ada Lovelace",
   {
     address = null,
+    isProven = true,
     ...values
   }: Partial<Omit<typeof tables.customers.$inferInsert, "address">> & {
     readonly address?: Address | null;
+    /** Whether the owner has shown that the address is theirs, and not only signed up with it and a password. */
+    readonly isProven?: boolean;
   } = {},
 ) =>
   operation(
@@ -921,9 +954,10 @@ export const addCustomer = (
       const count = yield* writer.$count(tables.customers);
       const email = values.email ?? Email.make(`customer${count}@example.com`);
       const language = values.language ?? "en";
-      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name })).id;
+      const login = isProven ? { verifiedAt: yield* DateTime.now } : { passwordHash: "one that nobody knows" };
+      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name, ...login })).id;
       const kept = yield* Effect.orDie(verifyArea(address));
-      return yield* known(
+      const stored = yield* known(
         first(
           writer
             .insert(tables.customers)
@@ -931,6 +965,7 @@ export const addCustomer = (
             .returning(),
         ),
       );
+      return yield* known(Effect.succeed(customerOf(stored)));
     }),
   );
 
@@ -1038,6 +1073,7 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
   nameservers: [],
   isLocked: true,
   contacts: inRoles(onlyRegistrant(registrant), null),
+  fields: {},
   isVerified: true,
   idProtection: false,
   records: [],
@@ -1055,6 +1091,9 @@ export const cartProduct = (productId: ProductId, cycle: Recurring = "monthly"):
   choices: [],
   addons: [],
 });
+
+/** What somebody looks for who writes this into the search for a domain. */
+export const wish = (text: string): WantedDomain => Option.getOrThrow(Schema.decodeOption(WantedDomain)(text));
 
 export const cartDomain = (name: string, values: Partial<CartDomain> = {}): CartDomain => ({
   name: HostName.make(name),
@@ -1077,6 +1116,24 @@ export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | nu
       gateway: null,
       notes: "",
       referrer,
+    }),
+  );
+
+/** A custom field that takes a line of text and is asked of customers, unless something else is said. */
+export const addField = (owner: FieldOwner, key: string, values: Partial<FieldInput> = {}) =>
+  operation(
+    CustomFields.add(owner, {
+      key: FieldKey.make(key),
+      name: { en: key },
+      description: {},
+      shape: { _tag: "Line", most: 100, pattern: null },
+      staffOnly: false,
+      required: false,
+      asked: true,
+      onInvoice: false,
+      origin: false,
+      position: 0,
+      ...values,
     }),
   );
 
@@ -1174,6 +1231,16 @@ export const liveThrough = (day: string) =>
 
 export const mailsOf = (tag: Message["_tag"]) =>
   Outside.use(({ mails }) => Effect.map(Ref.get(mails), (all) => Array.filter(all, ({ _tag }) => _tag === tag).length));
+
+/** What the link of the last message says after the last slash. */
+export const lastLink = Effect.gen(function* () {
+  yield* work;
+  const { mails } = yield* Outside;
+  const links = Array.flatMap(yield* Ref.get(mails), (message) =>
+    "link" in message ? [Redacted.value(message.link)] : [],
+  );
+  return Redacted.make(String.replace(/^.*\//, "")(yield* known(Effect.succeed(links.at(-1)))));
+});
 
 /** Orders a product, pays for it and has it set up. */
 export const running = (customerId: CustomerId, productId: ProductId, cart: Partial<Cart> = {}, cycle?: Recurring) =>
@@ -1274,10 +1341,21 @@ export const addAddon = (
 
 export const addPayMethod = (customerId: CustomerId, token = "card") =>
   operation(
-    Writer.use((writer) =>
-      writer.insert(tables.payMethods).values({ customerId, gateway: "stripe", token, label: "4242", isDefault: true }),
+    Effect.flatMap(PaymentTokens.stored(Redacted.make(token)), (stored) =>
+      Writer.use((writer) =>
+        writer
+          .insert(tables.payMethods)
+          .values({ customerId, gateway: "stripe", ...stored, label: "4242", isDefault: true }),
+      ),
     ),
   );
+
+/** The failed jobs, opened for assertions that are about their work rather than their storage. */
+export const failures = Database.use(({ read }) => read.query.failures.findMany({ orderBy: { id: "asc" } })).pipe(
+  Effect.flatMap((found) =>
+    Effect.forEach(found, (failure) => Effect.map(JobStore.open(failure.job), (job) => ({ ...failure, job }))),
+  ),
+);
 
 /** The domain of a test that has one. */
 export const onlyDomain = Database.use(({ read }) => known(read.query.domains.findFirst({ with: Domains.withExtras })));

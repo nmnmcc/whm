@@ -1,5 +1,5 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Array, Effect, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -21,6 +21,7 @@ import type {
   StaffCreditEntryView,
 } from "#domain/Credit";
 import { NotFound } from "#domain/Errors";
+import { isPaying } from "#domain/Hold";
 import type { CreditEntryId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
@@ -44,6 +45,7 @@ import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
 import { after, containing, given } from "./database/Search.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
@@ -141,6 +143,18 @@ export const list = Effect.fn("Billing.list")(function* (filter: InvoiceFilter) 
   return pageOf(Array.map(found, (invoice) => Struct.omit(entryOf(invoice), ["customer"])));
 });
 
+/** What the account can pay now, beginning with what is due first. Nobody pays again while a payment is under way. */
+export const payable = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read.query.invoices.findMany({
+    where: { customerId: customer.id, status: "unpaid", ...issued },
+    columns: { id: true, number: true, dueOn: true, hold: true, payable: true, paid: true, credit: true },
+    orderBy: { dueOn: "asc", id: "asc" },
+  });
+  return Array.filter(found, ({ hold }) => !isPaying(hold));
+}).pipe(Effect.withSpan("Billing.payable"));
+
 const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;
   return yield* asked(
@@ -202,9 +216,19 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
   const translate = (name: Translated) => resolve(name, [invoice.language, settings.language]);
   return {
     ...Struct.omit(entryOf(invoice), ["customer"]),
-    ...Struct.pick(invoice, ["paidOn", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
+    ...Struct.pick(invoice, [
+      "paidOn",
+      "seller",
+      "buyer",
+      "fields",
+      "subtotal",
+      "taxInclusive",
+      "paid",
+      "credit",
+      "notes",
+    ]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
-    lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
+    lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount", "fields"])),
     taxes: Tax.charges(Corrections.policyOf(invoice), items, translate),
     corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
       ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
@@ -273,7 +297,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     gateway: invoice.gateway,
     orders: invoice.orders,
     lines: Array.map(invoice.items, (item) => ({
-      ...Struct.pick(item, ["id", "kind", "description", "amount", "taxable", "standing", "credited"]),
+      ...Struct.pick(item, ["id", "kind", "description", "fields", "amount", "taxable", "standing", "credited"]),
       ...Struct.pick(item, ["serviceId", "domainId", "correctionId"]),
       coversTime: coversTime(item),
     })),
@@ -351,6 +375,19 @@ export const cancel = Effect.fn("Billing.cancel")(function* (id: InvoiceId, { re
   const fate = yield* fateOf(lines, time);
   yield* Invoices.withdraw(invoice, fate, reason === "" ? messages.invoice.withdrawn : reason);
   yield* decided(lines, fate);
+});
+
+/**
+ * Deletes a draft as if it had never been written, as it was never in the
+ * books. An invoice that was issued stays: it is cancelled, or taken back with
+ * a credit note.
+ */
+export const removeDraft = Effect.fn("Billing.removeDraft")(function* (id: InvoiceId) {
+  const writer = yield* Writer;
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (invoice.status !== "draft") return yield* Ledger.refuse("invoices_stay");
+  yield* writer.delete(tables.invoices).where(eq(tables.invoices.id, id));
+  return yield* auditAccount({ _tag: "DraftDeleted", total: yield* accountMoney(invoice.total) });
 });
 
 /** Takes back chosen lines of an invoice, or parts of them. What was paid for them becomes credit. */

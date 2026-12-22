@@ -29,6 +29,10 @@ first. The list renews itself while it is open.
 Tick some tickets to close them, pin them, make one of them or delete them, all at once. **Block senders and delete** is for
 unwanted mail: wsctl ignores mail from those who asked there from now on, as **Setup → Unwanted mail** shows.
 
+Whoever answers a ticket that nobody looks after yet looks after it from then on, whether the answer comes from the page, by
+mail or from a program. The page says so below the field. A note changes nothing about that, and neither does an automatic
+answer.
+
 ## Finding them again
 
 **Tags** are words of your own by which you find tickets again, whatever their department or status is. You write them under
@@ -46,6 +50,26 @@ department that you do not see.
 While somebody writes the subject of a new ticket, wsctl shows the [help articles](content.md) that may already have the
 answer.
 
+## What a department asks
+
+A department can ask for more than a subject and a message, such as the name of a server or the version of a program: its
+[custom fields](fields.md), under **Setup → Custom fields**. They are asked when a ticket is opened there, by a customer, by a
+visitor, by your staff and through [the API](api.md), and checked in the same way everywhere. Visitors are asked what customers
+are asked, and see as little of what is **Only for staff**.
+
+A mail cannot answer them, and is not turned away for it: a ticket that is opened by mail begins with empty fields, also the
+required ones, until somebody fills them in.
+
+The fields stand beside the conversation, on both sides, and both can change them at any time, staff with **Edit** at them: customers and visitors their
+own, staff all of them. Customers have to fill in the required ones once they save them. Each change is under **What has
+happened**, with the names of the fields, but never with what they hold. Whoever may change tickets can look at a
+[password](fields.md#passwords) that was filled in there.
+
+When a ticket moves to another department, that department's fields are asked from then on. What was filled in for the
+former department stays with the ticket, and both sides see it apart, but nobody can change it any more. If the ticket moves
+back, it is asked again as it was. When tickets are merged, the one that is left takes over the values of the other for each
+field that it has none of. A ticket that is split off a message starts with empty fields.
+
 ## Writing
 
 Messages are written in [Markdown](https://commonmark.org/help/), on both sides. The buttons above the field set its marks, quote
@@ -61,14 +85,28 @@ Staff can also insert:
 - **a placeholder**, which becomes the name of the requester, the number of the ticket and the like once the message is sent.
   They also work in canned replies and in signatures. In code they stay as they are.
 
+A custom field is a placeholder by its key, such as `{{fields.server_name}}`. It becomes the value of the ticket, or if the
+ticket has none, that of its customer, or else nothing. Passwords and what is only for staff are no placeholders, as nobody
+should send them by accident. A canned reply, a rule or a plan with a placeholder that wsctl does not know is not saved, and
+the form says which one it is. In an answer such a word stays as you typed it.
+
 Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
 be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits.
 
+The field for an answer is always in view below the conversation, which scrolls on its own. It takes one line until you write
+in it. Whoever is about to leave a page on which something is typed and not sent is asked first.
+
 Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Setup → Support**.
+
+## The customer beside the ticket
+
+Beside a ticket stands what you may see of its customer elsewhere: what is unpaid, and what of it is overdue, the credit, the
+services and domains with their prices and the days on which they are due next, and what happened in the account last. Whoever
+may help customers with signing in can also compare the [telephone PIN](security.md#on-the-phone) there.
 
 ## Two who answer at once
 
-If something happens to a ticket while you have it open, the page says so, above the field in which you write, and lists
+If somebody else does something to a ticket while you have it open, the page says so, above the field in which you write, and lists
 what it was. Until you have seen that, wsctl does not take your answer, so that nobody answers a question that was taken
 back, or gives the answer that a colleague has just given. What you have written stays in the field.
 
@@ -104,11 +142,14 @@ the **Maximum size of files to download** in the settings. Files of accounts lie
 
 ## Changing what is there
 
-- **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.
-- **Give to another customer or contact**, in the menu of the ticket, is for mail from an address that wsctl does not
+- **The status, the department, the priority, the tags, the service and who looks after it** are under **Handling**, beside
+  the conversation. A change holds as soon as you have made it. For a few seconds **Undo** takes it back. If a ticket goes to a
+  department and to a person that are not yours, you see it no more, so wsctl asks before.
+- **Subject and copies** are in the menu of the ticket.
+- **Give to someone else**, in the menu of the ticket, is for mail from an address that wsctl does not
   know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it
   instead of their name.
-- **A message can be edited**, for example because there is a password in it. It is replaced in the ticket, and in the log of
+- **A message can be edited**, in the menu at it, for example because there is a password in it. It is replaced in the ticket, and in the log of
   the mails that went out with it. Customers see that it was edited, and when. Mails that were sent already are sent.
 - **A message or a whole ticket can be deleted**, with its files. This needs the permission **Delete tickets and messages**, and
   cannot be undone. Closed tickets stay for as long as you like, so closing is usually enough.
@@ -136,7 +177,13 @@ of [notifications](notifications.md#conditions). The same goes for a department.
 
 Under **Setup → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule can look at the
 department, the status and the priority. It can change all of these, give the ticket to somebody, pin it to the top of the
-list, leave a note, answer the requester, and tell people by mail: those whom you choose, the whole department, or both.
+list, set a [custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom
+you choose, the whole department, or both.
+
+A rule or a plan can set a field of the department that the ticket is in by then, but no password. For a rule, that is one
+department: the one that it moves the tickets to, or the only one that it is about. The value has to fit the field when the rule
+or the plan is saved, and again when it is done. A field cannot be changed so that such a value would not fit it any more:
+change the rule or the plan first. If a field is removed, rules and plans do the rest of what they say.
 
 - A rule does its work **once per ticket**, and again only after somebody has written there. A note does not count.
 - It is about tickets that were **opened after the rule was made**, so a new rule does not write to everybody who has ever

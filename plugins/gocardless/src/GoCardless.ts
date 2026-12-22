@@ -13,10 +13,9 @@
  *
  * @see https://docs.gocardless.com/api-reference/
  */
-import { Domain, Failure, Gateway, Http, Money, Setting } from "@nmnmcc/wsctl/plugin";
+import { Domain, Failure, Gateway, Http, Money, Sameness, Setting } from "@nmnmcc/wsctl/plugin";
 import { Array, DateTime, Effect, Option, Redacted, Schema, String } from "effect";
 import { Mac } from "effect/crypto";
-import { Hex } from "effect/encoding";
 import { Headers, HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({
@@ -180,18 +179,6 @@ const explain = ({ error }: typeof Problem.Type) => ({
   ),
 });
 
-/** Whether a notification is signed with the secret of the endpoint. */
-const isSigned = Effect.fn("GoCardless.isSigned")(function* (
-  mac: Mac.Mac["Service"],
-  secret: Redacted.Redacted,
-  { body, headers }: Gateway.Notification,
-) {
-  const encoder = new TextEncoder();
-  const key = yield* Mac.key(Mac.hmacSha256, encoder.encode(Redacted.value(secret)));
-  const signature = Hex.decode(Option.getOrElse(Headers.get(headers, "webhook-signature"), () => ""));
-  return signature._tag === "Success" && (yield* mac.verify(key, signature.success, encoder.encode(body)));
-}, Effect.orDie);
-
 export const gocardless = Gateway.make({
   settings: Settings,
   means: "debit",
@@ -199,7 +186,7 @@ export const gocardless = Gateway.make({
   notifications: { events: [], before: "webhookSecret" },
   open: Effect.fnUntraced(function* (settings) {
     const { verifying: client } = yield* Http.Http;
-    const mac = yield* Mac.Mac;
+    const signed = Effect.provideService(Mac.Mac, yield* Mac.Mac);
     const base = baseOf(settings);
 
     const send = (request: HttpClientRequest.HttpClientRequest) =>
@@ -391,7 +378,8 @@ export const gocardless = Gateway.make({
       }),
 
       notified: Effect.fn("GoCardless.notified")(function* (notification) {
-        if (!(yield* isSigned(mac, settings.webhookSecret, notification)))
+        const signatures = Option.toArray(Headers.get(notification.headers, "webhook-signature"));
+        if (!(yield* signed(Sameness.isSigned(settings.webhookSecret, notification.body, signatures))))
           return yield* Failure.refused("The notification is not signed by GoCardless.");
         const { events } = yield* Gateway.notice(Events)(notification);
         return Array.flatten(yield* Effect.forEach(events, news));

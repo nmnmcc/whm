@@ -13,6 +13,7 @@ import { Email, Slug } from "#domain/Text";
 import type { ProviderKind, SignInChange } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
+import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
 import * as Identities from "#server/Identities";
 import { inquiry, known, operation } from "#server/Operation";
@@ -103,7 +104,7 @@ const service = Effect.gen(function* () {
     const departed =
       options.by === undefined
         ? yield* Identities.setOut(options.to ?? slug, "/orders")
-        : yield* Identities.setOutToConnect({ _tag: "User", id: options.by }, options.to ?? slug, password);
+        : yield* Identities.setOutToConnect(options.by, options.to ?? slug);
     const parameters = new URL(departed.url).searchParams;
     const at = Math.floor((yield* Clock.currentTimeMillis) / 1000);
     const claims = {
@@ -256,6 +257,13 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const { note } = yield* arrive(yield* visit({ sub: "1", isVerified: false }));
         yield* Identities.register(note, newcomer).pipe(fromHere);
         World.isWith(yield* userOf(ada), { verifiedAt: null });
+        // Whoever reads the mails there and chooses a password is the only one who gets in then.
+        const { id } = yield* userOf(ada);
+        yield* operation(Credentials.sendReset({ _tag: "User", id }));
+        yield* Credentials.resetPassword({ token: yield* World.lastLink, password }).pipe(fromHere);
+        assert.isNotNull((yield* userOf(ada)).verifiedAt);
+        const back = yield* arrive(yield* visit({ sub: "1", isVerified: false }));
+        assert.strictEqual(back.answer._tag, "Unknown");
 
         const other = Email.make("lena@example.com");
         const second = yield* arrive(yield* visit({ sub: "2" }));
@@ -277,7 +285,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
 
         const { secret } = yield* inquiry(SecondSteps.proposeTotp(person));
         const code = Effect.map(Totp.code(secret), (digits) => Redacted.make(digits));
-        yield* SecondSteps.enableTotp(person, { secret, code: yield* code, password });
+        yield* operation(SecondSteps.enableTotp(person, { secret, code: yield* code }));
         // Each code works once.
         yield* TestClock.adjust(Duration.seconds(30));
 
@@ -294,6 +302,18 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.deepStrictEqual(entered.answer, { _tag: "Entered", next: "/orders" });
         assert.isNotNull(entered.token);
         assert.deepStrictEqual(yield* told, ["identity_added", "authenticator_added"]);
+
+        // A note counts no longer than what it stands for, and asking with it again does not renew it.
+        const late = yield* arrive(yield* visit({ sub: "7" }));
+        yield* TestClock.adjust(Duration.minutes(10));
+        const again = yield* Identities.prove(late.note, { code: null }).pipe(fromHere);
+        yield* TestClock.adjust(Duration.minutes(6));
+        const expired = Identities.prove(again.note, { code: yield* code }).pipe(fromHere);
+        assert.strictEqual(yield* outcome(expired), "elsewhere_expired");
+        const cut = yield* arrive(yield* visit({ sub: "7" }));
+        yield* operation(Identities.disconnect(person.id, slug));
+        const gone = Identities.prove(cut.note, { code: yield* code }).pipe(fromHere);
+        assert.strictEqual(yield* outcome(gone), "elsewhere_expired");
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -350,10 +370,6 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         yield* configure();
         const owner = yield* register();
         const lena = yield* register(Email.make("lena@example.com"));
-        assert.strictEqual(
-          yield* refusal(Identities.setOutToConnect(owner, slug, Redacted.make("wrong password"))),
-          "password_wrong",
-        );
         // Somebody else who is signed in in that browser does not get it.
         const away = yield* visit({ sub: "7" }, { by: owner.id });
         assert.strictEqual(yield* outcome(arrive(away, lena.id)), "elsewhere_expired");
@@ -410,14 +426,17 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.isTrue(String.endsWith("/login/with/example")(found?.returnUrl ?? ""));
         assert.deepStrictEqual(yield* inquiry(Identities.offered), [{ slug, name: "Example" }]);
 
-        yield* Identities.editProvider(id, {
+        const edit = {
           kind: "oidc",
           name: "Example",
           slug,
           issuer: new URL(issuer),
           clientId,
           enabled: false,
-        });
+        } as const;
+        const other = { ...edit, kind: "github", issuer: null } as const;
+        assert.strictEqual(yield* refusal(Identities.editProvider(id, other)), "module_settings_incomplete");
+        yield* Identities.editProvider(id, edit);
         assert.isEmpty(yield* inquiry(Identities.offered));
         assert.strictEqual(yield* refusal(Identities.setOut(slug, "/").pipe(fromHere)), "not_found");
         yield* operation(Identities.removeProvider(id));

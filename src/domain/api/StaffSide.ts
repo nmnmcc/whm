@@ -13,6 +13,7 @@ import { CustomerNotesApi } from "./CustomerNotes.ts";
 import { CustomersApi } from "./Customers.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
+import { FieldsApi, ProductFieldsApi } from "./Fields.ts";
 import { HoldingsApi } from "./Holdings.ts";
 import { HooksApi } from "./Hooks.ts";
 import { StaffHostedApi } from "./Hosted.ts";
@@ -71,6 +72,7 @@ export class StaffSide extends HttpApi.make("staff")
   .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi, StoresApi, BackupsApi, ReleasesApi)
   .add(ProjectsApi, ProjectSetupApi)
   .add(CustomerNotesApi, CustomerFilesApi)
+  .add(FieldsApi, ProductFieldsApi)
   .middleware(SameOrigin)
   .middleware(HttpApiMiddleware.ProblemDetails)
   .prefix("/api") {}

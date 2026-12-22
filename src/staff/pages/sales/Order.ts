@@ -100,13 +100,13 @@ export const Order = Html.component({
 
         const details = () => [
           Facts(h, [
-            [titles.Customer, CustomerLink(h, visit, customer)],
+            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [sales.orderedOn, Day(h, words, order.placedOn)],
             [sales.ip, order.ip],
             [document.total, words.format.money(order.total)],
             [titles.Invoice, invoice === null ? null : InvoiceLink(h, words, visit, invoice)],
             [titles.Promotion, order.promotion],
-            [titles.Affiliate, affiliate === null ? null : CustomerLink(h, visit, affiliate)],
+            [titles.Affiliate, affiliate === null ? null : CustomerLink(h, words, visit, affiliate)],
             [own.notes, order.notes === "" ? null : h.span.class("written").children(order.notes)],
           ]),
           h.div.class("row").children(

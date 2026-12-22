@@ -32,6 +32,7 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   products: { area: "customers", icon: "inventory_2" },
   customers: { area: "customers", icon: "person_add" },
   countries: { area: "customers", icon: "flag" },
+  origins: { area: "customers", icon: "signpost" },
   lifetimes: { area: "customers", icon: "timelapse" },
   top_customers: { area: "customers", icon: "star" },
   promotions: { area: "customers", icon: "sell" },

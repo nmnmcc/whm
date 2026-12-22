@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "税费",
     accounts: "账户",
     security: "登录与安全",
+    retention: "数据保留",
     affiliates: "推广计划",
     support: "支持",
     content: "帮助、新闻与网络",
@@ -301,9 +302,9 @@ export const settings: Messages["settings"] = {
       label: "客户不能自行更改的项目",
       help: "尚未填写的项目仍可由客户填写，之后只有员工可以更改。",
     },
-    consentBox: {
-      label: "注册时是否询问接收新闻与优惠",
-      help: "在欧盟等地区，预先勾选不构成同意。",
+    askForConsent: {
+      label: "注册时询问是否接收新闻与优惠",
+      help: "显示一个选项框。只有本人勾选才构成同意。",
     },
     consentText: {
       label: "勾选框旁的文字",
@@ -487,6 +488,14 @@ export const settings: Messages["settings"] = {
       label: "已关闭工单删除期限",
       help: "至少 30 天，从最后一条消息算起。消息、备注和附件会一并删除。",
     },
+    eraseAccountsAfter: {
+      label: "清除未使用和已关闭的账户",
+      help: "从最后一张已付账单或最后一笔付款算起。从未付款的账户会立即清除。账单、贷项通知单和付款依法保留。",
+    },
+    eraseLoneUsers: {
+      label: "一并清除没有其他账户的用户",
+      help: "只登录此账户的用户会随账户一起清除。",
+    },
     domainContact: {
       label: "所有域名的联系人",
       help: "在注册局负责所有域名的管理、技术和付款事宜的人。如果留空，则由各域名的注册人负责。",
@@ -517,7 +526,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "用于推荐的后缀",
-      help: "每行一个。留空时使用在售的前四个后缀。",
+      help: "每行一个。留空时使用在售后缀中 wsctl 能查询是否可注册的前四个。",
     },
     keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
     askForReleases: {
@@ -554,7 +563,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "账单联系电话",
-      help: "XRechnung 需要此项，以及贵公司的电子邮件地址。",
+      help: "XRechnung 需要此项，以及贵公司的电子邮件地址。号码若没有 + 和国家/地区代码，则视为贵公司所在国家或地区的本地号码。",
     },
     bankAccount: {
       label: "银行账户",

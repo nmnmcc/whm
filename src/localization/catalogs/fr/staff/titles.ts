@@ -1,7 +1,7 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const titles: StaffTexts["titles"] = {
-  Overview: "Vue d’ensemble",
+  Overview: "Synthèse",
   SignIn: "Se connecter",
   ForgotPassword: "Mot de passe oublié",
   Search: "Recherche",
@@ -86,6 +86,8 @@ export const titles: StaffTexts["titles"] = {
   OwnWords: "Textes des pages",
   Website: "Éléments pour votre site web",
   Departments: "Services d’assistance",
+  CustomFields: "Champs personnalisés",
+  ProductFields: "Champs personnalisés d’un produit",
   Announcements: "Actualités",
   Articles: "Articles d’aide",
   NewArticle: "Nouvel article d’aide",

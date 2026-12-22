@@ -10,6 +10,7 @@ import { LinkToken } from "./Credentials.ts";
 import { CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { NewPassword } from "./Password.ts";
+import { reachable } from "./Phone.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 
 /** What people say about themselves, apart from any account. */
@@ -30,7 +31,7 @@ export const Membership = Schema.Struct({
 export type Membership = typeof Membership.Type;
 
 /** What someone who is signed in already fills in for a further account. It begins with the address of theirs. */
-export const AccountOpening = Schema.Struct(Struct.omit(NewCustomer.fields, ["email"]));
+export const AccountOpening = reachable(Schema.Struct(Struct.omit(NewCustomer.to.fields, ["email"])));
 export type AccountOpening = typeof AccountOpening.Type;
 
 /** What whoever has the link of an invitation learns of it. */
@@ -101,8 +102,8 @@ export const EntryLink = Schema.Struct({
   expiresAt: Schema.DateTimeUtc,
 });
 
-/** What someone says on the phone to show who they are, or nothing as long as they have made none. */
-export const PhonePin = Schema.Struct({ pin: Schema.NullOr(Schema.Redacted(Schema.String)) });
+/** What someone says on the phone to show who they are. */
+export const PhonePin = Schema.Struct({ pin: Schema.Redacted(Schema.String) });
 
 /** What somebody has said on the phone, as staff have heard it. */
 export const HeardPin = Schema.Struct({ pin: Schema.Redacted(Schema.String.check(Schema.isMaxLength(20))) });

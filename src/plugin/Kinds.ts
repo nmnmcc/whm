@@ -4,15 +4,16 @@
  *
  * @since 0.1.0
  */
-import { Effect, Schema } from "effect";
+import { Effect, type Schema } from "effect";
 import type { Aead, Digest, Mac, SecureRandom, Signature } from "effect/crypto";
 
 import type { SettingsSchema } from "#domain/Modules";
 import type { Database } from "#server/database/Database";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
+import { settingsIn } from "#server/modules/Discretion";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
-import { type ModuleError, refused } from "#server/modules/ModuleError";
+import type { ModuleError } from "#server/modules/ModuleError";
 
 /**
  * What a module may use when it is opened: the clients of HTTP, the database
@@ -84,7 +85,4 @@ export const opening =
     open: (settings: S["Type"]) => Effect.Effect<Opened, ModuleError, Services>,
   ) =>
   (stored: Schema.Json): Effect.Effect<Opened, ModuleError, Services> =>
-    Schema.decodeEffect(Schema.toCodecJson(settings))(stored).pipe(
-      Effect.catchTag("SchemaError", (error) => refused(`The settings are incomplete: ${error.message}`)),
-      Effect.flatMap(open),
-    );
+    Effect.flatMap(settingsIn(settings, stored), open);

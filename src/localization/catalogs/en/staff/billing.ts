@@ -78,6 +78,9 @@ export const billing = {
     collectHint: "Somebody else collects this debt. wsctl sends no reminders, charges nothing and adds no late fee.",
     collectNoMore: "Take back from collection",
     copy: "Duplicate",
+    remove: "Delete the draft",
+    removeQuestion: "Delete this draft?",
+    removeConsequence: "It is gone as if it had never been written. This cannot be undone.",
     replace: "Replace with a corrected invoice",
     replaceHint:
       "A new invoice is issued with the next number, with the address and the taxes of today. A credit note takes the old one back, and what was paid for it pays the new one. The customer gets both by mail.",
@@ -126,6 +129,7 @@ export const billing = {
     submit: "Invoice now",
     due: "Invoice what is due",
     dueHint: "Invoices at once what the daily work would invoice today.",
+    dueNotify: "Mail the invoices to the customer",
     next: (what: string, price: string, day: string) => `${what}: ${price}, from ${day}`,
     other: (what: string, price: string) => `${what}: ${price}`,
   },

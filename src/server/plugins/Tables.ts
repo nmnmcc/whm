@@ -5,12 +5,13 @@
  * made from them is not given again once they change.
  */
 import type { MigrationConfig } from "drizzle-orm/migrator";
-import { Array, Effect, Path, Result, Schema } from "effect";
+import { Array, Effect, Number, Path, Result, Schema, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
+import type { Migrations } from "#domain/Health";
 import { schemaOf } from "#domain/Plugins";
 
-import { type Candidate, loadable } from "./Loader.ts";
+import { type Candidate, type Checked, fitting, loadable } from "./Loader.ts";
 
 /** The schema that the migrations of plugins are recorded in, beside those of wsctl, so that a plugin's holds its tables alone. */
 export const recordsSchema = "drizzle";
@@ -43,6 +44,23 @@ const noted = (schema: string) =>
     );
   });
 
+/** The plugins among some that have tables, and where the migrations of these are. */
+const withTables = Effect.fnUntraced(function* (plugins: ReadonlyArray<Checked>) {
+  const path = yield* Path.Path;
+  return yield* Effect.forEach(
+    Array.filterMap(plugins, ({ candidate: { directory }, plugin: { migrations: folder, name } }) =>
+      folder === undefined ? Result.failVoid : Result.succeed({ name, directory, folder }),
+    ),
+    ({ directory, folder, name }) =>
+      directory === null
+        ? Effect.die(`The migrations of ${name} are nowhere to be found, as it lies in no directory.`)
+        : Effect.succeed({
+            name,
+            config: { migrationsFolder: path.join(directory, folder), ...recordOf(name) } satisfies MigrationConfig,
+          }),
+  );
+});
+
 /**
  * Brings the tables of the plugins up to date, with `migrate` of the driver
  * that connects to PostgreSQL. Nothing is migrated if a plugin cannot be
@@ -52,21 +70,30 @@ export const migrations = Effect.fn("Plugins.migrations")(function* <E, R>(
   candidates: ReadonlyArray<Candidate>,
   migrate: (config: MigrationConfig) => Effect.Effect<unknown, E, R>,
 ) {
-  const path = yield* Path.Path;
-  const withTables = Array.filterMap(yield* loadable(candidates), ({ candidate: { directory }, plugin }) =>
-    plugin.migrations === undefined
-      ? Result.failVoid
-      : Result.succeed({ name: plugin.name, directory, folder: plugin.migrations }),
-  );
   yield* Effect.forEach(
-    withTables,
-    ({ directory, folder, name }) =>
-      directory === null
-        ? Effect.die(`The migrations of ${name} are nowhere to be found, as it lies in no directory.`)
-        : Effect.andThen(
-            migrate({ migrationsFolder: path.join(directory, folder), ...recordOf(name) }),
-            noted(schemaOf(name)),
-          ),
+    yield* withTables(yield* loadable(candidates)),
+    ({ config, name }) => Effect.andThen(migrate(config), noted(schemaOf(name))),
     { discard: true },
   );
 }, Effect.orDie);
+
+/**
+ * How many migrations of the plugins the database has, and which it still
+ * lacks, each behind the name of its plugin. `progressOf` of the driver tells
+ * it of one folder. A plugin that cannot be loaded has none.
+ */
+export const progress = Effect.fn("Plugins.progress")(function* <E, R>(
+  candidates: ReadonlyArray<Candidate>,
+  progressOf: (config: MigrationConfig) => Effect.Effect<Migrations, E, R>,
+) {
+  const each = yield* Effect.forEach(yield* withTables(fitting(candidates)), ({ config, name }) =>
+    Effect.map(progressOf(config), ({ applied, pending }) => ({
+      applied,
+      pending: Array.map(pending, (migration) => `${name}/${migration}`),
+    })),
+  );
+  return {
+    applied: Number.sumAll(Array.map(each, Struct.get("applied"))),
+    pending: Array.flatMap(each, Struct.get("pending")),
+  } satisfies Migrations;
+});

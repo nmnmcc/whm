@@ -53,6 +53,8 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     event: sample.event,
     expiresOn,
     failures: format.number(2),
+    // Fields are the operator's own, so made-up ones would not fit any template.
+    fields: {},
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],
     ip: "192.0.2.10",
@@ -82,6 +84,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     renewal: renewal.automatic(money(12)),
     rule: sample.rule,
     server: "server1.example.net",
+    serviceFields: {},
     services: [{ product, domain, link }],
     status: sample.status,
     subject: sample.subject,

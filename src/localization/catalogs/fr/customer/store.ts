@@ -57,7 +57,9 @@ export const store: CustomerTexts["store"] = {
     },
     name: "Nom de domaine",
     nameHint: "Par exemple example.com. Les lettres de toutes les écritures sont possibles.",
-    wanted: "Quel nom souhaitez-vous ?",
+    hostname: "Nom d’hôte",
+    hostnameHint: "Le nom de votre serveur, par exemple server1.example.com.",
+    wanted: "Un nom, ou quelques mots",
     found: "Résultats",
     states: {
       available: "Libre",
@@ -84,7 +86,8 @@ export const store: CustomerTexts["store"] = {
     premiumTerm: (price, renewal) => `${price} la première année, puis ${renewal} par an`,
     premiumHint:
       "Le registre demande davantage pour les noms premium que pour les autres. Ils se renouvellent année par année.",
-    ideas: "D’autres noms disponibles",
+    length: "Longueur",
+    upTo: (n: Count): string => `Jusqu’à ${n.text} caractères`,
     ask: "Nous contacter",
     bring: "Le transférer chez nous",
     extension: "Extension",
@@ -145,6 +148,8 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "Modifier le panier",
+    rootPassword: "Mot de passe root",
+    rootPasswordHint: "Si vous le laissez vide, nous en choisissons un. Vous le trouverez dans votre service.",
     strangers: "Connectez-vous ou créez un compte pour commander. Votre panier est conservé.",
     strangersOnly: "Connectez-vous pour commander. Votre panier est conservé.",
     notAllowed:

@@ -45,7 +45,9 @@ export const store: CustomerTexts["store"] = {
     },
     name: "ドメイン名",
     nameHint: "例：example.com。日本語などの文字も使えます。",
-    wanted: "ご希望の名前",
+    hostname: "ホスト名",
+    hostnameHint: "サーバーの名前です。例：server1.example.com。",
+    wanted: "ドメイン名、またはキーワード",
     found: "検索結果",
     states: {
       available: "取得できます",
@@ -66,7 +68,8 @@ export const store: CustomerTexts["store"] = {
     premiumTerm: (price, renewal) => `初年度 ${price}、2 年目以降 ${renewal}／年`,
     premiumHint:
       "プレミアムドメインは、レジストリが通常より高い料金を設定しているドメインです。更新は 1 年ごとになります。",
-    ideas: "ほかに取得できるドメイン",
+    length: "文字数",
+    upTo: (n: Count): string => `${n.text} 文字まで`,
     ask: "お問い合わせ",
     bring: "当社へ移管",
     extension: "ドメイン拡張子",
@@ -122,6 +125,8 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "カートを変更する",
+    rootPassword: "root パスワード",
+    rootPasswordHint: "空のままにすると、こちらで決めます。サービスのページで確認できます。",
     strangers: "ご注文にはログインまたはアカウントの作成が必要です。カートの内容は保持されます。",
     strangersOnly: "ご注文にはログインが必要です。カートの内容は保持されます。",
     notAllowed: "このアカウントで注文する権限がありません。アカウントの所有者に権限の追加をご依頼ください。",

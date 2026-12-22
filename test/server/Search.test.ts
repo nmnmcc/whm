@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
-import { Array, Effect, Record, Schema, Stream } from "effect";
+import { Array, Effect, Record, Redacted, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 
 import type { Permission } from "#domain/Permission";
@@ -10,6 +10,7 @@ import * as tables from "#server/database/schema/index";
 import { matching } from "#server/database/Search";
 import { inquiry, operation } from "#server/Operation";
 import * as Search from "#server/Search";
+import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
 
@@ -84,18 +85,19 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       });
       yield* World.pay(invoice, "ch_cobol_1");
       yield* Desk.addContact(customerId, { name: "Cobol Friend" });
+      const stored = yield* PaymentTokens.stored(Redacted.make("pm_1"));
       yield* operation(
         Writer.use((writer) =>
           writer
             .insert(tables.payMethods)
-            .values({ customerId, gateway: "stripe", token: "pm_1", label: "Visa •••• 4242", isDefault: true }),
+            .values({ customerId, gateway: "stripe", ...stored, label: "Visa •••• 4242", isDefault: true }),
         ),
       );
       const [sales, help] = [yield* Desk.addDepartment("Sales"), yield* Desk.addDepartment("Help")];
       const ask = (departmentId: typeof sales, subject: string) =>
         World.onAccount(
           customerId,
-          Support.open({ departmentId, subject, priority: "low", message: "Hello.", serviceId: null }, []),
+          Support.open({ departmentId, subject, priority: "low", message: "Hello.", serviceId: null, answers: {} }, []),
         );
       yield* ask(sales, "Cobol prices");
       yield* ask(help, "Cobol does not compile");

@@ -28,6 +28,9 @@ export const StoredRule = Schema.Literals([
   "currencies_decimals_final",
   "product_groups_slug_taken",
   "products_feature",
+  "fields_key_taken",
+  "fields_origin",
+  "fields_on_invoice",
   "products_slug_taken",
   "products_in_stock",
   "options_quantities",
@@ -43,6 +46,7 @@ export const StoredRule = Schema.Literals([
   "categories_tree",
   "departments_email_taken",
   "services_depth",
+  "services_account_taken",
   "blocks_network_taken",
   "ticket_statuses_meaning",
   "ticket_statuses_name",
@@ -72,16 +76,21 @@ export const StoredRule = Schema.Literals([
   "identities_taken",
   "identities_one_each",
   "in_use",
+  "invoices_stay",
+  "accounts_currency_differs",
 ]);
 
 /** Rules the program enforces. */
 export const ProgramRule = Schema.Literals([
   "account_closed",
   "action_not_offered",
-  "account_in_use",
+  "account_has_credit",
+  "account_disputed",
+  "accounts_same",
   "action_in_progress",
   "address_area_unknown",
   "address_unknown",
+  "address_unproven",
   "addon_not_offered",
   "affiliate_is_customer",
   "affiliate_unknown",
@@ -188,6 +197,7 @@ export const ProgramRule = Schema.Literals([
   "payout_exceeds_commission",
   "note_not_yours",
   "permission_not_yours",
+  "copies_not_yours",
   "price_change_outdated",
   "price_changed",
   "project_customer_linked",
@@ -224,6 +234,13 @@ export const ProgramRule = Schema.Literals([
   "sign_in_blocked",
   "template_unreadable",
   "template_variable_unknown",
+  "field_answer",
+  "field_kind_kept",
+  "field_unknown",
+  "field_not_settable",
+  "field_setting_department",
+  "field_setting_kept",
+  "placeholder_unknown",
   "ticket_changed",
   "ticket_without_message",
   "ticket_closed_by_staff",
@@ -298,6 +315,15 @@ export class Unproven extends Schema.TaggedError<Unproven, { readonly brand: uni
   "Unproven",
   { puzzle: Puzzle },
   { httpApiStatus: 428 },
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}
+
+/** Whoever is signed in has to show again that it is them before they do this. Then the same call goes through. */
+export class Unconfirmed extends Schema.TaggedError<Unconfirmed, { readonly brand: unique symbol }>()(
+  "Unconfirmed",
+  {},
+  { httpApiStatus: 403 },
 ) {
   override readonly [ErrorReporter.ignore] = true;
 }

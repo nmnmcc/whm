@@ -4,7 +4,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 import { isRecurring } from "#domain/Cycle";
 import { agree } from "#domain/Discount";
-import { type HoldingsOrder, HoldingsWork } from "#domain/Holdings";
+import { type HoldingsOrder, HoldingsWork, needOfWork } from "#domain/Holdings";
 import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
 
 import * as Domains from "../Domains.ts";
@@ -15,6 +15,7 @@ import * as Registration from "../Registration.ts";
 import * as Services from "../Services.ts";
 import * as Several from "../Several.ts";
 import * as Upgrades from "../Upgrades.ts";
+import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 
 const unfit = refuse("work_not_fitting");
@@ -85,5 +86,7 @@ export const work = (customerId: CustomerId, { domains, services, work: wanted }
   });
 
 export const HoldingsLive = HttpApiBuilder.group(Api, "holdings", (handlers) =>
-  handlers.handleAll({ work: ({ params, payload }) => work(params.id, payload) }),
+  handlers.handleAll({
+    work: ({ params, payload }) => Effect.andThen(permitted(needOfWork(payload.work)), work(params.id, payload)),
+  }),
 );

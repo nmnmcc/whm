@@ -1,24 +1,28 @@
 /** What the account says of its customer, where its mails go, and to whom it belongs. */
-import { Array, Redacted, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { QuestionFields } from "#components/CustomFields";
 import { ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { dialled } from "#components/Phone";
 import { languages, ZoneField } from "#components/Profile";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { type AccountView, Handover, MailChoice, Profile } from "#domain/Accounts";
+import { type AccountView, Handover, MailChoice, Profile, ProfileChange } from "#domain/Accounts";
 import { EmailChange } from "#domain/Credentials";
+import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { Receiving } from "#domain/Electronic";
+import { reachable } from "#domain/Phone";
 import { AccountMailKind, type LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
-import { demands, OwnAddress } from "../../Opening.ts";
+import { beginningAddress, demands, OwnAddress } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -100,9 +104,9 @@ const HandoverForm = Form.make("HandoverForm", {
 const Message = UiSchema.TaggedEnum({ HandedOver: {} });
 
 const ProfileForm = Form.make("ProfileForm", {
-  input: Profile,
+  input: reachable(withQuestions(ProfileChange.to.fields)),
   command: EditAccount,
-  args: (payload) => ({ payload }),
+  args: (values) => ({ payload: withAnswers(values) }),
 });
 
 const filled = Form.filled(Profile);
@@ -132,6 +136,11 @@ export const Account = Html.component({
 
       const names = words.messages.vocabulary.profileField;
 
+      const beginning = (account: typeof AccountView.Type) => {
+        const known = filled(account);
+        return { ...known, address: beginningAddress(visit, known.address) };
+      };
+
       const profileSection = (account: typeof AccountView.Type) => {
         const { locked } = account;
         const shown = (field: LockableField, value: string | null) =>
@@ -152,7 +161,7 @@ export const Account = Html.component({
                 ]),
               ),
           ProfileForm(h, {
-            props: { subject: null, initial: filled(account) },
+            props: { subject: null, initial: { ...beginning(account), questions: questionsOf(account.fields) } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -169,7 +178,7 @@ export const Account = Html.component({
                   fields.text(fields.cell("company"), {
                     label: profile.company,
                     autocomplete: "organization",
-                    isExpected: demands(visit.site, "company"),
+                    isDemanded: demands(visit.site, "company"),
                   }),
                 ),
                 open("address", OwnAddress(h, words, texts, visit, fields, fields.cell("address"))),
@@ -177,10 +186,9 @@ export const Account = Html.component({
                   "phone",
                   fields.optionalText(fields.cell("phone"), {
                     label: profile.phone,
-                    hint: profile.phoneHint,
-                    type: "tel",
+                    ...dialled(words, form.whole.value.phone, form.whole.value.address),
                     autocomplete: "tel",
-                    isExpected: demands(visit.site, "phone"),
+                    isDemanded: demands(visit.site, "phone"),
                   }),
                 ),
                 open(
@@ -188,13 +196,14 @@ export const Account = Html.component({
                   fields.text(fields.cell("taxId"), {
                     label: profile.taxId,
                     hint: profile.taxIdHint,
-                    isExpected: demands(visit.site, "taxId"),
+                    isDemanded: demands(visit.site, "taxId"),
                   }),
                 ),
                 account.taxIdState !== null &&
                   h.p
                     .class(account.taxIdState === "unknown" ? "notice notice-bad" : "notice")
                     .children(profile.taxIdState[account.taxIdState]),
+                ...QuestionFields(h, words, fields, fields.cell("questions"), account.fields),
                 fields.select(fields.cell("language"), {
                   label: profile.language,
                   hint: profile.languageHint,
@@ -205,7 +214,7 @@ export const Account = Html.component({
                   none: profile.timeZoneNone,
                 }),
                 fields.checkbox(fields.cell("marketing"), { label: profile.marketing }),
-                fields.submit(words.messages.common.save),
+                fields.save(),
               );
             },
           }),
@@ -219,10 +228,7 @@ export const Account = Html.component({
             props: { subject: null, initial: receivingOf(receiving) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
-              return fields.form(
-                ReceivingFields(h, words, fields, form.whole, visit.site.einvoices),
-                fields.submit(words.messages.common.save),
-              );
+              return fields.form(ReceivingFields(h, words, fields, form.whole, visit.site.einvoices), fields.save());
             },
           }),
         );
@@ -232,7 +238,7 @@ export const Account = Html.component({
           h.h2(addressTexts.title),
           h.p(email),
           AddressForm(h, {
-            props: { success: addressTexts.done, subject: null, initial: { email: "", password: Redacted.make("") } },
+            props: { success: addressTexts.done, subject: null, initial: { email: "" } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -241,10 +247,6 @@ export const Account = Html.component({
                   hint: addressTexts.hint,
                   type: "email",
                   autocomplete: "email",
-                }),
-                fields.password(fields.cell("password"), {
-                  label: emailTexts.password,
-                  autocomplete: "current-password",
                 }),
                 fields.submit(addressTexts.save),
               );
@@ -266,7 +268,7 @@ export const Account = Html.component({
                   label: texts.account.mailKinds.kinds,
                   options: Array.map(AccountMailKind.literals, (value) => ({ value, label: mailKind[value] })),
                 }),
-                fields.submit(words.messages.common.save),
+                fields.save(),
               );
             },
           }),
@@ -282,7 +284,7 @@ export const Account = Html.component({
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.checkbox(fields.cell("allowed"), { label: texts.account.entryLinks.allow }),
-                fields.submit(words.messages.common.save),
+                fields.save(),
               );
             },
           }),
@@ -297,7 +299,7 @@ export const Account = Html.component({
             : h.div.class("stack").children(
                 h.p(own.intro),
                 HandoverForm(h, {
-                  props: { subject: null, initial: { contactId: "", password: Redacted.make("") } },
+                  props: { subject: null, initial: { contactId: "" } },
                   onEmit: { Sent: () => Message.HandedOver() },
                   view: (form) => {
                     const fields = Fields.of(h, words, form);
@@ -308,10 +310,6 @@ export const Account = Html.component({
                           value: id,
                           label: `${name} · ${email}`,
                         })),
-                      }),
-                      fields.password(fields.cell("password"), {
-                        label: emailTexts.password,
-                        autocomplete: "current-password",
                       }),
                       fields.submit(own.save),
                     );

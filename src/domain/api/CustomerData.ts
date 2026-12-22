@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { DataQuery } from "../CustomerData.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CustomerId } from "../Ids.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, StaffAccess, StaffIdentity } from "./Access.ts";
 
 export class CustomerDataApi extends HttpApiGroup.make("customerData")
   .add(
@@ -14,10 +14,10 @@ export class CustomerDataApi extends HttpApiGroup.make("customerData")
       query: DataQuery,
       success: HttpApiSchema.StreamUint8Array({ contentType: "application/json" }),
       error: [Refused, NotFound],
-    }),
+    }).middleware(Confirmed),
   )
   // Whoever answers for the data of customers, as they also close their accounts.
-  .annotate(NeedsOfStaff, "customers.close")
+  .annotate(AreaOfStaff, "customers.close")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

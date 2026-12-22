@@ -27,6 +27,7 @@ class SetRecords extends UiHttpApi.CommandService<SetRecords>()("registrar/SetRe
 const ZoneForm = Form.about("ZoneForm", DomainId, {
   input: ZoneInput,
   command: SetRecords,
+  needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const filled = Form.filled(ZoneInput);
@@ -64,7 +65,7 @@ export const Records = Html.component({
     view: (h) => {
       const { words } = h.reads;
       const { id, name } = h.props;
-      const { common, registry } = words.messages;
+      const { registry } = words.messages;
       const own = registry.records;
 
       const ZoneFields = (form: Fields.Parts<typeof ZoneInput.Encoded>, kinds: ReadonlyArray<RecordKind>) => {
@@ -122,7 +123,7 @@ export const Records = Html.component({
                 fields.integer(Form.at(line, "ttl"), { label: own.ttl }),
               ),
           }),
-          fields.submit(common.save),
+          fields.save(),
         );
       };
 

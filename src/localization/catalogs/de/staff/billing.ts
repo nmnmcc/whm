@@ -80,6 +80,9 @@ export const billing: StaffTexts["billing"] = {
       "Jemand anderes treibt diese Forderung ein. wsctl mahnt nicht, zieht nichts ein und berechnet keine Mahngebühr.",
     collectNoMore: "Aus dem Inkasso zurückholen",
     copy: "Duplizieren",
+    remove: "Entwurf löschen",
+    removeQuestion: "Diesen Entwurf löschen?",
+    removeConsequence: "Er verschwindet, als wäre er nie geschrieben worden. Das lässt sich nicht rückgängig machen.",
     replace: "Durch eine korrigierte Rechnung ersetzen",
     replaceHint:
       "Es wird eine neue Rechnung mit der nächsten Nummer ausgestellt, mit der heutigen Adresse und den heutigen Steuern. Eine Rechnungskorrektur hebt die alte auf, und was dafür bezahlt wurde, wird auf die neue angerechnet. Beides geht per E-Mail an das Kundenkonto.",
@@ -128,6 +131,7 @@ export const billing: StaffTexts["billing"] = {
     submit: "Jetzt in Rechnung stellen",
     due: "Fälliges in Rechnung stellen",
     dueHint: "Stellt sofort in Rechnung, was die täglichen Arbeiten heute in Rechnung stellen würden.",
+    dueNotify: "Rechnungen per E-Mail zusenden",
     next: (what, price, day) => `${what}: ${price}, ab ${day}`,
     other: (what, price) => `${what}: ${price}`,
   },

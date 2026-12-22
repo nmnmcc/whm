@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "税金",
     accounts: "アカウント",
     security: "ログインとセキュリティ",
+    retention: "データの保存期間",
     affiliates: "アフィリエイト",
     support: "サポート",
     content: "ヘルプ・お知らせ・ネットワーク",
@@ -361,9 +362,9 @@ export const settings: Messages["settings"] = {
       label: "顧客が自分で変更できない項目",
       help: "空欄は顧客が入力できます。入力後に変更できるのはスタッフだけです。",
     },
-    consentBox: {
-      label: "登録時のお知らせ・ご案内の確認",
-      help: "欧州連合などでは、あらかじめ選択されたチェックボックスは同意とみなされません。",
+    askForConsent: {
+      label: "登録時にお知らせ・ご案内の希望を確認する",
+      help: "チェックボックスを表示します。ご本人が選択した場合だけ、同意とみなされます。",
     },
     consentText: {
       label: "チェックボックスの文言",
@@ -406,7 +407,7 @@ export const settings: Messages["settings"] = {
       help: "無効にすると、メールを読めるだけではログインできなくなります。同僚による送信やコマンドラインでの発行は引き続き可能です。",
     },
     blockStaffAfter: {
-      label: "スタッフのログインを停止するまでの失敗回数",
+      label: "スタッフのログイン失敗の上限",
       help: "停止する時間と同じ長さの間に、1つのネットワークからこの回数失敗すると停止します。空欄の場合は停止しません。",
     },
     blockStaffFor: {
@@ -584,7 +585,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "候補に使う拡張子",
-      help: "1 行に 1 つずつ入力します。空欄の場合は、販売中の拡張子のうち先頭の 4 つを使います。",
+      help: "1 行に 1 つずつ入力します。空欄の場合は、販売中の拡張子のうち、wsctl が空き状況を確認できる先頭の 4 つを使います。",
     },
     keepModuleLogs: {
       label: "モジュールの呼び出し記録の保存期間",
@@ -605,6 +606,14 @@ export const settings: Messages["settings"] = {
     deleteTicketsAfter: {
       label: "終了したお問い合わせを削除するまでの期間",
       help: "30 日以上。最後のメッセージから数えます。メッセージ、メモ、添付ファイルも削除されます。",
+    },
+    eraseAccountsAfter: {
+      label: "未利用のアカウントと閉鎖したアカウントの消去",
+      help: "最後に支払われた請求書またはお支払いから数えます。一度も支払いのないアカウントはすぐに消去されます。請求書、返還請求書、お支払いは法律に従って保持されます。",
+    },
+    eraseLoneUsers: {
+      label: "ほかのアカウントのないユーザーも消去",
+      help: "このアカウントにだけログインするユーザーは、アカウントと一緒に消去されます。",
     },
     keepIncomingMails: {
       label: "受信メールの保存期間",
@@ -644,7 +653,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "請求書の電話番号",
-      help: "貴社のメールアドレスとともに XRechnung に必要です。",
+      help: "貴社のメールアドレスとともに XRechnung に必要です。「+」と国番号がない場合は、貴社の所在国で使う番号とみなします。",
     },
     bankAccount: {
       label: "銀行口座",

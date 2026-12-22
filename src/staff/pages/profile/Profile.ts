@@ -1,6 +1,7 @@
 import { Icon } from "@nmnmcc/material/Icon";
 /** What an administrator says about themselves. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -20,7 +21,7 @@ import { commands, portraitAt, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { placeholdersIn } from "../support/Desk.ts";
+import { ListPlaceholders, placeholdersIn } from "../support/Desk.ts";
 import { noticesIn } from "./Notices.ts";
 
 class GetSelf extends UiHttpApi.QueryService<GetSelf>()("staff/GetSelf", {
@@ -69,7 +70,13 @@ export const Profile = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { self: { query: GetSelf, args: () => ({}) } },
+  queries: {
+    self: { query: GetSelf, args: () => ({}) },
+    placeholders: {
+      query: ListPlaceholders,
+      args: ({ reads: { visit } }) => (visit.may("support") ? {} : undefined),
+    },
+  },
 })
   .make({
     init: () => null,
@@ -141,7 +148,13 @@ export const Profile = Html.component({
                         hint: own.signatureHint,
                         rows: 3,
                         isOwn: true,
-                        ready: [placeholdersIn(texts)],
+                        ready: [
+                          placeholdersIn(
+                            words,
+                            texts,
+                            Option.getOrElse(AsyncResult.value(h.queries.placeholders), Array.empty),
+                          ),
+                        ],
                       }),
                     visit.may("support") &&
                       fields.select(fields.cell("afterAnswer"), {
@@ -151,7 +164,7 @@ export const Profile = Html.component({
                           label: own.afterAnswers[value],
                         })),
                       }),
-                    fields.submit(words.messages.common.save),
+                    fields.save(),
                   );
                 },
               }),
@@ -160,4 +173,6 @@ export const Profile = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSelf.layer, EditSelf.layer, SavePicture.layer, RemovePicture.layer]));
+  .pipe(
+    Component.provide([GetSelf.layer, EditSelf.layer, SavePicture.layer, RemovePicture.layer, ListPlaceholders.layer]),
+  );

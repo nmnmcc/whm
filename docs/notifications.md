@@ -47,8 +47,9 @@ says that the invoice is paid.
 
 Whoever may see the settings sees the notifications, and whoever may change the settings can make and change them.
 Besides that, nobody can have something sent elsewhere that they may not see themselves: whoever wants to be told of
-payments needs the permission for billing too, and of disputes the one for disputes. A notification that tells more than
-you may see can only be changed by somebody who may see all of it.
+payments needs the permission for billing too, of disputes the one for disputes, and to include how to reach a customer the one for
+customers. A notification that tells more than you may see can only be changed by somebody who may see all of it. If you
+have one tell less, what it does not tell any more disappears from its list as well, even if it has not arrived yet.
 
 **Where they can lead.** An address that somebody types in must not become a way into your network. So wsctl goes to
 addresses of the internet only, and with encryption only. It looks at the very address that it connects to, so a name
@@ -70,6 +71,9 @@ language, the country, and whether the customer wants news and offers. With it a
 outside of wsctl, such as at a service for newsletters. Choose **Account created**, **Account details changed**,
 **E-mail address changed** and **Account closed** for that. The event about a changed address holds the new one in any
 case.
+
+**Customer erased** tells such a program to forget someone too. It has the number of the customer and nothing else about them, as nothing else
+is there any more. **Accounts merged** has the number of the account that is gone, beside the one that remains.
 
 ## If nothing arrives
 

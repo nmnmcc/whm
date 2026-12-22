@@ -3,11 +3,13 @@ import { Array, Equal, Option, Redacted, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
+import { answersOf, Questions, questionsOf } from "#domain/CustomFields";
 import { Handover } from "#domain/Holdings";
 import { ServiceId } from "#domain/Ids";
 import { NewPassword } from "#domain/Password";
@@ -21,6 +23,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { WorkAtPanel } from "./Panel.ts";
 import { ServiceFields } from "./ServiceFields.ts";
 
@@ -33,6 +36,11 @@ class EditService extends UiHttpApi.CommandService<EditService>()("staff/EditSer
   ...commands,
   group: "staffServices",
   endpoint: "edit",
+}) {}
+class AnswerFields extends UiHttpApi.CommandService<AnswerFields>()("staff/AnswerServiceFields", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "answer",
 }) {}
 class MoveDueDay extends UiHttpApi.CommandService<MoveDueDay>()("staff/MoveDueDay", {
   ...commands,
@@ -66,6 +74,12 @@ const EditForm = Form.about("EditForm", Schema.Struct({ id: ServiceId, billing: 
 });
 const filled = Form.filled(ServiceEdit);
 
+const FieldsForm = Form.about("ServiceFieldsForm", ServiceId, {
+  input: Schema.Struct({ questions: Questions }),
+  command: AnswerFields,
+  args: ({ questions }, id) => ({ params: { id }, payload: answersOf(questions) }),
+});
+
 const SuspendForm = Form.about("SuspendForm", ServiceId, {
   input: Schema.Struct({ note: OptionalLine }),
   command: WorkAtPanel,
@@ -83,6 +97,7 @@ const PasswordForm = Form.about("PasswordForm", ServiceId, {
 const HandoverForm = Form.about("ServiceHandoverForm", ServiceId, {
   input: Handover,
   command: HandOver,
+  needs: "services.passwords",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
@@ -107,12 +122,12 @@ export const ServiceForms = Html.component({
   name: "ServiceForms",
   props: Schema.Struct({
     service: StaffServiceView,
-    form: Schema.Literals(["edit", "handover", "suspend", "password", "cancel", "move"]),
+    form: Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"]),
   }),
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     places: { query: ListPlaces, args: ({ props: { form } }) => (form === "edit" ? {} : undefined) },
   },
@@ -121,7 +136,7 @@ export const ServiceForms = Html.component({
     init: () => null,
     update: { Finished: ($) => $.emit(Events.Finished()) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { sales } = texts;
       const own = sales.service;
@@ -162,6 +177,7 @@ export const ServiceForms = Html.component({
                   firstHint: own.firstHint,
                   hasPassword: service.hasPassword,
                   isAddon: service.parent !== null,
+                  mayLink: visit.may("services.passwords"),
                   serverId: service.serverId,
                 },
               ),
@@ -181,6 +197,19 @@ export const ServiceForms = Html.component({
               h.p(sales.handover.service),
               CustomerField(h, { texts, words }, form, fields.cell("customerId"), { label: sales.handover.customer }),
               fields.finish(sales.handover.submit, back),
+            );
+          },
+        });
+
+      const answering = () =>
+        FieldsForm(h, {
+          props: { subject: id, initial: { questions: questionsOf(service.fields) } },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              ...QuestionFields(h, words, fields, fields.cell("questions"), service.fields),
+              fields.finish(common.save, back),
             );
           },
         });
@@ -218,6 +247,8 @@ export const ServiceForms = Html.component({
           },
         });
 
+      const kinds = visit.may("services.commands") ? CancelKind.literals : CancelKind.pick(["end_of_period"]).literals;
+
       const cancelling = () =>
         CancelForm(h, {
           props: { subject: id, initial: { kind: "end_of_period", reason: "", stopDomain: false } },
@@ -230,7 +261,7 @@ export const ServiceForms = Html.component({
               h.p(own.cancelHint),
               fields.select(kind, {
                 label: own.when,
-                options: Array.map(CancelKind.literals, (value) => ({ value, label: vocabulary.cancelKind[value] })),
+                options: Array.map(kinds, (value) => ({ value, label: vocabulary.cancelKind[value] })),
               }),
               service.isDomainRenewed &&
                 service.domain !== null &&
@@ -277,6 +308,7 @@ export const ServiceForms = Html.component({
       return h.section.class("card stack").children(
         ...{
           edit: () => [h.h2(own.edit), Loaded(h, words, h.queries.places, editing)] as const,
+          fields: () => [h.h2(texts.titles.CustomFields), answering()] as const,
           handover: () => [h.h2(sales.handover.link), handingOver()] as const,
           suspend: () => [h.h2(own.suspendTitle), suspending()] as const,
           password: () => [h.h2(own.password), choosingPassword()] as const,
@@ -291,6 +323,7 @@ export const ServiceForms = Html.component({
       ListPlaces.layer,
       EditService.layer,
       HandOver.layer,
+      AnswerFields.layer,
       MoveDueDay.layer,
       WorkAtPanel.layer,
       SetPassword.layer,

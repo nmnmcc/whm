@@ -12,6 +12,7 @@ import * as Form from "../Form.ts";
 import { Loaded } from "../Loaded.ts";
 import { RegistrantFields } from "../Registrant.ts";
 import { asked, told } from "../RegistrarClient.ts";
+import { Unfold } from "../Unfold.ts";
 import { Words } from "../Words.ts";
 
 class ChangeMany extends UiHttpApi.CommandService<ChangeMany>()("registrar/ChangeMany", {
@@ -34,18 +35,21 @@ const Pressed = Schema.Literals(["lock", "unlock", "autoOn", "autoOff"]);
 
 const ChangeButton = Action.make("ChangeButton", Schema.Struct({ ids: ManyDomains, change: Pressed }), {
   command: ChangeMany,
+  needs: "services.commands",
   args: ({ change, ids }) => ({ payload: { ids, change: changes[change] } }),
 });
 
 const NameserversForm = Form.about("ManyNameservers", ManyDomains, {
   input: Schema.Struct({ nameservers: Delegation }),
   command: ChangeMany,
+  needs: "services.commands",
   args: ({ nameservers }, ids) => ({ payload: { ids, change: { _tag: "Nameservers" as const, nameservers } } }),
 });
 
 const ContactsForm = Form.about("ManyContacts", ManyDomains, {
   input: Schema.Struct({ registrant: Registrant }),
   command: ChangeMany,
+  needs: "services.commands",
   args: ({ registrant }, ids) => ({
     payload: {
       ids,
@@ -87,7 +91,7 @@ export const Together = Html.component({
     view: (h, { outcomes }) => {
       const { words } = h.reads;
       const { format } = words;
-      const { common, registry, rule } = words.messages;
+      const { registry, rule } = words.messages;
       const own = registry.together;
       const { domains } = h.props;
       const ids = Array.map(domains, Struct.get("id"));
@@ -118,8 +122,9 @@ export const Together = Html.component({
             button("autoOff", own.autoOff, { question: own.autoOffQuestion, consequence: own.autoOffConsequence }),
           ),
         can("nameservers") &&
-          h.details.children(
-            h.summary(own.nameservers),
+          Unfold(
+            h,
+            own.nameservers,
             NameserversForm(h, {
               props: { subject: ids, initial: { nameservers: [] } },
               onEmit: { Sent: finished },
@@ -131,14 +136,15 @@ export const Together = Html.component({
                     hint: own.nameserversHint,
                     rows: 4,
                   }),
-                  fields.submit(common.save),
+                  fields.save(),
                 );
               },
             }),
           ),
         can("contacts") &&
-          h.details.children(
-            h.summary(own.registrant),
+          Unfold(
+            h,
+            own.registrant,
             Loaded(h, words, h.queries.contacts, ({ contacts }) =>
               ContactsForm(h, {
                 props: { subject: ids, initial: { registrant: contacts.registrant } },
@@ -148,7 +154,7 @@ export const Together = Html.component({
                   return fields.form(
                     h.p(own.registrantHint),
                     RegistrantFields(h, words, fields, fields.cell("registrant")),
-                    fields.submit(common.save),
+                    fields.save(),
                   );
                 },
               }),

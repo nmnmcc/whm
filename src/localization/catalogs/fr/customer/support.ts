@@ -33,6 +33,9 @@ export const support: CustomerTexts["support"] = {
     closed: "Cette demande est fermée. Si vous écrivez à nouveau, elle sera rouverte.",
     solved: "Tout est réglé ? Vous pouvez alors fermer la demande. Un nouveau message la rouvrira.",
     close: "Fermer la demande",
+    details: "Informations",
+    detailsHint: "Vous pouvez les modifier à tout moment.",
+    kept: "Indiquées lorsque la demande relevait d’un autre service d’assistance",
     rate: "Cette réponse vous a-t-elle aidé ?",
     opinion: {
       title: "Notre aide vous a-t-elle été utile ?",

@@ -30,12 +30,13 @@ import { Language } from "#domain/Language";
 import { type Field, fieldsOf, ModuleName, type SettingsSchema, type Words } from "#domain/Modules";
 import type { PluginSource } from "#domain/Plugins";
 import { type Heard, type Listens, tell } from "#plugin/Activity";
-import type { AuthorityKind, GatewayKind, Provides, Services } from "#plugin/Kinds";
+import type * as Kinds from "#plugin/Kinds";
 import { isPlugin, type Plugin } from "#plugin/Plugin";
 import { isSetting } from "#plugin/Setting";
 
 import type { Failure } from "../database/Database.ts";
 import { type Authority, Authorities, type AuthorityModule } from "../modules/Authority.ts";
+import { discreet, settingsIn } from "../modules/Discretion.ts";
 import { type Gateway, type GatewayModule, Gateways } from "../modules/Gateway.ts";
 import { type ModuleError, unreachable } from "../modules/ModuleError.ts";
 
@@ -135,13 +136,13 @@ interface Described<Kind> {
   readonly kind: Kind;
 }
 
-interface Checked {
+export interface Checked {
   readonly plugin: Plugin;
   /** Where it comes from. */
   readonly candidate: Omit<Candidate, "exported">;
   readonly about: Words;
-  readonly gateways: ReadonlyArray<Described<GatewayKind>>;
-  readonly authorities: ReadonlyArray<Described<AuthorityKind>>;
+  readonly gateways: ReadonlyArray<Described<Kinds.GatewayKind>>;
+  readonly authorities: ReadonlyArray<Described<Kinds.AuthorityKind>>;
 }
 
 /** Describes the modules of a kind with their words, or says what is wrong with them. */
@@ -227,7 +228,7 @@ const check = (
     `The English words: ${message}`,
   ]);
   return Result.flatMap(english, (words) => {
-    const provides: Provides = exported.provides;
+    const provides: Kinds.Provides = exported.provides;
     const gateways = describe(exported.texts, words, "gateways", provides.gateways, ({ notifications }, settings) =>
       notifications === null || Array.contains(settings, notifications.before)
         ? []
@@ -330,6 +331,9 @@ const checkAll = (candidates: ReadonlyArray<Candidate>) =>
 /** Every plugin, with what keeps one from loading. */
 export const found = (candidates: ReadonlyArray<Candidate>): ReadonlyArray<Found> => checkAll(candidates).found;
 
+/** Those of the plugins that are given which can be loaded, checked. */
+export const fitting = (candidates: ReadonlyArray<Candidate>): ReadonlyArray<Checked> => checkAll(candidates).checked;
+
 /** The plugins that are given, checked, if every one of them can be loaded. */
 export const loadable = (candidates: ReadonlyArray<Candidate>) => {
   const { checked, found: listed } = checkAll(candidates);
@@ -407,11 +411,20 @@ export const playing = <E, R, E2, R2>(
 /**
  * Opens a module once for each of its settings: what it keeps, such as a token
  * that serves for hours, lasts until its settings change. A failure is not
- * kept, so the next use tries again.
+ * kept, so the next use tries again. Whatever fails, then or later, says
+ * nothing secret of the settings.
  */
-const keptOpen = <Opened>(open: (stored: Schema.Json) => Effect.Effect<Opened, ModuleError>) => {
+const keptOpen = <Opened extends object>(
+  kind: Kinds.Kind<SettingsSchema, Opened>,
+  shared: Context.Context<Kinds.Services>,
+): ((settings: Schema.Json) => Effect.Effect<Opened, ModuleError>) => {
+  const open = Effect.fnUntraced(function* (stored: Schema.Json) {
+    const own = yield* settingsIn(kind.settings, stored);
+    const opened = yield* discreet({ first: kind.open(stored) }, own).first;
+    return discreet(opened, own);
+  }, Effect.provideContext(shared));
   const last = MutableRef.make<{ readonly settings: Schema.Json; readonly opened: Opened } | null>(null);
-  return (settings: Schema.Json): Effect.Effect<Opened, ModuleError> => {
+  return (settings) => {
     const kept = MutableRef.get(last);
     return kept !== null && Equal.equals(kept.settings, settings)
       ? Effect.succeed(kept.opened)
@@ -422,7 +435,7 @@ const keptOpen = <Opened>(open: (stored: Schema.Json) => Effect.Effect<Opened, M
 /** How long a plugin may take for one activity. One that does not come to an end holds up the others until then. */
 const patience = Duration.minutes(2);
 
-const listenerOf = (plugin: ModuleName, listens: Listens, shared: Context.Context<Services>): Listener => ({
+const listenerOf = (plugin: ModuleName, listens: Listens, shared: Context.Context<Kinds.Services>): Listener => ({
   hears: Array.filter(EventName.literals, (name) => listens[name] !== undefined),
   hear: (heard) =>
     // What a plugin throws before it gives an effect is a defect as any other.
@@ -452,7 +465,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         gateways: Array.map(one.gateways, Struct.get("name")),
         authorities: Array.map(one.authorities, Struct.get("name")),
       }));
-      const shared = yield* Effect.context<Services>();
+      const shared = yield* Effect.context<Kinds.Services>();
       const gateways = new Map<ModuleName, GatewayModule>();
       const authorities = new Map<ModuleName, AuthorityModule>();
       for (const { plugin, ...modules } of checked) {
@@ -463,7 +476,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
             plugin: plugin.name,
             settings: kind.settings,
             nature: { means, notifications, taken, pay: described.pay },
-            open: keptOpen((stored) => Effect.provideContext(kind.open(stored), shared)),
+            open: keptOpen(kind, shared),
           });
         }
         for (const { kind, ...described } of modules.authorities) {
@@ -472,7 +485,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
             plugin: plugin.name,
             settings: kind.settings,
             nature: { prefixes: kind.prefixes },
-            open: keptOpen((stored) => Effect.provideContext(kind.open(stored), shared)),
+            open: keptOpen(kind, shared),
           });
         }
       }

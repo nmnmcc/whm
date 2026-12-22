@@ -84,7 +84,6 @@ export const logs = {
   failures: {
     intro: "Work that wsctl gave up after trying several times. Once the cause is gone, have it tried again.",
     none: "No work has failed.",
-    fault: "An error in wsctl:",
     dismiss: "Dismiss",
     question: "Dismiss this work?",
     consequence: "It will not be tried again. What is still needed has to be done by hand.",
@@ -93,7 +92,7 @@ export const logs = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
     advice: {
       rule: "Change what stands against it, then try again.",
-      fault: "Something in wsctl went wrong. Try again. If it comes back, report it with the text below.",
+      fault: "Something in wsctl went wrong. The log of the program says what. Try again. If it comes back, report it.",
       panel:
         "That is the answer of the server. Check whether it runs, whether wsctl gets in, and whether the account is there.",
       registrar:
@@ -109,7 +108,7 @@ export const logs = {
       mail: "That is the answer of the mail server. Check the address, and the account from which wsctl sends.",
       hook: "That is the answer of what the hook leads to. Check its address there, and whether it still takes what wsctl sends. Every attempt is listed at the hook.",
       plugin:
-        "The plugin did not finish what it does after this. What happened in wsctl stays as it is. Try again. If it comes back, report it to the makers of the plugin with this text.",
+        "The plugin did not finish what it does after this. What happened in wsctl stays as it is. Try again. If it comes back, report it to the makers of the plugin, with what the log of the program says.",
       mailbox: "That is the answer of the mail server. Mails wait there until wsctl can read them. Check the account.",
       wsctl:
         "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",

@@ -9,6 +9,7 @@ import { eq, like, or } from "drizzle-orm";
 import { Array, Effect, Function, Option, Record, Redacted, Result, Schema, String, Struct } from "effect";
 
 import { NotFound, Refused } from "#domain/Errors";
+import type { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import {
   AccessPointAccount,
@@ -505,13 +506,16 @@ export const log = (entry: Omit<typeof tables.moduleLogs.$inferInsert, "createdA
     transaction(Writer.use((writer) => writer.insert(tables.moduleLogs).values(entry))),
   );
 
-/** Keeps in the log what a module was asked to do and how that went. */
+/**
+ * Keeps in the log what a module was asked to do and how that went, with the
+ * account it was about, if it was about one.
+ */
 export const logged =
-  (module: string, action: string, request: string) =>
+  (module: string, action: string, request: string, customerId: CustomerId | null) =>
   <A, R>(call: Effect.Effect<A, ModuleError, R>) =>
     call.pipe(
       Effect.tapError(({ reason, detail }) =>
-        log({ module, action, request, response: `${reason}: ${detail}`, failed: true }),
+        log({ module, action, request, customerId, response: `${reason}: ${detail}`, failed: true }),
       ),
-      Effect.tap(() => log({ module, action, request, response: "", failed: false })),
+      Effect.tap(() => log({ module, action, request, customerId, response: "", failed: false })),
     );

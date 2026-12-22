@@ -5,7 +5,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { CustomerId } from "../Ids.ts";
 import { Span, SpanFilter } from "../Spans.ts";
 import { Statement } from "../Statements.ts";
-import { CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const document = HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" });
@@ -16,7 +16,7 @@ export class StatementsApi extends HttpApiGroup.make("statements")
     HttpApiEndpoint.get("get", "/statement", { query: SpanFilter, success: Statement, error }),
     HttpApiEndpoint.get("document", "/statement/document", { query: SpanFilter, success: document, error }),
   )
-  .annotate(NeedsOfCustomer, "billing")
+  .annotate(AreaOfCustomer, "billing")
   .middleware(CustomerAccess) {}
 
 export class StaffStatementsApi extends HttpApiGroup.make("staffStatements")
@@ -29,9 +29,12 @@ export class StaffStatementsApi extends HttpApiGroup.make("staffStatements")
       error,
     }),
     /** Mails the statement to the customer, with its document. */
-    HttpApiEndpoint.post("send", "/customers/:id/statement/mails", { params, payload: Span, error }),
+    HttpApiEndpoint.post("send", "/customers/:id/statement/mails", { params, payload: Span, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
   )
-  .annotate(NeedsOfStaff, "billing")
+  .annotate(AreaOfStaff, "billing")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

@@ -14,6 +14,7 @@ import {
   CurrentUser,
   CurrentVisitor,
   customerCookie,
+  Confirmed,
   CustomerAccess,
   CustomerInPerson,
   HumanCheck,
@@ -21,6 +22,7 @@ import {
   needOfStaff,
   ProvenHuman,
   SameOrigin,
+  SessionToken,
   StaffAccess,
   StaffCaller,
   StaffIdentity,
@@ -29,8 +31,8 @@ import {
   VisitorAccess,
 } from "#domain/api/Access";
 import { proofHeader } from "#domain/Captcha";
-import { Forbidden, Unauthorized } from "#domain/Errors";
-import { grants } from "#domain/Permission";
+import { Forbidden, Unauthorized, Unconfirmed } from "#domain/Errors";
+import { grants, type Need } from "#domain/Permission";
 
 import * as Captcha from "../Captcha.ts";
 import type { Database } from "../database/Database.ts";
@@ -100,6 +102,7 @@ const staffAccess = Layer.succeed(StaffAccess, (httpEffect, called) =>
     if (!isAllowed) return yield* new Forbidden();
     return yield* httpEffect.pipe(
       Effect.provideService(CurrentStaff, call),
+      Effect.provideService(SessionToken, call.token),
       Effect.provideService(Actor, { _tag: "Admin", id, ip: call.ip, program: call.program }),
     );
   }),
@@ -128,6 +131,7 @@ const customerAccess = Layer.effect(
           const ip = yield* address;
           return yield* httpEffect.pipe(
             Effect.provideService(CurrentCustomer, { session, token, ip }),
+            Effect.provideService(SessionToken, token),
             Effect.provideService(Actor, actorOf(session, ip)),
           );
         }),
@@ -188,11 +192,26 @@ const userAccess = Layer.effect(
           const ip = yield* address;
           return yield* httpEffect.pipe(
             Effect.provideService(CurrentUser, { session, token, ip }),
+            Effect.provideService(SessionToken, token),
             Effect.provideService(CurrentPerson, { person: { _tag: "User", id }, token }),
             Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip }),
           );
         }),
     }),
+  ),
+);
+
+const confirmed = Layer.effect(
+  Confirmed,
+  Effect.map(
+    withServices,
+    (supplied) => (httpEffect) =>
+      Effect.gen(function* () {
+        const token = yield* SessionToken;
+        // Whoever made the key of a program has shown who they are for that.
+        const isShown = Predicate.isNull(token) || (yield* supplied(Sessions.isConfirmed(token)));
+        return isShown ? yield* httpEffect : yield* new Unconfirmed();
+      }),
   ),
 );
 
@@ -241,6 +260,13 @@ const humanCheck = Layer.effect(
   ),
 );
 
+/** Makes sure that an administrator may do what they ask for, where that needs more than the call by itself. */
+export const permitted = Effect.fnUntraced(function* (...needs: ReadonlyArray<Need>) {
+  const { session } = yield* CurrentStaff;
+  if (!Array.every(needs, (needed) => grants(session.permissions, needed))) return yield* new Forbidden();
+  return session;
+});
+
 export const layer = Layer.mergeAll(
   staffIdentity,
   staffAccess,
@@ -248,6 +274,7 @@ export const layer = Layer.mergeAll(
   customerAccess,
   customerInPerson,
   userAccess,
+  confirmed,
   visitorAccess,
   sameOrigin,
   humanCheck,

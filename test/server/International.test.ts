@@ -13,7 +13,7 @@ import * as World from "../support/world.ts";
 const guest: Store.Visitor = { language: "en", customerId: null };
 
 const statesOf = (wanted: string) =>
-  Effect.map(Store.findDomains({ wanted }, guest), ({ domains }) =>
+  Effect.map(Store.findDomains({ wanted: World.wish(wanted) }, guest), ({ domains }) =>
     Array.map(domains, ({ name, state }) => `${name} ${state}`),
   );
 

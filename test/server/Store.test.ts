@@ -1,15 +1,16 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Ref, Schema, Struct } from "effect";
+import { Array, Effect, HashMap, Ref, Schema, String, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
 import { due } from "#domain/Discount";
+import { WantedDomain } from "#domain/DomainIdeas";
 import type { CustomerId } from "#domain/Ids";
 import type { RegistrarName } from "#domain/Modules";
-import { PromotionCode } from "#domain/Promotions";
+import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
-import { CartQuote, FoundDomains, type Offer, Storefront, StoreProduct, WantedDomain } from "#domain/Store";
+import { CartQuote, FoundDomains, type Narrowing, type Offer, Storefront, StoreProduct } from "#domain/Store";
 import { CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -49,11 +50,25 @@ const addReseller = Effect.gen(function* () {
 
 const search = (text: string, visitor = guest) =>
   Effect.gen(function* () {
-    const wanted = yield* Schema.decodeEffect(WantedDomain)(text);
-    const found = yield* Store.findDomains({ wanted }, visitor);
+    const found = yield* Store.findDomains({ wanted: World.wish(text) }, visitor);
     yield* Schema.decodeEffect(Schema.toType(FoundDomains), exact)(found);
     return Array.map(found.domains, ({ name, state }) => [name, state]);
   });
+
+const promotion: PromotionInput = {
+  code: PromotionCode.make("TENTH"),
+  discount: { _tag: "Percent", rate: Rate.make(10_000) },
+  recurring: true,
+  renewals: null,
+  cycles: [],
+  products: [],
+  startsOn: null,
+  endsOn: null,
+  maxUses: null,
+  oncePerCustomer: false,
+  newCustomersOnly: false,
+  notes: "",
+};
 
 layer(World.layer, { buildPerTest: true })("The store", (test) => {
   test.effect("shows what is for sale in the chosen currency, and nothing that is hidden", () =>
@@ -172,9 +187,9 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
   );
 });
 
-const quote = (cart: Partial<Cart>) =>
+const quote = (cart: Partial<Cart>, visitor = guest) =>
   inquiry(
-    Store.quote({ products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart }, guest),
+    Store.quote({ products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart }, visitor),
   );
 
 layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
@@ -195,22 +210,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const product = yield* World.addProduct({ prices: { monthly: 1099 }, values: { billingDay: 1 } });
       const addon = yield* World.addAddon(product, 333, 100);
       const code = PromotionCode.make("TENTH");
-      yield* operation(
-        Promotions.add({
-          code,
-          discount: { _tag: "Percent", rate: Rate.make(10_000) },
-          recurring: true,
-          renewals: null,
-          cycles: [],
-          products: [],
-          startsOn: null,
-          endsOn: null,
-          maxUses: null,
-          oncePerCustomer: false,
-          newCustomersOnly: false,
-          notes: "",
-        }),
-      );
+      yield* operation(Promotions.add({ ...promotion, code }));
       const cart: Cart = {
         products: [
           {
@@ -247,6 +247,27 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         quoted.products[0]?.renewal,
         due(service.recurringAmount, terms, { taxable: true }) + due(extra.recurringAmount, terms, { taxable: true }),
       );
+    }),
+  );
+
+  test.effect("takes a promotion for one order of a customer only once, whichever of their accounts it is for", () =>
+    Effect.gen(function* () {
+      const { id, ownerId } = yield* World.addCustomer();
+      const second = yield* World.addCustomer("Analytical Engines", { ownerId });
+      const other = yield* World.addCustomer("Charles Babbage");
+      const products = [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))];
+      const [once, first] = [PromotionCode.make("ONCE"), PromotionCode.make("FIRST")];
+      yield* operation(Promotions.add({ ...promotion, code: once, oncePerCustomer: true }));
+      yield* operation(Promotions.add({ ...promotion, code: first, newCustomersOnly: true }));
+      yield* World.order(id, { products, promotion: once });
+      const refused = yield* Effect.forEach([id, second.id], (one) =>
+        Effect.forEach([once, first], (code) => Effect.flip(quote({ products, promotion: code }, as(one)))),
+      );
+      assert.lengthOf(
+        Array.filter(Array.flatten(refused), (error) => "rule" in error && error.rule === "promotion_not_valid"),
+        4,
+      );
+      World.isWith(yield* quote({ products, promotion: first }, as(other.id)), { total: 900 });
     }),
   );
 
@@ -302,7 +323,7 @@ layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
         { extension: ".com", label: null, categories: [] },
         { extension: ".co.uk", label: "hot", categories: [country] },
       ]);
-      const found = yield* Store.findDomains({ wanted: "ada", category: country }, guest);
+      const found = yield* Store.findDomains({ wanted: World.wish("ada"), category: country }, guest);
       assert.deepStrictEqual<unknown>(Array.map(found.domains, Struct.get("name")), ["ada.co.uk"]);
     }),
   );
@@ -353,10 +374,54 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
       }),
   );
 
+  test.effect("takes some words for a name, and is narrowed down by an extension or by length", () =>
+    Effect.gen(function* () {
+      yield* sell(".org", "namesilo");
+      yield* sell(".net", "namesilo");
+      const wanted = World.wish("Tokyo Ramen Shop");
+      const org = Extension.make(".org");
+      const found = (narrowing: Partial<Narrowing>, about = wanted) =>
+        Effect.gen(function* () {
+          const names = yield* Store.findDomains({ wanted: about, ...narrowing }, guest);
+          const ideas = yield* Store.suggestDomains({ wanted: about, ...narrowing }, guest);
+          return [Array.map(names.domains, Struct.get("name")), Array.map(ideas.domains, Struct.get("name"))];
+        });
+      yield* World.setRules({ suggestions: 4 });
+      assert.deepStrictEqual<unknown>(yield* found({}), [
+        ["tokyoramenshop.com", "tokyoramenshop.org", "tokyoramenshop.net"],
+        ["tokyo-ramen-shop.com", "tokyo-ramen-shop.org", "tokyoramen.com", "tokyo-ramen-shop.net"],
+      ]);
+      assert.deepStrictEqual<unknown>(yield* found({ extension: org }), [
+        ["tokyoramenshop.org"],
+        ["tokyo-ramen-shop.org", "tokyoramen.org", "tokyoshop.org", "ramenshop.org"],
+      ]);
+      assert.deepStrictEqual<unknown>(yield* found({ extension: org, longest: 9 }), [
+        [],
+        ["tokyoshop.org", "ramenshop.org"],
+      ]);
+      // A whole name is found all the same.
+      assert.deepStrictEqual<unknown>(yield* found({ extension: org, longest: 3 }, World.wish("cafe.com")), [
+        ["cafe.com"],
+        [],
+      ]);
+      yield* World.setRules({ suggestedExtensions: [".net"] });
+      assert.deepStrictEqual<unknown>(
+        yield* found({ longest: 10 }),
+        [[], ["tokyoramen.net", "tokyoshop.net", "ramenshop.net"]],
+        "in the extensions of the operator",
+      );
+      assert.deepStrictEqual<unknown>(
+        yield* found({ extension: org, longest: 10 }),
+        [[], ["tokyoramen.org", "tokyoshop.org", "ramenshop.org"]],
+        "unless the visitor chooses another one",
+      );
+    }),
+  );
+
   test.effect("is refused if it is no name, or comes too often", () =>
     Effect.gen(function* () {
       const decode = Schema.decodeEffect(WantedDomain);
-      yield* Effect.forEach(["", "my shop", "-ada", "ada..com", "<b>"], (text) => Effect.flip(decode(text)));
+      yield* Effect.forEach(["", " - ", ".com", "&?", String.repeat(16)("shop ")], (text) => Effect.flip(decode(text)));
       const refused = yield* Effect.flip(Effect.forEach(Array.range(1, 70), () => search("ada")));
       World.isWith(refused, { rule: "too_many_attempts" });
     }),

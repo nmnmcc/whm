@@ -1,6 +1,7 @@
 /** The business rules of the operator, one section at a time. */
 import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
-import { Array, Match, Option, pipe, Record, Schema, String, Struct } from "effect";
+import { Ripple } from "@nmnmcc/material/Ripple";
+import { Array, Match, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -12,9 +13,11 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { dialled } from "#components/Phone";
 import { blankAddress, languages, OwnZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import { Format, Untaxed } from "#domain/Electronic";
@@ -25,6 +28,7 @@ import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
 import {
   AccountNames,
+  isGuarded,
   Renewed,
   Section,
   sectionOf,
@@ -33,15 +37,7 @@ import {
   usualSeries,
 } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
-import {
-  AfterOrder,
-  ConsentBox,
-  LockableField,
-  ProfileField,
-  ProjectPart,
-  RegistrationMode,
-  Restart,
-} from "#domain/Vocabulary";
+import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
@@ -66,12 +62,23 @@ class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveS
   endpoint: "saveSettings",
 }) {}
 
+class SaveSafeguards extends UiHttpApi.CommandService<SaveSafeguards>()("staff/SaveSafeguards", {
+  ...commands,
+  group: "setup",
+  endpoint: "saveSafeguards",
+}) {}
+
 const keysOf = (section: Section) => Array.filter(Struct.keys(sectionOf), (key) => sectionOf[key] === section);
 
-const SectionForm = Form.about("SectionForm", Schema.Struct({ section: Section }), {
+const About = Schema.Struct({ section: Section });
+const changed = (rules: SettingsForm, { section }: typeof About.Type) => ({
+  payload: Struct.pick(rules, keysOf(section)),
+});
+const SectionForm = Form.about("SectionForm", About, { input: SettingsForm, command: SaveSettings, args: changed });
+const SafeguardsForm = Form.about("SafeguardsForm", About, {
   input: SettingsForm,
-  command: SaveSettings,
-  args: (payload, { section }) => ({ payload: Struct.pick(payload, keysOf(section)) }),
+  command: SaveSafeguards,
+  args: changed,
 });
 const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
@@ -109,7 +116,18 @@ const blank: Readonly<Record<Off["_tag"], Off>> = {
   Fixed: { _tag: "Fixed", amount: noNumber },
 };
 
+/** A section with more groups than these says first which ones it has. */
+const few = 3;
+
+const anchorOf = (group: string) => `group-${group}`;
+
 const Message = UiSchema.TaggedEnum({ ChangedLook: {} });
+
+/** The groups among the parts of a section. Each has its name as its key. */
+const groupsAmong = <Name extends string>(names: ReadonlyArray<Name>, parts: ReadonlyArray<unknown>) =>
+  Array.flatMap(parts, (part) =>
+    Array.filter(names, (name) => Predicate.hasProperty(part, "elementKey") && part.elementKey === name),
+  );
 
 export const Settings = Html.component({
   name: "Settings",
@@ -145,7 +163,10 @@ export const Settings = Html.component({
           hint: labels.setting[name].help,
         });
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
-          fields.group(name, { label: own.groups[name] }, ...children);
+          fields
+            .group(name, { label: own.groups[name] }, ...children)
+            .attr("id", anchorOf(name))
+            .key(name);
         const { affiliates, companyAddress, companyEmail, companyName, projects, renewAhead, taxes, untaxedCategory } =
           form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
@@ -167,6 +188,7 @@ export const Settings = Html.component({
             | "deleteAttachmentsAfter"
             | "deleteMailsAfter"
             | "deleteTicketsAfter"
+            | "eraseAccountsAfter"
             | "remindDaysBefore"
             | "suspendAfter"
             | "terminateAfter",
@@ -280,23 +302,21 @@ export const Settings = Html.component({
               counted(cell("invoiceDaysBefore"), "beforeDue", said("invoiceDaysBefore")),
               fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
               // Most operators invoice every cycle alike. Days of their own are seen.
-              h.details
-                .class("unfold")
-                .attr("open", Array.some(Renewed.literals, (kind) => daysFor.value[kind] !== null) ? "" : undefined)
-                .children(
-                  h.summary(said("invoiceDaysFor").label),
-                  h.div.class("stack").children(
-                    h.p(said("invoiceDaysFor").hint),
-                    ...Array.map(Renewed.literals, (kind) => {
-                      const days = Form.at(daysFor, kind);
-                      return fields.optionalInteger(days, {
-                        label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
-                        none: own.asAbove,
-                        unit: unitOf("beforeDue", days.value ?? noNumber),
-                      });
-                    }),
-                  ),
+              Unfold(
+                h,
+                said("invoiceDaysFor").label,
+                h.div.class("stack").children(
+                  h.p(said("invoiceDaysFor").hint),
+                  ...Array.map(Renewed.literals, (kind) => {
+                    const days = Form.at(daysFor, kind);
+                    return fields.optionalInteger(days, {
+                      label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
+                      none: own.asAbove,
+                      unit: unitOf("beforeDue", days.value ?? noNumber),
+                    });
+                  }),
                 ),
+              ).attr("open", Array.some(Renewed.literals, (kind) => daysFor.value[kind] !== null) ? "" : undefined),
               fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
               fields.checkbox(cell("groupLines"), said("groupLines")),
               fields.checkbox(cell("applyCredit"), said("applyCredit")),
@@ -532,7 +552,10 @@ export const Settings = Html.component({
               "seller",
               fields.text(cell("companyRegistration"), said("companyRegistration")),
               fields.text(cell("invoiceContact"), said("invoiceContact")),
-              fields.optionalText(cell("invoicePhone"), { ...said("invoicePhone"), type: "tel" }),
+              fields.optionalText(cell("invoicePhone"), {
+                ...said("invoicePhone"),
+                ...dialled(words, cell("invoicePhone").value, companyAddress, said("invoicePhone").hint),
+              }),
               PeppolIdFields(h, words, fields, cell("peppolId"), said("peppolId")),
             ),
             group(
@@ -591,10 +614,7 @@ export const Settings = Html.component({
                   label: vocabulary.profileField[value],
                 })),
               }),
-              fields.select(cell("consentBox"), {
-                ...said("consentBox"),
-                options: Array.map(ConsentBox.literals, (value) => ({ value, label: setup.consentBox[value] })),
-              }),
+              fields.checkbox(cell("askForConsent"), said("askForConsent")),
               fields.translated(cell("consentText"), said("consentText")),
             ),
             group(
@@ -627,7 +647,7 @@ export const Settings = Html.component({
           support: () => [
             group(
               "tickets",
-              possibly("closeTicketsAfter", 72, "afterLast"),
+              possibly("closeTicketsAfter", 72, "silent"),
               fields.text(cell("ticketNumbers"), said("ticketNumbers")),
               fields.checkbox(cell("keepPlaceInQueue"), said("keepPlaceInQueue")),
               fields.checkbox(cell("latestMessageFirst"), said("latestMessageFirst")),
@@ -718,18 +738,22 @@ export const Settings = Html.component({
               counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
             ),
             group(
-              "deleting",
-              possibly("deleteActivitiesAfter", 365, "days"),
-              possibly("deleteMailsAfter", 365, "days"),
-              possibly("deleteAttachmentsAfter", 365, "days"),
-              possibly("deleteTicketsAfter", 365, "days"),
-            ),
-            group(
               "outside",
               fields.checkbox(cell("watchServers"), said("watchServers")),
               fields.checkbox(cell("lookAtHostedDomains"), said("lookAtHostedDomains")),
               fields.checkbox(cell("askForReleases"), said("askForReleases")),
               fields.checkbox(cell("ratesDaily"), said("ratesDaily")),
+            ),
+          ],
+          retention: () => [
+            group(
+              "deleting",
+              possibly("deleteActivitiesAfter", 365, "days"),
+              possibly("deleteMailsAfter", 365, "days"),
+              possibly("deleteAttachmentsAfter", 365, "days"),
+              possibly("deleteTicketsAfter", 365, "days"),
+              possibly("eraseAccountsAfter", 120, "afterPaid"),
+              fields.checkbox(cell("eraseLoneUsers"), said("eraseLoneUsers")),
             ),
           ],
           books: () => {
@@ -860,18 +884,32 @@ export const Settings = Html.component({
                 Option.match(Array.head(visit.site.currencies), {
                   onNone: () => null,
                   onSome: (currency) =>
-                    SectionForm(h, {
+                    (isGuarded(section) ? SafeguardsForm : SectionForm)(h, {
                       key: section,
                       props: { subject: { section }, initial: filled(now) },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
                         const aside = besides(form.whole.value, now, currency);
-                        return h.div
-                          .class(aside === null ? "" : "beside")
-                          .children(
-                            aside,
-                            fields.sheet(...groupsOf(form, currency), fields.submit(words.messages.common.save)),
-                          );
+                        const parts = groupsOf(form, currency);
+                        const groups = groupsAmong(Struct.keys(own.groups), parts);
+                        return h.div.class("stack").children(
+                          groups.length > few &&
+                            h.nav
+                              .class("row contents")
+                              .attr("aria-label", own.contents)
+                              .children(
+                                ...Array.map(groups, (name) =>
+                                  h.a
+                                    .key(name)
+                                    .class("chip md-interactive")
+                                    .attr("href", `#${anchorOf(name)}`)
+                                    .children(Ripple(h), own.groups[name]),
+                                ),
+                              ),
+                          h.div
+                            .class(aside === null ? "" : "beside")
+                            .children(aside, fields.sheet(...parts, fields.save())),
+                        );
                       },
                       ...(section === "look" ? { onEmit: { Sent: () => Message.ChangedLook() } } : {}),
                     }),
@@ -884,4 +922,4 @@ export const Settings = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer, ListDepartments.layer]));
+  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer, SaveSafeguards.layer, ListDepartments.layer]));

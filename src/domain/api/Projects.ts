@@ -42,7 +42,7 @@ import {
   TimerInput,
 } from "../Projects.ts";
 import { Colleague } from "../Support.ts";
-import { CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download, OnlyFiles, UploadLimit } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -76,7 +76,7 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       params,
       payload: Schema.Struct({ watches: Schema.Boolean }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "projects.change"),
     /** Those who work on projects, to whom a project or a task can be given. */
     HttpApiEndpoint.get("colleagues", "/project-colleagues", { success: Schema.Array(Colleague), error }),
     HttpApiEndpoint.post("addTask", "/projects/:id/tasks", {
@@ -84,21 +84,31 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       payload: TaskInput,
       success: ProjectTaskId,
       error,
-    }),
-    HttpApiEndpoint.put("editTask", "/projects/:id/tasks/:taskId", { params: ofTask, payload: TaskInput, error }),
+    }).annotate(NeedsOfStaff, "projects.change"),
+    HttpApiEndpoint.put("editTask", "/projects/:id/tasks/:taskId", {
+      params: ofTask,
+      payload: TaskInput,
+      error,
+    }).annotate(NeedsOfStaff, "projects.change"),
     HttpApiEndpoint.put("tick", "/projects/:id/tasks/:taskId/done", {
       params: ofTask,
       payload: Schema.Struct({ isDone: Schema.Boolean }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "projects.change"),
     // What is removed within a project is part of the work on it, which only the project itself is not.
     HttpApiEndpoint.delete("removeTask", "/projects/:id/tasks/:taskId", { params: ofTask, error }).annotate(
       NeedsOfStaff,
       "projects.change",
     ),
-    HttpApiEndpoint.put("arrange", "/projects/:id/task-order", { params, payload: TaskOrder, error }),
+    HttpApiEndpoint.put("arrange", "/projects/:id/task-order", { params, payload: TaskOrder, error }).annotate(
+      NeedsOfStaff,
+      "projects.change",
+    ),
     /** Adds the tasks of a list that the operator keeps. */
-    HttpApiEndpoint.post("takeList", "/projects/:id/task-lists", { params, payload: TaskListChoice, error }),
+    HttpApiEndpoint.post("takeList", "/projects/:id/task-lists", { params, payload: TaskListChoice, error }).annotate(
+      NeedsOfStaff,
+      "projects.change",
+    ),
     /** Keeps the tasks of the project as a list that others can begin with. */
     HttpApiEndpoint.post("keepList", "/projects/:id/kept-lists", {
       params,
@@ -107,15 +117,22 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       error,
     }).annotate(NeedsOfStaff, "projects.edit"),
     /** Begins to count the time that whoever calls works on the project. */
-    HttpApiEndpoint.post("start", "/projects/:id/timer", { params, payload: TimerInput, error }),
+    HttpApiEndpoint.post("start", "/projects/:id/timer", { params, payload: TimerInput, error }).annotate(
+      NeedsOfStaff,
+      "projects.change",
+    ),
     HttpApiEndpoint.delete("stop", "/projects/:id/timer", { params, error }).annotate(NeedsOfStaff, "projects.change"),
     HttpApiEndpoint.post("enterTime", "/projects/:id/time", {
       params,
       payload: TimeInput,
       success: TimeEntryId,
       error,
-    }),
-    HttpApiEndpoint.put("editTime", "/projects/:id/time/:entryId", { params: ofEntry, payload: TimeInput, error }),
+    }).annotate(NeedsOfStaff, "projects.change"),
+    HttpApiEndpoint.put("editTime", "/projects/:id/time/:entryId", {
+      params: ofEntry,
+      payload: TimeInput,
+      error,
+    }).annotate(NeedsOfStaff, "projects.change"),
     HttpApiEndpoint.delete("removeTime", "/projects/:id/time/:entryId", { params: ofEntry, error }).annotate(
       NeedsOfStaff,
       "projects.change",
@@ -130,10 +147,10 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       payload: ProjectMessageInput,
       success: ProjectMessageId,
       error,
-    }),
-    HttpApiEndpoint.post("addFiles", "/projects/:id/files", { params, payload: OnlyFiles, error }).middleware(
-      UploadLimit,
-    ),
+    }).annotate(NeedsOfStaff, "projects.change"),
+    HttpApiEndpoint.post("addFiles", "/projects/:id/files", { params, payload: OnlyFiles, error })
+      .annotate(NeedsOfStaff, "projects.change")
+      .middleware(UploadLimit),
     HttpApiEndpoint.get("download", "/projects/:id/files/:fileId", { params: ofFile, success: Download, error }),
     HttpApiEndpoint.delete("removeFile", "/projects/:id/files/:fileId", { params: ofFile, error }).annotate(
       NeedsOfStaff,
@@ -156,7 +173,7 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       error,
     }).annotate(NeedsOfStaff, "projects.edit"),
   )
-  .annotate(NeedsOfStaff, "projects")
+  .annotate(AreaOfStaff, "projects")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}
@@ -172,18 +189,18 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
       payload: ProjectStatusInput,
       success: ProjectStatusId,
       error,
-    }).annotate(NeedsOfStaff, "settings"),
+    }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.put("editStatus", "/project-statuses/:id", {
       params: status,
       payload: ProjectStatusEdit,
       error,
-    }).annotate(NeedsOfStaff, "settings"),
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** Without a successor, the status can only be removed if no project has it. */
     HttpApiEndpoint.delete("removeStatus", "/project-statuses/:id", {
       params: { id: OwnProjectStatusId },
       query: { successor: Schema.optionalKey(ProjectStatusId) },
       error,
-    }).annotate(NeedsOfStaff, "settings"),
+    }).annotate(NeedsOfStaff, "settings.delete"),
     HttpApiEndpoint.get("taskLists", "/task-lists", { success: Schema.Array(TaskListView), error }),
     HttpApiEndpoint.post("addTaskList", "/task-lists", { payload: TaskListInput, success: TaskListId, error }).annotate(
       NeedsOfStaff,
@@ -200,7 +217,7 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
     ),
   )
   // Whoever sets up the statuses needs them as well as whoever works on projects.
-  .annotate(NeedsOfStaff, { oneOf: ["projects", "settings"] })
+  .annotate(AreaOfStaff, { oneOf: ["projects", "settings"] })
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}
@@ -212,5 +229,5 @@ export class OwnProjectsApi extends HttpApiGroup.make("ownProjects")
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: OwnProjectView, error }),
     HttpApiEndpoint.get("download", "/projects/:id/files/:fileId", { params: ofFile, success: Download, error }),
   )
-  .annotate(NeedsOfCustomer, "projects")
+  .annotate(AreaOfCustomer, "projects")
   .middleware(CustomerAccess) {}

@@ -87,7 +87,7 @@ export const Customers = Html.component({
                       name: fields.name,
                       cell: ({ company, ...customer }) =>
                         h.div(
-                          CustomerLink(h, visit, customer),
+                          CustomerLink(h, words, visit, customer),
                           String.isNonEmpty(company) && h.div.class("small faint").children(company),
                         ),
                     },

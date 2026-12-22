@@ -2,7 +2,6 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { Confirmation } from "../Credentials.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import {
   Departure,
@@ -20,6 +19,8 @@ import {
 import { IdentityProviderId } from "../Ids.ts";
 import { Slug } from "../Text.ts";
 import {
+  AreaOfStaff,
+  Confirmed,
   HumanCheck,
   NeedsOfCustomer,
   NeedsOfStaff,
@@ -67,13 +68,12 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
 export class OwnIdentitiesApi extends HttpApiGroup.make("identities")
   .add(
     HttpApiEndpoint.get("list", "/self/identities", { success: Schema.Array(IdentityView), error }),
-    /** Answers where the browser goes to connect an account there. Whoever sits at the screen shows the password. */
+    /** Answers where the browser goes to connect an account there. */
     HttpApiEndpoint.post("connect", "/self/identities/:slug", {
       params: service,
-      payload: Confirmation,
       success: Destination,
       error,
-    }),
+    }).middleware(Confirmed),
     HttpApiEndpoint.delete("disconnect", "/self/identities/:slug", { params: service, error }),
   )
   .annotate(NeedsOfCustomer, "self")
@@ -85,12 +85,23 @@ export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
   .add(
     HttpApiEndpoint.get("list", "/identity-providers", { success: Schema.Array(ProviderView), error }),
     /** Makes sure first that the service is where it is said to be. */
-    HttpApiEndpoint.post("add", "/identity-providers", { payload: ProviderInput, success: IdentityProviderId, error }),
-    HttpApiEndpoint.put("edit", "/identity-providers/:id", { params, payload: ProviderEdit, error }),
+    HttpApiEndpoint.post("add", "/identity-providers", {
+      payload: ProviderInput,
+      success: IdentityProviderId,
+      error,
+    })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    HttpApiEndpoint.put("edit", "/identity-providers/:id", { params, payload: ProviderEdit, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
     /** Whoever signed in with it signs in otherwise from then on. */
-    HttpApiEndpoint.delete("remove", "/identity-providers/:id", { params, error }),
+    HttpApiEndpoint.delete("remove", "/identity-providers/:id", { params, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
   )
-  .annotate(NeedsOfStaff, "settings")
+  .annotate(AreaOfStaff, "settings")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

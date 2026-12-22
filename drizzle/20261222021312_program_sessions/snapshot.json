@@ -1,0 +1,91 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a47c113e-6951-45b9-bc35-146a0d1b7446",
+  "prevIds": [
+    "c689de69-6cc8-4029-93c2-9dbdf4f7dd03",
+    "2294ea40-654d-4d50-9656-dda9f6cd44f7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sessions",
+        "key_id"
+      ],
+      "writes": [
+        "s|col|public.sessions.key_id",
+        "n|col|public.sessions.key_id",
+        "e|col|public.sessions.key_id"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sessions"
+      ],
+      "writes": [
+        "s|fk|public.sessions.sessions_key_id_api_keys_id_fkey",
+        "n|fk|public.sessions.sessions_key_id_api_keys_id_fkey",
+        "e|fk|public.sessions.sessions_key_id_api_keys_id_fkey",
+        "n|con|public.sessions.sessions_key_id_api_keys_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.sessions.key_id",
+        "n|col|public.api_keys.id",
+        "e|uniqueness|public.api_keys.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "key_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "sessions_key_id_api_keys_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "key_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "api_keys",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

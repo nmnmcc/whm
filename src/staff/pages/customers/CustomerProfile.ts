@@ -10,8 +10,11 @@ import { Loaded } from "#components/Loaded";
 import { shared } from "#components/SharedClient";
 import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
-import { CustomerEdit } from "#domain/Accounts";
+import { CustomerEdit, CustomerFacts } from "#domain/Accounts";
+import { EmailChange } from "#domain/Credentials";
+import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
+import { reachable } from "#domain/Phone";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
@@ -41,12 +44,24 @@ class EditCustomer extends UiHttpApi.CommandService<EditCustomer>()("staff/EditC
   endpoint: "edit",
 }) {}
 
-const EditForm = Form.about("EditForm", CustomerId, {
-  input: CustomerEdit,
-  command: EditCustomer,
+class ChangeEmail extends UiHttpApi.CommandService<ChangeEmail>()("staff/ChangeCustomerEmail", {
+  ...commands,
+  group: "customers",
+  endpoint: "changeEmail",
+}) {}
+
+const EmailForm = Form.about("EmailForm", CustomerId, {
+  input: EmailChange,
+  command: ChangeEmail,
   args: (payload, id) => ({ params: { id }, payload }),
+  needs: "customers.access",
 });
-const filled = Form.filled(CustomerEdit);
+const EditForm = Form.about("EditForm", CustomerId, {
+  input: reachable(withQuestions(CustomerEdit.to.fields)),
+  command: EditCustomer,
+  args: (values, id) => ({ params: { id }, payload: withAnswers(values) }),
+});
+const filled = Form.filled(CustomerFacts);
 
 export const CustomerProfile = Html.component({
   name: "CustomerProfile",
@@ -70,6 +85,23 @@ export const CustomerProfile = Html.component({
       const { activities: log } = texts.logs;
       const { actorKind } = words.messages.vocabulary;
 
+      const address = (id: CustomerId, email: string) => {
+        const { done, hint, save, title } = texts.customers.email;
+        return h.section.class("stack").children(
+          h.h2(title),
+          EmailForm(h, {
+            props: { success: done, subject: id, initial: { email } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.text(fields.cell("email"), { label: words.messages.entrance.signIn.email, hint, type: "email" }),
+                fields.submit(save),
+              );
+            },
+          }),
+        );
+      };
+
       const consents = h.section.class("stack").children(
         h.h2(own.consents),
         Loaded(h, words, h.queries.consents, (entries) =>
@@ -90,15 +122,21 @@ export const CustomerProfile = Html.component({
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerProfile", (customer) =>
         h.div.class("stack-l stack").children(
           EditForm(h, {
-            props: { subject: customer.id, initial: filled(customer) },
+            props: {
+              subject: customer.id,
+              initial: { ...filled(customer), questions: questionsOf(customer.fields) },
+            },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               const { whole } = form;
               return fields.form(
-                ProfileInputs(h, h.reads, fields, {
-                  ...whole,
-                  set: (profile) => ({ ...whole.value, ...profile }),
-                }),
+                ProfileInputs(
+                  h,
+                  h.reads,
+                  fields,
+                  { ...whole, set: (profile) => ({ ...whole.value, ...profile }) },
+                  customer.fields,
+                ),
                 Loaded(h, words, h.queries.groups, (groups) =>
                   fields.optionalSelect(fields.cell("groupId"), {
                     label: own.group,
@@ -135,10 +173,11 @@ export const CustomerProfile = Html.component({
                   { label: words.messages.common.einvoice.title },
                   ReceivingFields(h, words, fields, fields.cell("receiving"), visit.site.einvoices),
                 ),
-                fields.submit(words.messages.common.save),
+                fields.save(),
               );
             },
           }),
+          visit.may("customers.access") && address(customer.id, customer.email),
           consents,
         ),
       );
@@ -151,5 +190,6 @@ export const CustomerProfile = Html.component({
       GetCustomer.layer,
       ListGroups.layer,
       EditCustomer.layer,
+      ChangeEmail.layer,
     ]),
   );

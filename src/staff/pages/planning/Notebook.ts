@@ -68,7 +68,7 @@ export const Notebook = Html.component({
                       const fields = Fields.of(h, words, form);
                       return fields.form(
                         fields.area(fields.cell("text"), { label: own.text, rows: 20 }),
-                        fields.submit(words.messages.common.save),
+                        fields.save(),
                       );
                     },
                   }),

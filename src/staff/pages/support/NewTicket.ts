@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
@@ -11,9 +12,10 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
+import { questionOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
-import { GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
+import { askedBy, GuestTicketInput, MadeTicket, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
@@ -22,7 +24,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListCustomerServices } from "../customers/Records.ts";
-import { cannedIn, ListCannedReplies, ListDepartments, placeholdersIn } from "./Desk.ts";
+import { cannedIn, ListCannedReplies, ListDepartments, ListPlaceholders, placeholdersIn } from "./Desk.ts";
 import { ServicesOf } from "./ServicesOf.ts";
 
 const packForCustomer = packing(TicketInput);
@@ -46,7 +48,7 @@ class OpenTicketForGuest extends UiHttpApi.CommandService<OpenTicketForGuest>()(
 const { email, language, name } = GuestTicketInput.fields;
 const { serviceId, ...question } = TicketInput.fields;
 
-const Opening = Schema.Struct({
+const Opening = withQuestions({
   ...question,
   enclosures: Enclosures,
   to: Schema.TaggedUnion({
@@ -55,9 +57,10 @@ const Opening = Schema.Struct({
   }),
 });
 
-const Open: Form.Sender<typeof Opening.Type, OpenedTicket, OpenTicketFor | OpenTicketForGuest> = {
+const Open: Form.Sender<typeof Opening.Type, MadeTicket, OpenTicketFor | OpenTicketForGuest> = {
   success: OpenTicketFor.success,
-  make: ({ enclosures: { files }, to, ...asked }) => {
+  make: ({ enclosures: { files }, to, ...rest }) => {
+    const asked = withAnswers(rest);
     if (to._tag === "Customer") {
       return OpenTicketFor.make({ params: { id: to.id }, input: { ...asked, serviceId: to.serviceId }, files });
     }
@@ -72,7 +75,7 @@ type To = (typeof Opening.Encoded)["to"];
 const toCustomer = (id: string): To => ({ _tag: "Customer", id, serviceId: null });
 const toGuest = (read: Language): To => ({ _tag: "Guest", name: "", email: "", language: read });
 
-const Message = UiSchema.TaggedEnum({ Opened: { ticket: OpenedTicket } });
+const Message = UiSchema.TaggedEnum({ Opened: { ticket: MadeTicket } });
 
 const { Ticket: address } = Router.navigable(StaffRoute);
 
@@ -85,6 +88,7 @@ export const NewTicket = Html.component({
   queries: {
     departments: { query: ListDepartments, args: () => ({}) },
     canned: { query: ListCannedReplies, args: () => ({}) },
+    placeholders: { query: ListPlaceholders, args: () => ({}) },
   },
 })
   .make({
@@ -95,18 +99,22 @@ export const NewTicket = Html.component({
       const { vocabulary } = words.messages;
       const { newTicket: own, ticket, tickets } = texts.support;
       const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
+      const placeholders = Option.getOrElse(AsyncResult.value(h.queries.placeholders), Array.empty);
       return Page(h, {
         props: { title: texts.titles.NewTicket },
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            Loaded(h, words, h.queries.departments, (departments) =>
-              OpeningForm(h, {
+            Loaded(h, words, h.queries.departments, (departments) => {
+              const only = departments.length === 1 ? (departments[0]?.id ?? "") : "";
+              const questionsIn = (id: string) => Array.map(askedBy(departments, id), (field) => questionOf(field));
+              return OpeningForm(h, {
                 props: {
                   success: null,
                   subject: null,
                   initial: {
-                    departmentId: departments.length === 1 ? (departments[0]?.id ?? "") : "",
+                    departmentId: only,
+                    questions: questionsIn(only),
                     subject: "",
                     message: "",
                     priority: "medium",
@@ -117,6 +125,7 @@ export const NewTicket = Html.component({
                 onEmit: { Sent: ({ result }) => Message.Opened({ ticket: result }) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
+                  const department = fields.cell("departmentId");
                   const to = fields.cell("to");
                   const customer = to.value._tag === "Customer" ? { ...to, value: to.value } : null;
                   const guest = to.value._tag === "Guest" ? { ...to, value: to.value } : null;
@@ -145,7 +154,6 @@ export const NewTicket = Html.component({
                               fields.optionalSelect(Form.at(customer, "serviceId"), {
                                 label: own.service,
                                 none: own.noService,
-                                isExpected: true,
                                 options: serviceChoices(words, services),
                               }),
                           ),
@@ -158,21 +166,35 @@ export const NewTicket = Html.component({
                         hint: own.languageHint,
                         options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
                       }),
-                    fields.select(fields.cell("departmentId"), {
-                      label: tickets.department,
-                      options: Array.map(departments, ({ id, name: called }) => ({
-                        value: id,
-                        label: words.translate(called),
-                      })),
-                    }),
+                    fields.select(
+                      {
+                        ...department,
+                        // Another department asks other questions.
+                        set: (id) => ({ ...form.whole.value, departmentId: id, questions: questionsIn(id) }),
+                      },
+                      {
+                        label: tickets.department,
+                        options: Array.map(departments, ({ id, name: called }) => ({
+                          value: id,
+                          label: words.translate(called),
+                        })),
+                      },
+                    ),
                     fields.text(fields.cell("subject"), { label: tickets.subject }),
                     fields.writing(fields.cell("message"), {
                       label: own.message,
                       rows: 8,
                       isOwn: true,
-                      ready: [cannedIn(texts, canned), placeholdersIn(texts)],
+                      ready: [cannedIn(texts, canned), placeholdersIn(words, texts, placeholders)],
                       enclosures: fields.cell("enclosures"),
                     }),
+                    ...QuestionFields(
+                      h,
+                      words,
+                      fields,
+                      fields.cell("questions"),
+                      askedBy(departments, department.value),
+                    ),
                     fields.select(fields.cell("priority"), {
                       label: own.priority,
                       options: Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] })),
@@ -180,8 +202,8 @@ export const NewTicket = Html.component({
                     fields.submit(own.send),
                   );
                 },
-              }),
-            ),
+              });
+            }),
           ),
       });
     },
@@ -190,6 +212,7 @@ export const NewTicket = Html.component({
     Component.provide([
       ListDepartments.layer,
       ListCannedReplies.layer,
+      ListPlaceholders.layer,
       ListCustomerServices.layer,
       customerQueries,
       OpenTicketFor.layer,

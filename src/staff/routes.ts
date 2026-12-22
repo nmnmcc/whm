@@ -45,6 +45,7 @@ import {
   ExportId,
   DepartmentId,
   DisputeId,
+  FieldId,
   DomainId,
   DownloadId,
   EmailLogId,
@@ -99,11 +100,11 @@ import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
 import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
-import { Section } from "#domain/Settings";
+import { isGuarded, Section } from "#domain/Settings";
 import { SpanFilter } from "#domain/Spans";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
-import { TemplateName } from "#domain/Templates";
+import { needOfTemplate, TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
@@ -124,6 +125,9 @@ const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.opti
 /** How much the calendar shows at once. */
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
 export type CalendarView = typeof CalendarView.Type;
+
+/** The forms that can be in front of a ticket. */
+export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill"]);
 
 export const StaffRoute = Route.union({
   Overview: Route.make("/admin", {
@@ -146,7 +150,10 @@ export const StaffRoute = Route.union({
 
   Customers: Route.make("/admin/customers", { search: CustomerFilter.fields }),
   NewCustomer: Route.make("/admin/customers/new"),
-  Customer: Route.make("/admin/customers/:id", { params: { id: CustomerId } }),
+  Customer: Route.make("/admin/customers/:id", {
+    params: { id: CustomerId },
+    search: { form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])) },
+  }),
   CustomerProfile: Route.make("/admin/customers/:id/profile", { params: { id: CustomerId } }),
   CustomerContacts: Route.make("/admin/customers/:id/contacts", {
     params: { id: CustomerId },
@@ -235,7 +242,9 @@ export const StaffRoute = Route.union({
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["edit", "handover", "suspend", "password", "cancel", "move"])),
+      form: Schema.optionalKey(
+        Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"]),
+      ),
     },
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
@@ -246,7 +255,7 @@ export const StaffRoute = Route.union({
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "nameservers"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "nameservers", "registry"])) },
   }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
   HostedDomains: Route.make("/admin/hosted-domains", { search: HostedFilter.fields }),
@@ -324,7 +333,7 @@ export const StaffRoute = Route.union({
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["requester", "plan", "bill"])),
+      form: Schema.optionalKey(TicketForm),
       /** The message that is edited. */
       reply: Schema.optionalKey(TicketReplyId),
     },
@@ -361,6 +370,10 @@ export const StaffRoute = Route.union({
     },
   }),
   MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
+  /** Those of customers, or of the department that the address names. */
+  CustomFields: Route.make("/admin/custom-fields", {
+    search: { department: Schema.optionalKey(DepartmentId), edit: editing(FieldId) },
+  }),
   Departments: Route.make("/admin/departments", {
     search: { edit: editing(DepartmentId), remove: Schema.optionalKey(DepartmentId) },
   }),
@@ -394,6 +407,10 @@ export const StaffRoute = Route.union({
     params: { id: ProductId },
     /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
     search: { copied: Schema.optionalKey(Schema.Literal("yes")) },
+  }),
+  ProductFields: Route.make("/admin/products/:id/fields", {
+    params: { id: ProductId },
+    search: { edit: editing(FieldId) },
   }),
   ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
   Addons: Route.make("/admin/addons"),
@@ -603,6 +620,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Website: "settings",
   MailFilters: "support",
   Departments: "settings",
+  CustomFields: "settings",
   TicketStatuses: "settings",
   TicketRules: "settings",
   Announcements: "content",
@@ -618,6 +636,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Products: "catalog",
   NewProduct: "catalog.change",
   Product: "catalog",
+  ProductFields: "catalog",
   ProductGroups: "catalog",
   Addons: "catalog",
   NewAddon: "catalog.change",
@@ -641,7 +660,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Server: "settings",
   ServerAccounts: "services",
   MailAccounts: "settings",
-  NewMailAccount: "settings",
+  NewMailAccount: "all",
   MailAccount: "settings",
   Gateways: "settings",
   Registrars: "settings",
@@ -693,9 +712,16 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NotFound: "any",
 };
 
+/** Through what these pages set up go all files, and the links that let people in. */
+const guarded: ReadonlyArray<Tag> = ["Files", "MailAccount", "MailAccounts"];
+
 /** What the forms and buttons of a page need, unless they say something else: to change what the page is about. */
-export const usualOn = (tag: Tag): Need | null => {
-  const needed = needs[tag];
+export const usualOn = (route: StaffRoute): Need | null => {
+  if (route._tag === "MailTemplate") return needOfTemplate(route.params.message);
+  if (Array.contains(guarded, route._tag) || (route._tag === "Settings" && isGuarded(route.params.section))) {
+    return "all";
+  }
+  const needed = needs[route._tag];
   if (needed === "any" || needed === "self") return null;
   return Array.reduce<Need, Need | null>(Array.ensure(needed), null, (_, area) =>
     neededTo<Need>(Permission.literals, "POST", area),

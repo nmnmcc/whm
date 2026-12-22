@@ -24,8 +24,9 @@ runs in your browser, with its database. What you do there reaches nobody.
 | Payments                          | Stripe, PayPal, Mollie, Authorize.net, GoCardless, Alipay, WeChat Pay, UnionPay and bank transfer as plugins, paid on your own pages or by scanning a code, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl               |
 | Panels                            | Hosting with cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin; machines with Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers with Pterodactyl                                                                    |
 | Registrars                        | Namecheap, NameSilo, ResellerClub                                                                                                                                                                                                                                      |
-| Support                           | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                                                                                                  |
+| Support                           | Tickets on the web and by mail, departments that ask custom fields, canned replies, help articles, files to download, news, network status, watching servers                                                                                                           |
 | Taxes                             | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                                                                                                     |
+| [Custom fields](fields.md)        | What you ask of customers, with products and in tickets, checked, and used in mails, campaigns, invoices and at panels                                                                                                                                                 |
 | [Mail](mail.md)                   | Mails by hand, campaigns to customers chosen by conditions, and mails some days before or after something                                                                                                                                                              |
 | People                            | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                                                                                       |
 | Languages                         | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                                                                                           |
@@ -49,6 +50,8 @@ If you come from another billing system, look here first.
   SparkPost.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
+- **It asks for registries only what their registrars describe to it.** [The extensions](integrations.md#what-registries-ask)
+  with more questions, such as those of Italy, are registered by hand.
 - **It knows six ways to pay:** Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer. PayPal keeps
   accounts to charge later, but not cards. A customer cannot confirm the charge of a kept payment method to their bank
   on the pages of wsctl, and pays on a page of the provider instead, as they always do at Mollie. Chargebacks at Mollie

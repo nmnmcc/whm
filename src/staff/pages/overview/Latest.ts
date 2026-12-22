@@ -8,7 +8,7 @@ import { Badge, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 
-import { queries } from "../../Client.ts";
+import { outside, queries } from "../../Client.ts";
 import { DomainLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -17,7 +17,7 @@ import { icons } from "../logs/Activities.ts";
 import { activityText } from "../logs/ActivityText.ts";
 import { Days, LogLine } from "../logs/Log.ts";
 import { ListTodos } from "../planning/List.ts";
-import { findingsIn, GetHealth } from "./Findings.ts";
+import { findingsIn } from "./Findings.ts";
 
 class ListLatestActivities extends UiHttpApi.QueryService<ListLatestActivities>()("staff/ListLatestActivities", {
   ...queries,
@@ -33,6 +33,13 @@ class ListServerUse extends UiHttpApi.QueryService<ListServerUse>()("staff/ListS
   ...queries,
   group: "setup",
   endpoint: "servers",
+}) {}
+
+/** The same as the page about health has, but the first page does not wait until a mail server has answered. */
+class GetWellbeing extends UiHttpApi.QueryService<GetWellbeing>()("staff/GetWellbeing", {
+  ...outside,
+  group: "overview",
+  endpoint: "health",
 }) {}
 
 const few = 6;
@@ -127,7 +134,7 @@ export const Wellbeing = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { health: { query: GetHealth, args: () => ({}) } },
+  queries: { health: { query: GetWellbeing, args: () => ({}) } },
 })
   .make({
     init: () => null,
@@ -142,10 +149,14 @@ export const Wellbeing = Html.component({
             ? h.p(texts.health.health.well)
             : h.ul.class("stack").children(
                 ...Array.map(findings, (finding, index) => {
-                  const { href, tag, text } = said(finding);
+                  const { place, text } = said(finding);
                   return h.li
                     .key(`${index}`)
-                    .children(text, " ", visit.sees(tag) && h.a.attr("href", href).children(titles[tag]));
+                    .children(
+                      text,
+                      place !== null &&
+                        visit.sees(place.tag) && [" ", h.a.attr("href", place.href).children(titles[place.tag])],
+                    );
                 }),
               ),
           h.p(h.a.attr("href", StaffRoute.Health.href()).children(texts.health.health.vitals)),
@@ -153,7 +164,7 @@ export const Wellbeing = Html.component({
       );
     },
   })
-  .pipe(Component.provide(GetHealth.layer));
+  .pipe(Component.provide(GetWellbeing.layer));
 
 export const Activity = Html.component({
   name: "Activity",

@@ -11,6 +11,7 @@ import { Suspension } from "#domain/Suspension";
 import type { Translated } from "#domain/Translated";
 
 import type { Messages } from "./Messages.ts";
+import { shownText } from "./Shown.ts";
 import type { Words } from "./Words.ts";
 
 const isPanel = Schema.is(PanelName);
@@ -22,16 +23,16 @@ export interface Naming {
   readonly translate: (text: Translated) => string;
 }
 
-/**
- * What people call a panel, a registrar, or a module of a plugin. One whose
- * plugin is gone is called by the name that is stored.
- */
 /** The payment providers that were ever set up, to choose from. */
 export const gatewayChoices = ({ modules, translate }: Naming) =>
   Array.filterMap(Record.toEntries(modules), ([value, { kind, label }]) =>
     kind === "gateway" ? Result.succeed({ value, label: translate(label) }) : Result.failVoid,
   );
 
+/**
+ * What people call a panel, a registrar, or a module of a plugin. One whose
+ * plugin is gone is called by the name that is stored.
+ */
 export const moduleName = (name: string, { modules, translate }: Naming): string => {
   const brought = modules[name];
   return brought !== undefined
@@ -75,10 +76,11 @@ export const wayOf = (
 
 export const cellText = (
   cell: Cell,
-  { format, messages, translate }: Words<Pick<Messages, "credit" | "report" | "suspension" | "vocabulary">>,
+  words: Words<Pick<Messages, "credit" | "document" | "report" | "suspension" | "vocabulary">>,
   modules: NamedModules,
-): string =>
-  Cell.match(cell, {
+): string => {
+  const { format, messages, translate } = words;
+  return Cell.match(cell, {
     Count: ({ value }) => format.number(value),
     Decimal: ({ value }) => format.number(value),
     Money: ({ value }) => format.money(value),
@@ -100,6 +102,9 @@ export const cellText = (
     DomainStatus: ({ value }) => messages.vocabulary.domainStatus[value],
     InvoiceStatus: ({ value }) => messages.vocabulary.invoiceStatus[value],
     Cycle: ({ value }) => messages.vocabulary.cycle[value],
+    Term: ({ value }) =>
+      Predicate.isNumber(value) ? messages.report.everyYears(format.count(value)) : messages.vocabulary.cycle[value],
+    Origin: ({ value }) => (value._tag === "None" ? messages.report.unanswered : shownText(words, value)),
     Language: ({ value }) => endonyms[value],
     Leading: ({ value }) => messages.vocabulary.leading[value],
     Certificate: ({ value }) => messages.vocabulary.certificateState[value],
@@ -107,3 +112,4 @@ export const cellText = (
     CreditReason: ({ value }) => CreditReason.match(value, messages.credit(format)),
     Nothing: () => "",
   });
+};

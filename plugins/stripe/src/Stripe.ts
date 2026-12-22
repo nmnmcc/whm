@@ -11,13 +11,12 @@
  * A kept card or bank account is named by a customer and a payment method of
  * Stripe, since a charge needs both: `cus_…|pm_…`.
  */
-import { Domain, Failure, Gateway, Http, Money, Setting } from "@nmnmcc/wsctl/plugin";
+import { Domain, Failure, Gateway, Http, Money, Sameness, Setting } from "@nmnmcc/wsctl/plugin";
 import {
   Array,
   Clock,
   DateTime,
   Effect,
-  identity,
   Match,
   Option,
   pipe,
@@ -30,7 +29,6 @@ import {
   Struct,
 } from "effect";
 import { Mac } from "effect/crypto";
-import { Hex } from "effect/encoding";
 import { Headers, type HttpClient, HttpClientRequest, type UrlParams } from "effect/http";
 
 /** With a publishable key, customers pay in a form of Stripe on the page. Without it, on a page of Stripe. */
@@ -452,25 +450,15 @@ const once = (key: string) => ({ "Idempotency-Key": key });
 /** How old a notification may be, in seconds. Later it may be a copy that someone else sends. */
 const tolerance = 300;
 
-const isSigned = Effect.fn("Stripe.isSigned")(function* (
-  mac: Mac.Mac["Service"],
-  secret: Redacted.Redacted,
-  { body, headers }: Gateway.Notification,
-) {
+/** Whether it is young enough, and signed. There is more than one signature while the operator replaces the secret. */
+const isGenuine = Effect.fnUntraced(function* (secret: Redacted.Redacted, { body, headers }: Gateway.Notification) {
   const header = Option.getOrElse(Headers.get(headers, "stripe-signature"), () => "");
   const fields = Array.map(String.split(header, ","), String.split("="));
   const valuesOf = (name: string) => Array.flatMap(fields, ([key, value = ""]) => (key === name ? [value] : []));
   const [timestamp = ""] = valuesOf("t");
   const age = (yield* Clock.currentTimeMillis) / 1000 - Number.parseInt(timestamp, 10);
-
-  const encoder = new TextEncoder();
-  const key = yield* Mac.key(Mac.hmacSha256, encoder.encode(Redacted.value(secret)));
-  const signed = encoder.encode(`${timestamp}.${body}`);
-  // There is more than one signature while the operator replaces the secret.
-  const signatures = Array.getSuccesses(Array.map(valuesOf("v1"), Hex.decode));
-  const matches = yield* Effect.forEach(signatures, (signature) => mac.verify(key, signature, signed));
-  return age <= tolerance && Array.some(matches, identity);
-}, Effect.orDie);
+  return age <= tolerance && (yield* Sameness.isSigned(secret, `${timestamp}.${body}`, valuesOf("v1")));
+});
 
 /** Notifications, of which each kind names a payment in its own way. */
 const aboutOne = <S extends Schema.Constraint>(id: S) =>
@@ -525,7 +513,7 @@ export const stripe = Gateway.make({
   },
   open: Effect.fnUntraced(function* ({ keepMethods, publishableKey, secretKey, webhookSecret }) {
     const { verifying: client } = yield* Http.Http;
-    const mac = yield* Mac.Mac;
+    const signed = Effect.provideService(Mac.Mac, yield* Mac.Mac);
     const { get, post } = connect(client, secretKey);
 
     const paymentOf = (id: string): Events =>
@@ -665,7 +653,7 @@ export const stripe = Gateway.make({
       }),
 
       notified: Effect.fn("Stripe.notified")(function* (notification) {
-        if (!(yield* isSigned(mac, webhookSecret, notification)))
+        if (!(yield* signed(isGenuine(webhookSecret, notification))))
           return yield* Failure.refused("The notification is not signed by Stripe, or it is too old.");
         const { type } = yield* Gateway.notice(Schema.Struct({ type: Schema.String }))(notification);
         const report = (about: (payment: string) => Events) =>

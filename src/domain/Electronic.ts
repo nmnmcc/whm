@@ -215,6 +215,8 @@ export const Line = Schema.Struct({
   /** BT-151 and BT-152. */
   category: Category,
   rate: Rate.Rate,
+  /** BG-32: what else is known of it, by the names BT-160 and with the values BT-161. */
+  attributes: Schema.Array(Schema.Struct({ name: Schema.String, value: Schema.String })),
   /** BG-26: the first and the last day that a line pays for. */
   period: Schema.NullOr(Schema.Struct({ start: CalendarDate.CalendarDate, end: CalendarDate.CalendarDate })),
 });
@@ -332,6 +334,7 @@ export interface Source {
     readonly description: string;
     readonly amount: Amount.Amount;
     readonly taxable: boolean;
+    readonly attributes: Line["attributes"];
     /** The days that a line pays for, up to the end, which is not among them. */
     readonly period: { readonly start: CalendarDate.CalendarDate; readonly end: CalendarDate.CalendarDate } | null;
   }>;
@@ -481,8 +484,9 @@ export const describe = (source: Source): Result.Result<Description, Rule> => {
   const lines = Array.zipWith(
     classified,
     netsOf(source, classified),
-    ({ category, description, period }, net): Line => ({
+    ({ attributes, category, description, period }, net): Line => ({
       name: description,
+      attributes,
       quantity: net < 0 ? -1 : 1,
       net,
       category,

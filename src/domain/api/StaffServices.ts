@@ -2,12 +2,13 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { NotFound, Refused } from "../Errors.ts";
+import { Answers, FieldKey } from "../CustomFields.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
-import { NewPassword } from "../Password.ts";
+import { NewPassword, ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import { DueDayMove } from "../Renewals.ts";
 import {
@@ -26,7 +27,7 @@ import {
   UsageDay,
 } from "../Services.ts";
 import { ChangeQuote, ServiceChange, ServiceOption, StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ServiceId };
@@ -38,11 +39,31 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("list", "/services", { query: StaffServiceFilter, success: Page(StaffServiceEntry), error }),
     HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
     /** Changes the record, and nothing at the panel. */
-    HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }),
-    /** Gives it to another customer, with its add-ons and the time that is paid for. */
-    HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error }),
+    /** To have it stand for another account at a panel, or to enter a password for that, needs `services.passwords` too. */
+    HttpApiEndpoint.put("edit", "/services/:id", {
+      params,
+      payload: ServiceEdit,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "services.change"),
+    /** Fills in custom fields of its product. Those that are not named stay as they are. */
+    HttpApiEndpoint.put("answer", "/services/:id/fields", { params, payload: Answers, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
+    /** Answers with a password that was filled in for a custom field. The log keeps who has seen it. */
+    HttpApiEndpoint.post("showAnswer", "/services/:id/fields/:key/password", {
+      params: { ...params, key: FieldKey },
+      success: ShownPassword,
+      error,
+    })
+      .annotate(NeedsOfStaff, "services.passwords")
+      .middleware(Confirmed),
+    /** Gives it to another customer, with its add-ons and the time that is paid for. They get into its panel then. */
+    HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error })
+      .annotate(NeedsOfStaff, "services.passwords")
+      .middleware(Confirmed),
     /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
-    HttpApiEndpoint.delete("remove", "/services/:id", { params, error }),
+    HttpApiEndpoint.delete("remove", "/services/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),
     HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }).annotate(NeedsOfStaff, {
       oneOf: ["orders", "services"],
     }),
@@ -80,9 +101,11 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     /** Answers with the password. The log keeps who has seen it. */
     HttpApiEndpoint.post("showPassword", "/services/:id/password", {
       params,
-      success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
+      success: ShownPassword,
       error,
-    }).annotate(NeedsOfStaff, "services.passwords"),
+    })
+      .annotate(NeedsOfStaff, "services.passwords")
+      .middleware(Confirmed),
 
     HttpApiEndpoint.get("cancelRequests", "/cancel-requests", {
       query: CancelRequestFilter,
@@ -95,10 +118,18 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       payload: DueDayMove,
       success: InvoiceId,
       error,
-    }),
-    HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }),
+    }).annotate(NeedsOfStaff, "services.change"),
+    /** To end it at once needs `services.commands` too, as its panel deletes it then. */
+    HttpApiEndpoint.post("cancel", "/services/:id/cancellation", {
+      params,
+      payload: Cancellation,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "services.change"),
     /** Lets the service go on. */
-    HttpApiEndpoint.delete("dismissCancellation", "/services/:id/cancellation", { params, error }),
+    HttpApiEndpoint.delete("dismissCancellation", "/services/:id/cancellation", { params, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
 
     /** What the service can be changed to as it is, with what each change costs. */
     HttpApiEndpoint.get("changes", "/services/:id/changes", { params, success: Schema.Array(ChangeQuote), error }),
@@ -110,21 +141,21 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       payload: ServiceChange,
       success: ChangeQuote,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "services.change"),
     /** Answers with the invoice after whose payment it is made, or with nothing if it is made already. */
     HttpApiEndpoint.post("change", "/services/:id/changes", {
       params,
       payload: ServiceChange,
       success: Schema.NullOr(InvoiceName),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "services.change"),
     HttpApiEndpoint.get("upgrades", "/upgrades", {
       query: StaffUpgradeFilter,
       success: Page(StaffUpgradeEntry),
       error,
     }),
   )
-  .annotate(NeedsOfStaff, "services")
+  .annotate(AreaOfStaff, "services")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

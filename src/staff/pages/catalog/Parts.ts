@@ -15,6 +15,11 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
 
+export class GetProduct extends UiHttpApi.QueryService<GetProduct>()("staff/GetProduct", {
+  ...queries,
+  group: "catalog",
+  endpoint: "product",
+}) {}
 export class ListProducts extends UiHttpApi.QueryService<ListProducts>()("staff/ListProducts", {
   ...queries,
   group: "catalog",

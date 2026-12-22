@@ -1,57 +1,53 @@
 /**
- * Who may call which part of the API. Each endpoint, or else its group, names
- * what it needs. One that does not is closed to everyone.
+ * Who may call which part of the API. One that does not say what it needs is
+ * closed to everyone.
  */
-import { Array, Context, Option, Predicate, type Redacted } from "effect";
+import { Context, Option, Predicate, type Redacted } from "effect";
 import { HttpApiMiddleware, HttpApiSecurity } from "effect/http-api";
 
 import type { CustomerNeed, CustomerSession, StaffSession, UserSession } from "../Access.ts";
 import type { Actor, ActorKind } from "../Actor.ts";
 import type { CaptchaPlace } from "../Captcha.ts";
-import { Forbidden, Unauthorized, Unproven } from "../Errors.ts";
-import { type Need, neededTo, Permission } from "../Permission.ts";
+import { Forbidden, Unauthorized, Unconfirmed, Unproven } from "../Errors.ts";
+import type { Need, Permission } from "../Permission.ts";
 import type { Person } from "../Person.ts";
-import { ContactPermission } from "../Vocabulary.ts";
 
-/**
- * What an administrator needs to call an endpoint, as `neededTo` reads it.
- * What is `self` is about themselves, and the first that they get to.
- */
-export class NeedsOfStaff extends Context.Service<
-  NeedsOfStaff,
-  Need | { readonly oneOf: ReadonlyArray<Permission> } | "any" | "self"
->()("wsctl/api/NeedsOfStaff") {}
+/** One of several is enough. What is `self` is about the administrators themselves, and the first that they get to. */
+type StaffNeed = Need | { readonly oneOf: ReadonlyArray<Permission> } | "any" | "self";
 
-/** Says of a call that it changes nothing, though its method lets one think so as it is sent much to look at. */
-export const isHarmless = Context.Reference<boolean>("wsctl/api/isHarmless", { defaultValue: () => false });
+/** What an administrator needs to call an endpoint. */
+export class NeedsOfStaff extends Context.Service<NeedsOfStaff, StaffNeed>()("wsctl/api/NeedsOfStaff") {}
 
-/**
- * What a call needs of an administrator, by its method and the annotations that
- * apply to it. One of several is enough.
- */
+/** What an administrator needs to look at what a group is about. Whatever does more than that says by itself what it needs. */
+export class AreaOfStaff extends Context.Service<AreaOfStaff, StaffNeed>()("wsctl/api/AreaOfStaff") {}
+
+/** What a call needs by the annotations that apply to it. What the whole group is about is enough only to look. */
+const needOf =
+  <Self, Area, Needs>(needs: Context.Key<Self, Needs>, area: Context.Key<Area, Needs>) =>
+  (method: string, annotations: Context.Context<never>): Option.Option<Needs> =>
+    Option.orElse(Context.getOption(annotations, needs), () =>
+      method === "GET" ? Context.getOption(annotations, area) : Option.none(),
+    );
+
+const needsOfStaff = needOf(NeedsOfStaff, AreaOfStaff);
+
+/** What a call needs of an administrator, by its method and the annotations that apply to it. */
 export const needOfStaff = (
   method: string,
   annotations: Context.Context<never>,
 ): Option.Option<ReadonlyArray<Need> | "any" | "self"> =>
-  Option.map(Context.getOption(annotations, NeedsOfStaff), (needs) =>
-    needs === "any" || needs === "self"
-      ? needs
-      : Array.map(Predicate.isString(needs) ? [needs] : needs.oneOf, (area) =>
-          neededTo<Need>(Permission.literals, Context.get(annotations, isHarmless) ? "GET" : method, area),
-        ),
+  Option.map(needsOfStaff(method, annotations), (needs) =>
+    needs === "any" || needs === "self" ? needs : Predicate.isString(needs) ? [needs] : needs.oneOf,
   );
 
-/**
- * What someone who is signed in needs to call an endpoint, as `neededTo`
- * reads it. Administrators who act for the customer count as the owner.
- */
+/** What someone who is signed in needs to call an endpoint. Administrators who act for the customer count as the owner. */
 export class NeedsOfCustomer extends Context.Service<NeedsOfCustomer, CustomerNeed>()("wsctl/api/NeedsOfCustomer") {}
 
+/** What someone needs to look at what a group is about. Whatever does more than that says by itself what it needs. */
+export class AreaOfCustomer extends Context.Service<AreaOfCustomer, CustomerNeed>()("wsctl/api/AreaOfCustomer") {}
+
 /** What a call needs of whoever is signed in to an account, by its method and the annotations that apply to it. */
-export const needOfCustomer = (method: string, annotations: Context.Context<never>): Option.Option<CustomerNeed> =>
-  Option.map(Context.getOption(annotations, NeedsOfCustomer), (area) =>
-    neededTo<CustomerNeed>(ContactPermission.literals, method, area),
-  );
+export const needOfCustomer = needOf(NeedsOfCustomer, AreaOfCustomer);
 
 /** Browsers take these cookies only over an encrypted connection, and only for this host. */
 export const customerCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-customer" });
@@ -96,6 +92,9 @@ export class CurrentVisitor extends Context.Service<
   Call & { readonly customer: CustomerSession | null }
 >()("wsctl/api/CurrentVisitor") {}
 
+/** The token of the session that a call comes with. A program has none, and shows its key each time. */
+export class SessionToken extends Context.Service<SessionToken, Redacted.Redacted | null>()("wsctl/api/SessionToken") {}
+
 /** Someone who calls in person: neither a program, nor an administrator in the place of a customer. */
 export class CurrentPerson extends Context.Service<
   CurrentPerson,
@@ -115,14 +114,17 @@ export class StaffIdentity extends HttpApiMiddleware.Service<StaffIdentity, { pr
 /** Lets administrators call what their role grants. */
 export class StaffAccess extends HttpApiMiddleware.Service<
   StaffAccess,
-  { requires: StaffCaller; provides: Actor | CurrentStaff }
+  { requires: StaffCaller; provides: Actor | CurrentStaff | SessionToken }
 >()("wsctl/api/StaffAccess", { error: Forbidden }) {}
 
 /** Lets in who is signed in to an account, and may do it there. */
-export class CustomerAccess extends HttpApiMiddleware.Service<CustomerAccess, { provides: Actor | CurrentCustomer }>()(
-  "wsctl/api/CustomerAccess",
-  { error: [Unauthorized, Forbidden], security: { customerSession: customerCookie } },
-) {}
+export class CustomerAccess extends HttpApiMiddleware.Service<
+  CustomerAccess,
+  { provides: Actor | CurrentCustomer | SessionToken }
+>()("wsctl/api/CustomerAccess", {
+  error: [Unauthorized, Forbidden],
+  security: { customerSession: customerCookie },
+}) {}
 
 /** Lets in everyone. */
 export class VisitorAccess extends HttpApiMiddleware.Service<VisitorAccess, { provides: Actor | CurrentVisitor }>()(
@@ -135,7 +137,7 @@ export class StaffInPerson extends HttpApiMiddleware.Service<
   { requires: CurrentStaff; provides: CurrentPerson }
 >()("wsctl/api/StaffInPerson", { error: Forbidden }) {}
 
-/** Nobody else may do what the owner of an account shows the password for. */
+/** Nobody else may do what is for the owner of an account in person. */
 export class CustomerInPerson extends HttpApiMiddleware.Service<
   CustomerInPerson,
   { requires: CurrentCustomer; provides: CurrentPerson }
@@ -147,8 +149,19 @@ export class CustomerInPerson extends HttpApiMiddleware.Service<
  */
 export class UserAccess extends HttpApiMiddleware.Service<
   UserAccess,
-  { provides: Actor | CurrentPerson | CurrentUser }
+  { provides: Actor | CurrentPerson | CurrentUser | SessionToken }
 >()("wsctl/api/UserAccess", { error: Unauthorized, security: { customerSession: customerCookie } }) {}
+
+/**
+ * Whoever sits at the screen shows again that it is them, unless they did a few
+ * minutes ago. It stands at whatever gives somebody access or takes it from
+ * them, and at what decides where secrets, money and everything wsctl keeps go.
+ * Someone who only got hold of a session gets no further than that.
+ */
+export class Confirmed extends HttpApiMiddleware.Service<Confirmed, { requires: SessionToken }>()(
+  "wsctl/api/Confirmed",
+  { error: Unconfirmed },
+) {}
 
 /** Where a person has to show that they are one, if the operator wants it there. */
 export class ProvenHuman extends Context.Service<ProvenHuman, CaptchaPlace>()("wsctl/api/ProvenHuman") {}

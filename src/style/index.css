@@ -50,6 +50,8 @@
     --margin: 1.5rem;
     --measure: 45rem;
     --bar: 4rem;
+    /* Those of the pages that belong together, with their line. */
+    --tabs: 3.0625rem;
     --rail: 6rem;
 
     --faint: var(--md-sys-color-on-surface-variant);
@@ -132,6 +134,9 @@
   fieldset {
     border: 0;
     min-inline-size: 0;
+  }
+  ul.row {
+    list-style: none;
   }
   legend {
     padding: 0;
@@ -290,7 +295,20 @@
     align-items: start;
     gap: var(--gap-s);
   }
-  .row-apart,
+  /* What something is called, and at the end of the same line what belongs to it, such as its state or a date. */
+  .row-apart {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-s) var(--gap-m);
+  }
+  .row-apart > :first-child {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+  .row-apart > :last-child:not(:first-child) {
+    margin-inline-start: auto;
+  }
   .columns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -367,6 +385,10 @@
   }
   .beside .form {
     max-inline-size: none;
+  }
+  .beside > aside .brief > li {
+    flex-wrap: wrap;
+    row-gap: 0;
   }
   @media (width >= 600px) {
     .beside > aside .facts {
@@ -515,10 +537,33 @@
     border-radius: var(--md-sys-shape-corner-large);
     background: var(--md-sys-color-surface-container-low);
   }
+  /* On a small window it would take more room than it spares. */
+  @media (width < 600px) {
+    .contents {
+      display: none;
+    }
+  }
+  a.chip {
+    padding-inline: var(--gap-m);
+    text-decoration: none;
+  }
   .form-sheet > .group > legend {
     float: inline-start;
     margin: 0;
     font: var(--title-medium);
+  }
+  /* What is not saved yet is said at the lower edge of the window, until its end is reached. */
+  .unsaved {
+    position: sticky;
+    inset-block-end: var(--gap-m);
+    z-index: 2;
+    justify-self: start;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding: var(--gap-s) var(--gap-s) var(--gap-s) var(--gap-l);
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background: var(--md-sys-color-surface-container-high);
+    box-shadow: var(--md-sys-elevation-level3);
   }
   .finish {
     display: flex;
@@ -605,21 +650,41 @@
     gap: var(--gap-xs);
   }
   .translated summary {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--gap-s);
-    padding: var(--gap-xs) var(--gap-s);
-    border-radius: var(--md-sys-shape-corner-small);
     color: var(--faint);
     font: var(--label-medium);
-    cursor: pointer;
   }
-  .translated summary > .md-icon {
+  .translated summary .md-icon {
     font-size: 1.125rem;
   }
   .translated details > .stack {
-    padding-block-start: var(--gap-s);
     padding-inline-start: var(--gap-m);
+  }
+
+  /* What most do not need opens by its title. The arrow of the browser gives way to one like those of menus. */
+  .unfold > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-xs) var(--gap-s);
+    inline-size: fit-content;
+    min-block-size: 2rem;
+    border-radius: var(--md-sys-shape-corner-small);
+    font: var(--label-large);
+    list-style: none;
+    cursor: pointer;
+  }
+  .unfold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .unfold > summary > .md-icon:last-child {
+    color: var(--faint);
+    transition: rotate var(--md-motion-fast-spatial);
+  }
+  .unfold[open] > summary > .md-icon:last-child {
+    rotate: 180deg;
+  }
+  .unfold[open] > summary {
+    margin-block-end: var(--gap-m);
   }
 
   /* A choice of one, with the measures of an outlined text field. */
@@ -657,17 +722,27 @@
   }
   .choice-label {
     position: absolute;
-    inset-block-start: 1rem;
     inset-inline: 1rem 3rem;
     overflow: hidden;
     color: var(--faint);
     font: var(--body-large);
     text-overflow: ellipsis;
-    white-space: nowrap;
     pointer-events: none;
     transition:
       inset-block-start var(--md-motion-fast-spatial),
       font-size var(--md-motion-fast-spatial);
+  }
+  /* Some languages need more words than a small field has room for in one line. As long as it is empty, there are two. */
+  :is(.choice-label, .md-text-field__label-text) {
+    inset-block-start: 0.5rem;
+    block-size: 2.5rem;
+    align-content: center;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  /* The label that will stand on the line waits unseen and enlarged, and would make a small page wider. */
+  .md-text-field {
+    overflow-x: clip;
   }
   .choice-control {
     inline-size: 100%;
@@ -705,8 +780,10 @@
       max-inline-size: 100%;
     }
     .choice-label {
-      inset-block-start: -0.5rem;
+      inset-block-start: -1.25rem;
+      inset-inline-end: 1rem;
       font: var(--body-small);
+      white-space: nowrap;
     }
   }
   .choice-field:hover .choice-outline {
@@ -743,8 +820,19 @@
   }
   /* A form in front of a page. Its fields have labels on their lines, which need room above the first one. */
   .dialog-form {
-    inline-size: min(32rem, 100vw - 2 * var(--margin));
+    inline-size: 32rem;
+    max-inline-size: 100%;
     padding-block: var(--gap-s) var(--gap-m);
+  }
+  /* A question about a form that fills a small window stands in the middle of it, and does not fill it too. */
+  .md-dialog__viewport:has(> .md-dialog--basic) {
+    place-items: center;
+    padding: var(--gap-l);
+  }
+  /* What it is about may take two lines above it on a small screen. */
+  .md-dialog__top-bar .md-dialog__headline {
+    line-height: 1.25;
+    white-space: normal;
   }
   .choice-menu {
     inline-size: var(--anchor-width);
@@ -922,17 +1010,6 @@
     border: 0;
     background: white;
   }
-  /* What most do not need opens by its title. */
-  .folded > summary {
-    cursor: pointer;
-  }
-  .folded > summary > * {
-    display: inline-block;
-    margin-inline-end: var(--gap-s);
-  }
-  .folded[open] > summary {
-    margin-block-end: var(--gap-m);
-  }
 
   .attach {
     position: relative;
@@ -1077,6 +1154,10 @@
     align-items: center;
     gap: var(--gap-s);
   }
+  .filter > .md-text-field {
+    flex: 1 1 18rem;
+    max-inline-size: 30rem;
+  }
   .search {
     display: flex;
     align-items: center;
@@ -1165,6 +1246,20 @@
   }
   .notice ul {
     padding-inline-start: var(--gap-m);
+  }
+  /* Several notices, each with something to do about it. */
+  .notices {
+    display: grid;
+    gap: var(--gap-s);
+    list-style: none;
+  }
+  .notices > .notice > div:first-of-type {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .late {
+    color: var(--md-sys-color-error);
   }
   .notice-good {
     --ground: var(--color-good-container);
@@ -1292,6 +1387,7 @@
     padding-block: 1.125rem;
     color: var(--faint);
     font: var(--label-large);
+    overflow-wrap: break-word;
   }
   .list :is(tbody, tfoot) tr {
     border-block-start: 1px solid var(--line);
@@ -1303,7 +1399,9 @@
   .list tbody tr:has(th a[href]):hover {
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
   }
+  /* A long text in another column leaves room for the name. */
   .list tbody th {
+    min-inline-size: 8rem;
     font-weight: 500;
   }
   .list tbody :is(a, button, label, .action) {
@@ -1338,6 +1436,9 @@
   }
   .list .action {
     vertical-align: middle;
+  }
+  .list .action > .md-button {
+    min-inline-size: max-content;
   }
   /* How much of something is in use, as a number and as a line below it. */
   .load {
@@ -1806,9 +1907,6 @@
     gap: var(--gap-m);
     list-style: none;
   }
-  details > :is(.conversation, .form) {
-    padding-block-start: var(--gap-m);
-  }
   .message {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1828,6 +1926,170 @@
     background: var(--color-warn-container);
     color: var(--color-on-warn-container);
     --faint: currentColor;
+  }
+
+  .message-end {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+    /* The menu has room at its edges already. */
+    margin-block: calc(-1 * var(--gap-s));
+    margin-inline-end: calc(-1 * var(--gap-s));
+  }
+
+  /*
+   * A ticket fills the window beside its facts: what was said scrolls on its
+   * own, so that the place for an answer is always in view. In a very low
+   * window it is a page like any other.
+   */
+  .workbench {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-m);
+  }
+  .talk {
+    border-radius: var(--md-sys-shape-corner-large);
+  }
+  @media (height >= 600px) {
+    .workbench {
+      block-size: calc(100dvb - var(--bar) - var(--tabs) - var(--gap-l) - var(--gap-m));
+    }
+    .workbench > :not(.talk, .composer) {
+      flex: none;
+    }
+    .workbench > [role="status"]:empty {
+      display: none;
+    }
+    .workbench > :is(.sticky-notes, [role="status"]) {
+      max-block-size: 25%;
+      overflow-y: auto;
+    }
+    .talk {
+      flex: 1 1 0;
+      min-block-size: 6rem;
+      overflow-y: auto;
+    }
+    /* It begins at its end, where the last message is, and stays there when another one comes. */
+    .talk-ends {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+    .talk-ends > * {
+      margin-block-end: auto;
+    }
+    .composer {
+      min-block-size: 3.5rem;
+      overflow-y: auto;
+    }
+  }
+  @media (width >= 1200px) and (height >= 600px) {
+    .workbench {
+      position: sticky;
+      inset-block-start: calc(var(--bar) + var(--tabs) + var(--gap-l));
+    }
+  }
+
+  /* Its parts stand in lines beside each other as far as there is room, as what was said needs that more. */
+  .composer {
+    padding: var(--gap-s) var(--gap-m);
+    border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-surface-container-high);
+  }
+  .composer .form,
+  .composer .stack:has(> .writing) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-s) var(--gap-m);
+  }
+  .composer-text,
+  .composer-text > .stack {
+    display: contents;
+  }
+  .composer .stack:has(> .writing),
+  .composer .stack > :is(.card, .writing),
+  .composer-takes {
+    flex: 1 1 100%;
+  }
+  .composer .stack > .row {
+    flex: 1;
+  }
+  .composer-hint {
+    flex: 1 1 12rem;
+  }
+  .composer-status {
+    flex: 0 1 14rem;
+    margin-inline-start: auto;
+  }
+  .composer textarea {
+    min-block-size: 5rem;
+    max-block-size: 30dvb;
+    padding-block: 0.75rem;
+  }
+  /* The two buttons above say what it is, and how many files there can be is told once there are too many. */
+  .composer[data-open] :is(.writing-label, .attach + .group-hint) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .composer .writing-label {
+    white-space: nowrap;
+  }
+  /* On a small window each kind of tool takes one line, and the notes about the customer make room while somebody writes. */
+  @media (width < 600px) {
+    .workbench:has(> .composer[data-open]) > .sticky-notes {
+      display: none;
+    }
+    .composer .stack:has(> .writing) {
+      min-inline-size: 0;
+    }
+    .composer :is(.marks, .stack > .row) {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      min-inline-size: 0;
+      overflow-x: auto;
+    }
+    .composer :is(.marks, .stack > .row) > * {
+      flex: none;
+    }
+    .composer-status {
+      flex: 1 1 8rem;
+    }
+    .composer [type="submit"] {
+      margin-inline-start: auto;
+    }
+    .composer[data-open] textarea {
+      min-block-size: 4rem;
+    }
+  }
+  /* As long as nobody writes, it is the field with its name before it. */
+  .composer:not([data-open])
+    :is(
+      .composer-kind,
+      .composer-hint,
+      .composer-status,
+      .marks,
+      .stack > .row,
+      .group-hint,
+      .composer-text > .stack > :last-child:not(:first-child),
+      .composer-takes,
+      [type="submit"]
+    ) {
+    display: none;
+  }
+  .composer:not([data-open]) :is(.form, .stack:has(> .writing)) {
+    flex: 1;
+    flex-wrap: nowrap;
+  }
+  .composer:not([data-open]) .composer-tools {
+    order: 1;
+  }
+  .composer:not([data-open]) textarea {
+    min-block-size: 0;
+    max-block-size: 3rem;
+    resize: none;
   }
 
   .stars {
@@ -1875,6 +2137,17 @@
   .window {
     --md-snackbar-bottom: 1rem;
   }
+  /* Where the place for an answer never moves, what is told for a moment stands above it, and not in front of the button that sends. */
+  @media (width >= 1200px) and (height >= 600px) {
+    @supports (anchor-name: --composer) {
+      .composer {
+        anchor-name: --composer;
+      }
+      .window:has(.composer):not(:has(.md-dialog)) {
+        --md-snackbar-bottom: calc(anchor(--composer top, 0.5rem) + var(--gap-s));
+      }
+    }
+  }
 
   /* Without sticky notes about a customer, they take no room. */
   .sticky-notes:empty {
@@ -1888,6 +2161,33 @@
   }
   .element-problem {
     color: var(--md-sys-color-error);
+  }
+
+  /*
+   * What an extension costs. On a narrow screen the price of a new domain stands at the end of the line of its extension,
+   * and the others below them.
+   */
+  @media (width < 600px) {
+    .extensions tbody tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: baseline;
+    }
+    .extensions tbody th {
+      grid-column: 1 / 3;
+    }
+    .extensions tbody td:nth-child(2) {
+      color: var(--md-sys-color-on-surface);
+      font: var(--body-large);
+    }
+    .extensions tbody td:nth-child(4) {
+      grid-column: 2 / -1;
+      text-align: start;
+    }
+    .extensions tbody td:nth-child(5) {
+      grid-column: 1 / -1;
+      font: var(--body-small);
+    }
   }
 
   .only-narrow {
@@ -2272,7 +2572,7 @@
   }
 
   /* What the operator has above and below every page. */
-  .above:not(:empty) {
+  .above:has(> :not(:empty)) {
     display: grid;
     gap: var(--gap-s);
     inline-size: 100%;
@@ -2330,7 +2630,7 @@
   .office {
     display: block;
   }
-  :is(.bar, .foot, .skip, .filter, .md-button, .md-icon-button, .tabs, .md-navigation-rail, .office-bar) {
+  :is(.bar, .foot, .skip, .filter, .md-button, .md-icon-button, .tabs, .md-navigation-rail, .office-bar, .composer) {
     display: none !important;
   }
   .content {
@@ -2338,6 +2638,14 @@
     padding: 0;
   }
   .scroll {
+    overflow: visible;
+  }
+  .workbench {
+    position: static;
+    block-size: auto;
+  }
+  .talk {
+    display: block;
     overflow: visible;
   }
   .list {

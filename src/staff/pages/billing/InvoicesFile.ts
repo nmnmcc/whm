@@ -78,7 +78,7 @@ export const InvoicesFile = Html.component({
                           icon: "picture_as_pdf",
                           color: "filled",
                           href: addressIn(visit.site, addresses.staffDocuments.invoices({ query: search })),
-                        }).attr("rel", "external"),
+                        }).attrs({ rel: "external", download: "" }),
                       ),
                   ),
             ),

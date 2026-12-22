@@ -4,6 +4,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { keptFacts } from "#components/CustomFields";
 import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -15,6 +16,7 @@ import { Table } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
 import type { DomainExtraView, DomainNotice } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
+import type { Permission } from "#domain/Permission";
 import { nameOf } from "#domain/Registrant";
 import { isLiveDomain } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -120,17 +122,17 @@ export const Domain = Html.component({
               props: { subject: { id, isAutomatic: true }, label: own.turnOn, look: "plain" },
             });
 
-        const opening = (which: "edit" | "handover", label: string) =>
+        const opening = (which: "edit" | "handover" | "registry", label: string, needs: Permission) =>
           Opening(h, {
             key: which,
-            props: { label, href: StaffRoute.Domain.href({ params: { id }, search: { form: which } }) },
+            props: { label, href: StaffRoute.Domain.href({ params: { id }, search: { form: which } }), needs },
           });
 
         const details = () => [
           registrar === null && h.p.class("notice").children(own.noRegistrar),
           h.section.class("stack").children(
             Facts(h, [
-              [titles.Customer, CustomerLink(h, visit, customer)],
+              [titles.Customer, CustomerLink(h, words, visit, customer)],
               [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
               [own.autoRenew, h.div.class("row").children(domain.autoRenew ? own.isOn : own.isOff, renewal)],
               [sales.nextDue, Day(h, words, domain.nextDue)],
@@ -165,8 +167,8 @@ export const Domain = Html.component({
               [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
             ]),
             h.div.class("row").children(
-              opening("edit", common.edit),
-              isLiveDomain(domain.status) && opening("handover", sales.handover.link),
+              opening("edit", common.edit, "services.change"),
+              isLiveDomain(domain.status) && opening("handover", sales.handover.link, "services.passwords"),
               visit.sees("Mailings") &&
                 h.a
                   .class("button")
@@ -207,6 +209,18 @@ export const Domain = Html.component({
               ],
             ]),
           ),
+          Array.isReadonlyArrayNonEmpty(domain.registryFields) &&
+            h.section.class("stack").children(
+              h.h2(messages.registry.asked.title),
+              Facts(
+                h,
+                Array.map(keptFacts(words, domain.registryFields), ([field, kept]) => [
+                  field,
+                  kept === "" ? common.notGiven : kept,
+                ]),
+              ),
+              h.div.class("row").children(opening("registry", common.edit, "services.commands")),
+            ),
           h.section.class("stack").children(
             h.h2(own.notices.title),
             Table(h, words, {

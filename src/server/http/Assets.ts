@@ -4,21 +4,7 @@
  * source became which file. While wsctl is developed they come from Vite, whose
  * address is in `WSCTL_VITE_URL`.
  */
-import {
-  Array,
-  Config,
-  Context,
-  Effect,
-  FileSystem,
-  HashSet,
-  Layer,
-  Option,
-  Path,
-  pipe,
-  Record,
-  Schema,
-  String,
-} from "effect";
+import { Array, Context, Effect, FileSystem, HashSet, Layer, Option, Path, pipe, Record, Schema, String } from "effect";
 import {
   HttpRouter,
   HttpServerRequest,
@@ -28,6 +14,7 @@ import {
 } from "effect/http";
 
 import { Site } from "../Site.ts";
+import * as Variables from "../Variables.ts";
 
 const Chunk = Schema.Struct({
   file: Schema.String,
@@ -87,6 +74,18 @@ const directory = Effect.flatMap(Path.Path, (path) =>
   Effect.orDie(path.fromFileUrl(new URL("../../../dist/client/", import.meta.url))),
 );
 
+const manifestFile = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  return path.join(yield* directory, ".vite", "manifest.json");
+});
+
+/** Whether there is anything to load, be it built or from Vite. */
+export const isBuilt = Effect.gen(function* () {
+  if (Option.isSome(yield* Variables.viteUrl.config)) return true;
+  const files = yield* FileSystem.FileSystem;
+  return yield* Effect.orDie(files.exists(yield* manifestFile));
+});
+
 export class Assets extends Context.Service<
   Assets,
   {
@@ -102,11 +101,10 @@ export class Assets extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const vite = yield* Config.option(Config.URL("WSCTL_VITE_URL"));
+      const vite = yield* Variables.viteUrl.config;
       if (Option.isSome(vite)) return Assets.of({ vite: vite.value, tags: fromVite(vite.value) });
       const files = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const text = yield* files.readFileString(path.join(yield* directory, ".vite", "manifest.json"));
+      const text = yield* files.readFileString(yield* manifestFile);
       const { url } = yield* Site;
       return Assets.of({ vite: null, tags: fromBuild(yield* Schema.decodeEffect(Manifest)(text), url) });
     }),

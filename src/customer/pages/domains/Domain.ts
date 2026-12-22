@@ -5,6 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { keptFacts } from "#components/CustomFields";
 import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -128,8 +129,8 @@ export const Domain = Html.component({
         );
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
-        const { expiresOn, id, name, nameservers, order, postal, registeredOn, registrant, status } = domain;
-        const actions = may("domains.change") ? domain.actions : [];
+        const { actions, expiresOn, id, name, nameservers, order, postal, registeredOn, registrant, status } = domain;
+        const told = keptFacts(words, domain.registryFields);
         return Page(h, {
           props: { title: format.host(name), isPrivate: true },
           view: (page) =>
@@ -186,6 +187,8 @@ export const Domain = Html.component({
                     )
                   : h.p.class("faint small").children(ownRegistrant.hint),
               ),
+              Array.some(told, ([, kept]) => kept !== "") &&
+                h.section.class("stack").children(h.h2(words.messages.registry.asked.title), Facts(h, told)),
             ),
         });
       });

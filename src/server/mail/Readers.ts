@@ -5,7 +5,7 @@ import { noticeNeeds } from "#domain/Access";
 import type { AdminId, ContactId, CustomerId, DomainId, QuoteId } from "#domain/Ids";
 import { type Addressee, Recipient } from "#domain/Job";
 import { kinds, type Message, purposeOf } from "#domain/Message";
-import { grants } from "#domain/Permission";
+import { grants, includes } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import { nameOf } from "#domain/Registrant";
 import { companyCountry, type Settings } from "#domain/Settings";
@@ -14,7 +14,7 @@ import type { MailKind, StaffNotice } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
-import { asked, Office } from "../Operation.ts";
+import { asked, type Customer, customerOf, Office, present } from "../Operation.ts";
 import type { Reads } from "../Wording.ts";
 import type { Subject, Ticket } from "./Subjects.ts";
 
@@ -25,13 +25,16 @@ export interface Reader {
   readonly reads: Reads;
   /** The account that they belong to. */
   readonly customerId: CustomerId | null;
+  /** Whether they get into the services of the account, and so know the passwords of these. */
+  readonly getsIn: boolean;
 }
 
-type Customer = typeof tables.customers.$inferSelect;
 type User = typeof tables.users.$inferSelect;
 type Contact = typeof tables.contacts.$inferSelect;
 
-const customerReads = ({ address, language, timeZone }: Customer): Reads => ({
+type Reading = Pick<Customer, "address" | "language" | "timeZone">;
+
+const customerReads = ({ address, language, timeZone }: Reading): Reads => ({
   language,
   region: address?.country ?? null,
   timeZone,
@@ -42,14 +45,16 @@ const ownerOf = (customer: Customer): Reader => ({
   name: customer.name,
   reads: customerReads(customer),
   customerId: customer.id,
+  getsIn: true,
 });
 
 /** Contacts have a language of their own, and live where the customer does. */
-const contactOf = ({ email, name, language, customerId }: Contact, customer: Customer): Reader => ({
+const contactOf = ({ customerId, email, language, name, permissions }: Contact, customer: Reading): Reader => ({
   address: email,
   name,
   reads: { ...customerReads(customer), language },
   customerId,
+  getsIn: includes(permissions, "services.access"),
 });
 
 /** People read for themselves in their own language. They have no other conventions than the operator. */
@@ -58,6 +63,7 @@ const userOf = ({ email, language, name }: User, settings: Settings): Reader => 
   name,
   reads: { language, region: companyCountry(settings), timeZone: null },
   customerId: null,
+  getsIn: false,
 });
 
 const adminOf = (
@@ -68,6 +74,7 @@ const adminOf = (
   name,
   reads: { language, region: companyCountry(settings), timeZone },
   customerId: null,
+  getsIn: false,
 });
 
 const nobody: ReadonlyArray<Reader> = [];
@@ -75,9 +82,10 @@ const nobody: ReadonlyArray<Reader> = [];
 /** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
 const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message) {
   const { read } = yield* Database;
-  const { contacts, ...customer } = yield* asked(
+  const { contacts, ...stored } = yield* asked(
     read.query.customers.findFirst({ where: { id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );
+  const customer = yield* present(stored);
   if (message._tag === "Custom" && message.isMarketing) {
     return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
@@ -100,9 +108,10 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
 /** Those of an account whom staff chose. News and offers go only to an owner who wants them, as without a choice. */
 const ofChosen = Effect.fnUntraced(function* (id: CustomerId, to: ReadonlyArray<Addressee>, message: Message) {
   const { read } = yield* Database;
-  const { contacts, ...customer } = yield* asked(
+  const { contacts, ...stored } = yield* asked(
     read.query.customers.findFirst({ where: { id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );
+  const customer = yield* present(stored);
   const isMarketing = message._tag === "Custom" && message.isMarketing;
   const isOwner = Array.some(to, ({ _tag }) => _tag === "Owner") && (!isMarketing || customer.marketing);
   const chosen = Array.filter(
@@ -121,7 +130,13 @@ const ofRegistrant = Effect.fnUntraced(function* (customerId: CustomerId, id: Do
   const own = yield* ofCustomer(customerId, message);
   return [
     ...own,
-    { address: registrant.email, name: nameOf(registrant), reads: customerReads(customer), customerId: null },
+    {
+      address: registrant.email,
+      name: nameOf(registrant),
+      reads: customerReads(customer),
+      customerId: null,
+      getsIn: false,
+    },
   ] satisfies ReadonlyArray<Reader>;
 });
 
@@ -175,7 +190,10 @@ const ofAddresses = Effect.fnUntraced(function* (
     ? undefined
     : yield* read.query.customers.findFirst({ where: { id: customerId } });
   const known = Array.sort(
-    [...Array.map(owners, ownerOf), ...Array.map(contacts, ({ customer, ...contact }) => contactOf(contact, customer))],
+    [
+      ...Array.flatMap(owners, (owner) => Array.map(Array.fromNullishOr(customerOf(owner)), ownerOf)),
+      ...Array.map(contacts, ({ customer, ...contact }) => contactOf(contact, customer)),
+    ],
     own,
   );
   const reads: Reads =
@@ -186,7 +204,13 @@ const ofAddresses = Effect.fnUntraced(function* (
   return Array.map(to, (one) =>
     Option.getOrElse(
       Array.findFirst(known, (reader) => reader.address === one),
-      (): Reader => ({ address: one, name: guest?.email === one ? guest.name : null, reads, customerId: null }),
+      (): Reader => ({
+        address: one,
+        name: guest?.email === one ? guest.name : null,
+        reads,
+        customerId: null,
+        getsIn: false,
+      }),
     ),
   );
 });
@@ -198,7 +222,13 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
   if (Predicate.isNull(prospect)) return nobody;
   const { address, email, language, name } = prospect;
   return [
-    { address: email, name, reads: { language, region: address?.country ?? null, timeZone: null }, customerId: null },
+    {
+      address: email,
+      name,
+      reads: { language, region: address?.country ?? null, timeZone: null },
+      customerId: null,
+      getsIn: false,
+    },
   ] satisfies ReadonlyArray<Reader>;
 });
 
@@ -253,7 +283,13 @@ const ofStaff = Effect.fnUntraced(function* (
   const reads = { language: settings.language, region: companyCountry(settings), timeZone: null };
   return [
     ...Array.map(told, (admin) => adminOf(admin, settings)),
-    ...Array.map(Array.fromNullishOr(office), (address): Reader => ({ address, name: null, reads, customerId: null })),
+    ...Array.map(Array.fromNullishOr(office), (address): Reader => ({
+      address,
+      name: null,
+      reads,
+      customerId: null,
+      getsIn: false,
+    })),
   ];
 });
 

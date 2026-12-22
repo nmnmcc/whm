@@ -73,6 +73,9 @@ export const billing: StaffTexts["billing"] = {
     collectHint: "この債権の回収は外部に委託されています。wsctl は督促、自動決済、延滞料の追加を行いません。",
     collectNoMore: "回収の委託をやめる",
     copy: "複製",
+    remove: "下書きを削除",
+    removeQuestion: "この下書きを削除しますか？",
+    removeConsequence: "はじめから書かれなかったものとして消えます。この操作は元に戻せません。",
     replace: "訂正した請求書に差し替える",
     replaceHint:
       "次の番号で新しい請求書を発行します。住所と税は現在のものになります。元の請求書は返還請求書で取り消し、支払い済みの金額は新しい請求書に充当します。どちらも顧客にメールで送信されます。",
@@ -120,6 +123,7 @@ export const billing: StaffTexts["billing"] = {
     submit: "今すぐ請求",
     due: "請求時期のものを請求",
     dueHint: "日次処理が本日請求するものを、すぐに請求します。",
+    dueNotify: "請求書を顧客にメールで送る",
     next: (what, price, day) => `${what}：${price}、${day}から`,
     other: (what, price) => `${what}：${price}`,
   },

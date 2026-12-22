@@ -92,7 +92,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     productOffers: ({ query }) => inquiry(Billables.offers(query.currency)),
     renewals: read(Renewals.upcoming),
     invoiceAhead: (request) => change(Renewals.invoiceAhead(request.payload))(request),
-    invoiceDue: change(Renewals.invoiceDue),
+    invoiceDue: (request) => change(Renewals.invoiceDue(request.payload))(request),
+    removeDraft: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.removeDraft(params.id))),
     cancelInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.cancel(params.id, payload))),
     addCreditNote: ({ params, payload }) =>

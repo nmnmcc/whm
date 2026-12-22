@@ -22,6 +22,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "Another product already has this page address.",
   products_feature: "Only an add-on without a module of its own can change the service that it is for.",
   services_depth: "An add-on cannot have add-ons of its own.",
+  services_account_taken: "Another customer has this account at the server.",
   products_in_stock: "This product is out of stock.",
   quantity_not_offered: "This product is not available in this quantity.",
   options_quantities: "The maximum quantity must not be less than the minimum.",
@@ -61,11 +62,18 @@ export const rule: Messages["rule"] = {
   identities_one_each: "You have connected an account at this service already. Please disconnect it first.",
   account_closed: "This account is closed.",
   action_not_offered: "This cannot be done to the machine here. Please write to us.",
-  account_in_use: "The account still has services, domains or unpaid invoices. Please end them first.",
+  account_has_credit: "The account still holds credit, which is the customer's money. Please pay it out first.",
+  account_disputed:
+    "A dispute about a payment of this account is still open. The account can be erased once it is decided.",
+  invoices_stay: "An invoice that was issued stays in the books. Cancel it, or take it back with a credit note.",
+  accounts_same: "Please choose two different accounts.",
+  accounts_currency_differs: "Both accounts must have the same currency, as amounts are not converted.",
   action_in_progress: "This is being worked on at the moment. Please try again in a few minutes.",
   address_area_unknown:
     "This state, province or region does not belong to the country of the address. Choose one from the list.",
   address_unknown: "Neither an e-mail address nor a domain is known of this account, so it has no customer.",
+  address_unproven:
+    "Somebody has signed up with this address and has not confirmed that it is theirs. Send them a link to choose a password from the page of the person; it goes to the address and confirms it.",
   addon_not_offered: "This add-on is not available for the service.",
   affiliates_disabled: "The affiliate programme is closed.",
   affiliate_unknown: "This customer does not take part in the affiliate programme.",
@@ -189,7 +197,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "The password is wrong.",
   pay_method_removal_closed: "Only our team can remove a kept payment method. Please write to us.",
   gateway_not_chosen: "This invoice is paid in the way that was chosen for it. Please write to us to change that.",
-  profile_incomplete: "Something that we need is missing. Please fill in everything that is not marked as optional.",
+  profile_incomplete: "Something that we need is missing. Please fill in everything that is marked with a star.",
   profile_locked: "Only our team can change some of this. Please contact us.",
   password_short: "This password is too short for this installation. Please choose a longer one.",
   password_leaked:
@@ -205,6 +213,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "There is less commission than that to pay out.",
   note_not_yours: "You may read this note, but not change it.",
   permission_not_yours: "You can only grant permissions that you have yourself.",
+  copies_not_yours: "You can only have copies sent of mails whose content you may see yourself.",
   price_changed: "The price has changed in the meantime. Please check it and order again.",
   price_change_outdated:
     "Something has changed since you checked. Check again to see what would get another price now.",
@@ -229,6 +238,18 @@ export const rule: Messages["rule"] = {
   template_unreadable: "The template cannot be read: one of its tags is not closed, or closes what was not opened.",
   mail_templates_name_taken: "There is already a template with this name.",
   template_variable_unknown: "The template uses a variable that this message does not have.",
+  field_answer: "A field is not filled in as it has to be.",
+  field_kind_kept: "Values are kept for this field, so its kind cannot change. Add a new field instead.",
+  field_unknown: "A field was filled in that is not asked here.",
+  field_not_settable: "Only a field of the department that the ticket is in by then can be set, and no password.",
+  field_setting_department: "A rule sets a field only if it is about one department, or moves the tickets to one.",
+  field_setting_kept:
+    "A rule or a planned action sets this field to a value that would not fit it any more. Change that first.",
+  placeholder_unknown:
+    "The text has a placeholder that wsctl does not know, such as a custom field that is not there, holds a password or is only for staff.",
+  fields_key_taken: "Another field has this name already.",
+  fields_origin: "Only a field of customers can ask how they found you.",
+  fields_on_invoice: "A field of tickets cannot be printed on invoices.",
   ticket_changed:
     "Somebody has changed or answered this ticket in the meantime. Please look at what is new, and then send again.",
   ticket_closed_by_staff: "Only our staff can close this ticket.",

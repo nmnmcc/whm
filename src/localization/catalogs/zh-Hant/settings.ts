@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "稅項",
     accounts: "帳戶",
     security: "登入與安全",
+    retention: "資料保留",
     affiliates: "推廣計畫",
     support: "支援",
     content: "說明、最新消息與網路",
@@ -301,9 +302,9 @@ export const settings: Messages["settings"] = {
       label: "客戶不能自行變更的項目",
       help: "尚未填寫的項目仍可由客戶填寫，之後只有員工可以變更。",
     },
-    consentBox: {
-      label: "註冊時是否詢問接收最新消息與優惠",
-      help: "在歐盟等地區，預先勾選不構成同意。",
+    askForConsent: {
+      label: "註冊時詢問是否接收最新消息與優惠",
+      help: "顯示一個核取方塊。只有本人勾選才構成同意。",
     },
     consentText: {
       label: "核取方塊旁的文字",
@@ -487,6 +488,14 @@ export const settings: Messages["settings"] = {
       label: "已關閉工單刪除期限",
       help: "至少 30 天，從最後一則訊息算起。訊息、備註和附件會一併刪除。",
     },
+    eraseAccountsAfter: {
+      label: "清除未使用和已關閉的帳戶",
+      help: "從最後一張已付帳單或最後一筆付款算起。從未付款的帳戶會立即清除。帳單、貸項通知單和付款依法保留。",
+    },
+    eraseLoneUsers: {
+      label: "一併清除沒有其他帳戶的使用者",
+      help: "只登入此帳戶的使用者會隨帳戶一起清除。",
+    },
     domainContact: {
       label: "所有網域的聯絡人",
       help: "在註冊局負責所有網域的管理、技術和付款事宜的人。如留空，則由各網域的註冊人負責。",
@@ -517,7 +526,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "用於推薦的網域後綴",
-      help: "每行一個。留空時使用販售中的前四個後綴。",
+      help: "每行一個。留空時使用販售中的後綴裡，wsctl 能查詢是否可註冊的前四個。",
     },
     keepIncomingMails: { label: "保留收到的郵件", help: "人們寫給各部門的郵件。工單中的內容會一直保留。" },
     askForReleases: {
@@ -554,7 +563,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "帳單聯絡電話",
-      help: "XRechnung 需要此項，以及貴公司的電子郵件地址。",
+      help: "XRechnung 需要此項，以及貴公司的電子郵件地址。號碼若沒有 + 和國家／地區代碼，則視為貴公司所在國家或地區的本地號碼。",
     },
     bankAccount: {
       label: "銀行帳戶",

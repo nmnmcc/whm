@@ -13,11 +13,12 @@ import {
   type StaffDomainView,
   TogetherAction,
 } from "#domain/Domains";
-import type { LateTerm } from "#domain/Extensions";
+import { LateStage, type LateTerm } from "#domain/Extensions";
 import type { CustomerId, DomainId, OrderId } from "#domain/Ids";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
+import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
 import { isInternational } from "#domain/Text";
 import { HandWork } from "#domain/Todos";
@@ -34,6 +35,7 @@ import { Account, accountWording, asked, auditAccount, first, known, Office, wit
 import { linesOf, verifyRegistrant } from "./Places.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 import * as Taxes from "./Taxes.ts";
 import * as Todos from "./Todos.ts";
 
@@ -334,11 +336,11 @@ export const ended = Effect.fn("Domains.ended")(function* (
   domain: Domain,
   status: "cancelled" | "expired" | "transferred_away",
 ) {
+  const { today } = yield* Office;
   yield* unbill(domain, "any");
   yield* endExtras(domain.id);
-  yield* update(domain.id, { status });
+  yield* update(domain.id, { status, endedOn: today });
   if (status === "expired" && Predicate.isNotNull(domain.expiresOn)) {
-    const { today } = yield* Office;
     const days = CalendarDate.daysUntil(domain.expiresOn, today);
     yield* notify(domain, "DomainEnded", domain.expiresOn, days);
   }
@@ -393,6 +395,14 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: Do
   });
 });
 
+/** What is lost before a day unless someone does something: it has expired, or it is not renewed. */
+const endingBefore = (day: CalendarDate.CalendarDate) => ({
+  OR: [
+    { status: { in: [...LateStage.literals] } },
+    { status: "active", autoRenew: false, expiresOn: { lt: day } } as const,
+  ],
+});
+
 const select = Effect.fnUntraced(function* ({
   before,
   customerId,
@@ -408,14 +418,7 @@ const select = Effect.fnUntraced(function* ({
       customerId: given(customerId),
       orderId: given(orderId),
       status: given(status),
-      OR: given(
-        endsBefore === undefined
-          ? undefined
-          : [
-              { status: { in: ["grace", "redemption"] } },
-              { status: "active", autoRenew: false, expiresOn: { lt: endsBefore } },
-            ],
-      ),
+      ...(endsBefore === undefined ? {} : endingBefore(endsBefore)),
       RAW: (domain) => given(matching(search, searchable.domain(domain))),
     },
     columns: {
@@ -457,6 +460,21 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>, allo
     );
     return { ...domain, recurring: due(recurringAmount, what), customer, together };
   });
+});
+
+/**
+ * The domains that the account loses before a day unless its customer does something, beginning with those that end
+ * first. Where a renewal is paid for, the rest is up to the registrar.
+ */
+export const ending = Effect.fn("Domains.ending")(function* (day: CalendarDate.CalendarDate) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read.query.domains.findMany({
+    where: { customerId: customer.id, ...endingBefore(day) },
+    columns: { id: true, name: true, status: true, expiresOn: true, nextDue: true },
+    orderBy: { expiresOn: "asc", id: "asc" },
+  });
+  return Array.filter(found, (domain) => !awaitsRenewal(domain));
 });
 
 /** The domains that match, the newest first. */
@@ -511,6 +529,7 @@ const details = Effect.fnUntraced(function* (
       "registrant",
       "nameservers",
     ]),
+    registryFields: filledWith(yield* RegistryFields.askedAt(domain), domain.registryValues),
     extras: Array.map(domain.extras, ({ endsOn, extra, recurringAmount, status }) => ({
       extra,
       status,

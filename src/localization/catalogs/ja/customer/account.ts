@@ -6,7 +6,6 @@ export const account: CustomerTexts["account"] = {
     nameHint: "普段お使いの表記でフルネームをご入力ください。",
     company: "会社名",
     phone: "電話番号",
-    phoneHint: "「+」と国番号から始めてご入力ください。",
     hasAddress: "住所を入力する",
     locked: "次の項目に変更がある場合は、お問い合わせください。",
     taxId: "税務登録番号",
@@ -31,7 +30,6 @@ export const account: CustomerTexts["account"] = {
     title: "メールアドレス",
     next: "新しいメールアドレス",
     hint: "今後はこのアドレスでログインします。確認用のリンクをこのアドレスにお送りします。",
-    password: "パスワード",
     save: "アドレスを変更する",
     done: "アドレスを変更しました。お送りしたリンクから確認をお願いします。",
   },
@@ -53,13 +51,8 @@ export const account: CustomerTexts["account"] = {
     disconnect: "連携を解除",
     question: (name: string) => `${name}との連携を解除しますか？`,
     consequence: "以後このサービスではログインできなくなります。パスワードとパスキーはそのまま使えます。",
-    passwordHint: "その後、サービス側でログインと同意を求められます。",
+    connectHint: "その後、サービス側でログインと同意を求められます。",
     connect: "連携する",
-    noPassword: "パスワード未設定",
-    noPasswordHint:
-      "他のサービスでログインしたため、ここではパスワードがありません。このページの一部の変更にはパスワードが必要です。設定用のリンクをお送りします。",
-    sendLink: "リンクを送信",
-    linkSent: "リンクを送信しました。",
   },
   applications: {
     title: "アプリケーション",
@@ -85,6 +78,7 @@ export const account: CustomerTexts["account"] = {
     title: "電話用 PIN",
     intro:
       "お電話をいただいた際に、ご本人であることを確認するためにお尋ねします。こちらからのお電話やメールでお尋ねすることはありません。",
+    show: "PIN を表示する",
     make: "PIN を作成する",
     renew: "新しい PIN を作成する",
   },
@@ -116,6 +110,8 @@ export const account: CustomerTexts["account"] = {
     removeTitle: "ログイン情報の削除",
     removeHint:
       "お名前、アドレス、パスワードを削除します。所有しているアカウントや、利用中のほかのアカウントがある場合は削除できません。",
+    removeQuestion: "ログイン情報を削除しますか？",
+    removeConsequence: "この操作は取り消せません。",
     remove: "ログイン情報を削除する",
   },
   accounts: {

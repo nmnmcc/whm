@@ -16,6 +16,7 @@ import { Leave } from "#components/Leave";
 import * as Revealed from "#components/Revealed";
 import { Badge, Facts } from "#components/Show";
 import { Table } from "#components/Table";
+import { Unfold } from "#components/Unfold";
 import { type Wording, Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { Shortcut } from "#domain/Modules";
@@ -188,8 +189,9 @@ export const Panel = Html.component({
     id: ServiceId,
     /** What the service is called, where reinstalling its machine is asked for once more. */
     title: Schema.String,
-    /** Whether the reader may be signed in to the panel, and change its password. */
+    /** Whether the reader may be signed in to the panel, and set its password, which is as much. */
     mayOpen: Schema.Boolean,
+    /** Whether they may have something done to the machine. */
     mayChange: Schema.Boolean,
   }),
   model: Schema.Null,
@@ -211,7 +213,7 @@ export const Panel = Html.component({
         shortcuts: mayOpen ? abilities.shortcuts : [],
         mailboxes: abilities.mailboxes && mayOpen,
         listsMailboxes: abilities.listsMailboxes && mayOpen,
-        password: mayChange ? abilities.password : null,
+        password: mayOpen ? abilities.password : null,
         actions: mayChange ? abilities.actions : [],
       }));
       const hasNone = Option.exists(
@@ -259,8 +261,9 @@ export const Panel = Html.component({
               Array.isReadonlyArrayNonEmpty(actions) && Machine(h, { props: { id, title, actions } }),
               listsMailboxes && h.div.class("stack").children(h.h3(own.mailboxes), MailboxList(h, { props: { id } })),
               mailboxes &&
-                h.details(
-                  h.summary(own.newMailbox),
+                Unfold(
+                  h,
+                  own.newMailbox,
                   MailboxForm(h, {
                     props: {
                       success: own.mailboxDone,
@@ -288,8 +291,9 @@ export const Panel = Html.component({
                   }),
                 ),
               password === "panel" &&
-                h.details(
-                  h.summary(own.changePassword),
+                Unfold(
+                  h,
+                  own.changePassword,
                   PanelPassword(h, {
                     props: {
                       id,
@@ -300,8 +304,9 @@ export const Panel = Html.component({
                   }),
                 ),
               password === "reader" &&
-                h.details(
-                  h.summary(own.changePassword),
+                Unfold(
+                  h,
+                  own.changePassword,
                   PasswordForm(h, {
                     props: { success: own.passwordDone, subject: id, initial: { password: Redacted.make("") } },
                     view: (form) => {

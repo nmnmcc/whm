@@ -74,6 +74,7 @@ export const credit: Messages["credit"] = () => ({
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Wrote the draft of an invoice for ${format.money(total)}`,
+  DraftDeleted: ({ total }) => `Deleted the draft of an invoice for ${format.money(total)}`,
   DraftEdited: () => "Edited the draft of an invoice",
   DraftCancelled: () => "Cancelled the draft of an invoice",
   InvoiceCreated: ({ invoice: number, total }) => `Created invoice ${number} for ${format.money(total)}`,
@@ -149,6 +150,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Turned ${format.money(amount)} of invoice ${number} into credit, as order ${order} was withdrawn`,
   ServiceEdited: ({ service }) => `Edited service ${service}`,
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
+  ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
   MailboxMade: ({ service, address }) => `Made the mailbox ${address} of service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -267,6 +269,9 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `Let a mail from ${sender} into ticket ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `Dismissed a mail from ${sender} in ticket ${ticket}`,
   TicketEdited: ({ ticket, changes }) => `Edited ticket ${ticket}: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `Changed ${format.list(Array.map(fields, (name) => `“${name}”`))} in ticket ${ticket}`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `Looked up the password under “${field}” in ticket ${ticket}`,
   TicketDeleted: ({ ticket }) => `Deleted ticket ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Merged ${format.list(merged)} into ticket ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Moved messages of ticket ${ticket} to the new ticket ${into}`,
@@ -284,6 +289,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
+  CustomerErased: () => "Erased the customer, and kept what the books need",
+  CustomersMerged: ({ from }) => `Merged account ${from} into this one`,
   AccountMarked: ({ status }) =>
     ({ active: "Marked the customer as active", inactive: "Marked the customer as inactive" })[status],
   AccountEntered: () => "Went on in this account",
@@ -291,6 +298,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Left the account",
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
   ProfileChanged: () => "Changed the account details",
+  FieldPasswordShown: ({ field }) => `Looked up the password under “${field}”`,
   PayerChanged: ({ payer }) =>
     payer === null ? "Has invoices written to the customer again" : `Has invoices written to ${payer}`,
   MailsChosen: () => "Chose which mails to get",
@@ -302,6 +310,7 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `The tax authority confirmed the number ${taxId}`,
   TaxIdUnknown: ({ taxId }) => `The tax authority does not know the number ${taxId}`,
   PasswordChanged: () => "Changed the password",
+  PersonConfirmed: () => "Showed again that it is them",
   PasswordResetRequested: () => "Asked to reset the password",
   TotpEnabled: () => "Set up an authenticator",
   TotpDisabled: () => "Removed the authenticator",
@@ -415,6 +424,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   domain: "domain",
   followUp: "follow-up",
   extensionCategory: "extension category",
+  field: "custom field",
   download: "file to download",
   export: "export",
   gateway: "payment provider",
@@ -447,6 +457,12 @@ const records: Readonly<Record<RecordKind, string>> = {
   tld: "domain extension",
   todo: "to-do",
   user: "person",
+};
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "Prefix of the first name server",
+  secondPrefix: "Prefix of the second name server",
+  prefixHint: "Such as ns1, which makes ns1.example.com of the host name server1.example.com.",
 };
 
 export const installation: Messages["installation"] = {

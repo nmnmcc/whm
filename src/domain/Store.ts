@@ -2,19 +2,19 @@
  * The store as visitors and customers see it. Texts of the operator come in
  * the language of the reader, or else in another one that there is.
  */
-import { pipe, Schema, SchemaTransformation, String } from "effect";
+import { Array, type Option, Order, pipe, Schema } from "effect";
 
 import { Amount, Price } from "./Amount.ts";
-import { Cycle, Period } from "./Cycle.ts";
+import { AskedField } from "./CustomFields.ts";
+import { Cycle, isRecurring, monthsOf, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
 import { DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
-import { expects } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
-import { CurrencyCode, Extension, HostName, Slug, toAscii } from "./Text.ts";
+import { CurrencyCode, Extension, HostName, Slug } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
 import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
 
@@ -57,6 +57,21 @@ export const StoreGroup = Schema.Struct({
 });
 export type StoreGroup = typeof StoreGroup.Type;
 
+/** What the cheapest product costs that can be had now. What is free, such as a trial, says nothing about the others. */
+export const leastOf = ({ products }: Pick<StoreGroup, "products">): Option.Option<Offer> =>
+  pipe(
+    products,
+    Array.filter(({ isSoldOut }) => !isSoldOut),
+    Array.map(({ offers: [shortest] }) => shortest),
+    Array.filter(({ price }) => price > 0),
+    // What is paid once is no measure for what is paid again and again, and only a month is the same in every cycle.
+    Array.sortBy(
+      Order.mapInput(Order.Boolean, ({ cycle }: Offer) => !isRecurring(cycle)),
+      Order.mapInput(Order.Number, ({ cycle, price }: Offer) => price / (isRecurring(cycle) ? monthsOf(cycle) : 1)),
+    ),
+    Array.head,
+  );
+
 export const Storefront = Schema.Struct({ currency: Currency, groups: Schema.Array(StoreGroup) });
 export type Storefront = typeof Storefront.Type;
 
@@ -91,7 +106,8 @@ export const StoreProduct = Schema.Struct({
   currency: Currency,
   group: Schema.Struct({ slug: Slug, name: FoundText }),
   searchTexts: SearchTextsView,
-  requireDomain: Schema.Boolean,
+  /** What it is ordered for, if anything: a domain, which can be registered along with it, or the host name of a server. */
+  naming: Schema.NullOr(Schema.Literals(["domain", "hostname"])),
   options: Schema.Array(StoreOption),
   addons: Schema.Array(StoreAddon),
 });
@@ -125,26 +141,16 @@ export const StoreExtensions = Schema.Struct({
 });
 export type StoreExtensions = typeof StoreExtensions.Type;
 
-const label = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
-
-/** What someone types to find a domain: a whole name, the address of a page, or only what stands before the extension. */
-export const WantedDomain = Schema.String.check(Schema.isMaxLength(500))
-  .pipe(
-    Schema.decode(
-      SchemaTransformation.transform<string, string>({
-        decode: (text) =>
-          pipe(
-            String.trim(text),
-            String.replace(/^https?:\/\//i, ""),
-            String.replace(/[/?#].*$/, ""),
-            toAscii,
-            String.replace(/^www\./, ""),
-          ),
-        encode: (text) => text,
-      }),
-    ),
-  )
-  .check(Schema.isMaxLength(253), Schema.isPattern(new RegExp(`^${label}(\\.${label})*$`), expects("host")));
+/** What a search for a domain is narrowed down to, beside the name that was written with its extension. */
+export const Narrowing = Schema.Struct({
+  /** Only names with extensions in it. */
+  category: Schema.optionalKey(ExtensionCategoryId),
+  /** Only names with this one, whatever its categories are. */
+  extension: Schema.optionalKey(Extension),
+  /** How many characters names have before their extension, at most. */
+  longest: Schema.optionalKey(Schema.FiniteFromString.pipe(Schema.decodeTo(NameLength))),
+});
+export type Narrowing = typeof Narrowing.Type;
 
 /**
  * Whether a domain can be had: the registry wants more for `premium` ones,
@@ -194,6 +200,10 @@ export const CartQuote = Schema.Struct({
       period: Schema.NullOr(Period),
       /** What the next renewal costs with its add-ons, before taxes; nothing if it does not recur. */
       renewal: Schema.NullOr(Amount),
+      /** The custom fields of the product, which the order asks. */
+      fields: Schema.Array(AskedField),
+      /** Whether whoever orders it can choose the password of its root user, as it is a server. */
+      hasRoot: Schema.Boolean,
     }),
   ),
   domains: Schema.Array(
@@ -204,6 +214,8 @@ export const CartQuote = Schema.Struct({
       renewal: Amount,
       /** Whether the registry wants more for this name than for others. It is ordered and renewed year by year. */
       premium: Schema.Boolean,
+      /** What the registry asks, in the language of the reader, and has to know when the name is ordered. */
+      fields: Schema.Array(AskedField),
     }),
   ),
   renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),

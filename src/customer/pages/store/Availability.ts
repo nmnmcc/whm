@@ -2,7 +2,8 @@
 import { Option, Schema } from "effect";
 import { Html } from "effect/ui/html";
 
-import { Look, WantedDomain } from "#domain/Store";
+import { WantedDomain } from "#domain/DomainIdeas";
+import { Look } from "#domain/Store";
 
 import { FindDomains } from "./Queries.ts";
 

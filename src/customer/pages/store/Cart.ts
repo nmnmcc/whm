@@ -7,8 +7,9 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Page } from "#components/Page";
 import { foreign } from "#components/Prose";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
-import { CartDomain } from "#domain/Cart";
+import { KeptDomain } from "#domain/Cart";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
@@ -25,7 +26,7 @@ import { Trial } from "./Trial.ts";
 
 const Message = UiSchema.TaggedEnum({ Changed: { change: Change } });
 
-const filled = Form.filled(CartDomain);
+const filled = Form.filled(KeptDomain);
 
 export const Cart = Html.component({
   name: "Cart",
@@ -121,7 +122,7 @@ export const Cart = Html.component({
           );
       };
 
-      const domain = (one: CartDomain, index: number) => {
+      const domain = (one: KeptDomain, index: number) => {
         const host = format.host(one.name);
         const priced = Option.flatMap(quoted, ({ currency, domains }) =>
           Option.map(Array.get(domains, index), (found) => ({ currency, ...found })),
@@ -141,8 +142,9 @@ export const Cart = Html.component({
                   store.domain.term(format.money({ amount: renewal, currency }), format.count(one.years)),
                 ),
             }),
-            h.details(
-              h.summary(own.change),
+            Unfold(
+              h,
+              own.change,
               DomainForm(h, {
                 key: one.name,
                 props: { subject: look, initial: filled(one) },
@@ -165,7 +167,7 @@ export const Cart = Html.component({
                       label: store.domain.nameservers,
                       hint: store.domain.nameserversHint,
                     }),
-                    fields.submit(common.save),
+                    fields.save(),
                   );
                 },
               }),

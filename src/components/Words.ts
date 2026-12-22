@@ -7,6 +7,7 @@ import { Component } from "effect/ui";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import { Reading, SiteView } from "#domain/Site";
+import type { CountryCode } from "#domain/Text";
 import type { Naming } from "#localization/Cells";
 import type { SharedMessages } from "#localization/Messages";
 import * as Reader from "#localization/Words";
@@ -19,6 +20,8 @@ export interface Wording extends Reader.Words<SharedMessages> {
   readonly openedAt: DateTime.Utc;
   /** The day of the operator at that moment. */
   readonly today: CalendarDate.CalendarDate;
+  /** Where the operator is, if they have said it. */
+  readonly companyCountry: CountryCode | null;
   /** How long a password has to be that someone chooses here. */
   readonly passwordLength: number;
   /** What names the modules of plugins that payments and answers name. */
@@ -41,6 +44,7 @@ export const Words = Component.define({
       ...reader,
       openedAt,
       today: CalendarDate.ofInstant(DateTime.setZone(openedAt, site.timeZone)),
+      companyCountry: site.companyCountry,
       passwordLength: site.passwordLength,
       naming: { modules: site.modules, translate: reader.translate },
     };

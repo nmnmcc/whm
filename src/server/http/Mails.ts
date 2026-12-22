@@ -3,25 +3,35 @@ import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
+import { needOfTemplate, type TemplateKey } from "#domain/Templates";
 
 import * as Incoming from "../Incoming.ts";
 import * as Mails from "../Mails.ts";
 import { inquiry, operation } from "../Operation.ts";
 import { unsubscribePage } from "../Site.ts";
 import * as Templates from "../Templates.ts";
+import { permitted } from "./Access.ts";
 import { readOwn } from "./Account.ts";
 import { explained } from "./Elsewhere.ts";
 import { keeping } from "./Files.ts";
+
+const mayWrite = (template: TemplateKey) => permitted(needOfTemplate(template));
 
 export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (handlers) =>
   handlers.handleAll({
     list: () => inquiry(Templates.list),
     get: ({ params }) => inquiry(Templates.view(params.message)),
-    mark: ({ params, payload }) => operation(Templates.mark(params.message, payload.disabled)),
-    save: ({ params, payload }) => operation(Templates.save(params.message, params.language, payload)),
-    reset: ({ params }) => operation(Templates.reset(params.message, params.language)),
+    mark: ({ params, payload }) =>
+      Effect.andThen(mayWrite(params.message), operation(Templates.mark(params.message, payload.disabled))),
+    save: ({ params, payload }) =>
+      Effect.andThen(mayWrite(params.message), operation(Templates.save(params.message, params.language, payload))),
+    reset: ({ params }) =>
+      Effect.andThen(mayWrite(params.message), operation(Templates.reset(params.message, params.language))),
     deliver: ({ params, payload }) =>
-      keeping(payload, (input, files) => operation(Templates.deliver(params.template, input, files)), "mails"),
+      Effect.andThen(
+        mayWrite(params.template),
+        keeping(payload, (input, files) => operation(Templates.deliver(params.template, input, files)), "mails"),
+      ),
     own: () => inquiry(Templates.own()),
     getOwn: ({ params }) => inquiry(Templates.viewOwn(params.id)),
     add: ({ payload }) => operation(Templates.add(payload)),

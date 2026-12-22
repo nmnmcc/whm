@@ -129,8 +129,8 @@ export const NewOrder = Html.component({
       const { params } = h.props.route;
       const { id } = params;
 
-      const ordering = ({ contact, currency, products }: Assortment) => {
-        const scene = { id, words, texts, currency };
+      const ordering = ({ contact, currency, extensions, products }: Assortment) => {
+        const scene = { id, words, texts, currency, extensions };
         const first = Array.head(products);
         const initial: Written = {
           products: Option.match(first, { onNone: () => [], onSome: (product) => [usual(product)] }),
@@ -217,7 +217,7 @@ export const NewOrder = Html.component({
                     .class("stack")
                     .children(
                       page.title(h.h1),
-                      Facts(h, [[titles.Customer, CustomerLink(h, visit, customer)]]),
+                      Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
                       ordering(assortment),
                     ),
               }),

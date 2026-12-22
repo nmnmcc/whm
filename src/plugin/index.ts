@@ -14,6 +14,7 @@ export * as Http from "./Http.ts";
 export * as Kinds from "./Kinds.ts";
 export * as Money from "./Money.ts";
 export * as Plugin from "./Plugin.ts";
+export * as Sameness from "./Sameness.ts";
 export * as Setting from "./Setting.ts";
 export * as Tables from "./Tables.ts";
 export * as Xml from "./Xml.ts";

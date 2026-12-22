@@ -51,6 +51,7 @@ export const ManyForm = Form.about("ManyForm", Schema.Array(TicketId), {
   command: Handle,
   args: ({ does, tickets }, shown) => ({ does, tickets: Array.intersection(tickets, shown) }),
   forget: (values) => ({ ...values, tickets: [] }),
+  isFleeting: true,
 });
 
 export const nothingChosen: typeof Chosen.Encoded = { tickets: [], does: "close" };

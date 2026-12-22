@@ -1,5 +1,5 @@
 /** What staff write to customers, and the log of everything that was sent. */
-import { and, eq, inArray, ne, type SQL } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { Array, Effect, Option, Record, Redacted, Result, Schema } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -16,6 +16,7 @@ import { find } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import { mayGet } from "./Campaigns.ts";
 import * as CustomerFiles from "./CustomerFiles.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -23,7 +24,7 @@ import { after, containing, given } from "./database/Search.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
-import { Account, asked, audit, Office, operation, withAccount } from "./Operation.ts";
+import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { ownTemplate } from "./Templates.ts";
 
@@ -66,7 +67,7 @@ const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant)
   return yield* read
     .select({ id: customers.id, name: customers.name })
     .from(customers)
-    .where(and(ne(customers.status, "closed"), isMarketing ? eq(customers.marketing, true) : undefined, isMeant))
+    .where(and(mayGet(isMarketing), isMeant))
     .orderBy(customers.id);
 });
 
@@ -205,9 +206,10 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: Matter
   const { read } = yield* Database;
   const [reader] = yield* readersOf({ audience: about, isMarketing: false });
   if (reader === undefined) return yield* new NotFound();
-  const { contacts, ...customer } = yield* asked(
+  const { contacts, ...stored } = yield* asked(
     read.query.customers.findFirst({ where: { id: reader.id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );
+  const customer = yield* present(stored);
   const kind = kinds[about._tag];
   return {
     people: [

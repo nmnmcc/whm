@@ -3,10 +3,17 @@ import { Context, Schema } from "effect";
 import { Multipart } from "effect/http";
 import { HttpApiMiddleware, HttpApiSchema } from "effect/http-api";
 
-import type { FilePurpose } from "../Files.ts";
+import type { Actor } from "../Actor.ts";
+import { Refused } from "../Errors.ts";
+import { besideFiles, type FilePurpose } from "../Files.ts";
 
-/** Limits how much a request can bring to what the operator accepts. */
-export class UploadLimit extends HttpApiMiddleware.Service<UploadLimit>()("wsctl/api/UploadLimit") {}
+/** Limits how much a request can bring to what the operator accepts, and how often anyone but staff brings something. */
+export class UploadLimit extends HttpApiMiddleware.Service<UploadLimit, { requires: Actor }>()(
+  "wsctl/api/UploadLimit",
+  {
+    error: Refused,
+  },
+) {}
 
 /** What the files of an endpoint are for, which decides what is accepted. They come with messages if it does not say. */
 export const FilesFor = Context.Reference<FilePurpose>("wsctl/api/FilesFor", { defaultValue: () => "messages" });
@@ -14,7 +21,7 @@ export const FilesFor = Context.Reference<FilePurpose>("wsctl/api/FilesFor", { d
 /** A form with two fields: `input` is JSON, and `files` is there once for each file. */
 export const withFiles = <S extends Schema.Constraint>(input: S) =>
   Schema.Struct({
-    input: Schema.fromJsonString(input),
+    input: besideFiles(input),
     files: Schema.optionalKey(Multipart.FilesSchema),
   }).pipe(HttpApiSchema.asMultipart());
 

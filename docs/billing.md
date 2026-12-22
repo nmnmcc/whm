@@ -31,8 +31,8 @@ next daily work does what is left, and a customer who missed several notices get
 
 An invoice begins with staff as a **Draft**, which only staff see and can edit, or wsctl issues it at once. When it is
 issued it gets its number, and from then on **nothing on it changes**: not the number, the lines and the amounts, not
-your name and address or those of the customer, not the tax rates, the notes, the language or the day when it is due. It
-can never be deleted either. The database refuses all of that.
+your name and address or those of the customer, not the custom fields, the tax rates, the notes, the language or the day
+when it is due. It can never be deleted either. The database refuses all of that.
 
 What has to be different is said by another document, a [credit note or a debit note](#correcting-an-invoice). The invoice
 lists them below its total, with what is left to pay.
@@ -56,6 +56,18 @@ under **Numbers**:
 - With **Count with the invoices**, credit notes or debit notes take the next invoice number.
 - To go on from a higher number, such as after another system, choose it on **Setup → Numbers of documents**. Numbers never
   go down. The database refuses a number that was given before.
+
+### Custom fields on invoices
+
+A [custom field](fields.md) that you mark as **On invoices** is printed: one of customers below their address, one of a
+product below each line that is for a service of it. Setup fees, discounts and add-ons do not repeat the fields of
+their service. Values are written as people read them, in the language of the invoice: the text of a choice, the name of a
+country, “Yes” for a box that is ticked. What is empty or not ticked is left out, and passwords cannot be printed at all.
+
+An invoice prints what was filled in when it was issued. Later answers, or another name for a field, are on the next
+invoice. A draft and a pro forma invoice show what was filled in when they were written, and take the answers of the day
+on which they become an invoice. Credit notes and debit notes print the fields as their invoice does. Lines that are
+alike are only printed as one if their fields are alike too.
 
 ### Pro forma invoices
 
@@ -104,7 +116,7 @@ you leave out waits for its payment, or until you set it up on its own page.
 for it:
 
 - What runs already stays, with its lines on the invoice. **Delete its services that run already** ends it as well, with
-  everything on the servers. Domains that are registered stay in any case.
+  everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in any case.
 - If the invoice is paid, you choose what becomes of the money for the parts that go: you keep it, or a credit note takes them
   back and the money becomes credit or the payment provider pays it back. What did not come through a provider becomes
   credit then. Whoever pays back needs the permission for refunds.
@@ -388,6 +400,14 @@ A payment in another currency than that of the account is not booked, unless wsc
 currency](#payments-in-another-currency). It is written down in **Reports → Module calls** as `booking`, as the money has
 moved all the same.
 
+### What waits for a customer
+
+The first page of customers begins with what waits for them, and first of all with the sum that they have to pay: how much of it is
+overdue and since when, and one button that leads to the invoice or, if there are several, to all of them together. Invoices for
+which a payment is under way are not in the sum. Below it are domains that end within 30 days and do not renew by themselves,
+tickets and quotes that wait for an answer, a payment method that has expired, and an e-mail address that is not confirmed yet.
+Contacts see of it what they may do.
+
 ### Several invoices at once
 
 Customers with more than one unpaid invoice find **Pay several at once** above their invoices. They choose which, and pay the
@@ -574,7 +594,8 @@ as **Letters a to z only**. Transfers of such names need only the setting.
 
 Some registries want to know the language of a new name. Customers see the language that its letters suggest, such as German
 for `bücher`, and can change it or leave it out. Staff correct it at the domain until it is registered; the registrar is told
-it with the registration.
+it with the registration. What else a registry asks, such as why somebody may have a name of `.us`, is [asked at the
+checkout](fields.md#what-registries-ask).
 
 ### Prices from a registrar
 
@@ -612,15 +633,23 @@ if the price has changed, so that nobody pays less than you do.
 - wsctl keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your margin
   and the exchange rates of that day.
 - If the registrar raises its price, it refuses the renewal, and staff are told. Enter the new price with **Edit the domain**.
+- The store does not offer to transfer such a name here, as registrars do not say what that costs. Staff can sell the transfer at
+  a price that they agree on.
 - Registering needs both prices. Where the registrar does not say what a renewal costs, the name cannot be ordered.
 - The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your margin is larger.
 
 ## What the search shows
 
-Whoever looks for a name sees it with the extensions that you sell, twelve names at most. **Extensions that come first** are at
-the top. Below them are other names that are free, with words before or after what was typed. **Number of
-suggestions** and **Extensions for suggestions** say how many there are and how they end. Extensions without a registrar have
-none, as their registries would have to be asked about each.
+Visitors write a name or a few words. `tokyo ramen shop` becomes `tokyoramenshop` with the extensions that you sell, twelve
+names at most. **Extensions that come first** are at the top.
+
+Below them, in the same list, are other names that are free: the words with hyphens, without one of them, in the letters a to
+z, or with another word before or after them. **Number of suggestions** and **Extensions for suggestions** say how many
+there are and how they end. For an extension without a registrar, wsctl asks the registry, twenty names at most for each
+search. If the registry does not tell what is free, the extension has no suggestions.
+
+Two choices above the list narrow it down: to one extension, and to names up to some length. A name that was written with
+its extension is always in the list.
 
 Before an order is placed, wsctl asks the registrar once more whether its names are free. If the registrar does not
 answer, the order is taken all the same.
@@ -776,6 +805,9 @@ What a payment provider kept of a payment that a dispute took back, and what it 
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
 the customer has been one.
 
+**Invoice what is due** above them issues at once what the daily work would invoice today, and asks whether the customer gets
+the invoices by mail. **Invoice credit** issues an invoice for an amount that becomes credit once it is paid.
+
 ## Correcting an invoice
 
 A draft or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two
@@ -817,6 +849,8 @@ one. The invoice keeps the day that it says, and reminders, late fees and suspen
 - **Duplicate** writes a draft with the same lines. It sells nothing twice: a line for a service is only a text and an amount
   there.
 - **Split** moves chosen lines of a draft to a draft of their own.
+- **Delete the draft** takes a draft away as if it had never been written. It needs the permission to **Delete** in billing. Only a draft can be deleted: an invoice that was issued is cancelled or
+  taken back with a credit note, and a payment is [taken out of the books](#refunds).
 - **Merge with others** makes one invoice of several that a customer has not paid. The others are cancelled with credit
   notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
   charges a stored card for it by itself only if it would have done so for all of them.
@@ -850,6 +884,9 @@ An e-invoice is described once when its document is issued, from the same lines,
 with it, so that both say the same to the cent and the file never changes. Staff download it at the invoice, as
 **XML (UBL)** and as **XML (CII)**, for the invoice and each of its credit and debit notes. Customers download it there
 too, unless their account receives PDF only.
+
+[Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
+notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
 What it says of you is in **Setup → E-invoices** too: the number in the trade register, a contact with telephone, the
 bank account to transfer to, and what e-invoices call the lines that your tax rules do not tax, with the reason. How to
@@ -955,7 +992,9 @@ sold. A service takes its add-ons and options along, and both take the time that
 - What is renewed costs the new customer what was agreed with the old one, with the discount of the new customer's group.
 - Both customers must have the same currency, and the first invoice must be paid.
 - Tickets and orders stay with the old customer. They do not name the service any more.
-- The panel and the registrar learn nothing. The holder of a domain stays the same until somebody changes it.
+- The panel and the registrar learn nothing. The holder of a domain stays the same until somebody changes it. At
+  [Enhance, Pterodactyl and Virtualizor](integrations.md#whose-user-it-is) the service stays with the user of the old
+  customer, who still gets in there.
 - wsctl sends no mail about it.
 
 ## Discounts
@@ -965,7 +1004,8 @@ sold. A service takes its add-ons and options along, and both take the time that
   invoice on, and whoever leaves it pays the full price again.
 - **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a
   lower one, or waive the setup fee. They do not lower domains, and add-ons only if they name them. They can be limited to
-  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles.
+  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles. All accounts that
+  one person owns count as one customer.
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
 
@@ -978,6 +1018,32 @@ the parent company or the client of an agency, add them in **Contacts** with the
 them**. Customers do this themselves, or staff do it for them. From then on new invoices have the name and the address of that contact, and
 the taxes of their place. Those that were issued stay as they are. The mails still go to the account, and to the contact if
 they get copies of those about invoices. If the contact is deleted, invoices are written to the account again.
+
+## Closing an account
+
+**Close the account** on the page of a customer is for whoever leaves. All who are in it are signed out and cannot get in any more.
+Its unpaid invoices are cancelled, and its services, domains and pending orders end in wsctl. **Nothing is ended on
+servers or at registrars**, so end there first what shall not go on. Credit, invoices, tickets and mails stay. **Open the account again**
+lets them in again, but what has ended stays ended.
+
+To forget a customer for good, [erase](security.md#erasing-a-customer) the account.
+
+## Two accounts of one customer
+
+Some people sign up twice. **Merge with another account** on the page of a customer makes one account of two. You choose
+the other one and which of them remains, and see how much moves. Everything does: services, domains, orders, invoices,
+payments, credit, quotes, tickets, mails, notes, files, projects, contacts, payment methods and [custom
+fields](fields.md). Invoices keep the name and address that they were issued with. The owner of the account that goes
+becomes a contact of the one that remains, with every permission, unless they are in it already. If they have never shown
+that their address is theirs, they get an invitation there instead. Then the other account is no more. This cannot be undone.
+
+What an account can have only once is that of the one that remains: its details, its group and its settings, the payment
+method charged by default, and its code as an affiliate, which gets what the other one has earned. A custom field that
+was filled in for both stays as it is there, and one that was filled in only for the other comes along.
+
+Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
+they may still have the name of the account that is gone. It needs the permission to **Delete** customers and, as people get into
+an account by it, the one to **Decide who can sign in and who gets mails**.
 
 ## Customer groups
 
@@ -1046,10 +1112,18 @@ Some reports look ahead or compare:
   the same month a year earlier.
 - **Work by day** counts orders placed and accepted, invoices issued and paid, tickets opened and answered, and
   cancellation requests on each day.
-- **Customers by country** counts the accounts that are not closed by the country of their address.
+- **Customers by country** counts the accounts that are neither closed nor erased by the country of their address, how
+  many of them have an active service, and how many active services there are. Add-ons are not counted.
+- **Where customers come from** counts who registered in the period, by month and by their answer to the custom field
+  that is marked as **Where customers come from** under **Setup → Custom fields**. Choices are named in the language of
+  whoever reads, and customers who left it empty are counted as **No answer**. Those who were
+  [erased](security.md#erasing-a-customer) are not counted, as nobody knows what they said. As long as no field is
+  marked, the report is empty.
 - **How long services last** gives, by product and billing cycle, how many services still live, how many have ended, and
-  for how many months they lived on average; domains by their ending. Add-ons are not in it, as the day on which an add-on
-  ends is not kept. Where customers found you is in no report, as wsctl asks nobody about it.
+  for how many months those that ended lived, on average and as the median. Add-ons have lines of their own, and domains
+  are listed by their extension and the years for which they are registered. A service lives from its registration until
+  the day on which it was terminated, a domain until it expired, or until it was deleted or moved away if that came
+  earlier. What never ran, such as an order that was cancelled before it was paid, is not in it.
 
 ## Quotes
 
@@ -1072,7 +1146,7 @@ Then nobody can accept it, until it is sent again. One that was accepted cannot 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
 **Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
 allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
-themselves, and note it.
+themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for.
 
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the

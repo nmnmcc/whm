@@ -1,4 +1,5 @@
 /** Whether the account is in use and open, with what staff can do about it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,6 +10,7 @@ import { CustomerView } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
 
 import { commands } from "../../Client.ts";
+import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -70,6 +72,21 @@ export const Standing = Html.component({
                 doubt: { question: state.closeQuestion(name), consequence: state.closeConsequence },
               },
             }),
+          visit.may("customers.delete") && [
+            visit.may("customers.access") &&
+              LinkButton(h, {
+                label: texts.customers.merge.open,
+                href: StaffRoute.Customer.href({ params: { id }, search: { form: "merge" } }),
+                color: "outlined",
+              }),
+            h.div.class("action danger").children(
+              LinkButton(h, {
+                label: texts.customers.erase.open,
+                href: StaffRoute.Customer.href({ params: { id }, search: { form: "erase" } }),
+                color: "outlined",
+              }),
+            ),
+          ],
         ),
       );
     },

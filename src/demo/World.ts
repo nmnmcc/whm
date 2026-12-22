@@ -32,10 +32,12 @@ import {
 } from "effect/http";
 
 import { Refused } from "#domain/Errors";
+import * as Captcha from "#server/Captcha";
 import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
 import { relations } from "#server/database/relations";
+import { Footing } from "#server/Footing";
 import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
 import { Http } from "#server/modules/Http";
@@ -62,6 +64,9 @@ const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Drizzle
 
 /** A browser has no Argon2id, and here is nothing to protect. */
 const passwords = Passwords.layerOf(Kdf.pbkdf2({ hash: Digest.sha256, iterations: 1000 }));
+
+/** For the same reason no puzzle takes any work. The story of the demo alone has more than a hundred sign-ins. */
+const puzzles = Layer.succeed(Captcha.Effort, 0);
 
 /** Whoever plays with the demo signs in as someone who was there before, so it has no list to show around. */
 const leaks = Layer.succeed(
@@ -127,11 +132,12 @@ const storage = Layer.sync(Storage, () => {
   });
 });
 
-/** The demo has neither a server to send copies to, nor a database that `pg_dump` could read. It asks nobody for releases. */
+/** The demo has neither a server to send copies to, nor a database that `pg_dump` could read, nor a disk or clocks. It asks nobody for releases. */
 const copies = Layer.mergeAll(
   Layer.succeed(Sftp, Sftp.of({ place: () => nowhere, makeKey: () => unreached })),
   Layer.succeed(Dumper, Dumper.of({ dump: unsupported("The demo makes no copies.") })),
   Releases.none,
+  Footing.none,
 );
 
 export class World extends Context.Service<
@@ -210,7 +216,7 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Layer.merge(Elsewhere.layer, Internet.layer(Effect.succeed(Internet.sample)))),
     Layer.provideMerge(Program.core),
     Layer.provideMerge(Elsewhere.plugins),
-    Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, http, storage, copies, database)),
+    Layer.provideMerge(Layer.mergeAll(passwords, puzzles, leaks, openId, http, storage, copies, database)),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(configuration(url)),

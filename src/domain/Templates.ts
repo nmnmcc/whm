@@ -1,9 +1,10 @@
 /** The templates of the mails, in which operators replace the words of wsctl by their own. */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import { TemplateFileId, TemplateId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Draft, type MessageName, type Purpose, Topic, TranslatedDraft } from "./Message.ts";
+import { Draft, kinds, Message, type MessageName, type Purpose, Topic, TranslatedDraft } from "./Message.ts";
+import type { Permission } from "./Permission.ts";
 import { maxAttachments } from "./Support.ts";
 import { Email, Line } from "./Text.ts";
 import { MailKind } from "./Vocabulary.ts";
@@ -32,6 +33,7 @@ export const Variable = Schema.Literals([
   "event",
   "expiresOn",
   "failures",
+  "fields",
   "greeting",
   "invoice",
   "invoices",
@@ -60,6 +62,7 @@ export const Variable = Schema.Literals([
   "renewal",
   "rule",
   "server",
+  "serviceFields",
   "services",
   "signature",
   "status",
@@ -91,7 +94,24 @@ export const lists = {
 } as const satisfies Partial<Record<Variable, ReadonlyArray<Variable>>>;
 export type List = keyof typeof lists;
 
-const ofService = ["product", "domain", "server", "ip", "nameservers", "username", "password", "link"] as const;
+/**
+ * The variables that have a text for each custom field, by its key. A template
+ * names one after a dot, such as `{{fields.origin}}`. Passwords are none of them.
+ */
+export const keyed = ["fields", "serviceFields"] as const satisfies ReadonlyArray<Variable>;
+export type Keyed = (typeof keyed)[number];
+
+const ofService = [
+  "product",
+  "domain",
+  "server",
+  "ip",
+  "nameservers",
+  "username",
+  "password",
+  "serviceFields",
+  "link",
+] as const;
 const ofDomain = ["domain", "expiresOn", "link"] as const;
 const ofInvoice = ["invoice", "items", "lines", "total", "balance", "dueOn", "link"] as const;
 
@@ -170,6 +190,19 @@ const ofMessages = {
 /** A message that has a template. */
 export const TemplateName = Schema.Literals(Struct.keys(ofMessages));
 export type TemplateName = typeof TemplateName.Type;
+const isMessage = Schema.is(TemplateName);
+
+/** The messages that tell people if somebody else gets in as them. */
+const warnings: ReadonlyArray<TemplateName> = ["EmailChanged", "OwnerChanged", "SignInChanged"];
+
+/**
+ * What administrators need to change how a message is sent. Whoever writes the words around a link that lets people in
+ * could have it sent to them, and whoever switches off a warning would not be noticed.
+ */
+export const needOfTemplate = (template: string): Permission =>
+  isMessage(template) && ("link" in Message.cases[template].fields || Array.contains(warnings, template))
+    ? "all"
+    : "settings.change";
 
 /** What words can say besides, by what they are for. */
 export const facts = {
@@ -184,8 +217,12 @@ export const facts = {
 /** The variables that words for a purpose have besides the common ones. */
 export type VariableOf<Name extends Purpose> = (typeof facts)[Name][number];
 
-/** Everything that words for a purpose can refer to. */
-export const variablesOf = (purpose: Purpose): ReadonlyArray<Variable> => [...common, ...facts[purpose]];
+/** Everything that words for a purpose can refer to. What goes to customers has the custom fields of their account. */
+export const variablesOf = (purpose: Purpose): ReadonlyArray<Variable> => [
+  ...common,
+  ...(kinds[purpose] === "staff" ? [] : (["fields"] as const)),
+  ...facts[purpose],
+];
 
 const Addresses = Schema.Array(Email).check(Schema.isMaxLength(10), Schema.isUnique());
 

@@ -1,8 +1,9 @@
 /** Conversations with customers and guests, and the departments that hold them. */
-import { Array, Option, pipe, Predicate, Record, Schema, String } from "effect";
+import { Array, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 
 import { Activity } from "./Activity.ts";
 import { TicketPlanView } from "./Automation.ts";
+import { Answers, AskedField, FieldKey, FilledField } from "./CustomFields.ts";
 import {
   ActivityId,
   AdminId,
@@ -11,11 +12,13 @@ import {
   ContactId,
   CustomerId,
   DepartmentId,
+  FieldId,
   IncomingMailId,
   MailFilterId,
   ServiceId,
   TicketId,
   TicketReplyId,
+  UserId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -97,7 +100,14 @@ export const withoutTags = (subject: string): string =>
 /** How many files a message can have. */
 export const maxAttachments = 10;
 
-const subject = { departmentId: DepartmentId, subject: Line, message: Body, priority: Priority };
+const subject = {
+  departmentId: DepartmentId,
+  subject: Line,
+  message: Body,
+  priority: Priority,
+  /** The answers to the custom fields of the department. */
+  answers: Answers,
+};
 
 /** A question of a customer, or one that staff ask a customer. */
 export const TicketInput = Schema.Struct({
@@ -117,10 +127,13 @@ export const GuestTicketInput = Schema.Struct({
 });
 export type GuestTicketInput = typeof GuestTicketInput.Type;
 
-/** Where a new ticket is found. A guest needs its key as well. */
+/** Where staff find a new ticket. The key of a guest is not theirs, as whoever has it writes as the guest. */
+export const MadeTicket = Schema.Struct({ id: TicketId, number: TicketNumber });
+export type MadeTicket = typeof MadeTicket.Type;
+
+/** Where those who have opened a ticket find it. A guest needs its key as well. */
 export const OpenedTicket = Schema.Struct({
-  id: TicketId,
-  number: TicketNumber,
+  ...MadeTicket.fields,
   key: Schema.NullOr(Schema.Redacted(Schema.String)),
 });
 export type OpenedTicket = typeof OpenedTicket.Type;
@@ -128,10 +141,14 @@ export type OpenedTicket = typeof OpenedTicket.Type;
 export const ReplyInput = Schema.Struct({ message: Body });
 export type ReplyInput = typeof ReplyInput.Type;
 
+/** What is filled in for the custom fields of a ticket afterwards. What is left out stays as it is. */
+export const TicketFieldsInput = Schema.Struct({ answers: Answers });
+export type TicketFieldsInput = typeof TicketFieldsInput.Type;
+
 /**
- * The last thing that had happened to the ticket when someone began to write.
- * If it is told, and somebody else has done something since, nothing happens
- * but a refusal.
+ * The last thing that had happened to the ticket when someone looked at it. If
+ * it is told, and somebody else has done something since, nothing happens but
+ * a refusal. What they did themselves since then does not count.
  */
 const seen = Schema.optionalKey(Schema.NullOr(ActivityId));
 
@@ -149,8 +166,8 @@ export type StaffReplyInput = typeof StaffReplyInput.Type;
 /** How many people can get copies of a ticket. */
 export const maxCopies = 20;
 
-/** How staff file a ticket. */
-export const TicketEdit = Schema.Struct({
+/** How a ticket is filed. */
+export const TicketFiling = Schema.Struct({
   subject: Line,
   /** The service of the customer that it is about. */
   serviceId: Schema.NullOr(ServiceId),
@@ -170,6 +187,10 @@ export const TicketEdit = Schema.Struct({
     Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
   ),
 });
+export type TicketFiling = typeof TicketFiling.Type;
+
+/** What staff change of that. What is left out stays as it is. */
+export const TicketEdit = TicketFiling.mapFields(Struct.map(Schema.optionalKey));
 export type TicketEdit = typeof TicketEdit.Type;
 
 export const TicketEditInput = Schema.Struct({ ...TicketEdit.fields, seen });
@@ -284,9 +305,26 @@ export type ReplyView = typeof ReplyView.Type;
 export const isLatestFirst = (replies: ReadonlyArray<Pick<ReplyView, "id">>): boolean =>
   Option.exists(Option.all([Array.head(replies), Array.last(replies)]), ([first, last]) => first.id > last.id);
 
+/** A custom field of a department for staff, who name it by its ID in rules and plans. */
+export const DepartmentField = Schema.Struct({ ...AskedField.fields, id: FieldId });
+export type DepartmentField = typeof DepartmentField.Type;
+
+/** The same with what a ticket has of it. Fields that it kept from two departments can have the same key. */
+export const TicketField = Schema.Struct({ ...FilledField.fields, id: FieldId });
+export type TicketField = typeof TicketField.Type;
+
+/** What a ticket has of custom fields. */
+const filled = <Field extends Schema.Top>(field: Field) => ({
+  /** Those of its department, as they are asked of whoever reads them. */
+  fields: Schema.Array(field),
+  /** What was filled in while it was in other departments, which nobody is asked any more. */
+  keptFields: Schema.Array(field),
+});
+
 /** A ticket with its messages, for whoever opened it. */
 export const TicketView = Schema.Struct({
   ...TicketEntry.fields,
+  ...filled(FilledField),
   service: Schema.NullOr(ServiceName),
   /** The numbers of the tickets that have become a part of this one. They lead to it. */
   formerNumbers: Schema.Array(TicketNumber),
@@ -348,6 +386,8 @@ export const TicketEvent = Schema.Struct({
   actor: ActorKind,
   /** The administrator, the customer or the contact who acted. */
   name: Schema.NullOr(Schema.String),
+  /** Whether it was whoever looks. */
+  isOwn: Schema.Boolean,
   activity: Activity,
   createdAt: Schema.DateTimeUtc,
 });
@@ -356,14 +396,20 @@ export type TicketEvent = typeof TicketEvent.Type;
 /** How many of the last events a ticket is shown with. */
 export const mostEvents = 50;
 
+export const StaffFieldsInput = Schema.Struct({ ...TicketFieldsInput.fields, seen });
+export type StaffFieldsInput = typeof StaffFieldsInput.Type;
+
 export const StaffTicketView = Schema.Struct({
   ...StaffTicketEntry.fields,
+  ...filled(TicketField),
   departmentId: DepartmentId,
   copies: Schema.Array(Email),
   closedBy: Schema.NullOr(Closers),
   /** The language to answer in. */
   language: Language,
   createdAt: Schema.DateTimeUtc,
+  /** Who asks for the customer, if they sign in. */
+  userId: Schema.NullOr(UserId),
   service: Schema.NullOr(ServiceName),
   formerNumbers: Schema.Array(TicketNumber),
   replies: Schema.Array(StaffReplyView),
@@ -397,11 +443,12 @@ export const TicketCount = Schema.Struct({ status: TicketStatusId, meaning: Tick
 /** How many words the list of tickets offers to choose by. */
 export const mostTags = 200;
 
-/** A department that someone can write to. */
+/** A department that someone can write to, with the custom fields that it asks them. */
 export const DepartmentChoice = Schema.Struct({
   id: DepartmentId,
   name: TranslatedLine,
   description: TranslatedNotes,
+  fields: Schema.Array(AskedField),
 });
 
 export const DepartmentInput = Schema.Struct({
@@ -428,7 +475,19 @@ export const DepartmentView = Schema.Struct({
   ...DepartmentInput.fields,
   id: DepartmentId,
   staff: Schema.Array(Colleague),
+  /** Its custom fields, as staff fill them in. */
+  fields: Schema.Array(DepartmentField),
 });
+
+/** The custom fields that one of these departments asks. None are asked before one is chosen. */
+export const askedBy = <Field>(
+  departments: ReadonlyArray<{ readonly id: DepartmentId; readonly fields: ReadonlyArray<Field> }>,
+  id: string | null,
+): ReadonlyArray<Field> =>
+  Option.match(
+    Array.findFirst(departments, (department) => department.id === id),
+    { onNone: Array.empty, onSome: ({ fields }) => fields },
+  );
 
 /** What becomes of a mail that waits in a ticket. */
 export const Admission = Schema.Struct({
@@ -462,3 +521,7 @@ export const CannedReplyInput = Schema.Struct({
 export type CannedReplyInput = typeof CannedReplyInput.Type;
 
 export const CannedReplyView = Schema.Struct({ ...CannedReplyInput.fields, id: CannedReplyId });
+
+/** A custom field whose value a placeholder puts into what staff write, such as `{{fields.server_name}}`. */
+export const FieldPlaceholder = Schema.Struct({ key: FieldKey, name: TranslatedLine });
+export type FieldPlaceholder = typeof FieldPlaceholder.Type;

@@ -8,7 +8,6 @@ export const customers: StaffTexts["customers"] = {
     name: "姓名",
     company: "公司",
     phone: "电话",
-    phoneHint: "请以 + 和国家/地区代码开头。",
     hasAddress: "已知地址",
     taxId: "税号",
     taxIdHint: "欧洲的增值税号以国家代码开头，例如 DE 或 GB。",
@@ -45,6 +44,12 @@ export const customers: StaffTexts["customers"] = {
     since: "注册日期",
     lastLogin: "上次登录",
     never: "从未",
+  },
+  email: {
+    title: "接收邮件的地址",
+    hint: "与此账户有关的所有邮件都会发送到该地址，原地址也会收到通知。如果账户所有者从未登录过，今后将用新地址登录，并在该地址收到新的邀请。",
+    save: "更改地址",
+    done: "地址已更改。",
   },
   list: {
     search: "姓名、公司或电子邮箱",
@@ -192,7 +197,32 @@ export const customers: StaffTexts["customers"] = {
     close: "关闭账户",
     closeQuestion: (name: string) => `要关闭 ${name} 的账户吗？`,
     closeConsequence:
-      "客户和所有联系人都会退出登录，之后无法再登录。账单和邮件会保留，账户也可以重新开通。只有在没有运行中的服务和域名、也没有未付账单时才能关闭。",
+      "客户和所有联系人都会退出登录，之后无法再登录。未付账单会取消，服务、域名和订单在此结束。服务器和注册商处的一切都不会终止。余额、账单和邮件会保留，账户也可以重新开通，但已结束的不会恢复。",
+  },
+  /** Making two accounts one. */
+  merge: {
+    open: "与另一个账户合并",
+    title: (name: string) => `合并 ${name} 的账户`,
+    hint: "将同一客户的两个账户合为一个。两者的货币必须相同。",
+    other: "另一个账户",
+    remains: "保留哪个账户",
+    consequence: (from: string, to: string) =>
+      `${from} 的一切都会转给 ${to}，包括余额、付款、邮件和联系人。${from} 账户的所有者可以进入 ${to} 的账户并使用全部内容。${from} 的账户随后不复存在。此操作无法撤销。`,
+    moves: (from: string) => `从 ${from} 转来的内容`,
+    submit: "合并账户",
+    done: "两个账户已合为一个。",
+  },
+  /** Forgetting a customer for good. */
+  erase: {
+    open: "清除账户",
+    title: (name: string) => `要清除 ${name} 吗？`,
+    goes: "与此客户有关的一切及其所有副本都会永久消失：工单、邮件、文件、备注、联系人、订单、服务、域名、付款方式和活动日志。未付账单会取消。此操作无法撤销。",
+    stays:
+      "账单、贷项通知单和付款依法须保存，会按开具时的原样保留。服务器和注册商处的一切都不会终止，不应继续的请先在那里终止。",
+    withUsers: "一并清除没有其他账户的用户",
+    withUsersHint: "否则他们仍可登录，但进入不了任何账户。",
+    submit: "永久清除",
+    done: "账户已清除。",
   },
   contacts: {
     intro: "除账户本人外，可以登录此账户或接收邮件副本的人。",

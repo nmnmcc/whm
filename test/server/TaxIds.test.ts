@@ -97,7 +97,7 @@ const billed = (id: CustomerId) =>
     }),
   );
 
-const failures = Database.use(({ read }) => read.query.failures.findMany());
+const failures = World.failures;
 
 layer(World.layer, { buildPerTest: true })("The number of a company in another country", (test) => {
   test.effect("is asked about when it is entered, and once it is confirmed the company owes the tax itself", () =>

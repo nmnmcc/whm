@@ -75,7 +75,7 @@
     "pdfkit": "catalog:",
     "postal-mime": "catalog:",
     "punycode": "catalog:",
-    "semver": "catalog:",
+    "re2js": "catalog:",
     "ssh2": "catalog:",
     "uqr": "catalog:"
   },
@@ -93,7 +93,6 @@
     "@types/nodemailer": "catalog:",
     "@types/pdfkit": "catalog:",
     "@types/punycode": "catalog:",
-    "@types/semver": "catalog:",
     "@types/ssh2": "catalog:",
     "drizzle-kit": "catalog:",
     "fontkit": "catalog:",

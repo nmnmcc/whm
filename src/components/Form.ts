@@ -11,6 +11,7 @@ import {
   Array,
   Equal,
   Function,
+  Number,
   Optic,
   Option,
   pipe,
@@ -34,6 +35,7 @@ import * as Problem from "#domain/Problem";
 import { Failure } from "./Failure.ts";
 import { Rights } from "./Rights.ts";
 import { done, failed, idle, pending, Submission, told } from "./Submission.ts";
+import { Unsaved } from "./Unsaved.ts";
 import { Words } from "./Words.ts";
 
 /** A part of what a form holds, and how the whole looks with another value in its place. */
@@ -44,12 +46,12 @@ export interface Cell<A, Whole> {
   readonly set: (value: A) => Whole;
 }
 
-/** A field of a part that is a record. */
+/** A field of a part that is a record. One that is given nothing is left out, as its schema has it. */
 export const at = <A extends object, K extends keyof A & string, Whole>(
   { path, set, value }: Cell<A, Whole>,
   key: K,
 ): Cell<A[K], Whole> => {
-  const field = Optic.id<A>().key(key);
+  const field = Optic.id<A>().optionalKey(key);
   return {
     path: path === "" ? key : `${path}.${key}`,
     value: value[key],
@@ -82,6 +84,15 @@ export const moved = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, i
       position === index ? (value[index + by] ?? entry) : position === index + by ? (value[index] ?? entry) : entry,
     ),
   );
+
+/** The same with something else at a path, whether or not it may stand there. */
+const placed = (whole: unknown, [key, ...within]: ReadonlyArray<string>, value: unknown): unknown => {
+  if (key === undefined) return value;
+  if (Array.isArray(whole)) {
+    return Array.map(whole, (entry, index) => (`${index}` === key ? placed(entry, within, value) : entry));
+  }
+  return Predicate.hasProperty(whole, key) ? { ...whole, [key]: placed(whole[key], within, value) } : whole;
+};
 
 /** How a value is written as text, and read again. */
 export interface Notation<A> {
@@ -129,6 +140,20 @@ export type Draw<Whole> = (h: Html.H<Change<Whole>>) => View.Content<Change<Whol
 
 const Root = Html.ref("Form", "form");
 
+/** How many parts of a whole are different. A list is one part, as an entry that is added moves all others. */
+const differences = (one: unknown, other: unknown): number =>
+  Equal.equals(one, other)
+    ? 0
+    : Predicate.isReadonlyObject(one) && Predicate.isReadonlyObject(other)
+      ? pipe(
+          Array.union(Record.keys(one), Record.keys(other)),
+          Array.map((key) => differences(one[key], other[key])),
+          Number.sumAll,
+          // What has no parts to compare, such as a file or a secret, is one itself.
+          Number.max(1),
+        )
+      : 1;
+
 /** A browser would leave the page for a file that is dropped beside. */
 const dropping: Html.DropTargetOptions = { accepts: ["Files"], dropEffect: "copy", preventDefault: "always" };
 
@@ -148,6 +173,8 @@ interface Options<A, Whole, Args, Sent, R> {
   readonly isOnceOnly?: boolean;
   /** Leaves out what the form shall not hold any longer once it was sent, such as a new secret among other things. */
   readonly forget?: (values: Whole) => Whole;
+  /** Nobody would miss what it holds, such as a choice, a filter or what someone signs in with. Whoever leaves is not asked. */
+  readonly isFleeting?: boolean;
 }
 
 const anyhow = { disableChecks: true };
@@ -179,7 +206,14 @@ const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whole> =>
 const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  { command, forget = Function.identity, input, isOnceOnly = false, needs }: Options<A, Whole, Args, Sent, R>,
+  {
+    command,
+    forget = Function.identity,
+    input,
+    isFleeting = false,
+    isOnceOnly = false,
+    needs,
+  }: Options<A, Whole, Args, Sent, R>,
   args: (input: A, subject: Subject) => Args,
   isNew: boolean,
 ) => {
@@ -212,7 +246,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     },
   });
   const decode = Schema.decodeUnknownResult(input, { errors: "all", reportInput: true });
-  const problemsOf = (values: Whole): Problem.Problems =>
+  const problemsOf = (values: unknown): Problem.Problems =>
     Result.match(decode(values), { onFailure: ({ issue }) => Problem.ofIssue(issue), onSuccess: () => new Map() });
 
   return Html.component({
@@ -235,7 +269,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     }),
     message: Message,
     events: Events,
-    reads: { words: Words, rights: Rights },
+    reads: {
+      words: Words,
+      rights: Rights,
+      unsaved: {
+        provider: Unsaved,
+        optional: true,
+        report: ({ known, values }) => (isFleeting || Equal.equals(values, known) ? "nothing" : "page"),
+      },
+    },
     shares: { key: Within, value: () => null, schema: Schema.Null, receives: ["Changed"] },
   }).make({
     init: ($) => ({ values: $.props.initial, known: $.props.initial, drafts: {}, tried: false, submission: idle }),
@@ -284,12 +326,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         },
         Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
       }),
-    parts: (p, { drafts, submission, tried, values }) => {
+    parts: (p, { drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
       const whole: Cell<Whole, Whole> = { path: "", value: values, set: Function.identity };
       return {
         whole,
         submission,
+        /** What it held at first, or when it was sent, and how many parts of it are different now. */
+        known,
+        unsaved: differences(known, values),
         /** Whether whoever looks at it may send it. */
         maySend: p.reads.rights.may(needs),
         /** Whether it shows a record, and is worth a look even for those who may not send it. */
@@ -306,8 +351,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             Option.map(([, problem]) => problem),
             Option.getOrUndefined,
           ),
+        /** Whether someone has tried to send it as it is, so that it tells what is missing. */
+        wasTried: tried || submission._tag === "Failed",
         /** Whether a part may not be left blank. The schema knows, so no page has to say it. */
         isRequired: <B>(cell: Cell<B, Whole>, blank: B): boolean => problemsOf(cell.set(blank)).has(cell.path),
+        /** The same for a part whose type has no blank, such as a choice that is not made yet. */
+        refuses: (path: string, blank: unknown): boolean =>
+          problemsOf(placed(values, String.split(".")(path), blank)).has(path),
         /** A form that is sent before the script runs does not put what was filled in into an address. */
         root: p.part("form", (b) =>
           b.ref(Root).attrs({ method: "post", novalidate: "" }).on("submit", Message.Pressed()),

@@ -131,6 +131,7 @@ export const NewService = Html.component({
                   firstHint: own.firstHint,
                   hasPassword: false,
                   isAddon: parentId !== null,
+                  mayLink: visit.may("services.passwords"),
                   serverId: null,
                 },
               ),
@@ -170,7 +171,7 @@ export const NewService = Html.component({
                 h.section.class("stack").children(
                   page.title(h.h1),
                   Facts(h, [
-                    [titles.Customer, CustomerLink(h, visit, customer)],
+                    [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [
                       sales.service.parent,
                       parentId === null

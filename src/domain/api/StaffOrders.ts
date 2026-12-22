@@ -17,7 +17,7 @@ import {
 } from "../Orders.ts";
 import { Page } from "../Page.ts";
 import { Refusals, some } from "../Several.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: OrderId };
@@ -31,55 +31,72 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
     HttpApiEndpoint.get("list", "/orders", { query: StaffOrderFilter, success: Page(StaffOrderEntry), error }),
     HttpApiEndpoint.get("get", "/orders/:id", { params, success: StaffOrderView, error }),
     /** Sets up what waits for the order to be accepted. */
-    HttpApiEndpoint.post("accept", "/orders/:id/acceptance", { params, payload: Acceptance, error }),
-    /** Cancels the order or marks it as fraud, with what was not set up yet. */
-    HttpApiEndpoint.post("withdraw", "/orders/:id/withdrawal", { params, payload: Withdrawal, error }),
-    /** Withdraws the order and gives back what was paid for what goes with it. This needs `orders` as well. */
+    HttpApiEndpoint.post("accept", "/orders/:id/acceptance", { params, payload: Acceptance, error }).annotate(
+      NeedsOfStaff,
+      "orders.change",
+    ),
+    /**
+     * Cancels the order or marks it as fraud, with what was not set up yet. To have what runs deleted needs
+     * `services.commands` too.
+     */
+    HttpApiEndpoint.post("withdraw", "/orders/:id/withdrawal", {
+      params,
+      payload: Withdrawal,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "orders.change"),
+    /** Withdraws the order and gives back what was paid for what goes with it. This needs what that needs as well. */
     HttpApiEndpoint.post("refund", "/orders/:id/refund", {
       params,
       payload: Reimbursement,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "billing.refunds"),
     /** Has the order wait for staff again. What was withdrawn with it is invoiced again if it is not paid. */
-    HttpApiEndpoint.post("reopen", "/orders/:id/reopening", { params, error }),
+    HttpApiEndpoint.post("reopen", "/orders/:id/reopening", { params, error }).annotate(NeedsOfStaff, "orders.change"),
     /** Deletes an order that was withdrawn, with what never ran. */
-    HttpApiEndpoint.delete("remove", "/orders/:id", { params, error }),
+    HttpApiEndpoint.delete("remove", "/orders/:id", { params, error }).annotate(NeedsOfStaff, "orders.delete"),
     /** Gives the order one of the statuses of the operator, or takes that away. */
     HttpApiEndpoint.put("label", "/orders/:id/label", {
       params,
       payload: Schema.Struct({ labelId: Schema.NullOr(OrderLabelId) }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "orders.change"),
     /** Says which affiliate has brought the order, or that none has. */
     HttpApiEndpoint.put("attribute", "/orders/:id/affiliate", { params, payload: Attribution, error }).annotate(
       NeedsOfStaff,
-      "billing",
+      "billing.change",
     ),
 
-    HttpApiEndpoint.post("acceptSeveral", "/order-acceptances", { payload: Schema.Struct({ orders }), ...several }),
+    HttpApiEndpoint.post("acceptSeveral", "/order-acceptances", {
+      payload: Schema.Struct({ orders }),
+      ...several,
+    }).annotate(NeedsOfStaff, "orders.change"),
     HttpApiEndpoint.post("withdrawSeveral", "/order-withdrawals", {
       payload: Schema.Struct({ orders, ...Withdrawal.fields }),
       ...several,
-    }),
-    HttpApiEndpoint.post("removeSeveral", "/order-removals", { payload: Schema.Struct({ orders }), ...several }),
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "orders.change"),
+    HttpApiEndpoint.post("removeSeveral", "/order-removals", {
+      payload: Schema.Struct({ orders }),
+      ...several,
+    }).annotate(NeedsOfStaff, "orders.delete"),
 
     HttpApiEndpoint.get("labels", "/order-labels", { success: Schema.Array(OrderLabel), error }),
     HttpApiEndpoint.post("addLabel", "/order-labels", { payload: OrderLabelInput, error }).annotate(
       NeedsOfStaff,
-      "settings",
+      "settings.change",
     ),
     HttpApiEndpoint.put("editLabel", "/order-labels/:id", {
       params: label,
       payload: OrderLabelInput,
       error,
-    }).annotate(NeedsOfStaff, "settings"),
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** Orders that have it keep the status that it counts as. */
     HttpApiEndpoint.delete("removeLabel", "/order-labels/:id", { params: label, error }).annotate(
       NeedsOfStaff,
-      "settings",
+      "settings.delete",
     ),
   )
-  .annotate(NeedsOfStaff, "orders")
+  .annotate(AreaOfStaff, "orders")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

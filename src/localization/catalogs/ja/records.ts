@@ -102,6 +102,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   domain: "ドメイン",
   followUp: "フォローアップメール",
   extensionCategory: "拡張子のカテゴリ",
+  field: "カスタム項目",
   download: "ダウンロード",
   export: "エクスポート",
   gateway: "お支払い方法",
@@ -138,6 +139,7 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `${format.money(total)} の請求書の下書きを作成`,
+  DraftDeleted: ({ total }) => `${format.money(total)} の請求書の下書きを削除`,
   DraftEdited: () => "請求書の下書きを編集",
   DraftCancelled: () => "請求書の下書きを取消",
   InvoiceCreated: ({ invoice: number, total }) => `請求書 ${number}（${format.money(total)}）を作成`,
@@ -214,6 +216,7 @@ export const activity: Messages["activity"] = (format) => ({
     `注文 ${order} の取消により、請求書 ${number} の ${format.money(amount)} を残高に振替`,
   ServiceEdited: ({ service }) => `サービス ${service} を編集`,
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
+  ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -317,6 +320,9 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailDismissed: ({ sender, ticket }) => `お問い合わせ ${ticket} に届いた ${sender} からのメールを破棄`,
   TicketEdited: ({ ticket, changes }) =>
     `お問い合わせ ${ticket} を編集：${Array.join(Array.map(changes, changed), "、")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `お問い合わせ ${ticket} の${format.list(Array.map(fields, (name) => `「${name}」`))}を変更`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `お問い合わせ ${ticket} の「${field}」のパスワードを表示`,
   TicketDeleted: ({ ticket }) => `お問い合わせ ${ticket} を削除`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} をお問い合わせ ${ticket} に統合`,
   TicketSplit: ({ ticket, into }) => `お問い合わせ ${ticket} のメッセージを新しいお問い合わせ ${into} に分割`,
@@ -334,12 +340,15 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
+  CustomerErased: () => "顧客情報を消去（会計記録は保持）",
+  CustomersMerged: ({ from }) => `アカウント ${from} をこのアカウントに統合`,
   AccountMarked: ({ status }) => ({ active: "顧客を有効に戻しました", inactive: "顧客を未利用にしました" })[status],
   AccountEntered: () => "このアカウントに切り替え",
   AccountJoined: () => "アカウントへの招待を承諾",
   AccountLeft: () => "アカウントから退出",
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
   ProfileChanged: () => "アカウント情報を変更",
+  FieldPasswordShown: ({ field }) => `「${field}」のパスワードを表示`,
   PayerChanged: ({ payer }) =>
     payer === null ? "請求書の宛名を顧客に戻しました" : `請求書の宛名を ${payer} に変更しました`,
   MailsChosen: () => "受け取るメールを選びました",
@@ -351,6 +360,7 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `税務当局が番号 ${taxId} を有効と確認`,
   TaxIdUnknown: ({ taxId }) => `番号 ${taxId} は税務当局に登録なし`,
   PasswordChanged: () => "パスワードを変更",
+  PersonConfirmed: () => "本人であることを再確認",
   PasswordResetRequested: () => "パスワードの再設定を申請",
   TotpEnabled: () => "認証アプリを設定",
   TotpDisabled: () => "認証アプリを解除",
@@ -417,6 +427,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `お問い合わせ ${ticket} で「${description}」を ${format.money(amount)} で請求`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "1 番目のネームサーバーのプレフィックス",
+  secondPrefix: "2 番目のネームサーバーのプレフィックス",
+  prefixHint: "例えば ns1 とすると、ホスト名が server1.example.com の場合は ns1.example.com になります。",
+};
 
 export const installation: Messages["installation"] = {
   full: "フルアクセス",

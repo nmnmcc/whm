@@ -3,6 +3,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Layer, Record, Redacted, Schema, String } from "effect";
 import { HttpEffect } from "effect/http";
+import { TestClock } from "effect/testing";
 
 import { customerCookie } from "#domain/api/Access";
 import type { CustomerId, DepartmentId } from "#domain/Ids";
@@ -59,6 +60,7 @@ const guest = (departmentId: DepartmentId) => ({
   name: "Grace Hopper",
   email: "grace@example.org",
   language: "en",
+  answers: {},
 });
 
 const cookieOf = (id: CustomerId) =>
@@ -106,7 +108,14 @@ layer(services, { buildPerTest: true })("Tickets over HTTP", (test) => {
       const desk = yield* addDepartment("Desk", { customersOnly: true });
       const { id } = yield* World.addCustomer();
       const headers = yield* cookieOf(id);
-      const input = { departmentId: desk, subject: "No mail", message: "None", priority: "low", serviceId: null };
+      const input = {
+        departmentId: desk,
+        subject: "No mail",
+        message: "None",
+        priority: "low",
+        serviceId: null,
+        answers: {},
+      };
       const response = yield* ask("/api/tickets", { ...(yield* form(input)), headers });
       const { key, number } = yield* bodyOf(OpenedTicket)(response);
       assert.isNull(key);
@@ -122,6 +131,30 @@ layer(services, { buildPerTest: true })("Tickets over HTTP", (test) => {
         Effect.flatMap(ask("/api/departments", request), (departments) => Effect.promise(() => departments.json()));
       assert.lengthOf(yield* choices({ headers }), 1);
       assert.lengthOf(yield* choices({}), 0);
+    }),
+  );
+
+  test.effect("take only so much from one visitor in an hour, whether or not there is such a ticket", () =>
+    Effect.gen(function* () {
+      const desk = yield* addDepartment("Desk");
+      const { key, number } = yield* Effect.flatMap(
+        Effect.flatMap(form(guest(desk)), (sent) => ask("/api/guest-tickets", sent)),
+        bodyOf(OpenedTicket),
+      );
+      const reply = (secret: string) =>
+        Effect.gen(function* () {
+          const path = `/api/guest-tickets/${number}/replies?key=${secret}`;
+          return (yield* ask(path, yield* form({ message: "Hello?" }, file("a.txt")))).status;
+        });
+      const own = Redacted.value(key ?? Redacted.make(""));
+      const statuses = yield* Effect.forEach(Array.range(1, 60), (index) => reply(index % 2 === 0 ? "wrong" : own));
+      assert.deepStrictEqual(Array.dedupe(statuses), [204, 404, 409]);
+      assert.strictEqual(
+        Array.countBy(statuses, (status) => status === 409),
+        1,
+      );
+      yield* TestClock.adjust("1 hour");
+      assert.strictEqual(yield* reply(own), 204);
     }),
   );
 

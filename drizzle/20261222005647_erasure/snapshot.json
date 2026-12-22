@@ -1,0 +1,428 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "34851087-b69a-4862-b444-49cfadbe2beb",
+  "prevIds": [
+    "c9fc5d65-da06-4315-92a0-e69b6d3125d8"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "customer_status"
+      ],
+      "writes": [
+        "s|enum|public.customer_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "module_logs",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.module_logs.customer_id",
+        "n|col|public.module_logs.customer_id",
+        "e|col|public.module_logs.customer_id"
+      ],
+      "reads": [
+        "n|tbl|public.module_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "names"
+      ],
+      "writes": [
+        "s|col|public.email_logs.names",
+        "n|col|public.email_logs.names",
+        "e|col|public.email_logs.names"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "failures",
+        "names"
+      ],
+      "writes": [
+        "s|col|public.failures.names",
+        "n|col|public.failures.names",
+        "e|col|public.failures.names"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "email"
+      ],
+      "writes": [
+        "s|colprop|public.customers.email.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.email"
+      ],
+      "sqlHash": "c9dceeb5602a4283"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "referrals",
+        "service_id"
+      ],
+      "writes": [
+        "s|colprop|public.referrals.service_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.referrals",
+        "n|sch|public",
+        "n|col|public.referrals.service_id"
+      ],
+      "sqlHash": "b8db071c38ae6f05"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "owner_id"
+      ],
+      "writes": [
+        "s|colprop|public.customers.owner_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.owner_id"
+      ],
+      "sqlHash": "2328a7e6b2907ba5"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "module_logs",
+        "module_logs_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.module_logs_customer_id_index",
+        "n|idx|public.module_logs_customer_id_index",
+        "e|idx|public.module_logs_customer_id_index",
+        "n|rel|public.module_logs_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.module_logs",
+        "n|sch|public",
+        "n|col|public.module_logs.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "module_logs"
+      ],
+      "writes": [
+        "s|fk|public.module_logs.module_logs_customer_id_customers_id_fkey",
+        "n|fk|public.module_logs.module_logs_customer_id_customers_id_fkey",
+        "e|fk|public.module_logs.module_logs_customer_id_customers_id_fkey",
+        "n|con|public.module_logs.module_logs_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.module_logs",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.module_logs.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "referrals"
+      ],
+      "writes": [
+        "s|fk|public.referrals.referrals_service_id_services_id_fkey",
+        "n|fk|public.referrals.referrals_service_id_services_id_fkey",
+        "e|fk|public.referrals.referrals_service_id_services_id_fkey",
+        "n|con|public.referrals.referrals_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.referrals",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.referrals.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ],
+      "sqlHash": "e05111f68d59027d"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_erased",
+        "n|ck|public.customers.customers_erased",
+        "e|ck|public.customers.customers_erased",
+        "n|con|public.customers.customers_erased"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.status",
+        "n|col|public.customers.owner_id",
+        "n|col|public.customers.email",
+        "n|col|public.customers.name",
+        "n|col|public.customers.company",
+        "n|col|public.customers.address",
+        "n|col|public.customers.phone",
+        "n|col|public.customers.tax_id",
+        "n|col|public.customers.confirmed_tax_id",
+        "n|col|public.customers.time_zone",
+        "n|col|public.customers.payer_id",
+        "n|col|public.customers.gateway",
+        "n|col|public.customers.marketing",
+        "n|col|public.customers.last_login_at",
+        "n|col|public.customers.receiving"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_logs",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "names",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "failures",
+        "name": "names",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_logs",
+        "name": "module_logs_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_logs",
+        "name": "module_logs_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_erased",
+        "value": "(\"status\" = 'erased') = (\"owner_id\" is null) and (\"status\" = 'erased') = (\"email\" is null)\n        and (\"status\" = 'erased') = (\"name\" = '')\n        and (\"status\" <> 'erased' or \"company\" = '' and \"address\" is null\n          and \"phone\" is null and \"tax_id\" = '' and \"confirmed_tax_id\" is null and \"time_zone\" is null\n          and \"payer_id\" is null and \"gateway\" is null and not \"marketing\" and \"last_login_at\" is null\n          and \"receiving\" ->> 'leitwegId' is null and \"receiving\" ->> 'reference' = ''\n          and \"receiving\" ->> 'peppolId' is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"customer_status\"]",
+      "set": {
+        "values": [
+          "active",
+          "inactive",
+          "closed",
+          "erased"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "invoice",
+          "lapse",
+          "charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "follow_up",
+          "delete",
+          "erase",
+          "move",
+          "backup"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"customers\",\"email\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"referrals\",\"service_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"customers\",\"owner_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"referrals\",\"referrals_service_id_services_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    }
+  ]
+}

@@ -22,6 +22,7 @@ pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/) describe e
 | `src/server/stores`              | Where files lie, on the machine, in buckets or on SFTP servers, and how they move              |
 | `src/server/http`                | The handlers of the API, and the rendering of pages                                            |
 | `src/customer`, `src/staff`      | The pages of the two sides                                                                     |
+| `src/cli`                        | What the commands of the program say, and how they end                                         |
 | `src/entrance`, `src/components` | Signing in for both sides, and parts of pages that both use                                    |
 | `src/demo`                       | The whole of wsctl in a browser, with a sample                                                 |
 | `src/website`                    | This site, made from the guides, the comments of the source and the contract of the API        |
@@ -80,6 +81,27 @@ changed, sums are what their entries say, and an invoice that was issued says th
 credit and debit notes, which are the only way to change what there is to pay. They are triggers and constraints. A violation comes back as `Refused`, with the name of the constraint as its rule, where somebody can do something about it.
 
 [Security](security.md#what-the-database-refuses) lists these rules.
+
+## Accounts that are erased or merged
+
+`Erasure.ts` forgets a customer and makes one account of two. It has no list of tables, as a list would be missing the next one.
+The database is asked which columns refer to `customers`, and the rows there are deleted or given to the other account. So a table with something
+of a customer needs such a reference and nothing else, wherever it is. What the books keep is named, and nothing more.
+
+The logs hold copies: an activity, a sent mail, a job, a failure. Each row is looked through as a whole for the IDs and the addresses
+that are gone. So write down the ID of the customer, or of what the entry is about, in whatever you add there. What is sealed
+cannot be looked through, so its names stand beside it, as `JobStore.ts` does it for jobs.
+
+Code that keeps something elsewhere, or something that an account can have only once, takes part as one of the `Holders`:
+
+```ts
+const points: Erasure.Holder = {
+  erase: (customerId) => forgetCard(customerId),
+  merge: (merged, remaining) => addUp(merged, remaining),
+};
+```
+
+It runs in the same transaction, while everything is still there. If it refuses, nothing has happened.
 
 ## Answers that are kept
 

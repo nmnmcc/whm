@@ -17,6 +17,11 @@ export const health: StaffTexts["health"] = {
       HookFailing: "Les notifications arrivent",
       TestMode: "Les prestataires de paiement et les bureaux d’enregistrement fonctionnent en réel",
       BackupLate: "Les sauvegardes sont faites",
+      DiskFull: "Il reste de la place sur le disque",
+      MailServerClosed: "wsctl a accès au serveur de messagerie",
+      SenderUnproven: "Les domaines des expéditeurs ont SPF et DMARC",
+      ProxyUnknown: "Le serveur web placé devant wsctl est connu",
+      ClocksApart: "Les horloges de wsctl et de sa base de données concordent",
       OneStepOnly: "Les comptes à accès complet se connectent en deux étapes",
     },
     DailyWorkLate: {
@@ -63,8 +68,29 @@ export const health: StaffTexts["health"] = {
         many: `${admins.text} comptes d’administration ont un accès complet et ne sont protégés que par un mot de passe.`,
         other: `${admins.text} comptes d’administration ont un accès complet et ne sont protégés que par un mot de passe.`,
       }),
+    DiskFull: (free: string, size: string) =>
+      `Il ne reste que ${free} sur ${size} sur le disque où se trouvent les fichiers de wsctl. Une fois le disque plein, plus aucun fichier ne peut être envoyé, et une base de données sur ce même disque s’arrête.`,
+    MailServerClosed: (server: string, detail: string) =>
+      `wsctl n’a pas accès au serveur de messagerie ${server} (${detail}). L’envoi de chaque e-mail est retenté pendant environ trois heures. Demandez à la personne qui exploite wsctl de vérifier WSCTL_SMTP_HOST et les variables associées.`,
+    SenderUnproven: (domain: string, records: string) =>
+      `Le DNS de ${domain}, d’où viennent des e-mails, n’a pas d’enregistrement pour ${records}. D’autres serveurs de messagerie peuvent refuser ces e-mails ou les traiter comme indésirables.`,
+    ProxyUnknown:
+      "WSCTL_TRUSTED_PROXIES ne désigne pas le serveur web placé devant wsctl. Toutes les visites semblent venir d’une seule adresse, si bien que quelques échecs de connexion bloquent tout le monde. Demandez à la personne qui exploite wsctl de définir cette variable.",
+    ClocksApart: (seconds: Count) =>
+      plural(seconds, {
+        one: `Les horloges de wsctl et de sa base de données ont ${seconds.text} seconde d’écart. L’une des deux est fausse, ce qui fausse les codes de connexion, les liens et les heures des tâches. Réglez les deux machines sur l’heure du réseau.`,
+        many: `Les horloges de wsctl et de sa base de données ont ${seconds.text} secondes d’écart. L’une des deux est fausse, ce qui fausse les codes de connexion, les liens et les heures des tâches. Réglez les deux machines sur l’heure du réseau.`,
+        other: `Les horloges de wsctl et de sa base de données ont ${seconds.text} secondes d’écart. L’une des deux est fausse, ce qui fausse les codes de connexion, les liens et les heures des tâches. Réglez les deux machines sur l’heure du réseau.`,
+      }),
+    copy: "Copier en JSON",
+    download: "Télécharger (JSON)",
     vitals: "Sur quoi wsctl fonctionne",
     engine: "Fonctionne avec",
+    commit: "Commit",
+    disk: "Libre sur le disque",
+    ofDisk: (free: string, size: string) => `${free} sur ${size}`,
+    dailyWork: "Dernières tâches quotidiennes",
+    noDailyWork: "Pas encore effectuées",
     database: "Taille de la base de données",
     attachments: "Pièces jointes",
     files: (files: Count, size: string) =>

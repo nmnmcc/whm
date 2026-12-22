@@ -68,7 +68,6 @@ export const Opinion = Html.component({
                   fields.optionalSelect(inWords, {
                     label: own.score(name),
                     none: own.none,
-                    isExpected: true,
                     options: Array.map(stars, (count) => ({
                       value: `${count}`,
                       label: common.conversation.stars(words.format.number(count)),

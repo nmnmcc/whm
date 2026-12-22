@@ -14,8 +14,9 @@ import { Money } from "./Money.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
+import { FilledRegistryField } from "./RegistryFields.ts";
 import { CurrencyCode, HostName, NameLanguage, Notes, OptionalLine } from "./Text.ts";
-import { DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
+import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
 export const Delegation = Nameservers.check(Schema.isMinLength(2));
@@ -24,6 +25,12 @@ export type Delegation = typeof Delegation.Type;
 /** What can be done with many domains at once, at each as if it were alone. */
 export const TogetherAction = DomainAction.pick(["nameservers", "lock", "unlock", "contacts"]);
 export type TogetherAction = typeof TogetherAction.Type;
+
+/** What someone in an account needs to have it done with a domain. Who looks after domains does not give them away. */
+export const needOfDomainAction = (action: DomainAction): ContactPermission =>
+  action === "authCode" || action === "contacts" || action === "release" || action === "removal"
+    ? "domains.transfer"
+    : "domains.change";
 
 /** What is done with many domains at once. Without name servers each is led to those of its registrar. */
 export const DomainsChange = Schema.Union([
@@ -233,6 +240,8 @@ export const DomainView = Schema.Struct({
   /** The address of the registrant, line by line as it is written there, without the country. */
   postal: Schema.Array(Schema.String),
   nameservers: Nameservers,
+  /** What its registry asks beside the registrant, with what it was told. */
+  registryFields: Schema.Array(FilledRegistryField),
   extras: Schema.Array(DomainExtraView),
   /** Whether the registry wants more for this name than for others. It is renewed year by year. */
   isPremium: Schema.Boolean,

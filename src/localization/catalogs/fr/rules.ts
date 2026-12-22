@@ -24,6 +24,7 @@ export const rule: Messages["rule"] = {
   products_feature:
     "Seule une option supplémentaire sans module propre peut modifier le service auquel elle se rattache.",
   services_depth: "Une option supplémentaire ne peut pas avoir ses propres options supplémentaires.",
+  services_account_taken: "Ce compte sur le serveur appartient à un autre client.",
   products_in_stock: "Ce produit est épuisé.",
   quantity_not_offered: "Ce produit n’est pas proposé dans cette quantité.",
   options_quantities: "La quantité maximale ne doit pas être inférieure à la quantité minimale.",
@@ -66,13 +67,19 @@ export const rule: Messages["rule"] = {
   identities_one_each: "Vous avez déjà associé un compte de ce service. Veuillez d’abord le dissocier.",
   account_closed: "Ce compte est fermé.",
   action_not_offered: "Cela ne peut pas se faire ici pour la machine. Veuillez nous écrire.",
-  account_in_use:
-    "Ce compte a encore des services, des domaines ou des factures impayées. Veuillez d’abord y mettre fin.",
+  account_has_credit: "Le compte détient encore du crédit, qui appartient au client. Remboursez-le d’abord.",
+  account_disputed:
+    "Une contestation d’un paiement de ce compte est encore ouverte. Le compte pourra être effacé une fois qu’elle sera tranchée.",
+  invoices_stay: "Une facture émise reste dans la comptabilité. Annulez-la, ou reprenez-la par un avoir.",
+  accounts_same: "Choisissez deux comptes différents.",
+  accounts_currency_differs: "Les deux comptes doivent avoir la même devise, car les montants ne sont pas convertis.",
   action_in_progress: "Cette opération est en cours. Veuillez réessayer dans quelques minutes.",
   address_area_unknown:
     "Cet État, cette province ou cette région n’appartient pas au pays de l’adresse. Choisissez une entrée de la liste.",
   address_unknown:
     "Ni adresse e-mail ni domaine ne sont connus pour ce compte : il ne peut être rattaché à aucun client.",
+  address_unproven:
+    "Quelqu’un s’est inscrit avec cette adresse sans confirmer qu’elle est la sienne. Depuis la page de la personne, envoyez un lien pour choisir un mot de passe : il va à cette adresse et la confirme.",
   addon_not_offered: "Cette option supplémentaire n’est pas disponible pour ce service.",
   affiliates_disabled: "Le programme d’affiliation est fermé.",
   affiliate_unknown: "Ce client ne participe pas au programme d’affiliation.",
@@ -210,7 +217,7 @@ export const rule: Messages["rule"] = {
   pay_method_removal_closed: "Seule notre équipe peut supprimer un moyen de paiement enregistré. Veuillez nous écrire.",
   gateway_not_chosen: "Cette facture se paie de la manière choisie pour elle. Veuillez nous écrire pour la changer.",
   profile_incomplete:
-    "Il manque une information dont nous avons besoin. Veuillez remplir tout ce qui n’est pas indiqué comme facultatif.",
+    "Il manque une information dont nous avons besoin. Veuillez remplir tout ce qui est marqué d’un astérisque.",
   profile_locked: "Seule notre équipe peut modifier certaines de ces informations. Veuillez nous contacter.",
   password_short: "Ce mot de passe est trop court pour cette installation. Veuillez en choisir un plus long.",
   password_leaked:
@@ -228,6 +235,8 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
   note_not_yours: "Vous pouvez lire cette note, mais pas la modifier.",
   permission_not_yours: "Vous ne pouvez accorder que les droits dont vous disposez.",
+  copies_not_yours:
+    "Vous ne pouvez faire envoyer que des copies de messages dont vous pouvez vous-même voir le contenu.",
   price_changed: "Le prix a changé entre-temps. Veuillez le vérifier et commander à nouveau.",
   price_change_outdated: "Quelque chose a changé depuis la vérification. Vérifiez à nouveau ce qui changerait de prix.",
   product_not_available: "Ce produit n’est pas disponible.",
@@ -253,6 +262,21 @@ export const rule: Messages["rule"] = {
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
   mail_templates_name_taken: "Un modèle porte déjà ce nom.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
+  field_answer: "Un champ n’est pas rempli comme il le faut.",
+  field_kind_kept:
+    "Des valeurs sont enregistrées pour ce champ : son type ne peut donc pas changer. Ajoutez plutôt un nouveau champ.",
+  field_unknown: "Un champ a été rempli alors qu’il n’est pas demandé ici.",
+  field_not_settable:
+    "Seul un champ du service d’assistance où se trouvera alors la demande peut être défini, et jamais un mot de passe.",
+  field_setting_department:
+    "Une règle ne définit un champ que si elle porte sur un seul service d’assistance ou y déplace les demandes.",
+  field_setting_kept:
+    "Une règle ou une action planifiée donne à ce champ une valeur qui ne lui conviendrait plus. Modifiez-la d’abord.",
+  placeholder_unknown:
+    "Le texte contient une variable que wsctl ne connaît pas, par exemple un champ personnalisé qui n’existe pas, qui contient un mot de passe ou qui est réservé à l’équipe.",
+  fields_key_taken: "Un autre champ porte déjà ce nom.",
+  fields_origin: "Seul un champ des clients peut demander comment ils vous ont connu.",
+  fields_on_invoice: "Un champ des demandes ne peut pas figurer sur les factures.",
   ticket_changed:
     "Quelqu’un a modifié cette demande ou y a répondu entre-temps. Regardez ce qui est nouveau, puis envoyez à nouveau.",
   ticket_closed_by_staff: "Seule notre équipe peut fermer cette demande.",

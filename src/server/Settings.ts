@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Equal, Schema, Struct } from "effect";
 
-import { type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
+import { type SafeguardsChange, type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -48,8 +48,10 @@ export const change = Effect.fn("Settings.change")(function* (modify: (settings:
   return before;
 });
 
+type Change = SafeguardsChange & SettingsChange;
+
 /** A change of the rules, with areas of their countries in its addresses. */
-const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: SettingsChange) {
+const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: Change) {
   return {
     ...given,
     ...(companyAddress === undefined ? {} : { companyAddress: yield* verifyArea(companyAddress) }),
@@ -60,14 +62,14 @@ const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...
 });
 
 /** Saves some of the rules, or all. The log names those that are others than before. */
-export const save = Effect.fn("Settings.save")(function* (given: SettingsChange) {
+export const save = Effect.fn("Settings.save")(function* (given: Change) {
   const { format, messages } = yield* officeWording;
   const now = yield* locked;
   const before = yield* Effect.orDie(encode(now));
   const next = { ...now, ...(yield* placed(given)) };
   if (!warnsFirst(next)) return yield* refuse("termination_before_suspension");
   const after = yield* store(next);
-  const changed = Array.filter(Struct.keys(SettingsForm.fields), (key) => !Equal.equals(before[key], after[key]));
+  const changed = Array.filter(Struct.keys(SettingsForm.to.fields), (key) => !Equal.equals(before[key], after[key]));
   if (changed.length === 0) return undefined;
   const names = Array.map(changed, (key) => messages.settings.setting[key].label);
   if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;

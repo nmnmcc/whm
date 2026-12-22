@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Record, Schema, String } from "effect";
+import { Array, Effect, Record, Redacted, Schema, String } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -10,6 +10,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import { operation, withAccount } from "#server/Operation";
+import * as PaymentTokens from "#server/security/PaymentTokens";
 
 import * as World from "../support/world.ts";
 
@@ -88,9 +89,10 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
               phonePin: sealed("pin-4711"),
             })
             .where(eq(tables.users.id, owner.id));
+          const stored = yield* PaymentTokens.stored(Redacted.make("pm_secret_token"));
           yield* writer
             .insert(tables.payMethods)
-            .values({ customerId: id, gateway: "stripe", token: "pm_secret_token", label: "Visa •••• 4242" });
+            .values({ customerId: id, gateway: "stripe", ...stored, label: "Visa •••• 4242" });
         }),
       );
 

@@ -4,7 +4,7 @@
  */
 import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
-import { ContactInput, CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
+import { ContactInput, CustomerFacts, GroupInput, Registration } from "#domain/Accounts";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -15,9 +15,11 @@ import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
+import { FieldInput } from "#domain/CustomFields";
 import { DownloadInput } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
+import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
 import type { ProductId } from "#domain/Ids";
@@ -67,10 +69,21 @@ const message = (input: string): FormData => {
 };
 const written = <A, I>(schema: Schema.Codec<A, I>, value: I) =>
   given(schema, value).pipe(
-    Effect.flatMap(Schema.encodeEffect(Schema.fromJsonString(schema))),
+    Effect.flatMap(Schema.encodeEffect(besideFiles(schema))),
     Effect.orDie,
     Effect.map(message),
   );
+
+/** What the custom fields of the sample have in common. */
+const field = {
+  description: {},
+  staffOnly: false,
+  required: false,
+  asked: true,
+  onInvoice: false,
+  origin: false,
+  position: 0,
+};
 
 /** Where people write to by mail. */
 const helpAddress = "support@example.com";
@@ -119,6 +132,7 @@ export const people = [
     email: lena,
     language: "de",
     currency: "EUR",
+    answers: { origin: Redacted.make("recommendation"), cost_center: Redacted.make("MKT-7") },
     address: {
       country: "DE",
       area: "",
@@ -135,6 +149,7 @@ export const people = [
     email: hanako,
     language: "ja",
     currency: "JPY",
+    answers: { origin: Redacted.make("search") },
     address: {
       country: "JP",
       area: "13",
@@ -151,6 +166,7 @@ export const people = [
     email: joao,
     language: "pt-BR",
     currency: "USD",
+    answers: { origin: Redacted.make("event") },
     address: {
       country: "BR",
       area: "SP",
@@ -459,6 +475,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         serverGroup: "shared",
       },
       quantities: "several",
+      requireDomain: true,
       payment: { ...recurring, prices: inEuros(900) },
     }),
   });
@@ -616,6 +633,85 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   return { starter, storage, machine };
 });
 
+/** What customers are asked besides their name and address. */
+const questions = Effect.fn("Sample.questions")(function* ({ staff: { fields } }: Browser) {
+  yield* fields.addCustomerField({
+    payload: yield* given(FieldInput, {
+      ...field,
+      key: "origin",
+      name: {
+        en: "How did you find us?",
+        "zh-Hans": "您是如何了解到我们的？",
+        "zh-Hant": "您是如何得知我們的？",
+        ja: "当社をどこでお知りになりましたか",
+        de: "Wie sind Sie auf uns aufmerksam geworden?",
+        fr: "Comment nous avez-vous connus ?",
+        "pt-BR": "Como você nos conheceu?",
+      },
+      shape: {
+        _tag: "Choice",
+        choices: [
+          {
+            value: "recommendation",
+            text: {
+              en: "Somebody recommended you",
+              "zh-Hans": "他人推荐",
+              "zh-Hant": "他人推薦",
+              ja: "知人の紹介",
+              de: "Durch eine Empfehlung",
+              fr: "Sur recommandation",
+              "pt-BR": "Por indicação",
+            },
+          },
+          {
+            value: "search",
+            text: {
+              en: "In a search engine",
+              "zh-Hans": "搜索引擎",
+              "zh-Hant": "搜尋引擎",
+              ja: "検索エンジン",
+              de: "Über eine Suchmaschine",
+              fr: "Par un moteur de recherche",
+              "pt-BR": "Em um buscador",
+            },
+          },
+          {
+            value: "event",
+            text: {
+              en: "At an event",
+              "zh-Hans": "活动现场",
+              "zh-Hant": "活動現場",
+              ja: "イベント",
+              de: "Auf einer Veranstaltung",
+              fr: "Lors d’un événement",
+              "pt-BR": "Em um evento",
+            },
+          },
+        ],
+      },
+      origin: true,
+    }),
+  });
+  yield* fields.addCustomerField({
+    payload: yield* given(FieldInput, {
+      ...field,
+      key: "cost_center",
+      name: {
+        en: "Cost center",
+        "zh-Hans": "成本中心",
+        "zh-Hant": "成本中心",
+        ja: "コストセンター",
+        de: "Kostenstelle",
+        fr: "Centre de coûts",
+        "pt-BR": "Centro de custo",
+      },
+      shape: { _tag: "Line", most: 20, pattern: "[A-Z]{3}-[0-9]+" },
+      onInvoice: true,
+      position: 1,
+    }),
+  });
+});
+
 const publications = Effect.fn("Sample.publications")(function* ({ staff }: Browser) {
   const { desk, staffContent } = staff;
   yield* staffContent.addAnnouncement({
@@ -680,6 +776,20 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       url: "https://www.thunderbird.net/",
     }),
   });
+  // Two in the morning in Tokyo.
+  const night = DateTime.add(DateTime.startOf(yield* DateTime.now, "day"), { hours: 17 });
+  yield* staffContent.addNetworkIssue({
+    payload: yield* given(NetworkIssueInput, {
+      title: { en: "Mails arrive late", de: "E-Mails kommen verspätet an" },
+      body: { en: "A queue was full. All mails that waited in it have arrived since." },
+      kind: "outage",
+      serverId: null,
+      priority: "medium",
+      status: "resolved",
+      startsAt: DateTime.subtract(night, { days: 9, hours: 4 }),
+      endsAt: DateTime.subtract(night, { days: 9, hours: 1 }),
+    }),
+  });
   yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
       title: { en: "Maintenance of the storage", de: "Wartung des Speichers" },
@@ -688,8 +798,8 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       serverId: null,
       priority: "medium",
       status: "scheduled",
-      startsAt: DateTime.makeUnsafe("2030-03-01T01:00:00Z"),
-      endsAt: DateTime.makeUnsafe("2030-03-01T03:00:00Z"),
+      startsAt: DateTime.add(night, { days: 5 }),
+      endsAt: DateTime.add(night, { days: 5, hours: 2 }),
     }),
   });
   yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });
@@ -777,6 +887,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const { machine, starter, storage } = yield* catalogue(office);
   const departmentId = yield* publications(office);
   yield* mailings(office, starter);
+  yield* questions(office);
 
   const visitors = yield* Effect.forEach(people, (person) =>
     Effect.gen(function* () {
@@ -819,7 +930,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const account = yield* accounts.get({ params: { id } });
   yield* accounts.edit({
     params: { id },
-    payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.fields)), groupId },
+    payload: { ...Struct.pick(account, Struct.keys(CustomerFacts.fields)), groupId },
   });
 
   // One of the family does the books, and the accountant only wants to have the invoices.
@@ -924,7 +1035,16 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       ...placement,
       cart: {
         products: [
-          { productId: machine, parentId: null, quantity: 1, cycle: "annually", domain: null, choices: [], addons: [] },
+          {
+            productId: machine,
+            parentId: null,
+            quantity: 1,
+            cycle: "annually",
+            domain: "vps1.toechter.example",
+            choices: [],
+            addons: [],
+            answers: { ns1_prefix: Redacted.make("ns1"), ns2_prefix: Redacted.make("ns2") },
+          },
         ],
         domains: [],
         renewals: [],
@@ -935,6 +1055,27 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* visitor.customer.affiliate.join();
 
+  yield* office.staff.fields.addDepartmentField({
+    params: { id: departmentId },
+    payload: yield* given(FieldInput, {
+      ...field,
+      key: "domain_name",
+      name: { en: "Domain", de: "Domain", fr: "Domaine", ja: "ドメイン", "pt-BR": "Domínio", "zh-Hans": "域名" },
+      description: { en: "If it is about one.", de: "Falls es um eine geht." },
+      shape: { _tag: "Line", most: 253, pattern: null },
+    }),
+  });
+  yield* office.staff.fields.addDepartmentField({
+    params: { id: departmentId },
+    payload: yield* given(FieldInput, {
+      ...field,
+      key: "call_back",
+      name: { en: "Wants to be called", de: "Wünscht einen Anruf" },
+      shape: { _tag: "Tick" },
+      staffOnly: true,
+      position: 1,
+    }),
+  });
   yield* office.staff.desk.addRule({
     payload: yield* given(TicketRuleInput, {
       name: "Nobody has answered for four hours",
@@ -950,6 +1091,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       message: "Guten Tag,\n\nkann ich auch töchter.de registrieren?\n\nLena Schmidt",
       priority: "medium",
       serviceId: null,
+      answers: { domain_name: Redacted.make("töchter.de") },
     }),
   });
   yield* office.staff.staffTickets.answer({
@@ -967,16 +1109,9 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { number: ticket.number },
     payload: yield* written(ReplyInput, { message: "Vielen Dank!" }),
   });
-  const filed = yield* office.staff.staffTickets.get({ params: { id: ticket.id } });
   yield* office.staff.staffTickets.edit({
     params: { id: ticket.id },
-    payload: yield* given(TicketEdit, {
-      ...Struct.pick(filed, ["subject", "departmentId", "priority", "pinned", "closedBy", "copies"]),
-      status: filed.status.id,
-      assigneeId: null,
-      serviceId: null,
-      tags: ["umlaut", "registrar"],
-    }),
+    payload: yield* given(TicketEdit, { assigneeId: null, tags: ["umlaut", "registrar"] }),
   });
   yield* office.staff.staffTickets.watch({ params: { id: ticket.id }, payload: { watches: true } });
   const asked = yield* office.staff.staffTickets.openForGuest({
@@ -988,6 +1123,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       name: "Amélie Laurent",
       email: "amelie@example.com",
       language: "fr",
+      answers: {},
     }),
   });
   yield* office.staff.staffTickets.answer({

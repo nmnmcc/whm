@@ -1,7 +1,8 @@
 /** The demo, as a host for files serves it: the server with its database runs in the browser. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Effect, FileSystem, Layer } from "effect";
+import { Array, Effect, FileSystem, Layer, String } from "effect";
+import type { Locator } from "playwright-core";
 
 import * as Demo from "#demo/Demo";
 import { Host } from "#website/Host";
@@ -26,6 +27,12 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const places = page.getByRole("tab");
       const shop = page.frameLocator("iframe[title=Customer]");
       const office = page.frameLocator("iframe[title=Staff]");
+      const fs = yield* FileSystem.FileSystem;
+      /** What the browser keeps when something is pressed. */
+      const kept = Effect.fnUntraced(function* (pressed: Locator) {
+        const [file] = yield* asked(() => Promise.all([page.waitForEvent("download"), pressed.click()]));
+        return yield* fs.readFileString(yield* asked(() => file.path()));
+      });
 
       yield* asked(() => page.goto(`${url}/`));
       // Chosen while the world opens, which is there as soon as it can be.
@@ -34,6 +41,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.getByRole("button", { name: "Pay by card" }).click());
       yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());
       yield* asked(() => shop.getByText("This invoice is paid.").waitFor());
+      assert.match(yield* kept(shop.getByRole("link", { name: "PDF" })), /^%PDF-/u);
 
       yield* asked(() => places.filter({ hasText: "Mails" }).click());
       // The contacts who want invoices get copies, each in their own language.
@@ -44,18 +52,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
           .click(),
       );
       yield* asked(() => page.getByRole("heading", { name: "Payment received" }).waitFor());
-      const [file] = yield* asked(() =>
-        Promise.all([
-          page.waitForEvent("download"),
-          page
-            .getByRole("button", { name: /\.pdf$/u })
-            .first()
-            .click(),
-        ]),
-      );
-      const fs = yield* FileSystem.FileSystem;
-      const printed = yield* fs.readFileString(yield* asked(() => file.path()));
-      assert.match(printed, /^%PDF-/u);
+      assert.match(yield* kept(page.getByRole("button", { name: /\.pdf$/u }).first()), /^%PDF-/u);
 
       yield* asked(() => page.getByRole("button", { name: "30 days later" }).click());
       yield* asked(() => page.getByText(/^Meanwhile – invoices: [1-9]/u).waitFor());
@@ -95,13 +92,53 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
     }).pipe(Effect.scoped),
   );
 
+  it.effect("finds a domain for a few words, and narrows down what it proposes", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const problems = listenTo(page);
+      const shop = page.frameLocator("iframe[title=Customer]");
+      const names = shop.locator("main table").first().locator("tbody th");
+      const found = (name: string) => names.getByText(name, { exact: true });
+      const listed = asked(() => names.allInnerTexts()).pipe(
+        Effect.map(Array.map((text) => Array.headNonEmpty(String.split(text, "\n")))),
+      );
+      const choose = Effect.fnUntraced(function* (chip: string, choice: string) {
+        yield* asked(() => shop.getByRole("button", { name: chip }).click());
+        yield* asked(() => shop.getByRole("menuitemradio", { name: choice, exact: true }).click());
+      });
+
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
+      yield* asked(() => shop.getByRole("link", { name: "Domains", exact: true }).click());
+      yield* asked(() => shop.getByRole("link", { name: "Find a domain" }).click());
+      yield* asked(() => shop.getByRole("textbox", { name: "A name, or a few words" }).fill("Tokyo Ramen Shop"));
+      yield* asked(() => shop.getByRole("button", { name: "Search", exact: true }).click());
+      yield* asked(() => found("tokyo-ramen-shop.com").waitFor());
+      const all = yield* listed;
+      assert.strictEqual(all[0], "tokyoramenshop.com");
+      assert.isAtLeast(all.length, 6);
+
+      yield* choose("Extension", ".org");
+      yield* asked(() => found("tokyoramenshop.com").waitFor({ state: "detached" }));
+      yield* asked(() => found("tokyoramen.org").waitFor());
+      assert.isTrue(Array.every(yield* listed, String.endsWith(".org")));
+      yield* choose("Length", "Up to 10 characters");
+      yield* asked(() => found("tokyoramenshop.org").waitFor({ state: "detached" }));
+      yield* asked(() => found("tokyoramen.org").waitFor());
+      assert.isTrue(Array.every(yield* listed, (name) => name.length <= "tokyoramen.org".length));
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("has a registrar that keeps the records of a domain", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
       const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
       const problems = listenTo(page);
       const shop = page.frameLocator("iframe[title=Customer]");
-      const link = (name: string) => shop.getByRole("link", { name, exact: true });
+      // Until its styles have arrived, a page has the navigation of small screens as well.
+      const link = (name: string) => shop.getByRole("link", { name, exact: true }).first();
 
       yield* asked(() => page.goto(`${url}/`));
       yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());

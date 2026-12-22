@@ -8,6 +8,7 @@ import { Base64 } from "effect/encoding";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Printed } from "#domain/CustomFields";
 import { type InvoicesInFile, mostInFile } from "#domain/Documents";
 import type { Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
@@ -21,7 +22,8 @@ import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
 import type { DocumentKind, InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
 import { wayOf } from "#localization/Cells";
-import { depositOf, settlementOf, shown, sumsOf } from "#localization/Sums";
+import { printedLines } from "#localization/Shown";
+import { depositOf, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
 import { sourceOf } from "#style/Colors";
 
@@ -98,6 +100,16 @@ const letterhead = ({
       ...(name === "" ? [] : [addressed(name, "person")]),
     ]),
   } satisfies Partial<Sheet>;
+};
+
+/** The head of an invoice and of what corrects it, which prints the custom fields of the customer below their address. */
+const invoiceHead = ({
+  fields,
+  ...rest
+}: Parameters<typeof letterhead>[0] & { readonly fields: ReadonlyArray<Printed> }) => {
+  const head = letterhead(rest);
+  const { buyer } = head;
+  return { ...head, buyer: { ...buyer, lines: [...buyer.lines, ...printedLines(rest.wording, fields)] } };
 };
 
 const titled = (title: string, text: string): Sheet["notes"] => (text === "" ? null : { title, text });
@@ -217,7 +229,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
       with: {
         customer: { columns: {}, with: { money: { columns: { code: true, decimals: true } } } },
         items: {
-          columns: { description: true, amount: true, taxable: true },
+          columns: { description: true, fields: true, amount: true, taxable: true },
           where: { correctionId: { isNull: true } },
           orderBy: { id: "asc" },
         },
@@ -230,8 +242,22 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
       },
     }),
   );
-  const { buyer, credit, dueAsIssued, dueOn, isFinal, language, notes, paid, paidOn, proforma, seller, status, total } =
-    invoice;
+  const {
+    buyer,
+    credit,
+    dueAsIssued,
+    dueOn,
+    fields,
+    isFinal,
+    language,
+    notes,
+    paid,
+    paidOn,
+    proforma,
+    seller,
+    status,
+    total,
+  } = invoice;
   const currency = customer.money;
   const payments = Array.map(allocations, ({ amount, transaction }) => movementFrom(transaction, amount));
   const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
@@ -241,7 +267,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
   const policy = Corrections.policyOf(invoice);
   const sheet = {
-    ...letterhead({ buyer, seller, language, settings, wording }),
+    ...invoiceHead({ buyer, fields, seller, language, settings, wording }),
     day: invoice.issuedOn,
     title: isFinal || Predicate.isNull(proforma) ? document.invoice : document.proforma,
     number: invoice.number ?? "",
@@ -269,7 +295,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
         { title: document.description, kind: "text" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(shown(invoice, items, wording), ({ amount, description }) => [description, money(amount)]),
+      rows: Array.map(shown(invoice, items, wording), (line) => [linesOf(line, wording), money(line.amount)]),
     },
     sums: [
       ...sumsOf(
@@ -418,18 +444,21 @@ const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: Co
       },
     }),
   );
-  const { buyer, language, seller } = invoice;
+  const { buyer, fields, language, seller } = invoice;
   const currency = invoice.customer.money;
   const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
   const policy = Corrections.policyOf(invoice);
   const lines = [
-    ...Array.map(added, Struct.pick(["amount", "description", "taxable"])),
-    ...Array.map(credited, ({ amount, item }) => ({ amount, ...Struct.pick(item, ["description", "taxable"]) })),
+    ...Array.map(added, Struct.pick(["amount", "description", "fields", "taxable"])),
+    ...Array.map(credited, ({ amount, item }) => ({
+      amount,
+      ...Struct.pick(item, ["description", "fields", "taxable"]),
+    })),
   ];
   const sheet = {
-    ...letterhead({ buyer, seller, language, settings, wording }),
+    ...invoiceHead({ buyer, fields, seller, language, settings, wording }),
     day: correction.issuedOn,
     title: messages.vocabulary.documentKind[correction.kind],
     number: correction.number,
@@ -447,9 +476,9 @@ const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: Co
         { title: document.description, kind: "text" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(shown(invoice, lines, wording), ({ amount, description }) => [
-        description,
-        format.money({ amount, currency }),
+      rows: Array.map(shown(invoice, lines, wording), (line) => [
+        linesOf(line, wording),
+        format.money({ amount: line.amount, currency }),
       ]),
     },
     sums: sumsOf(

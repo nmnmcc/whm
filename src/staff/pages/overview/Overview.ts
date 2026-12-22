@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { type Arrangement, Part, type PartLook } from "#domain/Arrangement";
 import { isRequired } from "#domain/Health";
@@ -129,14 +130,14 @@ export const Overview = Html.component({
                       look === "hidden"
                         ? []
                         : [
-                            h.details
+                            Unfold(
+                              h,
+                              h.h2(names[part]),
+                              look === "open" && h.div.class("stack").children(contentOf[part]()),
+                            )
                               .key(part)
                               .open(look === "open")
-                              .on("toggle", ({ open }) => Message.Toggled({ part, isOpen: open }))
-                              .children(
-                                h.summary(h.h2(names[part])),
-                                look === "open" && h.div.class("stack").children(contentOf[part]()),
-                              ),
+                              .on("toggle", ({ open }) => Message.Toggled({ part, isOpen: open })),
                           ],
                     ),
                   )

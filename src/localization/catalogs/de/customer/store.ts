@@ -53,7 +53,9 @@ export const store: CustomerTexts["store"] = {
     },
     name: "Domainname",
     nameHint: "Zum Beispiel example.com. Buchstaben aller Schriften sind möglich.",
-    wanted: "Welchen Namen möchten Sie?",
+    hostname: "Hostname",
+    hostnameHint: "Der Name Ihres Servers, zum Beispiel server1.example.com.",
+    wanted: "Ein Name oder ein paar Stichwörter",
     found: "Ergebnisse",
     states: {
       available: "Frei",
@@ -75,7 +77,8 @@ export const store: CustomerTexts["store"] = {
     premiumTerm: (price, renewal) => `${price} im ersten Jahr, danach ${renewal} pro Jahr`,
     premiumHint:
       "Für Premium-Namen verlangt die Registrierungsstelle mehr als für andere. Sie werden Jahr für Jahr verlängert.",
-    ideas: "Andere Namen, die frei sind",
+    length: "Länge",
+    upTo: (n: Count): string => `Bis zu ${n.text} Zeichen`,
     ask: "Anfragen",
     bring: "Zu uns holen",
     extension: "Endung",
@@ -133,6 +136,8 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "Warenkorb ändern",
+    rootPassword: "Root-Passwort",
+    rootPasswordHint: "Bleibt es leer, wählen wir eines. Sie finden es bei Ihrem Dienst.",
     strangers: "Melden Sie sich an oder erstellen Sie ein Konto, um zu bestellen. Ihr Warenkorb bleibt erhalten.",
     strangersOnly: "Melden Sie sich an, um zu bestellen. Ihr Warenkorb bleibt erhalten.",
     notAllowed: "Sie dürfen für dieses Konto nicht bestellen. Wem das Konto gehört, kann es Ihnen erlauben.",

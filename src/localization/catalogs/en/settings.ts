@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "Taxes",
     accounts: "Accounts",
     security: "Sign-in and security",
+    retention: "Data retention",
     affiliates: "Affiliates",
     support: "Support",
     content: "Help, news and network",
@@ -216,7 +217,7 @@ export const settings: Messages["settings"] = {
       help: "The most that a customer can add at once, in the default currency. Leave it empty for no limit.",
     },
     creditLimit: {
-      label: "Highest credit that can be bought up to",
+      label: "Credit can be bought up to",
       help: "Customers can add credit only as long as they have less than this. Refunds and overpayments count, but are never refused. Leave it empty for no limit.",
     },
     creditNeedsOrder: {
@@ -361,9 +362,9 @@ export const settings: Messages["settings"] = {
       label: "What customers cannot change by themselves",
       help: "They can still fill in what is empty. After that, only staff change it.",
     },
-    consentBox: {
-      label: "Question about news and offers when someone registers",
-      help: "In the European Union, among others, a box that is ticked already is no consent.",
+    askForConsent: {
+      label: "Ask about news and offers when someone registers",
+      help: "With a box to tick. Only what people tick themselves is consent.",
     },
     consentText: {
       label: "Words beside the box",
@@ -386,7 +387,7 @@ export const settings: Messages["settings"] = {
       help: "From 12 to 64. It counts for passwords that are chosen from now on.",
     },
     passwordHistory: {
-      label: "Earlier passwords that nobody may use again",
+      label: "Earlier passwords to refuse",
       help: "The present one always counts, and so many before it. wsctl keeps only their hashes.",
     },
     askForLeaks: {
@@ -498,7 +499,7 @@ export const settings: Messages["settings"] = {
       help: "Every mail also goes to this address, and its readers do not see that. Passwords, and links with which someone gets into an account, are left out.",
     },
     staffSender: {
-      label: "Sender of mails to your colleagues",
+      label: "Sender of mails to staff",
       help: "Otherwise they come from the name of your company.",
     },
     mailHeader: {
@@ -577,6 +578,14 @@ export const settings: Messages["settings"] = {
       label: "Delete closed tickets after",
       help: "At least 30 days, counted from the last message. Messages, notes and attachments go with them.",
     },
+    eraseAccountsAfter: {
+      label: "Erase inactive and closed accounts",
+      help: "Counted from the last paid invoice or payment. An account that never paid goes at once. Invoices, credit notes and payments stay, as the law wants them kept.",
+    },
+    eraseLoneUsers: {
+      label: "Erase people who are in no other account",
+      help: "Whoever signs in to this account alone goes with it.",
+    },
     domainContact: {
       label: "Contact for all domains",
       help: "Whoever looks after the administration, the technology and the bills of all domains, for registries. If nobody is entered, the registrant of each domain does so.",
@@ -607,7 +616,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "Extensions for suggestions",
-      help: "One per line. If this is empty, the first four that are on sale.",
+      help: "One per line. If this is empty, the first four on sale for which wsctl can see what is free.",
     },
     keepIncomingMails: {
       label: "Keep received mails for",
@@ -647,7 +656,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "Telephone for invoices",
-      help: "XRechnung needs it, together with the e-mail address of your company.",
+      help: "XRechnung needs it, together with the e-mail address of your company. Without + and the country calling code, it is read as it is dialled where your company is.",
     },
     bankAccount: {
       label: "Bank account",

@@ -6,10 +6,11 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import type { Wording } from "#components/Words";
-import type { CartDomain } from "#domain/Cart";
+import type { KeptDomain } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
+import { WantedDomain } from "#domain/DomainIdeas";
 import type { Currency } from "#domain/Money";
-import { type Look, type Offer, type StoreProduct, WantedDomain } from "#domain/Store";
+import type { Look, Offer, StoreProduct } from "#domain/Store";
 import { toAscii } from "#domain/Text";
 
 import { Availability } from "./Availability.ts";
@@ -24,7 +25,7 @@ interface Context {
   readonly look: Look;
   readonly product: StoreProduct;
   /** The domains that are in the cart already. */
-  readonly domains: ReadonlyArray<CartDomain>;
+  readonly domains: ReadonlyArray<KeptDomain>;
 }
 
 /** What a choice adds to the price, if anything. */
@@ -211,7 +212,13 @@ export const ConfigurationFields = <M>(h: Html.H<M>, context: Context, form: Fie
       h.fieldset
         .class("stack")
         .children(h.legend(texts.addons), ...Array.map(extras, (one) => h.div.key(one.addon.id).children(extra(one)))),
-    domain.value !== null && DomainFields(h, context, form, fields, { ...domain, value: domain.value }),
+    domain.value !== null &&
+      (product.naming === "hostname"
+        ? fields.text(Form.at({ ...domain, value: domain.value }, "name"), {
+            label: texts.domain.hostname,
+            hint: texts.domain.hostnameHint,
+          })
+        : DomainFields(h, context, form, fields, { ...domain, value: domain.value })),
     Option.match(pricedOf(written, product.id), {
       onNone: () => null,
       onSome: (cart) => Price(h, { props: { cart, look } }),

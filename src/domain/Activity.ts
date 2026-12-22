@@ -9,7 +9,7 @@ import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
-import { DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
+import { CustomerId, DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { MachineAction } from "./Modules.ts";
@@ -94,6 +94,7 @@ export const RecordKind = Schema.Literals([
   "customerGroup",
   "department",
   "extensionCategory",
+  "field",
   "download",
   "export",
   "followUp",
@@ -167,6 +168,8 @@ export const Activity = Schema.TaggedUnion({
   InvoiceEdited: Invoice,
   InvoiceReduced: Invoice,
   InvoiceCancelled: Invoice,
+  /** A draft was deleted. As it had no number, it never was in the books. */
+  DraftDeleted: { total: Money },
   InvoiceDeferred: { ...Invoice, due: CalendarDate },
   /** Empty if it may be paid in any way. */
   InvoiceWayChosen: { ...Invoice, gateway: Text },
@@ -236,6 +239,8 @@ export const Activity = Schema.TaggedUnion({
   ServiceEdited: Service,
   /** Staff looked up its password. */
   ServicePasswordShown: Service,
+  /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
+  ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
   /** A mailbox was made at the panel of a service. */
   MailboxMade: { ...Service, address: Text },
@@ -286,6 +291,9 @@ export const Activity = Schema.TaggedUnion({
   TicketMailAdmitted: { ...Ticket, sender: Text },
   TicketMailDismissed: { ...Ticket, sender: Text },
   TicketEdited: { ...Ticket, changes: Schema.Array(TicketChange) },
+  /** The names of the custom fields that are different now, in the language of the operator. */
+  TicketFieldsChanged: { ...Ticket, fields: Schema.Array(Text) },
+  TicketFieldPasswordShown: { ...Ticket, field: Text },
   TicketClosed: Ticket,
   /** Whoever asked has said how good the help was. */
   TicketJudged: Ticket,
@@ -336,7 +344,12 @@ export const Activity = Schema.TaggedUnion({
   CampaignMoved: { name: Text, status: CampaignStatus },
 
   AccountCreated: {},
+  /** Its unpaid invoices were cancelled, and its services and domains ended here without telling any panel or registrar. */
   AccountClosed: {},
+  /** Everything that told of its customer is gone. What the books keep stays with the account, which nobody sees as a customer. */
+  CustomerErased: {},
+  /** Another account became part of this one, and is no more. Programs know it by its ID. */
+  CustomersMerged: { from: Text, fromId: CustomerId },
   /** Staff, the daily work or an order has changed whether the customer counts as one that is there. */
   AccountMarked: { status: CustomerStatus.pick(["active", "inactive"]) },
   /** Someone who can get into several accounts went on in this one. */
@@ -347,6 +360,7 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  FieldPasswordShown: { field: Text },
   /** Staff noted something about the customer for each other. A sticky note is in sight wherever the customer is. */
   NoteAdded: { sticky: Schema.Boolean },
   NoteEdited: { sticky: Schema.Boolean },
@@ -369,6 +383,8 @@ export const Activity = Schema.TaggedUnion({
   TaxIdConfirmed: { taxId: Text },
   TaxIdUnknown: { taxId: Text },
   PasswordChanged: {},
+  /** Someone who was signed in has shown again that it is them. */
+  PersonConfirmed: {},
   PasswordResetRequested: {},
   TotpEnabled: {},
   TotpDisabled: {},

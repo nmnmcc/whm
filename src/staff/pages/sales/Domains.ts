@@ -72,7 +72,7 @@ export const Domains = Html.component({
                   columns: [
                     { name: titles.Domain, cell: (domain) => DomainLink(h, words, visit, domain) },
                     { name: sales.state, cell: ({ status }) => DomainBadge(h, words, status) },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     {
                       name: own.expiresOn,
                       needsName: true,

@@ -7,7 +7,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { forEachFile, LookFileKind, Shown } from "../Look.ts";
 import { OwnTextInput, TextSearch, UsualText } from "../OwnWords.ts";
 import { expects } from "../Problem.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const file = { kind: LookFileKind };
@@ -24,17 +24,26 @@ export class LookApi extends HttpApiGroup.make("look")
       error,
     }),
     /** A form with the field `file`. What it is follows from what is in it, not from its name. */
-    HttpApiEndpoint.put("saveFile", "/look/files/:kind", { params: file, payload: oneFile, error }),
-    HttpApiEndpoint.delete("removeFile", "/look/files/:kind", { params: file, error }),
+    HttpApiEndpoint.put("saveFile", "/look/files/:kind", { params: file, payload: oneFile, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.delete("removeFile", "/look/files/:kind", { params: file, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
     /** The texts of wsctl in one language, with what is said instead. */
     HttpApiEndpoint.get("texts", "/look/texts", {
       query: TextSearch,
       success: Schema.Struct({ texts: Schema.Array(UsualText), count: Schema.Int }),
       error,
     }),
-    HttpApiEndpoint.put("saveText", "/look/texts", { payload: OwnTextInput, error }),
+    HttpApiEndpoint.put("saveText", "/look/texts", { payload: OwnTextInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
   )
-  .annotate(NeedsOfStaff, "settings")
+  .annotate(AreaOfStaff, "settings")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

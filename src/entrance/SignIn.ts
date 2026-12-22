@@ -22,6 +22,7 @@ const SignInForm = Form.about("SignInForm", Realm, {
   input: Schema.Struct({ email, password }),
   command: Enter,
   args: (known, realm) => ({ realm, credentials: { ...known, code: null } }),
+  isFleeting: true,
 });
 
 /** Who has shown that they know the password, and has to show more. */
@@ -34,6 +35,7 @@ const CodeForm = Form.about("CodeForm", Schema.Struct({ realm: Realm, credential
   input: Schema.Struct({ code: code.members[0] }),
   command: Enter,
   args: (typed, { credentials, realm }) => ({ realm, credentials: { ...credentials, ...typed } }),
+  isFleeting: true,
 });
 
 const Message = UiSchema.TaggedEnum({

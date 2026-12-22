@@ -284,6 +284,8 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       );
       const as = Desk.asAdmin(limited);
       assert.strictEqual(yield* Desk.answerOf(addHook().pipe(as)), "permission_not_yours");
+      const reaching = addHook({ events: ["TicketOpened"], withContact: true });
+      assert.strictEqual(yield* Desk.answerOf(reaching.pipe(as)), "permission_not_yours");
       const { id } = yield* addHook({ events: ["TicketOpened"] }).pipe(as);
       const payments = input({ events: ["TicketOpened", "PaymentReceived"] });
       assert.strictEqual(yield* Desk.answerOf(operation(Hooks.edit(id, payments)).pipe(as)), "permission_not_yours");
@@ -301,6 +303,27 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
         Desk.answerOf(inquiry(Hooks.deliveryList(id, {})).pipe(as)),
       ]);
       assert.deepStrictEqual(Array.dedupe(refusals), ["permission_not_yours"]);
+    }),
+  );
+
+  test.effect("keep nothing of what they do not tell any more, as others may handle them then", () =>
+    Effect.gen(function* () {
+      const reaching = { events: ["InvoicePaid", "PaymentReceived"], withContact: true } as const;
+      const { id } = yield* addHook(reaching);
+      const { invoice } = yield* billed();
+      yield* World.pay(invoice, "payment-1");
+      yield* World.work;
+      yield* operation(Hooks.test(id));
+      const kept = Effect.map(
+        deliveries(id),
+        Array.map(({ event }) => event._tag),
+      );
+      yield* operation(Hooks.edit(id, input(reaching)));
+      assert.sameMembers(yield* kept, ["InvoicePaid", "PaymentReceived", "HookTested"]);
+      yield* operation(Hooks.edit(id, input({ ...reaching, events: ["InvoicePaid"] })));
+      assert.sameMembers(yield* kept, ["InvoicePaid", "HookTested"]);
+      yield* operation(Hooks.edit(id, input({ events: ["InvoicePaid"] })));
+      assert.deepStrictEqual(yield* kept, ["HookTested"]);
     }),
   );
 });
@@ -369,7 +392,10 @@ layer(World.layer, { buildPerTest: true })("The conditions of a hook", (test) =>
       const open = (departmentId: typeof sales, priority: "high" | "low") =>
         World.onAccount(
           customer.id,
-          Support.open({ departmentId, subject: "Hello", priority, message: "How much is it?", serviceId: null }, []),
+          Support.open(
+            { departmentId, subject: "Hello", priority, message: "How much is it?", serviceId: null, answers: {} },
+            [],
+          ),
         );
       yield* open(sales, "low");
       yield* open(help, "high");

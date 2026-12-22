@@ -32,6 +32,9 @@ export const support: CustomerTexts["support"] = {
     closed: "此工单已关闭。如果您再次回复，工单将重新打开。",
     solved: "问题都解决了吗？您可以关闭此工单，发送新消息即可重新打开。",
     close: "关闭工单",
+    details: "详细信息",
+    detailsHint: "您可以随时修改。",
+    kept: "工单在其他部门时填写的内容",
     rate: "您对这条回复满意吗？",
     opinion: {
       title: "您对我们的帮助满意吗？",

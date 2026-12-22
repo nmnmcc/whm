@@ -6,6 +6,7 @@ import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
+import { isRelinked } from "#domain/Services";
 
 import * as Downloads from "../Downloads.ts";
 import * as Holdings from "../Holdings.ts";
@@ -16,6 +17,7 @@ import * as Renewals from "../Renewals.ts";
 import * as Services from "../Services.ts";
 import * as Upgrades from "../Upgrades.ts";
 import * as Usage from "../Usage.ts";
+import { permitted } from "./Access.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
 import { explained, wished } from "./Elsewhere.ts";
 
@@ -73,7 +75,17 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
   handlers.handleAll({
     list: ({ query }) => inquiry(Services.staffList(query)),
     get: ({ params }) => inquiry(Services.staffView(params.id)),
-    edit: ({ params, payload }) => operation(Services.withOwnerOf(params.id)(Services.edit(params.id, payload))),
+    edit: ({ params: { id }, payload }) =>
+      operation(
+        Services.withOwnerOf(id)(
+          Effect.gen(function* () {
+            if (isRelinked(yield* Services.serviceOf(id), payload)) yield* permitted("services.passwords");
+            yield* Services.edit(id, payload);
+          }),
+        ),
+      ),
+    answer: ({ params, payload }) => operation(Services.withOwnerOf(params.id)(Services.answer(params.id, payload))),
+    showAnswer: ({ params: { id, key } }) => operation(Services.withOwnerOf(id)(Services.answeredPassword(id, key))),
     handOver: ({ params, payload }) => operation(Holdings.giveService(params.id, payload.customerId)),
     remove: ({ params }) => operation(Services.withOwnerOf(params.id)(Services.remove(params.id))),
     places: () => inquiry(Services.places),
@@ -100,7 +112,10 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       operation(Services.withOwnerOf(params.id)(Renewals.moveDueDay(params.id, payload))),
     cancelRequests: ({ query }) => inquiry(Services.cancelRequests(query)),
     cancel: ({ params, payload }) =>
-      operation(Services.withOwnerOf(params.id)(Services.requestCancellation(params.id, payload))),
+      Effect.andThen(
+        payload.kind === "immediate" ? permitted("services.commands") : Effect.void,
+        operation(Services.withOwnerOf(params.id)(Services.requestCancellation(params.id, payload))),
+      ),
     dismissCancellation: ({ params }) =>
       operation(Services.withOwnerOf(params.id)(Services.dismissCancellation(params.id))),
 

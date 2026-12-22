@@ -13,7 +13,15 @@ import {
 } from "../Applications.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ApplicationId } from "../Ids.ts";
-import { NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity, UserAccess } from "./Access.ts";
+import {
+  AreaOfStaff,
+  Confirmed,
+  NeedsOfCustomer,
+  NeedsOfStaff,
+  StaffAccess,
+  StaffIdentity,
+  UserAccess,
+} from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ApplicationId };
@@ -41,14 +49,24 @@ export class ApplicationsApi extends HttpApiGroup.make("applications")
   .add(
     HttpApiEndpoint.get("list", "/applications", { success: Schema.Array(ApplicationView), error }),
     /** Answers the secret of the program, which is not seen again. */
-    HttpApiEndpoint.post("add", "/applications", { payload: ApplicationInput, success: ApplicationSecret, error }),
-    HttpApiEndpoint.put("edit", "/applications/:id", { params, payload: ApplicationInput, error }),
+    HttpApiEndpoint.post("add", "/applications", {
+      payload: ApplicationInput,
+      success: ApplicationSecret,
+      error,
+    })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    HttpApiEndpoint.put("edit", "/applications/:id", { params, payload: ApplicationInput, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
     /** The secret from before does not work any more. */
-    HttpApiEndpoint.post("renew", "/applications/:id/secret", { params, success: ApplicationSecret, error }),
+    HttpApiEndpoint.post("renew", "/applications/:id/secret", { params, success: ApplicationSecret, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
     /** Whoever signed in there with wsctl has to sign in otherwise. */
-    HttpApiEndpoint.delete("remove", "/applications/:id", { params, error }),
+    HttpApiEndpoint.delete("remove", "/applications/:id", { params, error }).annotate(NeedsOfStaff, "settings.delete"),
   )
-  .annotate(NeedsOfStaff, "settings")
+  .annotate(AreaOfStaff, "settings")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

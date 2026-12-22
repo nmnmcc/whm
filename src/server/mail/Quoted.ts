@@ -17,8 +17,15 @@ export const borderOf = (text: string): string => `----- ${text} -----`;
 
 const isBorder = (line: string): boolean => Array.contains(borders, inWords(line));
 const isQuoted = (line: string): boolean => /^\s*>/.test(line);
-/** Such as the rule of Outlook, or its "Original Message". */
-const isRule = (line: string): boolean => /^\s*(?:[-_*=]{4,}|-{2,}.+-{2,})?\s*$/.test(line);
+/** Such as the rule of Outlook, or its "Original Message". A blank line is one, too. */
+const isRule = (line: string): boolean => {
+  const text = String.trim(line);
+  return (
+    text === "" ||
+    /^[-_*=]{4,}$/.test(text) ||
+    (text.length > 4 && String.startsWith("--")(text) && String.endsWith("--")(text))
+  );
+};
 /** One line of what Outlook repeats of the headers. Their names are in the language of whoever answers. */
 const isHeader = (line: string): boolean => /^\s*\*?[\p{L}\p{M}][\p{L}\p{M}\s-]{0,24}\*?\s?[:：]\*?\s*\S/u.test(line);
 

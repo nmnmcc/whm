@@ -84,7 +84,6 @@ export const logs: StaffTexts["logs"] = {
   failures: {
     intro: "wsctl 多次尝试后放弃的任务。排除原因后，可以让它重新执行。",
     none: "没有失败的任务。",
-    fault: "wsctl 内部错误：",
     dismiss: "放弃",
     question: "要放弃这个任务吗？",
     consequence: "它不会再次执行，仍需完成的事情必须手动处理。",
@@ -93,7 +92,7 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}：${subject}`,
     advice: {
       rule: "请先解决上述限制，再重试。",
-      fault: "wsctl 内部出错。请重试；若再次出现，请附上下方文本反馈。",
+      fault: "wsctl 内部出错，原因见程序日志。请重试；若再次出现，请反馈。",
       panel: "这是服务器的返回内容。请检查服务器是否运行、wsctl 能否登录，以及账户是否存在。",
       registrar: "这是注册商的返回内容。请检查您在那里的余额，以及 wsctl 是否有权使用您的账户。",
       processor: "这是支付服务商的返回内容。请检查访问设置。客户仍可用其他方式支付账单。",
@@ -103,7 +102,7 @@ export const logs: StaffTexts["logs"] = {
       mail: "这是邮件服务器的返回内容。请检查收件地址，以及 wsctl 用于发送的账户。",
       hook: "这是 Webhook 目标地址的返回内容。请检查该地址，以及对方是否仍接收 wsctl 发送的内容。每次尝试都列在该 Webhook 的页面上。",
       plugin:
-        "插件未能完成此后应执行的处理。wsctl 中已发生的操作不受影响。请重试；若再次出现，请附上此文本向插件的开发者反馈。",
+        "插件未能完成此后应执行的处理。wsctl 中已发生的操作不受影响。请重试；若再次出现，请附上程序日志中的内容，向插件的开发者反馈。",
       mailbox: "这是邮件服务器的返回内容。邮件会留在服务器上，直到 wsctl 能够读取。请检查账户。",
       wsctl: "部分每日任务未能完成，详情见程序日志。已完成的不会重复执行。",
       store: "这是对象存储的回应。请检查存储桶及其密钥。在能够迁移之前，文件会留在原处。",

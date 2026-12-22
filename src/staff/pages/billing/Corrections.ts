@@ -77,6 +77,7 @@ export const Corrections = Html.component({
                           .attrs({
                             href: addressIn(visit.site, addresses.staffDocuments.correction({ params: { id } })),
                             rel: "external",
+                            download: "",
                           })
                           .children(document.numbered(vocabulary.documentKind[kind], number)),
                     },
@@ -85,7 +86,7 @@ export const Corrections = Html.component({
                       cell: ({ invoice: { id, number } }) =>
                         h.a.attr("href", StaffRoute.Invoice.href({ params: { id } })).children(number),
                     },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: document.issuedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
                     { name: own.reason, cell: ({ reason }) => reason },
                     { name: document.amount, isNumber: true, cell: ({ total }) => format.money(total) },

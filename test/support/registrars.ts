@@ -5,8 +5,10 @@ import { UrlParams } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
+import { FieldKey } from "#domain/CustomFields";
 import { Phone } from "#domain/Phone";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
+import type { RegistryValues } from "#domain/RegistryFields";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Http } from "#server/modules/Http";
 import type { RegistrarDriver, Registration, Transfer } from "#server/modules/Registrar";
@@ -55,7 +57,12 @@ export const registration: Registration = {
   idProtection: true,
   premium: null,
   language: null,
+  fields: {},
 };
+
+/** Values of the fields of a registrar, by their keys. */
+export const valuesOf = (values: Readonly<Record<string, string | boolean>>): RegistryValues =>
+  Record.mapKeys(values, (key) => FieldKey.make(key));
 
 export const transfer: Transfer = {
   ...Struct.omit(registration, ["language", "premium"]),

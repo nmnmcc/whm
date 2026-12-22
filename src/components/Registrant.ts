@@ -8,6 +8,7 @@ import type { CountryCode } from "#domain/Text";
 import { AddressFields } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
 import * as Form from "./Form.ts";
+import { dialled } from "./Phone.ts";
 import { blankAddress } from "./Profile.ts";
 import type { Wording } from "./Words.ts";
 
@@ -27,14 +28,12 @@ export const RegistrantFields = <M, Whole extends object>(
     fields.text(Form.at(registrant, "familyName"), {
       label: person.familyName,
       autocomplete: "family-name",
-      isExpected: true,
     }),
     fields.text(Form.at(registrant, "organization"), { label: person.organization, autocomplete: "organization" }),
     fields.text(Form.at(registrant, "email"), { label: person.email, type: "email", autocomplete: "email" }),
     fields.text(Form.at(registrant, "phone"), {
       label: person.phone,
-      hint: person.phoneHint,
-      type: "tel",
+      ...dialled(words, registrant.value.phone, registrant.value.address),
       autocomplete: "tel",
     }),
     AddressFields(h, words, fields, Form.at(registrant, "address")),

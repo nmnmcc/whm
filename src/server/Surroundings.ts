@@ -8,6 +8,7 @@ import { companyCountry, type Settings } from "#domain/Settings";
 import type { SiteView, Surroundings } from "#domain/Site";
 
 import * as Currencies from "./Currencies.ts";
+import * as CustomFields from "./CustomFields.ts";
 import * as Identities from "./Identities.ts";
 import { shown } from "./look/Address.ts";
 import * as Modules from "./Modules.ts";
@@ -24,8 +25,14 @@ const logoOf = ({ lookFiles: { darkLogo, logo } }: Settings, url: URL): SiteView
 
 export const siteView = (settings: Settings) =>
   Effect.map(
-    Effect.all([Currencies.list, Site, Identities.offered, Modules.named]),
-    ([currencies, { source, url: address }, signInWith, modules]): SiteView => ({
+    Effect.all([
+      Currencies.list,
+      Site,
+      Identities.offered,
+      CustomFields.askedFields({ _tag: "Customers" }, "first"),
+      Modules.named,
+    ]),
+    ([currencies, { source, url: address }, signInWith, signUpFields, modules]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
       companyCountry: companyCountry(settings),
@@ -42,12 +49,12 @@ export const siteView = (settings: Settings) =>
       sourceUrl: source.href,
       registration: settings.registration,
       requiredFields: settings.requiredFields,
-      consent: { box: settings.consentBox, text: settings.consentText },
+      signUpFields,
+      consent: { isAsked: settings.askForConsent, text: settings.consentText },
       affiliates: settings.affiliates,
       cancellation: settings.cancellation,
       afterOrder: settings.afterOrder,
       renewAhead: settings.renewAhead,
-      verification: settings.verifyEmail,
       jointPayments: settings.jointPayments,
       projects: settings.projects,
       projectsShown: settings.projects && settings.projectsShown !== null,

@@ -4,15 +4,18 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
+import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
-import { GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
+import { questionOf, withAnswers, withQuestions } from "#domain/CustomFields";
+import { askedBy, GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
@@ -52,8 +55,8 @@ class OpenTicketAsGuest extends UiHttpApi.CommandService<OpenTicketAsGuest>()("c
 
 const { email, language, name } = GuestTicketInput.fields;
 
-/** The question of a customer, or of a guest, who says as well who they are. */
-const Question = Schema.Struct({
+/** The question of a customer, or of a guest, who says as well who they are, with what their department asks. */
+const Question = withQuestions({
   ...TicketInput.fields,
   enclosures: Enclosures,
   guest: Schema.NullOr(Schema.Struct({ name, email, language })),
@@ -61,10 +64,12 @@ const Question = Schema.Struct({
 
 const Open: Form.Sender<typeof Question.Type, OpenedTicket, OpenTicket | OpenTicketAsGuest> = {
   success: OpenTicket.success,
-  make: ({ enclosures: { files }, guest, ...input }) =>
-    guest === null
+  make: ({ enclosures: { files }, guest, ...question }) => {
+    const input = withAnswers(question);
+    return guest === null
       ? OpenTicket.make({ input, files })
-      : OpenTicketAsGuest.make({ input: { ...input, ...guest }, files }),
+      : OpenTicketAsGuest.make({ input: { ...input, ...guest }, files });
+  },
 };
 
 const QuestionForm = Form.make("QuestionForm", { input: Question, command: Open, args: Function.identity });
@@ -93,9 +98,13 @@ export const NewTicket = Html.component({
     update: {
       Opened: ($, { ticket: { key, number } }) =>
         $.run(
-          address
-            .push({ params: { number }, search: key === null ? {} : { key: Redacted.value(key) } })
-            .pipe(Command.asNoop),
+          (key === null
+            ? address.push({ params: { number } })
+            : // The scripts of other makers that run here by now do not learn the address with the key.
+              Leave.make({
+                to: CustomerRoute.Ticket.href({ params: { number }, search: { key: Redacted.value(key) } }),
+              })
+          ).pipe(Command.asNoop),
         ),
     },
     view: (h) => {
@@ -130,13 +139,17 @@ export const NewTicket = Html.component({
               : Loaded(h, words, h.queries.departments, (departments) =>
                   Option.match(Array.head(departments), {
                     onNone: () => h.p.class("notice").children(own.nobody),
-                    onSome: (first) =>
-                      QuestionForm(h, {
+                    onSome: (first) => {
+                      const only = departments.length === 1 ? first.id : "";
+                      const questionsIn = (id: string) =>
+                        Array.map(askedBy(departments, id), (field) => questionOf(field));
+                      return QuestionForm(h, {
                         props: {
                           success: null,
                           subject: null,
                           initial: {
-                            departmentId: departments.length === 1 ? first.id : "",
+                            departmentId: only,
+                            questions: questionsIn(only),
                             subject: "",
                             message: "",
                             priority: "medium",
@@ -164,24 +177,34 @@ export const NewTicket = Html.component({
                                 type: "email",
                                 autocomplete: "email",
                               }),
-                            fields.select(department, {
-                              label: own.department,
-                              options: Array.map(departments, ({ id, name: called }) => ({
-                                value: id,
-                                label: words.translate(called),
-                              })),
-                              hint: pipe(
-                                Array.findFirst(departments, ({ id }) => id === department.value),
-                                Option.map(({ description }) => words.translate(description)),
-                                Option.filter(String.isNonEmpty),
-                                Option.getOrUndefined,
-                              ),
-                            }),
+                            fields.select(
+                              {
+                                ...department,
+                                // Another department asks other questions.
+                                set: (id) => ({
+                                  ...form.whole.value,
+                                  departmentId: id,
+                                  questions: questionsIn(id),
+                                }),
+                              },
+                              {
+                                label: own.department,
+                                options: Array.map(departments, ({ id, name: called }) => ({
+                                  value: id,
+                                  label: words.translate(called),
+                                })),
+                                hint: pipe(
+                                  Array.findFirst(departments, ({ id }) => id === department.value),
+                                  Option.map(({ description }) => words.translate(description)),
+                                  Option.filter(String.isNonEmpty),
+                                  Option.getOrUndefined,
+                                ),
+                              },
+                            ),
                             Array.isReadonlyArrayNonEmpty(services) &&
                               fields.optionalSelect(fields.cell("serviceId"), {
                                 label: own.service,
                                 none: own.noService,
-                                isExpected: true,
                                 options: services,
                               }),
                             fields.text(fields.cell("subject"), { label: own.subject }),
@@ -192,6 +215,13 @@ export const NewTicket = Html.component({
                               isOwn: false,
                               enclosures: fields.cell("enclosures"),
                             }),
+                            ...QuestionFields(
+                              h,
+                              words,
+                              fields,
+                              fields.cell("questions"),
+                              askedBy(departments, department.value),
+                            ),
                             fields.select(fields.cell("priority"), {
                               label: own.priority,
                               options: Array.map(Priority.literals, (value) => ({
@@ -202,7 +232,8 @@ export const NewTicket = Html.component({
                             fields.submit(own.send),
                           );
                         },
-                      }),
+                      });
+                    },
                   }),
                 ),
           ),

@@ -175,7 +175,7 @@ export const CustomerHoldings = Html.component({
                     ),
                   ),
                   Array.isReadonlyArrayNonEmpty([...named.services, ...named.domains]) &&
-                    Handling(h, words, texts, form, customer.credit.currency),
+                    Handling(h, words, texts, form, customer.credit.currency, visit.may),
                   Refusals(
                     h,
                     words,

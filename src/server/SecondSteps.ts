@@ -64,17 +64,12 @@ const giveCodes = Effect.fnUntraced(function* (person: Person) {
 const firstCodes = (login: Logins.Login) => (Logins.isTwoStep(login) ? Effect.succeed([]) : giveCodes(login.person));
 
 /** Gives someone other recovery codes. */
-export const renewCodes = Effect.fn("SecondSteps.renewCodes")(function* (person: Person, password: Redacted.Redacted) {
-  const login = yield* Logins.confirm(person, password);
-  if (!Logins.isTwoStep(login)) return yield* refuse("second_step_missing");
-  return yield* operation(
-    Effect.gen(function* () {
-      const codes = yield* giveCodes(person);
-      yield* auditPerson(person, { _tag: "RecoveryCodesRenewed" });
-      yield* tell(person, "recovery_codes");
-      return codes;
-    }),
-  );
+export const renewCodes = Effect.fn("SecondSteps.renewCodes")(function* (person: Person) {
+  if (!Logins.isTwoStep(yield* Logins.byPerson(person))) return yield* refuse("second_step_missing");
+  const codes = yield* giveCodes(person);
+  yield* auditPerson(person, { _tag: "RecoveryCodesRenewed" });
+  yield* tell(person, "recovery_codes");
+  return codes;
 });
 
 /**
@@ -113,37 +108,24 @@ export const proposeTotp = Effect.fn("SecondSteps.proposeTotp")(function* (perso
 /** Asks for the codes of an authenticator from now on. Answers recovery codes, if there were none. */
 export const enableTotp = Effect.fn("SecondSteps.enableTotp")(function* (
   person: Person,
-  { code, password, secret }: TotpActivation,
+  { code, secret }: TotpActivation,
 ) {
   const vault = yield* Vault;
-  const login = yield* Logins.confirm(person, password);
+  const login = yield* Logins.byPerson(person);
   if (Predicate.isNotNull(login.totpSecret)) return yield* refuse("totp_already_on");
   if (!(yield* Totp.isValid(secret, code))) return yield* refuse("totp_wrong");
-  const totpSecret = yield* vault.seal("totp", secret);
-  return yield* operation(
-    Effect.gen(function* () {
-      if (!(yield* Logins.burn(person, "totp", Redacted.value(code), lifeOfCode))) return yield* refuse("totp_wrong");
-      if (!(yield* Logins.change(login, { totpSecret }))) return yield* refuse("password_wrong");
-      yield* auditPerson(person, { _tag: "TotpEnabled" });
-      yield* tell(person, "authenticator_added");
-      return yield* firstCodes(login);
-    }),
-  );
+  if (!(yield* Logins.burn(person, "totp", Redacted.value(code), lifeOfCode))) return yield* refuse("totp_wrong");
+  yield* Logins.change(login, { totpSecret: yield* vault.seal("totp", secret) });
+  yield* auditPerson(person, { _tag: "TotpEnabled" });
+  yield* tell(person, "authenticator_added");
+  return yield* firstCodes(login);
 });
 
-export const disableTotp = Effect.fn("SecondSteps.disableTotp")(function* (
-  person: Person,
-  password: Redacted.Redacted,
-) {
-  const login = yield* Logins.confirm(person, password);
-  yield* operation(
-    Effect.gen(function* () {
-      if (!(yield* Logins.change(login, { totpSecret: null }))) return yield* refuse("password_wrong");
-      yield* removed(person);
-      yield* auditPerson(person, { _tag: "TotpDisabled" });
-      return yield* tell(person, "authenticator_removed");
-    }),
-  );
+export const disableTotp = Effect.fn("SecondSteps.disableTotp")(function* (person: Person) {
+  yield* Logins.change(yield* Logins.byPerson(person), { totpSecret: null });
+  yield* removed(person);
+  yield* auditPerson(person, { _tag: "TotpDisabled" });
+  yield* tell(person, "authenticator_removed");
 });
 
 /** What a browser is asked to do with a passkey, and for whom: a person, or whoever signs in on a side. */
@@ -189,14 +171,11 @@ const burnChallenge = Effect.fnUntraced(function* (person: Person, challenge: Ui
   return isFirst ? undefined : yield* refuse("passkey_refused");
 });
 
-/** What the browser needs to have a device make a passkey. Only who knows the password gets that far. */
-export const proposePasskey = Effect.fn("SecondSteps.proposePasskey")(function* (
-  person: Person,
-  password: Redacted.Redacted,
-) {
-  const { email, name, passkeys: existing } = yield* Logins.confirm(person, password);
+/** What the browser needs to have a device make a passkey. */
+export const proposePasskey = Effect.fn("SecondSteps.proposePasskey")(function* (person: Person) {
+  const { email, name, passkeys: existing } = yield* Logins.byPerson(person);
   const { url } = yield* Site;
-  const { settings } = yield* inquiry(Office);
+  const { settings } = yield* Office;
   const offer: PasskeyOffer = {
     challenge: yield* challengeFor("add", person.id),
     host: url.hostname,
@@ -229,28 +208,19 @@ export const addPasskey = Effect.fn("SecondSteps.addPasskey")(function* (
   return yield* firstCodes(login);
 });
 
-export const removePasskey = Effect.fn("SecondSteps.removePasskey")(function* (
-  person: Person,
-  id: PasskeyId,
-  password: Redacted.Redacted,
-) {
-  yield* Logins.confirm(person, password);
-  yield* operation(
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      const { name } = yield* asked(
-        first(
-          writer
-            .delete(passkeys)
-            .where(and(eq(passkeys.id, id), Logins.isOf(passkeys, person)))
-            .returning({ name: passkeys.name }),
-        ),
-      );
-      yield* removed(person);
-      yield* auditPerson(person, { _tag: "PasskeyRemoved", name });
-      yield* tell(person, "passkey_removed");
-    }),
+export const removePasskey = Effect.fn("SecondSteps.removePasskey")(function* (person: Person, id: PasskeyId) {
+  const writer = yield* Writer;
+  const { name } = yield* asked(
+    first(
+      writer
+        .delete(passkeys)
+        .where(and(eq(passkeys.id, id), Logins.isOf(passkeys, person)))
+        .returning({ name: passkeys.name }),
+    ),
   );
+  yield* removed(person);
+  yield* auditPerson(person, { _tag: "PasskeyRemoved", name });
+  yield* tell(person, "passkey_removed");
 });
 
 /** Asks for any passkey of somebody who signs in on a side. */

@@ -2,6 +2,8 @@
 import { Array, Clock, Effect, pipe, Redacted, String } from "effect";
 import { Mac, SecureRandom } from "effect/crypto";
 
+import { isSame } from "./Sameness.ts";
+
 const alphabet = Array.fromIterable("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567");
 const step = 30_000;
 
@@ -58,7 +60,5 @@ export const isValid = (secret: Redacted.Redacted, given: Redacted.Redacted): Ef
   Effect.gen(function* () {
     const counter = Math.floor((yield* Clock.currentTimeMillis) / step);
     const codes = yield* Effect.forEach([counter - 1, counter, counter + 1], (each) => codeAt(secret, each));
-    const encoder = new TextEncoder();
-    const wanted = encoder.encode(Redacted.value(given));
-    return Array.some(codes, (each) => Mac.timingSafeEqual(encoder.encode(each), wanted));
+    return Array.some(codes, (each) => isSame(Redacted.make(each), given));
   });

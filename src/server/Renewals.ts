@@ -14,7 +14,7 @@ import type { Renewable, RenewableFilter } from "#domain/Domains";
 import { Refused } from "#domain/Errors";
 import { type LateTerm, stageAfter, usualPeriods } from "#domain/Extensions";
 import type { DomainId, ServiceId } from "#domain/Ids";
-import { usualDays } from "#domain/Invoices";
+import { type DueInvoicing, usualDays } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
@@ -692,12 +692,13 @@ const gatewayOf = (parts: ReadonlyArray<Renewed>) => {
 /**
  * Invoices the periods that are chosen of everything and what else there is
  * to invoice: together, or each service with its add-ons and each domain by
- * itself.
+ * itself. The customer is mailed the invoices if they are `announced`.
  */
 const renew = Effect.fnUntraced(function* <E, R>(
   { domains, services }: Kept,
   choose: (repeated: Repeated) => Effect.Effect<ReadonlyArray<Cycle.Period>, E, R>,
   others: ReadonlyArray<Invoices.Line>,
+  announced: boolean,
 ) {
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
@@ -761,13 +762,13 @@ const renew = Effect.fnUntraced(function* <E, R>(
       ),
       owed: true,
       gateway: gatewayOf(parts),
-      announce: true,
+      announce: announced,
     }),
   );
 });
 
 /** Invoices everything of the customer that is to be renewed soon, and what else is planned for today. */
-export const invoice = Effect.gen(function* () {
+const invoiceToday = Effect.fnUntraced(function* (announced: boolean) {
   const { customer } = yield* Account;
   if (customer.status === "closed") return [];
   const { domains, ...rest } = yield* kept;
@@ -782,15 +783,21 @@ export const invoice = Effect.gen(function* () {
     },
     periodsToday,
     yield* Billables.dueToday,
+    announced,
   );
-}).pipe(Effect.withSpan("Renewals.invoice"));
+});
+
+/** Invoices what is due today, and mails the invoices. */
+export const invoice = invoiceToday(true).pipe(Effect.withSpan("Renewals.invoice"));
 
 /** Staff who ask for an invoice are told if there is none. */
 const atLeastOne = (invoices: ReadonlyArray<Ledger.Invoice>) =>
   Array.isReadonlyArrayNonEmpty(invoices) ? Effect.void : Ledger.refuse("nothing_to_invoice");
 
-/** What the daily work would invoice today, at once. */
-export const invoiceDue = Effect.flatMap(invoice, atLeastOne).pipe(Effect.withSpan("Renewals.invoiceDue"));
+/** What the daily work would invoice today, at once. Staff choose whether the customer is mailed the invoices. */
+export const invoiceDue = Effect.fn("Renewals.invoiceDue")(function* ({ notify }: DueInvoicing) {
+  yield* atLeastOne(yield* invoiceToday(notify));
+});
 
 /** Invoices the next period of what is chosen, however far away it is, and other things once, whatever is planned. */
 export const invoiceAhead = Effect.fn("Renewals.invoiceAhead")(function* (chosen: RenewalChoice) {
@@ -802,6 +809,7 @@ export const invoiceAhead = Effect.fn("Renewals.invoiceAhead")(function* (chosen
     },
     nextPeriod,
     Array.flatten(yield* Effect.forEach(chosen.billables, Billables.now)),
+    true,
   );
   yield* atLeastOne(invoices);
 });

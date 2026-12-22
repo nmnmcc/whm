@@ -207,7 +207,7 @@ export const Quote = Html.component({
           prospect !== null && quote.stage !== "accepted" && h.p.class("faint small").children(own.noAccount),
           Facts(h, [
             [own.number, quote.number],
-            [document.quoteFor, QuoteRecipient(h, visit, recipient)],
+            [document.quoteFor, QuoteRecipient(h, words, visit, recipient)],
             ...(prospect === null
               ? []
               : [
@@ -292,7 +292,7 @@ export const Quote = Html.component({
                     label: billing.pdf,
                     href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
                     color: "outlined",
-                  }).attr("rel", "external"),
+                  }).attrs({ rel: "external", download: "" }),
                 ],
               }),
               ...(open === undefined || stage === "accepted"

@@ -97,7 +97,6 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
       const [failure, ...more] = yield* failures;
       assert(failure !== undefined);
       assert.isEmpty(more);
-      assert.deepStrictEqual(failure.job, job);
       assert.strictEqual(failure.subject, "broken");
       assert.strictEqual(failure.trouble._tag, "Fault");
       assert.strictEqual(yield* statusOf(invoice), "paid");

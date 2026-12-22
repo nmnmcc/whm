@@ -10,7 +10,7 @@ import * as tables from "#server/database/schema/index";
 import * as Inbound from "#server/Inbound";
 import { known, operation } from "#server/Operation";
 
-import { addContact, addDepartment, stored, telling } from "../support/desk.ts";
+import { addContact, addDepartment, addMember, stored, telling } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const desk = Email.make("support@host.example");
@@ -100,7 +100,11 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk, customersOnly: true });
       const customer = yield* World.addCustomer("Ada", { email: ada });
-      const contact = yield* addContact(customer.id, { email: Email.make("grace@example.org"), language: "fr" });
+      const contact = yield* addMember(customer.id, { email: Email.make("grace@example.org"), language: "fr" });
+      // Somebody has entered this address, and would read what its holder writes to others.
+      yield* addContact(customer.id, { email: Email.make("charles@example.org") });
+      yield* receive(letter({ From: "charles@example.org" }));
+      World.isWith(yield* last, { customerId: null, guestEmail: "charles@example.org" });
       yield* receive(letter({ From: ada }));
       World.isWith(yield* last, { customerId: customer.id, contactId: null, guestEmail: null });
       yield* receive(letter({}));
@@ -114,7 +118,7 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
         ),
       );
       assert.strictEqual(yield* outcome(letter({})), "customers_only");
-      assert.lengthOf(yield* all, 2);
+      assert.lengthOf(yield* all, 3);
     }),
   );
 

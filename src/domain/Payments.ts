@@ -1,5 +1,5 @@
 /** How customers pay, and how money goes back to them. */
-import { Schema } from "effect";
+import { Schema, String } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount, Positive, Price } from "./Amount.ts";
@@ -35,6 +35,10 @@ export const PayMethodView = Schema.Struct({
   isUsable: Schema.Boolean,
 });
 export type PayMethodView = typeof PayMethodView.Type;
+
+/** Whether a method has ended, which is so after its last month. */
+export const hasEnded = ({ expires }: Pick<PayMethodView, "expires">, today: CalendarDate): boolean =>
+  expires !== null && expires < String.slice(0, 7)(today);
 
 /** What the customer or staff change of a kept payment method. The processor learns of the end and the address. */
 export const PayMethodEdit = Schema.Struct({

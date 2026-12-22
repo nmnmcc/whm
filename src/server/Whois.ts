@@ -4,11 +4,11 @@
  * Staff can say where to ask for each extension; otherwise wsctl asks the RDAP
  * server that IANA lists for its top-level domain.
  */
-import { Array, Effect, Option, pipe, Schema, String } from "effect";
+import { Array, Effect, Option, pipe, Schema, Stream, String } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Lookup } from "#domain/Extensions";
-import { extensionOf, HostName } from "#domain/Text";
+import { type Extension, extensionOf, HostName } from "#domain/Text";
 import type { DomainRecord } from "#domain/Whois";
 
 import { Database } from "./database/Database.ts";
@@ -98,27 +98,35 @@ const ask = Effect.fnUntraced(function* (
     : yield* unreachable("The answer does not name the domain.");
 });
 
-/** Where to ask about a name: where staff said for its extension, or else the RDAP server of its top-level domain. */
-const lookupOf = Effect.fn("Whois.lookupOf")(function* (name: HostName) {
+/** Where to ask about names of an extension: where staff said, or else the RDAP server of its top-level domain. */
+const lookupOf = Effect.fn("Whois.lookupOf")(function* (extension: Extension) {
   const { read } = yield* Database;
   const registries = yield* Registries;
-  const extension = extensionOf(name);
-  if (Option.isNone(extension)) return Option.none();
-  const own = yield* inquiry(
-    read.query.tlds.findFirst({ columns: { lookup: true }, where: { tld: extension.value } }),
-  ).pipe(Effect.map((found) => Option.fromNullishOr(found?.lookup)));
+  const own = yield* inquiry(read.query.tlds.findFirst({ columns: { lookup: true }, where: { tld: extension } })).pipe(
+    Effect.map((found) => Option.fromNullishOr(found?.lookup)),
+  );
   if (Option.isSome(own)) return own;
-  const server = yield* registries.rdapServer(Array.lastNonEmpty(String.split(name, ".")));
+  const server = yield* registries.rdapServer(Array.lastNonEmpty(String.split(extension, ".")));
   return Option.map(server, (address): Lookup => ({ _tag: "rdap", server: address }));
 });
 
+/** Whether there is a registry to ask about names of an extension. */
+export const isKnown = (extension: Extension) =>
+  lookupOf(extension).pipe(
+    Effect.map(Option.isSome),
+    Effect.catchTag("ModuleError", (error) =>
+      Effect.as(Effect.logWarning("Nobody told where to ask about an extension.", extension, error), false),
+    ),
+  );
+
 /** What the registry says of a name. Without an answer, the record is `Unknown`. */
 export const record = Effect.fn("Whois.record")(function* (name: HostName) {
-  return yield* lookupOf(name).pipe(
+  return yield* Effect.transposeOption(Option.map(extensionOf(name), lookupOf)).pipe(
+    Effect.map(Option.flatten),
     Effect.flatMap(
       Option.match({
         onNone: () => Effect.succeed<DomainRecord>({ _tag: "Unknown", name }),
-        onSome: (lookup) => ask(name, lookup),
+        onSome: (server) => ask(name, server),
       }),
     ),
     Effect.catchTag("ModuleError", (error) =>
@@ -137,11 +145,23 @@ const states = {
   Unknown: "unknown",
 } as const satisfies Record<DomainRecord["_tag"], string>;
 
+const stateOf = (name: HostName) =>
+  Effect.map(record(name), ({ _tag }) => ({ name, status: states[_tag], isPremium: false, costs: null }));
+
+/** Registries limit how often they are asked. */
+const politely = { concurrency: 4 };
+
 /** Whether names are free, as their registries say. */
-export const availability = (names: ReadonlyArray<HostName>) =>
-  Effect.forEach(
-    names,
-    (name) => Effect.map(record(name), ({ _tag }) => ({ name, status: states[_tag], costs: null })),
-    // Registries limit how often they are asked.
-    { concurrency: 4 },
+export const availability = (names: ReadonlyArray<HostName>) => Effect.forEach(names, stateOf, politely);
+
+/** About how many names registries are asked for ideas that nobody has written. */
+const mostAsked = 20;
+
+/** The first names that are free, as their registries say, which are asked only until there are enough. */
+export const firstFree = (names: ReadonlyArray<HostName>, most: number) =>
+  Stream.fromIterable(Array.take(names, mostAsked)).pipe(
+    Stream.mapEffect(stateOf, politely),
+    Stream.filter(({ status }) => status === "available"),
+    Stream.take(most),
+    Stream.runCollect,
   );

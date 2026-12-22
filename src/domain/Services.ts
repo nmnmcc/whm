@@ -6,6 +6,7 @@ import { Price } from "./Amount.ts";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
+import { FilledField } from "./CustomFields.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
@@ -77,6 +78,16 @@ export const ServiceEdit = Schema.Struct({
   notes: Notes,
 });
 export type ServiceEdit = typeof ServiceEdit.Type;
+
+/** Which account at which server a record stands for. */
+type Placed = Pick<ServiceEdit, "serverId" | "username">;
+
+/**
+ * Whether a record stands for another account at a server than before, or has another password for it. That decides whom
+ * the panel lets in as whom, so it needs what it needs to see the password.
+ */
+export const isRelinked = (before: Placed, { password, serverId, username }: Pick<ServiceEdit, "password"> & Placed) =>
+  password !== undefined || username !== before.username || (username !== "" && serverId !== before.serverId);
 
 /** A time that is invoiced has an end after its beginning. */
 export const isBilledInOrder = fitting<{
@@ -223,6 +234,8 @@ export const ServiceView = Schema.Struct({
   server: Schema.NullOr(Schema.Struct({ hostname: HostName, nameservers: Schema.Array(HostName) })),
   suspension: Schema.NullOr(Suspension),
   choices: Choices,
+  /** The custom fields of its product with what was filled in, as far as the reader sees them. */
+  fields: Schema.Array(FilledField),
   options: Schema.Array(ChosenOption),
   /** The service that it is an add-on for. */
   parent: Schema.NullOr(ServiceName),

@@ -1,0 +1,51 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ee73df84-c4ca-46e6-8101-981c629271e9",
+  "prevIds": [
+    "1172a249-4d0a-4474-bf67-625706f7a92e",
+    "9c94f082-eee9-4b7f-b540-efec688bdbd5",
+    "4e122005-2fe5-4b38-8a79-f668318c7a9d",
+    "71fba87e-5276-446c-ad57-11b3a48f8e99",
+    "1093bf2a-77b7-4615-a755-6806f5889551"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "ordered_from"
+      ],
+      "writes": [
+        "s|col|public.domains.ordered_from",
+        "n|col|public.domains.ordered_from",
+        "e|col|public.domains.ordered_from"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "ordered_from",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

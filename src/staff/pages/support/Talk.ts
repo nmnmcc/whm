@@ -2,30 +2,43 @@
  * What staff see of a ticket. It knows what had happened to the ticket when
  * they began to work on it, and tells them what others have done since.
  */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
-import { Array, Schema } from "effect";
+import { Button } from "@nmnmcc/material/Button";
+import { Array, Equal, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
-import * as Action from "#components/Action";
 import { Conversation, type Voice } from "#components/Conversation";
+import { Doubting } from "#components/Doubt";
+import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Unlinked } from "#components/Prose";
 import { Head } from "#components/Record";
+import { Rights } from "#components/Rights";
 import { Badge, Facts, Moment } from "#components/Show";
 import { TicketBadge } from "#components/Status";
+import { told } from "#components/Submission";
+import { undoable, undone } from "#components/Undo";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { addressIn } from "#domain/Site";
-import { type StaffReplyView, StaffTicketView, type TicketEdit, type TicketEvent } from "#domain/Support";
+import {
+  isLatestFirst,
+  type StaffReplyView,
+  StaffTicketView,
+  TicketEdit,
+  type TicketEvent,
+  type TicketFiling,
+} from "#domain/Support";
 
 import { addresses, commands } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
-import { StaffRoute } from "../../routes.ts";
+import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { StickyNotes } from "../customers/StickyNotes.ts";
@@ -33,21 +46,18 @@ import { activityText } from "../logs/ActivityText.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { Billing } from "./Billing.ts";
 import { Composer } from "./Composer.ts";
-import { type Choices, choices, choicesLayer } from "./Desk.ts";
-import { ChangeButton, EditTicket, Filing, filingOf } from "./Filing.ts";
+import { Describing } from "./Describing.ts";
+import { type Choices, choices, choicesLayer, isSeenBy } from "./Desk.ts";
+import { EditTicket, Filing, filingOf } from "./Filing.ts";
 import { HeldMail } from "./HeldMail.ts";
-import { Holdings } from "./Holdings.ts";
+import { MessageMenu } from "./MessageMenu.ts";
 import { Moving } from "./Moving.ts";
 import { Others } from "./Others.ts";
 import { Planning, Plans } from "./Plans.ts";
 import { Rewriting } from "./Rewriting.ts";
+import { TicketCustomer } from "./TicketCustomer.ts";
+import { Filling, hasFields, TicketFields } from "./TicketFields.ts";
 import { TicketMenu } from "./TicketMenu.ts";
-
-class RemoveReply extends UiHttpApi.CommandService<RemoveReply>()("staff/RemoveReply", {
-  ...commands,
-  group: "staffTickets",
-  endpoint: "removeReply",
-}) {}
 
 class FindWaiting extends UiHttpApi.CommandService<FindWaiting>()("staff/FindWaiting", {
   ...commands,
@@ -56,20 +66,22 @@ class FindWaiting extends UiHttpApi.CommandService<FindWaiting>()("staff/FindWai
   endpoint: "nextWaiting",
 }) {}
 
-const RemoveReplyButton = Action.make("RemoveReplyButton", Schema.Struct({ id: TicketId, replyId: TicketReplyId }), {
-  command: RemoveReply,
-  args: (params) => ({ params }),
-});
-
 const Latest = Schema.NullOr(ActivityId);
 
 const Message = UiSchema.TaggedEnum({
-  /** What has happened up to this is known now, be it because they did it themselves. */
-  Known: { latest: Latest },
-  /** The same after something that stood in the address of the page. */
-  Finished: { latest: Latest },
+  Changed: { filing: TicketEdit },
+  /** The question whether to give the ticket away is answered. */
+  Kept: {},
+  Given: {},
+  Filed: {},
+  Failed: { filing: TicketEdit, failure: Failure },
+  TookBack: {},
+  /** The ticket has come from the server anew. */
+  Loaded: {},
   Noticed: {},
-  Written: { latest: Latest, isNote: Schema.Boolean },
+  /** What was in front of the page is done. */
+  Finished: {},
+  Written: { isNote: Schema.Boolean },
   /** The ticket with which to go on. */
   Found: { next: Schema.NullOr(TicketId) },
   Removed: {},
@@ -77,9 +89,9 @@ const Message = UiSchema.TaggedEnum({
 
 const { Ticket: address, Tickets: list } = Router.navigable(StaffRoute);
 
-const knowing = ({ result }: { readonly result: typeof Latest.Type }) => Message.Known({ latest: result });
-
 const latestOf = ({ events }: StaffTicketView) => events[0]?.id ?? null;
+
+const keysOf = Struct.keys<TicketEdit>;
 
 export const Talk = Html.component({
   name: "Talk",
@@ -87,55 +99,126 @@ export const Talk = Html.component({
     ticket: StaffTicketView,
     /** Whether it could not be loaded again. */
     isStale: Schema.Boolean,
-    search: Schema.Struct({
-      form: Schema.optionalKey(Schema.Literals(["requester", "plan", "bill"])),
-      reply: Schema.optionalKey(TicketReplyId),
-    }),
+    search: Schema.Struct({ form: Schema.optionalKey(TicketForm), reply: Schema.optionalKey(TicketReplyId) }),
   }),
-  /** The last thing that had happened when they began, or that they know of since. */
-  model: Schema.Struct({ seen: Latest }),
+  model: Schema.Struct({
+    /** The last thing that had happened when they began, or that they know of since. */
+    seen: Latest,
+    /** What was changed about how it is filed, until the server has it. */
+    changed: TicketEdit,
+    /** How many of these changes are on their way. */
+    underway: Schema.Int,
+    /** How it was filed before the last change, for whoever takes that back. */
+    before: Schema.NullOr(TicketEdit),
+    /** The change that takes the ticket out of sight, and is asked for once more. */
+    asked: Schema.NullOr(TicketEdit),
+    /** Whether they do not see it any more, so that nothing of it is kept. */
+    isGone: Schema.Boolean,
+  }),
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit, rights: Rights },
   queries: choices,
 })
   .make({
-    init: ($) => ({ seen: latestOf($.props.ticket) }),
-    update: {
-      Known: (_, { latest }) => ({ seen: latest }),
-      Noticed: ($) => ({ seen: latestOf($.props.ticket) }),
-      Finished: ($, { latest }) =>
-        $.set({ seen: latest }).run(address.push({ params: { id: $.props.ticket.id } }).pipe(Command.asNoop)),
-      Written: ($, { isNote, latest }) => {
-        const then = isNote ? "stay" : ($.reads.visit.session?.afterAnswer ?? "stay");
-        const known = $.set({ seen: latest });
-        return then === "stay"
-          ? known
-          : then === "list"
-            ? known.run(list.push().pipe(Command.asNoop))
-            : known.run(
-                FindWaiting.make({}).pipe(
-                  Command.match({
-                    onSuccess: (next) => Message.Found({ next }),
-                    onFailure: () => Message.Found({ next: null }),
-                  }),
-                ),
-              );
-      },
-      // If nothing waits any more, the list shows that.
-      Found: ($, { next }) =>
-        $.run((next === null ? list.push() : address.push({ params: { id: next } })).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
+    init: ($) => ({
+      seen: latestOf($.props.ticket),
+      changed: {},
+      underway: 0,
+      before: null,
+      asked: null,
+      isGone: false,
+    }),
+    onPropsChange: ({ ticket }, previous) => (Equal.equals(ticket, previous.ticket) ? undefined : Message.Loaded()),
+    update: ($, message) => {
+      const { model } = $;
+      const { ticket } = $.props;
+      const { visit, words } = $.reads;
+      const { id } = ticket;
+      const filed: TicketFiling = { ...filingOf(ticket), ...model.changed };
+      const away = list.push().pipe(Command.asNoop);
+
+      /** Whether somebody who files it like that sees it no more, as neither it nor its department is theirs. */
+      const isAway = ({ assigneeId, departmentId }: TicketFiling) =>
+        assigneeId !== visit.session?.id &&
+        !isSeenBy(
+          visit.session,
+          Option.getOrElse(AsyncResult.value($.queries.departments), () => []),
+          departmentId,
+        );
+      const file = (filing: TicketEdit, before: TicketEdit | null) =>
+        $.set({
+          ...model,
+          asked: null,
+          before,
+          changed: { ...model.changed, ...filing },
+          underway: model.underway + 1,
+        }).run(
+          EditTicket.make({ params: { id }, payload: { ...filing, seen: model.seen } }).pipe(
+            Command.match({
+              onSuccess: () => Message.Filed(),
+              onFailure: (failure) => Message.Failed({ filing, failure }),
+            }),
+          ),
+        );
+      const landed = { ...model, underway: model.underway - 1 };
+
+      return Message.match(message, {
+        Changed: ({ filing }) =>
+          isAway({ ...filed, ...filing })
+            ? { ...model, asked: filing }
+            : file(filing, Struct.pick(filed, keysOf(filing))),
+        Kept: () => ({ ...model, asked: null }),
+        Given: () => (model.asked === null ? model : file(model.asked, null)),
+        Filed: () =>
+          isAway(filed)
+            ? $.set({ ...landed, isGone: true })
+                .run(away)
+                .send(ToastProvider, told(words.messages.common.saved))
+            : $.set(landed).send(
+                ToastProvider,
+                model.before === null ? told(words.messages.common.undone) : undoable(words, id),
+              ),
+        Failed: ({ failure, filing }) =>
+          $.set({ ...landed, before: null, changed: Struct.omit(model.changed, keysOf(filing)) }).send(
+            ToastProvider,
+            told(explain(failure, words)),
+          ),
+        TookBack: () => (model.before === null ? model : file(model.before, null)),
+        Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
+        Noticed: () => ({ ...model, seen: latestOf(ticket) }),
+        Finished: () => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
+        Written: ({ isNote }) => {
+          const then = isNote ? "stay" : (visit.session?.afterAnswer ?? "stay");
+          return then === "stay"
+            ? model
+            : then === "list"
+              ? $.run(away)
+              : $.run(
+                  FindWaiting.make({}).pipe(
+                    Command.match({
+                      onSuccess: (next) => Message.Found({ next }),
+                      onFailure: () => Message.Found({ next: null }),
+                    }),
+                  ),
+                );
+        },
+        // If nothing waits any more, the list shows that.
+        Found: ({ next }) => $.run(next === null ? away : address.push({ params: { id: next } }).pipe(Command.asNoop)),
+        Removed: () => $.set({ ...model, isGone: true }).run(away),
+      });
     },
-    view: (h, { seen }) => {
-      const { texts, visit, words } = h.reads;
+    subscriptions: ({ props }) => [undone(props.ticket.id, () => Message.TookBack())],
+    view: (h, { asked, changed, isGone, seen }) => {
+      const { rights, texts, visit, words } = h.reads;
       const { plans, ticket: own, tickets } = texts.support;
       const { common, vocabulary } = words.messages;
       const { isStale, search, ticket } = h.props;
-      const { colleagues, departments, statuses } = h.queries;
+      const { colleagues, departments, placeholders, statuses } = h.queries;
       const { id, language, requester } = ticket;
       const asking = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
       const roles = { staff: own.staff, customer: own.customer, guest: own.guest };
-      const news = Array.filter(ticket.events, (event) => seen === null || event.id > seen);
+      const news = Array.filter(ticket.events, ({ id: event, isOwn }) => !isOwn && (seen === null || event > seen));
+      const filing: TicketFiling = { ...filingOf(ticket), ...changed };
 
       const voiceOf = ({ author, held, internal, name }: StaffReplyView): Voice => ({
         side: internal || held ? "note" : author === "staff" ? "own" : "other",
@@ -154,182 +237,193 @@ export const Talk = Html.component({
           );
 
       const below = (reply: StaffReplyView) =>
-        search.reply === reply.id
-          ? Rewriting(h, {
-              props: { ticketId: id, reply },
-              onEmit: { Rewritten: ({ latest }) => Message.Finished({ latest }) },
-            })
-          : h.div.class("stack").children(
-              reply.rating !== null &&
-                h.p.class("small").children(common.conversation.stars(words.format.number(reply.rating))),
-              h.div.class("row small").children(
-                reply.editedAt !== null &&
-                  h.span.class("faint").children(common.conversation.edited, " ", Moment(h, words, reply.editedAt)),
-                reply.mail !== null &&
-                  visit.sees("IncomingMails") &&
-                  h.a.attr("href", StaffRoute.IncomingMails.href({ search: { open: reply.mail } })).children(own.whole),
-                !reply.held &&
-                  LinkButton(h, {
-                    label: common.edit,
-                    color: "text",
-                    size: "extraSmall",
-                    href: StaffRoute.Ticket.href({ params: { id }, search: { reply: reply.id } }),
-                  }),
-                !reply.held &&
-                  ticket.replies.length > 1 &&
-                  LinkButton(h, {
-                    label: own.splitHere,
-                    color: "text",
-                    size: "extraSmall",
-                    href: StaffRoute.SplitTicket.href({ params: { id }, search: { reply: reply.id } }),
-                  }),
-                !reply.held &&
-                  visit.may("support.delete") &&
-                  RemoveReplyButton(h, {
-                    key: reply.id,
-                    props: {
-                      subject: { id, replyId: reply.id },
-                      label: common.remove,
-                      look: "plain",
-                      doubt: { question: own.removeReply, consequence: own.removeReplyConsequence },
-                    },
-                    onEmit: { Done: knowing },
-                  }),
-              ),
-              reply.held &&
-                HeldMail(h, {
-                  props: { mail: { id, reply: reply.id }, sender: reply.sender },
-                  onEmit: { Decided: ({ latest }) => Message.Known({ latest }) },
-                }),
-            );
+        h.div
+          .class("stack")
+          .children(
+            reply.rating !== null &&
+              h.p.class("small").children(common.conversation.stars(words.format.number(reply.rating))),
+            reply.editedAt !== null &&
+              h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, reply.editedAt)),
+            reply.held &&
+              HeldMail(h, { key: reply.id, props: { mail: { id, reply: reply.id }, sender: reply.sender } }),
+          );
 
-      const change = (key: string, label: string, filing: Partial<TicketEdit>) =>
-        ChangeButton(h, {
-          key,
-          props: { subject: { id, seen, filing: { ...filingOf(ticket), ...filing } }, label },
-          onEmit: { Done: knowing },
-        });
+      const change = (label: string, next: TicketEdit) =>
+        rights.may() && Button(h, { label, color: "outlined", onPress: Message.Changed({ filing: next }) });
 
-      const head = <T extends View.Content<typeof Message.Type>>(title: T) =>
-        Head(h, {
-          title,
-          state: h.div
-            .class("row")
-            .children(
-              TicketBadge(h, words, ticket.status),
-              ticket.priority === "high" && Badge(h, "bad", tickets.high),
-              ticket.pinned && Badge(h, "warn", tickets.pinned),
-            ),
-          about: requester._tag === "Customer" ? CustomerLink(h, visit, requester) : requester.name,
-          actions: [
-            visit.session !== null &&
-              ticket.assignee?.id !== visit.session.id &&
-              change("take", own.take, { assigneeId: visit.session.id }),
-            ticket.status.meaning !== "done" && change("close", own.close, { status: "closed" }),
-            TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
-          ],
-        });
+      const status = Option.getOrElse(
+        Array.findFirst(
+          Option.getOrElse(AsyncResult.value(statuses), () => []),
+          (one) => one.id === filing.status,
+        ),
+        () => ticket.status,
+      );
 
-      const forms = (offered: Choices) =>
-        Front(h, {
+      const offers = AsyncResult.all({ colleagues, departments, statuses, placeholders });
+      const finished = () => Message.Finished();
+      /** The form in front of the page that the address names. */
+      const front = (offered: Choices) => {
+        const { form } = search;
+        if (form === "description") {
+          return {
+            title: own.describe,
+            form: Describing(h, {
+              props: { ticketId: id, ...Struct.pick(ticket, ["subject", "copies"]) },
+              onEmit: { Described: finished },
+            }),
+          };
+        }
+        if (form === "fields") {
+          return {
+            title: own.fields,
+            form: Filling(h, { props: { ticketId: id, fields: ticket.fields, seen }, onEmit: { Filled: finished } }),
+          };
+        }
+        if (form === "requester") {
+          return {
+            title: own.move,
+            form: Moving(h, { props: { ticketId: id, requester }, onEmit: { Moved: finished } }),
+          };
+        }
+        if (form === "plan") {
+          return {
+            title: plans.add,
+            form: Planning(h, {
+              props: { ticketId: id, departmentId: ticket.departmentId, choices: offered },
+              onEmit: { Planned: finished },
+            }),
+          };
+        }
+        return form === "bill" && requester._tag === "Customer"
+          ? {
+              title: texts.support.billing.title,
+              form: Billing(h, {
+                props: { ticketId: id, customerId: requester.id },
+                onEmit: { Billed: finished },
+              }),
+            }
+          : { title: null, form: null };
+      };
+      const fronts = (offered: Choices) => {
+        const { form, title } = front(offered);
+        return Front(h, { key: "form", props: { name: "form", title }, slots: { form } });
+      };
+      const rewritten = Option.getOrUndefined(Array.findFirst(ticket.replies, (reply) => reply.id === search.reply));
+
+      const asksToGive = Doubting(h, words, {
+        doubt: { question: own.give.question, consequence: own.give.consequence },
+        isBad: true,
+        isOpen: asked !== null,
+        label: own.give.label,
+        onClosed: Message.Kept(),
+        onConfirmed: Message.Given(),
+      });
+
+      const more = h.div.class("stack").children(
+        Facts(h, [
+          [own.number, ticket.number],
+          [common.conversation.formerNumbers, words.format.list(ticket.formerNumbers)],
+          [own.opened, Moment(h, words, ticket.createdAt)],
+          [own.watchers, words.format.list(Array.map(ticket.watchers, ({ name }) => name))],
+        ]),
+        ProjectsOf(h, {
           props: {
-            name: "form",
-            title:
-              search.form === "requester"
-                ? own.move
-                : search.form === "plan"
-                  ? plans.add
-                  : search.form === "bill" && requester._tag === "Customer"
-                    ? texts.support.billing.title
-                    : null,
+            of: { _tag: "Ticket", ticketId: id, customerId: requester._tag === "Customer" ? requester.id : null },
           },
-          slots: {
-            form:
-              search.form === "requester"
-                ? Moving(h, {
-                    props: { ticketId: id, requester },
-                    onEmit: { Moved: ({ latest }) => Message.Finished({ latest }) },
-                  })
-                : search.form === "plan"
-                  ? Planning(h, {
-                      props: { ticketId: id, choices: offered },
-                      onEmit: { Planned: ({ latest }) => Message.Finished({ latest }) },
-                    })
-                  : search.form === "bill" && requester._tag === "Customer"
-                    ? Billing(h, {
-                        props: { ticketId: id, customerId: requester.id },
-                        onEmit: { Billed: ({ latest }) => Message.Finished({ latest }) },
-                      })
-                    : null,
-          },
-        });
+        }),
+        h.h3(own.history),
+        h.ul.class("brief").children(...Array.map(ticket.events, happened)),
+      );
 
-      const aside = () =>
-        h.aside.class("stack").children(
-          h.section.class("card").children(
-            Facts(h, [
-              [own.contact, requester._tag === "Customer" ? (requester.contact?.name ?? null) : null],
-              [texts.support.newTicket.email, h.a.attr("href", `mailto:${asking.email}`).children(asking.email)],
-              [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
-              [own.language, endonyms[language]],
-              [own.number, ticket.number],
-              [common.conversation.formerNumbers, words.format.list(ticket.formerNumbers)],
-              [own.opened, Moment(h, words, ticket.createdAt)],
-              [own.watchers, words.format.list(Array.map(ticket.watchers, ({ name }) => name))],
-            ]),
+      const aside = h.aside.class("stack").children(
+        Loaded(h, words, offers, (offered) =>
+          h.div.class("stack").children(
+            Filing(h, {
+              props: {
+                filing,
+                assignee: ticket.assignee,
+                customerId: requester._tag === "Customer" ? requester.id : null,
+                choices: offered,
+              },
+              onEmit: { Changed: ({ filing: next }) => Message.Changed({ filing: next }) },
+            }),
+            hasFields(ticket) && TicketFields(h, { props: Struct.pick(ticket, ["id", "fields", "keptFields"]) }),
+            Plans(h, { props: { ticketId: id, plans: ticket.plans, choices: offered } }),
           ),
-          Loaded(h, words, AsyncResult.all({ colleagues, departments, statuses }), (offered) =>
-            h.div.class("stack").children(
-              Filing(h, {
-                props: { ticket, seen, choices: offered },
-                onEmit: { Filed: ({ latest }) => Message.Known({ latest }) },
-              }),
-              Plans(h, {
-                props: { ticketId: id, plans: ticket.plans, choices: offered },
-                onEmit: { Dropped: ({ latest }) => Message.Known({ latest }) },
-              }),
-              forms(offered),
-            ),
-          ),
-          ticket.opinion !== null &&
-            h.section.class("card stack").children(
-              h.h2(own.opinion),
-              Facts(
-                h,
-                Array.map(ticket.opinion.scores, ({ name, score }) => [
-                  name,
-                  score === null ? null : common.conversation.stars(words.format.number(score)),
-                ]),
-              ),
-              Unlinked(h, ticket.opinion.comment),
-            ),
-          requester._tag === "Customer" && Holdings(h, { props: { customerId: requester.id } }),
-          requester._tag === "Customer" && Others(h, { props: { customerId: requester.id, ticketId: id } }),
-          ProjectsOf(h, {
-            props: {
-              of: { _tag: "Ticket", ticketId: id, customerId: requester._tag === "Customer" ? requester.id : null },
-            },
+        ),
+        h.section.class("card").children(
+          Facts(h, [
+            [own.contact, requester._tag === "Customer" ? (requester.contact?.name ?? null) : null],
+            [texts.support.newTicket.email, h.a.attr("href", `mailto:${asking.email}`).children(asking.email)],
+            [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
+            [own.language, endonyms[language]],
+          ]),
+        ),
+        requester._tag === "Customer" &&
+          TicketCustomer(h, {
+            props: { customer: Struct.pick(requester, ["id", "name", "group"]), userId: ticket.userId },
           }),
-          h.section
-            .class("card")
-            .children(
-              h.details(h.summary(own.history), h.ul.class("brief").children(...Array.map(ticket.events, happened))),
+        requester._tag === "Customer" && Others(h, { props: { customerId: requester.id, ticketId: id } }),
+        ticket.opinion !== null &&
+          h.section.class("card stack").children(
+            h.h2(own.opinion),
+            Facts(
+              h,
+              Array.map(ticket.opinion.scores, ({ name, score }) => [
+                name,
+                score === null ? null : common.conversation.stars(words.format.number(score)),
+              ]),
             ),
-        );
+            Unlinked(h, ticket.opinion.comment),
+          ),
+        h.section.class("card").children(Unfold(h, own.about, more)),
+      );
 
       return Page(h, {
         props: { title: ticket.subject },
         view: (page) =>
-          h.article.class("stack stack-l").children(
-            head(page.title(h.h1)),
-            requester._tag === "Customer" && StickyNotes(h, { props: { customerId: requester.id } }),
+          h.article.children(
             h.div.class("beside").children(
-              h.div.class("stack").children(
-                Conversation(h, words, ticket.replies, {
-                  voice: voiceOf,
-                  href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
-                  below,
+              h.div.class("workbench").children(
+                Head(h, {
+                  title: page.title(h.h1),
+                  state: h.div
+                    .class("row")
+                    .children(
+                      TicketBadge(h, words, status),
+                      filing.priority === "high" && Badge(h, "bad", tickets.high),
+                      filing.pinned && Badge(h, "warn", tickets.pinned),
+                    ),
+                  about: requester._tag === "Customer" ? CustomerLink(h, words, visit, requester) : requester.name,
+                  actions: [
+                    visit.session !== null &&
+                      filing.assigneeId !== visit.session.id &&
+                      change(own.take, { assigneeId: visit.session.id }),
+                    status.meaning !== "done" && change(own.close, { status: "closed" }),
+                    TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
+                  ],
                 }),
+                requester._tag === "Customer" && StickyNotes(h, { props: { customerId: requester.id } }),
+                h.div
+                  .class("talk", isLatestFirst(ticket.replies) ? undefined : "talk-ends")
+                  .attrs({ role: "group", "aria-label": common.conversation.label, tabindex: "0" })
+                  .children(
+                    Conversation(h, words, ticket.replies, {
+                      voice: voiceOf,
+                      href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
+                      actions: (reply) =>
+                        MessageMenu(h, {
+                          key: reply.id,
+                          props: {
+                            ticketId: id,
+                            reply,
+                            label: own.ofMessage(voiceOf(reply).name),
+                            isOnly: ticket.replies.length === 1,
+                          },
+                        }),
+                      below,
+                    }),
+                  ),
                 isStale && h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale),
                 h.div
                   .attr("role", "status")
@@ -343,22 +437,40 @@ export const Talk = Html.component({
                           Button(h, { label: own.noticed, color: "outlined", onPress: Message.Noticed() }),
                         ),
                   ),
-                Composer(h, {
-                  props: {
-                    ticketId: id,
-                    departmentId: ticket.departmentId,
-                    requester: asking.name,
-                    language,
-                    seen,
-                    replies: ticket.replies,
-                  },
-                  onEmit: { Written: ({ isNote, latest }) => Message.Written({ latest, isNote }) },
-                }),
+                !isGone &&
+                  rights.may() &&
+                  Composer(h, {
+                    props: {
+                      ticketId: id,
+                      departmentId: filing.departmentId,
+                      requester: asking.name,
+                      language,
+                      seen,
+                      isUntaken: filing.assigneeId === null,
+                      replies: ticket.replies,
+                    },
+                    onEmit: { Written: ({ isNote }) => Message.Written({ isNote }) },
+                  }),
               ),
-              aside(),
+              aside,
             ),
+            asksToGive,
+            Option.match(AsyncResult.value(offers), { onNone: () => null, onSome: fronts }),
+            Front(h, {
+              key: "reply",
+              props: { name: "reply", title: rewritten === undefined ? null : own.rewrite },
+              slots: {
+                form:
+                  rewritten === undefined
+                    ? null
+                    : Rewriting(h, {
+                        props: { ticketId: id, reply: rewritten },
+                        onEmit: { Rewritten: finished },
+                      }),
+              },
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([choicesLayer, EditTicket.layer, RemoveReply.layer, FindWaiting.layer]));
+  .pipe(Component.provide([choicesLayer, EditTicket.layer, FindWaiting.layer]));

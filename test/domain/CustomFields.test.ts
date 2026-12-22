@@ -1,0 +1,165 @@
+import { assert, describe, it } from "@effect/vitest";
+import { Record, Redacted, Result, Schema, String } from "effect";
+
+import {
+  answersOf,
+  type AskedField,
+  FieldInput,
+  FieldKey,
+  givenTo,
+  Pattern,
+  type Question,
+  Questions,
+  type Shape,
+} from "#domain/CustomFields";
+import * as Problem from "#domain/Problem";
+
+const key = (text: string) => FieldKey.make(text);
+
+type Text = Extract<Question, { readonly _tag: "Text" }>;
+
+const line = (value: string, pattern: string | null = null): Text => ({
+  _tag: "Text",
+  key: key("customer_number"),
+  required: "always",
+  shape: { _tag: "Line", most: 10, pattern },
+  value,
+});
+
+const asked = (name: string, shape: Shape): AskedField => ({
+  key: key(name),
+  name: { en: name },
+  description: {},
+  shape,
+  required: "never",
+});
+
+const problemsOf = (questions: ReadonlyArray<Question>) =>
+  // As forms do, which tell every problem with what was typed.
+  Result.match(Schema.decodeResult(Questions)(questions, { errors: "all", reportInput: true }), {
+    onFailure: ({ issue }) => Record.fromEntries(Problem.ofIssue(issue)),
+    onSuccess: () => ({}),
+  });
+
+const legal = (value: string): ReadonlyArray<Question> => [
+  {
+    _tag: "Text",
+    key: key("legal_form"),
+    required: "always",
+    shape: {
+      _tag: "Choice",
+      choices: [
+        { value: "person", text: {} },
+        { value: "company", text: { en: "Company" } },
+      ],
+    },
+    value,
+  },
+  {
+    _tag: "Text",
+    key: key("company_number"),
+    required: { when: key("legal_form"), is: ["company"] },
+    shape: { _tag: "Line", most: 30, pattern: null },
+    value: "",
+  },
+];
+
+const secret = (typed: string, isStored: boolean): Question => ({
+  _tag: "Secret",
+  key: key("panel_password"),
+  required: "always",
+  shape: { _tag: "Password", pattern: null },
+  value: Redacted.make(typed),
+  isStored,
+});
+
+describe("Custom fields", () => {
+  it("are checked each at its own place, by the rules of their field", () => {
+    assert.deepStrictEqual(problemsOf([line("AB-12", "[A-Z]{2}-[0-9]+")]), {});
+    assert.deepStrictEqual(problemsOf([line("")]), { "0.value": { _tag: "Missing" } });
+    assert.deepStrictEqual(problemsOf([line("ab-12", "[A-Z]{2}-[0-9]+")]), {
+      "0.value": { _tag: "Misshapen", shape: "field_pattern" },
+    });
+    assert.deepStrictEqual(problemsOf([line("ABCDEFGHIJK")]), { "0.value": { _tag: "TooLong", most: 10 } });
+  });
+
+  it("match a pattern with the whole value, not with a part", () => {
+    assert.deepStrictEqual(problemsOf([line("XAB-12", "[A-Z]{2}-[0-9]+")]), {
+      "0.value": { _tag: "Misshapen", shape: "field_pattern" },
+    });
+  });
+
+  it("can be required as soon as another field has some value", () => {
+    assert.deepStrictEqual(problemsOf(legal("person")), {});
+    assert.deepStrictEqual(problemsOf(legal("company")), { "1.value": { _tag: "Missing" } });
+    assert.deepStrictEqual(problemsOf(legal("partner")), { "0.value": { _tag: "Misshapen", shape: "choice" } });
+  });
+
+  it("keep a password that is stored when none is typed, and send none then", () => {
+    assert.deepStrictEqual(problemsOf([secret("", true)]), {});
+    assert.deepStrictEqual(problemsOf([secret("", false)]), { "0.value": { _tag: "Missing" } });
+    assert.deepStrictEqual(answersOf([secret("", true)]), {});
+    const [sent] = Record.values(answersOf([secret("hunter2", true)]));
+    assert.isTrue(Redacted.isRedacted(sent));
+  });
+
+  it("are never passwords where they are shown, on invoices or in the report of where customers come from", () => {
+    const field: FieldInput = {
+      key: key("panel_password"),
+      name: { en: "Password" },
+      description: {},
+      shape: { _tag: "Password", pattern: null },
+      staffOnly: false,
+      required: false,
+      asked: true,
+      onInvoice: true,
+      origin: true,
+      position: 0,
+    };
+    const problems = Result.match(Schema.decodeResult(FieldInput)(field, { errors: "all" }), {
+      onFailure: ({ issue }) => Record.fromEntries(Problem.ofIssue(issue)),
+      onSuccess: () => ({}),
+    });
+    const shown = { _tag: "Misshapen", shape: "shown_not_secret" };
+    assert.deepStrictEqual(problems, { onInvoice: shown, origin: shown });
+  });
+
+  it("refuse patterns that RE2 cannot read, such as back-references", () => {
+    const isPattern = Schema.is(Pattern);
+    assert.isTrue(isPattern("[A-Z]{2}[0-9]{6}"));
+    assert.isFalse(isPattern("(a)\\1"));
+    assert.isFalse(isPattern("(?=a)a"));
+    assert.isFalse(isPattern(""));
+    // It is short, and a value of 10,000 characters would keep a server busy for a minute.
+    assert.isFalse(isPattern(String.repeat(40)(".{0,1000}")));
+    assert.isTrue(isPattern(".{0,400}"));
+  });
+
+  it("take time in proportion to the text, whatever the pattern", () => {
+    const started = performance.now();
+    const typed = `${String.repeat(20_000)("a")}!`;
+    const problems = problemsOf([
+      { ...line("", "(a+)+$"), shape: { _tag: "Lines", pattern: "(a+)+$" }, value: typed },
+      { ...line("", "(a|aa)*b"), key: key("other"), shape: { _tag: "Lines", pattern: "(a|aa)*b" }, value: typed },
+    ]);
+    assert.deepStrictEqual(Record.keys(problems).length, 2);
+    assert.isBelow(performance.now() - started, 1000);
+  });
+
+  it("take what the address of a page gives, but never a password from there", () => {
+    const fields = [
+      asked("tax_office", { _tag: "Line", most: 40, pattern: null }),
+      asked("newsletter", { _tag: "Tick" }),
+      asked("old_panel", { _tag: "Password", pattern: null }),
+    ];
+    const answersTo = (...given: ReadonlyArray<string>) =>
+      Record.map(answersOf(givenTo(fields, given)), (answer) =>
+        Redacted.isRedacted(answer) ? Redacted.value(answer) : answer,
+      );
+    assert.deepStrictEqual(answersTo("tax_office:Berlin: Mitte", "newsletter:1", "old_panel:hunter2", "other:x"), {
+      tax_office: "Berlin: Mitte",
+      newsletter: true,
+    });
+    assert.deepStrictEqual(answersTo(), { tax_office: "", newsletter: false });
+  });
+});

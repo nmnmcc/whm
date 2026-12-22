@@ -1,4 +1,7 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("en");
 
 export const report: Messages["report"] = {
   report: {
@@ -15,12 +18,17 @@ export const report: Messages["report"] = {
     countries: {
       title: "Customers by country",
       about:
-        "Accounts that are not closed, by the country of their address, and how many of them have an active service.",
+        "Accounts that are not closed, by the country of their address: how many of them have an active service, and how many active services there are. Add-ons are not counted.",
+    },
+    origins: {
+      title: "Where customers come from",
+      about:
+        "Customers who registered in the period, by month and by their answer to the custom field that asks where they found you. Those without an answer are counted as such. As long as no field asks it, the report is empty.",
     },
     lifetimes: {
       title: "How long services last",
       about:
-        "How many services and domains still live and how many have ended, and how many months they lived on average: from their registration until they ended, or until today. Add-ons are not included, as the day on which one ends is not kept.",
+        "How many services, add-ons and domains still live and how many have ended, by product or extension and billing cycle, and for how many months those that ended lived, on average and as the median: from their registration until the day on which they ended. What never ran, such as an order that was cancelled, is not included.",
     },
     daily: {
       title: "Work by day",
@@ -140,7 +148,10 @@ export const report: Messages["report"] = {
     customers: "Customers",
     live: "Still live",
     ended: "Ended",
-    months: "Months on average",
+    averageMonths: "Months on average",
+    medianMonths: "Median months",
+    services: "Active services",
+    origin: "Origin",
     newOrders: "Orders placed",
     acceptedOrders: "Orders accepted",
     invoicesIssued: "Invoices issued",
@@ -276,6 +287,8 @@ export const report: Messages["report"] = {
   },
   source: { product: "Product", addon: "Add-on", domain: "Domain" },
   answer: { yes: "Yes", no: "No" },
+  unanswered: "No answer",
+  everyYears: (years) => plural(years, { one: "Yearly", other: `Every ${years.text} years` }),
   perCurrency: "Amounts are listed for each currency and not added up across currencies.",
   converted: "Total, converted at your exchange rates",
 };

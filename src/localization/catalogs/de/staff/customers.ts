@@ -8,7 +8,6 @@ export const customers: StaffTexts["customers"] = {
     name: "Name",
     company: "Firma",
     phone: "Telefon",
-    phoneHint: "Mit + und der Ländervorwahl.",
     hasAddress: "Die Adresse ist bekannt",
     taxId: "Steuernummer oder USt-IdNr.",
     taxIdHint: "Eine USt-IdNr. beginnt mit ihrem Land, etwa DE oder GB.",
@@ -46,6 +45,12 @@ export const customers: StaffTexts["customers"] = {
     since: "Kundenkonto seit",
     lastLogin: "Letzte Anmeldung",
     never: "Noch nie",
+  },
+  email: {
+    title: "Adresse für unsere E-Mails",
+    hint: "Alles zu diesem Kundenkonto geht dorthin, und an die bisherige Adresse geht ein Hinweis. Wer das Konto besitzt und sich noch nie angemeldet hat, meldet sich mit der neuen Adresse an und erhält dort eine neue Einladung.",
+    save: "Adresse ändern",
+    done: "Die Adresse ist geändert.",
   },
   list: {
     search: "Name, Firma oder E-Mail-Adresse",
@@ -202,7 +207,32 @@ export const customers: StaffTexts["customers"] = {
     close: "Konto schließen",
     closeQuestion: (name: string) => `Konto von ${name} schließen?`,
     closeConsequence:
-      "Die Anmeldung endet sofort, auch für alle Kontakte, und ist nicht mehr möglich. Rechnungen und E-Mails bleiben erhalten, und das Konto lässt sich wieder öffnen. Das geht nur, wenn kein Dienst und keine Domain mehr läuft und keine Rechnung offen ist.",
+      "Die Anmeldung endet sofort, auch für alle Kontakte, und ist nicht mehr möglich. Offene Rechnungen werden storniert, und Dienste, Domains und Bestellungen enden hier. Auf Servern und bei Registraren wird nichts beendet. Guthaben, Rechnungen und E-Mails bleiben erhalten, und das Konto lässt sich wieder öffnen, aber ohne das, was geendet hat.",
+  },
+  /** Making two accounts one. */
+  merge: {
+    open: "Mit einem anderen Konto zusammenführen",
+    title: (name: string) => `Konto von ${name} zusammenführen`,
+    hint: "Aus zwei Konten derselben Kundschaft wird eines. Beide brauchen dieselbe Währung.",
+    other: "Anderes Konto",
+    remains: "Welches Konto bleibt",
+    consequence: (from: string, to: string) =>
+      `Alles von ${from} geht an ${to} über, mit Guthaben, Zahlungen, E-Mails und Kontakten. Wem das Konto von ${from} gehört, der kommt in das Konto von ${to} und kann dort alles nutzen. Das Konto von ${from} gibt es danach nicht mehr. Das lässt sich nicht rückgängig machen.`,
+    moves: (from: string) => `Was von ${from} übergeht`,
+    submit: "Konten zusammenführen",
+    done: "Aus den beiden Konten ist eines geworden.",
+  },
+  /** Forgetting a customer for good. */
+  erase: {
+    open: "Konto löschen",
+    title: (name: string) => `${name} löschen?`,
+    goes: "Alles, was von diesem Kundenkonto erzählt, verschwindet endgültig: Anfragen, E-Mails, Dateien, Notizen, Kontakte, Bestellungen, Dienste, Domains, Zahlungsmittel und das Aktivitätsprotokoll, mit jeder Kopie. Offene Rechnungen werden storniert. Das lässt sich nicht rückgängig machen.",
+    stays:
+      "Rechnungen, Rechnungskorrekturen und Zahlungen bleiben, wie sie ausgestellt wurden, denn das Gesetz verlangt ihre Aufbewahrung. Auf Servern und bei Registraren wird nichts beendet. Beenden Sie dort zuerst, was nicht weiterlaufen soll.",
+    withUsers: "Auch Personen löschen, die in keinem anderen Konto sind",
+    withUsersHint: "Sonst können sie sich weiter anmelden, kommen aber in kein Konto.",
+    submit: "Endgültig löschen",
+    done: "Das Konto wurde gelöscht.",
   },
   contacts: {
     intro: "Personen, die sich neben der Inhaberin oder dem Inhaber anmelden dürfen oder Kopien der E-Mails erhalten.",

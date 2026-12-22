@@ -36,7 +36,7 @@ export const make = <Id, IdCode, Args, Sent, R>(
     props: Schema.Struct({
       id,
       label: Schema.String,
-      hint: Schema.String,
+      hint: Schema.optionalKey(Schema.String),
       /** What is said if the answer is nothing. */
       nothing: Schema.optionalKey(Schema.String),
       /** What is asked before, where asking makes a new secret and the old one is lost. */
@@ -56,7 +56,9 @@ export const make = <Id, IdCode, Args, Sent, R>(
                 props: { subject: h.props.id, label: h.props.label, look: "plain", ...Struct.pick(h.props, ["doubt"]) },
                 onEmit: { Done: ({ result }) => Message.Answered({ secret: secretOf(result) }) },
               }),
-              h.reads.rights.may(needs) && h.p.class("faint small").children(h.props.hint),
+              h.props.hint !== undefined &&
+                h.reads.rights.may(needs) &&
+                h.p.class("faint small").children(h.props.hint),
             )
           : answer === null
             ? h.props.nothing

@@ -1,0 +1,259 @@
+/** The program as whoever runs it on a machine sees it: what it says, and the code with which it ends. */
+import { NodeServices } from "@effect/platform-node";
+import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
+import { assert, layer } from "@effect/vitest";
+import { Array, Config, Context, Effect, FileSystem, Layer, Schema, Stream, String, Struct } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { SqlClient, type SqlError } from "effect/sql";
+
+import { Examination, Status } from "#domain/Health";
+import * as Variables from "#server/Variables";
+
+import * as TestDatabase from "../support/database.ts";
+
+type Environment = Readonly<Record<string, string>>;
+
+/** Runs a command to its end, in an environment that has nothing else. */
+const run = Effect.fnUntraced(function* (args: ReadonlyArray<string>, env: Environment) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const running = yield* spawner.spawn(
+    ChildProcess.make("node", ["src/main.ts", ...args], {
+      env: { PATH: yield* Config.String("PATH"), ...env },
+      extendEnv: false,
+    }),
+  );
+  const textOf = (bytes: typeof running.stdout) => Stream.mkString(Stream.decodeText(bytes));
+  const [out, err, code] = yield* Effect.all([textOf(running.stdout), textOf(running.stderr), running.exitCode], {
+    concurrency: 3,
+  });
+  return { out, err, code: Number(code) };
+}, Effect.scoped);
+
+/** A port that nothing listens on: the system has just given it to a server that is closed again. */
+const freePort = Effect.scoped(
+  Effect.gen(function* () {
+    const { address } = yield* NodeSocketServer.make({ port: 0, host: "127.0.0.1" });
+    assert(address._tag === "InetAddressV4");
+    return address.port;
+  }),
+);
+
+const examined = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Examination)));
+const told = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Status)));
+
+/** Everything that wsctl needs but a database, and scripts that nobody asks for. */
+const complete = Effect.gen(function* () {
+  const files = yield* FileSystem.FileSystem;
+  return {
+    WSCTL_SECRET_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    WSCTL_URL: "https://my.example.com",
+    WSCTL_TRUSTED_PROXIES: "127.0.0.1/32",
+    WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped(),
+    WSCTL_FONTS: yield* Config.String("WSCTL_FONTS"),
+    WSCTL_VITE_URL: "http://localhost:1",
+  };
+});
+
+/** The environment of an installation of its own, whose tables are up to date. */
+const installed = Effect.gen(function* () {
+  const url = new URL(yield* Config.String("WSCTL_TEST_DATABASE_URL"));
+  url.pathname = yield* TestDatabase.copy;
+  // Without a name in its address, the database is used as who runs wsctl.
+  return { ...(yield* complete), USER: yield* Config.String("USER"), WSCTL_DATABASE_URL: url.href };
+});
+
+/** Changes the database of an installation behind its back. */
+const meddle = (
+  env: Environment,
+  change: (sql: SqlClient.SqlClient) => Effect.Effect<ReadonlyArray<object>, SqlError.SqlError>,
+) =>
+  Effect.scoped(
+    Effect.flatMap(
+      Layer.build(TestDatabase.layerOf(String.slice(1)(new URL(env["WSCTL_DATABASE_URL"] ?? "").pathname))),
+      (context) => change(Context.get(context, SqlClient.SqlClient)),
+    ),
+  );
+
+/** As if a new version had come whose last migration was not applied yet. */
+const behind = Effect.gen(function* () {
+  const env = yield* installed;
+  const forgotten = yield* meddle(
+    env,
+    (sql) => sql`delete from drizzle.__drizzle_migrations
+      where name = (select max(name) from drizzle.__drizzle_migrations) returning name`,
+  );
+  const [{ name }] = yield* Schema.decodeUnknownEffect(Schema.Tuple([Schema.Struct({ name: Schema.String })]))(
+    forgotten,
+  );
+  return { env, name };
+});
+
+const settled = Layer.merge(NodeServices.layer, TestDatabase.copying);
+
+layer(settled, { timeout: "2 minutes" })("The program", (it) => {
+  it.effect("says at once everything that an empty environment lacks", () =>
+    Effect.gen(function* () {
+      const { code, err, out } = yield* run(["doctor", "--json"], {});
+      const { checks } = yield* examined(out);
+      const unfit = Array.filter(checks, ({ name, ok }) => name === "VariableUnfit" && !ok);
+      assert.deepStrictEqual(
+        Array.map(unfit, ({ says }) => String.split(says, " ")[0]),
+        ["WSCTL_DATABASE_URL", "WSCTL_SECRET_KEY", "WSCTL_URL", "WSCTL_DATA_DIR"],
+      );
+      assert.strictEqual(err, "");
+      assert.strictEqual(code, 78);
+
+      const forPeople = yield* run(["doctor"], {});
+      assert.strictEqual(forPeople.code, 78);
+      for (const { ok, says } of checks) assert.include(forPeople.out, `${ok ? "✓" : "✗"} ${says}`);
+      const served = yield* run(["serve"], {});
+      assert.strictEqual(served.code, 78);
+      for (const { ok, says } of checks) if (!ok) assert.include(served.err, says);
+    }),
+  );
+
+  it.effect("names a variable that cannot be used, but never what is in it", () =>
+    Effect.gen(function* () {
+      const { err, code } = yield* run(["migrate"], {
+        ...(yield* complete),
+        WSCTL_DATABASE_URL: "mysql://ada:geheim@localhost/x",
+        WSCTL_SECRET_KEY: "geheim",
+        WSCTL_PORT: "80a",
+      });
+      for (const { name } of [Variables.databaseUrl, Variables.secretKeys, Variables.port])
+        assert.include(err, `${name} `);
+      assert.notInclude(err, "geheim");
+      assert.strictEqual(code, 78);
+    }),
+  );
+
+  it.effect.each(["127.0.0.1", "localhost"])("says in one line that nothing answers at %s", (host) =>
+    Effect.gen(function* () {
+      const port = yield* freePort;
+      const { code, err, out } = yield* run(["migrate"], {
+        ...(yield* complete),
+        WSCTL_DATABASE_URL: `postgres://ada:geheim@${host}:${port}/wsctl`,
+      });
+      assert.match(
+        err,
+        new RegExp(`^The database cannot be used at ${host}:${port} \\(connect ECONNREFUSED [^)]+\\)\\. [^\n]+\n$`),
+      );
+      assert.notInclude(err, "geheim");
+      assert.strictEqual(out, "");
+      assert.strictEqual(code, 69);
+    }),
+  );
+
+  it.effect("says nothing of what is broken to a mail server, which sends it on to strangers", () =>
+    Effect.gen(function* () {
+      const env = {
+        ...(yield* complete),
+        WSCTL_DATABASE_URL: `postgres://ada:geheim@127.0.0.1:${yield* freePort}/wsctl`,
+      };
+      const says = "This message could not be taken in for now.";
+      const { code, err, out } = yield* run(["receive"], env);
+      assert.deepStrictEqual({ code, said: String.trim(err + out) }, { code: 75, said: says });
+      const whole = yield* run(["receive", "--log-level", "debug"], env);
+      assert.include(whole.err + whole.out, "ECONNREFUSED");
+      assert.notInclude(whole.err + whole.out, "geheim");
+    }),
+  );
+
+  it.effect("says that nobody is named who may use the database", () =>
+    Effect.gen(function* () {
+      const { USER: _, ...env } = yield* installed;
+      const { code, err } = yield* run(["migrate"], env);
+      assert.match(err, /^The database cannot be used at [^\n]+No username[^\n]+ correct WSCTL_DATABASE_URL\.\n$/);
+      assert.strictEqual(code, 69);
+    }),
+  );
+
+  it.effect("knows which command was meant", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* run(["stauts"], {}), {
+        out: "",
+        err: "There is no command stauts. Did you mean status? See `wsctl --help`.\n",
+        code: 64,
+      });
+      const { code, err } = yield* run(["recover"], {});
+      assert.match(err, /^[^\n]*email[^\n]* See `wsctl recover --help`\.\n$/);
+      assert.strictEqual(code, 64);
+    }),
+  );
+
+  it.effect("serves nothing before the tables are up to date, and names what they lack", () =>
+    Effect.gen(function* () {
+      const { env, name } = yield* behind;
+      const served = yield* run(["serve"], env);
+      assert.strictEqual(served.err, `The tables are not up to date. Run \`wsctl migrate\`, which applies ${name}.\n`);
+      assert.strictEqual(served.code, 78);
+
+      const status = yield* run(["status", "--json"], env);
+      const { migrations } = yield* told(status.out);
+      assert.deepStrictEqual(migrations.pending, [name]);
+      assert.isAbove(migrations.applied, 0);
+      assert.strictEqual(status.code, 78);
+      assert.include((yield* run(["status"], env)).out, served.err);
+      // The queue makes its table by itself, but not for somebody who only looks.
+      assert.isEmpty(yield* meddle(env, (sql) => sql`select from pg_tables where tablename = 'jobs'`));
+    }),
+  );
+
+  it.effect("tells how an installation is, to people and to programs alike", () =>
+    Effect.gen(function* () {
+      const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "" };
+      assert.deepStrictEqual(yield* run(["migrate"], env), { out: "", err: "", code: 0 });
+      const status = yield* run(["status", "--json"], env);
+      assert.strictEqual(status.err, "");
+      assert.strictEqual(status.code, 1);
+      const found = yield* told(status.out);
+      assert("findings" in found);
+      assert.isEmpty(found.migrations.pending);
+      const names = Array.map(found.findings, Struct.get("_tag"));
+      assert.include(names, "ProxyUnknown");
+      assert.include(names, "MailsOnlyLogged");
+
+      const { checks } = yield* examined((yield* run(["doctor", "--json"], env)).out);
+      const bad = Array.filter(checks, ({ ok }) => !ok);
+      assert.deepStrictEqual(Array.map(bad, Struct.get("name")), names);
+      const forPeople = yield* run(["status"], env);
+      for (const { says } of bad) assert.include(forPeople.out, says);
+    }),
+  );
+
+  it.effect("ends with a line for a mistake of its own, and shows on request where it was", () =>
+    Effect.gen(function* () {
+      const env = yield* installed;
+      yield* meddle(env, (sql) => sql`alter table admins rename to elsewhere`);
+      const plain = yield* run(["recover", "ada@example.com"], env);
+      assert.match(plain.err, /^wsctl has made a mistake: [^\n]+ --log-level debug[^\n]+\n$/);
+      assert.notInclude(plain.err + plain.out, "node_modules");
+      assert.strictEqual(plain.code, 70);
+      const whole = yield* run(["recover", "ada@example.com", "--log-level", "debug"], env);
+      assert.match(whole.err, /relation "admins" does not exist/);
+      assert.match(whole.err, /^ +at .+$/m);
+      assert.strictEqual(whole.code, 70);
+    }),
+  );
+
+  it.effect("says what was refused", () =>
+    Effect.gen(function* () {
+      const env = yield* installed;
+      assert.deepStrictEqual(yield* run(["recover", "nobody@example.com"], env), {
+        out: "",
+        err: "No administrator has this address.\n",
+        code: 65,
+      });
+    }),
+  );
+
+  it.effect("says that something else listens where it should", () =>
+    Effect.gen(function* () {
+      const { address } = yield* NodeSocketServer.make({ port: 0, host: "127.0.0.1" });
+      assert(address._tag === "InetAddressV4");
+      const { code, err } = yield* run(["serve"], { ...(yield* installed), WSCTL_PORT: `${address.port}` });
+      assert.match(err, new RegExp(`^wsctl cannot listen \\([^\n]*EADDRINUSE[^\n]*:${address.port}\\)\\. [^\n]+\n$`));
+      assert.strictEqual(code, 69);
+    }),
+  );
+});

@@ -54,10 +54,11 @@ const inBucket = (storeId: StoreId): BackupPlan => ({ target: { _tag: "Bucket", 
 
 const names = Effect.map(inquiry(Backups.copies), Array.map(Struct.get("name")));
 
-/** The entries of a backup, by their paths, with what they hold. */
+/** The entries of a backup, by their paths, with what they hold. Nobody but their owner reads what is unpacked. */
 const unpacked = <E>(content: Stream.Stream<Uint8Array, E>) =>
   content.pipe(
     Stream.pipeThroughChannel(Tar.decode()),
+    Stream.tap(({ header }) => Effect.sync(() => assert.strictEqual(header.mode, 0o600))),
     Stream.mapEffect((entry) =>
       Effect.map(Stream.mkUint8Array(entry.body), (bytes) => [entry.header.path, bytes] as const),
     ),
@@ -123,6 +124,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
           departmentId,
           subject: "Hosting",
           message: "How much is it?",
+          answers: {},
           priority: "low",
         },
         [upload("a.txt", "kept on the machine")],

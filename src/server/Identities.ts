@@ -24,6 +24,7 @@ import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
 import { asked, audit, auditPerson, first, inquiry, Office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
+import { changedSecret } from "./security/Kept.ts";
 import { OpenId } from "./security/OpenId.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Sessions from "./Sessions.ts";
@@ -40,7 +41,7 @@ const Stage = Schema.TaggedUnion({
     slug: Slug,
     state: Schema.String,
     nonce: Schema.String,
-    verifier: Schema.String,
+    verifier: Schema.RedactedFromValue(Schema.String),
     next: Schema.String,
     /** Who connects the account there to themselves. Nobody, if someone signs in with it. */
     userId: Schema.NullOr(UserId),
@@ -159,13 +160,15 @@ export const editProvider = Effect.fn("Identities.editProvider")(function* (
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const changed =
-        secret === undefined
-          ? values
-          : { ...values, secret: yield* Vault.use((vault) => vault.seal("provider", secret)) };
-      yield* asked(
-        first(writer.update(identityProviders).set(changed).where(eq(identityProviders.id, id)).returning()),
+      const before = yield* asked(
+        first(writer.select().from(identityProviders).where(eq(identityProviders.id, id)).for("update")),
       );
+      const isSamePlace = before.kind === values.kind && before.issuer === values.issuer;
+      const changed = yield* changedSecret("provider", secret, isSamePlace);
+      yield* writer
+        .update(identityProviders)
+        .set({ ...values, ...changed })
+        .where(eq(identityProviders.id, id));
       yield* audit({ _tag: "RecordSaved", record: "identity_provider", name: values.name });
     }),
   );
@@ -206,15 +209,10 @@ export const setOut = Effect.fn("Identities.setOut")(function* (slug: Slug, next
   return yield* inquiry(Effect.suspend(() => depart(slug, next, null)));
 });
 
-/** For someone who connects an account there to themselves. They show that it is them who sits at the screen. */
-export const setOutToConnect = Effect.fn("Identities.setOutToConnect")(function* (
-  person: Extract<Person, { readonly _tag: "User" }>,
-  slug: Slug,
-  password: Redacted.Redacted,
-) {
-  yield* Logins.confirm(person, password);
-  return yield* inquiry(depart(slug, CustomerRoute.Security.href(), person.id));
-});
+/** For someone who connects an account there to themselves. */
+export const setOutToConnect = Effect.fn("Identities.setOutToConnect")((userId: UserId, slug: Slug) =>
+  inquiry(depart(slug, CustomerRoute.Security.href(), userId)),
+);
 
 type Back = Omit<Extract<Stage, { readonly _tag: "Back" }>, "_tag" | "userId" | "until">;
 
@@ -225,13 +223,13 @@ const steps: Limits.Limit = { limit: 10, window: "15 minutes" };
  * still have to show their second step. Answers what came of it, the note
  * that the browser keeps until then, and the token of the session.
  */
-const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back, shown: ProvenStep) {
+const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back, shown: ProvenStep, validUntil: number) {
   const { ip } = columns(yield* Actor);
   const person: Person = { _tag: "User", id: userId };
   const login = yield* inquiry(Logins.byPerson(person));
   const answer = yield* SecondSteps.check(login, shown).pipe(asThemselves(person, ip));
   if (answer._tag === "SecondStep") {
-    const note = yield* seal({ _tag: "Back", ...back, userId, until: yield* until });
+    const note = yield* seal({ _tag: "Back", ...back, userId, until: validUntil });
     return { answer, note, token: null };
   }
   const token = yield* operation(
@@ -239,11 +237,22 @@ const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back, shown: 
       const writer = yield* Writer;
       const { now } = yield* Office;
       yield* answer.settle;
-      yield* writer
-        .update(identities)
-        .set({ lastUsedAt: now })
-        .where(and(eq(identities.providerId, back.providerId), eq(identities.subject, back.subject)));
-      return yield* Sessions.begin(person);
+      const used = yield* first(
+        writer
+          .update(identities)
+          .set({ lastUsedAt: now })
+          .where(
+            and(
+              eq(identities.providerId, back.providerId),
+              eq(identities.issuer, back.issuer),
+              eq(identities.subject, back.subject),
+              eq(identities.userId, userId),
+            ),
+          )
+          .returning(),
+      );
+      // It may have been disconnected since the service has told of it.
+      return used === undefined ? yield* refuse("elsewhere_expired") : yield* Sessions.begin(person);
     }),
   ).pipe(asThemselves(person, ip));
   return { answer: { _tag: "Entered", next: back.next } as const, note: null, token };
@@ -289,7 +298,7 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
     const newcomer = yield* seal({ _tag: "Back", ...back, userId: null, until: yield* until });
     return { answer: { _tag: "Unknown" } as const, note: newcomer, token: null };
   }
-  return yield* proceed(known.userId, back, { code: null });
+  return yield* proceed(known.userId, back, { code: null }, yield* until);
 });
 
 /** Signs in someone who is back from the service, with their second step. */
@@ -297,8 +306,8 @@ export const prove = Effect.fn("Identities.prove")(function* (note: string | nul
   const back = yield* inquiry(open(note));
   if (back._tag !== "Back" || Predicate.isNull(back.userId)) return yield* refuse("elsewhere_expired");
   yield* Limits.allow(["elsewhere step", back.userId], steps);
-  const { _tag: _, until: __, userId, ...told } = back;
-  return yield* proceed(userId, told, shown);
+  const { _tag: _, until: validUntil, userId, ...told } = back;
+  return yield* proceed(userId, told, shown, validUntil);
 });
 
 /** What the service has told of someone who makes an account with it. */

@@ -86,7 +86,13 @@ export const cii = (description: Electronic.Description): string => {
           ram(
             "IncludedSupplyChainTradeLineItem",
             ram("AssociatedDocumentLineDocument", text("LineID", `${index + 1}`)),
-            ram("SpecifiedTradeProduct", text("Name", line.name)),
+            ram(
+              "SpecifiedTradeProduct",
+              text("Name", line.name),
+              ...Array.map(line.attributes, ({ name, value }) =>
+                ram("ApplicableProductCharacteristic", text("Description", name), text("Value", value)),
+              ),
+            ),
             ram(
               "SpecifiedLineTradeAgreement",
               ram("NetPriceProductTradePrice", money("ChargeAmount", Amount.Amount.make(Math.abs(line.net)))),

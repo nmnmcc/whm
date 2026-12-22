@@ -22,6 +22,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "Outro produto já usa este endereço de página.",
   products_feature: "Só um adicional sem módulo próprio pode alterar o serviço a que pertence.",
   services_depth: "Um adicional não pode ter adicionais próprios.",
+  services_account_taken: "Esta conta no servidor pertence a outro cliente.",
   products_in_stock: "Este produto está esgotado.",
   quantity_not_offered: "Este produto não está disponível nessa quantidade.",
   options_quantities: "A quantidade máxima não pode ser menor que a mínima.",
@@ -63,11 +64,19 @@ export const rule: Messages["rule"] = {
   identities_one_each: "Você já vinculou uma conta deste serviço. Desvincule-a primeiro.",
   account_closed: "Esta conta está encerrada.",
   action_not_offered: "Isso não pode ser feito com a máquina aqui. Escreva para nós.",
-  account_in_use: "Esta conta ainda tem serviços, domínios ou faturas em aberto. Encerre-os primeiro.",
+  account_has_credit: "A conta ainda tem crédito, que é dinheiro do cliente. Reembolse-o primeiro.",
+  account_disputed:
+    "Uma contestação de um pagamento desta conta ainda está aberta. A conta pode ser eliminada quando ela for decidida.",
+  invoices_stay:
+    "Uma fatura emitida permanece nos registros contábeis. Cancele-a ou estorne-a com uma nota de crédito.",
+  accounts_same: "Escolha duas contas diferentes.",
+  accounts_currency_differs: "As duas contas precisam ter a mesma moeda, pois os valores não são convertidos.",
   action_in_progress: "Isto está sendo processado. Tente novamente em alguns minutos.",
   address_area_unknown: "Este estado, província ou região não pertence ao país do endereço. Escolha um item da lista.",
   address_unknown:
     "Esta conta não tem endereço de e-mail nem domínio conhecidos, por isso não é possível associá-la a um cliente.",
+  address_unproven:
+    "Alguém se cadastrou com este endereço e ainda não confirmou que ele lhe pertence. Na página da pessoa, envie um link para escolher uma senha: ele vai para o endereço e o confirma.",
   addon_not_offered: "Este adicional não está disponível para o serviço.",
   affiliates_disabled: "O programa de afiliados está fechado.",
   affiliate_unknown: "Este cliente não participa do programa de afiliados.",
@@ -194,7 +203,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "A senha está incorreta.",
   pay_method_removal_closed: "Só a nossa equipe pode remover uma forma de pagamento salva. Escreva para nós.",
   gateway_not_chosen: "Esta fatura é paga da forma escolhida para ela. Escreva para nós para mudar isso.",
-  profile_incomplete: "Falta algo de que precisamos. Preencha tudo o que não está marcado como opcional.",
+  profile_incomplete: "Falta algo de que precisamos. Preencha tudo o que está marcado com um asterisco.",
   profile_locked: "Só a nossa equipe pode alterar parte disso. Fale conosco.",
   password_short: "Esta senha é curta demais para esta instalação. Escolha uma mais longa.",
   password_leaked:
@@ -211,6 +220,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "O valor é maior que a comissão disponível.",
   note_not_yours: "Você pode ler esta nota, mas não alterá-la.",
   permission_not_yours: "Você só pode conceder permissões que você mesmo tem.",
+  copies_not_yours: "Você só pode mandar enviar cópias de mensagens cujo conteúdo você mesmo pode ver.",
   price_changed: "O preço mudou nesse meio-tempo. Confira-o e faça o pedido novamente.",
   price_change_outdated: "Algo mudou desde a verificação. Verifique novamente o que mudaria de preço.",
   product_not_available: "Este produto não está disponível.",
@@ -234,6 +244,21 @@ export const rule: Messages["rule"] = {
   template_unreadable: "Não foi possível ler o modelo: uma marcação não foi fechada ou fecha algo que não foi aberto.",
   mail_templates_name_taken: "Já existe um modelo com este nome.",
   template_variable_unknown: "O modelo usa uma variável que não existe nesta mensagem.",
+  field_answer: "Um campo não está preenchido como deveria.",
+  field_kind_kept:
+    "Há valores salvos para este campo, por isso o tipo dele não pode mudar. Adicione um novo campo em vez disso.",
+  field_unknown: "Foi preenchido um campo que não é pedido aqui.",
+  field_not_settable:
+    "Só é possível definir um campo do departamento em que o chamado estará então, e nunca uma senha.",
+  field_setting_department:
+    "Uma regra só define um campo se valer para um único departamento ou se mover os chamados para um.",
+  field_setting_kept:
+    "Uma regra ou uma ação agendada define este campo com um valor que não serviria mais. Altere-a primeiro.",
+  placeholder_unknown:
+    "O texto tem um marcador que o wsctl não conhece, como um campo personalizado que não existe, que guarda uma senha ou que é só para a equipe.",
+  fields_key_taken: "Outro campo já tem este nome.",
+  fields_origin: "Só um campo dos clientes pode perguntar como eles conheceram você.",
+  fields_on_invoice: "Um campo de chamados não pode aparecer nas faturas.",
   ticket_changed: "Alguém alterou ou respondeu este chamado nesse meio-tempo. Veja o que há de novo e envie outra vez.",
   ticket_closed_by_staff: "Somente a nossa equipe pode encerrar este chamado.",
   ticket_without_message: "Um chamado precisa de pelo menos uma mensagem visível para quem o abriu.",

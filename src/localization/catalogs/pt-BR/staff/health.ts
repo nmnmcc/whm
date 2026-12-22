@@ -17,6 +17,11 @@ export const health: StaffTexts["health"] = {
       HookFailing: "As notificações chegam",
       TestMode: "Provedores de pagamento e registradores operam de verdade",
       BackupLate: "Os backups são feitos",
+      DiskFull: "Há espaço no disco",
+      MailServerClosed: "O wsctl tem acesso ao servidor de e-mail",
+      SenderUnproven: "Os domínios dos remetentes têm SPF e DMARC",
+      ProxyUnknown: "O servidor web na frente do wsctl é conhecido",
+      ClocksApart: "Os relógios do wsctl e do banco de dados coincidem",
       OneStepOnly: "Quem tem acesso total usa o acesso em duas etapas",
     },
     DailyWorkLate: {
@@ -63,8 +68,29 @@ export const health: StaffTexts["health"] = {
         many: `${admins.text} contas de administrador têm acesso total e só são protegidas por uma senha.`,
         other: `${admins.text} contas de administrador têm acesso total e só são protegidas por uma senha.`,
       }),
+    DiskFull: (free: string, size: string) =>
+      `Restam apenas ${free} de ${size} no disco em que ficam os arquivos do wsctl. Quando ele encher, não será mais possível enviar arquivos, e um banco de dados no mesmo disco vai parar.`,
+    MailServerClosed: (server: string, detail: string) =>
+      `O wsctl não tem acesso ao servidor de e-mail ${server} (${detail}). O envio de cada e-mail é repetido por cerca de três horas. Peça a quem opera o wsctl que verifique WSCTL_SMTP_HOST e as variáveis relacionadas.`,
+    SenderUnproven: (domain: string, records: string) =>
+      `O DNS de ${domain}, de onde vêm e-mails, não tem registro para ${records}. Outros servidores de e-mail podem recusar esses e-mails ou tratá-los como spam.`,
+    ProxyUnknown:
+      "WSCTL_TRUSTED_PROXIES não indica o servidor web que fica na frente do wsctl. Todas as visitas parecem vir de um único endereço, de modo que algumas falhas de acesso bloqueiam todo mundo. Peça a quem opera o wsctl que defina essa variável.",
+    ClocksApart: (seconds: Count) =>
+      plural(seconds, {
+        one: `Os relógios do wsctl e do banco de dados têm ${seconds.text} segundo de diferença. Um deles está errado, e com isso falham os códigos de acesso, os links e os horários das tarefas. Acerte as duas máquinas pela hora da rede.`,
+        many: `Os relógios do wsctl e do banco de dados têm ${seconds.text} segundos de diferença. Um deles está errado, e com isso falham os códigos de acesso, os links e os horários das tarefas. Acerte as duas máquinas pela hora da rede.`,
+        other: `Os relógios do wsctl e do banco de dados têm ${seconds.text} segundos de diferença. Um deles está errado, e com isso falham os códigos de acesso, os links e os horários das tarefas. Acerte as duas máquinas pela hora da rede.`,
+      }),
+    copy: "Copiar como JSON",
+    download: "Baixar (JSON)",
     vitals: "Em que o wsctl é executado",
     engine: "Executado com",
+    commit: "Commit",
+    disk: "Livre no disco",
+    ofDisk: (free: string, size: string) => `${free} de ${size}`,
+    dailyWork: "Últimas tarefas diárias",
+    noDailyWork: "Ainda não executadas",
     database: "Tamanho do banco de dados",
     attachments: "Anexos",
     files: (files: Count, size: string) =>

@@ -7,6 +7,7 @@ import { Copyable } from "#components/Copyable";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Badge } from "#components/Show";
+import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
 import {
   Channel,
@@ -191,15 +192,14 @@ export const HookInputs = <M, Whole extends object>(
       ...Array.map(Array.filter(EventArea.literals, may), (area) => {
         const names = Array.filter(EventName.literals, (name) => isOf(area, name) && may(needsOfEvent[name]));
         const count = Array.intersection(names, events.value).length;
-        return h.details
-          .key(area)
-          .children(
-            h.summary(areas[area], count > 0 && ` · ${format.count(count).text}`),
-            fields.checks(
-              { ...events, path: `${events.path}.${area}` },
-              { label: areas[area], options: literal(names, own.name) },
-            ),
-          );
+        return Unfold(
+          h,
+          h.span(areas[area], count > 0 && ` · ${format.count(count).text}`),
+          fields.checks(
+            { ...events, path: `${events.path}.${area}` },
+            { label: areas[area], options: literal(names, own.name) },
+          ),
+        ).key(area);
       }),
     ),
     fields.group(
@@ -229,7 +229,8 @@ export const HookInputs = <M, Whole extends object>(
         }),
     ),
     channel === "Program"
-      ? fields.checkbox(Form.at(hook, "withContact"), { label: own.withContact, hint: own.withContactHint })
+      ? may("customers") &&
+        fields.checkbox(Form.at(hook, "withContact"), { label: own.withContact, hint: own.withContactHint })
       : fields.select(Form.at(hook, "language"), {
           label: own.language,
           options: literal(Language.literals, endonyms),

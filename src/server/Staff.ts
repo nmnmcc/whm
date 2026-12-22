@@ -261,5 +261,5 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
     permissions: common(found.permissions, found.most),
     needsSecondStep: false,
   };
-  return Option.some({ session, program: { name: found.name, permissions: found.most } });
+  return Option.some({ session, program: { keyId: found.id, name: found.name, permissions: found.most } });
 });

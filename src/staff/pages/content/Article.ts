@@ -9,6 +9,7 @@ import * as Form from "#components/Form";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Badge, Facts, Moment } from "#components/Show";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { ArticleCounts, ArticleInput } from "#domain/Content";
@@ -121,8 +122,9 @@ export const Article = Html.component({
                       [own.views, words.format.number(views)],
                       [own.useful, votes === 0 ? null : own.ofVotes(...shareOf(words, useful, votes))],
                     ]),
-                    h.details(
-                      h.summary(own.counts),
+                    Unfold(
+                      h,
+                      own.counts,
                       h.p.class("faint small").children(own.countsHint),
                       CountsForm(h, {
                         props: { subject: id, initial: { views, useful, useless } },
@@ -132,7 +134,7 @@ export const Article = Html.component({
                             fields.integer(fields.cell("views"), { label: own.views }),
                             fields.integer(fields.cell("useful"), { label: own.useful }),
                             fields.integer(fields.cell("useless"), { label: own.useless }),
-                            fields.submit(words.messages.common.save),
+                            fields.save(),
                           );
                         },
                       }),

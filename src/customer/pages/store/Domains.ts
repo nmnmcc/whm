@@ -11,7 +11,7 @@ import { Badge, type Mood } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
-import { CartDomain, languageFor } from "#domain/Cart";
+import { KeptDomain, languageFor } from "#domain/Cart";
 import type { DomainPrices } from "#domain/Extensions";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
@@ -84,40 +84,44 @@ export const PriceList = <M>(
             : termText(words, texts, currency, term),
       }),
     isNumber: true,
+    // Beside the extension stands what a new domain costs, which is what most look for.
+    needsName: kind !== "register",
   });
-  return Table(h, words, {
-    rows: extensions,
-    key: ({ extension }) => extension,
-    isFixed: true,
-    columns: [
-      {
-        name: domain.extension,
-        cell: ({ extension, label }) =>
-          h.span.class("row").children(h.span(words.format.host(extension)), LabelBadge(h, words, label)),
-      },
-      column(domain.register, "register"),
-      column(domain.transfer, "transfer"),
-      column(domain.renew, "renew"),
-      {
-        name: domain.late.title,
-        cell: ({ late }) =>
-          Array.isReadonlyArrayEmpty(late)
-            ? domain.late.none
-            : h.div(
-                ...Array.map(late, ({ days, fee, stage }) =>
-                  h.div
-                    .key(stage)
-                    .children(
-                      fee === 0
-                        ? domain.late.usual(words.format.days(days))
-                        : domain.late.withFee(words.format.days(days), words.format.money({ amount: fee, currency })),
-                    ),
+  return h.div.class("extensions").children(
+    Table(h, words, {
+      rows: extensions,
+      key: ({ extension }) => extension,
+      columns: [
+        {
+          name: domain.extension,
+          cell: ({ extension, label }) =>
+            h.span.class("row").children(h.span(words.format.host(extension)), LabelBadge(h, words, label)),
+        },
+        column(domain.register, "register"),
+        column(domain.transfer, "transfer"),
+        column(domain.renew, "renew"),
+        {
+          name: domain.late.title,
+          needsName: true,
+          cell: ({ late }) =>
+            Array.isReadonlyArrayEmpty(late)
+              ? domain.late.none
+              : h.div(
+                  ...Array.map(late, ({ days, fee, stage }) =>
+                    h.div
+                      .key(stage)
+                      .children(
+                        fee === 0
+                          ? domain.late.usual(words.format.days(days))
+                          : domain.late.withFee(words.format.days(days), words.format.money({ amount: fee, currency })),
+                      ),
+                  ),
                 ),
-              ),
-      },
-    ],
-    empty: domain.noExtensions,
-  });
+        },
+      ],
+      empty: domain.noExtensions,
+    }),
+  );
 };
 
 const moods: Readonly<Record<DomainState, Mood>> = {
@@ -262,7 +266,7 @@ export const TermFields = <M, Whole extends object>(
                       fields.optionalText(authCode, {
                         label: domain.authCode,
                         hint: domain.authCodeHint,
-                        isExpected: true,
+                        isDemanded: true,
                       }),
                     isInternationalName &&
                       Option.isSome(host) &&
@@ -315,13 +319,14 @@ export const TermFields = <M, Whole extends object>(
 
 /** A domain that comes into the cart, or is there and is changed. */
 export const DomainForm = Form.about("DomainForm", Look, {
-  input: CartDomain,
+  input: KeptDomain,
   command: Trial,
   args: (domain, look) => ({ wanted: { items: [], domains: [domain], renewals: [] }, look }),
+  isFleeting: true,
 });
 
 /** A domain as it is wanted at first. */
-export const usualDomain = (name: HostName, kind: DomainKind): CartDomain => ({
+export const usualDomain = (name: HostName, kind: DomainKind): KeptDomain => ({
   name,
   kind,
   years: 1,

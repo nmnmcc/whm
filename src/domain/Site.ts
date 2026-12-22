@@ -2,10 +2,12 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
+import { AskedField } from "./CustomFields.ts";
 import { Format } from "./Electronic.ts";
 import { FileLimits } from "./Files.ts";
 import { FrameView } from "./Front.ts";
 import { OtherSignIn } from "./Identities.ts";
+import { NetworkIssueId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
 import { NamedModules } from "./Modules.ts";
@@ -15,7 +17,7 @@ import { OwnWords } from "./OwnWords.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
 import { FoundText, inEach } from "./Translated.ts";
-import { AfterOrder, ConsentBox, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
+import { AfterOrder, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -62,7 +64,9 @@ export const SiteView = Schema.Struct({
   registration: RegistrationMode,
   /** What has to be filled in for an account, and how someone is asked whether they want news and offers. */
   requiredFields: Schema.Array(ProfileField),
-  consent: Schema.Struct({ box: ConsentBox, text: inEach(Line) }),
+  /** The custom fields that are asked when someone signs up. */
+  signUpFields: Schema.Array(AskedField),
+  consent: Schema.Struct({ isAsked: Schema.Boolean, text: inEach(Line) }),
   /** Whether customers can take part in the affiliate programme, and cancel services. */
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,
@@ -70,8 +74,6 @@ export const SiteView = Schema.Struct({
   afterOrder: AfterOrder,
   /** Whether customers can renew services before they are invoiced. */
   renewAhead: Schema.Boolean,
-  /** Whether customers have to show that their address is theirs before they can order. */
-  verification: Schema.Boolean,
   /** How long a password has to be that someone chooses. */
   passwordLength: Schema.Int,
   /** Whether people show on the phone with a PIN who they are. */
@@ -115,6 +117,8 @@ export const CustomerVisit = Schema.Struct({
   /** The account that they have chosen, if they have. */
   session: Schema.NullOr(CustomerSession),
   others: OthersView,
+  /** The issues of the network that they do not want to be told of any more in this browser. */
+  closedIssues: Schema.Array(NetworkIssueId),
   /** What someone reads who finds the pages closed. */
   closed: Schema.NullOr(Schema.Struct({ text: Schema.NullOr(FoundText) })),
 });

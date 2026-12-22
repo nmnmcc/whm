@@ -1,5 +1,6 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Duration, Effect, Record, Redacted, Schema, Struct } from "effect";
+import { eq } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Inspectable, Record, Redacted, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { AdminId, TicketId } from "#domain/Ids";
@@ -10,6 +11,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { Vault } from "#server/security/Vault";
 import * as Support from "#server/Support";
 
 import {
@@ -252,6 +254,27 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
     }),
   );
 
+  test.effect("does not keep the key of a guest as it is given, and can take it from one ticket alone", () =>
+    Effect.gen(function* () {
+      const desk = yield* addDepartment("Desk");
+      const [ticket, other] = [yield* openAsGuest(desk), yield* openAsGuest(desk)];
+      const [key, otherKey] = yield* Effect.all([Effect.fromNullishOr(ticket.key), Effect.fromNullishOr(other.key)]);
+      const row = yield* Database.use(({ read }) => read.query.tickets.findFirst({ where: { id: ticket.id } }));
+      assert.notInclude(Inspectable.toStringUnknown(row), Redacted.value(key));
+
+      const another = Redacted.make("another");
+      const accessKey = yield* Vault.use((vault) => vault.seal("ticket", another));
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.tickets).set({ accessKey }).where(eq(tables.tickets.id, ticket.id)),
+        ),
+      );
+      assert.strictEqual(yield* look(ticket.number, key), "NotFound");
+      assert.strictEqual(yield* look(ticket.number, another), "done");
+      assert.strictEqual(yield* look(other.number, otherKey), "done");
+    }),
+  );
+
   test.effect("lets a guest in with the key of the ticket and nothing else", () =>
     Effect.gen(function* () {
       const desk = yield* addDepartment("Desk");
@@ -339,7 +362,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         inquiry(Support.departmentChoices("guest")),
         inquiry(Support.departmentChoices("customer")),
       ]);
-      assert.deepStrictEqual(choices, [[], [{ id: desk, name: { en: "Desk" }, description: {} }]]);
+      assert.deepStrictEqual(choices, [[], [{ id: desk, name: { en: "Desk" }, description: {}, fields: [] }]]);
     }),
   );
 

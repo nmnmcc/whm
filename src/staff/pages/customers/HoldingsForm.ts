@@ -1,5 +1,5 @@
 /** What staff do with several services and domains of a customer at once. */
-import { Array, Match, Schema, Struct } from "effect";
+import { Array, Match, pipe, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -8,10 +8,11 @@ import * as Form from "#components/Form";
 import { WayField } from "#components/PayMethods";
 import type { Wording } from "#components/Words";
 import { Recurring } from "#domain/Cycle";
-import { HoldingsOrder, type HoldingsWork } from "#domain/Holdings";
+import { HoldingsOrder, type HoldingsWork, needOfWork } from "#domain/Holdings";
 import { CustomerId, DomainId, ServiceId } from "#domain/Ids";
 import { DomainJob } from "#domain/Job";
 import type { Currency } from "#domain/Money";
+import type { Permission } from "#domain/Permission";
 import { fitting, noNumber } from "#domain/Problem";
 import { DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -99,6 +100,7 @@ export const Handling = <M>(
   texts: StaffTexts,
   form: Fields.Parts<Values>,
   currency: Currency,
+  may: (needed: Permission) => boolean,
 ) => {
   const { vocabulary } = words.messages;
   const { sales } = texts;
@@ -193,7 +195,11 @@ export const Handling = <M>(
       { path: `${cell.path}._tag`, value: value._tag, set: (tag) => instead(blank[tag]) },
       {
         label: own.deed,
-        options: Array.map(Struct.keys(blank), (tag) => ({ value: tag, label: own.deeds[tag] })),
+        options: pipe(
+          Struct.keys(blank),
+          Array.filter((tag) => may(needOfWork({ _tag: tag }))),
+          Array.map((tag) => ({ value: tag, label: own.deeds[tag] })),
+        ),
       },
     ),
     ...details,

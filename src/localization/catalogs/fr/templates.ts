@@ -88,6 +88,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     dueOn: "La date limite de paiement ou d’exécution",
     end: "Quand le service doit prendre fin",
     failures: "Le nombre d’échecs, s’il y en a eu",
+    fields:
+      "Ce que le destinataire a saisi dans un champ personnalisé de son compte, désigné par sa clé, par exemple {{fields.origin}}",
     email: "L’adresse e-mail avec laquelle la personne se connecte",
     endsOn: "La date à laquelle le service prend fin, si ce n’est pas immédiatement",
     event: "Ce qui s’est passé",
@@ -121,6 +123,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     actor: "Qui en est l’auteur",
     rule: "Le nom de la règle pour les demandes",
     server: "Le nom du serveur",
+    serviceFields:
+      "Ce qui a été saisi dans un champ personnalisé du service, désigné par sa clé, par exemple {{serviceFields.hostname}}",
     services: "Les services actifs du client",
     signature: "La formule de politesse, avec le nom de votre entreprise",
     status: "Où en est le projet",

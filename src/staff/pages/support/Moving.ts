@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
-import { ActivityId, CustomerId, TicketId } from "#domain/Ids";
+import { CustomerId, TicketId } from "#domain/Ids";
 import { Requester, TicketOwner } from "#domain/Support";
 
 import { commands, queries } from "../../Client.ts";
@@ -52,8 +52,8 @@ const ContactsOf = Html.component({
   parts: (p) => ({ contacts: Option.getOrElse(AsyncResult.value(p.queries.contacts), () => []) }),
 });
 
-const Message = UiSchema.TaggedEnum({ Sent: { latest: Schema.NullOr(ActivityId) } });
-const Events = UiSchema.TaggedEnum({ Moved: { latest: Schema.NullOr(ActivityId) } });
+const Message = UiSchema.TaggedEnum({ Sent: {} });
+const Events = UiSchema.TaggedEnum({ Moved: {} });
 
 export const Moving = Html.component({
   name: "Moving",
@@ -65,7 +65,7 @@ export const Moving = Html.component({
 })
   .make({
     init: () => null,
-    update: { Sent: ($, { latest }) => $.emit(Events.Moved({ latest })) },
+    update: { Sent: ($) => $.emit(Events.Moved()) },
     view: (h) => {
       const { texts, words } = h.reads;
       const { ticket: own } = texts.support;
@@ -78,7 +78,7 @@ export const Moving = Html.component({
               ? { customerId: requester.id, contactId: requester.contact?.id ?? null }
               : { customerId: "", contactId: null },
         },
-        onEmit: { Sent: ({ result }) => Message.Sent({ latest: result }) },
+        onEmit: { Sent: () => Message.Sent() },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const { path, set, value } = form.whole;
@@ -98,7 +98,6 @@ export const Moving = Html.component({
                     fields.optionalSelect(fields.cell("contactId"), {
                       label: own.contact,
                       none: own.noContact,
-                      isExpected: true,
                       options: Array.map(contacts, ({ id, name }) => ({ value: id, label: name })),
                     }),
                 ),

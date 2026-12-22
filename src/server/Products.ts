@@ -10,6 +10,7 @@ import { Slug } from "#domain/Text";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
 import { last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { optionGroupProducts, productAddons, products, productUpgrades, services } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
@@ -157,6 +158,7 @@ export const add = Effect.fn("Products.add")(function* (input: ProductInput) {
     ),
   );
   yield* finish(id, input);
+  if (input.kind === "server") yield* CustomFields.addServerFields(id);
   return id;
 });
 

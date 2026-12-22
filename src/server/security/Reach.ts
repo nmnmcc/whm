@@ -3,10 +3,18 @@
  * such as that of a web hook, shall not learn with it what listens beside
  * wsctl or in its network, so such an address leads to the internet only.
  */
-import { Array, Config, Context, Effect, Layer, Result, Schema } from "effect";
+import { Array, Context, Effect, Layer, Result } from "effect";
 import { IpNetwork, NetAddress } from "effect/net";
 
-/** What IANA sets aside for one's own machine and network, for documentation, and for ways of tunnelling into them. */
+import * as Variables from "../Variables.ts";
+
+/**
+ * What IANA sets aside for one's own machine and network, for documentation, and for ways of tunnelling into them:
+ * of IPv4, and of the part of IPv6 that is given out.
+ *
+ * https://www.iana.org/assignments/iana-ipv4-special-registry
+ * https://www.iana.org/assignments/iana-ipv6-special-registry
+ */
 const setAside = Array.map(
   [
     "0.0.0.0/8",
@@ -23,23 +31,15 @@ const setAside = Array.map(
     "198.51.100.0/24",
     "203.0.113.0/24",
     "224.0.0.0/3",
-    "::/127",
-    "::ffff:0:0/96",
-    "64:ff9b::/96",
-    "64:ff9b:1::/48",
-    "100::/64",
     "2001::/23",
     "2001:db8::/32",
     "2002::/16",
     "3fff::/20",
-    "fc00::/7",
-    "fe80::/10",
-    "ff00::/8",
   ],
   IpNetwork.fromStringUnsafe,
 );
 
-/** Of IPv6, only these are given out at all. */
+/** Of IPv6, only these are given out at all. Everything else there, such as `fc00::/7`, leads nowhere on the internet. */
 const givenOut = IpNetwork.fromStringUnsafe("2000::/3");
 
 /** Whether an address is one on the internet. */
@@ -79,11 +79,5 @@ export class Reach extends Context.Service<
    * as well, such as `10.0.5.0/24`. Only whoever runs wsctl can say so, and not
    * those who may edit hooks.
    */
-  static readonly layer = Layer.effect(
-    this,
-    Effect.map(
-      Config.Array(Schema.IpNetworkFromString, "WSCTL_HOOK_NETWORKS").pipe(Config.withDefault([])),
-      Reach.within,
-    ),
-  );
+  static readonly layer = Layer.effect(this, Effect.map(Variables.hookNetworks.config, Reach.within));
 }

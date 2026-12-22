@@ -86,6 +86,8 @@ export const titles: StaffTexts["titles"] = {
   OwnWords: "Textos das páginas",
   Website: "Blocos para o seu site",
   Departments: "Departamentos",
+  CustomFields: "Campos personalizados",
+  ProductFields: "Campos personalizados de um produto",
   Announcements: "Novidades",
   Articles: "Artigos de ajuda",
   NewArticle: "Novo artigo de ajuda",

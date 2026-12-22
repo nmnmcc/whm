@@ -26,6 +26,15 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "Das Ende muss nach dem Anfang liegen.",
   one_day: "Ein Eintrag darf höchstens einen Tag lang sein.",
   extension: "Geben Sie eine Domainendung ein, etwa .com oder .jp.",
+  choice: "Wählen Sie eine der Möglichkeiten.",
+  field_key:
+    "Verwenden Sie Kleinbuchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben, etwa tax_office.",
+  field_pattern: "Das entspricht nicht der Form, die die Beschreibung des Feldes verlangt.",
+  pattern:
+    "Geben Sie einen regulären Ausdruck in der Syntax von RE2 ein. Rückverweise, Lookarounds und Hunderte von Wiederholungen sind nicht möglich.",
+  seen_by_customers: "Nur ein Feld, das die Kundschaft sieht, kann verpflichtend sein, denn nur sie muss es ausfüllen.",
+  shown_not_secret:
+    "Ein Passwort wird nie angezeigt, daher kann es weder auf Rechnungen stehen noch in Berichten gezählt werden.",
   bucket: "Geben Sie den Namen eines Buckets ein: Buchstaben, Ziffern, Punkte, Binde- und Unterstriche.",
   host_key: "Geben Sie einen Fingerabdruck ein, der mit SHA256: beginnt, wie ihn ssh-keygen -l zeigt.",
   certificate_fingerprint:
@@ -52,7 +61,8 @@ const shape: Readonly<Record<Shape, string>> = {
   number_formats: "Zwei Arten von Dokumenten bekämen dieselben Nummern. Geben Sie jeder ein eigenes Format.",
   number_period:
     "Nummern, die jedes Jahr bei 1 beginnen, brauchen {YEAR}, und bei monatlichem Beginn auch {MONTH}. Sonst würde eine Nummer zweimal vergeben.",
-  phone: "Geben Sie die Nummer mit + und der Landesvorwahl ein, etwa +81 3 1234 5678.",
+  phone:
+    "Geben Sie die Nummer so ein, wie sie im Land der Adresse gewählt wird, oder mit + und der Landesvorwahl, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
   readable: "Der Text enthält unlesbare Zeichen.",
   return_address:
@@ -95,6 +105,8 @@ export const common: Common = {
   menu: "Menü",
   language: "Sprache",
   account: "Konto",
+  /** In place of the name of a customer whose account was erased, and what was bought in it. */
+  erased: "Gelöscht",
   more: "Weitere Aktionen",
   /** Whether the pages are light or dark. */
   appearance: "Darstellung",
@@ -105,6 +117,15 @@ export const common: Common = {
   source: "Quellcode (AGPL)",
   save: "Speichern",
   saved: "Gespeichert.",
+  undo: "Rückgängig",
+  undone: "Rückgängig gemacht.",
+  unsaved: (changes: Count): string =>
+    plural(changes, { one: `${changes.text} Änderung`, other: `${changes.text} Änderungen` }),
+  discarding: {
+    question: "Eingaben verwerfen?",
+    consequence: "Was Sie eingegeben haben, ist noch nicht gespeichert oder gesendet.",
+    label: "Verwerfen",
+  },
   cancel: "Abbrechen",
   close: "Schließen",
   /** Above the puzzle of a service that is not sure that a person sends a form. */
@@ -175,6 +196,7 @@ export const common: Common = {
   yes: "Ja",
   no: "Nein",
   none: "Keine Angabe",
+  notGiven: "Keine Angabe",
   optional: "optional",
   choose: "Bitte wählen",
   stored: "Gespeichert – zum Ersetzen neu eingeben",
@@ -209,6 +231,9 @@ export const common: Common = {
   country: "Land oder Region",
   street: "Straße und Hausnummer",
   address: "Adresse",
+  usualPart: "Die meisten Adressen in diesem Land haben diese Angabe.",
+  phoneHint: "Wie im Land der Adresse gewählt oder mit + und der Landesvorwahl.",
+  phoneRead: (number) => `Wird als ${number} gespeichert.`,
   place: {
     area: "Gebiet",
     city: "Ort",
@@ -304,6 +329,7 @@ export const common: Common = {
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
     unproven:
       "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
+    unconfirmed: "Es wurde nichts geändert, weil Sie nicht bestätigt haben, dass Sie es sind.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Bitte füllen Sie das aus.",

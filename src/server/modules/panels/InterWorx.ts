@@ -273,9 +273,23 @@ export const interworx: Effect.Effect<PanelDriver, never, Http> = Effect.map(Htt
         return { packagetemplate: name, ...limitsFor(found.value, limited) };
       });
 
-      /** Whether the account of a domain is there and as it should be. */
-      const isFound = (domain: string, wanted: (summary: Summary) => boolean) =>
-        Effect.map(find(domain), Option.exists(wanted));
+      /**
+       * The account of a service, if it is there. One of the same domain may be someone else's, and the name is chosen
+       * for one service alone.
+       */
+      const foundOf = (account: Account) =>
+        Effect.map(
+          Effect.flatMap(domainOf(account), find),
+          Option.filter(({ uniqname }) => uniqname === account.username),
+        );
+
+      /** The domain of a service whose account is there. */
+      const existing = Effect.fn("InterWorx.existing")(function* (account: Account) {
+        const found = yield* foundOf(account);
+        return Option.isSome(found)
+          ? found.value.domain
+          : yield* refused(`InterWorx has no account ${account.username} with the domain of the service.`);
+      });
 
       return {
         create: Effect.fn("InterWorx.create")(function* (account) {
@@ -295,38 +309,41 @@ export const interworx: Effect.Effect<PanelDriver, never, Http> = Effect.map(Htt
             ...(language === undefined ? {} : { language }),
             ...limits,
           });
-          // A domain is on one server once, but it may be someone else's.
-          yield* once(
-            request,
-            isFound(domain, (found) => found.uniqname === username && found.email === owner.email),
-          );
+          yield* once(request, Effect.map(foundOf(account), Option.isSome));
           return { username, data: {} };
         }),
         suspend: Effect.fn("InterWorx.suspend")(function* (account, reason) {
-          const domain = yield* domainOf(account);
+          const domain = yield* existing(account);
           yield* once(
             route(accounts, "suspend", { domain: [domain], ...(String.isNonEmpty(reason) ? { message: reason } : {}) }),
-            isFound(domain, (found) => !isActive(found)),
+            Effect.map(
+              foundOf(account),
+              Option.exists((found) => !isActive(found)),
+            ),
           );
         }),
         unsuspend: Effect.fn("InterWorx.unsuspend")(function* (account) {
-          const domain = yield* domainOf(account);
-          yield* once(route(accounts, "unsuspend", { domain: [domain] }), isFound(domain, isActive));
+          const domain = yield* existing(account);
+          yield* once(
+            route(accounts, "unsuspend", { domain: [domain] }),
+            Effect.map(foundOf(account), Option.exists(isActive)),
+          );
         }),
         terminate: Effect.fn("InterWorx.terminate")(function* (account) {
-          const domain = yield* domainOf(account);
+          const found = yield* foundOf(account);
+          if (Option.isNone(found)) return;
           yield* once(
-            route(accounts, "delete", { domain: [domain], confirm_action: [1] }),
-            Effect.map(find(domain), Option.isNone),
+            route(accounts, "delete", { domain: [found.value.domain], confirm_action: [1] }),
+            Effect.map(foundOf(account), Option.isNone),
           );
         }),
         change: Effect.fn("InterWorx.change")(function* (account) {
-          const domain = yield* domainOf(account);
+          const domain = yield* existing(account);
           yield* route(accounts, "edit", { domain, ...(yield* packageFor(account)) });
         }),
         // The account's own FTP account keeps the same password.
         setPassword: Effect.fn("InterWorx.setPassword")(function* (account) {
-          const domain = yield* domainOf(account);
+          const domain = yield* existing(account);
           const password = Redacted.value(account.password);
           yield* route(accounts, "edit", {
             domain,
@@ -336,7 +353,7 @@ export const interworx: Effect.Effect<PanelDriver, never, Http> = Effect.map(Htt
           });
         }),
         usage: Effect.fn("InterWorx.usage")(function* (account) {
-          const domain = yield* domainOf(account);
+          const domain = yield* existing(account);
           const used = yield* ask(accounts, "listBandwidthAndStorageInMB", Used);
           const found = Array.findFirst(used, (one) => one.domain === domain);
           if (Option.isNone(found)) return yield* refused("InterWorx does not list the account.");

@@ -1,7 +1,7 @@
 /** What becomes of a mail that is no plain question or answer: it waits, is not wanted, or is sent back. */
 import { assert, layer } from "@effect/vitest";
-import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Record, Redacted, Stream } from "effect";
+import { eq, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Record, Stream } from "effect";
 
 import type { IncomingFilter } from "#domain/Incoming";
 import { ticketTag } from "#domain/Support";
@@ -10,6 +10,7 @@ import type { MailFilterKind } from "#domain/Vocabulary";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as GuestKeys from "#server/GuestKeys";
 import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
 import { inquiry, known, operation } from "#server/Operation";
@@ -62,7 +63,8 @@ const lastTicket = Effect.flatMap(tickets, (all) => known(Effect.succeed(Option.
 const asked = Effect.gen(function* () {
   yield* send({});
   const ticket = yield* lastTicket;
-  return { ...ticket, Subject: `Re: ${ticketTag(ticket.number)} No mail` };
+  const key = yield* GuestKeys.open(yield* Effect.fromNullishOr(ticket.accessKey));
+  return { ...ticket, key, Subject: `Re: ${ticketTag(ticket.number)} No mail` };
 });
 
 const block = (kind: MailFilterKind, value: string) => operation(Incoming.addFilter({ kind, value }));
@@ -72,7 +74,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
       const admin = asAdmin(yield* addAdmin("Ada"));
-      const { accessKey, id, number, Subject } = yield* asked;
+      const { id, key, number, Subject } = yield* asked;
       const ordered = yield* telling(send({ From: eve, Subject }, "It is mine as well."));
       assert.deepStrictEqual(ordered, ["StaffHeldMail to Staff"]);
 
@@ -80,7 +82,6 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       const held = yield* known(Effect.succeed(seenByStaff.replies[1]));
       World.isWith(held, { author: "guest", held: true, message: "It is mine as well.", sender: eve });
       World.isWith(yield* lastEntry, { id: held.mail, outcome: "held", reason: null, ticket: { id, number } });
-      const key = Redacted.make(accessKey ?? "");
       const asGuest = Support.asGuest(key);
       assert.lengthOf((yield* asGuest(inquiry(Support.view(number)))).replies, 1);
       assert.strictEqual((yield* lastTicket).status, "open");
@@ -151,6 +152,26 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     }),
   );
 
+  test.effect("is no ticket of an account whose owner has only signed up with the address of the sender", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk, customersOnly: true });
+      const ada = Email.make("ada@example.com");
+      const { id, ownerId } = yield* World.addCustomer("Ada", { email: ada, isProven: false });
+      yield* send({ From: ada });
+      World.isWith(yield* lastTicket, { customerId: null, guestEmail: ada });
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.users)
+            .set({ verifiedAt: sql`now()` })
+            .where(eq(tables.users.id, ownerId)),
+        ),
+      );
+      yield* send({ From: ada, Subject: "Once more" });
+      World.isWith(yield* lastTicket, { customerId: id, guestEmail: null });
+    }),
+  );
+
   test.effect("is ignored if someone does not want it", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
@@ -211,8 +232,8 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
       yield* World.setRules({ reopenByMail: false });
-      const { accessKey, id, number, Subject } = yield* asked;
-      const asGuest = Support.asGuest(Redacted.make(accessKey ?? ""));
+      const { id, key, number, Subject } = yield* asked;
+      const asGuest = Support.asGuest(key);
       yield* operation(asGuest(Support.close(number)));
       assert.strictEqual(yield* send({ Subject }), "ticket_closed");
       World.isWith(yield* lastEntry, { outcome: "refused", reason: "ticket_closed", ticket: { id, number } });
@@ -227,11 +248,17 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
       const admin = asAdmin(yield* addAdmin("Ada"));
+      const genuine = { "Authentication-Results": "mx.host.example; spf=pass; dmarc=pass (p=none)" };
       const Cc = `Cleo <cleo@example.net>, ${desk}, ${bo}`;
-      yield* send({ Cc });
+      yield* send({ ...genuine, Cc });
       assert.deepStrictEqual((yield* lastTicket).copies, []);
       yield* World.setRules({ copiesByMail: true });
-      const ordered = yield* telling(send({ Cc }));
+      // Anyone can write under the address of a customer, and would have the answers sent to themselves.
+      yield* send({ Cc });
+      assert.deepStrictEqual((yield* lastTicket).copies, []);
+      yield* send({ "Authentication-Results": "mx.host.example; spf=pass; dmarc=none", Cc });
+      assert.deepStrictEqual((yield* lastTicket).copies, []);
+      const ordered = yield* telling(send({ ...genuine, Cc }));
       assert.deepStrictEqual(ordered, ["TicketOpened to bo@example.net", "StaffTicket to Staff"]);
       const { copies, id, number } = yield* lastTicket;
       assert.deepStrictEqual(copies, [cleo]);
@@ -240,8 +267,8 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         ", ",
       );
       const Subject = `Re: ${ticketTag(number)}`;
-      yield* send({ Subject, From: eve, Cc: "mallory@example.org" });
-      yield* send({ Subject, Cc: many });
+      yield* send({ ...genuine, Subject, From: eve, Cc: "mallory@example.org" });
+      yield* send({ ...genuine, Subject, Cc: many });
       const all = new Set<string>((yield* lastTicket).copies);
       assert.strictEqual(all.size, 20);
       assert.isFalse(all.has("mallory@example.org"));

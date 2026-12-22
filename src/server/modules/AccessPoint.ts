@@ -4,12 +4,13 @@
  * the name it has there is kept before anything leaves: a send that is asked
  * for again, as after an answer that was lost, is not a second delivery.
  */
-import { Context, Effect, Schema } from "effect";
+import { Context, Effect, type Schema } from "effect";
 
 import type { Endpoint } from "#domain/Electronic";
 import { type AccessPointName, type AccessPointSettings, accessPoints } from "#domain/Modules";
 
-import { type ModuleError, refused } from "./ModuleError.ts";
+import { discreet, settingsIn } from "./Discretion.ts";
+import type { ModuleError } from "./ModuleError.ts";
 
 /** Who sends a document and who receives it, by their participant IDs. */
 export interface Route {
@@ -44,11 +45,7 @@ export const define = <Name extends AccessPointName>(
   name: Name,
   open: (settings: AccessPointSettings<Name>) => AccessPoint,
 ): AccessPointDriver => ({
-  open: (settings) =>
-    Schema.decodeEffect(Schema.toCodecJson(accessPoints[name].settings))(settings).pipe(
-      Effect.catchTag("SchemaError", (error) => refused(`The settings are incomplete: ${error.message}`)),
-      Effect.map(open),
-    ),
+  open: (settings) => Effect.map(settingsIn(accessPoints[name].settings, settings), (own) => discreet(open(own), own)),
 });
 
 export class AccessPoints extends Context.Service<AccessPoints, Readonly<Record<AccessPointName, AccessPointDriver>>>()(

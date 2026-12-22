@@ -73,6 +73,11 @@ export const TicketMenu = Html.component({
               isWatched
                 ? { name: "unwatch", label: own.unwatch, icon: "notifications_off" }
                 : { name: "watch", label: own.watch, icon: "notifications", success: own.watchHint },
+              visit.may("support.change") && {
+                label: own.describe,
+                icon: "edit",
+                href: StaffRoute.Ticket.href({ params: { id }, search: { form: "description" } }),
+              },
               visit.may("customers") && {
                 label: own.move,
                 icon: "move_up",

@@ -4,6 +4,13 @@ import { Array, Option, pipe, Predicate, Schema, String } from "effect";
 import type { Settings } from "./Settings.ts";
 import { maxAttachments } from "./Support.ts";
 
+/**
+ * What someone writes beside files, as the text of JSON that a form with files
+ * has for it. A secret in it, such as a password that a department asks for,
+ * is written there as it is, and is one again for whoever reads it.
+ */
+export const besideFiles = <S extends Schema.Constraint>(input: S) => Schema.fromJsonString(Schema.toCodecJson(input));
+
 export const FileLimits = Schema.Struct({
   /** What their names may end in, such as `.pdf`. Nothing means that it does not matter. */
   types: Schema.NullOr(Schema.Array(Schema.String)),

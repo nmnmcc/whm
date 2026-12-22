@@ -1,12 +1,14 @@
-/** The forms about one domain: its record, and its name servers. */
-import { Schema } from "effect";
+/** The forms about one domain: its record, its name servers, and what its registry asks. */
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
+import { answersOf, Questions, questionsOf } from "#domain/CustomFields";
 import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
 import { Handover } from "#domain/Holdings";
 import { DomainId } from "#domain/Ids";
@@ -33,6 +35,11 @@ class HandOver extends UiHttpApi.CommandService<HandOver>()("staff/HandOverDomai
   group: "staffDomains",
   endpoint: "handOver",
 }) {}
+class AnswerRegistry extends UiHttpApi.CommandService<AnswerRegistry>()("staff/AnswerRegistry", {
+  ...commands,
+  group: "staffDomains",
+  endpoint: "answerRegistry",
+}) {}
 
 const Edited = Schema.Struct({ ...DomainEdit.fields, nextDue: CalendarDate });
 const filled = Form.filled(Edited);
@@ -50,13 +57,22 @@ const EditForm = Form.about("DomainForm", Schema.Struct({ id: DomainId, nextDue:
 const HandoverForm = Form.about("DomainHandoverForm", DomainId, {
   input: Handover,
   command: HandOver,
+  needs: "services.passwords",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
 const NameserversForm = Form.about("NameserversForm", DomainId, {
   input: Schema.Struct({ nameservers: Delegation }),
   command: SetNameservers,
+  needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
+});
+
+const RegistryForm = Form.about("RegistryForm", DomainId, {
+  input: Schema.Struct({ questions: Questions }),
+  command: AnswerRegistry,
+  needs: "services.commands",
+  args: ({ questions }, id) => ({ params: { id }, payload: { answers: answersOf(questions) } }),
 });
 
 const Message = UiSchema.TaggedEnum({ Finished: {} });
@@ -64,7 +80,10 @@ const Events = UiSchema.TaggedEnum({ Finished: {} });
 
 export const DomainForms = Html.component({
   name: "DomainForms",
-  props: Schema.Struct({ domain: StaffDomainView, form: Schema.Literals(["edit", "handover", "nameservers"]) }),
+  props: Schema.Struct({
+    domain: StaffDomainView,
+    form: Schema.Literals(["edit", "handover", "nameservers", "registry"]),
+  }),
   model: Schema.Null,
   message: Message,
   events: Events,
@@ -137,13 +156,35 @@ export const DomainForms = Html.component({
           },
         });
 
+      const answering = () =>
+        RegistryForm(h, {
+          props: { subject: id, initial: { questions: questionsOf(domain.registryFields) } },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            const fixed = Array.filter(domain.registryFields, ({ isChangeable }) => !isChangeable);
+            return fields.form(
+              h.p(own.registry.hint),
+              Array.isReadonlyArrayNonEmpty(fixed) &&
+                h.p.children(
+                  own.registry.fixed(words.format.list(Array.map(fixed, ({ name }) => words.translate(name)))),
+                ),
+              ...QuestionFields(h, words, fields, fields.cell("questions"), domain.registryFields),
+              fields.finish(common.save, back),
+            );
+          },
+        });
+
       return h.section.class("card stack").children(
         ...{
           edit: () => [h.h2(own.edit), editing()] as const,
           handover: () => [h.h2(sales.handover.link), handingOver()] as const,
           nameservers: () => [h.h2(own.nameservers), leading()] as const,
+          registry: () => [h.h2(own.registry.edit), answering()] as const,
         }[open](),
       );
     },
   })
-  .pipe(Component.provide([EditDomain.layer, HandOver.layer, SetNameservers.layer, customerQueries]));
+  .pipe(
+    Component.provide([EditDomain.layer, HandOver.layer, SetNameservers.layer, AnswerRegistry.layer, customerQueries]),
+  );

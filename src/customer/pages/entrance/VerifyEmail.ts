@@ -1,18 +1,21 @@
-/** Where the link from a mail leads that shows that an address is someone's own. */
+/**
+ * Where the link from a mail leads that shows that an address is someone's own. Only whoever signs in with the address
+ * comes here, as others may have signed up with it.
+ */
 import { Redacted, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Page } from "#components/Page";
-import { shared } from "#components/SharedClient";
 
+import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
 class Verify extends UiHttpApi.CommandService<Verify>()("customer/Verify", {
-  ...shared,
-  group: "entrance",
+  ...commands,
+  group: "self",
   endpoint: "verifyEmail",
 }) {}
 

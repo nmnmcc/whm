@@ -51,6 +51,7 @@ const CodeForm = Form.make("CodeForm", {
   input: Schema.Struct({ code: SecondCode }),
   command: Prove,
   args: (payload) => ({ payload }),
+  isFleeting: true,
 });
 
 const Asked = ReturnAnswer.cases.SecondStep;

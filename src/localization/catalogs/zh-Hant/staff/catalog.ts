@@ -85,6 +85,8 @@ export const catalog: StaffTexts["catalog"] = {
     when: "開通時間",
     requireDomain: "需要網域",
     requireDomainHint: "客戶下訂單時填寫或註冊網域。",
+    requireHostname: "需要主機名稱",
+    requireHostnameHint: "客戶下訂單時填寫，並可自行設定 root 密碼。",
     termDays: "多少天後終止",
     termDaysHint: "從開通當天算起。屆時無論付款情況如何都會刪除，例如試用期結束後。",
     noTerm: "持續運作",

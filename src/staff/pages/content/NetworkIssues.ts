@@ -121,7 +121,6 @@ export const NetworkIssues = Html.component({
               label: own.server,
               none: own.noServer,
               hint: own.serverHint,
-              isExpected: true,
               options: Array.map(servers, ({ id, name }) => ({ value: id, label: name })),
             }),
           fields.moment(fields.cell("startsAt"), { label: own.startsAt }),

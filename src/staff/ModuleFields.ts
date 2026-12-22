@@ -9,7 +9,7 @@ import type { Html } from "effect/ui/html";
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
-import { type Field, type Input, type ModuleSettings, onlyFor, type SettingName } from "#domain/Modules";
+import { type Field, type Input, type ModuleSettings, neededBy, onlyFor, type SettingName } from "#domain/Modules";
 import type { TranslatedNotes } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -101,7 +101,7 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
   return h.div.class("stack").children(
     ...Array.map(inputs, ({ choices: named, hint, input, label, name }) => {
       if (guest !== undefined && (guestOf[name] ?? guest) !== guest) return null;
-      const options = { label, hint, isExpected: guestOf[name] !== undefined };
+      const options = { label, hint, isDemanded: Array.contains<string>(neededBy, name) };
       const at = <A extends Setting>(value: A): Form.Cell<A, Whole> => ({
         path: `${cell.path}.${name}`,
         value,
@@ -126,7 +126,7 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
                 set: (typed) =>
                   cell.set(typed === undefined ? Record.remove(cell.value, name) : { ...cell.value, [name]: typed }),
               },
-              { ...options, isStored: Array.contains(module.stored ?? [], name) },
+              { ...options, isDemanded: true, isStored: Array.contains(module.stored ?? [], name) },
             ),
           Text: ({ lines }) =>
             (lines ? fields.area : fields.text)(at(Predicate.isString(setting) ? setting : ""), options),

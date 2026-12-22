@@ -3,15 +3,16 @@ import { LinkButton } from "@nmnmcc/material/Button";
 import { LoadingIndicator } from "@nmnmcc/material/LoadingIndicator";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import type { Component, View } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { type Component, Router, type View } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { Forbidden, NotFound } from "#domain/Errors";
+import type { SharedMessages } from "#localization/Messages";
 
 import { explain, type Failure } from "./Failure.ts";
 import { Page } from "./Page.ts";
 import { Wrong } from "./Submission.ts";
-import type { Wording } from "./Words.ts";
+import { catalog, type Wording } from "./Words.ts";
 
 const isMissing = Schema.is(NotFound);
 const isGone = Schema.is(Schema.Union([NotFound, Forbidden]));
@@ -24,7 +25,7 @@ const remaining = <A>(failure: AsyncResult.Failure<A, Failure>): Option.Option<A
   Option.exists(AsyncResult.error(failure), isGone) ? Option.none() : AsyncResult.value(failure);
 
 /** What stands there until something has arrived. It shows only if that takes a while. */
-export const Arriving = <M>(h: Html.H<M>, { messages: { common } }: Wording) =>
+export const Arriving = <M>(h: Html.H<M>, { messages: { common } }: Pick<Wording, "messages">) =>
   h.div
     .class("loading")
     .attr("role", "status")
@@ -54,25 +55,49 @@ export const Loaded = <M, A, C extends View.Content<M, any>>(
     onSuccess: ({ value }) => view(value),
   });
 
-/** What stands in for a page while the browser loads its script, and if it does not get it. */
-export const arriving =
-  <M>(h: Html.H<M>, words: Wording, address: string) =>
-  ({ _tag }: Component.Lazy.Result) => {
-    const { common } = words.messages;
+/**
+ * What stands in for a page while the browser loads its script, and if it does not get it. Until one of both is known,
+ * whoever followed a link is still on the way: there is nothing yet to scroll to, to focus and to announce.
+ */
+const StandIn = Html.component({
+  name: "StandIn",
+  props: Schema.Struct({
+    /** That of the page. */
+    address: Schema.String,
+    hasFailed: Schema.Boolean,
+    /** They are not read here, as what stands in for a page can require only one thing, which is the router. */
+    messages: catalog<SharedMessages>(),
+  }),
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  subscriptions: ({ props: { hasFailed } }) => [!hasFailed && Router.unsettled],
+  view: (h) => {
+    const { address, hasFailed, messages } = h.props;
+    const { failure, loading, retry } = messages.common;
     return Page(h, {
-      props: { title: _tag === "Failure" ? common.failure.title : common.loading, isPrivate: true },
+      props: { title: hasFailed ? failure.title : loading, isPrivate: true },
       view: (page) =>
-        _tag === "Failure"
+        hasFailed
           ? h.section
               .class("stack")
               .children(
                 page.title(h.h1),
-                h.p(common.failure.broken),
-                h.div(LinkButton(h, { label: common.retry, icon: "refresh", href: address }).attr("rel", "external")),
+                h.p(failure.broken),
+                h.div(LinkButton(h, { label: retry, icon: "refresh", href: address }).attr("rel", "external")),
               )
-          : Arriving(h, words),
+          : Arriving(h, h.props),
     });
-  };
+  },
+});
+
+/** Shows it instead of the page at an address. */
+export const arriving =
+  <M>(h: Html.H<M>, { messages }: Wording, address: string) =>
+  ({ _tag }: Component.Lazy.Result) =>
+    StandIn(h, { props: { address, hasFailed: _tag === "Failure", messages } });
 
 /** A page of its own. One that does not exist says so, and so does its title. */
 export const LoadedPage = <M, A, C extends View.Content<M, any>>(

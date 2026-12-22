@@ -84,7 +84,6 @@ export const logs: StaffTexts["logs"] = {
   failures: {
     intro: "wsctl 多次嘗試後放棄的工作。排除原因後，可以讓它重新執行。",
     none: "沒有失敗的工作。",
-    fault: "wsctl 內部錯誤：",
     dismiss: "放棄",
     question: "要放棄這個工作嗎？",
     consequence: "它不會再次執行，仍需完成的事情必須手動處理。",
@@ -93,7 +92,7 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}：${subject}`,
     advice: {
       rule: "請先解決上述限制，再重試。",
-      fault: "wsctl 內部發生錯誤。請重試；若再次出現，請附上下方文字回報。",
+      fault: "wsctl 內部發生錯誤，原因見程式記錄。請重試；若再次出現，請回報。",
       panel: "這是伺服器的回應。請檢查伺服器是否運作、wsctl 能否登入，以及帳戶是否存在。",
       registrar: "這是註冊商的回應。請檢查您在那裡的餘額，以及 wsctl 是否有權使用您的帳戶。",
       processor: "這是付款服務商的回應。請檢查存取設定。客戶仍可用其他方式支付帳單。",
@@ -103,7 +102,7 @@ export const logs: StaffTexts["logs"] = {
       mail: "這是郵件伺服器的回應。請檢查收件地址，以及 wsctl 用於傳送的帳戶。",
       hook: "這是 Webhook 目標位址的回應。請檢查該位址，以及對方是否仍接收 wsctl 傳送的內容。每次嘗試都列在該 Webhook 的頁面上。",
       plugin:
-        "擴充功能未能完成此後應執行的處理。wsctl 中已發生的操作不受影響。請重試；若再次出現，請附上此文字向擴充功能的開發者回報。",
+        "擴充功能未能完成此後應執行的處理。wsctl 中已發生的操作不受影響。請重試；若再次出現，請附上程式記錄中的內容，向擴充功能的開發者回報。",
       mailbox: "這是郵件伺服器的回應。郵件會留在伺服器上，直到 wsctl 能夠讀取。請檢查帳戶。",
       wsctl: "部分每日工作未能完成，詳情見程式記錄。已完成的不會重複執行。",
       store: "這是物件儲存的回應。請檢查儲存桶及其金鑰。在能夠移轉之前，檔案會留在原處。",

@@ -1,14 +1,16 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, Struct } from "effect";
+import { Array, Effect, Option, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { AdminId, TicketId } from "#domain/Ids";
+import type { ActivityId, AdminId, TicketId } from "#domain/Ids";
 import type { StaffTicketView, TicketEdit, TicketSplit, TicketView } from "#domain/Support";
 import { Email } from "#domain/Text";
+import type { ActorKind } from "#server/Actor";
 import { withFiles } from "#server/Attachments";
 import { Database } from "#server/database/Database";
 import * as Filing from "#server/Filing";
 import { inquiry, known, operation } from "#server/Operation";
+import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
 
 import {
@@ -17,7 +19,9 @@ import {
   addDepartment,
   answer,
   answerOf,
+  as,
   asAdmin,
+  ip,
   look,
   open,
   openAsGuest,
@@ -32,12 +36,8 @@ import {
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
-const filingOf = ({ assignee, service, status, ...ticket }: StaffTicketView): TicketEdit => ({
-  ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "closedBy", "copies"]),
-  status: status.id,
-  assigneeId: assignee?.id ?? null,
-  serviceId: service?.id ?? null,
-});
+const changesOf = ({ events }: StaffTicketView) =>
+  Array.map(events, ({ activity }) => (activity._tag === "TicketEdited" ? activity.changes : []));
 
 const said = ({ replies }: TicketView) =>
   Array.map(replies, ({ author, message, name }) => `${author} ${name ?? ""}: ${message}`);
@@ -52,26 +52,21 @@ const office = Effect.gen(function* () {
 });
 
 layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
-  test.effect("says in the log what is different, and tells nothing if nothing is", () =>
+  test.effect("changes what is said, and tells the log what is different then", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
       const sales = yield* addDepartment("Sales");
       const ticket = yield* open(id, desk);
-      const filing = filingOf(yield* staffView(admin, ticket.id));
-      const file = (values: Partial<TicketEdit>) =>
-        operation(Filing.edit(ticket.id, { ...filing, ...values })).pipe(asAdmin(admin));
+      const file = (values: TicketEdit) => operation(Filing.edit(ticket.id, values)).pipe(asAdmin(admin));
       yield* file({});
+      yield* file({ priority: "medium" });
       assert.lengthOf((yield* staffView(admin, ticket.id)).events, 1);
       yield* file({ departmentId: sales, pinned: true, subject: "My password is in here" });
       yield* file({ subject: "Lost" });
-      const { events } = yield* staffView(admin, ticket.id);
-      const changes = Array.map(events, ({ activity }) => (activity._tag === "TicketEdited" ? activity.changes : []));
-      assert.deepStrictEqual(changes, [
-        [
-          { field: "subject", from: null, to: "Lost" },
-          { field: "department", from: "Sales", to: "Desk" },
-          { field: "pinned", from: "Yes", to: null },
-        ],
+      const filed = yield* staffView(admin, ticket.id);
+      World.isWith(filed, { departmentId: sales, pinned: true, priority: "medium", subject: "Lost" });
+      assert.deepStrictEqual(changesOf(filed), [
+        [{ field: "subject", from: null, to: "Lost" }],
         [
           { field: "subject", from: null, to: "My password is in here" },
           { field: "department", from: "Desk", to: "Sales" },
@@ -82,31 +77,75 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
     }),
   );
 
-  test.effect("keeps staff from answering what they have not seen", () =>
+  test.effect("keeps staff from acting on what they have not seen, and knows that they saw what they did", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
       const other = yield* addAdmin("Edsger");
       const ticket = yield* open(id, desk);
-      const filing = filingOf(yield* staffView(admin, ticket.id));
-      const [first] = (yield* staffView(admin, ticket.id)).events;
-      const seen = first?.id ?? null;
-      yield* reply(id, ticket.number);
-      assert.strictEqual(yield* answerOf(answer(admin, ticket.id, { seen })), "ticket_changed");
-      const edit = operation(Filing.edit(ticket.id, { ...filing, seen })).pipe(asAdmin(admin));
-      assert.strictEqual(yield* answerOf(edit), "ticket_changed");
+      const latest = Effect.map(staffView(admin, ticket.id), ({ events }) => events[0]?.id ?? null);
+      const file = (who: ActorKind, values: TicketEdit, seen: ActivityId | null) =>
+        answerOf(operation(Filing.edit(ticket.id, { ...values, seen })).pipe(as(who)));
+      const person = { _tag: "Admin", id: admin, ip, program: null } as const;
+      const { key } = yield* operation(
+        Staff.addKey(admin, { description: "Robot", permissions: ["all"], networks: [] }),
+      ).pipe(as(person));
+      const { program: robot } = yield* known(Effect.map(Staff.ofKey(key, ip), Option.getOrUndefined));
+      const program = { ...person, program: robot } as const;
 
-      // What someone does themselves they have seen.
-      const [second] = (yield* staffView(admin, ticket.id)).events;
-      const latest = yield* answer(admin, ticket.id, { seen: second?.id ?? null });
-      assert.strictEqual(yield* answerOf(answer(admin, ticket.id, { seen: latest })), "done");
+      const opened = yield* latest;
+      yield* reply(id, ticket.number);
+      assert.strictEqual(yield* answerOf(answer(admin, ticket.id, { seen: opened })), "ticket_changed");
+      assert.strictEqual(yield* file(person, { priority: "low" }, opened), "ticket_changed");
+
+      const replied = yield* latest;
+      assert.strictEqual(yield* file(person, { priority: "low" }, replied), "done");
+      assert.strictEqual(yield* file(person, { pinned: true }, replied), "done");
+      assert.strictEqual(yield* answerOf(answer(admin, ticket.id, { seen: replied })), "done");
+      // Nobody has seen what a program did for them, and it has not seen what they did.
+      assert.strictEqual(yield* file(program, { priority: "high" }, replied), "ticket_changed");
+      const answered = yield* latest;
+      assert.strictEqual(yield* file(program, { priority: "high" }, answered), "done");
+      assert.strictEqual(yield* file(program, { priority: "low" }, answered), "done");
+      assert.strictEqual(yield* file(person, { pinned: false }, answered), "ticket_changed");
+      const { events } = yield* staffView(admin, ticket.id);
+      assert.deepStrictEqual(Array.map(events, Struct.get("isOwn")), [
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+      ]);
 
       // Of two who answer at once one is told.
-      const [third] = (yield* staffView(admin, ticket.id)).events;
+      const seen = yield* latest;
       const both = yield* Effect.all(
-        Array.map([admin, other], (who) => answerOf(answer(who, ticket.id, { seen: third?.id ?? null }))),
+        Array.map([admin, other], (who) => answerOf(answer(who, ticket.id, { seen }))),
         { concurrency: 2 },
       );
       assert.sameMembers(both, ["done", "ticket_changed"]);
+    }),
+  );
+
+  test.effect("gives a ticket that nobody takes care of to whoever answers it first, and says so in the log", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const other = yield* addAdmin("Edsger");
+      const ticket = yield* open(id, desk);
+      yield* operation(Support.watch(ticket.id, true)).pipe(asAdmin(other));
+      yield* answer(admin, ticket.id, { internal: true });
+      assert.isNull((yield* staffView(admin, ticket.id)).assignee);
+      // Whoever watches hears of the answer, and not once more of who gave it.
+      assert.deepStrictEqual(yield* telling(answer(admin, ticket.id)), [
+        "TicketReplied to Customer",
+        "StaffTicketNews to Person",
+      ]);
+      yield* answer(other, ticket.id);
+      const answered = yield* staffView(admin, ticket.id);
+      World.isWith(answered, { assignee: { id: admin, name: "Grace" } });
+      assert.deepStrictEqual(Array.flatten(changesOf(answered)), [{ field: "assignee", from: null, to: "Grace" }]);
     }),
   );
 

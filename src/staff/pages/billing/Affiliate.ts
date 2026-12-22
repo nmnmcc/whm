@@ -102,8 +102,14 @@ export const Affiliate = Html.component({
                 empty: own.noCommissions,
                 columns: [
                   { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-                  { name: titles.Service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
-                  { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                  {
+                    name: titles.Service,
+                    cell: ({ service }) =>
+                      service === null
+                        ? h.span.class("faint").children(words.messages.common.erased)
+                        : ServiceLink(h, words, visit, service),
+                  },
+                  { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                   { name: titles.Invoice, cell: ({ invoice }) => InvoiceLink(h, words, visit, invoice) },
                   {
                     name: own.state,
@@ -210,7 +216,7 @@ export const Affiliate = Html.component({
             h.article.class("stack stack-l").children(
               Head(h, {
                 title: page.title(h.h1),
-                about: CustomerLink(h, visit, customer),
+                about: CustomerLink(h, words, visit, customer),
                 actions: [
                   Opening(h, {
                     key: "edit",

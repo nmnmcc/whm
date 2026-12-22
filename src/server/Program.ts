@@ -15,20 +15,25 @@ import { Vault } from "./security/Vault.ts";
 import { Site } from "./Site.ts";
 import * as Worker from "./Worker.ts";
 
-/** Keeps jobs in the database, so that none is lost. */
-export const queue = PersistedQueue.layer.pipe(
-  Layer.provideMerge(PersistedQueue.layerStoreSql({ tableName: "jobs" })),
-  Layer.orDie,
-);
+const inTable = { tableName: "jobs" };
+
+/** Keeps jobs in the database, so that none is lost. It makes its table itself, and brings it up to date. */
+export const queue = PersistedQueue.layer.pipe(Layer.provideMerge(PersistedQueue.layerStoreSql(inTable)), Layer.orDie);
+
+/** The same for whoever only looks at the jobs, and changes nothing. */
+export const queueAsItIs = PersistedQueue.layer.pipe(Layer.provideMerge(PersistedQueue.layerStorageSql(inTable)));
 
 /** What everything works with that touches the installation. */
 export const core = Layer.mergeAll(
   Herald.layer,
   Told.layer,
   Fulfilment.layer,
-  Vault.layer,
   RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)),
-).pipe(Layer.provideMerge(Layer.merge(Jobs.layer, Site.layer)), Layer.provideMerge(queue));
+).pipe(
+  Layer.provideMerge(Layer.merge(Jobs.layer, Site.layer)),
+  Layer.provideMerge(Vault.layer),
+  Layer.provideMerge(queue),
+);
 
 /** Writes mails, with the documents that belong to them. */
 export const mails = Postman.layer.pipe(Layer.provideMerge(Documents.enclosures));

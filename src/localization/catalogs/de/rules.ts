@@ -23,6 +23,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "Ein anderes Produkt hat bereits diese Seitenadresse.",
   products_feature: "Nur eine Zusatzleistung ohne eigenes Modul kann den Dienst ändern, für den sie ist.",
   services_depth: "Eine Zusatzleistung kann keine eigenen Zusatzleistungen haben.",
+  services_account_taken: "Dieses Konto auf dem Server gehört zu einem anderen Kundenkonto.",
   products_in_stock: "Dieses Produkt ist ausverkauft.",
   quantity_not_offered: "Dieses Produkt ist in dieser Menge nicht erhältlich.",
   options_quantities: "Die Höchstmenge darf nicht kleiner sein als die Mindestmenge.",
@@ -65,13 +66,20 @@ export const rule: Messages["rule"] = {
   identities_one_each: "Sie haben bereits ein Konto bei diesem Dienst verbunden. Bitte trennen Sie es zuerst.",
   account_closed: "Dieses Konto ist geschlossen.",
   action_not_offered: "Das ist mit der Maschine hier nicht möglich. Bitte schreiben Sie uns.",
-  account_in_use:
-    "Zu diesem Konto gibt es noch Dienste, Domains oder unbezahlte Rechnungen. Bitte beenden Sie diese zuerst.",
+  account_has_credit: "Das Konto hat noch Guthaben, also Geld der Kundschaft. Bitte zahlen Sie es zuerst aus.",
+  account_disputed:
+    "Eine Rückbuchung einer Zahlung dieses Kontos ist noch offen. Das Konto kann gelöscht werden, wenn sie entschieden ist.",
+  invoices_stay:
+    "Eine ausgestellte Rechnung bleibt in der Buchhaltung. Stornieren Sie sie oder nehmen Sie sie mit einer Rechnungskorrektur zurück.",
+  accounts_same: "Bitte wählen Sie zwei verschiedene Konten.",
+  accounts_currency_differs: "Beide Konten müssen dieselbe Währung haben, denn Beträge werden nicht umgerechnet.",
   action_in_progress: "Das wird gerade bearbeitet. Bitte versuchen Sie es in einigen Minuten erneut.",
   address_area_unknown:
     "Dieses Bundesland, diese Provinz oder Region gehört nicht zum Land der Adresse. Wählen Sie einen Eintrag aus der Liste.",
   address_unknown:
     "Von diesem Konto ist weder eine E-Mail-Adresse noch eine Domain bekannt, daher lässt sich ihm kein Kunde zuordnen.",
+  address_unproven:
+    "Mit dieser Adresse hat sich schon jemand registriert, sie aber noch nicht bestätigt. Senden Sie von der Seite der Person einen Link zum Wählen eines Passworts; er geht an die Adresse und bestätigt sie.",
   addon_not_offered: "Diese Zusatzleistung ist für den Dienst nicht verfügbar.",
   affiliates_disabled: "Das Partnerprogramm ist geschlossen.",
   affiliate_unknown: "Dieses Konto nimmt nicht am Partnerprogramm teil.",
@@ -214,7 +222,7 @@ export const rule: Messages["rule"] = {
   gateway_not_chosen:
     "Diese Rechnung wird auf die dafür gewählte Weise bezahlt. Bitte schreiben Sie uns, um das zu ändern.",
   profile_incomplete:
-    "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was nicht als optional gekennzeichnet ist.",
+    "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was mit einem Stern gekennzeichnet ist.",
   profile_locked: "Einiges davon kann nur unser Team ändern. Bitte wenden Sie sich an uns.",
   password_short: "Dieses Passwort ist für diese Installation zu kurz. Bitte wählen Sie ein längeres.",
   password_leaked:
@@ -231,6 +239,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",
   note_not_yours: "Sie dürfen diese Notiz lesen, aber nicht ändern.",
   permission_not_yours: "Sie können nur Rechte vergeben, die Sie selbst haben.",
+  copies_not_yours: "Sie können nur Kopien von Nachrichten senden lassen, deren Inhalt Sie selbst sehen dürfen.",
   price_changed: "Der Preis hat sich inzwischen geändert. Bitte prüfen Sie ihn und bestellen Sie noch einmal.",
   price_change_outdated:
     "Seit der Prüfung hat sich etwas geändert. Prüfen Sie noch einmal, was jetzt einen anderen Preis bekäme.",
@@ -259,6 +268,20 @@ export const rule: Messages["rule"] = {
     "Die Vorlage ist nicht lesbar: Eine Markierung wird nicht geschlossen oder schließt etwas, das nicht geöffnet wurde.",
   mail_templates_name_taken: "Eine Vorlage mit diesem Namen gibt es bereits.",
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",
+  field_answer: "Ein Feld ist nicht so ausgefüllt, wie es sein muss.",
+  field_kind_kept:
+    "Für dieses Feld sind Werte gespeichert, daher kann sich seine Art nicht ändern. Legen Sie stattdessen ein neues Feld an.",
+  field_unknown: "Es wurde ein Feld ausgefüllt, nach dem hier nicht gefragt wird.",
+  field_not_settable: "Gesetzt werden kann nur ein Feld der Abteilung, in der die Anfrage dann ist, und kein Passwort.",
+  field_setting_department:
+    "Eine Regel setzt ein Feld nur, wenn sie für genau eine Abteilung gilt oder die Anfragen in eine verschiebt.",
+  field_setting_kept:
+    "Eine Regel oder eine geplante Aktion setzt dieses Feld auf einen Wert, der dann nicht mehr passen würde. Ändern Sie zuerst die Regel oder die Aktion.",
+  placeholder_unknown:
+    "Der Text enthält einen Platzhalter, den wsctl nicht kennt, etwa ein Zusatzfeld, das es nicht gibt, das ein Passwort enthält oder das nur für das Team ist.",
+  fields_key_taken: "Ein anderes Feld trägt diesen Namen bereits.",
+  fields_origin: "Nur ein Feld der Kundschaft kann fragen, wie sie auf Sie aufmerksam wurde.",
+  fields_on_invoice: "Ein Feld von Anfragen kann nicht auf Rechnungen stehen.",
   ticket_changed:
     "Jemand hat diese Anfrage inzwischen geändert oder beantwortet. Bitte sehen Sie sich an, was neu ist, und senden Sie dann noch einmal.",
   ticket_closed_by_staff: "Nur unser Team kann diese Anfrage schließen.",

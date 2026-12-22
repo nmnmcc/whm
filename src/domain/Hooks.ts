@@ -78,6 +78,7 @@ export const needsOfEvent = {
   InvoiceReduced: "billing",
   InvoicePaid: "billing",
   InvoiceCancelled: "billing",
+  DraftDeleted: "billing",
   InvoiceDeferred: "billing",
   InvoiceWayChosen: "billing",
   InvoiceReplaced: "billing",
@@ -136,6 +137,7 @@ export const needsOfEvent = {
   ServiceCorrected: "services",
   PricesChanged: "services",
   ServicePasswordShown: "services",
+  ServiceFieldPasswordShown: "services",
   CancellationRequested: "services",
   CancellationDismissed: "services",
   DueDayMoved: "services",
@@ -153,6 +155,8 @@ export const needsOfEvent = {
   TicketReplied: "support",
   TicketNoted: "support",
   TicketEdited: "support",
+  TicketFieldsChanged: "support",
+  TicketFieldPasswordShown: "support",
   TicketClosed: "support",
   TicketJudged: "support",
   TicketDeleted: "support",
@@ -194,12 +198,15 @@ export const needsOfEvent = {
 
   AccountCreated: "customers",
   AccountClosed: "customers",
+  CustomerErased: "customers",
+  CustomersMerged: "customers",
   AccountMarked: "customers",
   AccountEntered: "customers",
   AccountJoined: "customers",
   AccountLeft: "customers",
   OwnerChanged: "customers",
   ProfileChanged: "customers",
+  FieldPasswordShown: "customers",
   PayerChanged: "customers",
   MailsChosen: "customers",
   ReceivingChosen: "customers",
@@ -223,6 +230,7 @@ export const needsOfEvent = {
   SignInFailed: "logs",
   ActingBegun: "logs",
   PasswordChanged: "logs",
+  PersonConfirmed: "logs",
   PasswordResetRequested: "logs",
   TotpEnabled: "logs",
   TotpDisabled: "logs",
@@ -277,8 +285,17 @@ export const isOf = (area: EventArea, event: EventName): boolean => {
 };
 
 /** What someone who handles a hook must be allowed to see. */
-export const needsOfHook = (events: ReadonlyArray<EventName>): ReadonlyArray<Permission> =>
-  Array.dedupe(Array.map(events, (event) => needsOfEvent[event]));
+export const needsOfHook = ({
+  events,
+  withContact,
+}: {
+  readonly events: ReadonlyArray<EventName>;
+  readonly withContact: boolean;
+}): ReadonlyArray<Permission> =>
+  Array.dedupe([
+    ...Array.map(events, (event): Permission => needsOfEvent[event]),
+    ...(withContact ? (["customers"] as const) : []),
+  ]);
 
 /** What a program is told of a customer. */
 const EventCustomer = Schema.Struct({

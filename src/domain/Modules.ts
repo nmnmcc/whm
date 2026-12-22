@@ -29,6 +29,9 @@ export const onlyFor = {
   cloudInit: "qemu",
 } as const;
 
+/** Which of it such a guest cannot do without. What it is made from may be left to an option of the customer. */
+export const neededBy = ["diskGigabytes", "bridge"] as const satisfies ReadonlyArray<keyof typeof onlyFor>;
+
 const absent = (setting: keyof typeof onlyFor) => ({
   path: [setting],
   issue: new SchemaIssue.MissingKey(undefined),
@@ -274,15 +277,13 @@ export const panels = {
       cloudInit: Schema.Boolean,
       start: Schema.Boolean,
     }).check(
-      // What a guest is made from may be left to an option of the customer.
       Schema.makeFilter(
-        ({ bridge, diskGigabytes, guest }) =>
-          guest === "lxc"
-            ? [
-                ...(diskGigabytes === null ? [absent("diskGigabytes")] : []),
-                ...(bridge === "" ? [absent("bridge")] : []),
-              ]
-            : [],
+        (settings) =>
+          Array.flatMap(neededBy, (setting) =>
+            onlyFor[setting] === settings.guest && (settings[setting] === null || settings[setting] === "")
+              ? [absent(setting)]
+              : [],
+          ),
         { expected: "a disk and a bridge for a container", problem: { _tag: "Missing" } },
       ),
     ),

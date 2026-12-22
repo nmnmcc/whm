@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CorrectionView, TimeLeft } from "./Corrections.ts";
+import { Printed } from "./CustomFields.ts";
 import { Format } from "./Electronic.ts";
 import { Hold, HoldKind } from "./Hold.ts";
 import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, JointPaymentId, ServiceId } from "./Ids.ts";
@@ -32,7 +33,13 @@ export const InvoiceEntry = Schema.Struct({
 });
 export type InvoiceEntry = typeof InvoiceEntry.Type;
 
-const InvoiceLine = Schema.Struct({ id: InvoiceItemId, description: Schema.String, amount: Amount });
+const InvoiceLine = Schema.Struct({
+  id: InvoiceItemId,
+  description: Schema.String,
+  amount: Amount,
+  /** The custom fields of the service that it is for, if they are printed, as they were when it was issued. */
+  fields: Schema.Array(Printed),
+});
 
 /** An invoice as its customer sees it, and what corrects it. All amounts are in the currency of the total. */
 export const InvoiceView = Schema.Struct({
@@ -41,6 +48,8 @@ export const InvoiceView = Schema.Struct({
   /** Who issued it and who pays it, as they were when it was issued. */
   seller: Party,
   buyer: Party,
+  /** The custom fields of the customer that are printed on it, as they were when it was issued. */
+  fields: Schema.Array(Printed),
   lines: Schema.Array(InvoiceLine),
   /** Less the taxes, if the prices contain them. */
   subtotal: Amount,
@@ -186,6 +195,13 @@ export const Withdrawal = Schema.Struct({
   reason: OptionalLine,
 });
 export type Withdrawal = typeof Withdrawal.Type;
+
+/** What is due now, invoiced at once. */
+export const DueInvoicing = Schema.Struct({
+  /** Whether the customer is mailed the invoices, as the daily work would. */
+  notify: Schema.Boolean,
+});
+export type DueInvoicing = typeof DueInvoicing.Type;
 
 /** A later day until which an invoice can be paid. */
 export const Deferral = Schema.Struct({ due: CalendarDate });

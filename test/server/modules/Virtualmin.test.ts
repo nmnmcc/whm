@@ -95,11 +95,16 @@ const playing = Effect.fnUntraced(function* (answers: Readonly<Record<string, An
   };
 });
 
+/** A Virtualmin that has the virtual server of the service, unless it is told to answer otherwise. */
 const open = (answers: Readonly<Record<string, Answer>>, settings: Schema.Json = { plan: "Default Plan" }) =>
   Effect.gen(function* () {
-    const { driver, programs } = yield* playing(answers);
+    const { driver, programs } = yield* playing({ "list-domains": listing(shown("example.com")), ...answers });
     return { programs, panel: yield* driver.open(server, settings) };
   });
+
+/** How it is looked up, by itself and among all. */
+const lookedUp = ["list-domains", { domain: "example.com", multiline: "" }] as const;
+const listed = ["list-domains", { toplevel: "", multiline: "" }] as const;
 
 const info = succeeded("info", "host:\n   hostname: panel.example.net\n   virtualmin version: 7.30.8.gpl\n");
 
@@ -208,7 +213,10 @@ describe("Virtualmin", () => {
 
   it.effect("gives no value that Virtualmin would take for more arguments, and needs a domain", () =>
     Effect.gen(function* () {
-      const { panel, programs } = yield* open({ "create-domain": succeeded("create-domain") });
+      const { panel, programs } = yield* open({
+        "create-domain": succeeded("create-domain"),
+        "list-domains": failed("list-domains", "Virtual server example.com does not exist"),
+      });
       assert.deepStrictEqual(yield* failureOf(panel.create({ ...account, password: Redacted.make("a\n--root") })), {
         reason: "Refused",
         detail: "Virtualmin takes each line of a value for an argument of its own.",
@@ -234,13 +242,11 @@ describe("Virtualmin", () => {
         "",
         "Adds a new Virtualmin virtual server",
       );
-      const again = yield* open({ "create-domain": hosted, "list-domains": listing(shown("example.com")) });
+      const again = yield* open({ "create-domain": hosted });
       yield* again.panel.create(account);
-      assert.deepStrictEqual(
-        Array.map(yield* again.programs, ([program]) => program),
-        ["create-domain", "list-domains"],
-      );
-      assert.deepStrictEqual((yield* again.programs)[1], ["list-domains", { domain: "example.com", multiline: "" }]);
+      const [creation, ...others] = yield* again.programs;
+      assert.strictEqual(creation?.[0], "create-domain");
+      assert.deepStrictEqual(others, [lookedUp]);
 
       const someone = yield* open({
         "create-domain": hosted,
@@ -257,7 +263,10 @@ describe("Virtualmin", () => {
     Effect.gen(function* () {
       const { panel, programs } = yield* open({ "disable-domain": succeeded("disable-domain") });
       yield* panel.suspend(account, "Unpaid\ninvoice");
-      assert.deepStrictEqual(yield* programs, [["disable-domain", { domain: "example.com", why: "Unpaid invoice" }]]);
+      assert.deepStrictEqual(yield* programs, [
+        lookedUp,
+        ["disable-domain", { domain: "example.com", why: "Unpaid invoice" }],
+      ]);
 
       const already = yield* open({
         "disable-domain": failed("disable-domain", "Virtual server example.com is already disabled"),
@@ -280,11 +289,10 @@ describe("Virtualmin", () => {
     Effect.gen(function* () {
       const { panel, programs } = yield* open({ "enable-domain": succeeded("enable-domain") });
       yield* panel.unsuspend(account);
-      assert.deepStrictEqual(yield* programs, [["enable-domain", { domain: "example.com" }]]);
+      assert.deepStrictEqual(yield* programs, [lookedUp, ["enable-domain", { domain: "example.com" }]]);
 
       const already = yield* open({
         "enable-domain": failed("enable-domain", "Virtual server example.com is not disabled"),
-        "list-domains": listing(shown("example.com")),
       });
       yield* already.panel.unsuspend(account);
     }),
@@ -294,20 +302,37 @@ describe("Virtualmin", () => {
     Effect.gen(function* () {
       const { panel, programs } = yield* open({ "delete-domain": succeeded("delete-domain") });
       yield* panel.terminate(account);
-      assert.deepStrictEqual(yield* programs, [["delete-domain", { domain: "example.com" }]]);
+      assert.deepStrictEqual(yield* programs, [listed, ["delete-domain", { domain: "example.com" }]]);
 
-      const gone = yield* open({
-        "delete-domain": failed("delete-domain", "Virtual server example.com does not exist"),
-        "list-domains": listing(shown("example.net", { Username: "bo" })),
-      });
+      const gone = yield* open({ "list-domains": listing(shown("example.net", { Username: "bo" })) });
       yield* gone.panel.terminate(account);
-      assert.deepStrictEqual((yield* gone.programs)[1], ["list-domains", { toplevel: "", multiline: "" }]);
+      assert.deepStrictEqual(yield* gone.programs, [listed]);
 
-      const kept = yield* open({
-        "delete-domain": failed("delete-domain", "Failed to delete the Unix user"),
-        "list-domains": listing(shown("example.com")),
-      });
+      const kept = yield* open({ "delete-domain": failed("delete-domain", "Failed to delete the Unix user") });
       assert.strictEqual((yield* failureOf(kept.panel.terminate(account))).reason, "Refused");
+    }),
+  );
+
+  it.effect("leaves the server of someone else alone that has the same domain", () =>
+    Effect.gen(function* () {
+      const { panel, programs } = yield* open({ "list-domains": listing(shown("example.com", { Username: "bo" })) });
+      yield* panel.terminate(account);
+      const attempts = [
+        panel.suspend(account, ""),
+        panel.unsuspend(account),
+        panel.change(account),
+        givePassword(panel, account),
+        panel.login?.(account, null) ?? Effect.void,
+      ];
+      yield* Effect.forEach(attempts, (attempt) =>
+        Effect.map(failureOf(attempt), (failure) =>
+          assert.deepStrictEqual(failure, {
+            reason: "Refused",
+            detail: "The virtual server example.com does not belong to the user joshop.",
+          }),
+        ),
+      );
+      assert.deepStrictEqual(yield* programs, [listed, ...Array.map(attempts, () => lookedUp)]);
     }),
   );
 
@@ -320,7 +345,9 @@ describe("Virtualmin", () => {
       yield* panel.change(account);
       yield* panel.change({ ...account, options: { plan: "Gold", domains: "5", parkedDomains: "unlimited" } });
       assert.deepStrictEqual(yield* programs, [
+        lookedUp,
         ["modify-domain", { domain: "example.com", "apply-plan": "Default Plan" }],
+        lookedUp,
         ["modify-domain", { domain: "example.com", "apply-plan": "Gold" }],
         ["modify-limits", { domain: "example.com", "max-realdoms": "5", "max-aliasdoms": "UNLIMITED" }],
       ]);
@@ -331,7 +358,10 @@ describe("Virtualmin", () => {
     Effect.gen(function* () {
       const { panel, programs } = yield* open({ "modify-domain": succeeded("modify-domain") });
       yield* givePassword(panel, account);
-      assert.deepStrictEqual(yield* programs, [["modify-domain", { domain: "example.com", pass: "s3cret&=x" }]]);
+      assert.deepStrictEqual(yield* programs, [
+        lookedUp,
+        ["modify-domain", { domain: "example.com", pass: "s3cret&=x" }],
+      ]);
     }),
   );
 
@@ -372,7 +402,7 @@ describe("Virtualmin", () => {
       const { panel, programs } = yield* open({ "create-login-link": succeeded("create-login-link", `${link}\n`) });
       const url = yield* panel.login?.(account, null) ?? Effect.die("There is no login.");
       assert.strictEqual(url.href, link);
-      assert.deepStrictEqual(yield* programs, [["create-login-link", { domain: "example.com" }]]);
+      assert.deepStrictEqual(yield* programs, [lookedUp, ["create-login-link", { domain: "example.com" }]]);
 
       const none = yield* open({
         "create-login-link": failed("create-login-link", "Virtual server example.com has no Webmin login"),
@@ -425,7 +455,7 @@ describe("Virtualmin", () => {
         suspended: true,
         reseller: "partner",
       });
-      assert.deepStrictEqual(yield* programs, [["list-domains", { toplevel: "", multiline: "" }]]);
+      assert.deepStrictEqual(yield* programs, [listed]);
     }),
   );
 });

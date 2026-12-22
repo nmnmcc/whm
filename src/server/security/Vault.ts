@@ -6,8 +6,11 @@
  * `WSCTL_SECRET_KEY` holds keys of 32 bytes in Base64, separated by commas. The
  * first one seals and all of them open, so that keys can be replaced.
  */
-import { Array, Config, Context, Effect, Equivalence, Layer, type Option, Redacted, Schema } from "effect";
+import { Array, Context, Effect, Equivalence, Layer, type Option, Redacted, Schema } from "effect";
 import { Aead, Digest, Mac, SecureRandom } from "effect/crypto";
+
+import * as Variables from "../Variables.ts";
+import { isSame } from "./Sameness.ts";
 
 /** What a secret is for. It is part of what is sealed. */
 export type Purpose =
@@ -18,11 +21,14 @@ export type Purpose =
   | "captcha"
   | "consent"
   | "elsewhere"
+  | "field"
   | "hook"
   | "forwarding"
   | "keeping"
+  | "job"
   | "mail"
   | "passkey"
+  | "payment"
   | "phonePin"
   | "plugin"
   | "provider"
@@ -32,11 +38,8 @@ export type Purpose =
   | "store"
   | "signing"
   | "totp"
+  | "ticket"
   | "unsubscribe";
-
-const Key = Schema.Uint8ArrayFromBase64.check(
-  Schema.makeFilter(({ length }) => length === 32, { expected: "32 bytes in Base64" }),
-);
 
 const nameLength = 4;
 const nonceLength = 12;
@@ -74,7 +77,7 @@ export class Vault extends Context.Service<
       const decoder = new TextDecoder();
 
       // A key is known by the beginning of its digest.
-      const keys = yield* Effect.forEach(yield* Config.Array(Key, "WSCTL_SECRET_KEY"), (bytes) =>
+      const keys = yield* Effect.forEach(yield* Variables.secretKeys.config, (bytes) =>
         Effect.all({
           key: Aead.key(Aead.aes256Gcm, bytes),
           name: Effect.map(digest.digest(Digest.sha256, bytes), (hash) => hash.slice(0, nameLength)),
@@ -115,7 +118,7 @@ export class Vault extends Context.Service<
           Effect.orDie(
             Effect.map(
               Effect.forEach(keys, ({ marking }) => markWith(marking, purpose, text)),
-              Array.some((own) => Mac.timingSafeEqual(own, mark)),
+              Array.some((own) => isSame(own, mark)),
             ),
           ),
       });

@@ -20,7 +20,7 @@ import { after, given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
-import { Account, asked, audit, Office } from "./Operation.ts";
+import { Account, asked, audit, Office, operation } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
 
@@ -97,7 +97,11 @@ const leadingOf = (found: Option.Option<ReadonlyArray<string>>, own: ReadonlyArr
           : "elsewhere",
   });
 
-/** Looks at the domain of one service, and keeps what was seen. A service without one is passed over. */
+/**
+ * Looks at the domain of one service, and keeps what was seen. A service
+ * without one is passed over. The servers that are asked are those of
+ * customers and may never answer, so no transaction waits for them.
+ */
 const lookAt = Effect.fnUntraced(function* (serviceId: ServiceId) {
   const { read } = yield* Database;
   const service = yield* read.query.services.findFirst({
@@ -121,7 +125,7 @@ const lookAt = Effect.fnUntraced(function* (serviceId: ServiceId) {
     onNone: () => Effect.succeed(missing("no_address")),
     onSome: (address) => certificates.read(domain, address),
   });
-  const { now } = yield* Office;
+  const now = yield* DateTime.now;
   const look = {
     serviceId,
     domain,
@@ -131,11 +135,13 @@ const lookAt = Effect.fnUntraced(function* (serviceId: ServiceId) {
     certificate,
     certificateState: stateOf(certificate, now),
   };
-  yield* Writer.use((writer) =>
-    writer
-      .insert(tables.hostedLooks)
-      .values(look)
-      .onConflictDoUpdate({ target: tables.hostedLooks.serviceId, set: look }),
+  yield* operation(
+    Writer.use((writer) =>
+      writer
+        .insert(tables.hostedLooks)
+        .values(look)
+        .onConflictDoUpdate({ target: tables.hostedLooks.serviceId, set: look }),
+    ),
   );
 });
 

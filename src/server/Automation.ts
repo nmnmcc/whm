@@ -4,10 +4,17 @@
  * and the closing of those to which nobody answers any more.
  */
 import { and, eq, or, sql } from "drizzle-orm";
-import { Array, Cause, DateTime, Duration, Effect, HashSet, Predicate, Struct } from "effect";
+import { Array, Cause, DateTime, Duration, Effect, HashSet, Option, Predicate, Struct } from "effect";
 
-import type { TicketAction, TicketPlanInput, TicketRuleInput, TicketRuleView } from "#domain/Automation";
-import type { AdminId, TicketId, TicketPlanId, TicketRuleId } from "#domain/Ids";
+import {
+  soleDepartment,
+  type TicketAction,
+  type TicketPlanInput,
+  type TicketRuleInput,
+  type TicketRuleView,
+} from "#domain/Automation";
+import { Refused } from "#domain/Errors";
+import type { AdminId, DepartmentId, TicketId, TicketPlanId, TicketRuleId } from "#domain/Ids";
 
 import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -16,8 +23,10 @@ import { changing, tellAssignee } from "./Filing.ts";
 import { mail, mailAdmin } from "./Jobs.ts";
 import { asked, audit, first, known, Office, office, onItsOwn, operation } from "./Operation.ts";
 import {
+  actionColumns,
   actionOf,
   asStaff,
+  fieldsChanged,
   isOpinionDue,
   latestEvent,
   locking,
@@ -28,6 +37,7 @@ import {
   type Ticket,
   update,
 } from "./Support.ts";
+import * as TicketFields from "./TicketFields.ts";
 import { troubleOf } from "./Trouble.ts";
 
 const {
@@ -41,22 +51,28 @@ const {
   ticketRuleStatuses,
 } = tables;
 
-/** Does with a ticket what a rule or a plan says. Whoever has planned it has written what is written. */
+/**
+ * Does with a ticket what a rule or a plan says. A field is one of the
+ * department that the ticket is in then. Whoever has planned it has written
+ * what is written.
+ */
 const act = Effect.fnUntraced(function* (
   ticket: Ticket,
-  { answer, assigneeId, departmentId, note, pinned, priority, status }: TicketAction,
+  { answer, assigneeId, departmentId, field, note, pinned, priority, status }: TicketAction,
   adminId: AdminId | null,
 ) {
+  const then = { ...ticket, departmentId: departmentId ?? ticket.departmentId };
   yield* changing(
     ticket,
     update(ticket.id, {
-      departmentId: departmentId ?? ticket.departmentId,
+      departmentId: then.departmentId,
       status: status ?? ticket.status,
       priority: priority ?? ticket.priority,
       assigneeId: assigneeId ?? ticket.assigneeId,
       pinned: pinned ?? ticket.pinned,
     }),
   );
+  if (Predicate.isNotNull(field)) yield* fieldsChanged(then, yield* TicketFields.set(then, field));
   if (Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId) yield* tellAssignee(ticket.id, assigneeId);
   if (note !== "") yield* say(ticket, adminId, { message: note, internal: true }, []);
   if (answer !== "") {
@@ -85,7 +101,7 @@ export const ruleList = Effect.gen(function* () {
 type Rule = Effect.Success<typeof ruleList>[number];
 
 const columnsOf = ({ does, name, tells, when }: TicketRuleInput) => ({
-  ...does,
+  ...actionColumns(does),
   ...Struct.pick(when, ["priorities", "silentMinutes"]),
   name,
   tellsDepartment: tells.department,
@@ -112,10 +128,28 @@ const bind = Effect.fnUntraced(function* (ruleId: TicketRuleId, { name, tells, w
   yield* audit({ _tag: "RecordSaved", record: "ticketRule", name });
 });
 
+/** Checks what an action writes and the field that it sets, in the department that the ticket is in then. */
+const checkAction = Effect.fnUntraced(function* (
+  { answer, field }: TicketAction,
+  departmentId: Option.Option<DepartmentId>,
+) {
+  yield* TicketFields.checkPlaceholders(answer, "does.answer");
+  if (Predicate.isNull(field)) return;
+  yield* Option.match(departmentId, {
+    onNone: () => Effect.fail(new Refused({ rule: "field_setting_department", part: "does.field" })),
+    onSome: (id) => TicketFields.checkSetting(id, field),
+  });
+});
+
+/** The department that the tickets of a rule are in when it has done with them, if that is one. */
+const departmentAfter = ({ does, when }: TicketRuleInput): Option.Option<DepartmentId> =>
+  Option.fromNullOr(does.departmentId ?? soleDepartment(when.departmentIds));
+
 /** Adds a rule, which is about the tickets that are opened from now on. */
 export const addRule = Effect.fn("Automation.addRule")(function* (input: TicketRuleInput) {
   const writer = yield* Writer;
   const { now } = yield* Office;
+  yield* checkAction(input.does, departmentAfter(input));
   const { id } = yield* known(
     first(
       writer
@@ -131,6 +165,7 @@ export const addRule = Effect.fn("Automation.addRule")(function* (input: TicketR
 /** Changes a rule. It looks anew at the tickets with which it was done. */
 export const editRule = Effect.fn("Automation.editRule")(function* (id: TicketRuleId, input: TicketRuleInput) {
   const writer = yield* Writer;
+  yield* checkAction(input.does, departmentAfter(input));
   yield* asked(
     first(
       writer.update(ticketRules).set(columnsOf(input)).where(eq(ticketRules.id, id)).returning({ id: ticketRules.id }),
@@ -228,24 +263,24 @@ const closeSilent = Effect.gen(function* () {
   yield* Effect.forEach(found, ({ id }) => alone(operation(close(id)), "closing"), { discard: true });
 });
 
-/** Plans something for a ticket. Answers what has happened to it last now. */
+/** Plans something for a ticket. */
 export const plan = Effect.fn("Automation.plan")(function* (id: TicketId, { does, due, limit }: TicketPlanInput) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, plannerId) {
+      yield* checkAction(does, Option.some(does.departmentId ?? ticket.departmentId));
       yield* record(ticket, { _tag: "TicketPlanned", ...referenceOf(ticket) });
       const since = yield* known(Effect.map(latestEvent(id), (event) => event ?? undefined));
       yield* writer.insert(ticketPlans).values({
-        ...does,
+        ...actionColumns(does),
         ticketId: id,
         plannerId,
         limit,
         since,
         dueAt: due._tag === "At" ? due.at : DateTime.addDuration(now, Duration.hours(due.hours)),
       });
-      return since;
     }),
   );
 });
@@ -261,7 +296,6 @@ export const drop = Effect.fn("Automation.drop")(function* (id: TicketId, planId
         first(writer.update(ticketPlans).set({ state: "dropped" }).where(isIt).returning({ id: ticketPlans.id })),
       );
       yield* record(ticket, { _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "dropped" });
-      return yield* latestEvent(id);
     }),
   );
 });
@@ -359,7 +393,12 @@ const doDue = Effect.gen(function* () {
         : operation(doPlan(ticketId, id)).pipe(
             Effect.as(false),
             Effect.catchCause((cause) =>
-              Cause.hasInterruptsOnly(cause) ? Effect.interrupt : operation(regret(ticketId, id, cause)),
+              Cause.hasInterruptsOnly(cause)
+                ? Effect.interrupt
+                : Effect.logWarning("What was planned for a ticket did not work", cause).pipe(
+                    Effect.annotateLogs({ ticketId }),
+                    Effect.andThen(operation(regret(ticketId, id, cause))),
+                  ),
             ),
             Effect.map((isStuck) => (isStuck ? HashSet.add(stuck, ticketId) : stuck)),
             Effect.catchTag("NotFound", () => Effect.succeed(stuck)),

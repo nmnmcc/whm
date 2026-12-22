@@ -1,0 +1,111 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9c94f082-eee9-4b7f-b540-efec688bdbd5",
+  "prevIds": [
+    "f5700207-a09e-407d-9216-2ff180acaa8e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "fields"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.fields",
+        "n|col|public.invoice_items.fields",
+        "e|col|public.invoice_items.fields"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "fields"
+      ],
+      "writes": [
+        "s|col|public.invoices.fields",
+        "n|col|public.invoices.fields",
+        "e|col|public.invoices.fields"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_fields",
+        "n|ck|public.invoice_items.invoice_items_fields",
+        "e|ck|public.invoice_items.invoice_items_fields",
+        "n|con|public.invoice_items.invoice_items_fields"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.fields",
+        "n|col|public.invoice_items.kind"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "fields",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "fields",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_fields",
+        "value": "\"fields\" = '[]' or \"kind\" = 'service'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

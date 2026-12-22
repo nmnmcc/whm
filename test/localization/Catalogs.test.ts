@@ -52,6 +52,8 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   files: [1, 250],
   fingerprint: ["5E:2A:9C:01:7B:D4:33:F8:0E:6C:A1:95:4B:27:C8:D0:13:9F:62:AE:70:B5:0D:48:E9:36:1C:84:F7:5A:2B:C3"],
   fee: [money],
+  field: ["Old panel"],
+  fields: [["Domain", "Operating system"]],
   from: ["Lena Brandt"],
   gateway: ["Stripe"],
   hold: HoldKind.literals,

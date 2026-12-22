@@ -6,12 +6,16 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Brief } from "#components/Brief";
+import { keptFactsWith } from "#components/CustomFields";
 import { peppolIdText } from "#components/Electronic";
+import { Front } from "#components/Front";
 import { Leave } from "#components/Leave";
+import * as Revealed from "#components/Revealed";
 import { Facts, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
+import { FieldKey } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { moduleName } from "#localization/Cells";
@@ -23,8 +27,10 @@ import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
+import { DueInvoices } from "../billing/DueInvoices.ts";
 import { activityText } from "../logs/ActivityText.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
+import { Endings } from "./Endings.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
 import * as Records from "./Records.ts";
@@ -43,6 +49,20 @@ const ActButton = Action.make("ActButton", CustomerId, {
   command: Act,
   needs: "customers.act",
   args: (id) => ({ params: { id } }),
+});
+
+class ShowPassword extends UiHttpApi.CommandService<ShowPassword>()("staff/ShowCustomerPassword", {
+  ...commands,
+  invalidates: () => [],
+  group: "customers",
+  endpoint: "showPassword",
+}) {}
+
+const FieldPassword = Revealed.make("CustomerFieldPassword", Schema.Struct({ id: CustomerId, key: FieldKey }), {
+  command: ShowPassword,
+  needs: "customers.access",
+  args: (params) => ({ params }),
+  secretOf: ({ password }) => password,
 });
 
 const Message = UiSchema.TaggedEnum({ Acting: {} });
@@ -110,11 +130,11 @@ export const Customer = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { customer: own, fields: labels } = texts.customers;
-      const { titles } = texts;
+      const { credit, customer: own, erase, fields: labels, merge } = texts.customers;
+      const { billing, titles } = texts;
       const { activities, billables, customer, domains, groups, invoices, mails, orders, quotes, services, tickets } =
         h.queries;
-      const { params } = h.props.route;
+      const { params, search } = h.props.route;
       const ofCustomer = { customerId: params.id };
 
       const faint = (text: string) => h.div.class("faint small").children(text);
@@ -134,12 +154,19 @@ export const Customer = Html.component({
         button("NewBillable", titles.NewBillable, StaffRoute.NewBillable.href({ params })),
         button("NewTransaction", titles.NewTransaction, StaffRoute.NewTransaction.href({ params })),
         button("Renewals", titles.Renewals, StaffRoute.Renewals.href({ params })),
+        visit.may("billing.change") &&
+          h.a
+            .class("button")
+            .attr("href", StaffRoute.Customer.href({ params, search: { form: "due" } }))
+            .children(billing.ahead.due),
+        visit.may("billing.change") &&
+          button("CustomerCredit", credit.invoice, StaffRoute.CustomerCredit.href({ params, search: { form: "new" } })),
         button("NewTicket", titles.NewTicket, StaffRoute.NewTicket.href({ search: { customer: params.id } })),
         button("NewQuote", titles.NewQuote, StaffRoute.NewQuote.href({ search: { customer: params.id } })),
         button("Mailings", own.write, StaffRoute.Mailings.href({ search: { customer: params.id } })),
       );
 
-      const money = ({ credit, unpaid }: Found) =>
+      const money = ({ credit: held, unpaid }: Found) =>
         h.ul.class("tiles").children(
           h.li(
             Tile(h, {
@@ -154,7 +181,7 @@ export const Customer = Html.component({
           h.li(
             Tile(h, {
               label: labels.credit,
-              value: format.money(credit),
+              value: format.money(held),
               href: visit.sees("CustomerCredit") ? StaffRoute.CustomerCredit.href({ params }) : undefined,
             }),
           ),
@@ -209,6 +236,15 @@ export const Customer = Html.component({
                   ),
           ],
           [labels.language, endonyms[language]],
+          ...keptFactsWith(words, found.fields, ({ key }) =>
+            FieldPassword(h, {
+              props: {
+                id: { id: params.id, key },
+                label: texts.sales.service.showPassword,
+                hint: texts.sales.shownHint,
+              },
+            }),
+          ),
           [labels.group, group],
           [labels.payer, found.payer?.name ?? null],
           [
@@ -228,6 +264,14 @@ export const Customer = Html.component({
         ]);
       };
 
+      /** What the form in front of the page is about, if the address asks for one that is allowed. */
+      const headlineOf = ({ name }: Found): string | null => {
+        if (search.form === undefined) return null;
+        if (search.form === "due") return visit.may("billing.change") ? billing.ahead.due : null;
+        const isAllowed = visit.may("customers.delete") && (search.form === "erase" || visit.may("customers.access"));
+        return isAllowed ? { merge, erase }[search.form].title(name) : null;
+      };
+
       return CustomerPage(h, h.reads, customer, "Customer", (found) =>
         h.div.class("stack-l stack").children(
           found.status !== "closed" && actions,
@@ -236,6 +280,17 @@ export const Customer = Html.component({
             .class("columns columns-l")
             .children(h.section.class("stack").children(h.h2(own.about), about(found)), Standing(h, { props: found })),
           Totals(h, { props: { id: params.id } }),
+          Front(h, {
+            props: { title: headlineOf(found), name: "form" },
+            slots: {
+              form:
+                search.form === undefined
+                  ? null
+                  : search.form === "due"
+                    ? DueInvoices(h, { props: { id: params.id } })
+                    : Endings(h, { props: { customer: found, form: search.form } }),
+            },
+          }),
           h.div.class("columns columns-l").children(
             visit.sees("Services") &&
               Brief(h, words, services, {
@@ -329,6 +384,7 @@ export const Customer = Html.component({
   .pipe(
     Component.provide([
       Act.layer,
+      ShowPassword.layer,
       GetCustomer.layer,
       ListGroups.layer,
       Records.ListCustomerServices.layer,

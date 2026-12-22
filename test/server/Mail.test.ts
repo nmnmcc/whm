@@ -17,6 +17,7 @@ import type { CancelKind, StaffNotice } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
+import * as JobStore from "#server/JobStore";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -63,6 +64,7 @@ const foundBy = (filter: StaffMailFilter) => Effect.map(inquiry(Mails.log(filter
 const toCustomer = (id: CustomerId): Recipient => ({ _tag: "Customer", id });
 
 const toStaff = (notice: StaffNotice): Recipient => ({ _tag: "Staff", notice });
+const noOpen = () => Effect.die("A staff mail opened a sealed job.");
 
 const entries = Database.use(({ read }) => read.query.emailLogs.findMany({ orderBy: { id: "asc" } }));
 const onlyEntry = Effect.map(entries, (all) => {
@@ -86,6 +88,7 @@ const converse = Effect.fnUntraced(function* (
 ) {
   const departmentId = yield* Desk.addDepartment("Support", { email: email("help@example.com") });
   const lastReplyAt = yield* DateTime.now;
+  const accessKey = yield* Vault.use((vault) => vault.seal("ticket", Redacted.make("the key")));
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -100,6 +103,7 @@ const converse = Effect.fnUntraced(function* (
               language: "en",
               copies: [],
               lastReplyAt,
+              accessKey: values.guestEmail === undefined ? null : accessKey,
               ...values,
             })
             .returning(),
@@ -118,7 +122,7 @@ const converse = Effect.fnUntraced(function* (
   );
 });
 
-const guest = { guestName: "Bo", guestEmail: email("bo@example.net"), accessKey: "the key" };
+const guest = { guestName: "Bo", guestEmail: email("bo@example.net") };
 
 layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
   test.effect("are written in the language and by the conventions of each reader", () =>
@@ -193,7 +197,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       const link = "https://my.example/password/secret-token";
       const person = { _tag: "User", id: kim.userId } as const;
-      yield* Post.deliver({ _tag: "Person", person }, { _tag: "ResetPassword", link });
+      yield* Post.deliver({ _tag: "Person", person }, { _tag: "ResetPassword", link: Redacted.make(link) });
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.to.address, "kim@example.com");
       assert.strictEqual(letter.language, "ja");
@@ -205,7 +209,11 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
       const owner = { _tag: "User", id: customer.ownerId } as const;
       const another = MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
-      yield* Post.deliver({ _tag: "Person", person: owner }, { _tag: "VerifyEmail", link }, another);
+      yield* Post.deliver(
+        { _tag: "Person", person: owner },
+        { _tag: "VerifyEmail", link: Redacted.make(link) },
+        another,
+      );
       assert.deepStrictEqual([...(yield* Post.addressesWritten)], ["kim@example.com", customer.email]);
     }),
   );
@@ -213,7 +221,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
   test.effect("with such a link never go to anyone else", () =>
     Effect.gen(function* () {
       const { email: address, id } = yield* World.addCustomer();
-      const message = { _tag: "Invitation", link: "https://my.example/password/token" } as const;
+      const message = { _tag: "Invitation", link: Redacted.make("https://my.example/password/token") } as const;
       const recipients: ReadonlyArray<Recipient> = [
         toCustomer(id),
         { _tag: "Addresses", customerId: id, to: [address] },
@@ -228,7 +236,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
   test.effect("do not let in who may not sign in any more", () =>
     Effect.gen(function* () {
-      const message = { _tag: "ResetPassword", link: "https://my.example/password/token" } as const;
+      const message = { _tag: "ResetPassword", link: Redacted.make("https://my.example/password/token") } as const;
       const gone = UserId.make("01948a3e-0000-7000-8000-000000000000");
       const other = yield* Post.addAdmin({ email: email("joan@example.com"), name: "Joan", language: "zh-Hans" });
       const admin = yield* Post.addAdmin({ email: email("grace@example.com"), disabled: true });
@@ -642,6 +650,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.setRules({ companyEmail: "office@example.com" });
       const { id } = yield* World.addCustomer();
       const { invoice } = yield* bill(id);
+      const stored = yield* JobStore.seal({ _tag: "Charge", invoiceId: invoice.id });
       const { id: failureId } = yield* operation(
         Writer.use((writer) =>
           known(
@@ -649,20 +658,24 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
               writer
                 .insert(tables.failures)
                 .values({
-                  job: { _tag: "Charge", invoiceId: invoice.id },
+                  ...stored,
+                  task: "charge",
+                  matter: { _tag: "Invoice", id: invoice.id },
                   subject: "INV-1",
-                  trouble: { _tag: "Fault", detail: "Broken\n    at file.ts:1" },
+                  trouble: { _tag: "Fault" },
                 })
                 .returning(),
             ),
           ),
         ),
       );
-      yield* Post.deliver(toStaff("failures"), { _tag: "StaffFailure", failureId });
+      const vault = yield* Vault;
+      yield* Post.deliver(toStaff("failures"), { _tag: "StaffFailure", failureId }).pipe(
+        Effect.provideService(Vault, Vault.of({ ...vault, open: noOpen, tryOpen: noOpen })),
+      );
       const { text } = yield* Post.onlyLetter;
       assert.include(text, "INV-1");
-      assert.include(text, "Reason: Broken\n");
-      assert.notInclude(text, "file.ts");
+      assert.include(text, "Reason: Something in wsctl went wrong.");
       // Someone has seen to it.
       const gone = FailureId.make("01948a3e-0000-7000-8000-000000000000");
       yield* Post.deliver(toStaff("failures"), { _tag: "StaffFailure", failureId: gone });
@@ -687,6 +700,25 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(letter.text, `Password: ${password}`);
       assert.notInclude(letter.text, "Name servers");
       assert.notInclude((yield* onlyEntry).body, password);
+    }),
+  );
+
+  test.effect("about a new service have its password only for those contacts who get into it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const [books, desk] = [email("books@example.com"), email("desk@example.com")];
+      yield* Desk.addContact(id, { email: books, copies: ["product"], permissions: ["services"] });
+      yield* Desk.addContact(id, { email: desk, copies: ["product"], permissions: ["services.access"] });
+      yield* Post.clear;
+      yield* Post.deliver(toCustomer(id), { _tag: "ServiceWelcome", serviceId });
+      const { accounts } = yield* World.Outside;
+      const [account] = Array.fromIterable(yield* Ref.get(accounts));
+      const password = account?.[1].password ?? "";
+      assert.include((yield* Post.letterTo(desk)).text, password);
+      const letter = yield* Post.letterTo(books);
+      assert.include(letter.text, "Password: ••••••••");
+      assert.notInclude(letter.text, password);
     }),
   );
 

@@ -9,7 +9,7 @@ import { ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
-import { NewPassword } from "../Password.ts";
+import { NewPassword, ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import { RenewalFilter, RenewalOffer } from "../Renewals.ts";
 import {
@@ -24,7 +24,7 @@ import {
   Usage,
 } from "../Services.ts";
 import { AddonOffer, ChangeQuote, ServiceChange, ServiceOption, UpgradeEntry, UpgradeFilter } from "../Upgrades.ts";
-import { CustomerAccess, NeedsOfCustomer } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ServiceId };
@@ -47,7 +47,10 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error,
     }),
     /** Only who may change domains can stop the renewal of one with it. */
-    HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }),
+    HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }).annotate(
+      NeedsOfCustomer,
+      "services.change",
+    ),
     /** The services that can be renewed before they are invoiced. They are ordered in a cart that names them. */
     HttpApiEndpoint.get("renewals", "/renewals", {
       query: RenewalFilter,
@@ -60,7 +63,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
       params: { ...params, action: MachineAction },
       error,
-    }),
+    }).annotate(NeedsOfCustomer, "services.change"),
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
     /** Answers with a link that signs the customer in to the panel, or a part of it, once. */
     HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
@@ -84,13 +87,13 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params,
       payload: Schema.Struct({ password: NewPassword }),
       error,
-    }),
+    }).annotate(NeedsOfCustomer, "services.access"),
     /** Has the panel choose a new password, where it does that itself, and answers with it. */
     HttpApiEndpoint.post("newPassword", "/services/:id/new-password", {
       params,
-      success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
+      success: ShownPassword,
       error,
-    }),
+    }).annotate(NeedsOfCustomer, "services.access"),
 
     HttpApiEndpoint.get("upgrades", "/upgrades", { query: UpgradeFilter, success: Page(UpgradeEntry), error }),
     /** What the service can be changed to as it is, with what each change costs. */
@@ -126,5 +129,5 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error,
     }).annotate(NeedsOfCustomer, "orders"),
   )
-  .annotate(NeedsOfCustomer, "services")
+  .annotate(AreaOfCustomer, "services")
   .middleware(CustomerAccess) {}
