@@ -17,7 +17,7 @@ import type { Language } from "#domain/Language";
 
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
 import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Account, define, type Listed, type Owner, type Server } from "../Panel.ts";
+import { type Account, define, type Held, type Listed, type Owner, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
 import { notTheirs, personFor } from "./Person.ts";
@@ -104,7 +104,7 @@ const isOf = (email: string) => (other: string | undefined) =>
 /** What a service keeps of its subscription. */
 const placeOf = ({
   data,
-}: Account): Effect.Effect<{ readonly orgId: string; readonly subscription: string }, ModuleError> => {
+}: Held): Effect.Effect<{ readonly orgId: string; readonly subscription: string }, ModuleError> => {
   const { orgId, subscriptionId } = data;
   return orgId === undefined || subscriptionId === undefined
     ? refused("The service does not know its subscription in Enhance.")
@@ -304,7 +304,7 @@ export const enhance = Effect.map(Http, (http) =>
         order(patch(at`/orgs/${orgId}/subscriptions/${subscription}`).pipe(bodyJsonUnsafe(changes)));
 
       /** The owner of the organization of a service. */
-      const ownedBy = Effect.fn("Enhance.ownedBy")(function* (account: Account) {
+      const ownedBy = Effect.fn("Enhance.ownedBy")(function* (account: Held) {
         const { orgId } = yield* placeOf(account);
         const { ownerId, ownerLoginId } = yield* org(orgId);
         return ownerId === undefined || ownerLoginId === undefined

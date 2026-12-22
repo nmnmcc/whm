@@ -7,7 +7,15 @@ import { type SafeguardsChange, type SettingsChange, SettingsForm, warnsFirst } 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
-import { audit, decodeSettings, KeptSettings, Office, officeWording, settingsKey } from "./Operation.ts";
+import {
+  audit,
+  decodeSettings,
+  KeptSettings,
+  Office,
+  officeWording,
+  settingsKey,
+  storedSettings,
+} from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import { verifyArea, verifyRegistrant } from "./Places.ts";
 
@@ -22,11 +30,7 @@ export const view = Effect.map(Office, ({ settings }) => settings);
 const locked = Effect.gen(function* () {
   const writer = yield* Writer;
   const { settings } = tables;
-  const stored = yield* writer
-    .select({ value: settings.value })
-    .from(settings)
-    .where(eq(settings.key, settingsKey))
-    .for("update");
+  const stored = yield* writer.select(storedSettings).from(settings).where(eq(settings.key, settingsKey)).for("update");
   return yield* decodeSettings(stored);
 });
 

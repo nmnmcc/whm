@@ -1,5 +1,5 @@
 /** Calls the API as browsers and programs do. */
-import { Effect, Redacted, Schema } from "effect";
+import { type Duration, Effect, Redacted, Schema } from "effect";
 import { HttpEffect } from "effect/http";
 import { TestClock } from "effect/testing";
 
@@ -54,9 +54,20 @@ export const jsonOf = (answer: Response) =>
     Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown)),
   );
 
-/** Has time pass for whoever waits for something that takes time in truth, such as an answer of the database. */
-export const patiently = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.raceFirst(
-    effect,
-    Effect.forever(Effect.andThen(TestClock.withLive(Effect.sleep("5 millis")), TestClock.adjust("200 millis"))),
-  );
+/** Has so much time pass every five milliseconds, until something has come to its end. */
+const passing =
+  (time: Duration.Input) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.raceFirst(
+      effect,
+      Effect.forever(Effect.andThen(TestClock.withLive(Effect.sleep("5 millis")), TestClock.adjust(time))),
+    );
+
+/**
+ * Has time pass no faster than in truth, for whoever waits for something that takes time in truth, such as an answer
+ * of the database. Were it faster, they would lose their patience before a machine that has much to do could answer.
+ */
+export const patiently = passing("5 millis");
+
+/** Has time fly, for whoever waits for what never comes. */
+export const inVain = passing("200 millis");

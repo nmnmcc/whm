@@ -1,8 +1,11 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Option } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import * as Daily from "#server/Daily";
+import { Writer } from "#server/database/Database";
+import { services } from "#server/database/schema/index";
 import { inquiry, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import * as Usage from "#server/Usage";
@@ -59,6 +62,25 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
         ),
       );
     }),
+  );
+
+  test.effect(
+    "is learned without the password of the account, which nobody can open once the secret key is another",
+    () =>
+      Effect.gen(function* () {
+        yield* World.setDay("2025-03-03");
+        const { id } = yield* World.runningMachine;
+        const password = new Uint8Array(40);
+        yield* operation(Writer.use((writer) => writer.update(services).set({ password }).where(eq(services.id, id))));
+        assert.strictEqual(yield* Daily.run, 0);
+        yield* World.work;
+        const today = CalendarDate.make("2025-03-03");
+        const days = yield* Usage.during(id, { from: today, until: today });
+        assert.deepStrictEqual(
+          Array.map(days, ({ diskMegabytes }) => diskMegabytes),
+          [1536],
+        );
+      }),
   );
 
   test.effect("is asked of every server once a day, and the fullest come first", () =>

@@ -17,7 +17,7 @@ import type { Language } from "#domain/Language";
 
 import { exchange, Http, isSuccess } from "../Http.ts";
 import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Account, define, type Listed, type PanelDriver, type Server } from "../Panel.ts";
+import { type Account, define, type Held, type Listed, type PanelDriver, type Server } from "../Panel.ts";
 import * as XmlRpc from "../XmlRpc.ts";
 import { endpoint } from "./Endpoint.ts";
 import { type Limits, limitsOf } from "./Limits.ts";
@@ -167,7 +167,7 @@ const decoded =
   (payload: unknown): Effect.Effect<S["Type"], ModuleError, S["DecodingServices"]> =>
     Effect.catch(Schema.decodeUnknownEffect(schema)(payload), () => nonsense);
 
-const domainOf = ({ domain }: Account) =>
+const domainOf = ({ domain }: Held) =>
   domain === null ? refused("An account of InterWorx needs a domain.") : Effect.succeed(domain);
 
 /** In megabytes. Traffic without a limit is 999999999 gigabytes, which are told in megabytes. */
@@ -277,14 +277,14 @@ export const interworx: Effect.Effect<PanelDriver, never, Http> = Effect.map(Htt
        * The account of a service, if it is there. One of the same domain may be someone else's, and the name is chosen
        * for one service alone.
        */
-      const foundOf = (account: Account) =>
+      const foundOf = (account: Held) =>
         Effect.map(
           Effect.flatMap(domainOf(account), find),
           Option.filter(({ uniqname }) => uniqname === account.username),
         );
 
       /** The domain of a service whose account is there. */
-      const existing = Effect.fn("InterWorx.existing")(function* (account: Account) {
+      const existing = Effect.fn("InterWorx.existing")(function* (account: Held) {
         const found = yield* foundOf(account);
         return Option.isSome(found)
           ? found.value.domain

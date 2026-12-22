@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { keptFactsWith, QuestionFields, withoutSecrets } from "#components/CustomFields";
+import { keptFactsWith, QuestionFields, withGaps, withoutSecrets } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Opening } from "#components/Opening";
@@ -67,14 +67,17 @@ export const TicketFields = Html.component({
       const factsOf = (filled: ReadonlyArray<TicketField>) =>
         Facts(
           h,
-          keptFactsWith(words, filled, (field) =>
-            FieldPassword(h, {
-              props: {
-                id: { id, field: field.id },
-                label: texts.sales.service.showPassword,
-                hint: texts.sales.shownHint,
-              },
-            }),
+          withGaps(
+            words,
+            keptFactsWith(words, filled, (field) =>
+              FieldPassword(h, {
+                props: {
+                  id: { id, field: field.id },
+                  label: texts.sales.service.showPassword,
+                  hint: texts.sales.shownHint,
+                },
+              }),
+            ),
           ),
         );
       return h.section.class("card stack").children(

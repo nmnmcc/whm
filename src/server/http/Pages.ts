@@ -236,12 +236,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
       },
     });
     return remembering(request, response);
-  }).pipe(
-    Effect.catchCauseIf(
-      (cause) => !Cause.hasInterruptsOnly(cause),
-      (cause) => sorry(cause),
-    ),
-  );
+  }).pipe(Effect.catchCause(sorry));
 
 /** Answers requests for the pages of a side. */
 const answer = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(

@@ -4,7 +4,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { keptFacts } from "#components/CustomFields";
+import { keptFacts, withGaps } from "#components/CustomFields";
 import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -210,17 +210,13 @@ export const Domain = Html.component({
             ]),
           ),
           Array.isReadonlyArrayNonEmpty(domain.registryFields) &&
-            h.section.class("stack").children(
-              h.h2(messages.registry.asked.title),
-              Facts(
-                h,
-                Array.map(keptFacts(words, domain.registryFields), ([field, kept]) => [
-                  field,
-                  kept === "" ? common.notGiven : kept,
-                ]),
+            h.section
+              .class("stack")
+              .children(
+                h.h2(messages.registry.asked.title),
+                Facts(h, withGaps(words, keptFacts(words, domain.registryFields))),
+                h.div.class("row").children(opening("registry", common.edit, "services.commands")),
               ),
-              h.div.class("row").children(opening("registry", common.edit, "services.commands")),
-            ),
           h.section.class("stack").children(
             h.h2(own.notices.title),
             Table(h, words, {

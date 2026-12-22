@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Copyable } from "#components/Copyable";
-import { keptFacts } from "#components/CustomFields";
+import { keptFacts, withGaps } from "#components/CustomFields";
 import { peppolIdText } from "#components/Electronic";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
@@ -123,11 +123,7 @@ export const CustomerProfile = Html.component({
             [own.marketing, answer(marketing)],
             [own.entryLinks, answer(entryLinks)],
           ]),
-        questions: ({ fields }: Customer) =>
-          Facts(
-            h,
-            Array.map(keptFacts(words, fields), ([name, value]) => [name, given(value)] as const),
-          ),
+        questions: ({ fields }: Customer) => Facts(h, withGaps(words, keptFacts(words, fields))),
       };
 
       const part = (name: Exclude<ProfilePart, "email">, customer: Customer) =>
