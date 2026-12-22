@@ -1077,7 +1077,8 @@ layer(services, {
       yield* asked(() => page.getByRole("button", { name: "Total" }).click());
       assert.strictEqual(yield* asked(() => text.inputValue()), "Pay by {{dueOn}}, in all {{total}}");
       // What has been typed is not lost between the keys, and shows at once how it arrives.
-      yield* asked(() => page.frameLocator("iframe").getByText("Pay by Jan").waitFor());
+      const arrived = page.frameLocator("iframe").locator("p");
+      yield* asked(() => arrived.filter({ hasText: /^Pay by [^{]+, in all [^{]+$/ }).waitFor());
     }).pipe(Effect.scoped),
   );
 
