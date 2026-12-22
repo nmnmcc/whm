@@ -36,6 +36,7 @@ import { Failure } from "./Failure.ts";
 import { Rights } from "./Rights.ts";
 import { done, failed, idle, pending, Submission, told } from "./Submission.ts";
 import { Unsaved } from "./Unsaved.ts";
+import { Kept, type Texts, Unsent, wrote } from "./Unsent.ts";
 import { Words } from "./Words.ts";
 
 /** A part of what a form holds, and how the whole looks with another value in its place. */
@@ -175,6 +176,8 @@ interface Options<A, Whole, Args, Sent, R> {
   readonly forget?: (values: Whole) => Whole;
   /** Nobody would miss what it holds, such as a choice, a filter or what someone signs in with. Whoever leaves is not asked. */
   readonly isFleeting?: boolean;
+  /** The texts that the browser keeps until they are sent, if the page says under which name. */
+  readonly keeps?: (whole: Cell<Whole, Whole>) => ReadonlyArray<Cell<string, Whole>>;
 }
 
 const anyhow = { disableChecks: true };
@@ -212,6 +215,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     input,
     isFleeting = false,
     isOnceOnly = false,
+    keeps = Array.empty,
     needs,
   }: Options<A, Whole, Args, Sent, R>,
   args: (input: A, subject: Subject) => Args,
@@ -249,6 +253,23 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   const problemsOf = (values: unknown): Problem.Problems =>
     Result.match(decode(values), { onFailure: ({ issue }) => Problem.ofIssue(issue), onSuccess: () => new Map() });
 
+  const wholeOf = (value: Whole): Cell<Whole, Whole> => ({ path: "", value, set: Function.identity });
+  const textsOf = (values: Whole): Texts =>
+    Record.fromIterableWith(keeps(wholeOf(values)), ({ path, value }) => [path, value]);
+  /** What it holds once somebody comes back to it. */
+  const withKept = (values: Whole, kept: Kept | null | undefined): Whole =>
+    Array.reduce(Record.toEntries(kept?.texts ?? {}), values, (whole, [path, text]) =>
+      pipe(
+        Array.findFirst(keeps(wholeOf(whole)), (cell) => cell.path === path),
+        Option.match({ onNone: () => whole, onSome: ({ set }) => set(text) }),
+      ),
+    );
+  /** What the browser is to keep of it from now on. */
+  const unsentIn = (kept: Kept, values: Whole, known: Whole) => {
+    const texts = textsOf(values);
+    return wrote({ name: kept.name, texts: Equal.equals(texts, textsOf(known)) ? null : texts });
+  };
+
   return Html.component({
     name,
     props: Schema.Struct({
@@ -256,6 +277,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       subject,
       /** What is told once it was done, or null if what comes then says it by itself. Otherwise it was saved. */
       success: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      /** What the browser has kept of it, or null if it keeps nothing. */
+      kept: Schema.optionalKey(Schema.NullOr(Kept)),
     }),
     model: Schema.Struct({
       values: Values,
@@ -275,25 +298,42 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       unsaved: {
         provider: Unsaved,
         optional: true,
-        report: ({ known, values }) => (isFleeting || Equal.equals(values, known) ? "nothing" : "page"),
+        report: ({ known, values }, { kept }) =>
+          isFleeting || Equal.equals(values, known) || Equal.equals(values, withKept(known, kept)) ? "nothing" : "page",
       },
+      unsent: { provider: Unsent, optional: true },
     },
     shares: { key: Within, value: () => null, schema: Schema.Null, receives: ["Changed"] },
   }).make({
-    init: ($) => ({ values: $.props.initial, known: $.props.initial, drafts: {}, tried: false, submission: idle }),
-    onPropsChange: ({ initial }, previous) =>
-      Equal.equals(initial, previous.initial) ? undefined : Message.Refreshed({ values: initial }),
+    init: ({ props: { initial, kept } }) => ({
+      values: withKept(initial, kept),
+      known: initial,
+      drafts: {},
+      tried: false,
+      submission: idle,
+    }),
+    onPropsChange: ({ initial, kept }, previous) =>
+      Equal.equals(initial, previous.initial) && Equal.equals(kept, previous.kept)
+        ? undefined
+        : Message.Refreshed({ values: initial }),
     update: ($, message) =>
       Message.match(message, {
-        Changed: ({ drafts, values }) => ({
-          ...$.model,
-          drafts,
-          values,
-          submission: $.model.submission._tag === "Done" ? idle : $.model.submission,
-        }),
+        Changed: ({ drafts, values }) => {
+          const { known, submission } = $.model;
+          const { kept } = $.props;
+          const next = $.set({
+            ...$.model,
+            drafts,
+            values,
+            submission: submission._tag === "Done" ? idle : submission,
+          });
+          return Predicate.isNullish(kept) ? next : next.send(Unsent, unsentIn(kept, values, known));
+        },
         // What the form is about has changed elsewhere. Only what someone has typed here stays.
         Refreshed: ({ values }) =>
-          Equal.equals($.model.values, $.model.known) ? { ...$.model, values, known: values, drafts: {} } : $.model,
+          Equal.equals($.model.values, $.model.known)
+            ? { ...$.model, values: withKept(values, $.props.kept), known: values, drafts: {} }
+            : $.model,
         // Nothing is sent while the last thing is on its way.
         Pressed: () =>
           $.model.submission._tag === "Pending"
@@ -313,22 +353,23 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
               }),
         Sent: ({ result, values: sent }) => {
           const { drafts, values } = $.model;
-          const { success = $.reads.words.messages.common.saved } = $.props;
-          const next = $.set({
-            values: isOnceOnly ? $.props.initial : forget(values),
-            known: isOnceOnly ? $.props.initial : forget(sent),
+          const { initial, kept, success = $.reads.words.messages.common.saved } = $.props;
+          const held = { values: isOnceOnly ? initial : forget(values), known: isOnceOnly ? initial : forget(sent) };
+          const step = $.set({
+            ...held,
             // Someone may have gone on typing in the meantime.
             drafts: isOnceOnly || Equal.equals(values, sent) ? {} : drafts,
             tried: false,
             submission: done,
           }).emit(Events.Sent({ result, values: sent }));
+          const next = Predicate.isNullish(kept) ? step : step.send(Unsent, unsentIn(kept, held.values, held.known));
           return success === null ? next : next.send(ToastProvider, told(success));
         },
         Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
       }),
     parts: (p, { drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
-      const whole: Cell<Whole, Whole> = { path: "", value: values, set: Function.identity };
+      const whole = wholeOf(values);
       return {
         whole,
         submission,

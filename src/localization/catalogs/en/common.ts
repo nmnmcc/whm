@@ -300,6 +300,8 @@ export const common = {
     quote: "Quote",
     preview: "Preview",
     quoteFrom: "Quote a message",
+    /** Below a text that is there again after the page was closed. */
+    kept: "Your browser keeps this text until you send it.",
   },
   /** Another plan, another term or other options for a running service. */
   change: {

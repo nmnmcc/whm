@@ -69,6 +69,9 @@ export const CustomerSession = Schema.Struct({
 });
 export type CustomerSession = typeof CustomerSession.Type;
 
+/** Who works in the account, whichever account it is: the person, or the administrator who acts for its customer. */
+export const actorIn = ({ as }: CustomerSession): UserId | AdminId => (as._tag === "Contact" ? as.userId : as.id);
+
 /** The permission without which an administrator has no mails about something, as they could not look at it either. */
 export const noticeNeeds: Record<StaffNotice, Permission> = {
   tickets: "support",

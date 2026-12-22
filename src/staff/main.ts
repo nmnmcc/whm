@@ -16,6 +16,7 @@ import {
   isInOwnTime,
   logging,
   replaceWhenOutdated,
+  storage,
 } from "#components/Start";
 import { CustomerRoute } from "#customer/routes";
 import { StaffVisit } from "#domain/Site";
@@ -47,7 +48,9 @@ const page = Effect.gen(function* () {
     Layer.provide(http(base, catalog.shared.common)),
     Layer.provideMerge(Confirmer.layer),
   );
-  return Layer.effectDiscard(taken).pipe(Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients]));
+  return Layer.effectDiscard(taken).pipe(
+    Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients, storage]),
+  );
 });
 
 Layer.unwrap(page).pipe(Layer.provide(logging), Layer.launch, Effect.runFork);
