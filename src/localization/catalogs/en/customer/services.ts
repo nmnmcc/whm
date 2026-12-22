@@ -18,6 +18,7 @@ export const services = {
     suspendedWith: "This add-on is suspended together with the service that it is for.",
     toInvoices: "Show unpaid invoices",
     parent: "Add-on for",
+    billing: "Plan and billing",
     endsOn: (day: string) =>
       `This service ends on ${day} and is then deleted with all its data. Save what you still need before.`,
     endsNow: "This service is being deleted with all its data.",
@@ -27,14 +28,14 @@ export const services = {
     lastDay: "Ends on",
     since: "Since",
     order: "Order",
-    serverTitle: "Access data",
+    access: "How you get in",
+    password: "Password",
     server: "Server",
     ip: "IP address",
     username: "User name",
     nameservers: "Name servers",
   },
   panel: {
-    title: "Control panel",
     open: "Open the control panel",
     shortcuts: "Parts of the control panel",
     shortcut: {
@@ -45,6 +46,7 @@ export const services = {
       backups: "Backups",
       domains: "Domains",
     },
+    usage: "Usage",
     disk: "Storage",
     traffic: "Traffic",
     of: (used: string, limit: string) => `${used} of ${limit}`,
@@ -78,6 +80,13 @@ export const services = {
     newPasswordQuestion: (name: string) => `Make a new password for ${name}?`,
     newPasswordConsequence: "The old password stops working. Note the new one down, as it is shown only once.",
   },
+  look: {
+    astray: (domain: string) => `Whoever opens ${domain} does not get to this service.`,
+    enter:
+      "Enter these name servers where the domain is registered. It can take a day until that has reached everyone.",
+    record: (address: string) =>
+      `If its name servers are to stay as they are, let its A record point to ${address} instead.`,
+  },
   addons: {
     title: "Add-ons",
     addon: "Add-on",
@@ -89,7 +98,7 @@ export const services = {
     empty: "There is nothing to renew at the moment.",
     period: "Next period",
     all: "Add all to cart",
-    put: (name: string) => `Add ${name} to cart`,
+    put: (name: string) => `Add to cart: ${name}`,
   },
   cancel: {
     title: "Cancel this service",

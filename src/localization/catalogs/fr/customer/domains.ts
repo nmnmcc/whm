@@ -41,6 +41,7 @@ export const domains: CustomerTexts["domains"] = {
     premium:
       "Le registre demande davantage pour ce nom que pour les autres. Il se renouvelle année par année, à un prix qui lui est propre.",
     isOff: "Le nom de domaine n’est pas renouvelé. À son expiration, quelqu’un d’autre pourra l’enregistrer.",
+    from: (day) => `Vous pourrez le renouveler vous-même à partir du ${day}.`,
     turnOn: "Renouveler automatiquement",
     turnOff: "Ne pas renouveler",
     question: (name: string) => `Laisser expirer ${name} ?`,
@@ -77,6 +78,9 @@ export const domains: CustomerTexts["domains"] = {
   },
   nameservers: {
     title: "Serveurs de noms",
+    change: "Modifier les serveurs de noms",
+    unknown: "Nous ne les connaissons pas.",
+    ours: "Saisir nos serveurs de noms",
     names: "Noms d’hôte, un par ligne",
     hint: "Deux au minimum. Une modification peut mettre un jour à se propager partout.",
   },

@@ -20,6 +20,7 @@ export const services: CustomerTexts["services"] = {
     suspendedWith: "Cette option supplémentaire est suspendue avec le service auquel elle se rattache.",
     toInvoices: "Voir les factures impayées",
     parent: "Option supplémentaire de",
+    billing: "Formule et facturation",
     endsOn: (day: string) =>
       `Ce service prend fin le ${day}, puis il est supprimé avec toutes ses données. Sauvegardez avant ce dont vous avez encore besoin.`,
     endsNow: "Ce service est en cours de suppression avec toutes ses données.",
@@ -29,14 +30,14 @@ export const services: CustomerTexts["services"] = {
     lastDay: "Prend fin le",
     since: "Depuis le",
     order: "Commande",
-    serverTitle: "Données d’accès",
+    access: "Votre accès",
+    password: "Mot de passe",
     server: "Serveur",
     ip: "Adresse IP",
     username: "Nom d’utilisateur",
     nameservers: "Serveurs de noms",
   },
   panel: {
-    title: "Panneau de gestion",
     open: "Ouvrir le panneau de gestion",
     shortcuts: "Rubriques du panneau de contrôle",
     shortcut: {
@@ -47,6 +48,7 @@ export const services: CustomerTexts["services"] = {
       backups: "Sauvegardes",
       domains: "Domaines",
     },
+    usage: "Utilisation",
     disk: "Espace disque",
     traffic: "Trafic",
     of: (used: string, limit: string) => `${used} sur ${limit}`,
@@ -81,6 +83,13 @@ export const services: CustomerTexts["services"] = {
     newPasswordConsequence:
       "L’ancien mot de passe ne fonctionne plus. Notez le nouveau, car il n’est affiché qu’une seule fois.",
   },
+  look: {
+    astray: (domain) => `Les visiteurs de ${domain} n’arrivent pas sur ce service.`,
+    enter:
+      "Saisissez ces serveurs de noms là où le domaine est enregistré. La modification peut mettre un jour à se propager partout.",
+    record: (address) =>
+      `Si ses serveurs de noms doivent rester les mêmes, faites plutôt pointer son enregistrement A vers ${address}.`,
+  },
   addons: {
     title: "Options supplémentaires",
     addon: "Option supplémentaire",
@@ -92,7 +101,7 @@ export const services: CustomerTexts["services"] = {
     empty: "Il n’y a rien à renouveler pour le moment.",
     period: "Période suivante",
     all: "Tout ajouter au panier",
-    put: (name: string) => `Ajouter ${name} au panier`,
+    put: (name: string) => `Ajouter au panier : ${name}`,
   },
   cancel: {
     title: "Résilier ce service",

@@ -740,7 +740,7 @@ export const Settings = Html.component({
             group(
               "outside",
               fields.checkbox(cell("watchServers"), said("watchServers")),
-              fields.checkbox(cell("lookAtHostedDomains"), said("lookAtHostedDomains")),
+              fields.checkbox(cell("lookAtDomains"), said("lookAtDomains")),
               fields.checkbox(cell("askForReleases"), said("askForReleases")),
               fields.checkbox(cell("ratesDaily"), said("ratesDaily")),
             ),

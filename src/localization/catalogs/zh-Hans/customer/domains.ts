@@ -36,6 +36,7 @@ export const domains: CustomerTexts["domains"] = {
       `域名会自动续费：${years}的费用为 ${amount}，应于 ${day}支付。`,
     premium: "注册局对此域名收取更高的费用，须按其专属价格逐年续费。",
     isOff: "域名不会续费。到期后，其他人可以注册它。",
+    from: (day) => `您可以从${day}起自行续费。`,
     turnOn: "自动续费",
     turnOff: "不再续费",
     question: (name: string) => `要让 ${name} 到期吗？`,
@@ -71,6 +72,9 @@ export const domains: CustomerTexts["domains"] = {
   },
   nameservers: {
     title: "域名服务器",
+    change: "更改域名服务器",
+    unknown: "我们不知道目前使用的是哪些。",
+    ours: "填入我们的域名服务器",
     names: "主机名，每行一个",
     hint: "至少两个。更改可能需要一天才能全面生效。",
   },

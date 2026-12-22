@@ -84,6 +84,8 @@ export const SiteView = Schema.Struct({
   staffReset: Schema.Boolean,
   /** Whether some way to pay keeps payment methods of customers. */
   keepsPayMethods: Schema.Boolean,
+  /** Whether it is looked up once a day where domains lead. */
+  looksAtDomains: Schema.Boolean,
   /** Whether customers can pay several invoices at once. */
   jointPayments: Schema.Boolean,
   /** Whether staff keep projects, and whether customers see theirs. */

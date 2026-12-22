@@ -17,6 +17,7 @@ import { Basket, Change, changing, countOf, type Item, type Renewal, type Renewe
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { RenewalTerm } from "../domains/RenewalTerm.ts";
 import { Currencies } from "./Currencies.ts";
 import { DomainForm, TermFields } from "./Domains.ts";
 import { Promotion } from "./Promotion.ts";
@@ -175,7 +176,8 @@ export const Cart = Html.component({
           );
       };
 
-      const renewal = ({ domainId, name }: Renewal, index: number) => {
+      const renewal = (one: Renewal, index: number) => {
+        const { domainId, name } = one;
         const host = format.host(name);
         return h.li
           .key(`renewal ${domainId}`)
@@ -192,6 +194,7 @@ export const Cart = Html.component({
                 onSome: ({ currency, lines }) => Priced(currency, { lines }, null),
               },
             ),
+            RenewalTerm(h, { props: { renewal: one } }),
           );
       };
 

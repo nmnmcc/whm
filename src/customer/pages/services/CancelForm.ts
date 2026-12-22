@@ -1,6 +1,6 @@
 /** How a customer ends a service. Each way says what becomes of it. */
 import { Array, Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
@@ -13,6 +13,7 @@ import { HostName } from "#domain/Text";
 import { CancelKind } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
+import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
 class CancelService extends UiHttpApi.CommandService<CancelService>()("customer/CancelService", {
@@ -27,6 +28,10 @@ const CancellationForm = Form.about("CancellationForm", ServiceId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
+const { Service: page } = Router.navigable(CustomerRoute);
+
+const Message = UiSchema.TaggedEnum({ Cancelled: {} });
+
 export const CancelForm = Html.component({
   name: "CancelForm",
   props: Schema.Struct({
@@ -37,12 +42,12 @@ export const CancelForm = Html.component({
     renewedDomain: Schema.NullOr(HostName),
   }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Cancelled: ($) => $.run(page.push({ params: { id: $.props.id } }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, words } = h.reads;
       const { cancel: own } = texts.services;
@@ -57,6 +62,7 @@ export const CancelForm = Html.component({
           subject: id,
           initial: { kind: nextDue === null ? "immediate" : "end_of_period", reason: "", stopDomain: false },
         },
+        onEmit: { Sent: () => Message.Cancelled() },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const kind = fields.cell("kind");
@@ -72,7 +78,7 @@ export const CancelForm = Html.component({
                 hint: own.stopDomainHint,
               }),
             fields.area(fields.cell("reason"), { label: own.reason }),
-            fields.submit(own.submit),
+            fields.finish(own.submit, CustomerRoute.Service.href({ params: { id } })),
           );
         },
       });

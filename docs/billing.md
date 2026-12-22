@@ -477,7 +477,8 @@ PayPal, and never at wsctl. Stripe, PayPal, Mollie and Authorize.net keep them o
 renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add with Stripe** and the
 like on their page of payment methods. Staff do the same for a customer
 on the tab **Payment methods** of the customer, on a page of the provider, except for PayPal: only the customer can sign
-in to their PayPal account to approve it.
+in to their PayPal account to approve it. While nothing keeps payment methods, customers do not have this page in their
+navigation, and it says that each invoice is paid by itself.
 
 There, a payment method gets a name of its own and an address for its bills, if that is not the one of the account. The end
 of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end
@@ -710,7 +711,8 @@ renewal then.
 
 A domain is renewed by itself, for the years and at the price that were agreed. Its renewal is due on the day on which it
 expires, or some days before with **Renewals of domains are due**: the invoice comes that much earlier too,
-so that a late payment still leaves time. Customers can also renew it whenever they like:
+so that a late payment still leaves time. Customers can also renew it whenever they like: **Renew now** on the page of a
+domain puts its shortest renewal into the cart, where they can choose more years, and
 the page **Renew domains** among their domains lists what they have, those that expire first before the others, and each can be put in the cart for
 as many years as its extension has a price for.
 
@@ -1003,7 +1005,7 @@ service below a service.
 ## The end of a service
 
 With **Customers can cancel services**, customers end a service by themselves, at once or at the end of the time that is
-paid. Staff can do that too with **End the service**, whatever that setting says. Nothing more is invoiced for the service
+paid, with **Cancel this service** in the menu of its page. Staff can do that too with **End the service**, whatever that setting says. Nothing more is invoiced for the service
 and its add-ons, and a credit note takes back what is unpaid for them. Nothing is paid back for the rest of the time.
 
 The customer gets a mail that says when the service ends. If the domain of the service is with you too and renews itself, the

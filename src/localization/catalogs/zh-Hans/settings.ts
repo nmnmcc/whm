@@ -537,9 +537,9 @@ export const settings: Messages["settings"] = {
       label: "每分钟检查服务器",
       help: "按每台服务器的设置，检查其是否响应以及状态地址报告的内容。关闭后，不会查询任何服务器。",
     },
-    lookAtHostedDomains: {
-      label: "每天检查托管的域名",
-      help: "检查域名指向何处，以及网站提供的证书。关闭后不会进行任何查询，之前的结果保持不变。",
+    lookAtDomains: {
+      label: "每天检查域名",
+      help: "检查托管服务的域名和已注册的域名指向何处、使用哪些域名服务器，以及网站提供的证书。关闭后不会进行任何查询，之前的结果保持不变。",
     },
     bookAccounts: {
       label: "账簿科目",

@@ -93,7 +93,7 @@ const perform = Job.match({
   Usage: ({ day, serverId }) => Usage.readServer(serverId, day),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
-  Look: ({ serviceIds }) => Hosted.look(serviceIds),
+  Look: ({ names }) => Hosted.look(names),
   Move: ({ kind }) => Stores.move(kind),
   Backup: () => Backups.make,
 });
@@ -166,22 +166,7 @@ const subjectOf = Job.match({
       Effect.map(({ name }) => name),
     ),
   Daily: ({ day }) => Effect.succeed(day),
-  Look: ({ serviceIds }) =>
-    Effect.map(
-      inquiry(
-        Database.use(({ read }) =>
-          read.query.services.findMany({ where: { id: { in: [...serviceIds] } }, columns: { domain: true } }),
-        ),
-      ),
-      (services) =>
-        Array.join(
-          Array.filter(
-            Array.map(services, ({ domain }) => domain ?? ""),
-            (name) => name !== "",
-          ),
-          " ",
-        ),
-    ),
+  Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   Move: ({ kind }) => Effect.succeed(kind),
   Backup: () => Effect.succeed(""),
 });

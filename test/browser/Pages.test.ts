@@ -10,7 +10,6 @@ import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import {
   Array,
-  Cause,
   Context,
   DateTime,
   Effect,
@@ -36,16 +35,27 @@ import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 import { CustomerRoute } from "#customer/routes";
 import { given, open, password, signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
-import type { Realm } from "#domain/Access";
 import { NetworkIssueInput } from "#domain/Content";
 import { PasswordReset } from "#domain/Credentials";
 import { Permission } from "#domain/Permission";
 import { AdminInput, RoleInput } from "#domain/Staff";
 import { StaffRoute } from "#staff/routes";
 
-import { proofFor } from "../support/proof.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, cutOff, listenTo, narrow, obstacles, opened, untrueStars, visitor, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  cutOff,
+  isInSight,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  signIn,
+  untrueStars,
+  visitor,
+  wide,
+} from "./person.ts";
 
 interface Route {
   readonly _tag: string;
@@ -171,27 +181,6 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
     };
   });
 
-/** Signs in as the page does, which solves the puzzle that it is answered with first. */
-const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) => {
-  const post = (headers: Readonly<Record<string, string>>) =>
-    asked(() =>
-      context.request.post(`${url}/api/sessions/${realm}`, {
-        headers: { "sec-fetch-site": "same-origin", ...headers },
-        data: { email, password, code: null },
-      }),
-    );
-  return Effect.filterOrFail(
-    Effect.gen(function* () {
-      const first = yield* post({});
-      if (first.status() !== 428) return first;
-      const puzzle = new Response(yield* asked(() => first.text()), { status: 428 });
-      return yield* post(yield* proofFor(puzzle));
-    }),
-    (response) => response.ok(),
-    (response) => new Cause.IllegalArgumentError(`Nobody signed in: ${response.status()}`),
-  );
-};
-
 /** Staff at work, for all who need nothing but to be signed in, as nobody may sign in as often as there are tests. */
 class Office extends Context.Service<Office, BrowserContext>()("wsctl/test/Office") {
   static readonly layer = Layer.effect(
@@ -295,13 +284,6 @@ const endOf = (part: Locator) =>
   Effect.map(
     asked(() => part.boundingBox()),
     (box) => box !== null && Math.round(box.x + box.width),
-  );
-
-/** Whether somebody sees the whole of something without scrolling. */
-const isInSight = (page: Page, part: Locator) =>
-  Effect.map(
-    asked(() => part.boundingBox()),
-    (box) => box !== null && box.y >= 0 && box.y + box.height <= (page.viewportSize()?.height ?? 0),
   );
 
 /** Puts a product with a domain into the cart, without which nothing leads to the checkout. */

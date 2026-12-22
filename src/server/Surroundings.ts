@@ -58,6 +58,7 @@ export const siteView = (settings: Settings) =>
       afterOrder: settings.afterOrder,
       renewAhead: settings.renewAhead,
       keepsPayMethods: Array.isReadonlyArrayNonEmpty(keepers),
+      looksAtDomains: settings.lookAtDomains,
       jointPayments: settings.jointPayments,
       projects: settings.projects,
       projectsShown: settings.projects && settings.projectsShown !== null,

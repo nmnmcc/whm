@@ -664,9 +664,7 @@ const hostedLooks = attempt(
   "look",
   null,
   operation(
-    Effect.flatMap(Office, ({ settings, today }) =>
-      settings.lookAtHostedDomains ? Hosted.orderLooks(today) : Effect.void,
-    ),
+    Effect.flatMap(Office, ({ settings, today }) => (settings.lookAtDomains ? Hosted.daily(today) : Effect.void)),
   ),
 ).pipe(Effect.withSpan("Daily.look"));
 

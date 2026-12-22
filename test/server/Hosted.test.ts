@@ -8,7 +8,7 @@ import type { CustomerId, ProductId } from "#domain/Ids";
 import type { Cell } from "#domain/Reports";
 import { HostName } from "#domain/Text";
 import * as Daily from "#server/Daily";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Hosted from "#server/Hosted";
 import * as Logs from "#server/Logs";
@@ -167,14 +167,56 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
     }),
   );
 
+  test.effect("are looked at once, for the hosting and for the registration of a name", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* World.holding();
+      const { id } = customer;
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const service = yield* hosting(id, product, domain.name);
+      yield* elsewhere({
+        [domain.name]: {
+          addresses: ["198.51.100.7"],
+          nameservers: ["ns1.example.org", "ns2.example.org"],
+          shows: trusted,
+        },
+      });
+      yield* looked;
+      const all = yield* Database.use(({ read }) => read.query.looks.findMany({ columns: { name: true } }));
+      assert.deepStrictEqual(all, [{ name: domain.name }]);
+      const own = ofAccount(id);
+      const seen = yield* inquiry(own(Hosted.ofDomain(domain.id)));
+      World.isWith(seen ?? {}, {
+        leading: "elsewhere",
+        nameservers: ["ns1.example.org", "ns2.example.org"],
+        certificateState: "valid",
+      });
+      World.isWith((yield* inquiry(own(Hosted.ofService(service.id)))) ?? {}, { serviceId: service.id, ...seen });
+    }),
+  );
+
+  test.effect("say of a domain that has no hosting here where it leads, and not whether that is right", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* World.holding();
+      const { id } = customer;
+      const other = yield* World.addCustomer("Grace Hopper");
+      assert.isNull(yield* inquiry(ofAccount(id)(Hosted.ofDomain(domain.id))));
+      yield* looked;
+      const seen = yield* inquiry(ofAccount(id)(Hosted.ofDomain(domain.id)));
+      World.isWith(seen ?? {}, { leading: null, addresses: [here], certificateState: "valid" });
+      assert.deepStrictEqual(yield* inquiry(Hosted.staffOfDomain(domain.id)), seen);
+      assert.strictEqual(yield* ruleOf(inquiry(ofAccount(other.id)(Hosted.ofDomain(domain.id)))), "NotFound");
+      assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 0);
+    }),
+  );
+
   test.effect("are not looked at while the operator does not want it", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       yield* hosting(id, yield* World.addProduct({ prices: { monthly: 1000 } }), "stays.example");
-      yield* World.setRules({ lookAtHostedDomains: false });
+      yield* World.setRules({ lookAtDomains: false });
       yield* looked;
       assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 0);
-      yield* World.setRules({ lookAtHostedDomains: true });
+      yield* World.setRules({ lookAtDomains: true });
       yield* looked;
       assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 1);
     }),

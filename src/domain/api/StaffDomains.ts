@@ -19,6 +19,7 @@ import { Page } from "../Page.ts";
 import { HostName } from "../Text.ts";
 import { DomainRecord } from "../Whois.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { lookOfDomain } from "./Hosted.ts";
 import {
   registrarViews,
   registrarWork,
@@ -71,6 +72,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     }),
     /** What the registry of its extension says of any name, whoever has it. */
     HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
+    lookOfDomain,
     ...registrarViews,
     setAutoRenew.annotate(NeedsOfStaff, "services.change"),
     showAuthCode.annotate(NeedsOfStaff, "services.passwords").middleware(Confirmed),

@@ -110,12 +110,13 @@ export const PayMethods = Html.component({
       const own = common.payMethods;
       const { empty, intro, perInvoice } = texts.billing.payMethods;
       const { add, edit, kept } = h.props.route.search;
+      const all = AsyncResult.all({ keepers: h.queries.keepers, methods: h.queries.methods });
 
       return Page(h, {
         props: { title: texts.titles.PayMethods },
         view: (page) =>
           h.section.class("stack").children(
-            Loaded(h, words, AsyncResult.all(h.queries), ({ keepers: { canRemove, gateways }, methods }) => {
+            Loaded(h, words, all, ({ keepers: { canRemove, gateways }, methods }) => {
               const title = page.title(h.h1);
               if (Array.isReadonlyArrayEmpty(gateways) && Array.isReadonlyArrayEmpty(methods)) {
                 const invoices = {

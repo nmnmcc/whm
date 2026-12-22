@@ -472,8 +472,8 @@ const usual = {
   askForReleases: setting(Schema.Boolean, true),
   /** Whether the servers are asked every minute, as far as each is set up for it. */
   watchServers: setting(Schema.Boolean, true),
-  /** Whether the daily work looks where hosted domains lead and which certificates their websites show. */
-  lookAtHostedDomains: setting(Schema.Boolean, true),
+  /** Whether the daily work looks where hosted and registered domains lead, and which certificates their websites show. */
+  lookAtDomains: setting(Schema.Boolean, true),
   /** What customers receive of their documents who choose nothing themselves. */
   invoiceFormat: setting(Format, "pdf"),
   /** BT-30: the number of the company in the trade register, which e-invoices need from those without a VAT number. */
@@ -738,7 +738,7 @@ export const sectionOf: Readonly<
   keepIncomingMails: "automation",
   askForReleases: "automation",
   watchServers: "automation",
-  lookAtHostedDomains: "automation",
+  lookAtDomains: "automation",
   bookAccounts: "books",
   datev: "books",
   invoiceFormat: "einvoicing",

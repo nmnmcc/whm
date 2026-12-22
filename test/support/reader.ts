@@ -39,6 +39,7 @@ const site: SiteView = {
   afterOrder: "invoice",
   renewAhead: false,
   keepsPayMethods: true,
+  looksAtDomains: true,
   jointPayments: true,
   projects: false,
   projectsShown: false,

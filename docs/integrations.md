@@ -95,6 +95,11 @@ A server that later shows another certificate, such as a new one of its own, is 
 The page of the server asks for it again, and the log keeps who trusted which. Its status address is read in the same way,
 so it has to show the same certificate. A real certificate spares you all of that.
 
+The page of a service begins with how its customer gets in: **Open the control panel** signs them in, with links to parts of
+the panel beside it, such as webmail and files. Below are the user name, the server, its address and the name servers,
+each with a button that copies it, and another password. If the panel does not answer, the page says so and shows the
+rest.
+
 **A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer, and the
 rest is done by hand. When wsctl itself sets up, suspends, reactivates, deletes or changes such a service, after a payment,
 a debt or a wish of the customer, it opens a ticket in the **Department for work by hand** of **Setup → Orders and
@@ -516,19 +521,21 @@ Enhance gave.
   machines of Virtualizor, which tells neither their plan nor whether they are suspended, nor those of SolusVM 2 and
   Hetzner Cloud, nor servers of Pterodactyl.
 
-### Where hosted domains lead
+### Where domains lead
 
-Once a day wsctl asks for the addresses of the domain of every hosting service that runs, and compares them with the
-address of the service, of its server and of the host name of its server. A domain that leads elsewhere or nowhere does
-not reach the account: its name servers or its records of the kinds A and AAAA are wrong, or its websites are somewhere
-else on purpose. wsctl also reads the certificate that the website shows at the first of the addresses, and tells whether
-browsers trust it and until when it is valid.
+Once a day wsctl asks for the addresses and the name servers of the domain of every hosting service that runs, and of
+every domain that is registered. It compares the addresses with the address of the service, of its server and of the host
+name of its server. A domain that leads elsewhere or nowhere does not reach the account: its name servers or its records of
+the kinds A and AAAA are wrong, or its websites are somewhere else on purpose. wsctl also reads the certificate that the
+website shows at the first of the addresses, and tells whether browsers trust it and until when it is valid.
 
-The page of the service shows both to staff and to its customer. **Sales → Hosted domains** has all of them, or those that
-lead astray or whose certificates need care, and **Look at all again** has them looked at within minutes, at most once an
-hour. The report **Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on port 443,
-and nothing is changed anywhere: the certificates themselves come from the panels. **Look at hosted domains every day** in
-**Setup → Automation** switches the daily looks off; what was seen before stays.
+The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads astray,
+its customer reads there which name servers to enter, and where. A domain whose website is not here only shows what was
+seen, as nothing is wrong with that. **Sales → Hosted domains** has those of all services, or those that lead astray or
+whose certificates need care, and **Look at all again** has them looked at within minutes, at most once an hour. The report
+**Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on port 443, and nothing is
+changed anywhere: the certificates themselves come from the panels. **Look at domains every day** in **Setup → Automation**
+switches the daily looks off, and the pages of services and domains then say nothing of it.
 
 ## Registrars
 
@@ -583,6 +590,11 @@ wsctl asks the registrar about each domain once in so many hours, as **Check dom
 that are on their way more often: **Check domains on their way every**. A transfer takes days, and some registries
 take hours or days with a registration too; customers get their mail when the domain has come. A renewal that was paid
 and did not happen is ordered again with each daily work.
+
+The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
+wsctl, or else those that [the daily look](#where-domains-lead) found. **Change name servers** opens the form with them,
+and **Enter our name servers** fills in those of the server where the domain has its hosting, or else the **Default name
+servers** of **Setup → Domains**.
 
 If a registrar knows another expiry date, state or other name servers than wsctl, because somebody renewed the domain
 elsewhere or moved it away, the record follows, with **Take over what registrars say**. Without it the differences wait

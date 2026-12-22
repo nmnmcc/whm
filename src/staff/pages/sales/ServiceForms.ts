@@ -265,7 +265,7 @@ export const ServiceForms = Html.component({
                 label: own.when,
                 options: Array.map(kinds, (value) => ({ value, label: vocabulary.cancelKind[value] })),
               }),
-              service.isDomainRenewed &&
+              service.registration?.autoRenew === true &&
                 service.domain !== null &&
                 fields.checkbox(fields.cell("stopDomain"), {
                   label: own.stopDomain(words.format.host(service.domain)),
