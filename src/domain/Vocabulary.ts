@@ -306,12 +306,6 @@ export const LockableField = Schema.Literals(["name", ...ProfileField.literals])
 export type LockableField = typeof LockableField.Type;
 
 /**
- * How people are asked whether they want news and offers when they make an
- * account: with a box to tick, or not at all.
- */
-export const ConsentBox = Schema.Literals(["unticked", "ticked", "absent"]);
-export type ConsentBox = typeof ConsentBox.Type;
-/**
  * What became of a mail that came in. One that is `held` waits in a ticket for
  * the staff, as its sender has no part there. One that is `ignored` is of no
  * use, and the sender of a `refused` one should know that nobody reads it.

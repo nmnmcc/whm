@@ -181,7 +181,6 @@ export const NewTicket = Html.component({
                               fields.optionalSelect(fields.cell("serviceId"), {
                                 label: own.service,
                                 none: own.noService,
-                                isExpected: true,
                                 options: services,
                               }),
                             fields.text(fields.cell("subject"), { label: own.subject }),

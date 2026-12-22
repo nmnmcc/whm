@@ -36,25 +36,21 @@ export const ActionFields = <M, Whole extends object>(
     fields.optionalSelect(Form.at(cell, "status"), {
       label: tickets.state,
       none,
-      isExpected: true,
       options: statusesIn(words, statuses),
     }),
     fields.optionalSelect(Form.at(cell, "departmentId"), {
       label: tickets.department,
       none,
-      isExpected: true,
       options: departmentsIn(words, departments),
     }),
     fields.optionalSelect(Form.at(cell, "priority"), {
       label: texts.support.newTicket.priority,
       none,
-      isExpected: true,
       options: Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] })),
     }),
     fields.optionalSelect(Form.at(cell, "assigneeId"), {
       label: tickets.assignee,
       none,
-      isExpected: true,
       options: colleaguesIn(colleagues, null, tickets.me),
     }),
     fields.optionalSelect<"pinned" | "unpinned">(
@@ -66,7 +62,6 @@ export const ActionFields = <M, Whole extends object>(
       {
         label: own.pin,
         none,
-        isExpected: true,
         options: [
           { value: "pinned", label: own.pinned },
           { value: "unpinned", label: own.unpinned },

@@ -158,10 +158,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
       };
       return h.div.class("stack").children(
         h.div.class("row-apart").children(
-          h.label
-            .class("writing-label")
-            .attr("for", form.id(cell.path))
-            .children(label, form.isRequired(cell, "") && "*"),
+          h.label.class("writing-label").attr("for", form.id(cell.path)).children(label),
           h.div
             .class("marks")
             .attrs({ role: "group", "aria-label": own.marks })

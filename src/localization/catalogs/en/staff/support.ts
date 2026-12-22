@@ -94,7 +94,7 @@ export const support = {
     allOfCustomer: "All tickets of this customer",
     meanwhile: "Since you opened this page, something has happened to the ticket:",
     noticed: "I have seen it",
-    move: "Give to another customer or contact",
+    move: "Give to someone else",
     bill: "Bill the customer",
     moveHint: "Whoever had the ticket before has no access to it any more. What they wrote stays, with their address.",
     noContact: "The account itself",

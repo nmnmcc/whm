@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 import { AddressFields, OptionalAddressFields } from "#components/Address";
 import type { Fields } from "#components/Fields";
 import type { Cell } from "#components/Form";
+import { dialled } from "#components/Phone";
 import { blankAddress, currencies } from "#components/Profile";
 import type { Wording } from "#components/Words";
 import type { Address } from "#domain/Address";
@@ -24,17 +25,25 @@ const likelyCurrency = ({ reading, site }: CustomerVisit): string =>
 export const demands = ({ requiredFields }: SiteView, field: ProfileField): boolean =>
   Array.contains(requiredFields, field);
 
-const likelyAddress = ({ reading, site }: CustomerVisit) => blankAddress(reading.region ?? site.companyCountry);
+/**
+ * The address that a form begins with. If there has to be one, its fields are there, with the country that the browser
+ * tells. No other country is proposed, as people may not notice that it is wrong.
+ */
+export const beginningAddress = (
+  { reading, site }: CustomerVisit,
+  known: typeof Address.Encoded | null,
+): typeof Address.Encoded | null => known ?? (demands(site, "address") ? blankAddress(reading.region) : null);
 
 /** What such a form begins with. */
 export const beginningOf = (visit: CustomerVisit) => ({
   company: "",
-  address: demands(visit.site, "address") ? likelyAddress(visit) : null,
+  address: beginningAddress(visit, null),
   phone: null,
   taxId: "",
   language: visit.reading.language,
   timeZone: null,
-  marketing: visit.site.consent.box === "ticked",
+  // Only what somebody ticks themselves is consent.
+  marketing: false,
   currency: likelyCurrency(visit),
 });
 
@@ -46,12 +55,13 @@ export const OwnAddress = <M, Whole extends object>(
   visit: CustomerVisit,
   fields: Fields<M, Whole>,
   address: Cell<typeof Address.Encoded | null, Whole>,
-) => {
-  const blank = likelyAddress(visit);
-  return demands(visit.site, "address")
-    ? AddressFields(h, words, fields, { ...address, value: address.value ?? blank })
-    : OptionalAddressFields(h, words, fields, address, { blank, label: profile.hasAddress });
-};
+) =>
+  address.value !== null && demands(visit.site, "address")
+    ? AddressFields(h, words, fields, { ...address, value: address.value })
+    : OptionalAddressFields(h, words, fields, address, {
+        blank: blankAddress(visit.reading.region),
+        label: profile.hasAddress,
+      });
 
 interface Cells<Whole> {
   readonly address: Cell<typeof Address.Encoded | null, Whole>;
@@ -80,25 +90,24 @@ export const AccountFields = <M, Whole extends object>(
     fields.text(company, {
       label: profile.company,
       autocomplete: "organization",
-      isExpected: demands(site, "company"),
+      isDemanded: demands(site, "company"),
     }),
     // It can be said later, unless it has to be there.
     demands(site, "phone") &&
       fields.optionalText(phone, {
         label: profile.phone,
-        hint: profile.phoneHint,
-        type: "tel",
+        ...dialled(words, phone.value, address.value),
         autocomplete: "tel",
-        isExpected: true,
+        isDemanded: true,
       }),
-    fields.text(taxId, { label: profile.taxId, hint: profile.taxIdHint, isExpected: demands(site, "taxId") }),
+    fields.text(taxId, { label: profile.taxId, hint: profile.taxIdHint, isDemanded: demands(site, "taxId") }),
     site.currencies.length > 1 &&
       fields.select(currency, {
         label: register.currency,
         hint: register.currencyHint,
         options: currencies(words, site.currencies),
       }),
-    site.consent.box !== "absent" &&
+    site.consent.isAsked &&
       fields.checkbox(marketing, { label: words.translate(site.consent.text) || profile.marketing }),
   );
 };

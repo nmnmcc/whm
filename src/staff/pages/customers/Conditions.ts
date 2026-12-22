@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Facts } from "#components/Show";
+import { Unfold } from "#components/Unfold";
 import { Words, type Wording } from "#components/Words";
 import { Reach } from "#domain/Campaigns";
 import {
@@ -78,12 +79,11 @@ const inputs = <M, Whole extends object>(h: Html.H<M>, { format }: Wording, fiel
   /** Any of some things. There is nothing to ask if there is nothing to choose. */
   facet: <A extends string>(cell: Form.Cell<ReadonlyArray<A>, Whole>, label: string, offers: Offers<A>) =>
     Array.isReadonlyArrayNonEmpty(offers) &&
-    h.details
-      .key(cell.path)
-      .children(
-        h.summary(label, cell.value.length > 0 && ` · ${format.count(cell.value.length).text}`),
-        fields.checks(cell, { label, options: offers }),
-      ),
+    Unfold(
+      h,
+      h.span(label, cell.value.length > 0 && ` · ${format.count(cell.value.length).text}`),
+      fields.checks(cell, { label, options: offers }),
+    ).key(cell.path),
 });
 
 type TypedServices = typeof ServiceConditions.Encoded;

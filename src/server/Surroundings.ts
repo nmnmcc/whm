@@ -41,7 +41,7 @@ export const siteView = (settings: Settings) =>
       sourceUrl: source.href,
       registration: settings.registration,
       requiredFields: settings.requiredFields,
-      consent: { box: settings.consentBox, text: settings.consentText },
+      consent: { isAsked: settings.askForConsent, text: settings.consentText },
       affiliates: settings.affiliates,
       cancellation: settings.cancellation,
       afterOrder: settings.afterOrder,

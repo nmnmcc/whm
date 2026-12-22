@@ -95,7 +95,7 @@ export const support: StaffTexts["support"] = {
     allOfCustomer: "Todos os chamados deste cliente",
     meanwhile: "Desde que você abriu esta página, algo aconteceu com o chamado:",
     noticed: "Estou ciente",
-    move: "Passar para outro cliente ou contato",
+    move: "Passar para outra pessoa",
     bill: "Cobrar do cliente",
     moveHint: "Quem tinha o chamado até agora deixa de ter acesso a ele. O que escreveu permanece, com o endereço.",
     noContact: "A própria conta",

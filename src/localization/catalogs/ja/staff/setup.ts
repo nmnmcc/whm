@@ -197,7 +197,7 @@ export const setup: StaffTexts["setup"] = {
       days: (count: Count) => plural(count, { other: `日` }),
       times: (count: Count) => plural(count, { other: `回` }),
       hours: (count: Count) => plural(count, { other: `時間` }),
-      afterLast: (count: Count) => plural(count, { other: `時間後（最後のメッセージから）` }),
+      silent: (count: Count) => plural(count, { other: `時間（応答なし）` }),
       beforeExpiry: (count: Count) => plural(count, { other: `日前（有効期限から）` }),
       afterExpiry: (count: Count) => plural(count, { other: `日後（有効期限から）` }),
     },
@@ -709,11 +709,6 @@ export const setup: StaffTexts["setup"] = {
     open: "誰でも",
     order: "注文する人",
     closed: "スタッフのみ",
-  },
-  consentBox: {
-    unticked: "未選択のチェックボックスを表示",
-    ticked: "選択済みのチェックボックスを表示",
-    absent: "確認しない",
   },
   blocks: {
     intro:

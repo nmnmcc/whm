@@ -237,7 +237,6 @@ export const Checkout = Html.component({
       };
 
       const order = (reader: CustomerSession) => {
-        const country = reading.region ?? site.companyCountry;
         return Result.match(cartOf(contents), {
           onFailure: (problem) =>
             h.p.class("notice notice-bad").children(Match.valueTags(problem, common.problem(format))),
@@ -248,9 +247,9 @@ export const Checkout = Html.component({
                   ? form(cart, quote, gateways, null)
                   : mayAccess(reader, "profile")
                     ? Loaded(h, words, h.queries.buyer, (buyer) =>
-                        form(cart, quote, gateways, registrantOf(buyer, country)),
+                        form(cart, quote, gateways, registrantOf(buyer, reading.region)),
                       )
-                    : form(cart, quote, gateways, registrantOf(reader, country)),
+                    : form(cart, quote, gateways, registrantOf(reader, reading.region)),
               ),
             ),
         });

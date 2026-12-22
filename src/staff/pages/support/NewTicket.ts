@@ -145,7 +145,6 @@ export const NewTicket = Html.component({
                               fields.optionalSelect(Form.at(customer, "serviceId"), {
                                 label: own.service,
                                 none: own.noService,
-                                isExpected: true,
                                 options: serviceChoices(words, services),
                               }),
                           ),

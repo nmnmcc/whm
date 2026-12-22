@@ -207,7 +207,7 @@ export const rule: Messages["rule"] = {
   pay_method_removal_closed: "Seule notre équipe peut supprimer un moyen de paiement enregistré. Veuillez nous écrire.",
   gateway_not_chosen: "Cette facture se paie de la manière choisie pour elle. Veuillez nous écrire pour la changer.",
   profile_incomplete:
-    "Il manque une information dont nous avons besoin. Veuillez remplir tout ce qui n’est pas indiqué comme facultatif.",
+    "Il manque une information dont nous avons besoin. Veuillez remplir tout ce qui est marqué d’un astérisque.",
   profile_locked: "Seule notre équipe peut modifier certaines de ces informations. Veuillez nous contacter.",
   password_short: "Ce mot de passe est trop court pour cette installation. Veuillez en choisir un plus long.",
   password_leaked:

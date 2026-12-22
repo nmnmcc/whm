@@ -9,6 +9,7 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { dialled } from "#components/Phone";
 import { languages, ZoneField } from "#components/Profile";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
@@ -18,7 +19,7 @@ import { Receiving } from "#domain/Electronic";
 import { AccountMailKind, type LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
-import { demands, OwnAddress } from "../../Opening.ts";
+import { beginningAddress, demands, OwnAddress } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -132,6 +133,11 @@ export const Account = Html.component({
 
       const names = words.messages.vocabulary.profileField;
 
+      const beginning = (account: typeof AccountView.Type) => {
+        const known = filled(account);
+        return { ...known, address: beginningAddress(visit, known.address) };
+      };
+
       const profileSection = (account: typeof AccountView.Type) => {
         const { locked } = account;
         const shown = (field: LockableField, value: string | null) =>
@@ -152,7 +158,7 @@ export const Account = Html.component({
                 ]),
               ),
           ProfileForm(h, {
-            props: { subject: null, initial: filled(account) },
+            props: { subject: null, initial: beginning(account) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -169,7 +175,7 @@ export const Account = Html.component({
                   fields.text(fields.cell("company"), {
                     label: profile.company,
                     autocomplete: "organization",
-                    isExpected: demands(visit.site, "company"),
+                    isDemanded: demands(visit.site, "company"),
                   }),
                 ),
                 open("address", OwnAddress(h, words, texts, visit, fields, fields.cell("address"))),
@@ -177,10 +183,9 @@ export const Account = Html.component({
                   "phone",
                   fields.optionalText(fields.cell("phone"), {
                     label: profile.phone,
-                    hint: profile.phoneHint,
-                    type: "tel",
+                    ...dialled(words, form.whole.value.phone, form.whole.value.address),
                     autocomplete: "tel",
-                    isExpected: demands(visit.site, "phone"),
+                    isDemanded: demands(visit.site, "phone"),
                   }),
                 ),
                 open(
@@ -188,7 +193,7 @@ export const Account = Html.component({
                   fields.text(fields.cell("taxId"), {
                     label: profile.taxId,
                     hint: profile.taxIdHint,
-                    isExpected: demands(visit.site, "taxId"),
+                    isDemanded: demands(visit.site, "taxId"),
                   }),
                 ),
                 account.taxIdState !== null &&

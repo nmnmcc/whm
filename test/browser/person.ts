@@ -60,14 +60,129 @@ const isStill = `performance.now() - window.wsctlChanged > 300 && document.getAn
   animation.playState !== "running" || animation.timeline !== document.timeline
     || animation.effect?.getTiming().iterations === Infinity)`;
 
-/** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
-export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
-  // Axe names a field only by what can be seen of its label, and a dialog that is still opening shows nothing yet.
+const settled = Effect.fnUntraced(function* (page: Page) {
   yield* asked(() => page.evaluate(watchChanges));
   // A page that never stops changing is looked at as it is after a while.
   yield* asked(() => page.evaluate(isStill)).pipe(
     Effect.repeat({ while: (still) => still !== true, schedule: Schedule.spaced("50 millis"), times: 200 }),
   );
+});
+
+/** These are meant to be moved sideways: figures to compare, code, and a line of tabs or chips. */
+const moved = ".scroll:has(> :is(.list-fixed, .prices)), pre, .tabs, .md-tabs__list, .md-chip-set--scroll";
+
+/**
+ * What was chosen may be longer than its field. A field holds its label once more, unseen and enlarged. The rail of areas
+ * measures the names that it shows once it is wider.
+ */
+const partial = ".choice-control, .md-text-field, .md-navigation-rail";
+
+/** What an empty field is called takes two lines at most. */
+const inField = ".choice-label, .md-text-field__label-text";
+
+/** What people see only a part of. */
+const cuts = Effect.fnUntraced(function* (page: Page) {
+  const cut = yield* asked(() =>
+    page.locator(`body *:not(${partial}, ${moved})`).evaluateAll(
+      (all, labels) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.flatMap((element) =>
+          element instanceof HTMLElement &&
+          // What is there for screen readers alone is a point wide.
+          element.clientWidth > 1 &&
+          (element.scrollWidth > element.clientWidth + 1 ||
+            (element.matches(labels) && element.scrollHeight > element.clientHeight + 1)) &&
+          getComputedStyle(element).overflowX !== "visible" &&
+          // A field has its label twice, above what is typed and in its place, and shows one of them.
+          element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+            ? [element.innerText]
+            : [],
+        ),
+      inField,
+    ),
+  );
+  const { width } = page.viewportSize() ?? wide;
+  return pipe(
+    cut,
+    Array.map(String.trim),
+    Array.filter(String.isNonEmpty),
+    Array.map((text) => `cuts off at a width of ${width}: ${String.takeLeft(60)(text)}`),
+  );
+});
+
+/** What is cut off on a small screen, where `obstacles` leaves a page, and on a wide one. */
+export const cutOff = Effect.fn("cutOff")(function* (page: Page) {
+  const narrowly = yield* cuts(page);
+  yield* asked(() => page.setViewportSize(wide));
+  yield* settled(page);
+  return [...narrowly, ...(yield* cuts(page))];
+});
+
+/** What can be typed into or chosen from. Nothing that is ticked is ever blank. */
+const fields =
+  ":is(input, textarea, button.choice-control):not([type=hidden], [type=file], [type=checkbox], [type=radio], [aria-hidden=true], :disabled)";
+
+/** Empties every form of a page as far as it can be, and sends it. */
+const empty = `(async () => {
+  const settled = () => new Promise((done) => { setTimeout(done, 20); });
+  for (const form of document.querySelectorAll("form:not([method=get])")) {
+    const seen = new Set();
+    const next = () => [...form.querySelectorAll("${fields}:not([role=combobox])")]
+      .find((field) => !seen.has(field) && field.value !== "" && field.checkVisibility());
+    for (let field = next(); field !== undefined; field = next()) {
+      seen.add(field);
+      field.value = "";
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      await settled();
+    }
+    form.querySelector("button[type=submit]:not(:disabled)")?.click();
+    await settled();
+  }
+})()`;
+
+/** Fields whose star does not tell the truth. It stands where nothing may be blank, and nowhere else. */
+export const untrueStars = Effect.fn("untrueStars")(function* (page: Page) {
+  // Nothing reaches the server, which has other work.
+  yield* asked(() =>
+    page.route("**", (route) => (route.request().method() === "GET" ? route.fallback() : route.abort())),
+  );
+  yield* asked(() => page.evaluate(empty));
+  yield* settled(page);
+  const found = yield* asked(() =>
+    page.locator(`form:not([method=get]) ${fields}`).evaluateAll((all) =>
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      all.map((field) => {
+        const isTyped = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement;
+        return {
+          isSeen: field.checkVisibility(),
+          isRefused: field.getAttribute("aria-invalid") === "true",
+          content: isTyped ? field.value : field.textContent,
+          // A choice is no field to the browser, and names its label itself.
+          label:
+            (isTyped ? field.labels?.[0]?.textContent : undefined) ??
+            document.getElementById(field.getAttribute("aria-labelledby") ?? "")?.textContent ??
+            field.ariaLabel ??
+            "",
+        };
+      }),
+    ),
+  );
+  return pipe(
+    found,
+    Array.filter(
+      ({ content, isRefused, isSeen, label }) =>
+        isSeen && String.isEmpty(String.trim(content)) && String.includes("*")(label) !== isRefused,
+    ),
+    Array.map(({ isRefused, label }) =>
+      isRefused ? `may not be blank, and has no star: ${label}` : `may be blank, and has a star: ${label}`,
+    ),
+  );
+});
+
+/** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
+export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
+  // Axe names a field only by what can be seen of its label, and a dialog that is still opening shows nothing yet.
+  yield* settled(page);
   // What a frame shows is looked at as a page of its own, or is a mail, in which no script runs.
   const { violations } = yield* asked(() => new AxeBuilder({ page }).options({ iframes: false }).analyze());
   // The name of an icon that the font lacks is drawn as a word, which is wider than any icon.

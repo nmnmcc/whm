@@ -11,6 +11,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
+import { dialled } from "#components/Phone";
 import { blankAddress, languages } from "#components/Profile";
 import { Moment } from "#components/Show";
 import { ContactBadge } from "#components/Status";
@@ -131,7 +132,10 @@ export const CustomerContacts = Html.component({
           fields.text(fields.cell("name"), { label: labels.name }),
           fields.text(fields.cell("company"), { label: labels.company }),
           fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
-          fields.optionalText(fields.cell("phone"), { label: labels.phone, hint: labels.phoneHint, type: "tel" }),
+          fields.optionalText(fields.cell("phone"), {
+            label: labels.phone,
+            ...dialled(words, fields.cell("phone").value, fields.cell("address").value),
+          }),
           OptionalAddressFields(h, words, fields, fields.cell("address"), {
             blank: blankAddress(visit.reading.region),
             label: labels.hasAddress,

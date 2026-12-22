@@ -96,7 +96,7 @@ export const support: StaffTexts["support"] = {
     allOfCustomer: "Alle Anfragen dieses Kontos",
     meanwhile: "Seit Sie diese Seite geöffnet haben, ist mit der Anfrage etwas geschehen:",
     noticed: "Zur Kenntnis genommen",
-    move: "Einem anderen Konto oder Kontakt zuordnen",
+    move: "Jemand anderem zuordnen",
     bill: "Dem Kunden berechnen",
     moveHint:
       "Wer die Anfrage bisher hatte, kann sie danach nicht mehr öffnen. Die bisherigen Nachrichten bleiben mit der Adresse stehen.",

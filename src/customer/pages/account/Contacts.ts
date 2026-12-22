@@ -10,6 +10,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { dialled } from "#components/Phone";
 import { blankAddress, languages } from "#components/Profile";
 import { Moment } from "#components/Show";
 import { ContactBadge } from "#components/Status";
@@ -109,7 +110,10 @@ export const Contacts = Html.component({
           fields.text(fields.cell("name"), { label: profile.name }),
           fields.text(fields.cell("company"), { label: profile.company }),
           fields.text(fields.cell("email"), { label: words.messages.entrance.signIn.email, type: "email" }),
-          fields.optionalText(fields.cell("phone"), { label: profile.phone, hint: profile.phoneHint, type: "tel" }),
+          fields.optionalText(fields.cell("phone"), {
+            label: profile.phone,
+            ...dialled(words, fields.cell("phone").value, fields.cell("address").value),
+          }),
           OptionalAddressFields(h, words, fields, fields.cell("address"), {
             blank: blankAddress(visit.reading.region),
             label: profile.hasAddress,

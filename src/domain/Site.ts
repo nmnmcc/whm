@@ -14,7 +14,7 @@ import { OwnWords } from "./OwnWords.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
 import { FoundText, inEach } from "./Translated.ts";
-import { AfterOrder, ConsentBox, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
+import { AfterOrder, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -61,7 +61,7 @@ export const SiteView = Schema.Struct({
   registration: RegistrationMode,
   /** What has to be filled in for an account, and how someone is asked whether they want news and offers. */
   requiredFields: Schema.Array(ProfileField),
-  consent: Schema.Struct({ box: ConsentBox, text: inEach(Line) }),
+  consent: Schema.Struct({ isAsked: Schema.Boolean, text: inEach(Line) }),
   /** Whether customers can take part in the affiliate programme, and cancel services. */
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,

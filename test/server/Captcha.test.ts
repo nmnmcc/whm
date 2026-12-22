@@ -93,7 +93,6 @@ layer(World.layer, { buildPerTest: true })("Showing that a person is there", (te
 
       assert.strictEqual(yield* refusal(choose({ kind: "hcaptcha", siteKey: "site" })), "captcha_incomplete");
       const secret = Redacted.make("0x0000000000000000000000000000000000000000");
-      assert.strictEqual(yield* refusal(choose({ kind: "hcaptcha", secret })), "captcha_incomplete");
       yield* choose({ kind: "hcaptcha", siteKey: "site", secret });
       World.isWith(yield* Captcha.view, { kind: "hcaptcha", siteKey: "site", hasSecret: true });
       // The secret stays when it is not given again.

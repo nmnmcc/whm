@@ -8,7 +8,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
-import { CaptchaInput, CaptchaKind, CaptchaPlace, CaptchaWho } from "#domain/Captcha";
+import { CaptchaInput, CaptchaKind, CaptchaPlace, CaptchaWho, isService } from "#domain/Captcha";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -59,8 +59,7 @@ export const Captcha = Html.component({
                 props: { subject: null, initial: filled(captcha) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
-                  const { kind, secret } = form.whole.value;
-                  const isService = kind === "hcaptcha" || kind === "turnstile";
+                  const { kind } = form.whole.value;
                   const said = { work: own.work, hcaptcha: own.service, turnstile: own.service, none: own.none };
                   return fields.form(
                     fields.select(fields.cell("kind"), {
@@ -71,20 +70,15 @@ export const Captcha = Html.component({
                         label: vocabulary.captchaKind[value],
                       })),
                     }),
-                    isService && fields.text(fields.cell("siteKey"), { label: own.siteKey, isExpected: true }),
-                    isService &&
-                      fields.secret(
-                        {
-                          path: "secret",
-                          value: secret,
-                          set: (typed) =>
-                            typed === undefined
-                              ? Struct.omit(form.whole.value, ["secret"])
-                              : { ...form.whole.value, secret: typed },
-                        },
+                    isService(kind) && fields.text(fields.cell("siteKey"), { label: own.siteKey }),
+                    isService(kind) &&
+                      fields.secret(fields.cell("secret"), {
+                        label: own.secret,
+                        hint: own.secretHint,
+                        isDemanded: true,
                         // The secret of one service is of no use with another.
-                        { label: own.secret, hint: own.secretHint, isStored: hasSecret && kind === captcha.kind },
-                      ),
+                        isStored: hasSecret && kind === captcha.kind,
+                      }),
                     kind !== "none" &&
                       fields.checks(fields.cell("places"), {
                         label: own.places,

@@ -95,7 +95,7 @@ export const support: StaffTexts["support"] = {
     allOfCustomer: "この顧客のすべてのお問い合わせ",
     meanwhile: "このページを開いたあとに、お問い合わせに動きがありました：",
     noticed: "確認しました",
-    move: "別の顧客または担当者に移す",
+    move: "別の人に移す",
     bill: "顧客に請求",
     moveHint:
       "これまでの問い合わせ元は、このお問い合わせを開けなくなります。これまでのメッセージは、書いた人のアドレス付きで残ります。",

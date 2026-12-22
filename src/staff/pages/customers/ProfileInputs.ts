@@ -4,6 +4,7 @@ import type { Html } from "effect/ui/html";
 import { OptionalAddressFields } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { dialled } from "#components/Phone";
 import { blankAddress, currencies, languages, ZoneField } from "#components/Profile";
 import type { NewCustomer } from "#domain/Accounts";
 import type { Reading, SiteView } from "#domain/Site";
@@ -26,7 +27,10 @@ export const ProfileInputs = <M, Whole extends object>(
     fields.text(Form.at(profile, "name"), { label: own.name }),
     fields.text(Form.at(profile, "company"), { label: own.company }),
     fields.text(Form.at(profile, "email"), { label: words.messages.entrance.signIn.email, type: "email" }),
-    fields.optionalText(Form.at(profile, "phone"), { label: own.phone, hint: own.phoneHint, type: "tel" }),
+    fields.optionalText(Form.at(profile, "phone"), {
+      label: own.phone,
+      ...dialled(words, profile.value.phone, profile.value.address),
+    }),
     OptionalAddressFields(h, words, fields, Form.at(profile, "address"), {
       blank: blankAddress(visit.reading.region),
       label: own.hasAddress,

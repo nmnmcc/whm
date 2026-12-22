@@ -819,7 +819,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const account = yield* accounts.get({ params: { id } });
   yield* accounts.edit({
     params: { id },
-    payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.fields)), groupId },
+    payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.to.fields)), groupId },
   });
 
   // One of the family does the books, and the accountant only wants to have the invoices.

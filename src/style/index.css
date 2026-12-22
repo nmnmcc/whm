@@ -290,7 +290,20 @@
     align-items: start;
     gap: var(--gap-s);
   }
-  .row-apart,
+  /* What something is called, and at the end of the same line what belongs to it, such as its state or a date. */
+  .row-apart {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-s) var(--gap-m);
+  }
+  .row-apart > :first-child {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+  .row-apart > :last-child:not(:first-child) {
+    margin-inline-start: auto;
+  }
   .columns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -605,21 +618,41 @@
     gap: var(--gap-xs);
   }
   .translated summary {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--gap-s);
-    padding: var(--gap-xs) var(--gap-s);
-    border-radius: var(--md-sys-shape-corner-small);
     color: var(--faint);
     font: var(--label-medium);
-    cursor: pointer;
   }
-  .translated summary > .md-icon {
+  .translated summary .md-icon {
     font-size: 1.125rem;
   }
   .translated details > .stack {
-    padding-block-start: var(--gap-s);
     padding-inline-start: var(--gap-m);
+  }
+
+  /* What most do not need opens by its title. The arrow of the browser gives way to one like those of menus. */
+  .unfold > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-xs) var(--gap-s);
+    inline-size: fit-content;
+    min-block-size: 2rem;
+    border-radius: var(--md-sys-shape-corner-small);
+    font: var(--label-large);
+    list-style: none;
+    cursor: pointer;
+  }
+  .unfold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .unfold > summary > .md-icon:last-child {
+    color: var(--faint);
+    transition: rotate var(--md-motion-fast-spatial);
+  }
+  .unfold[open] > summary > .md-icon:last-child {
+    rotate: 180deg;
+  }
+  .unfold[open] > summary {
+    margin-block-end: var(--gap-m);
   }
 
   /* A choice of one, with the measures of an outlined text field. */
@@ -657,17 +690,27 @@
   }
   .choice-label {
     position: absolute;
-    inset-block-start: 1rem;
     inset-inline: 1rem 3rem;
     overflow: hidden;
     color: var(--faint);
     font: var(--body-large);
     text-overflow: ellipsis;
-    white-space: nowrap;
     pointer-events: none;
     transition:
       inset-block-start var(--md-motion-fast-spatial),
       font-size var(--md-motion-fast-spatial);
+  }
+  /* Some languages need more words than a small field has room for in one line. As long as it is empty, there are two. */
+  :is(.choice-label, .md-text-field__label-text) {
+    inset-block-start: 0.5rem;
+    block-size: 2.5rem;
+    align-content: center;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  /* The label that will stand on the line waits unseen and enlarged, and would make a small page wider. */
+  .md-text-field {
+    overflow-x: clip;
   }
   .choice-control {
     inline-size: 100%;
@@ -705,8 +748,10 @@
       max-inline-size: 100%;
     }
     .choice-label {
-      inset-block-start: -0.5rem;
+      inset-block-start: -1.25rem;
+      inset-inline-end: 1rem;
       font: var(--body-small);
+      white-space: nowrap;
     }
   }
   .choice-field:hover .choice-outline {
@@ -743,8 +788,14 @@
   }
   /* A form in front of a page. Its fields have labels on their lines, which need room above the first one. */
   .dialog-form {
-    inline-size: min(32rem, 100vw - 2 * var(--margin));
+    inline-size: 32rem;
+    max-inline-size: 100%;
     padding-block: var(--gap-s) var(--gap-m);
+  }
+  /* What it is about may take two lines above it on a small screen. */
+  .md-dialog__top-bar .md-dialog__headline {
+    line-height: 1.25;
+    white-space: normal;
   }
   .choice-menu {
     inline-size: var(--anchor-width);
@@ -922,17 +973,6 @@
     border: 0;
     background: white;
   }
-  /* What most do not need opens by its title. */
-  .folded > summary {
-    cursor: pointer;
-  }
-  .folded > summary > * {
-    display: inline-block;
-    margin-inline-end: var(--gap-s);
-  }
-  .folded[open] > summary {
-    margin-block-end: var(--gap-m);
-  }
 
   .attach {
     position: relative;
@@ -1076,6 +1116,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--gap-s);
+  }
+  .filter > .md-text-field {
+    flex: 1 1 18rem;
+    max-inline-size: 30rem;
   }
   .search {
     display: flex;
@@ -1292,6 +1336,7 @@
     padding-block: 1.125rem;
     color: var(--faint);
     font: var(--label-large);
+    overflow-wrap: break-word;
   }
   .list :is(tbody, tfoot) tr {
     border-block-start: 1px solid var(--line);
@@ -1303,7 +1348,9 @@
   .list tbody tr:has(th a[href]):hover {
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
   }
+  /* A long text in another column leaves room for the name. */
   .list tbody th {
+    min-inline-size: 8rem;
     font-weight: 500;
   }
   .list tbody th a:first-of-type {
@@ -1333,6 +1380,9 @@
   }
   .list .action {
     vertical-align: middle;
+  }
+  .list .action > .md-button {
+    min-inline-size: max-content;
   }
   /* How much of something is in use, as a number and as a line below it. */
   .load {
@@ -1800,9 +1850,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--gap-m);
     list-style: none;
-  }
-  details > :is(.conversation, .form) {
-    padding-block-start: var(--gap-m);
   }
   .message {
     display: grid;

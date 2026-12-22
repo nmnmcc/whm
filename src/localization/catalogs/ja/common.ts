@@ -49,7 +49,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_formats: "2 種類の文書に同じ番号が付いてしまいます。それぞれ別の形式にしてください。",
   number_period:
     "毎年 1 から始める場合は {YEAR}、毎月の場合は {MONTH} も必要です。ないと、同じ番号が 2 回使われてしまいます。",
-  phone: "＋と国番号から始まる電話番号を入力してください（例：+81 3 1234 5678）。",
+  phone: "住所の国で使う番号か、＋と国番号から始まる番号を入力してください（例：+81 3 1234 5678）。",
   promotion_code: "文字、数字、ハイフン、アンダースコアだけが使えます。",
   readable: "読み取れない文字が含まれています。",
   return_address:
@@ -203,6 +203,9 @@ export const common: Common = {
   country: "国・地域",
   street: "番地・建物名",
   address: "市区町村・番地・建物名",
+  usualPart: "この国の住所では通常必要です。",
+  phoneHint: "住所の国で使う番号、または「+」と国番号から始まる番号をご入力ください。",
+  phoneRead: (number) => `${number} として保存されます。`,
   place: {
     area: "地域",
     city: "市区町村",

@@ -191,7 +191,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "A senha está incorreta.",
   pay_method_removal_closed: "Só a nossa equipe pode remover uma forma de pagamento salva. Escreva para nós.",
   gateway_not_chosen: "Esta fatura é paga da forma escolhida para ela. Escreva para nós para mudar isso.",
-  profile_incomplete: "Falta algo de que precisamos. Preencha tudo o que não está marcado como opcional.",
+  profile_incomplete: "Falta algo de que precisamos. Preencha tudo o que está marcado com um asterisco.",
   profile_locked: "Só a nossa equipe pode alterar parte disso. Fale conosco.",
   password_short: "Esta senha é curta demais para esta instalação. Escolha uma mais longa.",
   password_leaked:

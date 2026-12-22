@@ -8,7 +8,6 @@ export const customers: StaffTexts["customers"] = {
     name: "Name",
     company: "Firma",
     phone: "Telefon",
-    phoneHint: "Mit + und der Ländervorwahl.",
     hasAddress: "Die Adresse ist bekannt",
     taxId: "Steuernummer oder USt-IdNr.",
     taxIdHint: "Eine USt-IdNr. beginnt mit ihrem Land, etwa DE oder GB.",

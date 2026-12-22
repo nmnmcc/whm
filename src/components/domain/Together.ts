@@ -12,6 +12,7 @@ import * as Form from "../Form.ts";
 import { Loaded } from "../Loaded.ts";
 import { RegistrantFields } from "../Registrant.ts";
 import { asked, told } from "../RegistrarClient.ts";
+import { Unfold } from "../Unfold.ts";
 import { Words } from "../Words.ts";
 
 class ChangeMany extends UiHttpApi.CommandService<ChangeMany>()("registrar/ChangeMany", {
@@ -118,8 +119,9 @@ export const Together = Html.component({
             button("autoOff", own.autoOff, { question: own.autoOffQuestion, consequence: own.autoOffConsequence }),
           ),
         can("nameservers") &&
-          h.details.children(
-            h.summary(own.nameservers),
+          Unfold(
+            h,
+            own.nameservers,
             NameserversForm(h, {
               props: { subject: ids, initial: { nameservers: [] } },
               onEmit: { Sent: finished },
@@ -137,8 +139,9 @@ export const Together = Html.component({
             }),
           ),
         can("contacts") &&
-          h.details.children(
-            h.summary(own.registrant),
+          Unfold(
+            h,
+            own.registrant,
             Loaded(h, words, h.queries.contacts, ({ contacts }) =>
               ContactsForm(h, {
                 props: { subject: ids, initial: { registrant: contacts.registrant } },

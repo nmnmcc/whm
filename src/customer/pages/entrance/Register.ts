@@ -12,6 +12,7 @@ import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { Registration } from "#domain/Accounts";
 import { NewcomerRegistration } from "#domain/Identities";
+import { reachable } from "#domain/Phone";
 
 import { Basket } from "../../Basket.ts";
 import { commands, queries } from "../../Client.ts";
@@ -28,8 +29,8 @@ class SignUp extends UiHttpApi.CommandService<SignUp>()("customer/SignUp", {
   endpoint: "register",
 }) {}
 
-const RegistrationForm = Form.about("RegistrationForm", Schema.Struct({ cart: Registration.fields.cart }), {
-  input: Schema.Struct(Struct.omit(Registration.fields, ["cart"])),
+const RegistrationForm = Form.about("RegistrationForm", Schema.Struct({ cart: Registration.to.fields.cart }), {
+  input: reachable(Schema.Struct(Struct.omit(Registration.to.fields, ["cart"]))),
   command: SignUp,
   args: (payload, { cart }) => ({ payload: cart === undefined ? payload : { ...payload, cart } }),
 });
@@ -48,8 +49,8 @@ class RegisterNewcomer extends UiHttpApi.CommandService<RegisterNewcomer>()("cus
 }) {}
 
 /** For whoever has come back from another service, and signs in with it from now on. */
-const NewcomerForm = Form.about("NewcomerForm", Schema.Struct({ cart: Registration.fields.cart }), {
-  input: Schema.Struct(Struct.omit(NewcomerRegistration.fields, ["cart"])),
+const NewcomerForm = Form.about("NewcomerForm", Schema.Struct({ cart: Registration.to.fields.cart }), {
+  input: reachable(Schema.Struct(Struct.omit(NewcomerRegistration.to.fields, ["cart"]))),
   command: RegisterNewcomer,
   args: (payload, { cart }) => ({ payload: cart === undefined ? payload : { ...payload, cart } }),
 });

@@ -197,7 +197,7 @@ export const setup: StaffTexts["setup"] = {
       days: (count: Count) => plural(count, { other: `天` }),
       times: (count: Count) => plural(count, { other: `次` }),
       hours: (count: Count) => plural(count, { other: `小時` }),
-      afterLast: (count: Count) => plural(count, { other: `小時（在最後一則訊息之後）` }),
+      silent: (count: Count) => plural(count, { other: `小時沒有新訊息` }),
       beforeExpiry: (count: Count) => plural(count, { other: `天（過期之前）` }),
       afterExpiry: (count: Count) => plural(count, { other: `天（過期之後）` }),
     },
@@ -692,11 +692,6 @@ export const setup: StaffTexts["setup"] = {
     open: "所有人",
     order: "下單的人",
     closed: "僅限員工",
-  },
-  consentBox: {
-    unticked: "顯示未勾選的核取方塊",
-    ticked: "顯示已勾選的核取方塊",
-    absent: "不詢問",
   },
   blocks: {
     intro: "來自這些網路的訪客看不到任何頁面，也得不到 API 的任何回應。支付服務商從這些網路發來的通知同樣無法送達。",

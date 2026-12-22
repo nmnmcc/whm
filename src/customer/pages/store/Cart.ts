@@ -7,6 +7,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Page } from "#components/Page";
 import { foreign } from "#components/Prose";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { CartDomain } from "#domain/Cart";
 import type { Currency } from "#domain/Money";
@@ -141,8 +142,9 @@ export const Cart = Html.component({
                   store.domain.term(format.money({ amount: renewal, currency }), format.count(one.years)),
                 ),
             }),
-            h.details(
-              h.summary(own.change),
+            Unfold(
+              h,
+              own.change,
               DomainForm(h, {
                 key: one.name,
                 props: { subject: look, initial: filled(one) },

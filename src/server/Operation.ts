@@ -36,7 +36,7 @@ const KeptAddress = Address.mapFields(Struct.assign({ country: KeptCountry, area
 export const KeptSettings = Settings.mapFields(
   Struct.assign({
     companyAddress: setting(Schema.NullOr(KeptAddress), null),
-    domainContact: setting(Schema.NullOr(Registrant.mapFields(Struct.assign({ address: KeptAddress }))), null),
+    domainContact: setting(Schema.NullOr(Registrant.to.mapFields(Struct.assign({ address: KeptAddress }))), null),
   }),
 );
 export type KeptSettings = typeof KeptSettings.Type;
