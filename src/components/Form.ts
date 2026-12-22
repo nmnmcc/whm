@@ -34,6 +34,7 @@ import * as Problem from "#domain/Problem";
 import { Failure } from "./Failure.ts";
 import { Rights } from "./Rights.ts";
 import { done, failed, idle, pending, Submission, told } from "./Submission.ts";
+import { Unsaved } from "./Unsaved.ts";
 import { Words } from "./Words.ts";
 
 /** A part of what a form holds, and how the whole looks with another value in its place. */
@@ -157,6 +158,8 @@ interface Options<A, Whole, Args, Sent, R> {
   readonly isOnceOnly?: boolean;
   /** Leaves out what the form shall not hold any longer once it was sent, such as a new secret among other things. */
   readonly forget?: (values: Whole) => Whole;
+  /** Nobody would miss what it holds, such as a choice, a filter or what someone signs in with. Whoever leaves is not asked. */
+  readonly isFleeting?: boolean;
 }
 
 const anyhow = { disableChecks: true };
@@ -188,7 +191,14 @@ const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whole> =>
 const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  { command, forget = Function.identity, input, isOnceOnly = false, needs }: Options<A, Whole, Args, Sent, R>,
+  {
+    command,
+    forget = Function.identity,
+    input,
+    isFleeting = false,
+    isOnceOnly = false,
+    needs,
+  }: Options<A, Whole, Args, Sent, R>,
   args: (input: A, subject: Subject) => Args,
   isNew: boolean,
 ) => {
@@ -244,7 +254,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     }),
     message: Message,
     events: Events,
-    reads: { words: Words, rights: Rights },
+    reads: {
+      words: Words,
+      rights: Rights,
+      unsaved: {
+        provider: Unsaved,
+        optional: true,
+        report: ({ known, values }) => (isFleeting || Equal.equals(values, known) ? "nothing" : "page"),
+      },
+    },
     shares: { key: Within, value: () => null, schema: Schema.Null, receives: ["Changed"] },
   }).make({
     init: ($) => ({ values: $.props.initial, known: $.props.initial, drafts: {}, tried: false, submission: idle }),

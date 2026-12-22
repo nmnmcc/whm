@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { Badge, Moment, type Mood } from "#components/Show";
 import { Words } from "#components/Words";
 import { noAction, TicketPlanInput, TicketPlanView } from "#domain/Automation";
-import { ActivityId, DepartmentId, TicketId, TicketPlanId } from "#domain/Ids";
+import { DepartmentId, TicketId, TicketPlanId } from "#domain/Ids";
 import { PlanLimit, type PlanState } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
@@ -31,8 +31,6 @@ class DropPlan extends UiHttpApi.CommandService<DropPlan>()("staff/DropPlan", {
   endpoint: "dropPlan",
 }) {}
 
-const Latest = Schema.NullOr(ActivityId);
-
 const PlanForm = Form.about("PlanForm", TicketId, {
   input: TicketPlanInput,
   command: PlanTicket,
@@ -44,9 +42,6 @@ const DropButton = Action.make("DropButton", Schema.Struct({ id: TicketId, planI
   args: (params) => ({ params }),
 });
 
-const Message = UiSchema.TaggedEnum({ Dropped: { latest: Latest } });
-const Events = UiSchema.TaggedEnum({ Dropped: { latest: Latest } });
-
 const moods: Readonly<Record<PlanState, Mood>> = { planned: "warn", done: "good", dropped: "quiet", failed: "bad" };
 
 export const Plans = Html.component({
@@ -57,13 +52,12 @@ export const Plans = Html.component({
     choices: Choices,
   }),
   model: Schema.Null,
-  message: Message,
-  events: Events,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts },
 })
   .make({
     init: () => null,
-    update: { Dropped: ($, { latest }) => $.emit(Events.Dropped({ latest })) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
       const { vocabulary } = words.messages;
@@ -94,7 +88,6 @@ export const Plans = Html.component({
                   DropButton(h, {
                     key: plan.id,
                     props: { subject: { id: ticketId, planId: plan.id }, label: own.drop, look: "plain" },
-                    onEmit: { Done: ({ result }) => Message.Dropped({ latest: result }) },
                   }),
               ),
             ),
@@ -113,21 +106,21 @@ export const Plans = Html.component({
 /** What most people mean by a while. */
 const aWhile = { _tag: "After", hours: 72 } as const;
 
-const Sending = UiSchema.TaggedEnum({ Sent: { latest: Latest } });
-const Sendings = UiSchema.TaggedEnum({ Planned: { latest: Latest } });
+const Message = UiSchema.TaggedEnum({ Sent: {} });
+const Events = UiSchema.TaggedEnum({ Planned: {} });
 
 /** The form by which something is planned. */
 export const Planning = Html.component({
   name: "Planning",
   props: Schema.Struct({ ticketId: TicketId, departmentId: DepartmentId, choices: Choices }),
   model: Schema.Null,
-  message: Sending,
-  events: Sendings,
+  message: Message,
+  events: Events,
   reads: { words: Words, texts: Texts },
 })
   .make({
     init: () => null,
-    update: { Sent: ($, { latest }) => $.emit(Sendings.Planned({ latest })) },
+    update: { Sent: ($) => $.emit(Events.Planned()) },
     view: (h) => {
       const { texts, words } = h.reads;
       const { vocabulary } = words.messages;
@@ -138,7 +131,7 @@ export const Planning = Html.component({
           subject: ticketId,
           initial: { due: aWhile, limit: "until_reply", does: noAction },
         },
-        onEmit: { Sent: ({ result }) => Sending.Sent({ latest: result }) },
+        onEmit: { Sent: () => Message.Sent() },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const due = fields.cell("due");

@@ -319,6 +319,7 @@ export const DomainForm = Form.about("DomainForm", Look, {
   input: KeptDomain,
   command: Trial,
   args: (domain, look) => ({ wanted: { items: [], domains: [domain], renewals: [] }, look }),
+  isFleeting: true,
 });
 
 /** A domain as it is wanted at first. */

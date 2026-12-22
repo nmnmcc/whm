@@ -1,5 +1,5 @@
 import { assert, it, layer } from "@effect/vitest";
-import { Array, Context, DateTime, Deferred, Effect, Layer, Redacted, Ref, Schema } from "effect";
+import { Array, Context, Deferred, Effect, Layer, Redacted, Ref, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -14,60 +14,12 @@ import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { gathered } from "#domain/Completed";
 import { Refused } from "#domain/Errors";
-import type { Currency } from "#domain/Money";
 import { expects } from "#domain/Problem";
-import type { SiteView } from "#domain/Site";
-import { CurrencyCode, Line, OptionalLine } from "#domain/Text";
+import { Line, OptionalLine } from "#domain/Text";
 import { TranslatedBody, TranslatedLine } from "#domain/Translated";
 import { shared } from "#localization/catalogs/de/shared";
 
-const euro: Currency = { code: CurrencyCode.make("EUR"), decimals: 2 };
-
-const site: SiteView = {
-  url: "https://billing.example/",
-  companyName: "Aoi Hosting",
-  companyCountry: null,
-  corners: "round",
-  logo: null,
-  language: "en",
-  timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Berlin"),
-  currencies: [euro],
-  termsUrl: null,
-  isClosed: false,
-  files: {
-    messages: { types: [], megabytes: 1, most: 1 },
-    downloads: { types: [], megabytes: 1, most: 1 },
-    pictures: { types: [], megabytes: 1, most: 1 },
-  },
-  networkReaders: "everyone",
-  shareOn: [],
-  sourceUrl: "https://example.com/source",
-  registration: "open",
-  requiredFields: [],
-  signUpFields: [],
-  consent: { isAsked: true, text: {} },
-  affiliates: true,
-  cancellation: true,
-  afterOrder: "invoice",
-  renewAhead: false,
-  verification: false,
-  jointPayments: true,
-  projects: false,
-  projectsShown: false,
-  passwordLength: 12,
-  phonePin: false,
-  signInWith: [],
-  staffReset: false,
-  einvoices: { usual: "pdf", offered: ["pdf"] },
-};
-
-/** Who looks at the pages reads German. */
-const reader: Component.Props<typeof Words> = {
-  site,
-  reading: { language: "de", region: null, timeZone: "Europe/Berlin", isOwnTime: true, currency: null, mode: "system" },
-  openedAt: DateTime.makeUnsafe("2026-03-01T12:00:00Z"),
-  messages: shared,
-};
+import { euro, reader, router } from "../support/reader.ts";
 
 const Fee = Schema.Struct({ name: Line, price: Amount.Positive, aliases: Schema.Array(Line) });
 
@@ -331,7 +283,7 @@ const clients = Layer.mergeAll(
   ChoosePassword.toLayer(() => Effect.void),
   SetPort.toLayer(() => Effect.void),
   PlaceOrder.toLayer(() => Effect.fail(new Refused({ rule: "profile_incomplete" }))),
-).pipe(Layer.provideMerge(Fees.layer));
+).pipe(Layer.provideMerge(Fees.layer), Layer.provideMerge(router));
 
 const name = HtmlLocator.role("textbox", { name: "Name" });
 const price = HtmlLocator.role("textbox", { name: "Preis" });

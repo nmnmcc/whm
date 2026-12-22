@@ -362,6 +362,98 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
     }).pipe(Effect.scoped),
   );
 
+  it.effect("keep the field for an answer in view, and change a ticket where it says what it is", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const sent = Array.empty<string>();
+      page.on("request", (request) => {
+        if (request.method() !== "GET") sent.push(request.method());
+      });
+      yield* asked(() => page.goto(at("/admin/tickets?status=pending"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Umlaute im Domainnamen" }).click());
+      const field = page.getByRole("region", { name: "Write" }).getByRole("textbox");
+      const isInView = Effect.map(
+        asked(() => field.boundingBox()),
+        (box) => box !== null && box.y > 0 && box.y + box.height <= wide.height,
+      );
+      const write = Effect.fnUntraced(function* (message: string) {
+        yield* asked(() => field.focus());
+        yield* asked(() => page.getByRole("radio", { name: "Internal note" }).click());
+        yield* asked(() => field.fill(message));
+        yield* asked(() => page.getByRole("button", { name: "Save note" }).click());
+        yield* asked(() => page.getByRole("log").getByText(String.takeRight(10)(message)).waitFor());
+      });
+
+      yield* asked(() => field.waitFor());
+      yield* Effect.forEach(Array.range(1, 7), (number) =>
+        write(`${String.repeat(20)(`A long note about it.\n\n`)}Note no. ${number}`),
+      );
+      assert.isTrue(yield* isInView);
+
+      sent.length = 0;
+      const priority = page.getByRole("combobox", { name: "Priority" });
+      yield* asked(() => priority.click());
+      yield* asked(() => page.getByRole("option", { name: "Low" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => page.getByText("Undone.").first().waitFor());
+      assert.deepStrictEqual(sent, ["PATCH", "PATCH"]);
+
+      const question = page.getByRole("alertdialog", { name: "Discard what you have entered?" });
+      const projects = page.getByRole("link", { name: "Projects", exact: true }).first();
+      yield* asked(() => field.fill("Not done yet"));
+      yield* asked(() => projects.click());
+      yield* asked(() => question.getByRole("button", { name: "Cancel" }).click());
+      assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
+
+      // A form in front of the page goes alone, and what is written behind it stays.
+      yield* asked(() => page.locator("main .head").getByRole("button").last().click());
+      yield* asked(() => page.getByRole("menuitem", { name: "Subject and copies" }).click());
+      const subject = page.getByRole("textbox", { name: "Subject" });
+      yield* asked(() => subject.fill("Another subject"));
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
+      yield* asked(() => subject.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
+
+      yield* asked(() => projects.click());
+      yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
+      yield* asked(() => page.waitForURL("**/admin/projects"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("ask customers before they lose what they have entered", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main form textarea").first().fill("Half a question"));
+      yield* asked(() =>
+        page
+          .locator(`a[href="${at("/services")}"]`)
+          .first()
+          .click(),
+      );
+      const question = page.getByRole("alertdialog");
+      yield* asked(() => question.getByRole("button").first().click());
+      assert.strictEqual(new URL(page.url()).pathname, at("/tickets/new"));
+      yield* asked(() =>
+        page
+          .locator(`a[href="${at("/services")}"]`)
+          .first()
+          .click(),
+      );
+      yield* asked(() => question.getByRole("button").last().click());
+      yield* asked(() => page.waitForURL("**/services"));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("propose the country of a visitor only if the browser tells it, and that of the operator first", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

@@ -158,6 +158,7 @@ export const Ticket = Html.component({
                     Conversation(h, words, replies, {
                       voice: voiceOf,
                       href: (id) => addressIn(visit.site, pathOf(reference, id)),
+                      actions: () => null,
                       // What begins a conversation is no answer.
                       below: ({ author, editedAt, id, rating }) =>
                         h.div.children(

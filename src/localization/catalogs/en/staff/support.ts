@@ -77,6 +77,21 @@ export const support = {
     pinned: "Pinned to the top of the list",
     tags: "Tags",
     tagsHint: "Single words with spaces between them. You can narrow the list down to each of them.",
+    addTag: "Add a tag",
+    removeTag: (tag: string): string => `Remove the tag ${tag}`,
+    describe: "Subject and copies",
+    about: "More about this ticket",
+    tools: "Tools for writing",
+    takes: "You take care of the ticket from then on, as nobody does yet.",
+    /** What the menu at a message is about. */
+    ofMessage: (name: string): string => `Message from ${name}`,
+    /** Before a ticket goes to a department or to someone else, so that whoever does it sees it no more. */
+    give: {
+      question: "Give this ticket away?",
+      consequence:
+        "You will not see it any more, as neither it nor its department is yours then. What you have not sent is lost.",
+      label: "Give away",
+    },
     watchers: "Watched by",
     watch: "Watch",
     unwatch: "Stop watching",
@@ -84,10 +99,8 @@ export const support = {
     closedBy: "Who can close it",
     asDepartment: "As the department says",
     opinion: "Opinion of the requester",
-    holdings: "Services and domains",
     take: "Assign to me",
     close: "Close ticket",
-    elsewhere: "You do not belong to this department, so you will not see the ticket any more.",
     contact: "Contact",
     service: "Service",
     language: "Language",

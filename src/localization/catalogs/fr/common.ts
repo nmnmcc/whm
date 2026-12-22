@@ -118,6 +118,13 @@ export const common: Common = {
   source: "Code source (AGPL)",
   save: "Enregistrer",
   saved: "Enregistré.",
+  undo: "Annuler",
+  undone: "Modification annulée.",
+  discarding: {
+    question: "Abandonner votre saisie ?",
+    consequence: "Ce que vous avez saisi n’a encore été ni enregistré ni envoyé.",
+    label: "Abandonner",
+  },
   cancel: "Annuler",
   close: "Fermer",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

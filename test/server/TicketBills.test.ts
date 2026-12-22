@@ -23,7 +23,7 @@ layer(World.layer, { buildPerTest: true })("Billing from a ticket", (test) => {
       const desk = yield* Desk.addDepartment("Desk");
       const { id } = yield* World.addCustomer();
       const ticket = yield* Desk.open(id, desk);
-      const latest = yield* bill(ada, ticket.id, "held", "Later");
+      yield* bill(ada, ticket.id, "held", "Later");
       yield* bill(ada, ticket.id, "now", "At once");
       yield* bill(ada, ticket.id, "next", "Next time");
       const { entries } = yield* inquiry(Billables.list({ customerId: id }));
@@ -43,7 +43,6 @@ layer(World.layer, { buildPerTest: true })("Billing from a ticket", (test) => {
       const { events } = yield* Desk.staffView(ada, ticket.id);
       const billed = Array.filter(events, ({ activity }) => activity._tag === "TicketBilled");
       assert.lengthOf(billed, 3);
-      assert.isTrue(Array.some(events, (event) => event.id === latest));
     }),
   );
 

@@ -109,6 +109,13 @@ export const common: Common = {
   source: "ソースコード (AGPL)",
   save: "保存",
   saved: "保存しました。",
+  undo: "元に戻す",
+  undone: "元に戻しました。",
+  discarding: {
+    question: "入力した内容を破棄しますか？",
+    consequence: "まだ保存も送信もされていません。",
+    label: "破棄する",
+  },
   cancel: "キャンセル",
   close: "閉じる",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

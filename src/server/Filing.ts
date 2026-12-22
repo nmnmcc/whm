@@ -32,7 +32,6 @@ import {
   checkService,
   colleague,
   create,
-  latestEvent,
   openedOf,
   ownerOf,
   record,
@@ -134,15 +133,15 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ..
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
-      if (serviceId !== ticket.serviceId && Predicate.isNotNull(serviceId)) {
-        if (Predicate.isNull(ticket.customerId)) return yield* new NotFound();
-        yield* ofAccount(ticket.customerId)(checkService(serviceId));
+      if (Predicate.isNotNullish(serviceId) && serviceId !== ticket.serviceId) {
+        yield* Predicate.isNull(ticket.customerId)
+          ? new NotFound()
+          : ofAccount(ticket.customerId)(checkService(serviceId));
       }
-      yield* changing(ticket, update(id, values));
-      if (Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId && assigneeId !== adminId) {
+      yield* changing(ticket, Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values));
+      if (Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId && assigneeId !== adminId) {
         yield* tellAssignee(id, assigneeId);
       }
-      return yield* latestEvent(id);
     }),
     seen,
   );
@@ -202,7 +201,6 @@ export const move = Effect.fn("Filing.move")(function* (id: TicketId, { contactI
           serviceId: isSame ? ticket.serviceId : null,
         }),
       );
-      return yield* latestEvent(id);
     }),
   );
 });
@@ -247,7 +245,6 @@ export const editReply = Effect.fn("Filing.editReply")(function* (
         .set({ message: sql`replace(${incomingMails.message}, ${before.message}, ${message})` })
         .where(eq(incomingMails.replyId, id));
       yield* record(ticket, { _tag: "TicketMessageEdited", ...referenceOf(ticket) });
-      return yield* latestEvent(ticketId);
     }),
   );
 });
@@ -263,7 +260,6 @@ export const removeReply = Effect.fn("Filing.removeReply")(function* (ticketId: 
       yield* writer.delete(ticketReplies).where(eq(ticketReplies.id, id));
       yield* settle(ticketId);
       yield* record(ticket, { _tag: "TicketMessageDeleted", ...referenceOf(ticket) });
-      return yield* latestEvent(ticketId);
     }),
   );
 });

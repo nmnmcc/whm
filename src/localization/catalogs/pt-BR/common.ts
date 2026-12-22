@@ -112,6 +112,13 @@ export const common: Common = {
   source: "Código-fonte (AGPL)",
   save: "Salvar",
   saved: "Salvo.",
+  undo: "Desfazer",
+  undone: "Desfeito.",
+  discarding: {
+    question: "Descartar o que você preencheu?",
+    consequence: "Isso ainda não foi salvo nem enviado.",
+    label: "Descartar",
+  },
   cancel: "Cancelar",
   close: "Fechar",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

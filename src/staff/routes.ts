@@ -126,6 +126,9 @@ const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.opti
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
 export type CalendarView = typeof CalendarView.Type;
 
+/** The forms that can be in front of a ticket. */
+export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill"]);
+
 export const StaffRoute = Route.union({
   Overview: Route.make("/admin", {
     search: {
@@ -330,7 +333,7 @@ export const StaffRoute = Route.union({
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["requester", "plan", "bill"])),
+      form: Schema.optionalKey(TicketForm),
       /** The message that is edited. */
       reply: Schema.optionalKey(TicketReplyId),
     },

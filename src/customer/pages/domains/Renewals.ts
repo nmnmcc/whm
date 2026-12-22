@@ -40,6 +40,7 @@ const RenewalForm = Form.about("RenewalForm", Schema.Struct({ domainId: DomainId
     wanted: { items: [], domains: [], renewals: [{ domainId, name, years }] },
     look,
   }),
+  isFleeting: true,
 });
 
 const inText: Form.Notation<number> = {

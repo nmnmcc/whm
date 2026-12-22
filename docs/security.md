@@ -199,8 +199,8 @@ the first application, and is not replaced. Staff do not sign in to these applic
 ### On the phone
 
 With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they see
-under **Sign-in and security**. When they call, staff enter it in **Customers → People** on the page of the person, and learn
-only whether it is right. The log has who asked and what came out. After five tries in an hour not even the right PIN is
+under **Sign-in and security**. When they call, staff enter it in **Customers → People** on the page of the person, or beside
+one of their tickets, and learn only whether it is right. The log has who asked and what came out. After five tries in an hour not even the right PIN is
 confirmed. wsctl has no security questions: what can be found out about somebody does not show who they are.
 
 ## Roles

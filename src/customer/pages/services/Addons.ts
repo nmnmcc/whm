@@ -49,6 +49,7 @@ const AddForm = Form.about("AddForm", Subject, {
     },
     look,
   }),
+  isFleeting: true,
 });
 
 const Message = UiSchema.TaggedEnum({ Chosen: { wanted: Wanted } });

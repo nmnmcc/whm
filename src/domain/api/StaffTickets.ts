@@ -6,7 +6,6 @@ import { TicketPlanInput, TicketRuleInput, TicketRuleView } from "../Automation.
 import { TicketBill } from "../Billables.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import {
-  ActivityId,
   AttachmentId,
   CannedReplyId,
   CustomerId,
@@ -56,8 +55,6 @@ import { Download, UploadLimit, withFiles } from "./Files.ts";
 const error = [Refused, NotFound];
 const params = { id: TicketId };
 const reply = { ...params, replyId: TicketReplyId };
-/** The last thing that has happened to a ticket now, for whoever goes on with it. */
-const latest = Schema.NullOr(ActivityId);
 /** A mail whose sender has no part in the ticket. */
 const held = { ...params, reply: TicketReplyId };
 const department = { id: DepartmentId };
@@ -86,21 +83,21 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       .annotate(NeedsOfStaff, "support.change")
       .middleware(UploadLimit),
     HttpApiEndpoint.get("get", "/tickets/:id", { params, success: StaffTicketView, error }),
-    HttpApiEndpoint.put("edit", "/tickets/:id", { params, payload: TicketEditInput, success: latest, error }).annotate(
-      NeedsOfStaff,
-      "support.change",
-    ),
+    /** Changes how the ticket is filed, in what is given. What is left out stays as it is. */
+    HttpApiEndpoint.patch("edit", "/tickets/:id", {
+      params,
+      payload: TicketEditInput,
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
     HttpApiEndpoint.put("move", "/tickets/:id/requester", {
       params,
       payload: TicketOwner,
-      success: latest,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
     /** Changes what is filled in for the custom fields of the ticket. Those that are left out stay as they are. */
     HttpApiEndpoint.put("fill", "/tickets/:id/fields", {
       params,
       payload: StaffFieldsInput,
-      success: latest,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
     /** Answers with a password that was filled in for a custom field. The log keeps who has seen it. */
@@ -135,7 +132,6 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.post("answer", "/tickets/:id/replies", {
       params,
       payload: withFiles(StaffReplyInput),
-      success: latest,
       error,
     })
       .annotate(NeedsOfStaff, "support.change")
@@ -143,31 +139,26 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.put("editReply", "/tickets/:id/replies/:replyId", {
       params: reply,
       payload: ReplyInput,
-      success: latest,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
     HttpApiEndpoint.delete("removeReply", "/tickets/:id/replies/:replyId", {
       params: reply,
-      success: latest,
       error,
     }).annotate(NeedsOfStaff, "support.delete"),
     /** Bills the customer of the ticket for something, which becomes a billable item. */
     HttpApiEndpoint.post("bill", "/tickets/:id/bills", {
       params,
       payload: TicketBill,
-      success: latest,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Plans something that is done with the ticket later. */
     HttpApiEndpoint.post("plan", "/tickets/:id/plans", {
       params,
       payload: TicketPlanInput,
-      success: latest,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
     HttpApiEndpoint.delete("dropPlan", "/tickets/:id/plans/:planId", {
       params: { ...params, planId: TicketPlanId },
-      success: latest,
       error,
     }).annotate(NeedsOfStaff, "support.delete"),
     /** Says whether one gets a mail about everything that happens to the ticket. */
@@ -181,12 +172,10 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.post("admit", "/tickets/:id/held-mails/:reply", {
       params: held,
       payload: Admission,
-      success: latest,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
     HttpApiEndpoint.delete("dismissMail", "/tickets/:id/held-mails/:reply", {
       params: held,
-      success: latest,
       error,
     }).annotate(NeedsOfStaff, "support.delete"),
     HttpApiEndpoint.get("download", "/attachments/:id", { params: { id: AttachmentId }, success: Download, error }),

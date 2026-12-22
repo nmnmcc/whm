@@ -116,6 +116,15 @@ export const common = {
   source: "Source code (AGPL)",
   save: "Save",
   saved: "Saved.",
+  /** Takes back what was just done. */
+  undo: "Undo",
+  undone: "Undone.",
+  /** Before a page or a form is left that holds something that was entered and not sent. */
+  discarding: {
+    question: "Discard what you have entered?",
+    consequence: "It has been neither saved nor sent yet.",
+    label: "Discard",
+  },
   cancel: "Cancel",
   close: "Close",
   /** Above the puzzle of a service that is not sure that a person sends a form. */
