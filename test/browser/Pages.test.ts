@@ -45,7 +45,19 @@ import { StaffRoute } from "#staff/routes";
 
 import { proofFor } from "../support/proof.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, cutOff, listenTo, narrow, obstacles, opened, untrueStars, visitor, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  cutOff,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  settled,
+  untrueStars,
+  visitor,
+  wide,
+} from "./person.ts";
 
 interface Route {
   readonly _tag: string;
@@ -518,7 +530,8 @@ layer(services, {
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       const total = page.locator("main .sum-total");
       const put = page.getByRole("button", { name: "Add to cart" });
-      const inSight = Effect.all([isInSight(page, total), isInSight(page, put)]);
+      // The scripts draw the page anew once they have started, and again as a price comes in.
+      const inSight = Effect.andThen(settled(page), Effect.all([isInSight(page, total), isInSight(page, put)]));
       yield* Effect.forEach([1280, 390], (width) =>
         Effect.gen(function* () {
           yield* asked(() => page.setViewportSize({ width, height: 900 }));
@@ -1055,6 +1068,24 @@ layer(services, {
         assert.isNotEmpty(beside);
         for (const middle of beside) assert.closeTo(middle, name ?? 0, 2);
       }
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep a filter that is set to something with a long name on a small screen", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      yield* asked(() => page.setViewportSize(narrow));
+      yield* asked(() => page.goto(at("/admin/daily-work")));
+      // The walk through all pages comes here only when the entry that it happens to open has such a task.
+      // A run of all of the work, among which every task can be chosen.
+      yield* asked(() => page.locator('main a[href*="open="]').filter({ hasText: "Daily work" }).first().click());
+      yield* asked(() => page.waitForURL("**open=*"));
+      yield* asked(() => page.goto(`${page.url()}&task=exchange_rates`, { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("button", { name: /European Central Bank/u }).waitFor());
+      assert.isAtMost(yield* asked(() => page.evaluate(() => document.documentElement.scrollWidth)), narrow.width);
     }).pipe(Effect.scoped),
   );
 
