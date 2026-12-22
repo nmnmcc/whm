@@ -10,12 +10,12 @@ once which of them are missing or cannot be used, and never shows what is in the
 
 ## Variables that are required
 
-| Variable             | Meaning                                                                                                                                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WSCTL_DATABASE_URL` | The database, such as `postgres://wsctl:secret@db.example.com/wsctl`                                                                                                                  |
-| `WSCTL_SECRET_KEY`   | Seals the credentials that wsctl stores. One key or several, separated by commas. [More below](#the-secret-key)                                                                       |
-| `WSCTL_URL`          | The public address, such as `https://my.example.com` or `https://example.com/billing`                                                                                                 |
-| `WSCTL_DATA_DIR`     | The directory for attachments, downloads and pictures that are not in [buckets](operating.md#where-files-are-kept). wsctl makes `attachments` in it, which only its own user can read |
+| Variable             | Meaning                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `WSCTL_DATABASE_URL` | The database, such as `postgres://wsctl:secret@db.example.com/wsctl`                                                                                                                                   |
+| `WSCTL_SECRET_KEY`   | Seals the credentials that wsctl stores. One key or several, separated by commas. [More below](#the-secret-key)                                                                                        |
+| `WSCTL_URL`          | The public address, such as `https://my.example.com` or `https://example.com/billing`                                                                                                                  |
+| `WSCTL_DATA_DIR`     | The directory for attachments, downloads and pictures that are not in [buckets](operating.md#where-files-are-kept). wsctl makes [more in it](#the-directory-of-data), which only its own user can read |
 
 For a socket, the address of the database names the directory of the socket and the user:
 `postgres:///wsctl?host=/var/run/postgresql&user=wsctl`.
@@ -23,6 +23,18 @@ For a socket, the address of the database names the directory of the socket and 
 `WSCTL_URL` has to begin with `https://`, as passwords and sessions would cross the network in the open otherwise. Only
 `localhost`, `127.0.0.1` and `[::1]` may go without. All links in mails begin with this address, and a browser may only send
 forms from it.
+
+### The directory of data
+
+| In `WSCTL_DATA_DIR` | What it is                                                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `attachments`       | The files, each under a name that says nothing                                                                                         |
+| `backups`           | What was there before each of the last [updates](operating.md#go-back)                                                                 |
+| `builds`            | The scripts and styles of the last versions, for pages that are still open                                                             |
+| `plugins`           | The [plugins](#plugins) from npm                                                                                                       |
+| `secret-key`        | Only with [Docker](installation.md#where-everything-is): the key, unless `WSCTL_SECRET_KEY` is set. It belongs apart from every backup |
+
+A backup needs `attachments` and nothing else of it.
 
 ## Where it listens
 
@@ -37,11 +49,11 @@ address of the visitor from the header `X-Forwarded-For`.
 
 ## The database
 
-| Variable                     | Without it | Meaning                                                                |
-| ---------------------------- | ---------- | ---------------------------------------------------------------------- |
-| `WSCTL_DATABASE_CONNECTIONS` | `20`       | The most connections to the database that one process opens for itself |
+| Variable                     | Without it | Meaning                                                                              |
+| ---------------------------- | ---------- | ------------------------------------------------------------------------------------ |
+| `WSCTL_DATABASE_CONNECTIONS` | `20`       | The most connections to the database that one process opens for itself, two at least |
 
-Each process opens up to two more, with which it counts [attempts to sign in](security.md#limits) and what else has a limit.
+One of them hears of what others change. Each process opens up to two more, with which it counts [attempts to sign in](security.md#limits) and what else has a limit.
 `max_connections` of PostgreSQL has to be enough for all processes together.
 
 ## Mail
@@ -129,7 +141,7 @@ else reads it.
 - the customer in the links to unsubscribe, at the end of mails with news.
 
 It also makes the marks by which wsctl knows that an administrator [answers a mail](mail.md#staff-answer-by-mail) it has
-sent.
+sent, and the [link](installation.md#with-docker) with which it is set up.
 
 The passwords of people are not among them. Of those wsctl only keeps a hash, for which it needs no key.
 

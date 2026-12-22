@@ -47,6 +47,25 @@ migration. Read it before you commit it.
 
 A change of behaviour comes with a test that fails without it.
 
+## Release a version
+
+1. Write the number into `package.json` and `packages/client/package.json`, and its line, such as `0.2`, into `compose.yaml` as what
+   `WSCTL_VERSION` is without anything in `.env`.
+2. Once that is on `main`, push a tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+The tag starts `.github/workflows/release.yml`, which nothing else does. It compares the numbers, runs all tests, and sets the image
+up, updates it and takes it back as [Installation](installation.md#with-docker) and [Operating wsctl](operating.md#updates)
+say. Then it publishes the image for x86 and ARM as `ghcr.io/nmnmcc/wsctl`, and a release on GitHub with `compose.yaml`, the files for
+machines without Docker, the [client of the API](api.md#typescript), and their checksums. Last of all, the tag of the line moves to the new image, which those take who
+[update by themselves](operating.md#by-itself).
+
+With Docker, the same test runs on your machine. It names its containers, volumes and images after itself, and removes them:
+
+```bash
+docker build --file Containerfile --tag wsctl:test .
+WSCTL_TEST_IMAGE=wsctl:test pnpm test test/image
+```
+
 ## Add a language
 
 1. Add its tag to `Language` in `src/domain/Language.ts`, and its own name to `endonyms`.

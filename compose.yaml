@@ -1,0 +1,135 @@
+# wsctl with everything that it needs: a database, and a web server that gets the certificate for its address.
+#
+#   echo WSCTL_URL=https://my.example.com > .env
+#   docker compose up --detach
+#   docker compose logs wsctl               shows the link with which it is set up
+#   docker compose run --rm update now      brings it to the newest version
+#
+# https://nmnmcc.github.io/wsctl/docs/installation/ says more, and what else can stand in .env.
+name: wsctl
+
+x-wsctl: &wsctl # A number with three parts is one version, and one with two is the newest that has fixes only.
+  image: ghcr.io/nmnmcc/wsctl:${WSCTL_VERSION:-0.1}
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    WSCTL_URL: ${WSCTL_URL:-https://localhost}
+    WSCTL_DATABASE_URL: postgres:///wsctl?host=/run/postgresql&user=wsctl
+    # Nobody but the web server below gets to it, whose address Docker chooses.
+    WSCTL_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7
+  volumes:
+    - data:/var/lib/wsctl
+    - socket:/run/postgresql:ro
+
+services:
+  wsctl:
+    <<: *wsctl
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Brings the database to the version of the image, with a backup before, and ends.
+  migrate:
+    <<: *wsctl
+    command: migrate
+    healthcheck:
+      disable: true
+    depends_on:
+      database:
+        condition: service_healthy
+
+  # It has no network. Whoever shares its socket can use the database of wsctl, and nobody else can.
+  database:
+    image: postgres:18-trixie
+    restart: unless-stopped
+    network_mode: none
+    command: postgres -c listen_addresses=localhost
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    configs:
+      - source: database
+        target: /docker-entrypoint-initdb.d/wsctl.sh
+    volumes:
+      - database:/var/lib/postgresql
+      - socket:/var/run/postgresql
+    healthcheck:
+      test: pg_isready --host=localhost
+      start_period: 2m
+      start_interval: 1s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    configs:
+      - source: caddy
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - certificates:/data
+
+  # Brings wsctl to the newest version of its image. If that fails, the one before goes on as if nothing had been.
+  # With COMPOSE_PROFILES=updates in .env, it does so by itself every day.
+  update:
+    image: docker:29-cli
+    profiles: [updates]
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    environment:
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME}
+    working_dir: /wsctl
+    entrypoint: [sh, /update.sh]
+    command: daily
+    configs:
+      - source: update
+        target: /update.sh
+    volumes:
+      - .:/wsctl:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+
+configs:
+  database:
+    content: |
+      printf 'local wsctl wsctl trust\nlocal all postgres peer\n' > "$$PGDATA/pg_hba.conf"
+      psql --command 'create role wsctl login' --command 'create database wsctl owner wsctl'
+  caddy:
+    content: |
+      ${WSCTL_URL:-https://localhost} {
+        reverse_proxy wsctl:8080 {
+          # As long as an update may take to start wsctl again.
+          lb_try_duration 1m
+        }
+      }
+  update:
+    content: |
+      update() {
+        docker compose pull wsctl &&
+          docker compose run --rm migrate &&
+          docker compose up --detach --no-deps wsctl
+      }
+      case "$$1" in
+        now) update ;;
+        daily)
+          sleep 1h
+          while true; do
+            update
+            sleep 1d
+          done
+          ;;
+      esac
+
+volumes:
+  certificates:
+  data:
+  database:
+  socket:
+
+networks:
+  default:
+    # Otherwise everyone who comes over IPv6 would seem to have one and the same address.
+    enable_ipv6: true
