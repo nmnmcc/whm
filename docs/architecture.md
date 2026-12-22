@@ -87,7 +87,8 @@ The database is asked which columns refer to `customers`, and the rows there are
 of a customer needs such a reference and nothing else, wherever it is. What the books keep is named, and nothing more.
 
 The logs hold copies: an activity, a sent mail, a job, a failure. Each row is looked through as a whole for the IDs and the addresses
-that are gone. So write down the ID of the customer, or of what the entry is about, in whatever you add there.
+that are gone. So write down the ID of the customer, or of what the entry is about, in whatever you add there. What is sealed
+cannot be looked through, so its names stand beside it, as `JobStore.ts` does it for jobs.
 
 Code that keeps something elsewhere, or something that an account can have only once, takes part as one of the `Holders`:
 
