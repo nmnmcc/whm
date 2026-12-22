@@ -1,7 +1,6 @@
-/** The store: what is on sale and what it costs, for everyone. Orders need an account. */
+/** The store: what is on sale and what it costs, for everyone. */
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { Cart } from "../Cart.ts";
 import { WantedDomain } from "../DomainIdeas.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
@@ -9,6 +8,7 @@ import {
   FoundDomains,
   Look,
   Narrowing,
+  QuoteRequest,
   StoreExtensions,
   Storefront,
   StoreProduct,
@@ -39,7 +39,7 @@ export class StoreApi extends HttpApiGroup.make("store")
       error: limited,
     })
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "domainSearch"),
+      .annotate(ProvenHuman, ["domainSearch"]),
     /** Other names that are free and come near to the wanted one. */
     HttpApiEndpoint.get("suggestDomains", "/suggestions", {
       query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
@@ -47,13 +47,18 @@ export class StoreApi extends HttpApiGroup.make("store")
       error: limited,
     })
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "domainSearch"),
+      .annotate(ProvenHuman, ["domainSearch"]),
     /** What the registry says of a name with an extension that is on sale, such as who has it. */
     HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error: limited })
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "domainSearch"),
+      .annotate(ProvenHuman, ["domainSearch"]),
     /** What a cart costs. Nothing is ordered. */
-    HttpApiEndpoint.post("quote", "/quotes", { query: Look, payload: Cart, success: CartQuote, error: limited }),
+    HttpApiEndpoint.post("quote", "/quotes", {
+      query: Look,
+      payload: QuoteRequest,
+      success: CartQuote,
+      error: limited,
+    }),
   )
   .middleware(VisitorAccess)
   .prefix("/store") {}

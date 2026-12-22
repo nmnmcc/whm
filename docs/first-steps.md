@@ -141,9 +141,9 @@ one screen may not suit another.
 
 ## 10. The first order
 
-1. Open the store in a private window, at `/store`, and create an account as a customer would.
-2. Order your product and pay, in the test mode of the provider. With bank transfer, open the invoice as staff and press
-   **Enter a payment**.
+1. Open the store in a private window, at `/store`, put your product into the cart and go to the checkout. Fill in who you are
+   as a new customer would: the order makes the account.
+2. Pay in the test mode of the provider. With bank transfer, open the invoice as staff and press **Enter a payment**.
 3. Look at the result: the service is **Active** and its welcome mail is in **Reports → Sent mails**. What wsctl asked
    the panel and what the panel answered is in **Reports → Module calls**.
 

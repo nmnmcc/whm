@@ -39,6 +39,7 @@ import {
   type StoreProduct,
   type StoreSection,
 } from "#domain/Store";
+import type { Taxed } from "#domain/TaxRules";
 import { type Extension, extensionOf, type HostName, isInternational, type Slug } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
 
@@ -47,7 +48,7 @@ import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
 import { productTraits, traits } from "./database/schema/index.ts";
 import * as Limits from "./Limits.ts";
-import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
+import { asked, first, inquiry, known, Office } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
@@ -62,15 +63,26 @@ import { wordingFor } from "./Wording.ts";
 export interface Visitor extends Look {
   /** The account that they are signed in to. */
   readonly customerId: CustomerId | null;
+  /** What decides the taxes of somebody without one, as far as they have said it. */
+  readonly stranger?: Taxed;
 }
 
 interface Shopper {
   readonly buyer: Pricing.Buyer;
   readonly currency: Currency;
+  readonly taxed: Taxed;
 }
 
+/** As long as somebody has not said where they are, they pay what people in the country of the operator do. */
+const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
+
 /** A visitor pays in the currency that they have chosen, if it is on offer, and a customer in that of the account. */
-const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language, currency: wanted }: Visitor) {
+const shopperOf = Effect.fn("Store.shopperOf")(function* ({
+  customerId,
+  language,
+  currency: wanted,
+  stranger = unknown,
+}: Visitor) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
   if (Predicate.isNotNull(customerId)) {
@@ -80,6 +92,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language
     return {
       buyer: yield* Pricing.buyerOf({ ...customer, language }),
       currency: Struct.pick(money, ["code", "decimals"]),
+      taxed: customer,
     } satisfies Shopper;
   }
   const currency = yield* known(
@@ -89,7 +102,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language
       orderBy: { isDefault: "asc" },
     }),
   );
-  const { relief, taxes } = yield* Taxes.of({ address: null, taxId: "", confirmedTaxId: null, taxExempt: false });
+  const { relief, taxes } = yield* Taxes.of(stranger);
   return {
     buyer: {
       id: null,
@@ -103,6 +116,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language
       seesHidden: false,
     },
     currency,
+    taxed: stranger,
   } satisfies Shopper;
 });
 
@@ -583,6 +597,7 @@ export const quoteOf = Effect.fnUntraced(function* (
   { domains, products, promotion, renewals, renewedServices, taxes, taxInclusive, totals }: Renewals.PricedCart,
   buyer: Pricing.Buyer,
   currency: Currency,
+  taxed: Taxed,
 ) {
   const questions = yield* Effect.forEach(products, (item) =>
     CustomFields.askedFields({ _tag: "Product", productId: item.product.id }, "first"),
@@ -620,7 +635,7 @@ export const quoteOf = Effect.fnUntraced(function* (
     subtotal: totals.subtotal,
     taxes,
     taxInclusive,
-    awaitsTaxId: Predicate.isNotNull(buyer.id) && (yield* ofAccount(buyer.id)(TaxIds.isAwaited)),
+    awaitsTaxId: yield* TaxIds.isAwaited(taxed),
     total: totals.total,
   } satisfies CartQuote;
 });
@@ -632,6 +647,6 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   // Nobody shall find the codes of promotions by trying.
   const { ip } = columns(yield* Actor);
   if (Predicate.isNotNull(cart.promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
-  const { buyer, currency } = yield* shopperOf(visitor);
-  return yield* quoteOf(yield* Renewals.cart(cart, buyer), buyer, currency);
+  const { buyer, currency, taxed } = yield* shopperOf(visitor);
+  return yield* quoteOf(yield* Renewals.cart(cart, buyer), buyer, currency, taxed);
 });

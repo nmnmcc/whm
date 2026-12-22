@@ -164,16 +164,16 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
         Effect.gen(function* () {
           yield* go(page, address);
           yield* asked(() => page.locator("body:not(:has(.loading)) main .empty").waitFor());
-          const [way] = yield* leadsOf(page.locator("main .empty a"));
-          return [address, String.replace(path, "")(way ?? "")];
+          const ways = yield* leadsOf(page.locator("main .empty a"));
+          return [address, ...Array.map(ways, String.replace(path, ""))];
         }),
       );
       assert.deepStrictEqual(yield* leads, [
         ["/services", "/store"],
         ["/domains", "/domain-search"],
         ["/tickets", "/tickets/new"],
-        ["/cart", "/store"],
-        ["/checkout", "/store"],
+        ["/cart", "/domain-search", "/store"],
+        ["/checkout", "/domain-search", "/store"],
       ]);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

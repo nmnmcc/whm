@@ -1,6 +1,7 @@
 /** Orders: how one is placed, what staff do with it, and how customers and staff see them. */
 import { Schema } from "effect";
 
+import { FirstAccount } from "./Accounts.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
@@ -21,7 +22,7 @@ import { DomainKind, DomainStatus, Hue, OrderStatus, ServiceStatus } from "./Voc
 
 export const Placement = Schema.Struct({
   cart: Cart,
-  /** For whom the domains are registered. */
+  /** For whom the domains are registered, if that is somebody else than whoever has the account. */
   registrant: Schema.NullOr(Registrant),
   /** How the customer wants to pay. */
   gateway: Schema.NullOr(GatewayName),
@@ -32,6 +33,10 @@ export const Placement = Schema.Struct({
   total: Schema.optionalKey(Amount),
 });
 export type Placement = typeof Placement.Type;
+
+/** An order of somebody who has no account yet. The account is made with it, and there is none without the order. */
+export const FirstOrder = Schema.Struct({ account: FirstAccount, order: Placement });
+export type FirstOrder = typeof FirstOrder.Type;
 
 /** What came of placing an order. The invoice of one that costs nothing is already paid. */
 export const Placed = Schema.Struct({ ...OrderName.fields, invoice: InvoiceName });

@@ -811,6 +811,27 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
+  /** The same with a choice of none, which stands last. */
+  const optionalRadios = <A extends string>(
+    { path, set, value }: Form.Cell<A | null, Whole>,
+    { none, options, ...labelled }: Offered<A> & { readonly none: string },
+  ) =>
+    radios<string>(
+      {
+        path,
+        value: value ?? noChoice,
+        set: (key) =>
+          set(
+            pipe(
+              options,
+              Array.findFirst((option) => option.value === key),
+              Option.match({ onNone: () => null, onSome: Struct.get("value") }),
+            ),
+          ),
+      },
+      { ...labelled, isColumn: true, options: [...options, { value: noChoice, label: none }] },
+    );
+
   /** The same in one button, for two or three short names. */
   const segments = <A extends string>(cell: Form.Cell<A, Whole>, { hint, label, options }: Offered<A>) =>
     h.div.class("group").children(
@@ -912,6 +933,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     drawn,
     switched,
     radios,
+    optionalRadios,
     segments,
     integer: written(integers, noNumber),
     optionalInteger: written(optionally(integers), null),

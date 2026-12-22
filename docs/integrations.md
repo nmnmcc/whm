@@ -609,8 +609,8 @@ again** there.
 ### Contacts
 
 A registry keeps four contacts of a domain: the registrant, and those who look after its administration, its technology and its
-bills. Customers enter the registrant when they order, and change all of them at the domain later. What they see there is what
-the registry has at that moment.
+bills. The registrant is whoever has the account, unless somebody else is entered at the checkout. Customers change all
+four at the domain later. What they see there is what the registry has at that moment.
 
 If you would rather look after the domains yourself, enter **Setup → Domains → Contact for all domains**. Then you
 are the other three contacts of every domain that is registered or transferred from then on, and customers only see and change

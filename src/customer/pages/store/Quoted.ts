@@ -1,5 +1,5 @@
 /** What the server says about the cart: what it costs, or which part of it cannot be ordered. */
-import { Array, Option, pipe, Result, Schema } from "effect";
+import { Array, Option, pipe, Result, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
@@ -37,7 +37,7 @@ export const cartOf = ({
       Option.getOrElse(Array.head([...Problem.ofIssue(issue).values()]), () => ({ _tag: "Unknown" })),
   );
 
-type Asked = AsyncResult.AsyncResult<CartQuote, Failure>;
+export type Asked = AsyncResult.AsyncResult<CartQuote, Failure>;
 
 /** The price, unless it is the one of another cart that was there before. */
 export const quotedFor = (
@@ -73,10 +73,8 @@ export const laterOf = (
   price: string,
 ): string => (taxInclusive || Array.isReadonlyArrayEmpty(taxes) ? later : laterUntaxed)(price);
 
-const Entry = <M>(h: Html.H<M>, key: string, name: string, value: string, isTotal = false) =>
-  h.li
-    .key(key)
-    .children(h.span.class("written").children(name), (isTotal ? h.strong : h.span).class("number").children(value));
+const Entry = <M>(h: Html.H<M>, key: string, name: string, value: string) =>
+  h.li.key(key).children(h.span.class("written").children(name), h.span.class("number").children(value));
 
 type Priced = Pick<CartQuote["products"][number], "lines">;
 
@@ -90,11 +88,23 @@ export const Parts = <M>(h: Html.H<M>, { format }: Wording, currency: Currency, 
       ),
     );
 
-export const Sums = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
-  h.ul
-    .class("brief")
+/** What stands between the prices and what there is to pay, such as taxes. */
+export const Additions = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) => {
+  const additions = Array.filter(sumsOf(quote, words), ({ isTotal }) => !isTotal);
+  return (
+    Array.isReadonlyArrayNonEmpty(additions) &&
+    h.ul.class("brief").children(...Array.map(additions, ({ label, value }) => Entry(h, label, label, value)))
+  );
+};
+
+/** What there is to pay, as far as it is known while it is asked for anew. */
+export const Total = <M>(h: Html.H<M>, words: Wording, quote: CartQuote, { waiting }: Asked) =>
+  h.div
+    .attrs({ "aria-live": "polite", "aria-busy": waiting ? "true" : undefined })
     .children(
-      ...Array.map(sumsOf(quote, words), ({ isTotal, label, value }) => Entry(h, label, label, value, isTotal)),
+      ...Array.map(Array.filter(sumsOf(quote, words), Struct.get("isTotal")), ({ label, value }) =>
+        h.p.key(label).class("sum-total").children(h.span(label), h.strong.class("figure").children(value)),
+      ),
     );
 
 /** Everything that is ordered. */
@@ -105,7 +115,3 @@ export const Ordered = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
       ({ lines }) => lines,
     ),
   });
-
-/** The same with the sums below it. */
-export const Summary = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
-  h.div.class("stack").children(Ordered(h, words, quote), Sums(h, words, quote));

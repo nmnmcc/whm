@@ -175,8 +175,8 @@ export class Confirmed extends HttpApiMiddleware.Service<Confirmed, { requires: 
   { error: Unconfirmed },
 ) {}
 
-/** Where a person has to show that they are one, if the operator wants it there. */
-export class ProvenHuman extends Context.Service<ProvenHuman, CaptchaPlace>()("wsctl/api/ProvenHuman") {}
+/** Where a person has to show that they are one, if the operator wants it in one of these places. */
+export class ProvenHuman extends Context.Service<ProvenHuman, ReadonlyArray<CaptchaPlace>>()("wsctl/api/ProvenHuman") {}
 
 /** Asks for the proof where an endpoint says so. Answers with a puzzle, which the browser solves and sends again. */
 export class HumanCheck extends HttpApiMiddleware.Service<HumanCheck, { requires: Actor }>()("wsctl/api/HumanCheck", {

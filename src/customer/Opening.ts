@@ -27,6 +27,12 @@ const likelyCurrency = ({ reading, site }: CustomerVisit): string =>
 export const demands = ({ requiredFields }: SiteView, field: ProfileField): boolean =>
   Array.contains(requiredFields, field);
 
+/** The same visit for an account with domains, of whose owner every registry wants to know how to reach them. */
+export const reachableIn = (visit: CustomerVisit): CustomerVisit => ({
+  ...visit,
+  site: { ...visit.site, requiredFields: Array.union(visit.site.requiredFields, ["address", "phone"]) },
+});
+
 /**
  * The address that a form begins with. If there has to be one, its fields are there, with the country that the browser
  * tells. No other country is proposed, as people may not notice that it is wrong.
@@ -71,7 +77,8 @@ interface Cells<Whole> {
   readonly company: Cell<string, Whole>;
   readonly phone: Cell<string | null, Whole>;
   readonly taxId: Cell<string, Whole>;
-  readonly currency: Cell<string, Whole>;
+  /** Nothing where it is settled already, as it is for the prices of an order. */
+  readonly currency: Cell<string, Whole> | null;
   readonly marketing: Cell<boolean, Whole>;
   readonly questions: Cell<ReadonlyArray<typeof Question.Encoded>, Whole>;
 }
@@ -106,7 +113,8 @@ export const AccountFields = <M, Whole extends object>(
       }),
     fields.text(taxId, { label: profile.taxId, hint: profile.taxIdHint, isDemanded: demands(site, "taxId") }),
     ...QuestionFields(h, words, fields, questions, site.signUpFields),
-    site.currencies.length > 1 &&
+    currency !== null &&
+      site.currencies.length > 1 &&
       fields.select(currency, {
         label: register.currency,
         hint: register.currencyHint,

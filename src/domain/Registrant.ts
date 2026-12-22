@@ -1,5 +1,5 @@
 /** Who a domain is registered for. Registries want names in two parts, where a person has two. */
-import { Array, Equal, pipe, Schema, String } from "effect";
+import { Array, Equal, Option, pipe, Schema, String } from "effect";
 
 import { Address } from "./Address.ts";
 import { Phone, reachable } from "./Phone.ts";
@@ -91,6 +91,33 @@ export const namesOf = (name: string, country: string): Pick<Registrant, "family
     ? { familyName: first, givenName: Array.join(Array.drop(words, 1), " ") }
     : { familyName: last, givenName: Array.join(Array.dropRight(words, 1), " ") };
 };
+
+/** What is known of a customer, who is who most of them register a domain for. */
+export interface Known {
+  readonly name: string;
+  readonly email: string;
+  readonly company?: string;
+  readonly phone?: string | null;
+  readonly address?: typeof Address.Encoded | null;
+}
+
+/** The customer at an address as whoever a domain is for. */
+export const registrantAt = (
+  { company = "", email, name, phone = null }: Known,
+  address: typeof Address.Encoded,
+): typeof Registrant.Encoded => ({
+  ...namesOf(name, address.country),
+  organization: company,
+  email,
+  phone: phone ?? "",
+  address,
+});
+
+const read = Schema.decodeOption(Registrant);
+
+/** The customer as whoever their domains are for, if the account says all that a registry has to be told. */
+export const ownRegistrant = ({ address = null, ...known }: Known): Option.Option<Registrant> =>
+  address === null ? Option.none() : read(registrantAt(known, address));
 
 /** The whole name in the order that is usual in its script or, for Latin letters, in the country. */
 export const nameOf = ({

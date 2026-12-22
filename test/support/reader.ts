@@ -31,6 +31,7 @@ const site: SiteView = {
   shareOn: [],
   sourceUrl: "https://example.com/source",
   registration: "open",
+  verifyEmail: false,
   requiredFields: [],
   signUpFields: [],
   consent: { isAsked: true, text: {} },

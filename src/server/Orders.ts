@@ -26,7 +26,7 @@ import {
 } from "#domain/Orders";
 import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
-import type { Registrant } from "#domain/Registrant";
+import { ownRegistrant, type Registrant } from "#domain/Registrant";
 import * as Tax from "#domain/Tax";
 import { resolve } from "#domain/Translated";
 import type { DomainStatus, InvoiceStatus, ServiceStatus, Setup } from "#domain/Vocabulary";
@@ -238,8 +238,11 @@ const addDomains = Effect.fnUntraced(function* (
   registrant: Registrant | null,
 ) {
   if (domains.length === 0) return [];
-  if (Predicate.isNull(registrant)) return yield* Ledger.refuse("registrant_required");
-  const placed = yield* verifyRegistrant(registrant);
+  const { customer } = yield* Account;
+  // Most domains are for whoever has the account, unless that does not say enough for a registry.
+  const whom = Option.orElse(Option.fromNullOr(registrant), () => ownRegistrant(customer));
+  if (Option.isNone(whom)) return yield* Ledger.refuse("registrant_required");
+  const placed = yield* verifyRegistrant(whom.value);
   return yield* Effect.forEach(domains, (domain, index) =>
     addDomain(ordered, domain, placed).pipe(Pricing.about(`domains.${index}`)),
   );

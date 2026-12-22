@@ -87,7 +87,14 @@ export const CustomerRoute = Route.union({
   Cart: Route.make("/cart"),
   /** Where the links of affiliates lead. */
   Referral: Route.make("/a/:code", { params: { code: Line } }),
-  Checkout: Route.make("/checkout"),
+  Checkout: Route.make("/checkout", {
+    search: {
+      /** What stands in front of the order. */
+      form: Schema.optionalKey(Schema.Literal("signIn")),
+      /** Whoever comes back from another service makes their account with it. */
+      with: Schema.optionalKey(Schema.Literal("elsewhere")),
+    },
+  }),
 
   SignIn: Route.make("/login", { search: { next: text } }),
   /** Whoever comes back from another service with which they sign in may make an account with it. */
