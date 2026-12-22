@@ -63,6 +63,5 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
     resetPassword: ({ payload }) => Effect.map(asStranger(Credentials.resetPassword(payload)), (realm) => ({ realm })),
     enter: ({ payload }) =>
       Effect.flatMap(asStranger(operation(EntryLinks.follow(payload.token))), (token) => enter("customer", token)),
-    verifyEmail: ({ payload }) => asStranger(operation(Credentials.verifyEmail(payload.token))),
   }),
 );

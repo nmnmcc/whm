@@ -310,6 +310,18 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
     }),
   );
 
+  test.effect("leaves alone what somebody else has written whose address was entered in it", () =>
+    Effect.gen(function* () {
+      const desk = yield* Desk.addDepartment("Help");
+      const { id } = yield* addCustomer({ isProven: false });
+      yield* Desk.addContact(id, { email: contactEmail });
+      yield* Desk.openAsGuest(desk, { email, name: "Zenobia Quill" });
+      yield* Desk.openAsGuest(desk, { email: contactEmail, name: "Barnaby Quill" });
+      yield* World.onAccount(id, Erasure.erase(true));
+      assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.tickets)), 2);
+    }),
+  );
+
   test.effect("leaves people who are elsewhere too, and those who are nowhere else only if asked", () =>
     Effect.gen(function* () {
       const { id, contact } = yield* lived;

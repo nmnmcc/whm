@@ -129,11 +129,11 @@ export const answer = Effect.fn("Users.answer")(function* ({ password, token, ..
   const passwordHash = yield* NewPasswords.hash(password, Option.none());
   return yield* operation(
     Effect.gen(function* () {
-      const { now, settings } = yield* Office;
+      const { now } = yield* Office;
       const isReached = contact.email === profile.email;
       const person = yield* add({ ...profile, passwordHash, verifiedAt: isReached ? now : null });
       yield* join(person.id, token).pipe(asThemselves(person, ip));
-      if (settings.verifyEmail && !isReached) yield* Credentials.sendVerification(person);
+      if (!isReached) yield* Credentials.sendVerification(person);
       return yield* Sessions.begin(person);
     }),
   );

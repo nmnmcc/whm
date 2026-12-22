@@ -41,6 +41,7 @@ import { cleanName, isAccepted, largest, type StoredFile, type Upload, withFiles
 import { Database, type Failure, type Writer } from "./database/Database.ts";
 import * as Incoming from "./Incoming.ts";
 import * as Jobs from "./Jobs.ts";
+import { isReached, proof } from "./Logins.ts";
 import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import { Office, office, operation, withAccount } from "./Operation.ts";
@@ -303,6 +304,8 @@ interface Sender {
   readonly customerId: CustomerId;
   readonly contactId: ContactId | null;
   readonly language: Language;
+  /** Whether the address is that of somebody who signs in there, and not only written down in the account. */
+  readonly isProven: boolean;
 }
 
 /**
@@ -316,19 +319,31 @@ const sendersFrom = Effect.fnUntraced(function* (email: Email) {
   const own = yield* read.query.customers.findMany({
     where: { ...isOpen, OR: [{ email }, { owner: { email } }] },
     columns: { id: true, language: true },
+    with: { owner: proof },
     orderBy: { id: "asc" },
   });
   const others = yield* read.query.contacts.findMany({
     where: { customer: isOpen, OR: [{ email }, { user: { email } }] },
     columns: { id: true, customerId: true, language: true, permissions: true },
+    with: { user: proof },
     orderBy: { id: "asc" },
   });
   return [
-    ...Array.map(own, ({ id, language }): Sender => ({ customerId: id, contactId: null, language })),
+    ...Array.map(own, ({ id, language, owner }): Sender => ({
+      customerId: id,
+      contactId: null,
+      language,
+      isProven: isReached(email, owner),
+    })),
     ...pipe(
       others,
       Array.filter(({ permissions }) => Array.contains(permissions, "support")),
-      Array.map(({ customerId, id, language }): Sender => ({ customerId, contactId: id, language })),
+      Array.map(({ customerId, id, language, user }): Sender => ({
+        customerId,
+        contactId: id,
+        language,
+        isProven: isReached(email, user),
+      })),
     ),
   ];
 });
@@ -444,9 +459,10 @@ const file = Effect.fnUntraced(function* (
   if (Option.isNone(department)) return yield* refuse("no_department");
   const question = { departmentId: department.value.id, priority: "medium", subject, message } as const;
   if (!department.value.opensByMail) return yield* refuse("replies_only");
+  if (!Array.isReadonlyArrayNonEmpty(senders) && department.value.customersOnly) return yield* refuse("customers_only");
   // Nothing says for which of several accounts someone writes. It is asked for the one that they have had the longest.
-  const sender = Array.head(senders);
-  if (Option.isNone(sender) && department.value.customersOnly) return yield* refuse("customers_only");
+  // Others can write any address into their account, and do not get to read what is sent from there.
+  const sender = Array.findFirst(senders, ({ isProven }) => isProven);
   const opened = yield* Option.match(sender, {
     onNone: () =>
       Support.begin(

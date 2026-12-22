@@ -1,6 +1,6 @@
 /** What becomes of a mail that is no plain question or answer: it waits, is not wanted, or is sent back. */
 import { assert, layer } from "@effect/vitest";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Record, Stream } from "effect";
 
 import type { IncomingFilter } from "#domain/Incoming";
@@ -149,6 +149,26 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       yield* send({ ...forged, Subject: `Re: ${ticketTag(number)}` });
       assert.strictEqual((yield* lastEntry).outcome, "held");
       assert.strictEqual(yield* send(forged), "customers_only");
+    }),
+  );
+
+  test.effect("is no ticket of an account whose owner has only signed up with the address of the sender", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk, customersOnly: true });
+      const ada = Email.make("ada@example.com");
+      const { id, ownerId } = yield* World.addCustomer("Ada", { email: ada, isProven: false });
+      yield* send({ From: ada });
+      World.isWith(yield* lastTicket, { customerId: null, guestEmail: ada });
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.users)
+            .set({ verifiedAt: sql`now()` })
+            .where(eq(tables.users.id, ownerId)),
+        ),
+      );
+      yield* send({ From: ada, Subject: "Once more" });
+      World.isWith(yield* lastTicket, { customerId: id, guestEmail: null });
     }),
   );
 

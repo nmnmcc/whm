@@ -47,6 +47,12 @@ export const customers: StaffTexts["customers"] = {
     lastLogin: "Letzte Anmeldung",
     never: "Noch nie",
   },
+  email: {
+    title: "Adresse für unsere E-Mails",
+    hint: "Alles zu diesem Kundenkonto geht dorthin, und an die bisherige Adresse geht ein Hinweis. Wer das Konto besitzt und sich noch nie angemeldet hat, meldet sich mit der neuen Adresse an und erhält dort eine neue Einladung.",
+    save: "Adresse ändern",
+    done: "Die Adresse ist geändert.",
+  },
   list: {
     search: "Name, Firma oder E-Mail-Adresse",
     status: "Status",

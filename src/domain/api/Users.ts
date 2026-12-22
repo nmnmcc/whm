@@ -45,6 +45,11 @@ export class SelfApi extends HttpApiGroup.make("self")
     HttpApiEndpoint.put("edit", "/self", { payload: UserProfile, error }),
     HttpApiEndpoint.put("changeEmail", "/self/email", { payload: EmailChange, error }).middleware(Confirmed),
     HttpApiEndpoint.post("requestVerification", "/self/verification", { error }),
+    /** Shows with the link from the mail that the address is theirs. */
+    HttpApiEndpoint.put("verifyEmail", "/self/verification", {
+      payload: Schema.Struct({ token: LinkToken }),
+      error,
+    }),
     HttpApiEndpoint.get("phonePin", "/self/phone-pin", { success: PhonePin, error }),
     /** Makes another PIN. The one before is wrong from then on. */
     HttpApiEndpoint.post("renewPhonePin", "/self/phone-pin", { success: PhonePin, error }),

@@ -19,13 +19,12 @@ export const ProfileInputs = <M, Whole extends object>(
   { texts, visit, words }: Reads,
   fields: Fields.Fields<M, Whole>,
   /** The part of the form that holds all this. */
-  profile: Form.Cell<typeof NewCustomer.Encoded, Whole>,
+  profile: Form.Cell<Omit<typeof NewCustomer.Encoded, "email">, Whole>,
 ) => {
   const own = texts.customers.fields;
   return h.div.class("stack").children(
     fields.text(Form.at(profile, "name"), { label: own.name }),
     fields.text(Form.at(profile, "company"), { label: own.company }),
-    fields.text(Form.at(profile, "email"), { label: words.messages.entrance.signIn.email, type: "email" }),
     fields.optionalText(Form.at(profile, "phone"), { label: own.phone, hint: own.phoneHint, type: "tel" }),
     OptionalAddressFields(h, words, fields, Form.at(profile, "address"), {
       blank: blankAddress(visit.reading.region),

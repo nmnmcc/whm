@@ -87,6 +87,7 @@ export const ProgramRule = Schema.Literals([
   "action_in_progress",
   "address_area_unknown",
   "address_unknown",
+  "address_unproven",
   "addon_not_offered",
   "affiliate_is_customer",
   "affiliate_unknown",

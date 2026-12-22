@@ -18,6 +18,7 @@ import {
   PayerChoice,
   StaffContactView,
 } from "../Accounts.ts";
+import { EmailChange } from "../Credentials.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
@@ -47,6 +48,13 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.change",
     ),
+    /**
+     * Has everything about the account go to another address. An owner who has never signed in does so with that one
+     * from then on, and gets a new invitation.
+     */
+    HttpApiEndpoint.put("changeEmail", "/customers/:id/email", { params, payload: EmailChange, error })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
     HttpApiEndpoint.post("mark", "/customers/:id/status", {
       params,
       payload: Schema.Struct({ status: Schema.Literals(["active", "inactive"]) }),

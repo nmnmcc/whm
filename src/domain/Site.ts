@@ -69,8 +69,6 @@ export const SiteView = Schema.Struct({
   afterOrder: AfterOrder,
   /** Whether customers can renew services before they are invoiced. */
   renewAhead: Schema.Boolean,
-  /** Whether customers have to show that their address is theirs before they can order. */
-  verification: Schema.Boolean,
   /** How long a password has to be that someone chooses. */
   passwordLength: Schema.Int,
   /** Whether people show on the phone with a PIN who they are. */

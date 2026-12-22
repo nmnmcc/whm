@@ -11,6 +11,7 @@ import { shared } from "#components/SharedClient";
 import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerEdit } from "#domain/Accounts";
+import { EmailChange } from "#domain/Credentials";
 import { CustomerId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
 
@@ -41,6 +42,18 @@ class EditCustomer extends UiHttpApi.CommandService<EditCustomer>()("staff/EditC
   endpoint: "edit",
 }) {}
 
+class ChangeEmail extends UiHttpApi.CommandService<ChangeEmail>()("staff/ChangeCustomerEmail", {
+  ...commands,
+  group: "customers",
+  endpoint: "changeEmail",
+}) {}
+
+const EmailForm = Form.about("EmailForm", CustomerId, {
+  input: EmailChange,
+  command: ChangeEmail,
+  args: (payload, id) => ({ params: { id }, payload }),
+  needs: "customers.access",
+});
 const EditForm = Form.about("EditForm", CustomerId, {
   input: CustomerEdit,
   command: EditCustomer,
@@ -69,6 +82,23 @@ export const CustomerProfile = Html.component({
       const own = texts.customers.fields;
       const { activities: log } = texts.logs;
       const { actorKind } = words.messages.vocabulary;
+
+      const address = (id: CustomerId, email: string) => {
+        const { done, hint, save, title } = texts.customers.email;
+        return h.section.class("stack").children(
+          h.h2(title),
+          EmailForm(h, {
+            props: { success: done, subject: id, initial: { email } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.text(fields.cell("email"), { label: words.messages.entrance.signIn.email, hint, type: "email" }),
+                fields.submit(save),
+              );
+            },
+          }),
+        );
+      };
 
       const consents = h.section.class("stack").children(
         h.h2(own.consents),
@@ -139,6 +169,7 @@ export const CustomerProfile = Html.component({
               );
             },
           }),
+          visit.may("customers.access") && address(customer.id, customer.email),
           consents,
         ),
       );
@@ -151,5 +182,6 @@ export const CustomerProfile = Html.component({
       GetCustomer.layer,
       ListGroups.layer,
       EditCustomer.layer,
+      ChangeEmail.layer,
     ]),
   );

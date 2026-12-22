@@ -13,6 +13,7 @@ import { Email, Slug } from "#domain/Text";
 import type { ProviderKind, SignInChange } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
+import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
 import * as Identities from "#server/Identities";
 import { inquiry, known, operation } from "#server/Operation";
@@ -256,6 +257,13 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const { note } = yield* arrive(yield* visit({ sub: "1", isVerified: false }));
         yield* Identities.register(note, newcomer).pipe(fromHere);
         World.isWith(yield* userOf(ada), { verifiedAt: null });
+        // Whoever reads the mails there and chooses a password is the only one who gets in then.
+        const { id } = yield* userOf(ada);
+        yield* operation(Credentials.sendReset({ _tag: "User", id }));
+        yield* Credentials.resetPassword({ token: yield* World.lastLink, password }).pipe(fromHere);
+        assert.isNotNull((yield* userOf(ada)).verifiedAt);
+        const back = yield* arrive(yield* visit({ sub: "1", isVerified: false }));
+        assert.strictEqual(back.answer._tag, "Unknown");
 
         const other = Email.make("lena@example.com");
         const second = yield* arrive(yield* visit({ sub: "2" }));

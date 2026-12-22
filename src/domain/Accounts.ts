@@ -74,7 +74,6 @@ export type NewCustomer = typeof NewCustomer.Type;
 /** What staff change. */
 export const CustomerEdit = Schema.Struct({
   ...profile,
-  email: Email,
   currency: CurrencyCode,
   groupId: Schema.NullOr(CustomerGroupId),
   taxExempt: Schema.Boolean,
@@ -122,6 +121,8 @@ export const AccountView = Schema.Struct({
 /** The account as staff see it. */
 export const CustomerView = Schema.Struct({
   ...CustomerEdit.fields,
+  /** Where everything about the account is sent. */
+  email: Email,
   id: CustomerId,
   /** The lines of the address in the order of its country, as on a letter. */
   postal: Schema.Array(Schema.String),

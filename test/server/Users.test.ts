@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
+import { Array, Effect, Option, Redacted, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ContactInput } from "#domain/Accounts";
@@ -55,19 +55,9 @@ const contact: ContactInput = {
   copies: ["invoice"],
 };
 
-/** What the link of the last message says after the last slash. */
-const lastLink = Effect.gen(function* () {
-  yield* World.work;
-  const { mails } = yield* World.Outside;
-  const links = Array.flatMap(yield* Ref.get(mails), (message) =>
-    "link" in message ? [Redacted.value(message.link)] : [],
-  );
-  return Redacted.make(String.replace(/^.*\//, "")(yield* known(Effect.succeed(links.at(-1)))));
-});
-
 const invite = Effect.fnUntraced(function* (customerId: CustomerId, values: Partial<ContactInput> = {}) {
   const id = yield* World.onAccount(customerId, Accounts.addContact({ ...contact, ...values }));
-  return { id, link: yield* lastLink };
+  return { id, link: yield* World.lastLink };
 });
 
 const answer = (token: Redacted.Redacted, values: Partial<InvitationAnswer> = {}) =>
@@ -142,7 +132,6 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
 
   test.effect("show that an address is theirs if it is not the one that was invited", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ verifyEmail: true });
       const { id: customerId } = yield* World.addCustomer();
       const { link } = yield* invite(customerId);
       const home = Email.make("babbage@example.net");
@@ -213,9 +202,9 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "missed");
 
       yield* World.onAccount(customerId, Accounts.inviteAgain(id));
-      const second = yield* lastLink;
+      const second = yield* World.lastLink;
       yield* World.onAccount(customerId, Accounts.inviteAgain(id));
-      const third = yield* lastLink;
+      const third = yield* World.lastLink;
       assert.isNull(yield* inquiry(Users.invitation(second)));
       assert.isNotNull(yield* inquiry(Users.invitation(third)));
 
@@ -224,7 +213,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.strictEqual(yield* outcome(World.onAccount(customerId, Accounts.inviteAgain(id))), "invitation_not_open");
 
       yield* World.onAccount(customerId, Accounts.editContact(id, contact));
-      const fourth = yield* lastLink;
+      const fourth = yield* World.lastLink;
       yield* World.onAccount(customerId, Erasure.close());
       assert.strictEqual(yield* outcome(answer(fourth)), "link_expired");
     }),
@@ -442,7 +431,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       // Somebody new has to choose a password first.
       const next = Email.make("mary@example.org");
       yield* operation(Accounts.create({ ...values, name: "Mary Somerville", email: next }));
-      const link = yield* lastLink;
+      const link = yield* World.lastLink;
       yield* Credentials.resetPassword({ token: link, password }).pipe(asGuest);
       assert.isNotNull(yield* place(yield* signIn(next)));
     }),

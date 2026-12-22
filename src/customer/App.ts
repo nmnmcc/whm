@@ -170,7 +170,6 @@ const Frame = Html.component({
     /** Who has signed in, but has not confirmed their address yet. */
     const unconfirmed =
       person !== null &&
-      site.verification &&
       !person.isVerified &&
       route._tag !== "VerifyEmail" &&
       h.div

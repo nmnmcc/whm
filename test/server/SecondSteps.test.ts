@@ -13,6 +13,7 @@ import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
+import * as Logins from "#server/Logins";
 import { inquiry, known, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
@@ -189,6 +190,24 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const { lastUsedAt, name } = yield* passkeyOf(person);
       assert.strictEqual(name, "Laptop");
       assert.isNotNull(lastUsedAt);
+    }),
+  );
+
+  test.effect("is not taken away by a link, which shows nothing of an address then until they are in", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      const device = Device.make("laptop");
+      yield* adding(person, device);
+      const chosen = Redacted.make("another horse battery");
+      yield* operation(Credentials.sendReset(person));
+      yield* Credentials.resetPassword({ token: yield* World.lastLink, password: chosen }).pipe(fromHere);
+      const isProven = Effect.map(Logins.byPerson(person), ({ verifiedAt }) => verifiedAt !== null);
+      assert.isFalse(yield* isProven);
+      const proof = device.show(yield* requested({ password: chosen }));
+      assert.strictEqual(yield* answer(signIn({ password: chosen, passkey: proof })), "done");
+      yield* operation(Credentials.requestVerification(person));
+      yield* operation(Credentials.verifyEmail(person.id, yield* World.lastLink));
+      assert.isTrue(yield* isProven);
     }),
   );
 

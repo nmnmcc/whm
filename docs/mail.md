@@ -358,7 +358,8 @@ The exit code tells the mail server what became of the message:
   it refused instead. Its sender is told to write a new message.
 - A message that answers no ticket opens a new one, unless the department takes no **New tickets by mail**. Then its
   sender is told to write on your website.
-- A message from the address of a customer, or of a contact who may use support, belongs to their account.
+- A message from the address of a customer, or of a contact who may use support, belongs to their account, once they have
+  shown that [the address is theirs](security.md#whose-an-address-is).
 - Mails about tickets begin with the line "Please write your answer above this line", in the language of the reader. What
   stands below it is left out, with the words by which a mail program introduces what it quotes. If somebody answers below
   the quotation, or passes a mail on, nothing is lost: the text is taken as it is.

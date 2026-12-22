@@ -926,7 +926,7 @@ export const addCustomer = (
     ...values
   }: Partial<Omit<typeof tables.customers.$inferInsert, "address">> & {
     readonly address?: Address | null;
-    /** Whether the owner has shown that the address is theirs. */
+    /** Whether the owner has shown that the address is theirs, and not only signed up with it and a password. */
     readonly isProven?: boolean;
   } = {},
 ) =>
@@ -936,8 +936,8 @@ export const addCustomer = (
       const count = yield* writer.$count(tables.customers);
       const email = values.email ?? Email.make(`customer${count}@example.com`);
       const language = values.language ?? "en";
-      const verifiedAt = isProven ? yield* DateTime.now : null;
-      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name, verifiedAt })).id;
+      const login = isProven ? { verifiedAt: yield* DateTime.now } : { passwordHash: "one that nobody knows" };
+      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name, ...login })).id;
       const kept = yield* Effect.orDie(verifyArea(address));
       const stored = yield* known(
         first(
@@ -1173,6 +1173,16 @@ export const liveThrough = (day: string) =>
 
 export const mailsOf = (tag: Message["_tag"]) =>
   Outside.use(({ mails }) => Effect.map(Ref.get(mails), (all) => Array.filter(all, ({ _tag }) => _tag === tag).length));
+
+/** What the link of the last message says after the last slash. */
+export const lastLink = Effect.gen(function* () {
+  yield* work;
+  const { mails } = yield* Outside;
+  const links = Array.flatMap(yield* Ref.get(mails), (message) =>
+    "link" in message ? [Redacted.value(message.link)] : [],
+  );
+  return Redacted.make(String.replace(/^.*\//, "")(yield* known(Effect.succeed(links.at(-1)))));
+});
 
 /** Orders a product, pays for it and has it set up. */
 export const running = (customerId: CustomerId, productId: ProductId, cart: Partial<Cart> = {}, cycle?: Recurring) =>

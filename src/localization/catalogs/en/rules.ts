@@ -72,6 +72,8 @@ export const rule: Messages["rule"] = {
   address_area_unknown:
     "This state, province or region does not belong to the country of the address. Choose one from the list.",
   address_unknown: "Neither an e-mail address nor a domain is known of this account, so it has no customer.",
+  address_unproven:
+    "Somebody has signed up with this address and has not confirmed that it is theirs. Send them a link to choose a password from the page of the person; it goes to the address and confirms it.",
   addon_not_offered: "This add-on is not available for the service.",
   affiliates_disabled: "The affiliate programme is closed.",
   affiliate_unknown: "This customer does not take part in the affiliate programme.",

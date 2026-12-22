@@ -153,7 +153,6 @@ const open: ReadonlyArray<Name> = [
   "SignInWith",
   "ForgotPassword",
   "ChoosePassword",
-  "VerifyEmail",
   "Invitation",
   "Enter",
   "Unsubscribe",
@@ -177,14 +176,13 @@ export const secret = [
   "Invitation",
   "SignInWith",
   "Unsubscribe",
-  "VerifyEmail",
 ] as const satisfies ReadonlyArray<Name>;
 /** Whether whoever has the address of a page gets in with it. Nobody else learns of it, such as a script that counts visits. */
 export const isSecret = (route: CustomerRoute): boolean =>
   route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(secret, route._tag);
 
 /** The pages for who is signed in, whether or not they have chosen an account. */
-const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent"];
+const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent", "VerifyEmail"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
 
 /** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */

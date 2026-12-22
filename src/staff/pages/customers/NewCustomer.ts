@@ -69,7 +69,11 @@ export const NewCustomer = Html.component({
               view: (form) => {
                 const fields = Fields.of(h, words, form);
                 return fields.form(
-                  ProfileInputs(h, h.reads, fields, form.whole),
+                  fields.text(fields.cell("email"), { label: words.messages.entrance.signIn.email, type: "email" }),
+                  ProfileInputs(h, h.reads, fields, {
+                    ...form.whole,
+                    set: (profile) => ({ ...form.whole.value, ...profile }),
+                  }),
                   fields.finish(add.save, StaffRoute.Customers.href()),
                 );
               },

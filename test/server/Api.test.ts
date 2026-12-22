@@ -100,7 +100,6 @@ describe("The contract", () => {
       "entrance.requestReset",
       "entrance.resetPassword",
       "entrance.enter",
-      "entrance.verifyEmail",
       "places.list",
       "places.get",
       "invitations.get",

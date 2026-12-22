@@ -53,6 +53,24 @@ In **Setup → Refused e-mail domains** you turn away addresses of providers tha
 everything below those domains. It counts how often somebody has tried. It holds for new accounts, for another address to sign in
 with, and for those who are invited and want to use another address than the one that was invited. Staff are not bound by it.
 
+### Whose an address is
+
+Anybody can make an account with the address of somebody else. So wsctl always sends a link to a new address, and until
+it is opened by whoever is signed in with that address, the address says nothing about who they are. **Require a
+confirmed e-mail address** only decides whether they can order before. Without the confirmation
+
+- staff cannot make another account for this address, as it would belong to somebody whom nobody knows,
+- a [ticket by mail](mail.md#tickets-by-mail) from this address is that of a visitor, and does not show up in the account,
+- a [panel](integrations.md#panels) that knows people by their address gives them no user that somebody has already,
+- the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make).
+
+If the holder of the mailbox comes later and asks for a new password, the account is theirs: whatever had been connected to
+sign in with goes, and so do the applications that had been let in. Only a second step stays, which no link takes away. If
+that is not theirs, delete the person in **Customers → People**.
+
+Staff correct the address of an account on its page, for which they need **Decide who can sign in and who gets mails**. An
+owner who has never signed in gets the invitation at the new address.
+
 In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
 themselves** once it is there, such as the name. They can still fill in what is empty. If the name, the company, the address
 or the tax number is locked, only staff choose [another payer](billing.md#who-pays) too. Staff can change everything, and can have
@@ -449,7 +467,7 @@ wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 | What was paid to an affiliate, without the code and whom they brought                                             | Stays                                                               | It is an expense in the books                                  |
 | Name, company, addresses, phone and tax number of the account                                                     | Go. Lists show **Erased** instead                                   |                                                                |
 | Contacts, sessions, invitations and links to sign in                                                              | Go                                                                  |                                                                |
-| Tickets with all messages and files, also those written from the same address without an account                  | Go                                                                  |                                                                |
+| Tickets with all messages and files, also those written without an account from an address that is confirmed      | Go                                                                  |                                                                |
 | Mails that were sent or came in, notes, files, quotes, orders and projects                                        | Go                                                                  |                                                                |
 | Services and domains with their passwords, transfer codes and registrants                                         | Go from wsctl only                                                  | [Nothing on servers is ended](#what-erasing-does-not-do)       |
 | Drafts, pro forma invoices without a payment, and work that was not invoiced                                      | Go                                                                  | They were never in the books                                   |

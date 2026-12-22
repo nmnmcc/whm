@@ -41,7 +41,7 @@ import { containing } from "./database/Search.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { isTwoStep } from "./Logins.ts";
+import { isProven, isTwoStep, proof } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
@@ -123,7 +123,7 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
   const id = yield* insert({ ...values, ownerId: person.id }).pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
-  if (settings.verifyEmail && Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
+  if (Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
   return person;
 });
 
@@ -152,11 +152,14 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
 /**
  * Makes an account for someone. It belongs to whoever signs in with the
  * address. Who does not yet gets a link to choose a password, unless staff
- * send it later, as they may for accounts taken over from a panel.
+ * send it later, as they may for accounts taken over from a panel. Who has
+ * signed up with the address, but not shown that it is theirs, may be somebody
+ * else and gets nothing.
  */
 export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer, tells = true) {
   const { read } = yield* Database;
-  const before = yield* read.query.users.findFirst({ where: { email: values.email } });
+  const before = yield* read.query.users.findFirst({ ...proof, where: { email: values.email } });
+  if (before !== undefined && !isProven(before)) return yield* refuse("address_unproven");
   const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
   const id = yield* insert({ ...values, ownerId: owner.id });
   if (!tells) return id;
@@ -222,21 +225,25 @@ export const moveTo = Effect.fn("Accounts.moveTo")(function* (email: Email) {
   yield* auditAccount({ _tag: "EmailChanged", email });
 });
 
-/** Changes an account as staff see it. */
-export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: CustomerEdit) {
+/** Gives an account another address, as staff do for a customer. */
+export const correctAddress = Effect.fn("Accounts.correctAddress")(function* (email: Email) {
   const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
+  // An owner who has never signed in cannot, if staff mistyped the address.
+  return Predicate.isNull(owner.lastLoginAt) && owner.email === customer.email
+    ? yield* Credentials.moveUser(owner.id, email)
+    : yield* moveTo(email);
+});
+
+/** Changes an account as staff see it. */
+export const edit = Effect.fn("Accounts.edit")(function* (values: CustomerEdit) {
   const { customer } = yield* Account;
   yield* currencyOf(values.currency);
   yield* update({ ...values, address: yield* verifyArea(values.address) });
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, values.marketing, customer.marketing, values.language);
   yield* TaxIds.order({ ...customer, taxId: values.taxId });
-  const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
-  // An owner who has never signed in cannot, if staff mistyped the address.
-  if (Predicate.isNull(owner.passwordHash) && owner.email === customer.email) {
-    return yield* Credentials.moveUser(owner.id, email);
-  }
-  return yield* moveTo(email);
 });
 
 /** Opens an account again, or marks one that is open as no longer in use. */

@@ -197,6 +197,10 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
   test.effect("stay as they are where something is missing, and say why", () =>
     Effect.gen(function* () {
       const { id } = yield* serverOf;
+      // Whoever signs up with the address of an account at a panel does not get it for that.
+      yield* putAccount("coveted", { email: Email.make("coveted@example.org") });
+      yield* World.addCustomer("Mallory", { email: Email.make("coveted@example.org"), isProven: false });
+      assert.deepStrictEqual(summary(yield* compare(id)).stray, [["coveted", "coveted@example.org", null]]);
       yield* putAccount("anonymous", { domain: null });
       yield* putAccount("changed", { package: "silver" });
       yield* putAccount("closed", { email: Email.make("closed@example.org") });
@@ -204,7 +208,7 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
       const result = yield* Comparison.takeOver(
         id,
-        takeover([plan({ plan: "gold", accounts: ["anonymous", "changed", "closed", "unknown"] })]),
+        takeover([plan({ plan: "gold", accounts: ["anonymous", "changed", "closed", "coveted", "unknown"] })]),
       );
       assert.deepStrictEqual(result, {
         taken: 0,
@@ -212,6 +216,7 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
           { account: "anonymous", rule: "address_unknown" },
           { account: "changed", rule: "reference_missing" },
           { account: "closed.example", rule: "account_closed" },
+          { account: "coveted.example", rule: "address_unproven" },
           { account: "unknown", rule: "reference_missing" },
         ],
       });

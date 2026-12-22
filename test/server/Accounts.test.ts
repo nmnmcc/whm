@@ -1,13 +1,13 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, Option, Redacted, Schema, String, Struct } from "effect";
 import { IpNetwork } from "effect/net";
 import { TestClock } from "effect/testing";
 
 import { Profile, type Registration } from "#domain/Accounts";
 import type { SignIn } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
-import type { AdminId } from "#domain/Ids";
+import { type AdminId, UserId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
@@ -62,17 +62,6 @@ const answer = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect
     onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : error._tag),
     onSuccess: () => "done",
   });
-
-/** What the link of the last message says after the last slash. */
-const lastLink = Effect.gen(function* () {
-  yield* World.work;
-  const { mails } = yield* World.Outside;
-  const links = Array.flatMap(yield* Ref.get(mails), (message) =>
-    "link" in message ? [Redacted.value(message.link)] : [],
-  );
-  const last = yield* known(Effect.succeed(links.at(-1)));
-  return Redacted.make(String.replace(/^.*\//, "")(last));
-});
 
 const isSignedIn = (token: Redacted.Redacted) => Effect.map(Sessions.customerOf(token), Option.isSome);
 
@@ -234,9 +223,9 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
         Credentials.resetPassword({ token: link, password: other }).pipe(fromHere);
       yield* Credentials.requestReset("customer", Email.make("nobody@example.com")).pipe(fromHere);
       yield* Credentials.requestReset("customer", ada).pipe(fromHere);
-      const old = yield* lastLink;
+      const old = yield* World.lastLink;
       yield* Credentials.requestReset("customer", ada).pipe(fromHere);
-      const link = yield* lastLink;
+      const link = yield* World.lastLink;
       assert.strictEqual(yield* World.mailsOf("ResetPassword"), 2);
       assert.strictEqual(yield* answer(reset(old)), "link_expired");
       assert.strictEqual(yield* reset(link), "customer");
@@ -248,7 +237,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.isNotNull((yield* person).verifiedAt);
 
       yield* Credentials.requestReset("customer", ada).pipe(fromHere);
-      const late = yield* lastLink;
+      const late = yield* World.lastLink;
       yield* TestClock.adjust("61 minutes");
       assert.strictEqual(yield* answer(reset(late)), "link_expired");
     }),
@@ -283,7 +272,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* change(password), "password_used");
 
       yield* Credentials.requestReset("customer", ada).pipe(fromHere);
-      const link = yield* lastLink;
+      const link = yield* World.lastLink;
       const reset = (next: Redacted.Redacted) =>
         answer(Credentials.resetPassword({ token: link, password: next }).pipe(fromHere));
       // The link still works for whoever has to think of another one.
@@ -297,14 +286,16 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
 
   test.effect("verify the address, and again when it changes", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ verifyEmail: true });
       yield* register();
-      const old = yield* lastLink;
+      const old = yield* World.lastLink;
       const { ownerId: id } = yield* customer;
       const next = Email.make("countess@example.com");
       yield* Credentials.changeEmail(id, next);
-      const verify = (token: Redacted.Redacted) => answer(operation(Credentials.verifyEmail(token)).pipe(fromHere));
-      const link = yield* lastLink;
+      const verify = (token: Redacted.Redacted, by = id) => answer(operation(Credentials.verifyEmail(by, token)));
+      const link = yield* World.lastLink;
+      // Whoever reads the mails there and follows the link does not make the account of a stranger theirs.
+      const stranger = UserId.make("019b3a5e-0000-7000-8000-000000000001");
+      assert.strictEqual(yield* verify(link, stranger), "link_expired");
       assert.strictEqual(yield* World.mailsOf("EmailChanged"), 1);
       assert.strictEqual(yield* verify(old), "link_expired");
       assert.isNull((yield* person).verifiedAt);
@@ -314,6 +305,38 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual((yield* customer).email, next);
       assert.strictEqual(yield* answer(signIn()), "credentials_wrong");
       assert.strictEqual(yield* answer(signIn({ email: next })), "done");
+    }),
+  );
+
+  test.effect("get no account of somebody else by signing up with an address that is not theirs", () =>
+    Effect.gen(function* () {
+      yield* register();
+      const { ownerId: id } = yield* customer;
+      const made = operation(Accounts.create({ ...Struct.omit(registration, ["password"]), name: "Ada & Co." }));
+      assert.strictEqual(yield* answer(made), "address_unproven");
+      yield* operation(Credentials.sendReset({ _tag: "User", id }));
+      yield* Credentials.resetPassword({ token: yield* World.lastLink, password: other }).pipe(fromHere);
+      assert.deepStrictEqual(yield* World.ownerOf(yield* made), { _tag: "User", id });
+    }),
+  );
+
+  test.effect("come in with the address that staff correct, if they have never come before", () =>
+    Effect.gen(function* () {
+      const { id, ownerId } = yield* World.addCustomer("Bob");
+      const correct = (email: Email) => World.onAccount(id, Accounts.correctAddress(email));
+      const emails = Database.use(({ read }) =>
+        read.query.users.findFirst({ where: { id: ownerId }, columns: { email: true } }),
+      );
+      yield* correct(at("example.net"));
+      World.isWith(yield* emails, { email: at("example.net") });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("Invitation"), 1);
+      yield* operation(Credentials.sendReset({ _tag: "User", id: ownerId }));
+      yield* Credentials.resetPassword({ token: yield* World.lastLink, password: other }).pipe(fromHere);
+      yield* signIn({ email: at("example.net"), password: other });
+      yield* correct(at("example.org"));
+      World.isWith(yield* emails, { email: at("example.net") });
+      assert.strictEqual((yield* customer).email, at("example.org"));
     }),
   );
 

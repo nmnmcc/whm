@@ -26,6 +26,7 @@ export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
     edit: ({ payload }) => own((id) => operation(Users.changeProfile(id, payload))),
     changeEmail: ({ payload }) => own((id) => Credentials.changeEmail(id, payload.email)),
     requestVerification: () => own((id) => operation(Credentials.requestVerification({ _tag: "User", id }))),
+    verifyEmail: ({ payload }) => own((id) => operation(Credentials.verifyEmail(id, payload.token))),
     phonePin: () => own((id) => Effect.map(inquiry(PhonePins.of(id)), (pin) => ({ pin: Option.getOrNull(pin) }))),
     renewPhonePin: () => own((id) => Effect.map(operation(PhonePins.renew(id)), (pin) => ({ pin }))),
     remove: () => own((id) => operation(Users.remove(id))),

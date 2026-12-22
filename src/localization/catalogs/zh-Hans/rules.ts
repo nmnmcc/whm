@@ -69,6 +69,8 @@ export const rule: Messages["rule"] = {
   action_in_progress: "此项正在处理中，请几分钟后再试。",
   address_area_unknown: "该省、州或地区不属于地址所在的国家或地区。请从列表中选择。",
   address_unknown: "此账户既没有电子邮件地址也没有域名，因此无法对应到客户。",
+  address_unproven:
+    "有人用此地址注册，但尚未确认该地址属于本人。请在该人员的页面发送设置密码的链接；链接会发到此地址，并同时完成确认。",
   addon_not_offered: "该服务不提供此附加服务。",
   affiliates_disabled: "推广计划目前未开放。",
   affiliate_unknown: "该客户未加入推广计划。",

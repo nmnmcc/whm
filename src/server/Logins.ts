@@ -48,6 +48,37 @@ export const isTwoStep = ({
 const columns = { id: true, name: true, email: true, passwordHash: true, totpSecret: true } as const;
 const devices = { passkeys: { columns: { credential: true } } } as const;
 
+/** What tells whether the address of someone is theirs. */
+export const proof = {
+  columns: { id: true, email: true, verifiedAt: true, passwordHash: true },
+  with: { passkeys: { columns: { id: true } }, identities: { columns: { subject: true } } },
+} as const;
+
+interface Proof {
+  readonly verifiedAt: DateTime.Utc | null;
+  readonly passwordHash: string | null;
+  readonly passkeys: ReadonlyArray<unknown>;
+  readonly identities: ReadonlyArray<unknown>;
+}
+
+/**
+ * Whether an address is that of whoever signs in with it. Anybody can sign up
+ * with the address of somebody else, so it says nothing of who they are until
+ * they have shown that they read what is sent there. Who has nothing to sign in
+ * with yet can come in only by a link that is sent there.
+ */
+export const isProven = ({ identities, passkeys, passwordHash, verifiedAt }: Proof): boolean =>
+  Predicate.isNotNull(verifiedAt) ||
+  (Predicate.isNull(passwordHash) && Array.isReadonlyArrayEmpty(passkeys) && Array.isReadonlyArrayEmpty(identities));
+
+/**
+ * Whether the address of an account is that of its owner, so that what else has
+ * this address, at a panel for example, is the customer's as well. An account
+ * can have any other address, which nobody has shown to be theirs.
+ */
+export const isReached = (email: Email | null, owner: (Proof & { readonly email: Email }) | null): boolean =>
+  Predicate.isNotNull(owner) && owner.email === email && isProven(owner);
+
 type Key<Id> = { readonly email: Email } | { readonly id: Id };
 
 const credentialsOf = (passkeys: ReadonlyArray<{ readonly credential: Uint8Array }>) =>

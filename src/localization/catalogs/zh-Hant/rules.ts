@@ -69,6 +69,8 @@ export const rule: Messages["rule"] = {
   action_in_progress: "此項正在處理中，請幾分鐘後再試。",
   address_area_unknown: "此州、省或縣市不屬於地址所在的國家或地區。請從清單中選擇。",
   address_unknown: "此帳戶既沒有電子郵件地址也沒有網域，因此無法對應到客戶。",
+  address_unproven:
+    "有人用此地址註冊，但尚未確認該地址屬於本人。請在該人員的頁面寄送設定密碼的連結；連結會寄到此地址，並同時完成確認。",
   addon_not_offered: "此服務不提供該附加服務。",
   affiliates_disabled: "推廣計畫目前未開放。",
   affiliate_unknown: "此客戶未加入推廣計畫。",

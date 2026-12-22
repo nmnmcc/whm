@@ -31,7 +31,7 @@ import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
 import * as Site from "./Site.ts";
 
-const { contacts, customers, tokens, users } = tables;
+const { consents, contacts, customers, identities, tokens, users } = tables;
 
 /** How someone signs in. */
 export const view = (person: Person) =>
@@ -302,14 +302,29 @@ const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: "re
   return yield* holderOf(yield* first(taken));
 });
 
-const markVerified = Effect.fnUntraced(function* (person: Person) {
-  if (person._tag === "Admin") return;
+const markVerified = Effect.fnUntraced(function* (id: UserId) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   yield* writer
     .update(users)
     .set({ verifiedAt: now })
-    .where(and(eq(users.id, person.id), isNull(users.verifiedAt)));
+    .where(and(eq(users.id, id), isNull(users.verifiedAt)));
+});
+
+/**
+ * Makes an address that of whoever has just chosen a password with a link that
+ * was sent there. Whoever signed up with it before may be somebody else, so
+ * nothing else that they set up lets anybody in any more. A second step cannot
+ * be taken away with a link alone. Who has one may still be somebody else, and
+ * shows that the address is theirs once they are signed in.
+ */
+const claim = Effect.fnUntraced(function* (login: Login) {
+  const { person, verifiedAt } = login;
+  if (person._tag === "Admin" || Predicate.isNotNull(verifiedAt) || Logins.isTwoStep(login)) return;
+  const writer = yield* Writer;
+  yield* writer.delete(identities).where(eq(identities.userId, person.id));
+  yield* writer.delete(consents).where(eq(consents.userId, person.id));
+  yield* markVerified(person.id);
 });
 
 /** Sets the password of whoever got the link. Answers where they can sign in with it. */
@@ -337,8 +352,7 @@ export const resetPassword = Effect.fn("Credentials.resetPassword")(function* ({
       const login = yield* take(token, "reset");
       const { person } = login;
       if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("link_expired");
-      // The link has reached the mailbox.
-      yield* markVerified(person);
+      yield* claim(login);
       yield* shutOut(person);
       yield* auditPerson(person, { _tag: "PasswordChanged" }).pipe(asThemselves(person, ip));
       // Who chooses the first one was asked to by a mail just before.
@@ -366,12 +380,16 @@ export const requestVerification = Effect.fn("Credentials.requestVerification")(
   yield* sendVerification(person);
 });
 
-/** Notes that an address is theirs who followed the link sent there. */
-export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (token: Redacted.Redacted) {
-  const { ip } = columns(yield* Actor);
+/**
+ * Notes that the address of someone is theirs, who is signed in and has the
+ * link that was sent there. The link alone shows only that it is somebody's:
+ * whoever reads the mails there may have never signed up here.
+ */
+export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (id: UserId, token: Redacted.Redacted) {
   const { person } = yield* take(token, "verify");
-  yield* markVerified(person);
-  yield* auditPerson(person, { _tag: "EmailVerified" }).pipe(asThemselves(person, ip));
+  if (person.id !== id) return yield* refuse("link_expired");
+  yield* markVerified(id);
+  return yield* auditPerson(person, { _tag: "EmailVerified" });
 });
 
 /**
@@ -407,7 +425,6 @@ const moveAlong = Effect.fnUntraced(function* (userId: UserId, from: Email, to: 
 /** Gives someone another address to sign in with. Nobody has shown yet that it is theirs. */
 export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId, to: Email) {
   const writer = yield* Writer;
-  const { settings } = yield* Office;
   const person: Person = { _tag: "User", id };
   const { email: from, passwordHash } = yield* Logins.byPerson(person);
   if (from === to) return;
@@ -416,7 +433,7 @@ export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId,
   yield* moved(person, from, to);
   // Whoever has chosen no password yet needs a link that still works.
   if (Predicate.isNull(passwordHash)) yield* invite(person);
-  else if (settings.verifyEmail) yield* sendVerification(person);
+  else yield* sendVerification(person);
 });
 
 /** Changes one's own address. */

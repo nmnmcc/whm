@@ -40,6 +40,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     get: read(Accounts.staffView),
     totals: read(Totals.ofCustomer),
     edit: (request) => change(Accounts.edit(request.payload))(request),
+    changeEmail: (request) => change(Accounts.correctAddress(request.payload.email))(request),
     mark: (request) => change(Accounts.mark(request.payload.status))(request),
     close: change(Erasure.close()),
     merge: ({ params, payload: { otherId, remains } }) =>
