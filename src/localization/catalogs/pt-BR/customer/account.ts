@@ -30,7 +30,6 @@ export const account: CustomerTexts["account"] = {
     title: "E-mail",
     next: "Novo e-mail",
     hint: "Você passará a entrar com ele, e enviaremos um link para confirmar que é seu.",
-    password: "Sua senha",
     save: "Alterar e-mail",
     done: "Seu e-mail foi alterado. Confirme-o pelo link que enviamos para ele.",
   },
@@ -52,13 +51,8 @@ export const account: CustomerTexts["account"] = {
     disconnect: "Desvincular",
     question: (name: string) => `Desvincular ${name}?`,
     consequence: "Você não poderá mais entrar com ela. Sua senha e suas chaves de acesso continuam como estão.",
-    passwordHint: "Em seguida, o serviço pedirá que você entre lá e concorde.",
+    connectHint: "Em seguida, o serviço pedirá que você entre lá e concorde.",
     connect: "Vincular",
-    noPassword: "Ainda sem senha",
-    noPasswordHint:
-      "Você entrou com outro serviço e não tem senha aqui. Algumas alterações nesta página pedem uma. Enviaremos um link para você escolher a sua.",
-    sendLink: "Enviar o link",
-    linkSent: "Enviamos o link para você.",
   },
   applications: {
     title: "Aplicativos",
@@ -84,6 +78,7 @@ export const account: CustomerTexts["account"] = {
     title: "PIN de telefone",
     intro:
       "Nossa equipe o pede quando você nos liga, para saber que é você mesmo. Nunca o pedimos quando ligamos para você nem por e-mail.",
+    show: "Mostrar o PIN",
     make: "Criar um PIN",
     renew: "Criar um novo PIN",
   },
@@ -115,6 +110,8 @@ export const account: CustomerTexts["account"] = {
     removeTitle: "Excluir seu acesso",
     removeHint:
       "Apagamos seu nome, seu endereço e sua senha. Isso só é possível se nenhuma conta for sua e você não estiver em nenhuma outra.",
+    removeQuestion: "Excluir seu acesso?",
+    removeConsequence: "Isso não pode ser desfeito.",
     remove: "Excluir meu acesso",
   },
   accounts: {

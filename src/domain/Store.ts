@@ -2,7 +2,7 @@
  * The store as visitors and customers see it. Texts of the operator come in
  * the language of the reader, or else in another one that there is.
  */
-import { Array, type Option, Order, pipe, Schema, SchemaTransformation, String } from "effect";
+import { Array, type Option, Order, pipe, Schema } from "effect";
 
 import { Amount, Price } from "./Amount.ts";
 import { AskedField } from "./CustomFields.ts";
@@ -11,11 +11,10 @@ import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
 import { DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
-import { expects } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
-import { CurrencyCode, Extension, HostName, Slug, toAscii } from "./Text.ts";
+import { CurrencyCode, Extension, HostName, Slug } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
 import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
 
@@ -142,26 +141,16 @@ export const StoreExtensions = Schema.Struct({
 });
 export type StoreExtensions = typeof StoreExtensions.Type;
 
-const label = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
-
-/** What someone types to find a domain: a whole name, the address of a page, or only what stands before the extension. */
-export const WantedDomain = Schema.String.check(Schema.isMaxLength(500))
-  .pipe(
-    Schema.decode(
-      SchemaTransformation.transform<string, string>({
-        decode: (text) =>
-          pipe(
-            String.trim(text),
-            String.replace(/^https?:\/\//i, ""),
-            String.replace(/[/?#].*$/, ""),
-            toAscii,
-            String.replace(/^www\./, ""),
-          ),
-        encode: (text) => text,
-      }),
-    ),
-  )
-  .check(Schema.isMaxLength(253), Schema.isPattern(new RegExp(`^${label}(\\.${label})*$`), expects("host")));
+/** What a search for a domain is narrowed down to, beside the name that was written with its extension. */
+export const Narrowing = Schema.Struct({
+  /** Only names with extensions in it. */
+  category: Schema.optionalKey(ExtensionCategoryId),
+  /** Only names with this one, whatever its categories are. */
+  extension: Schema.optionalKey(Extension),
+  /** How many characters names have before their extension, at most. */
+  longest: Schema.optionalKey(Schema.FiniteFromString.pipe(Schema.decodeTo(NameLength))),
+});
+export type Narrowing = typeof Narrowing.Type;
 
 /**
  * Whether a domain can be had: the registry wants more for `premium` ones,

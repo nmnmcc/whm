@@ -6,8 +6,8 @@ import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
 import type { Realm } from "#domain/Access";
-import type { EmailChange, PasswordChange, PasswordReset, SignIn } from "#domain/Credentials";
-import { NotFound } from "#domain/Errors";
+import type { Confirmation, PasswordReset, SignIn } from "#domain/Credentials";
+import { NotFound, Unauthorized } from "#domain/Errors";
 import type { ContactId, UserId } from "#domain/Ids";
 import type { PasskeyProof } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
@@ -31,7 +31,7 @@ import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
 import * as Site from "./Site.ts";
 
-const { contacts, customers, tokens, users } = tables;
+const { consents, contacts, customers, identities, tokens, users } = tables;
 
 /** How someone signs in. */
 export const view = (person: Person) =>
@@ -124,6 +124,51 @@ export const signInWithPasskey = Effect.fn("Credentials.signInWithPasskey")(func
   return yield* enter(login, settle).pipe(asThemselves(login.person, ip));
 });
 
+/**
+ * Has whoever has a session show again that they are not just passing by an
+ * unattended screen: with a second step if they have one, or else with the
+ * password. Answers what they still have to show.
+ */
+export const confirm = Effect.fn("Credentials.confirm")(function* (
+  realm: Realm,
+  token: Redacted.Redacted,
+  { code, passkey, password }: Confirmation,
+) {
+  const passwords = yield* Passwords;
+  const { ip } = columns(yield* Actor);
+  yield* refuseBlocked(realm, ip);
+  const holder = yield* inquiry(Sessions.holderOf(token));
+  if (Option.isNone(holder)) return yield* new Unauthorized();
+  if (yield* Sessions.isConfirmed(token)) return { _tag: "Confirmed" } as const;
+  const person = holder.value;
+  const shown = Effect.gen(function* () {
+    const login = yield* inquiry(Logins.byPerson(person));
+    if (!Logins.isTwoStep(login)) {
+      if (Predicate.isNull(login.passwordHash)) return { _tag: "Nothing" } as const;
+      if (password === undefined) return { _tag: "Password" } as const;
+      yield* Limits.allow(["password", person.id], guesses);
+      if (!(yield* passwords.verify(password, Option.some(login.passwordHash)))) {
+        yield* operation(Blocks.noteFailure(login));
+        return yield* refuse("password_wrong");
+      }
+    }
+    const answer = yield* SecondSteps.check(login, {
+      code: code ?? null,
+      ...(passkey === undefined ? {} : { passkey }),
+    });
+    if (answer._tag === "SecondStep") return answer;
+    yield* operation(
+      Effect.gen(function* () {
+        yield* answer.settle;
+        yield* Sessions.confirm(token);
+        return yield* auditPerson(person, { _tag: "PersonConfirmed" });
+      }),
+    );
+    return { _tag: "Confirmed" } as const;
+  });
+  return yield* shown.pipe(asThemselves(person, ip));
+});
+
 /** Voids the links that were sent to someone. */
 const voidLinks = Effect.fnUntraced(function* (person: Person) {
   const writer = yield* Writer;
@@ -139,11 +184,11 @@ export const shutOut = Effect.fn("Credentials.shutOut")(function* (person: Perso
 /** Changes one's own password, and signs out wherever else one is signed in. */
 export const changePassword = Effect.fn("Credentials.changePassword")(function* (
   person: Person,
-  { current, next }: PasswordChange,
+  password: Redacted.Redacted,
   here: Redacted.Redacted,
 ) {
-  const login = yield* Logins.confirm(person, current);
-  const passwordHash = yield* NewPasswords.hash(next, Option.some(login));
+  const login = yield* inquiry(Logins.byPerson(person));
+  const passwordHash = yield* NewPasswords.hash(password, Option.some(login));
   return yield* operation(
     Effect.gen(function* () {
       if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("password_wrong");
@@ -257,14 +302,29 @@ const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: "re
   return yield* holderOf(yield* first(taken));
 });
 
-const markVerified = Effect.fnUntraced(function* (person: Person) {
-  if (person._tag === "Admin") return;
+const markVerified = Effect.fnUntraced(function* (id: UserId) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   yield* writer
     .update(users)
     .set({ verifiedAt: now })
-    .where(and(eq(users.id, person.id), isNull(users.verifiedAt)));
+    .where(and(eq(users.id, id), isNull(users.verifiedAt)));
+});
+
+/**
+ * Makes an address that of whoever has just chosen a password with a link that
+ * was sent there. Whoever signed up with it before may be somebody else, so
+ * nothing else that they set up lets anybody in any more. A second step cannot
+ * be taken away with a link alone. Who has one may still be somebody else, and
+ * shows that the address is theirs once they are signed in.
+ */
+const claim = Effect.fnUntraced(function* (login: Login) {
+  const { person, verifiedAt } = login;
+  if (person._tag === "Admin" || Predicate.isNotNull(verifiedAt) || Logins.isTwoStep(login)) return;
+  const writer = yield* Writer;
+  yield* writer.delete(identities).where(eq(identities.userId, person.id));
+  yield* writer.delete(consents).where(eq(consents.userId, person.id));
+  yield* markVerified(person.id);
 });
 
 /** Sets the password of whoever got the link. Answers where they can sign in with it. */
@@ -292,8 +352,7 @@ export const resetPassword = Effect.fn("Credentials.resetPassword")(function* ({
       const login = yield* take(token, "reset");
       const { person } = login;
       if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("link_expired");
-      // The link has reached the mailbox.
-      yield* markVerified(person);
+      yield* claim(login);
       yield* shutOut(person);
       yield* auditPerson(person, { _tag: "PasswordChanged" }).pipe(asThemselves(person, ip));
       // Who chooses the first one was asked to by a mail just before.
@@ -321,12 +380,16 @@ export const requestVerification = Effect.fn("Credentials.requestVerification")(
   yield* sendVerification(person);
 });
 
-/** Notes that an address is theirs who followed the link sent there. */
-export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (token: Redacted.Redacted) {
-  const { ip } = columns(yield* Actor);
+/**
+ * Notes that the address of someone is theirs, who is signed in and has the
+ * link that was sent there. The link alone shows only that it is somebody's:
+ * whoever reads the mails there may have never signed up here.
+ */
+export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (id: UserId, token: Redacted.Redacted) {
   const { person } = yield* take(token, "verify");
-  yield* markVerified(person);
-  yield* auditPerson(person, { _tag: "EmailVerified" }).pipe(asThemselves(person, ip));
+  if (person.id !== id) return yield* refuse("link_expired");
+  yield* markVerified(id);
+  return yield* auditPerson(person, { _tag: "EmailVerified" });
 });
 
 /**
@@ -362,7 +425,6 @@ const moveAlong = Effect.fnUntraced(function* (userId: UserId, from: Email, to: 
 /** Gives someone another address to sign in with. Nobody has shown yet that it is theirs. */
 export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId, to: Email) {
   const writer = yield* Writer;
-  const { settings } = yield* Office;
   const person: Person = { _tag: "User", id };
   const { email: from, passwordHash } = yield* Logins.byPerson(person);
   if (from === to) return;
@@ -371,15 +433,11 @@ export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId,
   yield* moved(person, from, to);
   // Whoever has chosen no password yet needs a link that still works.
   if (Predicate.isNull(passwordHash)) yield* invite(person);
-  else if (settings.verifyEmail) yield* sendVerification(person);
+  else yield* sendVerification(person);
 });
 
 /** Changes one's own address. */
-export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (
-  id: UserId,
-  { email, password }: EmailChange,
-) {
-  yield* Logins.confirm({ _tag: "User", id }, password);
+export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (id: UserId, email: Email) {
   yield* MailDomains.admit(email);
   yield* operation(moveUser(id, email));
 });

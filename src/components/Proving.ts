@@ -3,12 +3,14 @@
  * status 428 and a puzzle, which the browser solves before it sends the
  * request again with the solution.
  */
-import { Array, Effect, Option, Schema } from "effect";
+import { Array, Effect, Option } from "effect";
 import { Digest } from "effect/crypto";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import { HttpClientRequest } from "effect/http";
 
 import { isSolved, proofHeader, type Puzzle, workOf } from "#domain/Captcha";
 import { Unproven } from "#domain/Errors";
+
+import { retrying } from "./Retrying.ts";
 
 /** How many digests are made at once. */
 const batch = 256;
@@ -39,23 +41,11 @@ export const work =
 /** What the browser shows instead of a solution, if it has none. */
 export type Solver = (puzzle: Puzzle) => Effect.Effect<Option.Option<string>>;
 
-const askedFor = Schema.decodeUnknownOption(Unproven);
-
 /** Has a client solve the puzzles that it is answered with, and send the request again. */
-export const proving =
-  (solve: Solver) =>
-  (client: HttpClient.HttpClient): HttpClient.HttpClient =>
-    HttpClient.transform(client, (effect, request) =>
-      Effect.filterOrElse(
-        effect,
-        (response) => response.status !== 428,
-        (response) =>
-          Effect.gen(function* () {
-            const asked = Option.flatMap(yield* Effect.option(response.json), askedFor);
-            const proof = Option.isNone(asked) ? Option.none() : yield* solve(asked.value.puzzle);
-            return Option.isNone(proof)
-              ? response
-              : yield* client.execute(HttpClientRequest.setHeader(request, proofHeader, proof.value));
-          }),
-      ),
-    );
+export const proving = (solve: Solver) =>
+  retrying(428, Unproven, ({ puzzle }, request) =>
+    Effect.map(
+      solve(puzzle),
+      Option.map((proof) => HttpClientRequest.setHeader(request, proofHeader, proof)),
+    ),
+  );

@@ -1951,6 +1951,33 @@
     color: var(--md-sys-color-error);
   }
 
+  /*
+   * What an extension costs. On a narrow screen the price of a new domain stands at the end of the line of its extension,
+   * and the others below them.
+   */
+  @media (width < 600px) {
+    .extensions tbody tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: baseline;
+    }
+    .extensions tbody th {
+      grid-column: 1 / 3;
+    }
+    .extensions tbody td:nth-child(2) {
+      color: var(--md-sys-color-on-surface);
+      font: var(--body-large);
+    }
+    .extensions tbody td:nth-child(4) {
+      grid-column: 2 / -1;
+      text-align: start;
+    }
+    .extensions tbody td:nth-child(5) {
+      grid-column: 1 / -1;
+      font: var(--body-small);
+    }
+  }
+
   .only-narrow {
     display: contents;
   }

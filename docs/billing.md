@@ -116,7 +116,7 @@ you leave out waits for its payment, or until you set it up on its own page.
 for it:
 
 - What runs already stays, with its lines on the invoice. **Delete its services that run already** ends it as well, with
-  everything on the servers. Domains that are registered stay in any case.
+  everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in any case.
 - If the invoice is paid, you choose what becomes of the money for the parts that go: you keep it, or a credit note takes them
   back and the money becomes credit or the payment provider pays it back. What did not come through a provider becomes
   credit then. Whoever pays back needs the permission for refunds.
@@ -405,7 +405,8 @@ moved all the same.
 The first page of customers begins with what waits for them, and first of all with the sum that they have to pay: how much of it is
 overdue and since when, and one button that leads to the invoice or, if there are several, to all of them together. Invoices for
 which a payment is under way are not in the sum. Below it are domains that end within 30 days and do not renew by themselves,
-tickets and quotes that wait for an answer, and a payment method that has expired. Contacts see of it what they may do.
+tickets and quotes that wait for an answer, a payment method that has expired, and an e-mail address that is not confirmed yet.
+Contacts see of it what they may do.
 
 ### Several invoices at once
 
@@ -632,15 +633,23 @@ if the price has changed, so that nobody pays less than you do.
 - wsctl keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your margin
   and the exchange rates of that day.
 - If the registrar raises its price, it refuses the renewal, and staff are told. Enter the new price with **Edit the domain**.
+- The store does not offer to transfer such a name here, as registrars do not say what that costs. Staff can sell the transfer at
+  a price that they agree on.
 - Registering needs both prices. Where the registrar does not say what a renewal costs, the name cannot be ordered.
 - The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your margin is larger.
 
 ## What the search shows
 
-Whoever looks for a name sees it with the extensions that you sell, twelve names at most. **Extensions that come first** are at
-the top. Below them are other names that are free, with words before or after what was typed. **Number of
-suggestions** and **Extensions for suggestions** say how many there are and how they end. Extensions without a registrar have
-none, as their registries would have to be asked about each.
+Visitors write a name or a few words. `tokyo ramen shop` becomes `tokyoramenshop` with the extensions that you sell, twelve
+names at most. **Extensions that come first** are at the top.
+
+Below them, in the same list, are other names that are free: the words with hyphens, without one of them, in the letters a to
+z, or with another word before or after them. **Number of suggestions** and **Extensions for suggestions** say how many
+there are and how they end. For an extension without a registrar, wsctl asks the registry, twenty names at most for each
+search. If the registry does not tell what is free, the extension has no suggestions.
+
+Two choices above the list narrow it down: to one extension, and to names up to some length. A name that was written with
+its extension is always in the list.
 
 Before an order is placed, wsctl asks the registrar once more whether its names are free. If the registrar does not
 answer, the order is taken all the same.
@@ -983,7 +992,9 @@ sold. A service takes its add-ons and options along, and both take the time that
 - What is renewed costs the new customer what was agreed with the old one, with the discount of the new customer's group.
 - Both customers must have the same currency, and the first invoice must be paid.
 - Tickets and orders stay with the old customer. They do not name the service any more.
-- The panel and the registrar learn nothing. The holder of a domain stays the same until somebody changes it.
+- The panel and the registrar learn nothing. The holder of a domain stays the same until somebody changes it. At
+  [Enhance, Pterodactyl and Virtualizor](integrations.md#whose-user-it-is) the service stays with the user of the old
+  customer, who still gets in there.
 - wsctl sends no mail about it.
 
 ## Discounts
@@ -993,7 +1004,8 @@ sold. A service takes its add-ons and options along, and both take the time that
   invoice on, and whoever leaves it pays the full price again.
 - **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a
   lower one, or waive the setup fee. They do not lower domains, and add-ons only if they name them. They can be limited to
-  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles.
+  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles. All accounts that
+  one person owns count as one customer.
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
 
@@ -1022,15 +1034,16 @@ Some people sign up twice. **Merge with another account** on the page of a custo
 the other one and which of them remains, and see how much moves. Everything does: services, domains, orders, invoices,
 payments, credit, quotes, tickets, mails, notes, files, projects, contacts, payment methods and [custom
 fields](fields.md). Invoices keep the name and address that they were issued with. The owner of the account that goes
-becomes a contact of the one that remains, with every permission, unless they are in it already. Then the other account
-is no more. This cannot be undone.
+becomes a contact of the one that remains, with every permission, unless they are in it already. If they have never shown
+that their address is theirs, they get an invitation there instead. Then the other account is no more. This cannot be undone.
 
 What an account can have only once is that of the one that remains: its details, its group and its settings, the payment
 method charged by default, and its code as an affiliate, which gets what the other one has earned. A custom field that
 was filled in for both stays as it is there, and one that was filled in only for the other comes along.
 
 Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
-they may still have the name of the account that is gone. It needs the permission to **Delete** customers.
+they may still have the name of the account that is gone. It needs the permission to **Delete** customers and, as people get into
+an account by it, the one to **Decide who can sign in and who gets mails**.
 
 ## Customer groups
 
@@ -1133,7 +1146,7 @@ Then nobody can accept it, until it is sent again. One that was accepted cannot 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
 **Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
 allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
-themselves, and note it.
+themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for.
 
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the

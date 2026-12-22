@@ -1,9 +1,12 @@
-import { Effect } from "effect";
+import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { mayAccess } from "#domain/Access";
+import type { DomainAction } from "#domain/Activity";
+import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import type { Delegation } from "#domain/Domains";
-import type { Refused } from "#domain/Errors";
+import { type Delegation, needOfDomainAction } from "#domain/Domains";
+import { Forbidden, type Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
 import type { ContactsInput } from "#domain/Registrant";
 import type { ForwardsInput, HostInput, HostLabel, RegistryTag, ZoneInput } from "#domain/Zone";
@@ -69,15 +72,35 @@ const atRegistrar = <E2, R2>(
   };
 };
 
+/** Of what can be done with a domain, what whoever is signed in may have done with it. */
+const allowed = Effect.map(
+  CurrentCustomer,
+  ({ session }) =>
+    (actions: ReadonlyArray<DomainAction>) =>
+      Array.filter(actions, (action) => mayAccess(session, needOfDomainAction(action))),
+);
+
 export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => readOwn(Domains.list(query)),
-    get: ({ params }) => readOwn(Domains.view(params.id)),
+    list: ({ query }) =>
+      Effect.zipWith(readOwn(Domains.list(query)), allowed, ({ entries, ...page }, among) => ({
+        ...page,
+        entries: Array.map(entries, (domain) => ({ ...domain, together: among(domain.together) })),
+      })),
+    get: ({ params }) =>
+      Effect.zipWith(readOwn(Domains.view(params.id)), allowed, (domain, among) => ({
+        ...domain,
+        actions: among(domain.actions),
+      })),
     renewals: ({ query }) => readOwn(Renewals.renewable(query)),
     renewMany: ({ payload }) => readOwn(Renewals.shortest(payload.ids)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
     changeMany: ({ payload }) =>
       Effect.gen(function* () {
+        const { session } = yield* CurrentCustomer;
+        if (payload.change._tag === "Contacts" && !mayAccess(session, needOfDomainAction("contacts"))) {
+          return yield* new Forbidden();
+        }
         const customerId = yield* manyWisher;
         const domains = yield* inquiry(Domains.subjectsOf(payload.ids, customerId));
         return yield* Management.changeMany(domains, payload.change, summarized);

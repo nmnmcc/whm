@@ -17,6 +17,11 @@ export const health: StaffTexts["health"] = {
       HookFailing: "通知正常送达",
       TestMode: "支付平台和注册商处于正式环境",
       BackupLate: "备份正常进行",
+      DiskFull: "磁盘空间充足",
+      MailServerClosed: "邮件服务器可以连接",
+      SenderUnproven: "发件域名设有 SPF 和 DMARC",
+      ProxyUnknown: "已指定 wsctl 前面的 Web 服务器",
+      ClocksApart: "wsctl 与数据库的时钟一致",
       OneStepOnly: "拥有完全访问权限的人使用两步验证",
     },
     DailyWorkLate: {
@@ -40,8 +45,27 @@ export const health: StaffTexts["health"] = {
     },
     OneStepOnly: (admins: Count) =>
       plural(admins, { other: `有 ${admins.text} 位管理员拥有完全访问权限，却只用密码登录。` }),
+    DiskFull: (free: string, size: string) =>
+      `存放 wsctl 文件的磁盘总容量为 ${size}，仅剩 ${free}。磁盘写满后将无法上传文件，同一磁盘上的数据库也会停止运行。`,
+    MailServerClosed: (server: string, detail: string) =>
+      `wsctl 无法连接邮件服务器 ${server}（${detail}）。每封邮件会在大约三小时内反复重试。请让运行 wsctl 的人检查 WSCTL_SMTP_HOST 及相关变量。`,
+    SenderUnproven: (domain: string, records: string) =>
+      `发件域名 ${domain} 的 DNS 中没有 ${records} 记录。其他邮件服务器可能会拒收这些邮件，或将其视为垃圾邮件。`,
+    ProxyUnknown:
+      "WSCTL_TRUSTED_PROXIES 没有列出 wsctl 前面的 Web 服务器。所有访问看起来都来自同一个地址，因此几次登录失败就会让所有人都无法登录。请让运行 wsctl 的人设置此变量。",
+    ClocksApart: (seconds: Count) =>
+      plural(seconds, {
+        other: `wsctl 与其数据库的时钟相差 ${seconds.text} 秒。其中一个不准，登录验证码、链接和任务的时间会因此出错。请让两台服务器都与网络时间同步。`,
+      }),
+    copy: "复制为 JSON",
+    download: "下载（JSON）",
     vitals: "运行环境",
     engine: "运行于",
+    commit: "Git 提交",
+    disk: "磁盘可用空间",
+    ofDisk: (free: string, size: string) => `${free}，共 ${size}`,
+    dailyWork: "上次每日任务",
+    noDailyWork: "尚未执行",
     database: "数据库大小",
     attachments: "附件",
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 个文件，${size}` }),

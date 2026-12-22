@@ -79,6 +79,16 @@ export const ServiceEdit = Schema.Struct({
 });
 export type ServiceEdit = typeof ServiceEdit.Type;
 
+/** Which account at which server a record stands for. */
+type Placed = Pick<ServiceEdit, "serverId" | "username">;
+
+/**
+ * Whether a record stands for another account at a server than before, or has another password for it. That decides whom
+ * the panel lets in as whom, so it needs what it needs to see the password.
+ */
+export const isRelinked = (before: Placed, { password, serverId, username }: Pick<ServiceEdit, "password"> & Placed) =>
+  password !== undefined || username !== before.username || (username !== "" && serverId !== before.serverId);
+
 /** A time that is invoiced has an end after its beginning. */
 export const isBilledInOrder = fitting<{
   readonly billing: Billing;

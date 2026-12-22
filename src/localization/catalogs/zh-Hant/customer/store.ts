@@ -47,7 +47,7 @@ export const store: CustomerTexts["store"] = {
     nameHint: "例如 example.com，也可以使用中文等各種文字。",
     hostname: "主機名稱",
     hostnameHint: "您的伺服器的名稱，例如 server1.example.com。",
-    wanted: "您想要哪個名稱？",
+    wanted: "網域，或幾個關鍵字",
     found: "查詢結果",
     states: {
       available: "可註冊",
@@ -67,7 +67,8 @@ export const store: CustomerTexts["store"] = {
     take: "選擇",
     premiumTerm: (price, renewal) => `首年 ${price}，之後每年 ${renewal}`,
     premiumHint: "溢價網域是註冊局收取較高費用的網域，須逐年續約。",
-    ideas: "其他可註冊的網域",
+    length: "長度",
+    upTo: (n: Count): string => `最多 ${n.text} 個字元`,
     ask: "聯絡我們",
     bring: "轉入我們",
     extension: "網域後綴",

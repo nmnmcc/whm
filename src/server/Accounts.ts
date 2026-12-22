@@ -23,12 +23,14 @@ import type { Receiving } from "#domain/Electronic";
 import type { ContactId, CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
+import { includes } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
 import type { CurrencyCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import type { AccountOpening } from "#domain/Users";
 import {
   AccountMailKind,
+  type ContactMailKind,
   ContactPermission,
   type ContactState,
   LiveServiceStatus,
@@ -45,7 +47,7 @@ import { containing } from "./database/Search.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { isTwoStep } from "./Logins.ts";
+import { isProven, isTwoStep, proof } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
@@ -131,7 +133,7 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
-  if (settings.verifyEmail && Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
+  if (Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
   return person;
 });
 
@@ -160,11 +162,14 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
 /**
  * Makes an account for someone. It belongs to whoever signs in with the
  * address. Who does not yet gets a link to choose a password, unless staff
- * send it later, as they may for accounts taken over from a panel.
+ * send it later, as they may for accounts taken over from a panel. Who has
+ * signed up with the address, but not shown that it is theirs, may be somebody
+ * else and gets nothing.
  */
 export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer, tells = true) {
   const { read } = yield* Database;
-  const before = yield* read.query.users.findFirst({ where: { email: values.email } });
+  const before = yield* read.query.users.findFirst({ ...proof, where: { email: values.email } });
+  if (before !== undefined && !isProven(before)) return yield* refuse("address_unproven");
   const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
   const id = yield* insert({ ...values, ownerId: owner.id }, "staff");
   if (!tells) return id;
@@ -234,9 +239,19 @@ export const moveTo = Effect.fn("Accounts.moveTo")(function* (email: Email) {
   yield* auditAccount({ _tag: "EmailChanged", email });
 });
 
-/** Changes an account as staff see it. */
-export const edit = Effect.fn("Accounts.edit")(function* ({ answers = {}, email, ...values }: CustomerEdit) {
+/** Gives an account another address, as staff do for a customer. */
+export const correctAddress = Effect.fn("Accounts.correctAddress")(function* (email: Email) {
   const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
+  // An owner who has never signed in cannot, if staff mistyped the address.
+  return Predicate.isNull(owner.lastLoginAt) && owner.email === customer.email
+    ? yield* Credentials.moveUser(owner.id, email)
+    : yield* moveTo(email);
+});
+
+/** Changes an account as staff see it. */
+export const edit = Effect.fn("Accounts.edit")(function* ({ answers = {}, ...values }: CustomerEdit) {
   const { customer } = yield* Account;
   yield* currencyOf(values.currency);
   yield* update({ ...values, address: yield* verifyArea(values.address) });
@@ -244,12 +259,6 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ answers = {}, email,
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, values.marketing, customer.marketing, values.language);
   yield* TaxIds.order({ ...customer, taxId: values.taxId });
-  const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
-  // An owner who has never signed in cannot, if staff mistyped the address.
-  if (Predicate.isNull(owner.passwordHash) && owner.email === customer.email) {
-    return yield* Credentials.moveUser(owner.id, email);
-  }
-  return yield* moveTo(email);
 });
 
 /** A password that was filled in for a custom field of an account, for staff who need it. */
@@ -276,11 +285,23 @@ const contactOf = Effect.fnUntraced(function* (id: ContactId) {
   return yield* asked(read.query.contacts.findFirst({ where: { id, customerId: customer.id } }));
 });
 
-/** Goes on only if whoever acts may do all of that in the account themselves. */
-const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<ContactPermission>) {
+/** With which permission somebody reads on the pages what the mails of a kind say. */
+const readWith: Readonly<Record<ContactMailKind, ContactPermission>> = {
+  general: "profile",
+  invoice: "billing",
+  product: "services",
+  domain: "domains",
+  support: "support",
+};
+
+/** Goes on only if whoever acts may do in the account what a contact may, and read what the contact gets copies of. */
+const requireOwn = Effect.fnUntraced(function* ({ copies, permissions }: Pick<ContactInput, "copies" | "permissions">) {
   const acting = contactId(yield* Actor);
-  const isCovered = Predicate.isNull(acting) || includesAll((yield* contactOf(acting)).permissions, permissions);
-  return isCovered ? undefined : yield* refuse("permission_not_yours");
+  if (Predicate.isNull(acting)) return undefined;
+  const { permissions: own } = yield* contactOf(acting);
+  if (!includesAll(own, permissions)) return yield* refuse("permission_not_yours");
+  const isRead = (kind: ContactMailKind) => includes(own, "mails") || includes(own, readWith[kind]);
+  return Array.every(copies, isRead) ? undefined : yield* refuse("copies_not_yours");
 });
 
 /** Changes how documents arrive, and what they name to find their reader. */
@@ -307,17 +328,17 @@ const requireUnlocked = Effect.gen(function* () {
   return isLocked ? yield* refuse("profile_locked") : undefined;
 });
 
-/** A contact with no more permissions than whoever acts has. */
+/** A contact who may do and read no more than whoever acts. */
 const managed = Effect.fnUntraced(function* (id: ContactId) {
   const contact = yield* contactOf(id);
-  yield* requireOwn(contact.permissions);
+  yield* requireOwn(contact);
   return contact;
 });
 
 export const addContact = Effect.fn("Accounts.addContact")(function* (input: ContactInput) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  yield* requireOwn(input.permissions);
+  yield* requireOwn(input);
   const address = yield* verifyArea(input.address);
   const contact = yield* known(
     first(
@@ -336,7 +357,7 @@ export const editContact = Effect.fn("Accounts.editContact")(function* (id: Cont
   const writer = yield* Writer;
   const before = yield* managed(id);
   const { customer } = yield* Account;
-  yield* requireOwn(input.permissions);
+  yield* requireOwn(input);
   const address = yield* verifyArea(input.address);
   if (customer.payerId === id) {
     if (Predicate.isNull(address)) return yield* refuse("payer_without_address");

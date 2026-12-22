@@ -28,7 +28,6 @@ export const account = {
     title: "E-mail address",
     next: "New e-mail address",
     hint: "You sign in with it from then on, and we send a link to it to confirm that it is yours.",
-    password: "Your password",
     save: "Change address",
     done: "Your address is changed. Please confirm it with the link that we sent to it.",
   },
@@ -50,13 +49,8 @@ export const account = {
     disconnect: "Disconnect",
     question: (name: string) => `Disconnect ${name}?`,
     consequence: "You can then no longer sign in with it. Your password and your passkeys stay as they are.",
-    passwordHint: "The service then asks you to sign in there and to agree.",
+    connectHint: "The service then asks you to sign in there and to agree.",
     connect: "Connect",
-    noPassword: "No password yet",
-    noPasswordHint:
-      "You signed in with another service and have no password here. Some changes on this page ask for one. We send you a link with which you choose it.",
-    sendLink: "Send me the link",
-    linkSent: "We have sent you the link.",
   },
   applications: {
     title: "Applications",
@@ -81,6 +75,7 @@ export const account = {
     title: "Telephone PIN",
     intro:
       "Our team asks for it when you call us, to know that it is you. We never ask for it when we call you, nor in a mail.",
+    show: "Show the PIN",
     make: "Make a PIN",
     renew: "Make a new PIN",
   },
@@ -112,6 +107,8 @@ export const account = {
     removeTitle: "Delete your sign-in",
     removeHint:
       "We then forget your name, your address and your password. It works only if you own no account and are in no account of others.",
+    removeQuestion: "Delete your sign-in?",
+    removeConsequence: "This cannot be undone.",
     remove: "Delete my sign-in",
   },
   accounts: {

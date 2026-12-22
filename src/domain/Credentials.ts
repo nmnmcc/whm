@@ -26,6 +26,24 @@ export const SignInAnswer = Schema.TaggedUnion({
 });
 export type SignInAnswer = typeof SignInAnswer.Type;
 
+/** What someone who is signed in shows again. What is asked for is said by the answer to one that shows nothing. */
+export const Confirmation = Schema.Struct({
+  password: Schema.optionalKey(Password),
+  code: Schema.optionalKey(SecondCode),
+  passkey: Schema.optionalKey(PasskeyProof),
+});
+export type Confirmation = typeof Confirmation.Type;
+
+/** Whether someone has shown again that it is them, or what they can show: the most that they have. */
+export const ConfirmationAnswer = Schema.TaggedUnion({
+  Confirmed: {},
+  Password: {},
+  SecondStep: SignInAnswer.cases.SecondStep.fields,
+  /** Who came in another way has nothing to show here, and signs in again. */
+  Nothing: {},
+});
+export type ConfirmationAnswer = typeof ConfirmationAnswer.Type;
+
 /** How someone signs in. */
 export const SignInView = Schema.Struct({
   email: Email,
@@ -48,12 +66,9 @@ export const ResetRequest = Schema.Struct({ email: Email });
 export const PasswordReset = Schema.Struct({ token: LinkToken, password: NewPassword });
 export type PasswordReset = typeof PasswordReset.Type;
 
-/** Whoever changes how they sign in shows that they know the password. */
-export const PasswordChange = Schema.Struct({ current: Password, next: NewPassword });
-export type PasswordChange = typeof PasswordChange.Type;
+export const PasswordChange = Schema.Struct({ password: NewPassword });
 
-export const EmailChange = Schema.Struct({ email: Email, password: Password });
-export type EmailChange = typeof EmailChange.Type;
+export const EmailChange = Schema.Struct({ email: Email });
 
 /** The secret that an authenticator keeps, in Base32. */
 export const TotpSecret = Schema.Redacted(Schema.String).check(
@@ -63,7 +78,5 @@ export const TotpSecret = Schema.Redacted(Schema.String).check(
 /** A new secret to scan or to type into an authenticator. */
 export const TotpProposal = Schema.Struct({ secret: TotpSecret, uri: Schema.Redacted(Schema.String) });
 
-export const TotpActivation = Schema.Struct({ secret: TotpSecret, code: TotpCode, password: Password });
+export const TotpActivation = Schema.Struct({ secret: TotpSecret, code: TotpCode });
 export type TotpActivation = typeof TotpActivation.Type;
-
-export const Confirmation = Schema.Struct({ password: Password });

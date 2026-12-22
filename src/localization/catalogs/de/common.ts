@@ -31,7 +31,7 @@ const shape: Readonly<Record<Shape, string>> = {
     "Verwenden Sie Kleinbuchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben, etwa tax_office.",
   field_pattern: "Das entspricht nicht der Form, die die Beschreibung des Feldes verlangt.",
   pattern:
-    "Geben Sie einen regulären Ausdruck in der Syntax von RE2 ein. Rückverweise und Lookarounds sind nicht möglich.",
+    "Geben Sie einen regulären Ausdruck in der Syntax von RE2 ein. Rückverweise, Lookarounds und Hunderte von Wiederholungen sind nicht möglich.",
   seen_by_customers: "Nur ein Feld, das die Kundschaft sieht, kann verpflichtend sein, denn nur sie muss es ausfüllen.",
   shown_not_secret:
     "Ein Passwort wird nie angezeigt, daher kann es weder auf Rechnungen stehen noch in Berichten gezählt werden.",
@@ -321,6 +321,7 @@ export const common: Common = {
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
     unproven:
       "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
+    unconfirmed: "Es wurde nichts geändert, weil Sie nicht bestätigt haben, dass Sie es sind.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Bitte füllen Sie das aus.",

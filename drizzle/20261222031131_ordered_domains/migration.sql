@@ -1,0 +1,1 @@
+ALTER TABLE "domains" ADD COLUMN "ordered_from" text;

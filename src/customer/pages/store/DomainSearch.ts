@@ -1,17 +1,20 @@
 /** Finds a domain that can still be had, and brings one here that someone has elsewhere. */
-import { Array, Match, Option, pipe, Result, Schema } from "effect";
+import { Button } from "@nmnmcc/material/Button";
+import { Array, Match, Option, pipe, Result, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
+import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { KeptDomain } from "#domain/Cart";
-import type { ExtensionCategoryId } from "#domain/Ids";
+import { WantedDomain, wholeName } from "#domain/DomainIdeas";
 import * as Problem from "#domain/Problem";
-import { type FoundDomain, WantedDomain } from "#domain/Store";
+import type { FoundDomain, Narrowing, StoreExtension } from "#domain/Store";
 
 import { Basket, Change, changing } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -25,9 +28,11 @@ import { Trial } from "./Trial.ts";
 
 const Message = UiSchema.TaggedEnum({ Took: { domains: Schema.Array(KeptDomain) } });
 
-/** The category that someone narrowed the extensions down to. */
-const within = ({ category }: { readonly category?: ExtensionCategoryId | undefined }) =>
-  category === undefined ? {} : { category };
+/** What a search in the address is narrowed down to. */
+const narrowed = (search: Narrowing): Narrowing => Struct.pick(search, ["category", "extension", "longest"]);
+
+/** The lengths to choose from for the longest names. */
+const lengths = [6, 8, 10, 12, 15, 20];
 
 const decode = Schema.decodeUnknownResult(WantedDomain, { reportInput: true });
 const filled = Form.filled(KeptDomain);
@@ -45,7 +50,7 @@ export const DomainSearch = Html.component({
         pipe(
           Result.getSuccess(decode(props.route.search.name)),
           Option.map((wanted) => ({
-            query: { ...lookOf(reads.visit.reading), wanted, ...within(props.route.search) },
+            query: { ...lookOf(reads.visit.reading), wanted, ...narrowed(props.route.search) },
           })),
           Option.getOrUndefined,
         ),
@@ -55,7 +60,9 @@ export const DomainSearch = Html.component({
       args: ({ props, reads }) =>
         pipe(
           Result.getSuccess(decode(props.route.search.name)),
-          Option.map((wanted) => ({ query: { ...lookOf(reads.visit.reading), wanted } })),
+          Option.map((wanted) => ({
+            query: { ...lookOf(reads.visit.reading), wanted, ...narrowed(props.route.search) },
+          })),
           Option.getOrUndefined,
         ),
     },
@@ -71,7 +78,8 @@ export const DomainSearch = Html.component({
       const { domain } = store;
       const { common } = words.messages;
       const look = lookOf(visit.reading);
-      const { category, name, transfer } = h.props.route.search;
+      const { category, extension: ending, longest, name, transfer } = h.props.route.search;
+      const narrowing = narrowed(h.props.route.search);
 
       const wanted = decode(name);
       /** What is wrong with what was typed, if it cannot be a name. */
@@ -85,6 +93,9 @@ export const DomainSearch = Html.component({
               Option.getOrUndefined,
             );
 
+      const isWritten = (host: FoundDomain["name"]) =>
+        Option.contains(Option.flatMap(Result.getSuccess(wanted), wholeName), host);
+
       const action = (found: FoundDomain) => {
         const { extension, name: host, state } = found;
         if (Array.some(basket.contents.domains, (one) => one.name === host)) {
@@ -96,24 +107,33 @@ export const DomainSearch = Html.component({
         const comesOver = Array.some(extension.prices, (price) => price.transfer !== null);
         return h.span.class("row").children(
           canOrder(found) &&
-            h.button
-              .class("button")
-              .attr("type", "button")
-              .on("click", Message.Took({ domains: [usualDomain(host, "register")] }))
-              .children(store.put),
+            Button(h, {
+              label: store.put,
+              color: "outlined",
+              onPress: Message.Took({ domains: [usualDomain(host, "register")] }),
+            }),
           // A name that was not asked for is hardly one that someone has.
-          (state === "taken" || (state === "unknown" && Result.getOrNull(wanted) === host)) &&
+          (state === "taken" || (state === "unknown" && isWritten(host))) &&
             comesOver &&
             h.a
-              .attr(
-                "href",
-                CustomerRoute.DomainSearch.href({ search: { ...within({ category }), name, transfer: host } }),
-              )
+              .attr("href", CustomerRoute.DomainSearch.href({ search: { ...narrowing, name, transfer: host } }))
               .children(domain.bring),
           state === "taken" &&
             h.a.attr("href", CustomerRoute.Whois.href({ params: { name: host } })).children(domain.whois),
         );
       };
+
+      const ideas = Option.match(AsyncResult.value(h.queries.ideas), {
+        onNone: () => [],
+        onSome: Struct.get("domains"),
+      });
+      const isListed = ({ categories }: StoreExtension) =>
+        category === undefined || Array.contains(categories, category);
+      /** What names can end with that are found within the category. */
+      const endings = Option.match(AsyncResult.value(h.queries.extensions), {
+        onNone: () => [],
+        onSome: ({ extensions }) => Array.map(Array.filter(extensions, isListed), Struct.get("extension")),
+      });
 
       return Page(h, {
         props: { title: texts.titles.DomainSearch, description: domain.about(visit.site.companyName) },
@@ -122,7 +142,7 @@ export const DomainSearch = Html.component({
             h.div
               .class("row-apart")
               .children(page.title(h.h1), Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))),
-            SearchForm(h, words, store, { name, category, problem }),
+            SearchForm(h, words, texts, { name, narrowing, problem }),
             transfer !== undefined &&
               h.section.class("card stack").children(
                 h.h2(domain.transferTo(words.format.host(transfer), visit.site.companyName)),
@@ -159,26 +179,42 @@ export const DomainSearch = Html.component({
                 .attr("aria-live", "polite")
                 .children(
                   h.h2(domain.found),
-                  Loaded(h, words, h.queries.found, (found) =>
-                    h.div
+                  Filter(
+                    h,
+                    FilterChoice({
+                      label: domain.extension,
+                      name: "extension",
+                      value: ending,
+                      options: Array.map(endings, (extension) => ({
+                        value: extension,
+                        label: words.format.host(extension),
+                      })),
+                    }),
+                    FilterChoice({
+                      label: domain.length,
+                      name: "longest",
+                      value: longest === undefined ? undefined : `${longest}`,
+                      options: Array.map(lengths, (length) => ({
+                        value: `${length}`,
+                        label: domain.upTo(words.format.count(length)),
+                      })),
+                    }),
+                  ),
+                  Loaded(h, words, h.queries.found, ({ currency, domains }) => {
+                    // The wanted name comes first. Ideas take longer, and nobody waits for them.
+                    const all = [...domains, ...ideas];
+                    return h.div
                       .class("stack")
                       .children(
-                        Finds(h, words, store, found, action),
-                        Array.some(found.domains, ({ state }) => state === "unknown") &&
+                        (Array.isReadonlyArrayNonEmpty(all) || AsyncResult.isSuccess(h.queries.ideas)) &&
+                          Finds(h, words, store, { currency, domains: all }, action),
+                        !AsyncResult.isSuccess(h.queries.ideas) && Loaded(h, words, h.queries.ideas, () => h.div()),
+                        Array.some(all, ({ state }) => state === "unknown") &&
                           h.p.class("faint small").children(domain.unknownHint),
-                        Array.some(found.domains, ({ premium }) => premium !== null) &&
+                        Array.some(all, ({ premium }) => premium !== null) &&
                           h.p.class("faint small").children(domain.premiumHint),
-                      ),
-                  ),
-                  Loaded(h, words, h.queries.ideas, (ideas) =>
-                    h.div
-                      .class("stack")
-                      .children(
-                        ...(ideas.domains.length === 0
-                          ? []
-                          : [h.h2(domain.ideas), Finds(h, words, store, ideas, action)]),
-                      ),
-                  ),
+                      );
+                  }),
                 ),
             h.section.class("stack").children(
               h.h2(domain.prices),
@@ -199,7 +235,11 @@ export const DomainSearch = Html.component({
                               .key(text)
                               .attrs({
                                 href: CustomerRoute.DomainSearch.href({
-                                  search: { name, ...within({ category: id }) },
+                                  search: {
+                                    name,
+                                    ...Struct.pick(narrowing, ["longest"]),
+                                    ...(id === undefined ? {} : { category: id }),
+                                  },
                                 }),
                                 "aria-current": id === category ? "page" : undefined,
                               })
@@ -208,10 +248,7 @@ export const DomainSearch = Html.component({
                       ),
                   PriceList(h, words, store, {
                     currency,
-                    extensions: Array.filter(
-                      extensions,
-                      (extension) => category === undefined || Array.contains(extension.categories, category),
-                    ),
+                    extensions: Array.filter(extensions, isListed),
                   }),
                 ),
               ),

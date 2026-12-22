@@ -6,10 +6,10 @@
 import { HttpApi, HttpApiGroup, HttpApiMiddleware } from "effect/http-api";
 
 import { CustomerAccess, SameOrigin } from "./Access.ts";
-import { registrarViews, registrarWork, setAutoRenew } from "./Registrar.ts";
+import { registrarViews, registrarWork, release, remove, setAutoRenew, setContacts } from "./Registrar.ts";
 
 const RegistrarApi = HttpApiGroup.make("registrar")
-  .add(...registrarViews, ...registrarWork, setAutoRenew)
+  .add(...registrarViews, ...registrarWork, setContacts, release, remove, setAutoRenew)
   // It refuses as the one for staff does.
   .middleware(CustomerAccess);
 

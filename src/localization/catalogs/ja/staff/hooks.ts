@@ -186,6 +186,7 @@ export const hooks: StaffTexts["hooks"] = {
     SignInFailed: "ログインの失敗",
     ActingBegun: "スタッフによる顧客の代理操作の開始",
     PasswordChanged: "パスワードの変更",
+    PersonConfirmed: "本人であることの再確認",
     PasswordResetRequested: "パスワードの再設定の申請",
     TotpEnabled: "2 段階認証の有効化",
     TotpDisabled: "2 段階認証の無効化",

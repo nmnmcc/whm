@@ -18,14 +18,22 @@ import { DomainJob } from "../Job.ts";
 import { Page } from "../Page.ts";
 import { HostName } from "../Text.ts";
 import { DomainRecord } from "../Whois.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
-import { registrarViews, registrarWork, setAutoRenew, showAuthCode } from "./Registrar.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import {
+  registrarViews,
+  registrarWork,
+  release,
+  remove,
+  setAutoRenew,
+  setContacts,
+  showAuthCode,
+} from "./Registrar.ts";
 
 const error = [Refused, NotFound];
 const params = { id: DomainId };
 
 export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
-  .add(...registrarWork)
+  .add(...registrarWork, setContacts, release, remove)
   .annotateEndpoints(NeedsOfStaff, "services.commands")
   .add(
     HttpApiEndpoint.get("list", "/domains", { query: StaffDomainFilter, success: Page(StaffDomainEntry), error }),
@@ -42,10 +50,9 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
       error,
     }).annotate(NeedsOfStaff, "services.commands"),
     /** Gives it to another customer, with the time that is paid for. The registrar is told nothing. */
-    HttpApiEndpoint.put("handOver", "/domains/:id/customer", { params, payload: Handover, error }).annotate(
-      NeedsOfStaff,
-      "services.change",
-    ),
+    HttpApiEndpoint.put("handOver", "/domains/:id/customer", { params, payload: Handover, error })
+      .annotate(NeedsOfStaff, "services.passwords")
+      .middleware(Confirmed),
     /** Deletes the record of one that is not here any more, if no invoice was paid for it or is to be. */
     HttpApiEndpoint.delete("removeRecord", "/domains/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),
     /** `sync` brings the record up to date with the registrar. */
@@ -64,7 +71,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
     ...registrarViews,
     setAutoRenew.annotate(NeedsOfStaff, "services.change"),
-    showAuthCode.annotate(NeedsOfStaff, "services.passwords"),
+    showAuthCode.annotate(NeedsOfStaff, "services.passwords").middleware(Confirmed),
   )
   .annotate(AreaOfStaff, "services")
   .middleware(StaffAccess)

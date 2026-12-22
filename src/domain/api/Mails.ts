@@ -6,7 +6,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { EmailLogId } from "../Ids.ts";
 import { MailEntry, MailView } from "../Mail.ts";
 import { Page } from "../Page.ts";
-import { CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const query = { before: Schema.optionalKey(EmailLogId) };
@@ -17,7 +17,7 @@ export class OwnMailsApi extends HttpApiGroup.make("ownMails")
     HttpApiEndpoint.get("list", "/mails", { query, success: Page(MailEntry), error }),
     HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: MailView, error }),
   )
-  .annotate(NeedsOfCustomer, "mails")
+  .annotate(AreaOfCustomer, "mails")
   .middleware(CustomerAccess) {}
 
 const token = { token: Schema.Redacted(Schema.String.check(Schema.isMaxLength(200))) };

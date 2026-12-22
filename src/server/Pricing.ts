@@ -3,7 +3,8 @@
  * changed here, and a quote and the order that follows from it are priced by
  * the same functions.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   Array,
   DateTime,
@@ -351,7 +352,14 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: Pr
   const uses = yield* read.$count(orders, and(standing, eq(orders.promotionId, promotion.id)));
   if (Predicate.isNotNull(promotion.maxUses) && uses >= promotion.maxUses) return yield* refuse("promotion_not_valid");
   if (Predicate.isNotNull(buyer.id)) {
-    const own = and(standing, eq(orders.customerId, buyer.id));
+    // A person can open as many accounts as they like, and remains one customer.
+    const buying = alias(tables.customers, "buying");
+    const accounts = read
+      .select({ id: tables.customers.id })
+      .from(tables.customers)
+      .innerJoin(buying, eq(buying.ownerId, tables.customers.ownerId))
+      .where(eq(buying.id, buyer.id));
+    const own = and(standing, inArray(orders.customerId, accounts));
     if (
       (promotion.newCustomersOnly && (yield* read.$count(orders, own)) > 0) ||
       (promotion.oncePerCustomer && (yield* read.$count(orders, and(own, eq(orders.promotionId, promotion.id)))) > 0)

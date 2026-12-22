@@ -703,6 +703,25 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("about a new service have its password only for those contacts who get into it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const [books, desk] = [email("books@example.com"), email("desk@example.com")];
+      yield* Desk.addContact(id, { email: books, copies: ["product"], permissions: ["services"] });
+      yield* Desk.addContact(id, { email: desk, copies: ["product"], permissions: ["services.access"] });
+      yield* Post.clear;
+      yield* Post.deliver(toCustomer(id), { _tag: "ServiceWelcome", serviceId });
+      const { accounts } = yield* World.Outside;
+      const [account] = Array.fromIterable(yield* Ref.get(accounts));
+      const password = account?.[1].password ?? "";
+      assert.include((yield* Post.letterTo(desk)).text, password);
+      const letter = yield* Post.letterTo(books);
+      assert.include(letter.text, "Password: ••••••••");
+      assert.notInclude(letter.text, password);
+    }),
+  );
+
   test.effect("about a changed service say what it is now, and what it costs its customer", () =>
     Effect.gen(function* () {
       const { id: groupId } = yield* World.addGroup("Resellers", { discount: Rate.Rate.make(10_000) });

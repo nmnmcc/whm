@@ -3,7 +3,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Cycle } from "../Cycle.ts";
 import { NewDomain } from "../Domains.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { CustomerId, DomainId, ProductId, ServiceId } from "../Ids.ts";
 import { Assortment, Choosable, Sale, Sold, SoldCart } from "../Selling.ts";
 import { NewService } from "../Services.ts";
@@ -42,12 +42,15 @@ export class SellingApi extends HttpApiGroup.make("selling")
       error,
     }).annotate(NeedsOfStaff, "orders.change"),
 
-    /** Enters a service that runs already. Nothing is done at its panel, and there is no order. */
+    /**
+     * Enters a service that runs already. Nothing is done at its panel, and there is no order. With an account at a server
+     * it needs `services.passwords` too, as the customer gets into that.
+     */
     HttpApiEndpoint.post("enterService", "/customers/:id/services", {
       params,
       payload: NewService,
       success: ServiceId,
-      error,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "services.change"),
     /** Enters a domain that is registered already. The registrar is told nothing. */
     HttpApiEndpoint.post("enterDomain", "/customers/:id/domains", {

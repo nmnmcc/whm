@@ -18,7 +18,7 @@ import {
   TicketNumber,
   TicketView,
 } from "../Support.ts";
-import { CustomerAccess, HumanCheck, NeedsOfCustomer, ProvenHuman, VisitorAccess } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, HumanCheck, NeedsOfCustomer, ProvenHuman, VisitorAccess } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -41,26 +41,35 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
     })
       .middleware(UploadLimit)
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "ticket"),
+      .annotate(ProvenHuman, "ticket")
+      .annotate(NeedsOfCustomer, "support"),
     HttpApiEndpoint.get("get", "/tickets/:number", { params, success: TicketView, error }),
     HttpApiEndpoint.post("reply", "/tickets/:number/replies", {
       params,
       payload: withFiles(ReplyInput),
       error,
-    }).middleware(UploadLimit),
+    })
+      .middleware(UploadLimit)
+      .annotate(NeedsOfCustomer, "support"),
     HttpApiEndpoint.put("rate", "/tickets/:number/replies/:replyId/rating", {
       params: ofReply,
       payload: rating,
       error,
-    }),
+    }).annotate(NeedsOfCustomer, "support"),
     /** Changes what is filled in for the custom fields of the ticket. Those that are left out stay as they are. */
-    HttpApiEndpoint.put("fill", "/tickets/:number/fields", { params, payload: TicketFieldsInput, error }),
-    HttpApiEndpoint.post("close", "/tickets/:number/closure", { params, error }),
+    HttpApiEndpoint.put("fill", "/tickets/:number/fields", { params, payload: TicketFieldsInput, error }).annotate(
+      NeedsOfCustomer,
+      "support",
+    ),
+    HttpApiEndpoint.post("close", "/tickets/:number/closure", { params, error }).annotate(NeedsOfCustomer, "support"),
     /** Says how good the help was in a ticket that is closed, if its department wants to know. */
-    HttpApiEndpoint.put("judge", "/tickets/:number/opinion", { params, payload: OpinionInput, error }),
+    HttpApiEndpoint.put("judge", "/tickets/:number/opinion", { params, payload: OpinionInput, error }).annotate(
+      NeedsOfCustomer,
+      "support",
+    ),
     HttpApiEndpoint.get("download", "/tickets/:number/attachments/:id", { params: ofFile, success: Download, error }),
   )
-  .annotate(NeedsOfCustomer, "support")
+  .annotate(AreaOfCustomer, "support")
   .middleware(CustomerAccess) {}
 
 /** It comes in the query, as in the links that are in mails. */

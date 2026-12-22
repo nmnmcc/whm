@@ -1,13 +1,12 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentCustomer, CurrentPerson } from "#domain/api/Access";
+import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
 import * as EntryLinks from "../EntryLinks.ts";
-import * as Logins from "../Logins.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Waiting from "../Waiting.ts";
 
@@ -38,18 +37,8 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
 
 export const OwnershipLive = HttpApiBuilder.group(Api, "ownership", (handlers) =>
   handlers.handleAll({
-    changeEmail: ({ payload: { email, password } }) =>
-      Effect.gen(function* () {
-        const { person } = yield* CurrentPerson;
-        yield* Logins.confirm(person, password);
-        yield* changeOwn(Accounts.moveTo(email));
-      }),
-    handOver: ({ payload: { contactId, password } }) =>
-      Effect.gen(function* () {
-        const { person } = yield* CurrentPerson;
-        yield* Logins.confirm(person, password);
-        yield* changeOwn(Accounts.handOver(contactId));
-      }),
+    changeEmail: ({ payload }) => changeOwn(Accounts.moveTo(payload.email)),
+    handOver: ({ payload }) => changeOwn(Accounts.handOver(payload.contactId)),
     chooseMails: ({ payload }) => changeOwn(Accounts.chooseMails(payload.kinds)),
     allowEntryLinks: ({ payload }) => changeOwn(EntryLinks.allow(payload.allowed)),
   }),

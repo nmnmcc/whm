@@ -27,6 +27,7 @@ import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
 import {
   AccountNames,
+  isGuarded,
   Renewed,
   Section,
   sectionOf,
@@ -60,12 +61,23 @@ class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveS
   endpoint: "saveSettings",
 }) {}
 
+class SaveSafeguards extends UiHttpApi.CommandService<SaveSafeguards>()("staff/SaveSafeguards", {
+  ...commands,
+  group: "setup",
+  endpoint: "saveSafeguards",
+}) {}
+
 const keysOf = (section: Section) => Array.filter(Struct.keys(sectionOf), (key) => sectionOf[key] === section);
 
-const SectionForm = Form.about("SectionForm", Schema.Struct({ section: Section }), {
+const About = Schema.Struct({ section: Section });
+const changed = (rules: SettingsForm, { section }: typeof About.Type) => ({
+  payload: Struct.pick(rules, keysOf(section)),
+});
+const SectionForm = Form.about("SectionForm", About, { input: SettingsForm, command: SaveSettings, args: changed });
+const SafeguardsForm = Form.about("SafeguardsForm", About, {
   input: SettingsForm,
-  command: SaveSettings,
-  args: (payload, { section }) => ({ payload: Struct.pick(payload, keysOf(section)) }),
+  command: SaveSafeguards,
+  args: changed,
 });
 const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
@@ -701,6 +713,15 @@ export const Settings = Html.component({
               counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
             ),
             group(
+              "outside",
+              fields.checkbox(cell("watchServers"), said("watchServers")),
+              fields.checkbox(cell("lookAtHostedDomains"), said("lookAtHostedDomains")),
+              fields.checkbox(cell("askForReleases"), said("askForReleases")),
+              fields.checkbox(cell("ratesDaily"), said("ratesDaily")),
+            ),
+          ],
+          retention: () => [
+            group(
               "deleting",
               possibly("deleteActivitiesAfter", 365, "days"),
               possibly("deleteMailsAfter", 365, "days"),
@@ -708,13 +729,6 @@ export const Settings = Html.component({
               possibly("deleteTicketsAfter", 365, "days"),
               possibly("eraseAccountsAfter", 120, "afterPaid"),
               fields.checkbox(cell("eraseLoneUsers"), said("eraseLoneUsers")),
-            ),
-            group(
-              "outside",
-              fields.checkbox(cell("watchServers"), said("watchServers")),
-              fields.checkbox(cell("lookAtHostedDomains"), said("lookAtHostedDomains")),
-              fields.checkbox(cell("askForReleases"), said("askForReleases")),
-              fields.checkbox(cell("ratesDaily"), said("ratesDaily")),
             ),
           ],
           books: () => {
@@ -847,7 +861,7 @@ export const Settings = Html.component({
                 Option.match(Array.head(visit.site.currencies), {
                   onNone: () => null,
                   onSome: (currency) =>
-                    SectionForm(h, {
+                    (isGuarded(section) ? SafeguardsForm : SectionForm)(h, {
                       key: section,
                       props: { subject: { section }, initial: filled(now) },
                       view: (form) => {
@@ -871,4 +885,4 @@ export const Settings = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer, ListDepartments.layer]));
+  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer, SaveSafeguards.layer, ListDepartments.layer]));

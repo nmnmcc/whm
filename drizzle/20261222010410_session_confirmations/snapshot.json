@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c689de69-6cc8-4029-93c2-9dbdf4f7dd03",
+  "prevIds": [
+    "1200b5ad-7e19-4e75-9a7a-4bbaee39751c",
+    "0b778e4e-687e-45e8-a767-b27288efc0f9",
+    "cef58426-87e6-4600-b603-93825548e06b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sessions",
+        "confirmed_at"
+      ],
+      "writes": [
+        "s|col|public.sessions.confirmed_at",
+        "n|col|public.sessions.confirmed_at",
+        "e|col|public.sessions.confirmed_at"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "confirmed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

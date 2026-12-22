@@ -229,6 +229,7 @@ export const needsOfEvent = {
   SignInFailed: "logs",
   ActingBegun: "logs",
   PasswordChanged: "logs",
+  PersonConfirmed: "logs",
   PasswordResetRequested: "logs",
   TotpEnabled: "logs",
   TotpDisabled: "logs",
@@ -283,8 +284,17 @@ export const isOf = (area: EventArea, event: EventName): boolean => {
 };
 
 /** What someone who handles a hook must be allowed to see. */
-export const needsOfHook = (events: ReadonlyArray<EventName>): ReadonlyArray<Permission> =>
-  Array.dedupe(Array.map(events, (event) => needsOfEvent[event]));
+export const needsOfHook = ({
+  events,
+  withContact,
+}: {
+  readonly events: ReadonlyArray<EventName>;
+  readonly withContact: boolean;
+}): ReadonlyArray<Permission> =>
+  Array.dedupe([
+    ...Array.map(events, (event): Permission => needsOfEvent[event]),
+    ...(withContact ? (["customers"] as const) : []),
+  ]);
 
 /** What a program is told of a customer. */
 const EventCustomer = Schema.Struct({

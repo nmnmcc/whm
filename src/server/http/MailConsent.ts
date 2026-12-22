@@ -21,7 +21,7 @@ const returned = Effect.gen(function* () {
   const { remoteAddress } = yield* HttpServerRequest.HttpServerRequest;
   const parameters = Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
   const session = yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie));
-  const admin = Option.filter(session, ({ permissions }) => grants(permissions, "settings"));
+  const admin = Option.filter(session, ({ permissions }) => grants(permissions, "all"));
   if (Option.isNone(admin)) return yield* mailAccountsPage;
   const { id } = admin.value;
   const ip = Option.getOrElse(remoteAddress, () => "");

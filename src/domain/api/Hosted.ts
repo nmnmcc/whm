@@ -6,7 +6,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { HostedFilter, HostedLook, StaffHostedLook } from "../Hosted.ts";
 import { ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ServiceId };
@@ -16,7 +16,7 @@ const look = HttpApiEndpoint.get("look", "/services/:id/look", { params, success
 
 export class HostedApi extends HttpApiGroup.make("hosted")
   .add(look)
-  .annotate(NeedsOfCustomer, "services")
+  .annotate(AreaOfCustomer, "services")
   .middleware(CustomerAccess) {}
 
 export class StaffHostedApi extends HttpApiGroup.make("staffHosted")

@@ -24,6 +24,7 @@ export const rule: Messages["rule"] = {
   products_feature:
     "Seule une option supplémentaire sans module propre peut modifier le service auquel elle se rattache.",
   services_depth: "Une option supplémentaire ne peut pas avoir ses propres options supplémentaires.",
+  services_account_taken: "Ce compte sur le serveur appartient à un autre client.",
   products_in_stock: "Ce produit est épuisé.",
   quantity_not_offered: "Ce produit n’est pas proposé dans cette quantité.",
   options_quantities: "La quantité maximale ne doit pas être inférieure à la quantité minimale.",
@@ -77,6 +78,8 @@ export const rule: Messages["rule"] = {
     "Cet État, cette province ou cette région n’appartient pas au pays de l’adresse. Choisissez une entrée de la liste.",
   address_unknown:
     "Ni adresse e-mail ni domaine ne sont connus pour ce compte : il ne peut être rattaché à aucun client.",
+  address_unproven:
+    "Quelqu’un s’est inscrit avec cette adresse sans confirmer qu’elle est la sienne. Depuis la page de la personne, envoyez un lien pour choisir un mot de passe : il va à cette adresse et la confirme.",
   addon_not_offered: "Cette option supplémentaire n’est pas disponible pour ce service.",
   affiliates_disabled: "Le programme d’affiliation est fermé.",
   affiliate_unknown: "Ce client ne participe pas au programme d’affiliation.",
@@ -229,6 +232,8 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
   note_not_yours: "Vous pouvez lire cette note, mais pas la modifier.",
   permission_not_yours: "Vous ne pouvez accorder que les droits dont vous disposez.",
+  copies_not_yours:
+    "Vous ne pouvez faire envoyer que des copies de messages dont vous pouvez vous-même voir le contenu.",
   price_changed: "Le prix a changé entre-temps. Veuillez le vérifier et commander à nouveau.",
   price_change_outdated: "Quelque chose a changé depuis la vérification. Vérifiez à nouveau ce qui changerait de prix.",
   product_not_available: "Ce produit n’est pas disponible.",

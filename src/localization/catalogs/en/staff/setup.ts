@@ -45,8 +45,8 @@ export const setup = {
       OrderLabels: "Statuses of your own that say more exactly where an order stands.",
       Servers: "Where hosting accounts are set up.",
       Registrars: "Where domains are registered.",
-      automation:
-        "When the daily work is done, what wsctl asks by itself, how long logs are kept, and when old records are deleted.",
+      automation: "When the daily work is done, what wsctl asks by itself, and how long its logs are kept.",
+      retention: "When old records and inactive accounts are deleted by themselves.",
       projects: "Whether staff keep projects, what an hour costs, and what customers see of theirs.",
       ProjectStatuses: "How a project can stand, in your own words.",
       TaskLists: "Tasks that new projects can begin with.",

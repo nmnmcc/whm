@@ -8,14 +8,19 @@ wsctl is installed from its source. There is no release, no package and no conta
 
 ## What you need
 
-| What                            | Why                                                                                                                                                                                                              |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js 26 or later             | wsctl runs on it. The source is TypeScript, which Node.js runs as it is                                                                                                                                          |
-| pnpm                            | Installs the libraries                                                                                                                                                                                           |
-| PostgreSQL 18 or later          | Holds all data and the queue of jobs. Earlier versions lack the IDs that wsctl uses (`uuidv7`). Its extension `pg_trgm` finds parts of words; some systems have it in a package of its own, `postgresql-contrib` |
-| Noto Sans and Noto Sans CJK     | The fonts of invoices. On Debian they are `fonts-noto-core` and `fonts-noto-cjk`. wsctl does not start without                                                                                                   |
-| A web server with a certificate | wsctl speaks plain HTTP and refuses a public address without HTTPS                                                                                                                                               |
-| A mail server                   | Takes the mails that wsctl sends, be it yours or that of a provider. Without one they only go to the log                                                                                                         |
+| What                                                    | Why                                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Node.js 26 or later                                     | wsctl runs on it. The source is TypeScript, which Node.js runs as it is                                                                    |
+| PostgreSQL 18 or later                                  | Holds all data and the queue of jobs. Earlier versions lack the IDs that wsctl uses (`uuidv7`)                                             |
+| The extensions `btree_gist` and `pg_trgm` of PostgreSQL | Keep an account at a server to one customer, and find parts of words. Some systems have them in a package of its own, `postgresql-contrib` |
+| A directory for files                                   | Attachments, downloads and pictures lie there. Only the user that runs wsctl writes into it                                                |
+| Noto Sans and Noto Sans CJK                             | The fonts of invoices. On Debian they are `fonts-noto-core` and `fonts-noto-cjk`                                                           |
+
+wsctl does not start without any of these, and [`doctor`](#check-it) says which one is missing. To be of use it needs two
+more:
+
+- **a web server with a certificate** in front, as wsctl speaks plain HTTP and refuses a public address without HTTPS,
+- **a mail server**, be it yours or that of a provider. Without one, mails only go to the log.
 
 wsctl needs nothing else: no Redis and no cron job. The programs that do the daily work are part of it.
 
@@ -31,7 +36,7 @@ sudo -u postgres createuser wsctl
 sudo -u postgres createdb --owner=wsctl --encoding=UTF8 --template=template0 wsctl
 ```
 
-Fetch the source and build the part that runs in browsers:
+Fetch the source, and have [pnpm](https://pnpm.io) get the libraries and build the part that runs in browsers:
 
 ```bash
 git clone https://github.com/nmnmcc/wsctl /opt/wsctl
@@ -72,6 +77,36 @@ node src/main.ts keygen
 
 Keep a copy of it apart from your backups. Without the key, the stored passwords and API keys are lost.
 [Configuration](configuration.md) has all variables.
+
+## Check it
+
+`doctor` looks at everything that wsctl needs, says what is missing and what to do about it, and changes nothing. Run it as the
+user `wsctl` with the variables of the file, since another user may write where that one cannot:
+
+```bash
+sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts doctor'
+```
+
+```text
+✓ Node.js 26 or later (26.14.0)
+✓ The variables of the environment
+✓ The database answers at /run/postgresql/.s.PGSQL.5432
+✓ PostgreSQL 18 or later (18.7)
+✓ The extensions btree_gist and pg_trgm of PostgreSQL
+✗ The database has no tables yet. Run `wsctl install`.
+✓ A directory for files (/var/lib/wsctl)
+✓ Noto Sans and Noto Sans CJK
+✓ The pages are built
+
+wsctl does not run like this. Once it is right, run this again: there is more to look at then.
+```
+
+That there are no tables is right at this point: the next step makes them. Run `doctor` once more after that. Then it also
+looks at what wsctl can do without but you should not: whether the mail server lets wsctl in, whether the domain of your
+mails has records for SPF and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, and whatever else **Reports → Health** shows.
+
+`install`, `migrate` and `serve` look at the same things before they begin, and stop with the same lines. With `--json`,
+`doctor` answers in [JSON](operating.md#on-the-command-line).
 
 ## Make the first administrator
 
@@ -122,6 +157,8 @@ EnvironmentFile=/etc/wsctl/wsctl.env
 ExecStart=/usr/bin/node src/main.ts serve
 Restart=on-failure
 RestartSec=5
+# Something is missing or set up wrong. It stays so until somebody changes it.
+RestartPreventExitStatus=78
 # How Node.js ends when it is asked to stop.
 SuccessExitStatus=130
 StateDirectory=wsctl
@@ -170,6 +207,9 @@ server {
     # Ten files of 8 MB each with a message, or one of 100 MB to download.
     client_max_body_size 110m;
 
+    # Links in mails let people in, and the log of nginx would have them.
+    access_log off;
+
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
@@ -206,6 +246,7 @@ location /billing {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_read_timeout 15m;
     client_max_body_size 90m;
+    access_log off;
 }
 ```
 

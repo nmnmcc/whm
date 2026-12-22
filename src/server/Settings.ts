@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Equal, Schema, Struct } from "effect";
 
-import { type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
+import { type SafeguardsChange, type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -48,8 +48,10 @@ export const change = Effect.fn("Settings.change")(function* (modify: (settings:
   return before;
 });
 
+type Change = SafeguardsChange & SettingsChange;
+
 /** A change of the rules, with areas of their countries in its addresses. */
-const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: SettingsChange) {
+const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: Change) {
   return {
     ...given,
     ...(companyAddress === undefined ? {} : { companyAddress: yield* verifyArea(companyAddress) }),
@@ -60,7 +62,7 @@ const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...
 });
 
 /** Saves some of the rules, or all. The log names those that are others than before. */
-export const save = Effect.fn("Settings.save")(function* (given: SettingsChange) {
+export const save = Effect.fn("Settings.save")(function* (given: Change) {
   const { format, messages } = yield* officeWording;
   const now = yield* locked;
   const before = yield* Effect.orDie(encode(now));

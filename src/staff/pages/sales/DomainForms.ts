@@ -57,6 +57,7 @@ const EditForm = Form.about("DomainForm", Schema.Struct({ id: DomainId, nextDue:
 const HandoverForm = Form.about("DomainHandoverForm", DomainId, {
   input: Handover,
   command: HandOver,
+  needs: "services.passwords",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 

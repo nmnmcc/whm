@@ -129,8 +129,7 @@ export const Domain = Html.component({
         );
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
-        const { expiresOn, id, name, nameservers, order, postal, registeredOn, registrant, status } = domain;
-        const actions = may("domains.change") ? domain.actions : [];
+        const { actions, expiresOn, id, name, nameservers, order, postal, registeredOn, registrant, status } = domain;
         const told = keptFacts(words, domain.registryFields);
         return Page(h, {
           props: { title: format.host(name), isPrivate: true },

@@ -4,7 +4,7 @@ import { Array, type Context, Function, Option, Order, pipe, Predicate, Record, 
 import { HttpApi } from "effect/http-api";
 import { type Html, Markdown } from "effect/ui/html";
 
-import { CustomerInPerson, needOfCustomer, needOfStaff, StaffInPerson } from "#domain/api/Access";
+import { Confirmed, CustomerInPerson, needOfCustomer, needOfStaff, StaffInPerson } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { Event, needsOfEvent } from "#domain/Hooks";
 
@@ -31,7 +31,7 @@ const words = (identifier: string): string =>
 const permission = (needs: string) => [text("Needs the permission "), name(needs), text(".")];
 
 /** Who may call an endpoint. */
-const access = (method: string, annotations: Context.Context<never>, inPersonOnly: string): Markdown.Block => {
+const access = (method: string, annotations: Context.Context<never>, besides: string): Markdown.Block => {
   const ofStaff = Option.map(needOfStaff(method, annotations), (needs) =>
     needs === "any"
       ? [text("Every administrator may call it.")]
@@ -58,18 +58,25 @@ const access = (method: string, annotations: Context.Context<never>, inPersonOnl
   return island(
     "Access",
     { to: Option.isSome(closed) ? "some" : "all" },
-    paragraph(...Option.getOrElse(closed, () => [text("Visitors may call it.")]), text(inPersonOnly)),
+    paragraph(...Option.getOrElse(closed, () => [text("Visitors may call it.")]), text(besides)),
   );
 };
 
-/** The contract asks for a person where it asks for one of these, whatever else it asks for. */
-const inPerson = (middlewares: Iterable<{ readonly key: string }>): string => {
+/** What the contract asks for besides a permission. */
+const conditions = [
+  [StaffInPerson, " A program cannot, as it takes a person who is signed in."],
+  [CustomerInPerson, " An administrator who acts for the customer cannot."],
+  [Confirmed, " Somebody who is signed in first confirms that it is them."],
+] as const;
+
+const conditionsOf = (middlewares: Iterable<{ readonly key: string }>): string => {
   const keys = Array.map(Array.fromIterable(middlewares), ({ key }) => key);
-  return Array.contains(keys, StaffInPerson.key)
-    ? " A program cannot, as it takes a person who is signed in."
-    : Array.contains(keys, CustomerInPerson.key)
-      ? " An administrator who acts for the customer cannot."
-      : "";
+  return pipe(
+    conditions,
+    Array.filter(([{ key }]) => Array.contains(keys, key)),
+    Array.map(([, sentence]) => sentence),
+    Array.join(""),
+  );
 };
 
 /** So many lines are read at a glance. More are folded, so that the next call is not far. */
@@ -98,7 +105,7 @@ HttpApi.reflect(Api, {
       blocks: [
         heading(2, text(words(identifier))),
         island("Call", { method, path }),
-        access(method, mergedAnnotations, inPerson(middlewares)),
+        access(method, mergedAnnotations, conditionsOf(middlewares)),
         ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), Notation.of), "in the address"),
         ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
           Array.flatMap(Array.fromIterable(schemas), (schema) =>

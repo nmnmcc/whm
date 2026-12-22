@@ -130,6 +130,9 @@ describe("Custom fields", () => {
     assert.isFalse(isPattern("(a)\\1"));
     assert.isFalse(isPattern("(?=a)a"));
     assert.isFalse(isPattern(""));
+    // It is short, and a value of 10,000 characters would keep a server busy for a minute.
+    assert.isFalse(isPattern(String.repeat(40)(".{0,1000}")));
+    assert.isTrue(isPattern(".{0,400}"));
   });
 
   it("take time in proportion to the text, whatever the pattern", () => {

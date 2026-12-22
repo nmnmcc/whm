@@ -1,9 +1,10 @@
 /** The templates of the mails, in which operators replace the words of wsctl by their own. */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import { TemplateFileId, TemplateId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Draft, kinds, type MessageName, type Purpose, Topic, TranslatedDraft } from "./Message.ts";
+import { Draft, kinds, Message, type MessageName, type Purpose, Topic, TranslatedDraft } from "./Message.ts";
+import type { Permission } from "./Permission.ts";
 import { maxAttachments } from "./Support.ts";
 import { Email, Line } from "./Text.ts";
 import { MailKind } from "./Vocabulary.ts";
@@ -189,6 +190,19 @@ const ofMessages = {
 /** A message that has a template. */
 export const TemplateName = Schema.Literals(Struct.keys(ofMessages));
 export type TemplateName = typeof TemplateName.Type;
+const isMessage = Schema.is(TemplateName);
+
+/** The messages that tell people if somebody else gets in as them. */
+const warnings: ReadonlyArray<TemplateName> = ["EmailChanged", "OwnerChanged", "SignInChanged"];
+
+/**
+ * What administrators need to change how a message is sent. Whoever writes the words around a link that lets people in
+ * could have it sent to them, and whoever switches off a warning would not be noticed.
+ */
+export const needOfTemplate = (template: string): Permission =>
+  isMessage(template) && ("link" in Message.cases[template].fields || Array.contains(warnings, template))
+    ? "all"
+    : "settings.change";
 
 /** What words can say besides, by what they are for. */
 export const facts = {

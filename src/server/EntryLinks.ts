@@ -4,7 +4,8 @@
  *
  * Whoever has the link comes in, without a password and without a second step.
  * So it works once and only for some minutes, the operator has to allow it at
- * all, and a customer can refuse it.
+ * all, and a customer can refuse it. It leads into one account, and who comes
+ * in by it does nothing there that asks for more than being signed in.
  */
 import { and, eq, gt } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
@@ -81,7 +82,7 @@ export const follow = Effect.fn("EntryLinks.follow")(function* (token: Redacted.
       yield* requireAllowed;
       // Whoever has been let out of the account since then does not come in.
       if (Option.isNone(yield* seatOf(userId, customerId))) return yield* refuse("link_expired");
-      return yield* Sessions.begin({ _tag: "User", id: userId }, customerId);
+      return yield* Sessions.beginByLink(userId, customerId);
     }),
   );
 });

@@ -48,6 +48,7 @@ import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
+import { isReached, proof } from "./Logins.ts";
 import { logged } from "./Modules.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import * as Panel from "./modules/Panel.ts";
@@ -171,10 +172,19 @@ const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched
   if (server !== undefined && Predicate.isNotNull(module) && server.module !== module) {
     return yield* refuse("module_unavailable");
   }
+  const owner = yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } });
+  const others = Predicate.isNull(service.serverId)
+    ? []
+    : yield* read.query.services.findMany({
+        where: { customerId: customer.id, serverId: service.serverId, id: { ne: service.id } },
+        columns: { moduleData: true },
+        orderBy: { id: "desc" },
+      });
   const account: Panel.Account = {
     id: service.id,
     owner: {
       ...Struct.pick(customer, ["name", "company", "email", "language"]),
+      isProven: isReached(customer.email, owner ?? null),
       country: customer.address?.country ?? null,
     },
     domain: service.domain,
@@ -187,6 +197,7 @@ const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched
       ...(yield* featuresOf(service, switched)),
     },
     data: service.moduleData,
+    others: Array.map(others, Struct.get("moduleData")),
     fields: yield* CustomFields.secretsOf(service),
   };
   const place =

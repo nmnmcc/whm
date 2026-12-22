@@ -23,6 +23,8 @@ export const ContactPermission = Schema.Literals([
   "services.access",
   "domains",
   "domains.change",
+  /** To say who holds a domain, and to give it away: the code for a transfer, its release and its removal. */
+  "domains.transfer",
   "support",
   "projects",
   "affiliate",

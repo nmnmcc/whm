@@ -14,9 +14,9 @@ import { mayAccess } from "#domain/Access";
 import type * as Domain from "#domain/Waiting";
 
 import { queries } from "../../Client.ts";
-import { Confirmation, isUnconfirmed } from "../../Confirmation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { hasUnconfirmedAddress, UnconfirmedAddress } from "../../UnconfirmedAddress.ts";
 import { Visit } from "../../Visit.ts";
 
 class ShowWaiting extends UiHttpApi.QueryService<ShowWaiting>()("customer/home/ShowWaiting", {
@@ -167,7 +167,7 @@ export const Waiting = Html.component({
                 label: titles.PayMethods,
                 href: CustomerRoute.PayMethods.href(),
               }),
-            isUnconfirmed(visit) && h.li.key("address").children(Confirmation(h, { props: {} })),
+            hasUnconfirmedAddress(visit) && h.li.key("address").children(UnconfirmedAddress(h, { props: {} })),
           ],
           (one) => one !== false,
         );

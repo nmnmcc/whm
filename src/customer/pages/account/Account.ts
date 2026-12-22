@@ -1,5 +1,5 @@
 /** What the account says of its customer, where its mails go, and to whom it belongs. */
-import { Array, Redacted, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -241,7 +241,7 @@ export const Account = Html.component({
           h.h2(addressTexts.title),
           h.p(email),
           AddressForm(h, {
-            props: { success: addressTexts.done, subject: null, initial: { email: "", password: Redacted.make("") } },
+            props: { success: addressTexts.done, subject: null, initial: { email: "" } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -250,10 +250,6 @@ export const Account = Html.component({
                   hint: addressTexts.hint,
                   type: "email",
                   autocomplete: "email",
-                }),
-                fields.password(fields.cell("password"), {
-                  label: emailTexts.password,
-                  autocomplete: "current-password",
                 }),
                 fields.submit(addressTexts.save),
               );
@@ -306,7 +302,7 @@ export const Account = Html.component({
             : h.div.class("stack").children(
                 h.p(own.intro),
                 HandoverForm(h, {
-                  props: { subject: null, initial: { contactId: "", password: Redacted.make("") } },
+                  props: { subject: null, initial: { contactId: "" } },
                   onEmit: { Sent: () => Message.HandedOver() },
                   view: (form) => {
                     const fields = Fields.of(h, words, form);
@@ -317,10 +313,6 @@ export const Account = Html.component({
                           value: id,
                           label: `${name} · ${email}`,
                         })),
-                      }),
-                      fields.password(fields.cell("password"), {
-                        label: emailTexts.password,
-                        autocomplete: "current-password",
                       }),
                       fields.submit(own.save),
                     );

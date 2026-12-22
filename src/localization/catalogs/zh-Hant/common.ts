@@ -27,7 +27,7 @@ const shape: Readonly<Record<Shape, string>> = {
   choice: "請從選項中選擇一項。",
   field_key: "請使用小寫字母、數字和底線，並以字母開頭，例如 tax_office。",
   field_pattern: "格式與欄位說明的要求不符。",
-  pattern: "請輸入 RE2 語法的正規表示式。不支援反向參照和環視。",
+  pattern: "請輸入 RE2 語法的正規表示式。不支援反向參照、環視和多達數百次的重複。",
   seen_by_customers: "只有客戶看得到的欄位才能設為必填，因為只有客戶需要填寫。",
   shown_not_secret: "密碼從不顯示，因此不能顯示在帳單上，也不能在報告中統計。",
   bucket: "請輸入儲存桶名稱：字母、數字、點、連字號和底線。",
@@ -298,6 +298,7 @@ export const common: Common = {
     unreachable: "無法連線至伺服器。請檢查網路後重試。",
     broken: "我們這邊發生問題，請稍後再試。",
     unproven: "無法確認這是由真人送出的。請再試一次。",
+    unconfirmed: "由於您未確認是本人，操作未執行。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "請填寫此項。",

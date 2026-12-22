@@ -19,6 +19,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known } from "./Operation.ts";
+import { changedSecret } from "./security/Kept.ts";
 import { Vault } from "./security/Vault.ts";
 
 /** How a server is, as far as that is known. */
@@ -103,8 +104,18 @@ export const add = Effect.fn("Servers.add")(function* ({ checks, secret, ...inpu
 
 export const edit = Effect.fn("Servers.edit")(function* (id: ServerId, { checks, secret, ...input }: ServerEdit) {
   const writer = yield* Writer;
-  const changed = secret === undefined ? {} : { secret: yield* Vault.use((vault) => vault.seal("server", secret)) };
-  yield* asked(
+  const before = yield* asked(
+    first(
+      writer
+        .select({ hostname: servers.hostname, port: servers.port })
+        .from(servers)
+        .where(eq(servers.id, id))
+        .for("update"),
+    ),
+  );
+  const isSamePlace = before.hostname === input.hostname && before.port === input.port;
+  const changed = yield* changedSecret("server", secret, isSamePlace);
+  yield* known(
     first(
       writer
         .update(servers)

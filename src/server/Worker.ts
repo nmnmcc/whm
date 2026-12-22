@@ -90,7 +90,7 @@ const perform = Job.match({
   Usage: ({ day, serverId }) => Usage.readServer(serverId, day),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
-  Look: ({ serviceIds }) => operation(Hosted.look(serviceIds)),
+  Look: ({ serviceIds }) => Hosted.look(serviceIds),
   Move: ({ kind }) => Stores.move(kind),
   Backup: () => Backups.make,
 });

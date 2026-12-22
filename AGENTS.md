@@ -17,6 +17,7 @@ from what you may remember.
 | `src/server/http`           | The handlers of the API, the rendering of pages, and what protects both                           |
 | `src/components`            | Parts of pages that both sides share: forms, tables, lists, addresses                             |
 | `src/customer`, `src/staff` | The pages of each side. `routes.ts` has every address, `pages/<area>/<Route>.ts` one page each    |
+| `src/cli`                   | What the commands of the program say, and how they end                                            |
 | `src/entrance`              | Signing in, passwords and two-step sign-in, for both sides                                        |
 | `src/demo`                  | A whole wsctl in a browser: the sample, some months that it lives through, and the page around it |
 | `src/website`               | The website: the first page, the manual, and the reference made from the API and the comments     |

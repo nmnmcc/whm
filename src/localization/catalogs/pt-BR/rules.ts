@@ -22,6 +22,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "Outro produto já usa este endereço de página.",
   products_feature: "Só um adicional sem módulo próprio pode alterar o serviço a que pertence.",
   services_depth: "Um adicional não pode ter adicionais próprios.",
+  services_account_taken: "Esta conta no servidor pertence a outro cliente.",
   products_in_stock: "Este produto está esgotado.",
   quantity_not_offered: "Este produto não está disponível nessa quantidade.",
   options_quantities: "A quantidade máxima não pode ser menor que a mínima.",
@@ -74,6 +75,8 @@ export const rule: Messages["rule"] = {
   address_area_unknown: "Este estado, província ou região não pertence ao país do endereço. Escolha um item da lista.",
   address_unknown:
     "Esta conta não tem endereço de e-mail nem domínio conhecidos, por isso não é possível associá-la a um cliente.",
+  address_unproven:
+    "Alguém se cadastrou com este endereço e ainda não confirmou que ele lhe pertence. Na página da pessoa, envie um link para escolher uma senha: ele vai para o endereço e o confirma.",
   addon_not_offered: "Este adicional não está disponível para o serviço.",
   affiliates_disabled: "O programa de afiliados está fechado.",
   affiliate_unknown: "Este cliente não participa do programa de afiliados.",
@@ -214,6 +217,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "O valor é maior que a comissão disponível.",
   note_not_yours: "Você pode ler esta nota, mas não alterá-la.",
   permission_not_yours: "Você só pode conceder permissões que você mesmo tem.",
+  copies_not_yours: "Você só pode mandar enviar cópias de mensagens cujo conteúdo você mesmo pode ver.",
   price_changed: "O preço mudou nesse meio-tempo. Confira-o e faça o pedido novamente.",
   price_change_outdated: "Algo mudou desde a verificação. Verifique novamente o que mudaria de preço.",
   product_not_available: "Este produto não está disponível.",

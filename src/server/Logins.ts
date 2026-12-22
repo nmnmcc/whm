@@ -19,10 +19,7 @@ import type { Email } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { refuse } from "./Ledger.ts";
-import * as Limits from "./Limits.ts";
-import { inquiry, Office } from "./Operation.ts";
-import { Passwords } from "./security/Passwords.ts";
+import { Office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
 const { admins, tokens, users } = tables;
@@ -50,6 +47,37 @@ export const isTwoStep = ({
 
 const columns = { id: true, name: true, email: true, passwordHash: true, totpSecret: true } as const;
 const devices = { passkeys: { columns: { credential: true } } } as const;
+
+/** What tells whether the address of someone is theirs. */
+export const proof = {
+  columns: { id: true, email: true, verifiedAt: true, passwordHash: true },
+  with: { passkeys: { columns: { id: true } }, identities: { columns: { subject: true } } },
+} as const;
+
+interface Proof {
+  readonly verifiedAt: DateTime.Utc | null;
+  readonly passwordHash: string | null;
+  readonly passkeys: ReadonlyArray<unknown>;
+  readonly identities: ReadonlyArray<unknown>;
+}
+
+/**
+ * Whether an address is that of whoever signs in with it. Anybody can sign up
+ * with the address of somebody else, so it says nothing of who they are until
+ * they have shown that they read what is sent there. Who has nothing to sign in
+ * with yet can come in only by a link that is sent there.
+ */
+export const isProven = ({ identities, passkeys, passwordHash, verifiedAt }: Proof): boolean =>
+  Predicate.isNotNull(verifiedAt) ||
+  (Predicate.isNull(passwordHash) && Array.isReadonlyArrayEmpty(passkeys) && Array.isReadonlyArrayEmpty(identities));
+
+/**
+ * Whether the address of an account is that of its owner, so that what else has
+ * this address, at a panel for example, is the customer's as well. An account
+ * can have any other address, which nobody has shown to be theirs.
+ */
+export const isReached = (email: Email | null, owner: (Proof & { readonly email: Email }) | null): boolean =>
+  Predicate.isNotNull(owner) && owner.email === email && isProven(owner);
 
 type Key<Id> = { readonly email: Email } | { readonly id: Id };
 
@@ -137,17 +165,6 @@ export const isOf = (table: Owned, person: Person) =>
     Admin: ({ id }) => eq(table.adminId, id),
     User: ({ id }) => eq(table.userId, id),
   });
-
-const guesses: Limits.Limit = { limit: 10, window: "15 minutes" };
-
-/** Has someone who is signed in show that they are not just passing by an unattended screen. */
-export const confirm = Effect.fn("Logins.confirm")(function* (person: Person, password: Redacted.Redacted) {
-  const passwords = yield* Passwords;
-  yield* Limits.allow(["password", person.id], guesses);
-  const login = yield* inquiry(byPerson(person));
-  if (yield* passwords.verify(password, Option.fromNullOr(login.passwordHash))) return login;
-  return yield* refuse("password_wrong");
-});
 
 /**
  * Takes out of use what someone has shown once, so that nobody who saw it can

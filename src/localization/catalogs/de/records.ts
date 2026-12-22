@@ -386,6 +386,7 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `Steuerbehörde hat die Nummer ${taxId} bestätigt`,
   TaxIdUnknown: ({ taxId }) => `Steuerbehörde kennt die Nummer ${taxId} nicht`,
   PasswordChanged: () => "Passwort geändert",
+  PersonConfirmed: () => "Identität erneut bestätigt",
   PasswordResetRequested: () => "Zurücksetzen des Passworts angefordert",
   TotpEnabled: () => "Authenticator-App eingerichtet",
   TotpDisabled: () => "Authenticator-App entfernt",

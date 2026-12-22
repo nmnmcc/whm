@@ -39,6 +39,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
+import { isReached, proof } from "./Logins.ts";
 import type { Listed } from "./modules/Panel.ts";
 import { Account, asked, auditAccount, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
@@ -217,9 +218,15 @@ const customersOf = Effect.fnUntraced(function* (accounts: ReadonlyArray<PanelAc
   const found = yield* read.query.customers.findMany({
     where: { email: { in: [...addresses] } },
     columns: { ...ofName.columns, email: true },
-    with: ofName.with,
+    with: { ...ofName.with, owner: proof },
   });
-  return HashMap.fromIterable(Array.map(found, ({ email, ...customer }) => [email, customer] as const));
+  return HashMap.fromIterable(
+    pipe(
+      found,
+      Array.filter(({ email, owner }) => isReached(email, owner)),
+      Array.map((customer) => [customer.email, Struct.omit(customer, ["email", "owner"])] as const),
+    ),
+  );
 });
 
 /** What the server has besides its services, and where it says something else. */
@@ -404,14 +411,20 @@ const productFor = Effect.fnUntraced(function* (
   });
 });
 
-/** The customer of an account: the one with its address, or a new one. */
+/** The customer of an account: the one whose address it has, or a new one. */
 const customerFor = Effect.fnUntraced(function* (account: PanelAccount, invites: boolean) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const email = addressOf(account);
   if (email === null) return yield* refuse("address_unknown");
-  const found = yield* read.query.customers.findFirst({ where: { email }, columns: { id: true } });
-  if (found !== undefined) return found.id;
+  const found = yield* read.query.customers.findMany({
+    where: { email },
+    columns: { id: true, email: true },
+    with: { owner: proof },
+    orderBy: { id: "asc" },
+  });
+  const customer = Array.findFirst(found, ({ owner }) => isReached(email, owner));
+  if (Option.isSome(customer)) return customer.value.id;
   const { code } = yield* Currencies.standard;
   return yield* Accounts.create(
     {

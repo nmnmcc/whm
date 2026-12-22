@@ -26,7 +26,7 @@ export const ProfileInputs = <M, Whole extends object>(
   { texts, visit, words }: Reads,
   fields: Fields.Fields<M, Whole>,
   /** The part of the form that holds all this. */
-  profile: Form.Cell<typeof StaffProfile.Encoded, Whole>,
+  profile: Form.Cell<Omit<typeof StaffProfile.Encoded, "email">, Whole>,
   /** The custom fields of customers. */
   asked: ReadonlyArray<AskedField>,
 ) => {
@@ -34,7 +34,6 @@ export const ProfileInputs = <M, Whole extends object>(
   return h.div.class("stack").children(
     fields.text(Form.at(profile, "name"), { label: own.name }),
     fields.text(Form.at(profile, "company"), { label: own.company }),
-    fields.text(Form.at(profile, "email"), { label: words.messages.entrance.signIn.email, type: "email" }),
     fields.optionalText(Form.at(profile, "phone"), {
       label: own.phone,
       ...dialled(words, profile.value.phone, profile.value.address),

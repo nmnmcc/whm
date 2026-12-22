@@ -75,12 +75,14 @@ interface Basics {
   readonly check: (names: ReadonlyArray<HostName>) => Effect.Effect<ReadonlyArray<Availability>, ModuleError>;
   /**
    * Registers a domain. An answer may get lost and the call be repeated, so a
-   * driver that finds the domain in the operator's account reports success.
+   * driver that finds the domain in the operator's account reports success. It
+   * is called only if the domain was not there before the first call.
    * Some registries take days, which the registrar tells at once or with `find`.
    */
   readonly register: (
     registration: Registration,
   ) => Effect.Effect<Extract<Information["status"], "active" | "pending_registration">, ModuleError>;
+  /** Asks for a domain that is at another registrar, and is repeated in the same way. */
   readonly transfer: (transfer: Transfer) => Effect.Effect<void, ModuleError>;
   readonly renew: (renewal: Renewal) => Effect.Effect<void, ModuleError>;
   readonly find: (name: HostName) => Effect.Effect<Information, ModuleError>;

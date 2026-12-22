@@ -16,6 +16,7 @@ import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
 import { ServiceId } from "#domain/Ids";
+import type { Permission } from "#domain/Permission";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService, isOpenService } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
@@ -110,9 +111,13 @@ export const Service = Html.component({
         const { suspension } = service;
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
-        const linked = (label: string, href: string) => Opening(h, { key: href, props: { label, href } });
-        const opening = (which: "cancel" | "edit" | "fields" | "handover" | "move", label: string) =>
-          linked(label, StaffRoute.Service.href({ params: { id }, search: { form: which } }));
+        const linked = (label: string, href: string, needs: Permission = "services.change") =>
+          Opening(h, { key: href, props: { label, href, needs } });
+        const opening = (
+          which: "cancel" | "edit" | "fields" | "handover" | "move",
+          label: string,
+          needs?: Permission,
+        ) => linked(label, StaffRoute.Service.href({ params: { id }, search: { form: which } }), needs);
 
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
 
@@ -166,7 +171,9 @@ export const Service = Html.component({
                   StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),
                 ),
               status === "active" && nextDue !== null && cancellation === null && opening("move", own.move),
-              isLiveService(status) && parent === null && opening("handover", sales.handover.link),
+              isLiveService(status) &&
+                parent === null &&
+                opening("handover", sales.handover.link, "services.passwords"),
               isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
               visit.sees("Mailings") &&
                 linked(texts.customers.customer.write, StaffRoute.Mailings.href({ search: { service: id } })),

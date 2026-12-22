@@ -59,7 +59,7 @@ export const store: CustomerTexts["store"] = {
     nameHint: "Por exemplo, example.com. Letras de qualquer escrita são possíveis.",
     hostname: "Nome do host",
     hostnameHint: "O nome do seu servidor, por exemplo, server1.example.com.",
-    wanted: "Qual nome você gostaria?",
+    wanted: "Um nome ou algumas palavras",
     found: "Resultados",
     states: {
       available: "Disponível",
@@ -84,7 +84,8 @@ export const store: CustomerTexts["store"] = {
     take: "Escolher",
     premiumTerm: (price, renewal) => `${price} no primeiro ano, depois ${renewal} por ano`,
     premiumHint: "O registro cobra mais por nomes premium do que por outros. Eles são renovados ano a ano.",
-    ideas: "Outros nomes livres",
+    length: "Tamanho",
+    upTo: (n: Count): string => `Até ${n.text} caracteres`,
     ask: "Fale conosco",
     bring: "Transferir para nós",
     extension: "Extensão",

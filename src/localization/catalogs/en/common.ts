@@ -31,7 +31,8 @@ const shape: Readonly<Record<Shape, string>> = {
   choice: "Choose one of the choices.",
   field_key: "Use small letters, digits and underscores, beginning with a letter, such as tax_office.",
   field_pattern: "This is not in the form that the description of the field asks for.",
-  pattern: "Enter a regular expression in the syntax of RE2. Back-references and look-around are not possible.",
+  pattern:
+    "Enter a regular expression in the syntax of RE2. Back-references, look-around and hundreds of repetitions are not possible.",
   seen_by_customers: "Only a field that customers see can be required, as only customers are held to it.",
   shown_not_secret: "A password is never shown, so it can be neither printed on invoices nor counted in reports.",
   bucket: "Enter the name of a bucket: letters, digits, dots, hyphens and underscores.",
@@ -323,6 +324,7 @@ export const common = {
     unreachable: "The server could not be reached. Please check your connection and try again.",
     broken: "Something went wrong on our side. Please try again later.",
     unproven: "We could not make sure that a person sent this. Please try again.",
+    unconfirmed: "Nothing was done, because you have not confirmed that it is you.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Please fill this in.",

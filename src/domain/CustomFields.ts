@@ -33,17 +33,24 @@ export const FieldKey = keyed.pipe(Schema.brand("FieldKey"));
 export type FieldKey = typeof FieldKey.Type;
 
 /**
- * Patterns are read by RE2, which takes time in proportion to the text it
- * reads and never more, so that no pattern can keep a server busy with what
- * somebody types. The same engine checks in the browser, so both agree.
+ * Patterns are read by RE2, which takes time in proportion to the text that it
+ * reads, and at most a moment for each step of the pattern at each character.
+ * So a pattern has a number of steps that no value can keep a server busy
+ * with: one of 500 characters could have a hundred thousand. The same engine
+ * checks in the browser, so both agree.
  */
+const mostSteps = 1000;
 const compiled = new Map<string, Option.Option<RE2JS>>();
 
 const compile = (source: string): Option.Option<RE2JS> => {
   const known = compiled.get(source);
   if (known !== undefined) return known;
   if (compiled.size >= 200) compiled.clear();
-  const made = Option.getSuccess(Result.try(() => RE2JS.compile(source)));
+  const made = pipe(
+    Result.try(() => RE2JS.compile(source)),
+    Option.getSuccess,
+    Option.filter((expression) => expression.programSize() <= mostSteps),
+  );
   compiled.set(source, made);
   return made;
 };

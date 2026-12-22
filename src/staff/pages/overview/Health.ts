@@ -1,19 +1,26 @@
 /** What is not well with this installation, and what it runs on. */
-import { Array, Schema, Struct } from "effect";
+import { LinkButton } from "@nmnmcc/material/Button";
+import { Array, Option, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Copyable } from "#components/Copyable";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
-import { checks, type Finding } from "#domain/Health";
+import { Health as State } from "#domain/Health";
+import { addressIn } from "#domain/Site";
 
+import { addresses } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { findingsIn, GetHealth } from "./Findings.ts";
 import { NewRelease } from "./NewRelease.ts";
+
+/** The same as the file has, for whoever asks somebody else what is wrong. */
+const written = Schema.encodeOption(Schema.fromJsonString(Schema.toCodecJson(State), { space: 2 }));
 
 export const Health = Html.component({
   name: "Health",
@@ -40,25 +47,35 @@ export const Health = Html.component({
           h.section.class("stack-l stack").children(
             page.title(h.h1),
             NewRelease(h, { props: {} }),
-            Loaded(h, words, h.queries.health, ({ findings, vitals }) => {
-              const { backups } = vitals;
-              const found = Array.map(findings, Struct.get("_tag"));
-              // What nobody does, or has done yet, cannot go wrong, but it is not fine either.
-              const undone: ReadonlyArray<Finding["_tag"]> = [
-                ...(Array.contains(found, "MailsOnlyLogged") ? ["MailsNotSent" as const] : []),
-                ...((backups?.madeAt ?? null) === null ? ["BackupLate" as const] : []),
-              ];
-              const fine = Array.difference(checks, [...found, ...undone]);
+            Loaded(h, words, h.queries.health, (health) => {
+              const { findings, fine, program, vitals } = health;
+              const { backups, dailyWork, disk } = vitals;
               return h.div.class("stack-l stack").children(
+                h.div.class("row").children(
+                  Option.match(written(health), {
+                    onNone: () => null,
+                    onSome: (text) => Copyable(h, { props: { text, label: own.copy } }),
+                  }),
+                  LinkButton(h, {
+                    label: own.download,
+                    icon: "download",
+                    color: "outlined",
+                    href: addressIn(visit.site, addresses.overview.health()),
+                  }).attrs({ rel: "external", download: "health.json" }),
+                ),
                 Array.isReadonlyArrayEmpty(findings)
                   ? h.p.class("notice").children(own.well)
                   : h.ul.class("stack").children(
                       ...Array.map(findings, (finding, index) => {
-                        const { href, tag, text } = said(finding);
+                        const { place, text } = said(finding);
                         return h.li
                           .key(`${index}`)
                           .class("notice notice-bad")
-                          .children(text, " ", visit.sees(tag) && h.a.attr("href", href).children(titles[tag]));
+                          .children(
+                            text,
+                            place !== null &&
+                              visit.sees(place.tag) && [" ", h.a.attr("href", place.href).children(titles[place.tag])],
+                          );
                       }),
                     ),
                 h.section
@@ -70,13 +87,19 @@ export const Health = Html.component({
                 h.section.class("stack").children(
                   h.h2(own.vitals),
                   Facts(h, [
-                    ["wsctl", vitals.version],
-                    [own.engine, vitals.engine],
-                    ["PostgreSQL", vitals.database],
+                    ["wsctl", program.version],
+                    [own.commit, program.commit === null ? null : h.code(program.commit)],
+                    [own.engine, program.engine],
+                    ["PostgreSQL", program.database],
+                    [own.dailyWork, dailyWork === null ? own.noDailyWork : Moment(h, words, dailyWork)],
                     [own.database, format.fileSize(vitals.databaseBytes)],
                     [
                       own.attachments,
                       own.files(format.count(vitals.attachments), format.fileSize(vitals.attachmentBytes)),
+                    ],
+                    [
+                      own.disk,
+                      disk === null ? null : own.ofDisk(format.fileSize(disk.free), format.fileSize(disk.size)),
                     ],
                     [own.jobs, format.number(vitals.jobs)],
                     [

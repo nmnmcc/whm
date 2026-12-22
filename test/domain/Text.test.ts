@@ -42,6 +42,8 @@ describe("Text", () => {
         "пример.испытание",
         "no spaces.example",
         "-a.example",
+        // It begins as if it were in ASCII form, but stands for nothing.
+        "xn--0.example",
       ]),
       [
         "xn--bcher-kva.example",
@@ -50,14 +52,15 @@ describe("Text", () => {
         "xn--e1afmkfd.xn--80akhbyknj4f",
         null,
         null,
+        null,
       ],
     );
   });
 
   it("takes domain extensions with and without their dot", () => {
     assert.deepStrictEqual<ReadonlyArray<unknown>>(
-      decoded(Extension, [".co.uk", "COM", "。中国", "рф", "", "a b", "..com"]),
-      [".co.uk", ".com", ".xn--fiqs8s", ".xn--p1ai", null, null, null],
+      decoded(Extension, [".co.uk", "COM", "。中国", "рф", "", "a b", "..com", "xn--0"]),
+      [".co.uk", ".com", ".xn--fiqs8s", ".xn--p1ai", null, null, null, null],
     );
   });
 

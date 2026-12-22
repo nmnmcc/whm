@@ -129,11 +129,11 @@ export const answer = Effect.fn("Users.answer")(function* ({ password, token, ..
   const passwordHash = yield* NewPasswords.hash(password, Option.none());
   return yield* operation(
     Effect.gen(function* () {
-      const { now, settings } = yield* Office;
+      const { now } = yield* Office;
       const isReached = contact.email === profile.email;
       const person = yield* add({ ...profile, passwordHash, verifiedAt: isReached ? now : null });
       yield* join(person.id, token).pipe(asThemselves(person, ip));
-      if (settings.verifyEmail && !isReached) yield* Credentials.sendVerification(person);
+      if (!isReached) yield* Credentials.sendVerification(person);
       return yield* Sessions.begin(person);
     }),
   );
@@ -160,12 +160,6 @@ export const remove = Effect.fn("Users.remove")(function* (id: UserId) {
   yield* Erasure.forgetUsers([id]);
   // The log keeps that someone was deleted, and not who it was.
   yield* audit({ _tag: "RecordDeleted", record: "user", name: id });
-});
-
-/** Forgets oneself. */
-export const removeSelf = Effect.fn("Users.removeSelf")(function* (id: UserId, password: Redacted.Redacted) {
-  yield* Logins.confirm({ _tag: "User", id }, password);
-  yield* operation(remove(id));
 });
 
 /** How long someone is kept who is in no account any more, or has not come into one yet. */

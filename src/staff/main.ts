@@ -3,6 +3,7 @@ import { Effect, Layer, Schema } from "effect";
 import { Router } from "effect/ui";
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
+import { Confirmer } from "#components/Confirming";
 import { PictureRoute } from "#components/Pictures";
 import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
@@ -44,6 +45,7 @@ const page = Effect.gen(function* () {
   });
   const clients = Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer).pipe(
     Layer.provide(http(base, catalog.shared.common)),
+    Layer.provideMerge(Confirmer.layer),
   );
   return Layer.effectDiscard(taken).pipe(Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients]));
 });

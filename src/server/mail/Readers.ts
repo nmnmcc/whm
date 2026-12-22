@@ -5,7 +5,7 @@ import { noticeNeeds } from "#domain/Access";
 import type { AdminId, ContactId, CustomerId, DomainId, QuoteId } from "#domain/Ids";
 import { type Addressee, Recipient } from "#domain/Job";
 import { kinds, type Message, purposeOf } from "#domain/Message";
-import { grants } from "#domain/Permission";
+import { grants, includes } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import { nameOf } from "#domain/Registrant";
 import { companyCountry, type Settings } from "#domain/Settings";
@@ -25,6 +25,8 @@ export interface Reader {
   readonly reads: Reads;
   /** The account that they belong to. */
   readonly customerId: CustomerId | null;
+  /** Whether they get into the services of the account, and so know the passwords of these. */
+  readonly getsIn: boolean;
 }
 
 type User = typeof tables.users.$inferSelect;
@@ -43,14 +45,16 @@ const ownerOf = (customer: Customer): Reader => ({
   name: customer.name,
   reads: customerReads(customer),
   customerId: customer.id,
+  getsIn: true,
 });
 
 /** Contacts have a language of their own, and live where the customer does. */
-const contactOf = ({ email, name, language, customerId }: Contact, customer: Reading): Reader => ({
+const contactOf = ({ customerId, email, language, name, permissions }: Contact, customer: Reading): Reader => ({
   address: email,
   name,
   reads: { ...customerReads(customer), language },
   customerId,
+  getsIn: includes(permissions, "services.access"),
 });
 
 /** People read for themselves in their own language. They have no other conventions than the operator. */
@@ -59,6 +63,7 @@ const userOf = ({ email, language, name }: User, settings: Settings): Reader => 
   name,
   reads: { language, region: companyCountry(settings), timeZone: null },
   customerId: null,
+  getsIn: false,
 });
 
 const adminOf = (
@@ -69,6 +74,7 @@ const adminOf = (
   name,
   reads: { language, region: companyCountry(settings), timeZone },
   customerId: null,
+  getsIn: false,
 });
 
 const nobody: ReadonlyArray<Reader> = [];
@@ -124,7 +130,13 @@ const ofRegistrant = Effect.fnUntraced(function* (customerId: CustomerId, id: Do
   const own = yield* ofCustomer(customerId, message);
   return [
     ...own,
-    { address: registrant.email, name: nameOf(registrant), reads: customerReads(customer), customerId: null },
+    {
+      address: registrant.email,
+      name: nameOf(registrant),
+      reads: customerReads(customer),
+      customerId: null,
+      getsIn: false,
+    },
   ] satisfies ReadonlyArray<Reader>;
 });
 
@@ -192,7 +204,13 @@ const ofAddresses = Effect.fnUntraced(function* (
   return Array.map(to, (one) =>
     Option.getOrElse(
       Array.findFirst(known, (reader) => reader.address === one),
-      (): Reader => ({ address: one, name: guest?.email === one ? guest.name : null, reads, customerId: null }),
+      (): Reader => ({
+        address: one,
+        name: guest?.email === one ? guest.name : null,
+        reads,
+        customerId: null,
+        getsIn: false,
+      }),
     ),
   );
 });
@@ -204,7 +222,13 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
   if (Predicate.isNull(prospect)) return nobody;
   const { address, email, language, name } = prospect;
   return [
-    { address: email, name, reads: { language, region: address?.country ?? null, timeZone: null }, customerId: null },
+    {
+      address: email,
+      name,
+      reads: { language, region: address?.country ?? null, timeZone: null },
+      customerId: null,
+      getsIn: false,
+    },
   ] satisfies ReadonlyArray<Reader>;
 });
 
@@ -259,7 +283,13 @@ const ofStaff = Effect.fnUntraced(function* (
   const reads = { language: settings.language, region: companyCountry(settings), timeZone: null };
   return [
     ...Array.map(told, (admin) => adminOf(admin, settings)),
-    ...Array.map(Array.fromNullishOr(office), (address): Reader => ({ address, name: null, reads, customerId: null })),
+    ...Array.map(Array.fromNullishOr(office), (address): Reader => ({
+      address,
+      name: null,
+      reads,
+      customerId: null,
+      getsIn: false,
+    })),
   ];
 });
 

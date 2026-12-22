@@ -154,7 +154,8 @@ Their accounts on a panel that [lists them](integrations.md#panels) bring them i
 
 - **Only on the server** has the accounts that no service has. Choose those to take over and, for each plan of the panel,
   the product that they get: one that is set up with this plan, or a new one with its name, which the store does not show.
-  Each account becomes a service of the customer with the same e-mail address, or of a new customer. An account without an
+  Each account becomes a service of the customer with the same e-mail address, if they have shown that [it is
+  theirs](security.md#whose-an-address-is), or of a new customer. An account without an
   e-mail address stands for postmaster at its domain. Its services are paid until the day in their cycle on which the
   account was made, or until a day that you choose for all. New customers get a link to choose a password only if you ask
   for it.

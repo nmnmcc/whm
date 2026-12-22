@@ -44,6 +44,7 @@ import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
 import { DisputeState } from "#domain/Disputes";
+import { WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { Job, taskOf } from "#domain/Job";
@@ -69,6 +70,7 @@ import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
 import * as Domains from "#server/Domains";
+import { Footing } from "#server/Footing";
 import * as Fulfilment from "#server/Fulfilment";
 import * as Herald from "#server/hooks/Herald";
 import * as Installations from "#server/Installations";
@@ -888,6 +890,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       storage,
       Ssh.layer,
       Releases.none,
+      Footing.none,
       printer,
       Layer.succeed(Actor, system),
     ).pipe(
@@ -928,9 +931,12 @@ export const addCustomer = (
   name = "Ada Lovelace",
   {
     address = null,
+    isProven = true,
     ...values
   }: Partial<Omit<typeof tables.customers.$inferInsert, "address">> & {
     readonly address?: Address | null;
+    /** Whether the owner has shown that the address is theirs, and not only signed up with it and a password. */
+    readonly isProven?: boolean;
   } = {},
 ) =>
   operation(
@@ -939,7 +945,8 @@ export const addCustomer = (
       const count = yield* writer.$count(tables.customers);
       const email = values.email ?? Email.make(`customer${count}@example.com`);
       const language = values.language ?? "en";
-      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name })).id;
+      const login = isProven ? { verifiedAt: yield* DateTime.now } : { passwordHash: "one that nobody knows" };
+      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name, ...login })).id;
       const kept = yield* Effect.orDie(verifyArea(address));
       const stored = yield* known(
         first(
@@ -1076,6 +1083,9 @@ export const cartProduct = (productId: ProductId, cycle: Recurring = "monthly"):
   addons: [],
 });
 
+/** What somebody looks for who writes this into the search for a domain. */
+export const wish = (text: string): WantedDomain => Option.getOrThrow(Schema.decodeOption(WantedDomain)(text));
+
 export const cartDomain = (name: string, values: Partial<CartDomain> = {}): CartDomain => ({
   name: HostName.make(name),
   kind: "register",
@@ -1194,6 +1204,16 @@ export const liveThrough = (day: string) =>
 
 export const mailsOf = (tag: Message["_tag"]) =>
   Outside.use(({ mails }) => Effect.map(Ref.get(mails), (all) => Array.filter(all, ({ _tag }) => _tag === tag).length));
+
+/** What the link of the last message says after the last slash. */
+export const lastLink = Effect.gen(function* () {
+  yield* work;
+  const { mails } = yield* Outside;
+  const links = Array.flatMap(yield* Ref.get(mails), (message) =>
+    "link" in message ? [Redacted.value(message.link)] : [],
+  );
+  return Redacted.make(String.replace(/^.*\//, "")(yield* known(Effect.succeed(links.at(-1)))));
+});
 
 /** Orders a product, pays for it and has it set up. */
 export const running = (customerId: CustomerId, productId: ProductId, cart: Partial<Cart> = {}, cycle?: Recurring) =>

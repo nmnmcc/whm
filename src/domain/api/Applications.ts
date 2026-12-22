@@ -13,7 +13,15 @@ import {
 } from "../Applications.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ApplicationId } from "../Ids.ts";
-import { AreaOfStaff, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity, UserAccess } from "./Access.ts";
+import {
+  AreaOfStaff,
+  Confirmed,
+  NeedsOfCustomer,
+  NeedsOfStaff,
+  StaffAccess,
+  StaffIdentity,
+  UserAccess,
+} from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ApplicationId };
@@ -45,16 +53,16 @@ export class ApplicationsApi extends HttpApiGroup.make("applications")
       payload: ApplicationInput,
       success: ApplicationSecret,
       error,
-    }).annotate(NeedsOfStaff, "settings.change"),
-    HttpApiEndpoint.put("edit", "/applications/:id", { params, payload: ApplicationInput, error }).annotate(
-      NeedsOfStaff,
-      "settings.change",
-    ),
+    })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    HttpApiEndpoint.put("edit", "/applications/:id", { params, payload: ApplicationInput, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
     /** The secret from before does not work any more. */
-    HttpApiEndpoint.post("renew", "/applications/:id/secret", { params, success: ApplicationSecret, error }).annotate(
-      NeedsOfStaff,
-      "settings.change",
-    ),
+    HttpApiEndpoint.post("renew", "/applications/:id/secret", { params, success: ApplicationSecret, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
     /** Whoever signed in there with wsctl has to sign in otherwise. */
     HttpApiEndpoint.delete("remove", "/applications/:id", { params, error }).annotate(NeedsOfStaff, "settings.delete"),
   )

@@ -22,13 +22,21 @@ export const server: Server = {
 
 export const account: Account = {
   id: ServiceId.make("019b3a5e-0000-7000-8000-000000000001"),
-  owner: { name: "Jo", company: "", email: Email.make("jo@example.org"), language: "en", country: null },
+  owner: {
+    name: "Jo",
+    company: "",
+    email: Email.make("jo@example.org"),
+    isProven: true,
+    language: "en",
+    country: null,
+  },
   domain: HostName.make("example.com"),
   username: "joshop",
   password: Redacted.make("s3cret&=x"),
   quantity: 1,
   options: {},
   data: {},
+  others: [],
   fields: {},
 };
 
@@ -56,6 +64,20 @@ export const play = Effect.fnUntraced(function* (
     ),
   };
 });
+
+/** Someone who has signed up with an address that may be somebody else's. */
+export const unproven = (one: Account, others: Account["others"] = []): Account => ({
+  ...one,
+  owner: { ...one.owner, isProven: false },
+  others,
+});
+
+/** Why nothing is made for them where somebody has the address already. */
+export const addressTaken = {
+  reason: "Unreachable",
+  detail:
+    "Somebody has the address of the customer at the panel, and the customer has not confirmed that it is theirs.",
+};
 
 /** Why something was not done. */
 export const failureOf = <A, R>(attempt: Effect.Effect<A, ModuleError, R>) =>

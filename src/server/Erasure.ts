@@ -24,6 +24,7 @@ import * as Invoices from "./Invoices.ts";
 import { forget, Jobs } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import * as Ledger from "./Ledger.ts";
+import { isProven, proof } from "./Logins.ts";
 import {
   Account,
   accountWording,
@@ -115,13 +116,13 @@ const forgotten = Effect.fnUntraced(function* (addresses: ReadonlyArray<Email>) 
 export const forgetUsers = Effect.fn("Erasure.forgetUsers")(function* (ids: ReadonlyArray<UserId>) {
   if (!Array.isReadonlyArrayNonEmpty(ids)) return;
   const writer = yield* Writer;
-  const gone = yield* writer
-    .delete(users)
-    .where(inArray(users.id, [...ids]))
-    .returning({ id: users.id, email: users.email });
+  const { read } = yield* Database;
+  const gone = yield* read.query.users.findMany({ ...proof, where: { id: { in: [...ids] } } });
+  yield* writer.delete(users).where(inArray(users.id, [...ids]));
   yield* forgetCopies([
     ...Array.map(gone, Struct.get("id")),
-    ...(yield* forgotten(Array.map(gone, Struct.get("email")))),
+    // Whoever signed up with the address of somebody else has nothing of theirs deleted.
+    ...(yield* forgotten(Array.map(Array.filter(gone, isProven), Struct.get("email")))),
   ]);
 });
 
@@ -253,7 +254,7 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
   if ((yield* Ledger.creditNow) > 0) return yield* Ledger.refuse("account_has_credit");
   yield* Effect.forEach(yield* Holders, (holder) => holder.erase(customerId), { discard: true });
   const people = yield* writer
-    .select({ email: contacts.email, userId: contacts.userId })
+    .select({ userId: contacts.userId })
     .from(contacts)
     .where(eq(contacts.customerId, customerId));
   // From here on the database lets go of what it keeps only while an account is there.
@@ -291,8 +292,7 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
       ])
     : [];
   yield* forgetUsers(lone);
-  const addresses = yield* forgotten([customer.email, ...Array.map(people, Struct.get("email"))]);
-  yield* forgetCopies([customerId, ...Array.map(gone, Struct.get("id")), ...trimmed, ...addresses]);
+  yield* forgetCopies([customerId, ...Array.map(gone, Struct.get("id")), ...trimmed]);
   return yield* auditAccount({ _tag: "CustomerErased" });
 });
 
@@ -441,8 +441,10 @@ export const merge = Effect.fn("Erasure.merge")(function* (mergedId: CustomerId,
 
 /**
  * Lets the people of the account that is merged into the one that remains. Its
- * owner becomes a contact with every right. Who has a place there already
- * keeps that, and what they have asked and said follows them.
+ * owner becomes a contact with every right, and comes in by a mail if nothing
+ * has shown yet that their address is theirs: anybody can sign up with the name
+ * and the address of a customer. Who has a place there already keeps that, and
+ * what they have asked and said follows them.
  */
 const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Customer) {
   const writer = yield* Writer;
@@ -454,11 +456,24 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
     );
 
   if (merged.ownerId !== remaining.ownerId) {
-    const owner = yield* known(first(writer.select().from(users).where(eq(users.id, merged.ownerId))));
+    const { read } = yield* Database;
+    const owner = yield* known(
+      read.query.users.findFirst({
+        ...proof,
+        columns: { ...proof.columns, name: true, language: true },
+        where: { id: merged.ownerId },
+      }),
+    );
     const place = placeOf(owner.id, owner.email);
-    const rights = { userId: owner.id, canSignIn: true, permissions: ContactPermission.literals };
-    if (place === undefined) {
-      const { id } = yield* known(
+    const isTheirs = isProven(owner);
+    const rights = {
+      userId: isTheirs ? owner.id : null,
+      canSignIn: true,
+      permissions: ContactPermission.literals,
+    };
+    const contact =
+      place ??
+      (yield* known(
         first(
           writer
             .insert(contacts)
@@ -468,14 +483,12 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
               customerId: remaining.id,
               copies: [],
             })
-            .returning({ id: contacts.id }),
+            .returning(),
         ),
-      );
-      yield* Support.handOver(merged.id, id);
-    } else {
-      if (place.userId === null) yield* writer.update(contacts).set(rights).where(eq(contacts.id, place.id));
-      yield* Support.handOver(merged.id, place.id);
-    }
+      ));
+    if (place?.userId === null) yield* writer.update(contacts).set(rights).where(eq(contacts.id, place.id));
+    if (contact.userId === null && !isTheirs) yield* Credentials.inviteContact(contact);
+    yield* Support.handOver(merged.id, contact.id);
   }
 
   const coming = yield* writer.select().from(contacts).where(eq(contacts.customerId, merged.id));

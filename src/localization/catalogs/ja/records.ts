@@ -357,6 +357,7 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `税務当局が番号 ${taxId} を有効と確認`,
   TaxIdUnknown: ({ taxId }) => `番号 ${taxId} は税務当局に登録なし`,
   PasswordChanged: () => "パスワードを変更",
+  PersonConfirmed: () => "本人であることを再確認",
   PasswordResetRequested: () => "パスワードの再設定を申請",
   TotpEnabled: () => "認証アプリを設定",
   TotpDisabled: () => "認証アプリを解除",

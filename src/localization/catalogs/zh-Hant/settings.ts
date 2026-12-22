@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "稅項",
     accounts: "帳戶",
     security: "登入與安全",
+    retention: "資料保留",
     affiliates: "推廣計畫",
     support: "支援",
     content: "說明、最新消息與網路",
@@ -525,7 +526,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "用於推薦的網域後綴",
-      help: "每行一個。留空時使用販售中的前四個後綴。",
+      help: "每行一個。留空時使用販售中的後綴裡，wsctl 能查詢是否可註冊的前四個。",
     },
     keepIncomingMails: { label: "保留收到的郵件", help: "人們寫給各部門的郵件。工單中的內容會一直保留。" },
     askForReleases: {

@@ -27,7 +27,6 @@ export const account: CustomerTexts["account"] = {
     title: "电子邮箱",
     next: "新的电子邮箱",
     hint: "此后您将使用它登录，我们会向其发送确认链接。",
-    password: "您的密码",
     save: "更改地址",
     done: "地址已更改，请通过我们发送的链接进行确认。",
   },
@@ -48,12 +47,8 @@ export const account: CustomerTexts["account"] = {
     disconnect: "解除关联",
     question: (name: string) => `要解除与 ${name} 的关联吗？`,
     consequence: "此后将无法再用它登录。您的密码和通行密钥保持不变。",
-    passwordHint: "随后该服务会请您在那里登录并同意。",
+    connectHint: "随后该服务会请您在那里登录并同意。",
     connect: "关联",
-    noPassword: "尚未设置密码",
-    noPasswordHint: "您通过其他服务登录，在此处没有密码。此页面上的部分更改需要密码。我们会向您发送设置密码的链接。",
-    sendLink: "发送链接",
-    linkSent: "我们已向您发送链接。",
   },
   applications: {
     title: "应用",
@@ -77,6 +72,7 @@ export const account: CustomerTexts["account"] = {
   phonePin: {
     title: "电话 PIN 码",
     intro: "您来电时，我们的员工会询问此 PIN 码以确认您的身份。我们主动致电或发送邮件时绝不会询问。",
+    show: "显示 PIN 码",
     make: "生成 PIN 码",
     renew: "生成新的 PIN 码",
   },
@@ -105,6 +101,8 @@ export const account: CustomerTexts["account"] = {
     languageHint: "用于这些页面以及与您登录有关的邮件。",
     removeTitle: "删除您的登录信息",
     removeHint: "我们将删除您的姓名、地址和密码。仅当您不拥有任何账户，也不在他人的账户中时，才能删除。",
+    removeQuestion: "删除您的登录信息？",
+    removeConsequence: "此操作无法撤销。",
     remove: "删除我的登录信息",
   },
   accounts: {

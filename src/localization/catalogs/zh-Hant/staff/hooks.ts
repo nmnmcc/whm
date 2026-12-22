@@ -181,6 +181,7 @@ export const hooks: StaffTexts["hooks"] = {
     SignInFailed: "登入失敗",
     ActingBegun: "員工開始代客戶操作",
     PasswordChanged: "已變更密碼",
+    PersonConfirmed: "已再次確認是本人",
     PasswordResetRequested: "已要求重設密碼",
     TotpEnabled: "已開啟兩步驟驗證",
     TotpDisabled: "已關閉兩步驟驗證",

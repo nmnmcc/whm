@@ -16,6 +16,7 @@ import {
   ZoneInput,
   ZoneView,
 } from "../Zone.ts";
+import { Confirmed } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: DomainId };
@@ -56,8 +57,6 @@ export const registrarWork = [
     payload: Schema.Struct({ isLocked: Schema.Boolean }),
     error,
   }),
-  /** Where the operator looks after all domains, customers only change the registrant. */
-  HttpApiEndpoint.put("setContacts", "/domains/:id/contacts", { params, payload: ContactsInput, error }),
   HttpApiEndpoint.post("resendVerification", "/domains/:id/verification", { params, error }),
   /** Makes these the records of the domain. Others of the same kinds are gone then. */
   HttpApiEndpoint.put("setRecords", "/domains/:id/records", { params, payload: ZoneInput, error }),
@@ -69,15 +68,24 @@ export const registrarWork = [
     params: { ...params, label: HostLabel },
     error,
   }),
-  /** Gives a domain of the United Kingdom to the registrar that has this tag. */
-  HttpApiEndpoint.post("release", "/domains/:id/release", {
-    params,
-    payload: Schema.Struct({ tag: RegistryTag }),
-    error,
-  }),
-  /** Has the registry delete it before it expires. */
-  HttpApiEndpoint.post("remove", "/domains/:id/removal", { params, error }),
 ] as const;
+
+/** Changes who holds it. Where the operator looks after all domains, customers only change the registrant. */
+export const setContacts = HttpApiEndpoint.put("setContacts", "/domains/:id/contacts", {
+  params,
+  payload: ContactsInput,
+  error,
+});
+
+/** Gives a domain of the United Kingdom to the registrar that has this tag. */
+export const release = HttpApiEndpoint.post("release", "/domains/:id/release", {
+  params,
+  payload: Schema.Struct({ tag: RegistryTag }),
+  error,
+}).middleware(Confirmed);
+
+/** Has the registry delete it before it expires. */
+export const remove = HttpApiEndpoint.post("remove", "/domains/:id/removal", { params, error }).middleware(Confirmed);
 
 /** Only wsctl keeps it, and renews the domain at the registrar or does not. */
 export const setAutoRenew = HttpApiEndpoint.put("setAutoRenew", "/domains/:id/renewal", {

@@ -21,19 +21,20 @@ import { SignOut } from "#components/SignOut";
 import { catalog, Words } from "#components/Words";
 import { CustomerVisit, Mode } from "#domain/Site";
 import type { Found } from "#domain/Translated";
+import { Confirm } from "#entrance/Confirm";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { SharedMessages } from "#localization/Messages";
 import { StaffRoute } from "#staff/routes";
 
 import * as Basket from "./Basket.ts";
 import { CartLink } from "./CartLink.ts";
-import { Confirmation, isUnconfirmed } from "./Confirmation.ts";
 import { CurrentIssues } from "./CurrentIssues.ts";
 import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { show } from "./Pages.ts";
 import { CustomerRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
+import { hasUnconfirmedAddress, UnconfirmedAddress } from "./UnconfirmedAddress.ts";
 import { Visit } from "./Visit.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -161,10 +162,10 @@ const Frame = Html.component({
 
     /** The first page has it among what else waits for them. */
     const unconfirmed =
-      isUnconfirmed(visit) &&
+      hasUnconfirmedAddress(visit) &&
       route._tag !== "VerifyEmail" &&
       (route._tag !== "Home" || session === null) &&
-      Confirmation(h, { props: {} });
+      UnconfirmedAddress(h, { props: {} });
     const accountMenu = (
       links: ReadonlyArray<{ readonly label: string; readonly icon: string; readonly href: string }>,
     ) =>
@@ -248,6 +249,7 @@ const Frame = Html.component({
             .id("content")
             .children(unconfirmed, show(h, words, route)),
           foot,
+          Confirm(h, { props: { realm: "customer" } }),
         ),
       );
     }
@@ -323,6 +325,7 @@ const Frame = Html.component({
           foot,
         ),
         h.div.class("only-narrow office-bar").children(NavigationBar(h, { label: common.menu, value, destinations })),
+        Confirm(h, { props: { realm: "customer" } }),
       ),
     );
   },

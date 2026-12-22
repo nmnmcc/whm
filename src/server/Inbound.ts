@@ -41,6 +41,7 @@ import { cleanName, isAccepted, largest, type StoredFile, type Upload, withFiles
 import { Database, type Failure, type Writer } from "./database/Database.ts";
 import * as Incoming from "./Incoming.ts";
 import * as Jobs from "./Jobs.ts";
+import { isReached, proof } from "./Logins.ts";
 import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import { Office, office, operation, withAccount } from "./Operation.ts";
@@ -229,6 +230,8 @@ interface Letter {
   readonly name: string;
   /** Whether a mail server says that the sender is forged. */
   readonly isDoubtful: boolean;
+  /** Whether the last mail server says that the sender is genuine. */
+  readonly isGenuine: boolean;
   readonly number: Option.Option<TicketNumber>;
   /** The ticket that its headers name. They stay when someone writes another subject. */
   readonly thread: Option.Option<TicketId>;
@@ -249,6 +252,10 @@ const firstWithText = (texts: ReadonlyArray<string>) => Array.findFirst(texts, S
 /** Mail servers note what they have found out about a sender. That one has proved it can be forged as well. */
 const isDoubtful = (mail: Mail): boolean =>
   Array.some(headersOf(mail, "authentication-results"), (value) => /\bdmarc\s*=\s*fail\b/u.test(value));
+
+/** The server of the operator writes its note above all others. That one below says so can be made up by the sender. */
+const isGenuine = (mail: Mail): boolean =>
+  Option.exists(Array.head(headersOf(mail, "authentication-results")), (value) => /\bdmarc\s*=\s*pass\b/u.test(value));
 
 const letterOf = Effect.fnUntraced(function* (
   mail: Mail,
@@ -280,6 +287,7 @@ const letterOf = Effect.fnUntraced(function* (
     from,
     name: senderName === "" ? from : senderName,
     isDoubtful: isDoubtful(mail),
+    isGenuine: isGenuine(mail),
     number: taggedNumber(given),
     thread: Notices.threadIn(relatives),
     // Whoever passes a notice on does not write to the customer.
@@ -303,6 +311,8 @@ interface Sender {
   readonly customerId: CustomerId;
   readonly contactId: ContactId | null;
   readonly language: Language;
+  /** Whether the address is that of somebody who signs in there, and not only written down in the account. */
+  readonly isProven: boolean;
 }
 
 /**
@@ -316,19 +326,31 @@ const sendersFrom = Effect.fnUntraced(function* (email: Email) {
   const own = yield* read.query.customers.findMany({
     where: { ...isOpen, OR: [{ email }, { owner: { email } }] },
     columns: { id: true, language: true },
+    with: { owner: proof },
     orderBy: { id: "asc" },
   });
   const others = yield* read.query.contacts.findMany({
     where: { customer: isOpen, OR: [{ email }, { user: { email } }] },
     columns: { id: true, customerId: true, language: true, permissions: true },
+    with: { user: proof },
     orderBy: { id: "asc" },
   });
   return [
-    ...Array.map(own, ({ id, language }): Sender => ({ customerId: id, contactId: null, language })),
+    ...Array.map(own, ({ id, language, owner }): Sender => ({
+      customerId: id,
+      contactId: null,
+      language,
+      isProven: isReached(email, owner),
+    })),
     ...pipe(
       others,
       Array.filter(({ permissions }) => Array.contains(permissions, "support")),
-      Array.map(({ customerId, id, language }): Sender => ({ customerId, contactId: id, language })),
+      Array.map(({ customerId, id, language, user }): Sender => ({
+        customerId,
+        contactId: id,
+        language,
+        isProven: isReached(email, user),
+      })),
     ),
   ];
 });
@@ -426,7 +448,8 @@ const file = Effect.fnUntraced(function* (
   if (Option.isSome(filter)) return yield* ignore("filtered", filter.value.value);
   if (yield* Incoming.sendsMany(from)) return yield* ignore("too_many");
   const senders = letter.isDoubtful ? [] : yield* sendersFrom(from);
-  const copies = settings.copiesByMail ? letter.others : [];
+  // Whoever writes under the address of a customer would have the answers sent to themselves.
+  const copies = settings.copiesByMail && letter.isGenuine ? letter.others : [];
   const ticket = yield* ticketOf(letter);
   if (Option.isSome(ticket)) {
     const { customerId, id: ticketId, state } = ticket.value;
@@ -444,9 +467,10 @@ const file = Effect.fnUntraced(function* (
   if (Option.isNone(department)) return yield* refuse("no_department");
   const question = { departmentId: department.value.id, priority: "medium", subject, message } as const;
   if (!department.value.opensByMail) return yield* refuse("replies_only");
+  if (!Array.isReadonlyArrayNonEmpty(senders) && department.value.customersOnly) return yield* refuse("customers_only");
   // Nothing says for which of several accounts someone writes. It is asked for the one that they have had the longest.
-  const sender = Array.head(senders);
-  if (Option.isNone(sender) && department.value.customersOnly) return yield* refuse("customers_only");
+  // Others can write any address into their account, and do not get to read what is sent from there.
+  const sender = Array.findFirst(senders, ({ isProven }) => isProven);
   const opened = yield* Option.match(sender, {
     onNone: () =>
       Support.begin(
@@ -574,12 +598,16 @@ export const takeFrom = Effect.fn("Inbound.takeFrom")(
   Effect.provideService(Actor, { _tag: "Mail" }),
 );
 
-/** Tells the mail server in its terms what went wrong, even if it was that the database could not be reached. */
+/**
+ * Tells the mail server in its terms what went wrong, even if it was that the database could not be reached. A mail
+ * server that gives up puts all that a program has said into its answer to the sender, so what is broken is only said
+ * to whoever asks for it.
+ */
 export const forMailServers = <A, E, R>(receiving: Effect.Effect<A, E, R>) =>
   Effect.catchCause(receiving, (cause): Effect.Effect<never, Postponed | Undeliverable> => {
     if (Cause.hasInterruptsOnly(cause)) return Effect.interrupt;
     const refusal = Option.filter(Cause.findErrorOption(cause), Schema.is(Undeliverable));
     return Option.isSome(refusal)
       ? Effect.fail(refusal.value)
-      : Effect.andThen(Effect.logError("A mail could not be filed.", cause), Effect.fail(new Postponed()));
+      : Effect.andThen(Effect.logDebug("A mail could not be filed.", cause), Effect.fail(new Postponed()));
   });

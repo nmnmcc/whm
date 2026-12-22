@@ -1,12 +1,13 @@
 /** Hands mails to a mail server. */
-import { Array, Config, Effect, Layer, Option, Schema, String } from "effect";
+import { Array, Config, Context, Effect, Layer, Option, Schema, String } from "effect";
 import { createTransport } from "nodemailer";
 import type * as SmtpTransport from "nodemailer/lib/smtp-transport";
 
-import { Encryption, usualPorts } from "#domain/MailAccounts";
-import { Email } from "#domain/Text";
+import { usualPorts } from "#domain/MailAccounts";
+import type { Email } from "#domain/Text";
 
 import { ModuleError } from "../modules/ModuleError.ts";
+import * as Variables from "../Variables.ts";
 import { authOf, explainedBy, type Login, patience } from "./Login.ts";
 import { type Letter, Mailer, type Route } from "./Mailer.ts";
 
@@ -99,29 +100,32 @@ const sendOn = ({ from, login }: Route, letter: Letter) =>
 const toLog = ({ recipient, subject, text }: Letter) =>
   Effect.andThen(Effect.logInfo("A mail", { to: recipient, subject }), Effect.logDebug(text));
 
-const server = Config.all({
-  hostname: Config.NonEmptyString("WSCTL_SMTP_HOST"),
-  port: Config.option(Config.Port("WSCTL_SMTP_PORT")),
-  encryption: Config.Literals(Encryption.literals, "WSCTL_SMTP_TLS").pipe(Config.withDefault("starttls")),
-  user: Config.option(Config.NonEmptyString("WSCTL_SMTP_USER")),
-  password: Config.option(Config.Redacted("WSCTL_SMTP_PASSWORD")),
-  from: Config.schema(Email, "WSCTL_MAIL_FROM"),
+/** The way to the mail server that the environment names, if it names one. */
+export const routeOfEnvironment = Effect.gen(function* () {
+  const host = yield* Variables.smtpHost.config;
+  if (Option.isNone(host)) return null;
+  const { encryption, from, password, port, user } = yield* Config.all({
+    port: Variables.smtpPort.config,
+    encryption: Variables.smtpEncryption.config,
+    user: Variables.smtpUser.config,
+    password: Variables.smtpPassword.config,
+    from: Variables.mailFrom.config,
+  });
+  return {
+    from,
+    login: {
+      hostname: host.value,
+      encryption,
+      port: Option.getOrElse(port, () => usualPorts.smtp[encryption]),
+      as: Option.getOrNull(
+        Option.map(Option.all({ user, password }), (login) => ({
+          user: login.user,
+          proof: { _tag: "Password" as const, secret: login.password },
+        })),
+      ),
+    },
+  } satisfies Route;
 });
-
-const routeOfEnvironment = Effect.map(server, ({ encryption, from, hostname, password, port, user }): Route => ({
-  from,
-  login: {
-    hostname,
-    encryption,
-    port: Option.getOrElse(port, () => usualPorts.smtp[encryption]),
-    as: Option.getOrNull(
-      Option.map(Option.all({ user, password }), (login) => ({
-        user: login.user,
-        proof: { _tag: "Password" as const, secret: login.password },
-      })),
-    ),
-  },
-}));
 
 /**
  * `WSCTL_SMTP_HOST` is the mail server, and `WSCTL_MAIL_FROM` the address from
@@ -132,13 +136,7 @@ const routeOfEnvironment = Effect.map(server, ({ encryption, from, hostname, pas
 export const layer = Layer.effect(
   Mailer,
   Effect.gen(function* () {
-    const host = yield* Config.option(Config.NonEmptyString("WSCTL_SMTP_HOST"));
-    const usual = Option.isSome(host) ? yield* routeOfEnvironment : null;
-    if (usual === null) {
-      yield* Effect.logWarning(
-        "WSCTL_SMTP_HOST is not set. As long as no mail account is there to send them, mails are only logged.",
-      );
-    }
+    const usual = yield* routeOfEnvironment;
     return Mailer.of({
       isReal: usual !== null,
       send: Effect.fn("Mailer.send")((route, letter) => {
@@ -153,4 +151,13 @@ export const layer = Layer.effect(
       ),
     });
   }),
+);
+
+/** The same for a program that has mails to send, whose log says from the start if none of them will leave. */
+export const outgoing = Layer.tap(layer, (context) =>
+  Context.get(context, Mailer).isReal
+    ? Effect.void
+    : Effect.logWarning(
+        "WSCTL_SMTP_HOST is not set. As long as no mail account is there to send them, mails are only logged.",
+      ),
 );

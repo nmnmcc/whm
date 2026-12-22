@@ -1,5 +1,5 @@
 /** What belongs to whoever is signed in, whichever account they are in: their name, and how they sign in. */
-import { Array, Effect, Redacted, Schema } from "effect";
+import { Array, Effect, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -12,14 +12,13 @@ import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
-import { shared } from "#components/SharedClient";
+import * as Revealed from "#components/Revealed";
 import { Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { Confirmation, EmailChange } from "#domain/Credentials";
+import { EmailChange } from "#domain/Credentials";
 import { ApplicationId } from "#domain/Ids";
-import { Password } from "#domain/Password";
-import { Email, Slug } from "#domain/Text";
+import { Slug } from "#domain/Text";
 import { UserProfile } from "#domain/Users";
 import { adding, addition } from "#entrance/Passkeys";
 import * as Entrance from "#entrance/Security";
@@ -46,6 +45,17 @@ class GetPhonePin extends UiHttpApi.QueryService<GetPhonePin>()("customer/GetPho
   group,
   endpoint: "phonePin",
 }) {}
+class ShowPhonePin extends UiHttpApi.CommandService<ShowPhonePin>()("customer/ShowPhonePin", {
+  ...commands,
+  invalidates: () => [],
+  group,
+  endpoint: "showPhonePin",
+}) {}
+const PhonePin = Revealed.make("PhonePin", Schema.Null, {
+  command: ShowPhonePin,
+  args: () => ({}),
+  secretOf: ({ pin }) => pin,
+});
 class RenewPhonePin extends UiHttpApi.CommandService<RenewPhonePin>()("customer/RenewPhonePin", {
   ...commands,
   group,
@@ -71,9 +81,9 @@ class Disconnect extends UiHttpApi.CommandService<Disconnect>()("customer/Discon
   endpoint: "disconnect",
 }) {}
 const ConnectForm = Form.make("ConnectForm", {
-  input: Schema.Struct({ slug: Slug, password: Password }),
+  input: Schema.Struct({ slug: Slug }),
   command: Connect,
-  args: ({ password, slug }) => ({ params: { slug }, payload: { password } }),
+  args: (params) => ({ params }),
   isOnceOnly: true,
 });
 const DisconnectButton = Action.make("DisconnectButton", Slug, {
@@ -95,16 +105,6 @@ class Withdraw extends UiHttpApi.CommandService<Withdraw>()("customer/Withdraw",
 const WithdrawButton = Action.make("WithdrawButton", ApplicationId, {
   command: Withdraw,
   args: (id) => ({ params: { id } }),
-});
-
-class SendLink extends UiHttpApi.CommandService<SendLink>()("customer/SendPasswordLink", {
-  ...shared,
-  group: "entrance",
-  endpoint: "requestReset",
-}) {}
-const LinkButton = Action.make("LinkButton", Email, {
-  command: SendLink,
-  args: (email) => ({ params: { realm: "customer" as const }, payload: { email } }),
 });
 
 class RemoveSelf extends UiHttpApi.CommandService<RemoveSelf>()("customer/RemoveSelf", {
@@ -183,14 +183,9 @@ const PersonForm = Form.make("PersonForm", {
 });
 const filled = Form.filled(UserProfile);
 
-const RemovalForm = Form.make("RemovalForm", {
-  input: Confirmation,
-  command: RemoveSelf,
-  args: (payload) => ({ payload }),
-  isOnceOnly: true,
-});
+const RemovalButton = Action.make("RemovalButton", Schema.Null, { command: RemoveSelf, args: () => ({}) });
 
-const Message = UiSchema.TaggedEnum({ Removed: {}, Away: { url: Schema.String } });
+const Message = UiSchema.TaggedEnum({ Renewed: {}, Removed: {}, Away: { url: Schema.String } });
 
 const EmailForm = Form.make("EmailForm", {
   input: EmailChange,
@@ -202,7 +197,8 @@ const EmailForm = Form.make("EmailForm", {
 export const Security = Html.component({
   name: "SecurityPage",
   props: Schema.Struct({ route: CustomerRoute.subset(["Security"]) }),
-  model: Schema.Null,
+  /** How often another PIN was made, as the one that is shown is wrong then. */
+  model: Schema.Struct({ pins: Schema.Int }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -214,12 +210,13 @@ export const Security = Html.component({
   },
 })
   .make({
-    init: () => null,
+    init: () => ({ pins: 0 }),
     update: {
+      Renewed: ({ model }) => ({ pins: model.pins + 1 }),
       Removed: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
       Away: ($, { url }) => $.run(Leave.make({ to: url }).pipe(Command.asNoop)),
     },
-    view: (h) => {
+    view: (h, { pins }) => {
       const { texts, visit, words } = h.reads;
       const { email: emailTexts, person: own, profile } = texts.account;
       // The rules would refuse everyone else.
@@ -228,14 +225,12 @@ export const Security = Html.component({
       const phonePin = h.section.class("stack").children(
         h.h2(texts.account.phonePin.title),
         h.p(texts.account.phonePin.intro),
-        Loaded(h, words, h.queries.phonePin, ({ pin }) =>
+        Loaded(h, words, h.queries.phonePin, ({ isMade }) =>
           h.div.class("stack").children(
-            pin !== null && h.p(h.code(Redacted.value(pin))),
+            isMade && PhonePin(h, { key: `${pins}`, props: { id: null, label: texts.account.phonePin.show } }),
             RenewPinButton(h, {
-              props: {
-                subject: null,
-                label: pin === null ? texts.account.phonePin.make : texts.account.phonePin.renew,
-              },
+              props: { subject: null, label: isMade ? texts.account.phonePin.renew : texts.account.phonePin.make },
+              onEmit: { Done: () => Message.Renewed() },
             }),
           ),
         ),
@@ -280,19 +275,15 @@ export const Security = Html.component({
             onEmpty: () => null,
             onNonEmpty: ([first]) =>
               ConnectForm(h, {
-                props: { subject: null, initial: { slug: first.slug, password: Redacted.make("") } },
+                props: { subject: null, initial: { slug: first.slug } },
                 onEmit: { Sent: ({ result }) => Message.Away(result) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.form(
                     fields.select(fields.cell("slug"), {
                       label: others.service,
+                      hint: others.connectHint,
                       options: Array.map(open, ({ name, slug }) => ({ value: slug, label: name })),
-                    }),
-                    fields.password(fields.cell("password"), {
-                      label: emailTexts.password,
-                      hint: others.passwordHint,
-                      autocomplete: "current-password",
                     }),
                     fields.submit(others.connect),
                   );
@@ -387,7 +378,7 @@ export const Security = Html.component({
                     props: {
                       success: emailTexts.done,
                       subject: null,
-                      initial: { email: "", password: Redacted.make("") },
+                      initial: { email: "" },
                     },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
@@ -398,23 +389,11 @@ export const Security = Html.component({
                           type: "email",
                           autocomplete: "email",
                         }),
-                        fields.password(fields.cell("password"), {
-                          label: emailTexts.password,
-                          autocomplete: "current-password",
-                        }),
                         fields.submit(emailTexts.save),
                       );
                     },
                   }),
                 ),
-                !signIn.hasPassword &&
-                  h.section.class("stack").children(
-                    h.h2(others.noPassword),
-                    h.p(others.noPasswordHint),
-                    LinkButton(h, {
-                      props: { subject: signIn.email, label: others.sendLink, success: others.linkSent },
-                    }),
-                  ),
                 Array.isReadonlyArrayNonEmpty(visit.site.signInWith) && elsewhere,
                 applications,
                 visit.site.phonePin && phonePin,
@@ -430,19 +409,14 @@ export const Security = Html.component({
               h.section.class("stack").children(
                 h.h2(own.removeTitle),
                 h.p(own.removeHint),
-                RemovalForm(h, {
-                  props: { subject: null, initial: { password: Redacted.make("") } },
-                  onEmit: { Sent: () => Message.Removed() },
-                  view: (form) => {
-                    const fields = Fields.of(h, words, form);
-                    return fields.form(
-                      fields.password(fields.cell("password"), {
-                        label: emailTexts.password,
-                        autocomplete: "current-password",
-                      }),
-                      fields.submit(own.remove),
-                    );
+                RemovalButton(h, {
+                  props: {
+                    subject: null,
+                    label: own.remove,
+                    look: "bad",
+                    doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
                   },
+                  onEmit: { Done: () => Message.Removed() },
                 }),
               ),
           ),
@@ -459,7 +433,7 @@ export const Security = Html.component({
       Disconnect.layer,
       ListAllowed.layer,
       Withdraw.layer,
-      SendLink.layer,
+      ShowPhonePin.layer,
       RenewPhonePin.layer,
       RemoveSelf.layer,
       GetSignIn.layer,

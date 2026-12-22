@@ -140,6 +140,9 @@ const prune = Effect.fnUntraced(function* (place: Place, keepDays: number, newes
   );
 });
 
+/** Whoever unpacks a copy is the only one on that machine who can read it. */
+const ownersOnly = { mode: 0o600 };
+
 /** Makes a copy of everything, and removes those that are old. */
 export const make = Effect.gen(function* () {
   const plan = yield* stored;
@@ -155,9 +158,9 @@ export const make = Effect.gen(function* () {
       // Files that come later are in the next copy, and those that are gone by then are left out.
       const onDisk = yield* Stream.runCollect(disk.list);
       const entries = Stream.concat(
-        Stream.make(Tar.fileStream("database.dump", dump.size, dump.content)),
+        Stream.make(Tar.fileStream("database.dump", dump.size, dump.content, ownersOnly)),
         Stream.map(Stream.fromIterable(onDisk), (file) =>
-          Tar.fileStream(`attachments/${file.name}`, file.size, disk.read(file.name)),
+          Tar.fileStream(`attachments/${file.name}`, file.size, disk.read(file.name), ownersOnly),
         ),
       );
       return yield* place.write(name, Stream.orDie(Stream.pipeThroughChannel(entries, Tar.encode())));

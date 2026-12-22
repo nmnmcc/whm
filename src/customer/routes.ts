@@ -15,7 +15,6 @@ import {
   ContactId,
   DomainId,
   EmailLogId,
-  ExtensionCategoryId,
   InvoiceId,
   JointPaymentId,
   NetworkIssueId,
@@ -32,6 +31,7 @@ import { PayMethodsSearch, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
+import { Narrowing } from "#domain/Store";
 import { TicketNumber } from "#domain/Support";
 import { HostName, Line, Slug, Tag } from "#domain/Text";
 
@@ -49,7 +49,7 @@ export const CustomerRoute = Route.union({
     search: {
       name: text,
       transfer: Schema.optional(HostName),
-      category: Schema.optionalKey(ExtensionCategoryId),
+      ...Narrowing.fields,
     },
   }),
   /** What the registry says of a name, such as who has it. */
@@ -161,7 +161,6 @@ const open: ReadonlyArray<Name> = [
   "SignInWith",
   "ForgotPassword",
   "ChoosePassword",
-  "VerifyEmail",
   "Invitation",
   "Enter",
   "Unsubscribe",
@@ -178,8 +177,20 @@ const open: ReadonlyArray<Name> = [
 export const isOpen = (route: CustomerRoute): boolean =>
   route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(open, route._tag);
 
+/** The pages whose address has something in it that lets somebody in, or shows who they are. */
+export const secret = [
+  "ChoosePassword",
+  "Enter",
+  "Invitation",
+  "SignInWith",
+  "Unsubscribe",
+] as const satisfies ReadonlyArray<Name>;
+/** Whether whoever has the address of a page gets in with it. Nobody else learns of it, such as a script that counts visits. */
+export const isSecret = (route: CustomerRoute): boolean =>
+  route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(secret, route._tag);
+
 /** The pages for who is signed in, whether or not they have chosen an account. */
-const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent"];
+const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent", "VerifyEmail"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
 
 /** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */

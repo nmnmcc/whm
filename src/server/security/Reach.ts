@@ -3,8 +3,10 @@
  * such as that of a web hook, shall not learn with it what listens beside
  * wsctl or in its network, so such an address leads to the internet only.
  */
-import { Array, Config, Context, Effect, Layer, Result, Schema } from "effect";
+import { Array, Context, Effect, Layer, Result } from "effect";
 import { IpNetwork, NetAddress } from "effect/net";
+
+import * as Variables from "../Variables.ts";
 
 /**
  * What IANA sets aside for one's own machine and network, for documentation, and for ways of tunnelling into them:
@@ -77,11 +79,5 @@ export class Reach extends Context.Service<
    * as well, such as `10.0.5.0/24`. Only whoever runs wsctl can say so, and not
    * those who may edit hooks.
    */
-  static readonly layer = Layer.effect(
-    this,
-    Effect.map(
-      Config.Array(Schema.IpNetworkFromString, "WSCTL_HOOK_NETWORKS").pipe(Config.withDefault([])),
-      Reach.within,
-    ),
-  );
+  static readonly layer = Layer.effect(this, Effect.map(Variables.hookNetworks.config, Reach.within));
 }

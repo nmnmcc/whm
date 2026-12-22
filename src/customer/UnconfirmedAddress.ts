@@ -11,8 +11,8 @@ import { commands } from "./Client.ts";
 import { Texts } from "./Texts.ts";
 
 /** Whether someone has signed in, but has not confirmed their address yet. */
-export const isUnconfirmed = ({ person, site }: CustomerVisit): boolean =>
-  person !== null && site.verification && !person.isVerified;
+export const hasUnconfirmedAddress = ({ person }: Pick<CustomerVisit, "person">): boolean =>
+  person !== null && !person.isVerified;
 
 class AskForLink extends UiHttpApi.CommandService<AskForLink>()("customer/AskForLink", {
   ...commands,
@@ -23,8 +23,8 @@ const SendAgain = Action.make("SendAgain", Schema.Null, { command: AskForLink, a
 
 const Message = UiSchema.TaggedEnum({ Sent: {} });
 
-export const Confirmation = Html.component({
-  name: "Confirmation",
+export const UnconfirmedAddress = Html.component({
+  name: "UnconfirmedAddress",
   props: Schema.Struct({}),
   model: Schema.Struct({ hasSentLink: Schema.Boolean }),
   message: Message,

@@ -5,7 +5,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { InvoiceId, QuoteId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { QuoteEntry, QuoteFilter, QuoteView } from "../Quotes.ts";
-import { CustomerAccess, NeedsOfCustomer } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: QuoteId };
@@ -15,8 +15,11 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
     HttpApiEndpoint.get("list", "/quotes", { query: QuoteFilter, success: Page(QuoteEntry), error }),
     HttpApiEndpoint.get("get", "/quotes/:id", { params, success: QuoteView, error }),
     /** Answers the invoice that is due now. */
-    HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", { params, success: InvoiceId, error }),
-    HttpApiEndpoint.post("decline", "/quotes/:id/refusal", { params, error }),
+    HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", { params, success: InvoiceId, error }).annotate(
+      NeedsOfCustomer,
+      "quotes",
+    ),
+    HttpApiEndpoint.post("decline", "/quotes/:id/refusal", { params, error }).annotate(NeedsOfCustomer, "quotes"),
   )
-  .annotate(NeedsOfCustomer, "quotes")
+  .annotate(AreaOfCustomer, "quotes")
   .middleware(CustomerAccess) {}

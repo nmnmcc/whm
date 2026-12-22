@@ -6,7 +6,7 @@ import { SqlClient } from "effect/sql";
 import * as Amount from "#domain/Amount";
 import { StoredRule } from "#domain/Errors";
 import { CurrencyCode, Email } from "#domain/Text";
-import { Database, Writer } from "#server/database/Database";
+import { Database, extensions, Writer } from "#server/database/Database";
 import { creditEntries, currencies, customers, users } from "#server/database/schema/index";
 
 import * as TestDatabase from "../support/database.ts";
@@ -26,6 +26,14 @@ describe("Database", () => {
           Array.filter(StoredRule.literals, (rule) => !known.has(rule)),
           [],
         );
+      }),
+    );
+
+    it.effect("asks PostgreSQL for no other extensions than those that somebody is told to have", () =>
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const made = yield* sql<{ name: string }>`select extname as name from pg_extension order by extname`;
+        assert.deepStrictEqual(Array.map(made, Struct.get("name")), [...extensions, "plpgsql"]);
       }),
     );
 

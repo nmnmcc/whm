@@ -186,7 +186,7 @@ export const Home = Html.component({
             ),
           domains: () =>
             hasDomains &&
-            h.section.class("wide stack").children(h.h2(titles.DomainSearch), SearchForm(h, words, store, {})),
+            h.section.class("wide stack").children(h.h2(titles.DomainSearch), SearchForm(h, words, texts, {})),
           products: () =>
             Array.isReadonlyArrayNonEmpty(groups) &&
             h.section.class("wide stack").children(

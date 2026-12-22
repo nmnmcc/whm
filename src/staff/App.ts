@@ -19,6 +19,7 @@ import { Page } from "#components/Page";
 import { Rights } from "#components/Rights";
 import { catalog, Words } from "#components/Words";
 import { Mode, StaffVisit } from "#domain/Site";
+import { Confirm } from "#entrance/Confirm";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
@@ -253,7 +254,7 @@ const Frame = Html.component({
                   ),
             ),
           Rights(h, {
-            props: { granted: session.permissions, usual: usualOn(route._tag) },
+            props: { granted: session.permissions, usual: usualOn(route) },
             view: () =>
               main.children(
                 here?.home !== undefined &&
@@ -273,6 +274,7 @@ const Frame = Html.component({
           }),
           h.footer.class("foot").children(h.a.attr("href", site.sourceUrl).children(common.source)),
         ),
+        Confirm(h, { props: { realm: "staff" } }),
       ),
     );
   },

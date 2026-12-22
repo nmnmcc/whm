@@ -513,6 +513,8 @@ export const domains = snakeCase.table(
       .generatedAlwaysAs(sql`substring(name from position('.' in name))`)
       .references(() => tlds.tld),
     registrar: text().$type<RegistrarName>(),
+    /** The registrar that was told to get the domain and has not answered yet. */
+    orderedFrom: text().$type<RegistrarName>(),
     kind: domainKind().notNull(),
     status: domainStatus().notNull().default("pending"),
     years: integer().notNull(),

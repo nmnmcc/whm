@@ -170,6 +170,12 @@ const listedOf = ({ name, values }: (typeof Listing.Type)["data"][number]): List
 const domainOf = ({ domain }: Account): Effect.Effect<string, ModuleError> =>
   domain === null ? refused("Virtualmin makes every virtual server for a domain.") : Effect.succeed(domain);
 
+/** A server of the same domain may be someone else's. The user is chosen for one service alone. */
+const isOf =
+  ({ username }: Account) =>
+  (values: Values) =>
+    valueOf(values, "username") === username;
+
 export const virtualmin = Effect.map(Http, (http) =>
   define("virtualmin", {
     // Its databases and their users are named after it.
@@ -180,6 +186,15 @@ export const virtualmin = Effect.map(Http, (http) =>
       const { list, run, shown, write } = connect(http, server);
       const planOf = ({ options }: Account): string => options["plan"] || settings.plan;
       const isDisabled = (domain: string) => Effect.map(shown(domain), (values) => Record.has(values, "disabled"));
+
+      /** The virtual server of a service, by its domain. */
+      const existing = Effect.fn("Virtualmin.existing")(function* (account: Account) {
+        const domain = yield* domainOf(account);
+        const values = yield* shown(domain);
+        return isOf(account)(values)
+          ? { domain, values }
+          : yield* refused(`The virtual server ${domain} does not belong to the user ${account.username}.`);
+      });
 
       /** Sets what the options limit besides the plan. */
       const limit = Effect.fn("Virtualmin.limit")(function* (domain: string, { options }: Account) {
@@ -195,7 +210,6 @@ export const virtualmin = Effect.map(Http, (http) =>
           const domain = yield* domainOf(account);
           const { owner, username } = account;
           const description = descriptionOf(owner.name);
-          // A server of the same domain may be someone else's.
           yield* once(
             run("create-domain", {
               domain,
@@ -207,21 +221,18 @@ export const virtualmin = Effect.map(Http, (http) =>
               "features-from-plan": "",
               "limits-from-plan": "",
             }),
-            Effect.map(
-              shown(domain),
-              (values) => valueOf(values, "username") === username && valueOf(values, "contact_email") === owner.email,
-            ),
+            Effect.map(shown(domain), isOf(account)),
           );
           yield* limit(domain, account);
           return { username, data: {} };
         }),
         suspend: Effect.fn("Virtualmin.suspend")(function* (account, reason) {
-          const domain = yield* domainOf(account);
+          const { domain } = yield* existing(account);
           const why = String.trim(lineOf(reason));
           yield* once(run("disable-domain", { domain, ...(why === "" ? {} : { why }) }), isDisabled(domain));
         }),
         unsuspend: Effect.fn("Virtualmin.unsuspend")(function* (account) {
-          const domain = yield* domainOf(account);
+          const { domain } = yield* existing(account);
           yield* once(
             run("enable-domain", { domain }),
             Effect.map(isDisabled(domain), (disabled) => !disabled),
@@ -229,22 +240,24 @@ export const virtualmin = Effect.map(Http, (http) =>
         }),
         terminate: Effect.fn("Virtualmin.terminate")(function* (account) {
           const domain = yield* domainOf(account);
-          yield* once(
-            run("delete-domain", { domain }),
-            Effect.map(list({ toplevel: "" }), (servers) => !Array.some(servers, ({ name }) => name === domain)),
+          const isGone = Effect.map(
+            list({ toplevel: "" }),
+            (servers) => !Array.some(servers, ({ name, values }) => name === domain && isOf(account)(values)),
           );
+          if (!(yield* isGone)) yield* once(run("delete-domain", { domain }), isGone);
         }),
         change: Effect.fn("Virtualmin.change")(function* (account) {
-          const domain = yield* domainOf(account);
+          const { domain } = yield* existing(account);
           // Its features stay, as turning one off deletes what it holds.
           yield* run("modify-domain", { domain, "apply-plan": planOf(account) });
           yield* limit(domain, account);
         }),
         setPassword: Effect.fn("Virtualmin.setPassword")(function* (account) {
-          yield* run("modify-domain", { domain: yield* domainOf(account), pass: Redacted.value(account.password) });
+          const { domain } = yield* existing(account);
+          yield* run("modify-domain", { domain, pass: Redacted.value(account.password) });
         }),
         usage: Effect.fn("Virtualmin.usage")(function* (account) {
-          const values = yield* shown(yield* domainOf(account));
+          const { values } = yield* existing(account);
           const used = numberIn(valueOf(values, "server_byte_quota_used"));
           if (used === null) return yield* unsupported("Virtualmin tells what a server uses only where it has quotas.");
           const traffic = numberIn(valueOf(values, "bandwidth_byte_usage"));
@@ -257,7 +270,8 @@ export const virtualmin = Effect.map(Http, (http) =>
           };
         }),
         login: Effect.fn("Virtualmin.login")(function* (account) {
-          const output = yield* write("create-login-link", { domain: yield* domainOf(account) });
+          const { domain } = yield* existing(account);
+          const output = yield* write("create-login-link", { domain });
           const links = Array.map(String.split("\n")(output), (line) => Schema.decodeOption(Link)(String.trim(line)));
           return yield* Option.match(Array.head(Array.getSomes(links)), {
             onNone: () => nonsense,
