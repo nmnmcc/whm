@@ -57,6 +57,18 @@ export const Program = Schema.Struct({
 });
 export type Program = typeof Program.Type;
 
+/**
+ * How wsctl was brought from one version to another, or, without one that it came from, how its plugins were. The backup
+ * was made before, and is the way back.
+ */
+export const Update = Schema.Struct({
+  from: Schema.NullOr(Schema.String),
+  to: Schema.String,
+  at: Schema.DateTimeUtc,
+  backup: Schema.String,
+});
+export type Update = typeof Update.Type;
+
 /** How much there is of everything, and when what is done every day was done the last time. */
 export const Vitals = Schema.Struct({
   databaseBytes: Schema.Int,
@@ -70,6 +82,7 @@ export const Vitals = Schema.Struct({
   dailyWork: Schema.NullOr(Schema.DateTimeUtc),
   /** When wsctl made its last backup, or nothing as long as it makes none because they have nowhere to go. */
   backups: Schema.NullOr(Schema.Struct({ madeAt: Schema.NullOr(Schema.DateTimeUtc) })),
+  lastUpdate: Schema.NullOr(Update),
 });
 
 export const Health = Schema.Struct({
@@ -85,9 +98,19 @@ export const Health = Schema.Struct({
 });
 export type Health = typeof Health.Type;
 
-/** The changes of the tables that came with this version, and those that the database still lacks, by their names. */
-export const Migrations = Schema.Struct({ applied: Schema.Int, pending: Schema.Array(Schema.String) });
+/** The changes that made the tables what they are. */
+export const Migrations = Schema.Struct({
+  applied: Schema.Int,
+  /** The names of those that came with this version, and that the database still lacks. */
+  pending: Schema.Array(Schema.String),
+  /** The names of those that the database has, and that only a newer version knows. */
+  unknown: Schema.Array(Schema.String),
+});
 export type Migrations = typeof Migrations.Type;
+
+/** Whether the tables are as this version knows them. */
+export const areCurrent = ({ pending, unknown }: Migrations): boolean =>
+  Array.isReadonlyArrayEmpty(pending) && Array.isReadonlyArrayEmpty(unknown);
 
 const Installed = Schema.Struct({ program: Program, migrations: Migrations });
 

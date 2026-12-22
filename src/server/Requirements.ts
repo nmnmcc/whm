@@ -8,18 +8,22 @@ import {
   Effect,
   FileSystem,
   Layer,
+  Number,
   Option,
   Path,
   Redacted,
+  Schedule,
   Schema,
   SemVer,
   SemVerRange,
+  Stream,
   String,
   Struct,
 } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient, type SqlError } from "effect/sql";
 
-import type { Check, Migrations as Progress } from "#domain/Health";
+import { areCurrent, type Check, type Migrations as Progress } from "#domain/Health";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { extensions } from "./database/Database.ts";
@@ -30,6 +34,7 @@ import * as Migrations from "./Migrations.ts";
 import * as Installed from "./plugins/Installed.ts";
 import * as Loader from "./plugins/Loader.ts";
 import * as Variables from "./Variables.ts";
+import { newest } from "./VersionHistory.ts";
 
 /** What can be missing. */
 export const Lack = Schema.Literals([
@@ -38,7 +43,9 @@ export const Lack = Schema.Literals([
   "DatabaseSilent",
   "PostgresTooOld",
   "ExtensionMissing",
+  "ProgramsMissing",
   "MigrationsPending",
+  "TablesNewer",
   "DirectoryClosed",
   "PluginUnloadable",
   "FontsMissing",
@@ -55,6 +62,7 @@ export const needs = {
   NodeTooOld: `Node.js ${node} or later`,
   PostgresTooOld: `PostgreSQL ${postgres} or later`,
   ExtensionMissing: `The extensions ${Array.join(extensions, " and ")} of PostgreSQL`,
+  ProgramsMissing: "The programs pg_dump, pg_restore and psql, as new as PostgreSQL",
   DirectoryClosed: "A directory for files",
   FontsMissing: "Noto Sans and Noto Sans CJK",
 } satisfies { readonly [Name in Lack]?: string };
@@ -120,15 +128,43 @@ const refusalOf = ({ reason }: SqlError.SqlError): string =>
 const firstLine = (text: string): string => Array.headNonEmpty(String.split(text, "\n"));
 
 /** Whether the tables are as this version of wsctl and its plugins know them. */
-export const ofProgress = ({ applied, pending }: Progress): Check =>
-  Array.isReadonlyArrayEmpty(pending)
-    ? met("MigrationsPending", "The tables are up to date")
+export const ofProgress = (progress: Progress): Check => {
+  const { applied, pending, unknown } = progress;
+  if (areCurrent(progress)) return met("MigrationsPending", "The tables are up to date");
+  return Array.isReadonlyArrayNonEmpty(unknown)
+    ? unmet(
+        "TablesNewer",
+        `The tables are those of a newer version, which applied ${Array.join(unknown, ", ")}. Start that one, or go back with \`wsctl rollback\`.`,
+      )
     : unmet(
         "MigrationsPending",
         applied === 0
           ? "The database has no tables yet. Run `wsctl install`."
           : `The tables are not up to date. Run \`wsctl migrate\`, which applies ${Array.join(pending, ", ")}.`,
       );
+};
+
+/** Backups are made with these programs, and restored with them. They read no database that is newer than they are. */
+const ofPrograms = Effect.fnUntraced(function* (server: number) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const lacking = yield* Effect.filter(["pg_dump", "pg_restore", "psql"], (program) =>
+    spawner.string(ChildProcess.make(program, ["--version"])).pipe(
+      Effect.map((said) =>
+        Option.match(
+          Option.flatMap(String.match(/ (\d+)[^ ]*\s*$/)(said), ([, major = ""]) => Number.parse(major)),
+          { onNone: () => true, onSome: (major) => major < server },
+        ),
+      ),
+      Effect.orElseSucceed(() => true),
+    ),
+  );
+  return Array.isReadonlyArrayEmpty(lacking)
+    ? met("ProgramsMissing", needs.ProgramsMissing)
+    : unmet(
+        "ProgramsMissing",
+        `${Array.join(lacking, " and ")} of PostgreSQL ${server} cannot be found. Many systems have them in a package postgresql-client.`,
+      );
+});
 
 const ofDatabase = Effect.gen(function* () {
   const place = placeOf(yield* Variables.databaseUrl.config);
@@ -140,7 +176,9 @@ const ofDatabase = Effect.gen(function* () {
         array(select name::text from pg_available_extensions) as available
     `.pipe(Effect.flatMap(Schema.decodeUnknownEffect(About)), Effect.catchTag("SchemaError", Effect.die));
     const checks = [met("DatabaseSilent", `The database answers at ${place}`), ...judged(about)];
-    return about.major < postgres ? checks : [...checks, ofProgress(yield* Migrations.progress)];
+    return about.major < postgres
+      ? checks
+      : [...checks, yield* ofPrograms(about.major), ofProgress(yield* Migrations.progress)];
   }).pipe(
     (looks) => Effect.flatMap(Layer.build(Postgres.layerClient), (context) => Effect.provideContext(looks, context)),
     Effect.catchTag("SqlError", (error) =>
@@ -240,6 +278,8 @@ export class Unready extends Data.TaggedError("Unready")<{
 
 /** What the commands can do without that come before the tables are up to date. The pages may be built after them. */
 export const beforeMigration: ReadonlyArray<Lack> = ["MigrationsPending", "PagesMissing"];
+/** What the commands can do without that take the tables as they are. */
+export const withAnyTables: ReadonlyArray<Lack> = [...beforeMigration, "TablesNewer"];
 /** What the commands can do without that serve no pages. */
 export const withoutPages: ReadonlyArray<Lack> = ["PagesMissing"];
 
@@ -255,3 +295,27 @@ export const examine = (dispensable: ReadonlyArray<Lack>) =>
 /** What a command works with, once nothing is missing. */
 export const after = <A, E, R>(dispensable: ReadonlyArray<Lack>, layer: Layer.Layer<A, E, R>) =>
   Layer.unwrap(Effect.as(examine(dispensable), layer));
+
+/**
+ * Fails as soon as an update has changed the tables, or was taken back. Whoever serves ends then, as it would read and
+ * write what it does not know. The tables tell of the update themselves, as the files of the next version may lie where
+ * this one was started from.
+ */
+export const overtaken = Effect.gen(function* () {
+  const own = yield* newest;
+  // One may have come since the tables were looked at.
+  const tables = ofProgress(yield* Migrations.progress);
+  if (!tables.ok) return yield* new Unready({ lacks: [tables] });
+  yield* Postgres.announcements.pipe(
+    Stream.mapEffect(() => newest),
+    // What happens while the database is away is seen as soon as it is back.
+    Stream.retry(Schedule.spaced("5 seconds")),
+    Stream.takeWhile((id) => id === own),
+    Stream.runDrain,
+  );
+  return yield* new Unready({
+    lacks: [
+      unmet("TablesNewer", "The tables were made ready for another version of wsctl or of a plugin. Start that one."),
+    ],
+  });
+});

@@ -299,5 +299,6 @@ export const hooks: StaffTexts["hooks"] = {
     BackupKeyMade: "已產生備份金鑰",
     BackupMade: "已完成備份",
     BackupTaken: "已下載備份",
+    VersionChanged: "已更新 wsctl",
   },
 };

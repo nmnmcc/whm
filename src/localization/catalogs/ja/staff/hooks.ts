@@ -304,5 +304,6 @@ export const hooks: StaffTexts["hooks"] = {
     BackupKeyMade: "バックアップ用の鍵の作成",
     BackupMade: "バックアップの作成",
     BackupTaken: "バックアップのダウンロード",
+    VersionChanged: "wsctl の更新",
   },
 };

@@ -406,6 +406,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "创建了登录备份服务器的新密钥",
   BackupMade: ({ name, size }) => `创建了备份：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下载了备份：${name}`,
+  VersionChanged: ({ backup, from, to }) =>
+    `${from === null ? `更新了 wsctl ${to} 的插件` : `将 wsctl 从 ${from} 更新到 ${to}`}，更新前创建了备份 ${backup}`,
   NoteAdded: ({ sticky }) => (sticky ? "添加了置顶备注" : "添加了备注"),
   NoteEdited: ({ sticky }) => (sticky ? "修改了置顶备注" : "修改了备注"),
   NoteRemoved: () => "删除了备注",
@@ -429,6 +431,7 @@ export const installation: Messages["installation"] = {
   billing: "账单与付款",
   onHold: "搁置",
   inProgress: "处理中",
+  notSetUp: "wsctl 已在运行，但尚未完成初始设置。设置链接在服务器的输出中。",
 };
 
 export const event: Messages["event"] = {

@@ -3,12 +3,21 @@ import { NodeDns } from "@effect/platform-node";
 import { Array, Console, DateTime, Effect, Layer, Logger, Schema, String } from "effect";
 import { Command, Flag } from "effect/cli";
 
-import { type Check, type Finding, Examination, type Health as State, Status } from "#domain/Health";
+import {
+  areCurrent,
+  type Check,
+  type Finding,
+  Examination,
+  type Health as State,
+  Status,
+  type Update,
+} from "#domain/Health";
 import { resolve } from "#domain/Translated";
 import { texts } from "#localization/catalogs/en/staff/index";
 import { findingText } from "#localization/Findings";
 import * as Format from "#localization/Format";
 import * as Postgres from "#server/database/Postgres";
+import * as Queue from "#server/database/Queue";
 import * as Ground from "#server/Ground";
 import * as Health from "#server/Health";
 import { Jobs } from "#server/Jobs";
@@ -18,7 +27,6 @@ import * as Modules from "#server/Modules";
 import * as Undici from "#server/modules/Undici";
 import { inquiry } from "#server/Operation";
 import * as Installed from "#server/plugins/Installed";
-import * as Program from "#server/Program";
 import * as Requirements from "#server/Requirements";
 import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
@@ -27,7 +35,7 @@ import { codeOf, codes, Ended } from "./Ending.ts";
 
 /** Less than what works needs: whoever only looks makes no directory, and does no job. */
 const looking = Layer.mergeAll(Ground.layer, Jobs.layer).pipe(
-  Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Program.queueAsItIs, Installed.layer)),
+  Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Queue.layer, Installed.layer)),
   Layer.provideMerge(Layer.merge(Undici.layer, Postgres.layer)),
   Layer.provideMerge(Layer.merge(Reach.layer, Postgres.layerClient)),
   // The answer is all that stands in the output, so that programs can read it.
@@ -39,7 +47,9 @@ const json = Flag.Boolean("json").pipe(Flag.withDescription("Answer in JSON, for
 const { health: own } = texts.health;
 
 /** The times are those of the machine, as in its log. */
-const format = Effect.sync(() => Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeLocal() }));
+export const format = Effect.sync(() =>
+  Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeLocal() }),
+);
 
 const line = ({ ok, says }: Check): string => `${ok ? "✓" : "✗"} ${says}`;
 
@@ -97,7 +107,7 @@ export const doctor = Command.make("doctor", { json }, (asked) =>
 /** What runs and how it is, as far as the tables can tell it. */
 const statusOf = Effect.gen(function* () {
   const migrations = yield* Migrations.progress;
-  return Array.isReadonlyArrayEmpty(migrations.pending)
+  return areCurrent(migrations)
     ? { ...(yield* inquiry(Health.state)), migrations }
     : { program: yield* Health.program, migrations };
 });
@@ -109,6 +119,12 @@ const table = (rows: ReadonlyArray<readonly [name: string, value: string]>): str
     "\n",
   );
 };
+
+const updateOf = ({ backup, from, to }: Update, at: string) =>
+  [
+    [own.lastUpdate, `${at}, ${own.fromTo(from, to)}`],
+    [own.backupBefore, backup],
+  ] as const;
 
 const written = Effect.fnUntraced(function* (status: Status) {
   const { count, fileSize, instantWithZone, number } = yield* format;
@@ -134,6 +150,7 @@ const written = Effect.fnUntraced(function* (status: Status) {
       : [[own.disk, own.ofDisk(fileSize(vitals.disk.free), fileSize(vitals.disk.size))] as const]),
     [own.attachments, own.files(count(vitals.attachments), fileSize(vitals.attachmentBytes))],
     ...(vitals.backups === null ? [] : [[own.lastBackup, moment(vitals.backups.madeAt, own.noBackup)] as const]),
+    ...(vitals.lastUpdate === null ? [] : updateOf(vitals.lastUpdate, instantWithZone(vitals.lastUpdate.at))),
   ])}\n\n${
     Array.isReadonlyArrayEmpty(findings)
       ? `✓ ${own.well}`
@@ -148,10 +165,10 @@ export const status = Command.make("status", { json }, (asked) =>
   Effect.gen(function* () {
     const found = yield* statusOf;
     yield* asked.json ? answer(Status, found) : Effect.flatMap(written(found), (text) => Console.log(text));
-    if (Array.isReadonlyArrayNonEmpty(found.migrations.pending)) return yield* new Ended({ code: codes.configuration });
+    if (!areCurrent(found.migrations)) return yield* new Ended({ code: codes.configuration });
     return yield* "findings" in found ? attention(found.findings) : Effect.void;
   }),
 ).pipe(
   Command.withDescription("Tell which version runs, whether the tables are up to date, and what is not well"),
-  Command.provide(Requirements.after(Requirements.beforeMigration, looking)),
+  Command.provide(Requirements.after(Requirements.withAnyTables, looking)),
 );

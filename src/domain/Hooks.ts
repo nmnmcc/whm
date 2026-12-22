@@ -275,6 +275,7 @@ export const needsOfEvent = {
   BackupKeyMade: "settings",
   BackupMade: "settings",
   BackupTaken: "settings",
+  VersionChanged: "settings",
 } as const satisfies Record<Exclude<Activity["_tag"], "HookTested">, Permission>;
 
 export const EventName = Schema.Literals(Struct.keys(needsOfEvent));

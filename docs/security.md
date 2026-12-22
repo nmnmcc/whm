@@ -423,8 +423,8 @@ who writes SQL by hand:
 
 ## What you have to do
 
-- Keep the operating system, Node.js, PostgreSQL and wsctl up to date. There are no releases and no list of
-  announcements yet, so watch the [repository](https://github.com/nmnmcc/wsctl).
+- Keep the operating system, Node.js, PostgreSQL and wsctl up to date. The overview says when a [newer
+  release](operating.md#new-releases) is out, and with Docker wsctl can take fixes [by itself](operating.md#by-itself).
 - Let nobody but the web server reach wsctl, and nobody but wsctl reach PostgreSQL.
 - Protect `/etc/wsctl/wsctl.env`. With it and the database, one can read the credentials of your panels and mail
   accounts.

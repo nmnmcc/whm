@@ -379,6 +379,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Made a new key for signing in to the backup server",
   BackupMade: ({ name, size }) => `Made a backup: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded a backup: ${name}`,
+  VersionChanged: ({ backup, from, to }) =>
+    `${from === null ? `Updated the plugins of wsctl ${to}` : `Updated wsctl from ${from} to ${to}`}. The backup ${backup} was made before`,
   NoteAdded: ({ sticky }) => (sticky ? "Added a sticky note" : "Added a note"),
   NoteEdited: ({ sticky }) => (sticky ? "Changed a sticky note" : "Changed a note"),
   NoteRemoved: () => "Removed a note",
@@ -475,6 +477,7 @@ export const installation: Messages["installation"] = {
   billing: "Billing",
   onHold: "On hold",
   inProgress: "In progress",
+  notSetUp: "wsctl is running, but it is not set up yet. The link for that is in the output of the server.",
 };
 
 export const event: Messages["event"] = {

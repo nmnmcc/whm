@@ -303,5 +303,6 @@ export const hooks = {
     BackupKeyMade: "Key for backups made",
     BackupMade: "Backup made",
     BackupTaken: "Backup downloaded",
+    VersionChanged: "wsctl updated",
   },
 };

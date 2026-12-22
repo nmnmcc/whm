@@ -34,6 +34,7 @@ import type {
   StoreId,
   TemplateFileId,
   TemplateId,
+  VersionId,
 } from "#domain/Ids";
 import { Matter, Names, Task, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
@@ -351,6 +352,22 @@ export const backupPlan = snakeCase.table(
     check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
   ],
 );
+
+/**
+ * The versions of wsctl for which the tables were brought up to date, one after the other. The last one works with them
+ * now.
+ */
+export const versions = snakeCase.table("versions", {
+  id: id<VersionId>(),
+  version: text().notNull(),
+  /** The commit of its source, if that lay in a repository. */
+  commit: text(),
+  /** The name of the backup that was made before, if there was anything yet. */
+  backup: text(),
+  at: instant()
+    .notNull()
+    .default(sql`now()`),
+});
 
 /** A file that goes along with every mail of a template. */
 export const templateFiles = snakeCase.table(

@@ -1,0 +1,16 @@
+# The image is made of what stands here and nothing else, so that no secret of a checkout gets into it.
+*
+!LICENSE
+!README.md
+!drizzle
+!package.json
+!packages
+!patches
+!plugins
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!src
+!tsconfig.json
+!vite.config.ts
+**/dist
+**/node_modules

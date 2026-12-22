@@ -14,3 +14,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Its data does not come along by itself, and the image has the programs of this version.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
