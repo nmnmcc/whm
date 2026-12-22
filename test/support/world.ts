@@ -109,6 +109,7 @@ import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
+import * as TaxIds from "#server/TaxIds";
 import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
@@ -893,6 +894,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       Fulfilment.layer,
       Herald.layer,
       Balances.Told.layer,
+      TaxIds.Vouched.layer.pipe(Layer.provide(Vault.layer)),
       Vault.layer,
       passwords,
       leaks,

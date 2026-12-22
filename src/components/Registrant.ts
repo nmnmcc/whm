@@ -1,8 +1,7 @@
 /** Who a domain is registered for, or looks after it, as registries want to be told of someone, and whom a form proposes. */
 import type { Html } from "effect/ui/html";
 
-import type { Address } from "#domain/Address";
-import { namesOf, type Registrant } from "#domain/Registrant";
+import { type Known, type Registrant, registrantAt } from "#domain/Registrant";
 import type { CountryCode } from "#domain/Text";
 
 import { AddressFields } from "./Address.ts";
@@ -40,23 +39,6 @@ export const RegistrantFields = <M, Whole extends object>(
   );
 };
 
-/** What is known of the customer, who is who most of them register a domain for. */
-export interface Known {
-  readonly name: string;
-  readonly email: string;
-  readonly company?: string;
-  readonly phone?: string | null;
-  readonly address?: typeof Address.Encoded | null;
-}
-
-/** The country is where they probably are, if their address does not say it. */
-export const registrantOf = (
-  { address = null, company = "", email, name, phone = null }: Known,
-  country: CountryCode | null,
-): typeof Registrant.Encoded => ({
-  ...namesOf(name, address?.country ?? country ?? ""),
-  organization: company,
-  email,
-  phone: phone ?? "",
-  address: address ?? blankAddress(country),
-});
+/** The customer as a form proposes them. The country is where they probably are, if their address does not say it. */
+export const registrantOf = (known: Known, country: CountryCode | null): typeof Registrant.Encoded =>
+  registrantAt(known, known.address ?? blankAddress(country));

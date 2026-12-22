@@ -1,10 +1,12 @@
 /** The code of a promotion: the one that is in the cart, or the field for one. */
+import { Button } from "@nmnmcc/material/Button";
 import { Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Cart } from "#domain/Cart";
 import { PromotionCode } from "#domain/Promotions";
@@ -23,7 +25,8 @@ class TryCode extends UiHttpApi.CommandService<TryCode>()("customer/TryCode", {
 }) {}
 
 const CodeForm = Form.about("CodeForm", Schema.Struct({ cart: Cart, look: Look }), {
-  input: Schema.Struct({ code: PromotionCode }),
+  // Whoever sends it without a code has none, which is no mistake.
+  input: Schema.Struct({ code: Schema.NullOr(PromotionCode) }),
   command: TryCode,
   args: ({ code }, { cart, look }) => ({ query: look, payload: { ...cart, promotion: code } }),
   isFleeting: true,
@@ -52,27 +55,27 @@ export const Promotion = Html.component({
       const { cart, look, refusal } = h.props;
       if (cart.promotion === null) {
         return CodeForm(h, {
-          props: { success: null, subject: { cart, look }, initial: { code: "" } },
+          props: { success: null, subject: { cart, look }, initial: { code: null } },
           onEmit: { Sent: ({ result }) => Message.Chosen({ promotion: result.promotion }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            return fields.form(fields.text(fields.cell("code"), { label: own.code }), fields.submit(own.apply));
+            return fields.form(
+              fields.optionalText(fields.cell("code"), { label: own.code }),
+              fields.submit(own.apply, "tonal"),
+            );
           },
         });
       }
       return h.div.class("stack").children(
-        h.p.class("row").children(
+        h.div.class("row").children(
           h.span(own.codeUsed(cart.promotion)),
-          h.button
-            .class("button button-plain")
-            .attr("type", "button")
-            .on("click", Message.Chosen({ promotion: null }))
-            .children(words.messages.common.remove),
+          Button(h, {
+            label: words.messages.common.remove,
+            color: "text",
+            onPress: Message.Chosen({ promotion: null }),
+          }).attr("aria-label", own.remove(own.codeUsed(cart.promotion))),
         ),
-        Option.match(refusal, {
-          onNone: () => null,
-          onSome: (text) => h.p.class("notice notice-bad").attr("role", "alert").children(text),
-        }),
+        Option.match(refusal, { onNone: () => null, onSome: (text) => Wrong(h, text) }),
       );
     },
   })

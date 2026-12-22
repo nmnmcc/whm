@@ -8,6 +8,7 @@ import {
   Destination,
   IdentityView,
   Newcomer,
+  NewcomerOrder,
   NewcomerRegistration,
   ProvenStep,
   ProviderEdit,
@@ -17,6 +18,7 @@ import {
   ReturnAnswer,
 } from "../Identities.ts";
 import { IdentityProviderId } from "../Ids.ts";
+import { Placed } from "../Orders.ts";
 import { Slug } from "../Text.ts";
 import {
   AreaOfStaff,
@@ -70,7 +72,15 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
       error: limited,
     })
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "registration"),
+      .annotate(ProvenHuman, ["registration"]),
+    /** Places the first order of somebody new who has signed in at another service, and makes the account for it. */
+    HttpApiEndpoint.post("order", "/elsewhere/newcomer/order", {
+      payload: NewcomerOrder,
+      success: Placed,
+      error: limited,
+    })
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, ["registration", "checkout"]),
   )
   .middleware(VisitorAccess) {}
 

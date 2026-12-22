@@ -1,5 +1,5 @@
 /** The accounts of customers: what they say about themselves, what staff note, and who else may use them. */
-import { Array, Schema, SchemaIssue } from "effect";
+import { Array, Schema, SchemaIssue, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
@@ -77,6 +77,10 @@ export const Registration = reachable(
   }),
 );
 export type Registration = typeof Registration.Type;
+
+/** What of it goes along with a first order, whose cart is in the order. */
+export const FirstAccount = reachable(Schema.Struct(Struct.omit(Registration.to.fields, ["cart"])));
+export type FirstAccount = typeof FirstAccount.Type;
 
 /**
  * An account that staff make. Whoever has the address owns it, and gets a link to

@@ -328,7 +328,8 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
 area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
-as someone at the address of your company.
+as someone at the address of your company. For visitors with something in their cart, wsctl begins with the country that
+their browser tells, and at the checkout goes by what they enter there.
 
 - Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
   each line** rounds each tax on each line and adds up the results.
@@ -387,6 +388,10 @@ and again when the last answer is older than 30 days. **Until a number is confir
 sees in the account and at the checkout what is known about the number. If an authority does not know it, they get a
 mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it in
 **Reports → Failed work**, and asks again with the next daily work.
+
+Somebody who orders for the first time does not have to wait for that. wsctl asks while they fill in the checkout, and the
+sum there has no tax as soon as the authority confirms the number. If it takes longer than eight seconds, they see the
+sum with taxes, and that is what they are charged. The answer is kept with the account that the order makes.
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves your
 question if your own VAT number is in **Setup → Company**. You find them at the customer, under **VAT number**,
