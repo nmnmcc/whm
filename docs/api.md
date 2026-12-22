@@ -12,6 +12,10 @@ Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1. T
 description work with it: every call has a name, a summary and an example there, and every schema the name that it has in the
 source of wsctl.
 
+The description itself is free of any conditions, under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): a
+program that is made from it may have any license, also a closed one. wsctl and its own client stay under the AGPL. Without
+an installation, take [the description of the website](https://nmnmcc.github.io/wsctl/docs/api/openapi.json).
+
 There is no release of wsctl yet, so calls may still change without notice.
 
 ## A key

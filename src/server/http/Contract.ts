@@ -197,6 +197,8 @@ const titled = Api.annotateMerge(
     title: packageJson.productName,
     version: packageJson.version,
     description: "Billing, provisioning and support.",
+    // The description alone, so that a program may be made from it under any license. What it is made from stays as it is.
+    license: { name: "CC0 1.0 Universal", identifier: "CC0-1.0" },
   }),
 );
 

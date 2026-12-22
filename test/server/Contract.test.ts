@@ -50,6 +50,18 @@ const mediaOf = ({ requestBody, responses }: Operation) =>
   );
 
 layer(NodeServices.layer)("The description of the API", (it) => {
+  it.effect("may be made into a program under any license", () =>
+    Effect.gen(function* () {
+      const { info } = yield* Effect.flatMap(
+        Contract.contract,
+        Schema.decodeUnknownEffect(
+          Schema.Struct({ info: Schema.Struct({ license: Schema.Struct({ identifier: Schema.String }) }) }),
+        ),
+      );
+      assert.strictEqual(info.license.identifier, "CC0-1.0");
+    }),
+  );
+
   it.effect("says of every call what it does, and shows what it takes and answers", () =>
     Effect.gen(function* () {
       const operations = operationsOf(yield* described);

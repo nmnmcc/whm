@@ -44,4 +44,5 @@ Each version of wsctl has one of this package with the same number. Take the one
 ## License
 
 [AGPL-3.0-only](https://github.com/nmnmcc/wsctl/blob/main/LICENSE), as wsctl. If that does not suit your program, call the
-API over HTTP. `/api/openapi.json` has all that is needed for that.
+API over HTTP. `/api/openapi.json` has all that is needed for that, and is free of any conditions
+([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): a client made from it may have any license.
