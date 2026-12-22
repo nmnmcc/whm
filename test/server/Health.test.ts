@@ -2,8 +2,8 @@ import { assert, layer } from "@effect/vitest";
 import { Array, type Context, DateTime, Duration, Effect, Layer, Redacted, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { CalendarDate } from "#domain/CalendarDate";
 import { stepsLeft } from "#domain/Health";
+import { DailyRunId } from "#domain/Ids";
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
 import * as Queue from "#server/database/Queue";
@@ -20,7 +20,7 @@ import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const findings = Effect.map(inquiry(Health.state), Struct.get("findings"));
-const day = CalendarDate.make("2025-01-15");
+const runId = DailyRunId.make("0194a5b0-0000-7000-8000-000000000001");
 const log = (module: string, response: string) =>
   Modules.log({ module, action: "ping", request: "", response, failed: response !== "" });
 
@@ -55,7 +55,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
           settings: { apiKey: Redacted.make("key"), sandbox: true },
         }),
       );
-      yield* operation(Failures.record({ _tag: "Daily", day }, "", { _tag: "Elsewhere", detail: "" }));
+      yield* operation(Failures.record({ _tag: "Daily", runId }, "", { _tag: "Elsewhere", detail: "" }));
       assert.deepStrictEqual(Array.map(yield* findings, Struct.get("_tag")), [
         "WorkFailed",
         "SystemSilent",
@@ -120,8 +120,8 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         const jobs = yield* Jobs;
-        yield* jobs.offer({ _tag: "Daily", day: day });
-        yield* jobs.offer({ _tag: "Daily", day: day });
+        yield* jobs.offer({ _tag: "Daily", runId });
+        yield* jobs.offer({ _tag: "Daily", runId });
         assert.deepStrictEqual(yield* jobs.backlog, { jobs: 2, late: null });
         const [first] = yield* sql<{ id: string }>`select id from jobs order by sequence limit 1`;
         yield* sql`update jobs set visible_at = now() - interval '3 hours' where id = ${first?.id ?? ""}`;

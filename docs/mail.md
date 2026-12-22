@@ -56,7 +56,7 @@ sent later. The links to reset a password are held back as well. Only the test s
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                                                                         |
 | To staff: cancellation requested, To staff: account details changed       | A customer did that. Staff who do it themselves cause no mail                                                                |
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                         |
-| To staff: summary of the daily work                                       | The first daily work of a day has ended                                                                                      |
+| To staff: summary of the daily work                                       | The daily work that began at its hour has ended                                                                              |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                                                              |
 | To staff: ticket left waiting                                             | [A rule](support.md#tickets-left-waiting) says so                                                                            |
 | To staff: news in a watched ticket                                        | Something has happened to a [ticket that they watch](support.md#watching-a-ticket)                                           |

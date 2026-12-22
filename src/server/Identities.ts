@@ -296,7 +296,7 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
   );
   if (known === undefined) {
     const newcomer = yield* seal({ _tag: "Back", ...back, userId: null, until: yield* until });
-    return { answer: { _tag: "Unknown" } as const, note: newcomer, token: null };
+    return { answer: { _tag: "Unknown", next: back.next } as const, note: newcomer, token: null };
   }
   return yield* proceed(known.userId, back, { code: null }, yield* until);
 });
@@ -310,27 +310,37 @@ export const prove = Effect.fn("Identities.prove")(function* (note: string | nul
   return yield* proceed(userId, told, shown, validUntil);
 });
 
-/** What the service has told of someone who makes an account with it. */
-export const newcomer = Effect.fn("Identities.newcomer")(function* (note: string | null) {
+/** Whoever has come back from the service and is new here, as the note of their browser says it. */
+export const newHere = Effect.fn("Identities.newHere")(function* (note: string | null) {
   const back = yield* open(note);
-  if (back._tag !== "Back" || Predicate.isNotNull(back.userId)) return yield* refuse("elsewhere_expired");
-  const { email, name, next, provider } = back;
-  return { provider, name, email, next };
+  return back._tag === "Back" && Predicate.isNull(back.userId) ? back : yield* refuse("elsewhere_expired");
+});
+
+/** What the service has told of them, as they make an account with it. */
+export const newcomer = (note: string | null) =>
+  Effect.map(newHere(note), ({ email, name, next, provider }) => ({ provider, name, email, next }));
+
+/** Makes an account for them, with which they sign in at the service. */
+export const welcome = Effect.fn("Identities.welcome")(function* (
+  back: Effect.Success<ReturnType<typeof newHere>>,
+  values: NewcomerRegistration,
+) {
+  const { ip } = columns(yield* Actor);
+  const { now } = yield* Office;
+  // The service has shown that the address is theirs, if it is still the same.
+  const isReached = back.isVerified && back.email === values.email;
+  const made = yield* Accounts.welcome(values, { passwordHash: null, verifiedAt: isReached ? now : null });
+  yield* connect(made.person.id, back).pipe(asThemselves(made.person, ip));
+  return made;
 });
 
 /** Makes an account for someone who is back from the service, and signs them in. Answers the token of the session. */
 export const register = Effect.fn("Identities.register")(function* (note: string | null, values: NewcomerRegistration) {
-  const { ip } = columns(yield* Actor);
-  const back = yield* inquiry(open(note));
-  if (back._tag !== "Back" || Predicate.isNotNull(back.userId)) return yield* refuse("elsewhere_expired");
+  const back = yield* inquiry(newHere(note));
   yield* Accounts.admit(values.email);
   return yield* operation(
     Effect.gen(function* () {
-      const { now } = yield* Office;
-      // The service has shown that the address is theirs, if it is still the same.
-      const isReached = back.isVerified && back.email === values.email;
-      const person = yield* Accounts.welcome(values, { passwordHash: null, verifiedAt: isReached ? now : null });
-      yield* connect(person.id, back).pipe(asThemselves(person, ip));
+      const { person } = yield* welcome(back, values);
       return { token: yield* Sessions.begin(person), next: back.next };
     }),
   );

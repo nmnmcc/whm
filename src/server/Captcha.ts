@@ -160,7 +160,7 @@ const isAttested = Effect.fnUntraced(function* ({ kind: chosen, sealed, siteKey 
  * for, and else answers with the puzzle that they have to solve first.
  */
 export const check = Effect.fn("Captcha.check")(function* (
-  place: CaptchaPlace,
+  places: ReadonlyArray<CaptchaPlace>,
   actor: ActorKind,
   shown: string | undefined,
 ) {
@@ -168,7 +168,7 @@ export const check = Effect.fn("Captcha.check")(function* (
   // Staff, and the programs that act for them, have shown who they are already.
   const isAsked =
     chosen.kind !== "none" &&
-    Array.contains(chosen.places, place) &&
+    Array.isReadonlyArrayNonEmpty(Array.intersection(chosen.places, places)) &&
     (actor._tag === "Guest" || (chosen.who === "everybody" && actor._tag === "User"));
   const isProven =
     !isAsked ||

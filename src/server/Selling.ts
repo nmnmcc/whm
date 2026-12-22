@@ -125,13 +125,15 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
 /** What an order would cost, in the words of a reader who need not be the customer. */
 export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart }: SoldCart, language: Language) {
   const { settings } = yield* Office;
-  const { buyer: customer, currency } = yield* sellingTo;
-  const buyer = { ...customer, wording: wordingFor({ language, region: null, timeZone: null }, settings) };
+  const { customer } = yield* Account;
+  const { buyer: usual, currency } = yield* sellingTo;
+  const buyer = { ...usual, wording: wordingFor({ language, region: null, timeZone: null }, settings) };
   const promotion = yield* reducing(reduction, buyer);
   return yield* Store.quoteOf(
     yield* Renewals.cart({ ...cart, renewals: [], renewedServices: [], promotion }, buyer),
     buyer,
     currency,
+    customer,
   );
 });
 

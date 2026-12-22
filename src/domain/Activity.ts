@@ -7,6 +7,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
+import { SomeTasks } from "./DailyWork.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import { CustomerId, DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
@@ -447,8 +448,9 @@ export const Activity = Schema.TaggedUnion({
   JobDismissed: { task: Task, subject: Text },
   /** An administrator tried whether a hook gets through. */
   HookTested: { hook: Text },
-  DailyWorkOrdered: {},
-  DailyWorkDone: { day: CalendarDate, failures: Schema.Int },
+  /** Someone wanted it at once, only some tasks of it or, with `null`, all. */
+  DailyWorkOrdered: { tasks: Schema.NullOr(SomeTasks) },
+  DailyWorkDone: { day: CalendarDate, tasks: Schema.NullOr(SomeTasks), failures: Schema.Int },
   /** Staff had the hosted domains looked at before their day. */
   HostedLooksOrdered: { services: Schema.Int },
   /** Files of a kind go into another store from then on, or onto the machine itself without one. */

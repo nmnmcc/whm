@@ -1,8 +1,10 @@
 /** Domains that are to be ordered: which ones were found, and what there is to choose for each. */
 import { Array, Number, Option, pipe, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Choice } from "#components/Choice";
 import { nameLanguages } from "#components/domain/NameLanguages";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
@@ -211,12 +213,59 @@ interface Chosen<Whole> {
   readonly isPremium?: boolean;
   /** As it was typed. */
   readonly name: string;
-  readonly years: Form.Cell<number, Whole>;
+  /** Nothing where they are chosen beside the form. */
+  readonly years: Form.Cell<number, Whole> | null;
   readonly authCode: Form.Cell<string | null, Whole>;
   readonly extras: Form.Cell<ReadonlyArray<DomainExtra>, Whole>;
   /** Nothing where the language is guessed from the letters of the name. */
   readonly language: Form.Cell<NameLanguage | null, Whole>;
 }
+
+/** The times for which a domain can be had, each with its price. */
+const termChoices = (words: Wording, texts: StoreTexts, currency: Currency, terms: ReadonlyArray<Term>) =>
+  Array.map(terms, (term) => ({ value: `${term.years}`, label: termText(words, texts, currency, term) }));
+
+/** For how long a domain in the cart is wanted, which is changed where it stands. */
+export const TermChoice = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StoreTexts,
+  look: Look,
+  { kind, name, years }: KeptDomain,
+  chosen: (years: number) => M,
+) =>
+  Extensions(h, {
+    props: { look },
+    view: (list) =>
+      h.div.class("form").children(
+        Option.getOrNull(
+          pipe(
+            AsyncResult.value(list),
+            Option.flatMap(({ currency, extensions }) =>
+              pipe(
+                Array.findFirst(extensions, ({ extension }) => Option.contains(extensionOf(name), extension)),
+                Option.map(({ prices }) => ({ currency, terms: termsOf(prices, kind) })),
+              ),
+            ),
+            // Where there is only one, there is nothing to choose.
+            Option.filter(({ terms }) => terms.length > 1),
+            Option.map(({ currency, terms }) =>
+              Choice(h, {
+                props: {
+                  label: texts.domain.years,
+                  options: termChoices(words, texts, currency, terms),
+                  value: `${years}`,
+                },
+                onEmit: {
+                  Picked: ({ value }) => Option.getOrUndefined(Option.map(Number.parse(value), chosen)),
+                  Typed: () => undefined,
+                },
+              }),
+            ),
+          ),
+        ),
+      ),
+  });
 
 const inText: Form.Notation<number> = {
   show: (years) => `${years}`,
@@ -281,13 +330,11 @@ export const TermFields = <M, Whole extends object>(
                       ),
                     isPremium
                       ? h.p.class("faint small").children(domain.premiumHint)
-                      : fields.select(Form.inNotation(years, inText), {
-                          label: domain.years,
-                          options: Array.map(terms, (term) => ({
-                            value: `${term.years}`,
-                            label: termText(words, texts, currency, term),
-                          })),
-                        }),
+                      : years !== null &&
+                          fields.select(Form.inNotation(years, inText), {
+                            label: domain.years,
+                            options: termChoices(words, texts, currency, terms),
+                          }),
                     ...Array.map(shown, (extra) =>
                       fields.checkbox(
                         {

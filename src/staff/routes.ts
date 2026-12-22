@@ -15,7 +15,7 @@ import { StaffCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
-import { DailyEntryFilter, DailyFilter } from "#domain/DailyWork";
+import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
@@ -48,6 +48,7 @@ import {
   DepartmentId,
   DisputeId,
   FieldId,
+  DailyRunId,
   DomainId,
   DownloadId,
   EmailLogId,
@@ -559,12 +560,18 @@ export const StaffRoute = Route.union({
   DailyWork: Route.make("/admin/daily-work", {
     search: {
       ...DailyFilter.fields,
-      /** The day that stands beside the others, with what was done on it. */
-      open: Schema.optionalKey(CalendarDate),
+      /** The time that stands beside the others, with what was done then. */
+      open: Schema.optionalKey(DailyRunId),
       task: DailyEntryFilter.fields.task,
       only: DailyEntryFilter.fields.only,
-      /** Where the entries of that day go on. */
+      /** Where the entries of that time go on. */
       earlier: DailyEntryFilter.fields.before,
+    },
+  }),
+  DailyTasks: Route.make("/admin/daily-work/tasks", {
+    search: {
+      /** The task that stands beside the others, with what there is to do for it. */
+      open: Schema.optionalKey(DailyTask),
     },
   }),
 
@@ -752,6 +759,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   IncomingMails: "logs",
   Failures: "logs",
   DailyWork: "logs",
+  DailyTasks: "logs",
   NotFound: "any",
 };
 

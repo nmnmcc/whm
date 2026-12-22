@@ -51,6 +51,7 @@ export const siteView = (settings: Settings) =>
       shareOn: settings.shareOn,
       sourceUrl: source.href,
       registration: settings.registration,
+      verifyEmail: settings.verifyEmail,
       requiredFields: settings.requiredFields,
       signUpFields,
       consent: { isAsked: settings.askForConsent, text: settings.consentText },

@@ -109,6 +109,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   state: Array.dedupe([...PlanState.literals, ...DisputeState.literals, ...DeliveryState.literals]),
   subject: ["Maintenance"],
   task: Task.literals,
+  tasks: [null, ["remind"], ["invoice", "charge"]],
   term: Term.literals,
   text: ["Store"],
   ticket: ["TCK-8"],
@@ -160,6 +161,7 @@ const inWords = HashSet.make(
   "state",
   "status",
   "task",
+  "tasks",
   "term",
 );
 

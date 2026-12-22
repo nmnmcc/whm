@@ -14,6 +14,7 @@ import {
   CustomerFileId,
   CustomerId,
   CustomerNoteId,
+  DailyRunId,
   DeliveryId,
   DisputeId,
   DomainId,
@@ -183,7 +184,7 @@ export const Message = Schema.TaggedUnion({
   /** Somebody has to do something. */
   StaffTodo: { todoId: TodoId },
   /** What the daily work has done on a day. */
-  StaffSummary: { day: CalendarDate },
+  StaffSummary: { runId: DailyRunId },
   /** Goes to the addresses that a hook leads to. */
   StaffEvent: { deliveryId: HookDeliveryId },
   StaffDispute: { disputeId: DisputeId },

@@ -9,12 +9,11 @@ import type { CustomerId, ServiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
-import * as DailyHistory from "#server/DailyHistory";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import { ModuleError } from "#server/modules/ModuleError";
-import { inquiry, operation } from "#server/Operation";
+import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Worker from "#server/Worker";
@@ -257,7 +256,7 @@ layer(World.layer, { buildPerTest: true })("Cards that end", (test) => {
       const tokens = yield* Effect.forEach(remaining, ({ token }) => PaymentTokens.open(token));
       assert.deepStrictEqual(Array.map(tokens, Redacted.value), ["tok_2"]);
       assert.include(yield* Ref.get(calls), "forget tok_1");
-      const forgotten = yield* inquiry(DailyHistory.day(CalendarDate.make("2025-03-02"), { task: "forget_card" }));
+      const forgotten = yield* World.dailyReport({ task: "forget_card" });
       assert.deepStrictEqual(
         Array.map(forgotten.entries.entries, ({ subject }) => subject?._tag === "Customer" && subject.customer.id),
         [id],

@@ -3113,7 +3113,7 @@
     --md-icon-size: 1.25rem;
   }
 
-  /* A form, and beside it what it comes to, which stays in sight while one fills it in. */
+  /* A form or a list, and beside it what it comes to, which stays in sight while one goes through it. */
   .form-beside {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

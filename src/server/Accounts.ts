@@ -127,7 +127,7 @@ export const admit = Effect.fn("Accounts.admit")(function* (email: Email) {
   yield* MailDomains.admit(email);
 });
 
-/** Makes an account for a visitor, as they sign in from then on. Answers who they are. */
+/** Makes an account for a visitor, as they sign in from then on. Answers who they are, and which account it is. */
 export const welcome = Effect.fn("Accounts.welcome")(function* (
   { cart, ...values }: Omit<Registration, "password">,
   login: { readonly passwordHash: string | null; readonly verifiedAt: DateTime.Utc | null },
@@ -141,7 +141,7 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
   if (Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
-  return person;
+  return { person, customerId: id };
 });
 
 /** Makes an account for a visitor and signs them in. Answers the token of the session. */
@@ -149,7 +149,7 @@ export const register = Effect.fn("Accounts.register")(function* ({ password, ..
   yield* admit(values.email);
   const passwordHash = yield* NewPasswords.hash(password, Option.none());
   return yield* operation(
-    Effect.flatMap(welcome(values, { passwordHash, verifiedAt: null }), (person) => Sessions.begin(person)),
+    Effect.flatMap(welcome(values, { passwordHash, verifiedAt: null }), ({ person }) => Sessions.begin(person)),
   );
 });
 

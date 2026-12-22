@@ -40,9 +40,9 @@ export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission)
 /** What a button says of itself while what it asked for is on its way. It keeps the focus meanwhile. */
 export const busy = (submission: Submission) => (submission._tag === "Pending" ? "true" : undefined);
 
-/** The button that sends a form. */
-export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission) =>
-  Button(h, { label, type: "submit", disabled: submission._tag === "Pending", softDisabled: true }).attr(
+/** The button that sends a form. It is tonal where the way on is another one. */
+export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission, color: "filled" | "tonal" = "filled") =>
+  Button(h, { label, color, type: "submit", disabled: submission._tag === "Pending", softDisabled: true }).attr(
     "aria-busy",
     busy(submission),
   );

@@ -1,8 +1,10 @@
 import { Array } from "effect";
 
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 
+import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -140,6 +142,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   todo: "tarefa",
   user: "pessoa",
 };
+
+const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
+  list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Rascunho de fatura de ${format.money(total)} criado`,
@@ -430,16 +435,23 @@ export const activity: Messages["activity"] = (format) => ({
     `Alíquota alterada de ${format.rate(before)} para ${format.rate(rate)} (${format.country(country)})`,
   JobRetried: ({ task, subject }) => `Nova tentativa de tarefa com falha: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Tarefa com falha descartada: ${vocabulary.task[task]} (${subject})`,
-  DailyWorkOrdered: () => "Tarefas diárias iniciadas manualmente",
+  DailyWorkOrdered: ({ tasks }) =>
+    tasks === null
+      ? "Tarefas diárias iniciadas manualmente"
+      : `Parte das tarefas diárias iniciada manualmente: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Teste enviado pela notificação ${hook}`,
-  DailyWorkDone: ({ failures }) =>
-    failures === 0
-      ? "Tarefas diárias concluídas"
-      : `Tarefas diárias concluídas com ${plural(format.count(failures), {
-          one: `${format.number(failures)} falha`,
-          many: `${format.number(failures)} de falhas`,
-          other: `${format.number(failures)} falhas`,
-        })}`,
+  DailyWorkDone: ({ failures, tasks }) => {
+    const failed = plural(format.count(failures), {
+      one: `${format.number(failures)} falha`,
+      many: `${format.number(failures)} de falhas`,
+      other: `${format.number(failures)} falhas`,
+    });
+    if (tasks === null)
+      return failures === 0 ? "Tarefas diárias concluídas" : `Tarefas diárias concluídas com ${failed}`;
+    return failures === 0
+      ? `Parte das tarefas diárias concluída: ${dailyTasks(format, tasks)}`
+      : `Parte das tarefas diárias concluída com ${failed}: ${dailyTasks(format, tasks)}`;
+  },
   HostedLooksOrdered: ({ services }) =>
     `Nova verificação ${plural(format.count(services), { one: `do domínio de ${format.number(services)} serviço de hospedagem`, many: `dos domínios de ${format.number(services)} de serviços de hospedagem`, other: `dos domínios de ${format.number(services)} serviços de hospedagem` })} solicitada`,
   FileHomeChanged: ({ fileKind, store }) =>

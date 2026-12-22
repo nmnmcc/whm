@@ -17,14 +17,18 @@ import { permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained } from "./Elsewhere.ts";
 
+/** What whoever orders is told of it. */
+export const told = ({ invoice, order: { id, number } }: Effect.Success<ReturnType<typeof Orders.place>>) => ({
+  id,
+  number,
+  invoice,
+});
+
 export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Orders.list(query)),
     place: ({ payload }) =>
-      Store.confirm(payload.cart).pipe(
-        Effect.andThen(changeOwn(Orders.place(payload))),
-        Effect.map(({ invoice, order: { id, number } }) => ({ id, number, invoice })),
-      ),
+      Store.confirm(payload.cart).pipe(Effect.andThen(changeOwn(Orders.place(payload))), Effect.map(told)),
     get: ({ params }) => readOwn(Orders.view(params.id)),
     tellPaid: () => changeOwn(Orders.tellPaid),
   }),

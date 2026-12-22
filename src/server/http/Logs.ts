@@ -1,14 +1,18 @@
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 
+import * as Daily from "../Daily.ts";
 import * as DailyHistory from "../DailyHistory.ts";
+import { beyond } from "../database/Changes.ts";
 import * as FirstPage from "../FirstPage.ts";
 import * as Health from "../Health.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
 import * as Search from "../Search.ts";
+import { explained } from "./Elsewhere.ts";
 
 export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
   handlers.handleAll({
@@ -19,9 +23,12 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
     retry: ({ params }) => operation(Logs.retry(params.id)),
     retryAll: () => operation(Logs.retryAll),
     dismiss: ({ params }) => operation(Logs.dismiss(params.id)),
-    dailyDays: ({ query }) => inquiry(DailyHistory.days(query)),
-    dailyDay: ({ params, query }) => inquiry(DailyHistory.day(params.day, query)),
-    orderDaily: () => operation(Logs.orderDaily),
+    dailyRuns: ({ query }) => inquiry(DailyHistory.runs(query)),
+    dailyRun: ({ params, query }) => inquiry(DailyHistory.report(params.id, query)),
+    orderDaily: ({ payload }) => operation(Daily.order(payload)),
+    dailyTasks: () => inquiry(DailyHistory.plan),
+    // What a part finds can lie elsewhere than in the database.
+    dailyDue: ({ params }) => Effect.andThen(beyond, explained(inquiry(Daily.due(params.task)))),
   }),
 );
 
