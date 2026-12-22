@@ -233,6 +233,8 @@ export const Activity = Schema.TaggedUnion({
   ServiceEdited: Service,
   /** Staff looked up its password. */
   ServicePasswordShown: Service,
+  /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
+  ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
   /** A mailbox was made at the panel of a service. */
   MailboxMade: { ...Service, address: Text },
@@ -285,6 +287,7 @@ export const Activity = Schema.TaggedUnion({
   TicketEdited: { ...Ticket, changes: Schema.Array(TicketChange) },
   /** The names of the custom fields that are different now, in the language of the operator. */
   TicketFieldsChanged: { ...Ticket, fields: Schema.Array(Text) },
+  TicketFieldPasswordShown: { ...Ticket, field: Text },
   TicketClosed: Ticket,
   /** Whoever asked has said how good the help was. */
   TicketJudged: Ticket,
@@ -346,7 +349,6 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
-  /** Staff looked up a password that was filled in for a custom field. */
   FieldPasswordShown: { field: Text },
   /** Staff noted something about the customer for each other. A sticky note is in sight wherever the customer is. */
   NoteAdded: { sticky: Schema.Boolean },

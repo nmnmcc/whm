@@ -20,6 +20,7 @@ import {
   Struct,
 } from "effect";
 
+import type { Activity } from "#domain/Activity";
 import {
   type AskedField,
   type Answers,
@@ -471,10 +472,11 @@ export const secretsOf = Effect.fn("CustomFields.secretsOf")(function* ({
   );
 });
 
-/** A password that was filled in, for staff who need it. The log keeps that it was shown, and in whose account. */
+/** A password that was filled in, for staff who need it. The log keeps that it was shown, and where it belongs. */
 export const password = Effect.fn("CustomFields.password")(function* (
   whose: Whose,
   key: FieldKey,
+  entryOf: (field: string) => Activity,
   customerId: CustomerId | null,
 ) {
   const writer = yield* Writer;
@@ -490,7 +492,7 @@ export const password = Effect.fn("CustomFields.password")(function* (
   );
   const sealed = yield* asked(Effect.succeed(secret ?? undefined));
   const { translate } = yield* officeWording;
-  yield* audit({ _tag: "FieldPasswordShown", field: translate(field) }, customerId);
+  yield* audit(entryOf(translate(field)), customerId);
   return { password: yield* vault.open("field", sealed) };
 });
 

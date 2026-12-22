@@ -58,6 +58,11 @@ export const findingsIn = ({ health, modules }: StaffTexts, { format }: Wording)
       tag: "Gateways" as const,
       href: StaffRoute.Gateways.href(),
     }),
+    BackupLate: ({ madeAt }) => ({
+      text: madeAt === null ? own.BackupLate.never : own.BackupLate.since(format.instant(madeAt)),
+      tag: "Backups" as const,
+      href: StaffRoute.Backups.href(),
+    }),
     OneStepOnly: ({ admins }) => ({
       text: own.OneStepOnly(format.count(admins)),
       tag: "Admins" as const,

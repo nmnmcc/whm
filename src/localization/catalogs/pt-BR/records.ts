@@ -214,6 +214,7 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} da fatura ${number} convertido em crédito com o cancelamento do pedido ${order}`,
   ServiceEdited: ({ service }) => `Serviço ${service} editado`,
   ServicePasswordShown: ({ service }) => `Senha do serviço ${service} consultada`,
+  ServiceFieldPasswordShown: ({ field, service }) => `Senha em “${field}” do serviço ${service} consultada`,
   MailboxMade: ({ service, address }) => `Caixa de e-mail ${address} criada para o serviço ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -336,6 +337,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketEdited: ({ ticket, changes }) => `Chamado ${ticket} editado: ${Array.join(Array.map(changes, changed), "; ")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Alteração de ${format.list(Array.map(fields, (name) => `“${name}”`))} no chamado ${ticket}`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `Senha em “${field}” no chamado ${ticket} consultada`,
   TicketDeleted: ({ ticket }) => `Chamado ${ticket} excluído`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} unidos ao chamado ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Mensagens do chamado ${ticket} movidas para o novo chamado ${into}`,

@@ -18,6 +18,7 @@ import {
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
+import type { FieldKey } from "#domain/CustomFields";
 import type { Receiving } from "#domain/Electronic";
 import type { ContactId, CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -249,6 +250,17 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ answers = {}, email,
     return yield* Credentials.moveUser(owner.id, email);
   }
   return yield* moveTo(email);
+});
+
+/** A password that was filled in for a custom field of an account, for staff who need it. */
+export const answeredPassword = Effect.fn("Accounts.answeredPassword")(function* (key: FieldKey) {
+  const { customer } = yield* Account;
+  return yield* CustomFields.password(
+    { _tag: "Customer", customerId: customer.id },
+    key,
+    (field) => ({ _tag: "FieldPasswordShown", field }),
+    customer.id,
+  );
 });
 
 /** Opens an account again, or marks one that is open as no longer in use. */

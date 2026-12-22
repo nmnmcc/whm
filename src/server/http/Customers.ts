@@ -51,8 +51,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     makeEntryLink: (request) => change(EntryLinks.make(request.payload))(request),
     consents: ({ params }) => inquiry(Logs.consents(params.id)),
     choosePayer: (request) => change(Accounts.choosePayer(request.payload.contactId))(request),
-    showPassword: ({ params: { id, key } }) =>
-      operation(CustomFields.password({ _tag: "Customer", customerId: id }, key, id)),
+    showPassword: (request) => change(Accounts.answeredPassword(request.params.key))(request),
     contacts: read(Accounts.contactList),
     addContact: (request) => change(Accounts.addContact(request.payload))(request),
     editContact: (request) => change(Accounts.editContact(request.params.contactId, request.payload))(request),

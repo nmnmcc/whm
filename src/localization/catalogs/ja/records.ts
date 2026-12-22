@@ -212,6 +212,7 @@ export const activity: Messages["activity"] = (format) => ({
     `注文 ${order} の取消により、請求書 ${number} の ${format.money(amount)} を残高に振替`,
   ServiceEdited: ({ service }) => `サービス ${service} を編集`,
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
+  ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -317,6 +318,7 @@ export const activity: Messages["activity"] = (format) => ({
     `お問い合わせ ${ticket} を編集：${Array.join(Array.map(changes, changed), "、")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `お問い合わせ ${ticket} の${format.list(Array.map(fields, (name) => `「${name}」`))}を変更`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `お問い合わせ ${ticket} の「${field}」のパスワードを表示`,
   TicketDeleted: ({ ticket }) => `お問い合わせ ${ticket} を削除`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} をお問い合わせ ${ticket} に統合`,
   TicketSplit: ({ ticket, into }) => `お問い合わせ ${ticket} のメッセージを新しいお問い合わせ ${into} に分割`,

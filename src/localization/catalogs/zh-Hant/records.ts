@@ -209,6 +209,7 @@ export const activity: Messages["activity"] = (format) => ({
     `撤銷訂單 ${order}，將帳單 ${number} 中的 ${format.money(amount)} 轉為餘額`,
   ServiceEdited: ({ service }) => `修改服務 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
+  ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
   MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -310,6 +311,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketEdited: ({ ticket, changes }) => `修改工單 ${ticket}：${Array.join(Array.map(changes, changed), "；")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `修改工單 ${ticket} 的${format.list(Array.map(fields, (name) => `「${name}」`))}`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `查看工單 ${ticket} 的「${field}」中的密碼`,
   TicketDeleted: ({ ticket }) => `刪除工單 ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `將工單 ${format.list(merged)} 合併到工單 ${ticket}`,
   TicketSplit: ({ ticket, into }) => `將工單 ${ticket} 的部分訊息拆分為新工單 ${into}`,

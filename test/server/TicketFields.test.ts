@@ -237,7 +237,12 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
       assert.strictEqual(Redacted.value((yield* shownTo(admin, fieldIds.root)).password), "hunter2");
       const { read } = yield* Database;
       const last = yield* known(read.query.activities.findFirst({ orderBy: { id: "desc" } }));
-      assert.deepStrictEqual(last.activity, { _tag: "FieldPasswordShown", field: "root_password" });
+      assert.deepStrictEqual(last.activity, {
+        _tag: "TicketFieldPasswordShown",
+        ticketId: opened.id,
+        ticket: opened.number,
+        field: "root_password",
+      });
       assert.strictEqual(last.customerId, id);
 
       // What is no password, what is empty, and the tickets of other departments are not there.

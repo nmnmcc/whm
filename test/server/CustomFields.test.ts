@@ -239,9 +239,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
       assert.notInclude(file, "secret");
       // Staff who may see it have the log say so.
       const shown = (name: string) =>
-        operation(CustomFields.password({ _tag: "Customer", customerId: id }, FieldKey.make(name), id)).pipe(
-          Desk.asAdmin(ada),
-        );
+        World.onAccount(id, Accounts.answeredPassword(FieldKey.make(name))).pipe(Desk.asAdmin(ada));
       assert.strictEqual(yield* Desk.answerOf(shown("tax_office")), "NotFound");
       assert.strictEqual(Redacted.value((yield* shown("old_panel")).password), "hunter2");
       const { read } = yield* Database;
@@ -293,6 +291,13 @@ layer(Post.layer, { buildPerTest: true })("Custom fields of products", (test) =>
           ["project", "Loom"],
         ],
       );
+      const looked = yield* World.onAccount(id, Services.answeredPassword(service.id, FieldKey.make("old_panel"))).pipe(
+        Desk.asAdmin(ada),
+      );
+      assert.strictEqual(Redacted.value(looked.password), "hunter2");
+      const { read } = yield* Database;
+      const { activity } = yield* known(read.query.activities.findFirst({ orderBy: { id: "desc" } }));
+      assert.deepInclude(activity, { _tag: "ServiceFieldPasswordShown", serviceId: service.id, field: "old_panel" });
       const body =
         "{{serviceFields.project}}, {{#serviceFields.backups}}saved{{/serviceFields.backups}}, {{serviceFields.old_panel}}{{serviceFields.rack}}.";
       yield* operation(Templates.save("ServiceWelcome", "en", { subject: "Hello", body })).pipe(Desk.asAdmin(ada));

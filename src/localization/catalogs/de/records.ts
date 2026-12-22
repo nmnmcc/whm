@@ -220,6 +220,7 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} der Rechnung ${number} in Guthaben umgewandelt, da Bestellung ${order} zurückgezogen wurde`,
   ServiceEdited: ({ service }) => `Dienst ${service} bearbeitet`,
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
+  ServiceFieldPasswordShown: ({ field, service }) => `Passwort unter „${field}“ von Dienst ${service} angezeigt`,
   MailboxMade: ({ service, address }) => `Postfach ${address} für Dienst ${service} angelegt`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -342,6 +343,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Anfrage ${ticket} bearbeitet: ${Array.join(Array.map(changes, changed), "; ")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `${format.list(Array.map(fields, (name) => `„${name}“`))} in Anfrage ${ticket} geändert`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `Passwort unter „${field}“ in Anfrage ${ticket} angezeigt`,
   TicketDeleted: ({ ticket }) => `Anfrage ${ticket} gelöscht`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} mit Anfrage ${ticket} zusammengeführt`,
   TicketSplit: ({ ticket, into }) => `Nachrichten aus Anfrage ${ticket} in die neue Anfrage ${into} verschoben`,

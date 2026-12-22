@@ -147,6 +147,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Turned ${format.money(amount)} of invoice ${number} into credit, as order ${order} was withdrawn`,
   ServiceEdited: ({ service }) => `Edited service ${service}`,
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
+  ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
   MailboxMade: ({ service, address }) => `Made the mailbox ${address} of service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -267,6 +268,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketEdited: ({ ticket, changes }) => `Edited ticket ${ticket}: ${Array.join(Array.map(changes, changed), "; ")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Changed ${format.list(Array.map(fields, (name) => `“${name}”`))} in ticket ${ticket}`,
+  TicketFieldPasswordShown: ({ field, ticket }) => `Looked up the password under “${field}” in ticket ${ticket}`,
   TicketDeleted: ({ ticket }) => `Deleted ticket ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Merged ${format.list(merged)} into ticket ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Moved messages of ticket ${ticket} to the new ticket ${into}`,

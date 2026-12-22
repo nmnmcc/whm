@@ -432,8 +432,15 @@ export const answer = Effect.fn("Services.answer")(function* (id: ServiceId, ans
 
 /** A password that was filled in for a custom field of a service, for staff who need it. */
 export const answeredPassword = Effect.fn("Services.answeredPassword")(function* (id: ServiceId, key: FieldKey) {
-  const { customerId, productId } = yield* serviceOf(id);
-  return yield* CustomFields.password({ _tag: "Service", serviceId: id, productId }, key, customerId);
+  const service = yield* serviceOf(id);
+  const { customerId, productId } = service;
+  const referred = yield* reference(service);
+  return yield* CustomFields.password(
+    { _tag: "Service", serviceId: id, productId },
+    key,
+    (field) => ({ _tag: "ServiceFieldPasswordShown", ...referred, field }),
+    customerId,
+  );
 });
 
 /** Has the add-ons of a service ended that has ended itself. */

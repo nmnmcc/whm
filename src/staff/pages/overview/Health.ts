@@ -1,11 +1,11 @@
 /** What is not well with this installation, and what it runs on. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Facts } from "#components/Show";
+import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { checks, type Finding } from "#domain/Health";
 
@@ -41,12 +41,14 @@ export const Health = Html.component({
             page.title(h.h1),
             NewRelease(h, { props: {} }),
             Loaded(h, words, h.queries.health, ({ findings, vitals }) => {
-              const isFound = (check: Finding["_tag"]) => Array.some(findings, ({ _tag }) => _tag === check);
-              // What nobody sends cannot get lost either.
-              const fine = Array.filter(
-                checks,
-                (check) => !isFound(check) && (check !== "MailsNotSent" || !isFound("MailsOnlyLogged")),
-              );
+              const { backups } = vitals;
+              const found = Array.map(findings, Struct.get("_tag"));
+              // What nobody does, or has done yet, cannot go wrong, but it is not fine either.
+              const undone: ReadonlyArray<Finding["_tag"]> = [
+                ...(Array.contains(found, "MailsOnlyLogged") ? ["MailsNotSent" as const] : []),
+                ...((backups?.madeAt ?? null) === null ? ["BackupLate" as const] : []),
+              ];
+              const fine = Array.difference(checks, [...found, ...undone]);
               return h.div.class("stack-l stack").children(
                 Array.isReadonlyArrayEmpty(findings)
                   ? h.p.class("notice").children(own.well)
@@ -77,8 +79,22 @@ export const Health = Html.component({
                       own.files(format.count(vitals.attachments), format.fileSize(vitals.attachmentBytes)),
                     ],
                     [own.jobs, format.number(vitals.jobs)],
+                    [
+                      own.lastBackup,
+                      backups === null
+                        ? null
+                        : backups.madeAt === null
+                          ? own.noBackup
+                          : Moment(h, words, backups.madeAt),
+                    ],
                   ]),
-                  h.p(own.backups),
+                  backups === null
+                    ? h.p(
+                        own.backups.unplanned,
+                        " ",
+                        visit.sees("Backups") && h.a.attr("href", StaffRoute.Backups.href()).children(own.backups.plan),
+                      )
+                    : h.p(own.backups.planned),
                 ),
               );
             }),

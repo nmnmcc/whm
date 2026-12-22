@@ -214,6 +214,8 @@ export const activity: Messages["activity"] = (format) => ({
     `Conversion en crédit de ${format.money(amount)} de la facture ${number} après l’annulation de la commande ${order}`,
   ServiceEdited: ({ service }) => `Modification du service ${service}`,
   ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
+  ServiceFieldPasswordShown: ({ field, service }) =>
+    `Consultation du mot de passe sous « ${field} » du service ${service}`,
   MailboxMade: ({ service, address }) => `Création de la boîte aux lettres ${address} du service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -341,6 +343,8 @@ export const activity: Messages["activity"] = (format) => ({
     `Modification de la demande ${ticket} : ${Array.join(Array.map(changes, changed), " ; ")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Modification de ${format.list(Array.map(fields, (name) => `« ${name} »`))} dans la demande ${ticket}`,
+  TicketFieldPasswordShown: ({ field, ticket }) =>
+    `Consultation du mot de passe sous « ${field} » dans la demande ${ticket}`,
   TicketDeleted: ({ ticket }) => `Suppression de la demande ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Fusion de ${format.list(merged)} avec la demande ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Déplacement de messages de la demande ${ticket} vers la nouvelle demande ${into}`,

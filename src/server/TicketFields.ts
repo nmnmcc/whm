@@ -13,7 +13,7 @@ import { type Answers, type FieldInput, type FilledField, questionOf, Questions 
 import { Refused } from "#domain/Errors";
 import type { CustomerId, DepartmentId, FieldId, TicketId } from "#domain/Ids";
 import { unknownIn } from "#domain/Placeholders";
-import type { FieldPlaceholder } from "#domain/Support";
+import type { FieldPlaceholder, TicketNumber } from "#domain/Support";
 
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -68,13 +68,25 @@ export const shown = Effect.fnUntraced(function* (ticket: Ticket, asking: Asking
  * have the same key.
  */
 export const password = Effect.fnUntraced(function* (
-  { customerId, id }: Pick<Ticket, "id"> & { readonly customerId: CustomerId | null },
+  {
+    customerId,
+    id,
+    number,
+  }: Pick<Ticket, "id"> & {
+    readonly number: TicketNumber;
+    readonly customerId: CustomerId | null;
+  },
   fieldId: FieldId,
 ) {
   const { read } = yield* Database;
   const field = yield* asked(read.query.fields.findFirst({ where: { id: fieldId } }));
   const departmentId = yield* asked(Effect.succeed(field.departmentId ?? undefined));
-  return yield* CustomFields.password({ _tag: "Ticket", ticketId: id, departmentId }, field.key, customerId);
+  return yield* CustomFields.password(
+    { _tag: "Ticket", ticketId: id, departmentId },
+    field.key,
+    (name) => ({ _tag: "TicketFieldPasswordShown", ticketId: id, ticket: number, field: name }),
+    customerId,
+  );
 });
 
 /** Takes what is filled in for the fields of a ticket. Answers the names of those that changed. */
