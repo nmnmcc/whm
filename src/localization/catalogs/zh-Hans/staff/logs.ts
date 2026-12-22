@@ -107,6 +107,13 @@ export const logs: StaffTexts["logs"] = {
       backup: "无法创建或保存备份。请检查备份的保存位置，并确认本服务器已安装 pg_dump。下一次备份将在明天进行。",
     },
   },
+  mistakes: {
+    intro:
+      "wsctl 自身出错时，会向当时的用户显示一个代码。您可以在这里查找它。原因记录在程序日志中带有同一代码的那一行。",
+    code: "代码",
+    where: "位置",
+    trace: "跟踪 ID",
+  },
   daily: {
     days: "按日记录",
     none: "每日任务尚未执行过。",

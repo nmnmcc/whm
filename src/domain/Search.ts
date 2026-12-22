@@ -2,6 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { ContactId, DomainId, QuoteId, TicketId, TransactionId } from "./Ids.ts";
+import { MistakeEntry } from "./Logs.ts";
 import { Money } from "./Money.ts";
 import type { Permission } from "./Permission.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
@@ -41,6 +42,8 @@ export const Hit = Schema.TaggedUnion({
   },
   /** A card that a customer keeps, by its last four digits. */
   Card: { label: Schema.String, customer: CustomerName },
+  /** Something at which wsctl has failed, by the code that somebody was told. */
+  Mistake: MistakeEntry.fields,
 });
 export type Hit = typeof Hit.Type;
 export const HitKind = Schema.Literals(Struct.keys(Hit.cases));
@@ -58,6 +61,7 @@ export const needsOfHit: Readonly<Record<HitKind, Permission>> = {
   Ticket: "support",
   Payment: "billing",
   Card: "billing",
+  Mistake: "logs",
 };
 
 /**

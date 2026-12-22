@@ -39,10 +39,12 @@ import { StaffIdentity } from "#domain/api/Access";
 import { NoSuchCall, Protocol, TooLarge, WrongMediaType, WrongMethod } from "#domain/api/Protocol";
 import { openapiPath } from "#domain/api/StaffSide";
 import { Denial } from "#domain/Errors";
+import { codeOf } from "#domain/Logs";
 import { catalogs } from "#localization/Catalogs";
 import { denialText } from "#localization/Refusals";
 
 import { Database } from "../database/Database.ts";
+import * as Mistakes from "../Mistakes.ts";
 import { office } from "../Operation.ts";
 import { wordingFor } from "../Wording.ts";
 import { languageOf, readingOf } from "./Reader.ts";
@@ -155,13 +157,15 @@ export const traced = HttpMiddleware.make((httpEffect) =>
 
 /**
  * Logs a mistake of wsctl under a code, and says to whoever asked what they
- * can do about it. The code is the beginning of the ID of the trace. The texts
+ * can do about it. Staff find it under the code. The texts
  * are not those of the operator, as the database may be what does not work.
  */
 export const apology = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
   const { traceId } = yield* Effect.orDie(Effect.currentSpan);
-  const code = String.slice(0, 8)(traceId);
+  const { method, originalUrl } = yield* HttpServerRequest.HttpServerRequest;
+  const code = codeOf(traceId);
   yield* Effect.annotateLogs(ErrorReporter.report(cause), { code });
+  yield* Mistakes.note(traceId, method, originalUrl);
   const language = languageOf(yield* HttpServerRequest.HttpServerRequest, "en");
   return { code, language, text: catalogs[language].denial.broken(code) };
 }, Effect.withSpan("mistake"));

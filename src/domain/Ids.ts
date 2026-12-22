@@ -144,6 +144,9 @@ export type JointPaymentId = typeof JointPaymentId.Type;
 export const MailId = id().pipe(Schema.brand("MailId"));
 export type MailId = typeof MailId.Type;
 
+export const MistakeId = id().pipe(Schema.brand("MistakeId"));
+export type MistakeId = typeof MistakeId.Type;
+
 export const ModuleLogId = id().pipe(Schema.brand("ModuleLogId"));
 export type ModuleLogId = typeof ModuleLogId.Type;
 

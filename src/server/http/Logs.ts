@@ -14,6 +14,7 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
   handlers.handleAll({
     activities: ({ query }) => inquiry(Logs.activities(query)),
     calls: ({ query }) => inquiry(Logs.calls(query)),
+    mistakes: ({ query }) => inquiry(Logs.mistakes(query)),
     failures: ({ query }) => inquiry(Logs.failures(query)),
     retry: ({ params }) => operation(Logs.retry(params.id)),
     retryAll: () => operation(Logs.retryAll),

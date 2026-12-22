@@ -774,6 +774,7 @@ const leftovers = Effect.gen(function* () {
     incomingMails,
     keptCalls,
     leases,
+    mistakes,
     moduleLogs,
     premiumNames,
     sessions,
@@ -797,6 +798,7 @@ const leftovers = Effect.gen(function* () {
   yield* writer.delete(accessTokens).where(lt(accessTokens.expiresAt, now));
   yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
   yield* writer.delete(tries).where(lt(tries.backAt, sql`now()`));
+  yield* writer.delete(mistakes).where(lt(mistakes.createdAt, old));
   yield* writer.delete(keptCalls).where(lt(keptCalls.begunAt, sql`now() - interval '1 day'`));
   yield* writer.delete(premiumNames).where(lt(premiumNames.foundAt, Premiums.outdated(now)));
   yield* Users.removeIdle;

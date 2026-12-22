@@ -12,6 +12,7 @@ import {
   TicketBadge,
 } from "#components/Status";
 import type { Wording } from "#components/Words";
+import { codeOf } from "#domain/Logs";
 import { Hit, type HitKind } from "#domain/Search";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -29,6 +30,7 @@ export const kindNames = ({ search, titles }: StaffTexts): Readonly<Record<HitKi
   Ticket: titles.Tickets,
   Payment: titles.Transactions,
   Card: search.cards,
+  Mistake: titles.Mistakes,
 });
 
 const lists = {
@@ -42,6 +44,7 @@ const lists = {
   Ticket: StaffRoute.Tickets,
   Payment: StaffRoute.Transactions,
   Card: null,
+  Mistake: StaffRoute.Mistakes,
 };
 
 /** The address of the list that has all of a kind, for whoever wants to see more of it. */
@@ -109,6 +112,11 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
       name: label,
       about: customer.name,
     }),
+    Mistake: ({ createdAt, method, path, trace }) => ({
+      href: StaffRoute.Mistakes.href({ search: { search: trace } }),
+      name: codeOf(trace),
+      about: joined(`${method} ${path}`, format.instant(createdAt)),
+    }),
   });
 
 /** The state of a hit, for those that have one. */
@@ -124,4 +132,5 @@ export const HitBadge = <M>(h: Html.H<M>, words: Wording, hit: Hit) =>
     Ticket: ({ status }) => TicketBadge(h, words, status),
     Payment: () => null,
     Card: () => null,
+    Mistake: () => null,
   });

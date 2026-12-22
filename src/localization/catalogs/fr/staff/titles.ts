@@ -165,6 +165,7 @@ export const titles: StaffTexts["titles"] = {
   HostedDomains: "Domaines hébergés",
   Whois: "Consulter un domaine",
   Failures: "Tâches en échec",
+  Mistakes: "Erreurs de wsctl",
   Calendar: "Calendrier",
   Todos: "À faire",
   Board: "Tableau",

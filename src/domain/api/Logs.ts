@@ -13,6 +13,8 @@ import {
   ActivityFilter,
   FailureEntry,
   FailureFilter,
+  MistakeEntry,
+  MistakeFilter,
   ModuleLogEntry,
   ModuleLogFilter,
 } from "../Logs.ts";
@@ -31,6 +33,8 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("activities", "/activities", { query: ActivityFilter, success: Page(ActivityEntry), error }),
     /** What wsctl has asked other systems and what they have answered, the newest first. */
     HttpApiEndpoint.get("calls", "/module-calls", { query: ModuleLogFilter, success: Page(ModuleLogEntry), error }),
+    /** What wsctl itself has failed at, the newest first, with the codes that people were told. */
+    HttpApiEndpoint.get("mistakes", "/mistakes", { query: MistakeFilter, success: Page(MistakeEntry), error }),
     /** The jobs that wsctl has given up, the newest first. */
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     /** Does a job again that was given up. */

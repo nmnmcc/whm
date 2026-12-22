@@ -116,6 +116,13 @@ export const logs = {
         "The backup could not be made or kept. Check where backups go, and that pg_dump is installed on this server. The next one is made tomorrow.",
     },
   },
+  mistakes: {
+    intro:
+      "When something goes wrong in wsctl itself, whoever was there is shown a code. Look for it here. The log of the program says why it happened, in a line with the same code.",
+    code: "Code",
+    where: "Where",
+    trace: "Trace",
+  },
   daily: {
     days: "Days",
     none: "The daily work has not been done yet.",

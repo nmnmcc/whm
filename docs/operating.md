@@ -161,6 +161,10 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 (**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
 (**Received mails**).
 
+**A code** such as `4f2a1b3c` is what people see when wsctl itself fails. Enter it in the search at the top of the pages: it
+leads to **Errors of wsctl**, which has the page or the call, the time and the trace. The cause is only in the journal, as it can
+name anything: `journalctl -u wsctl --grep=code=4f2a1b3c`.
+
 **[Notifications](notifications.md)** tell a program, a chat or an address of failed payments and whatever else you want to
 know of at once.
 

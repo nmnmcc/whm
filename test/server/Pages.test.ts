@@ -27,10 +27,11 @@ import { Backend } from "#server/http/Backend";
 import * as Pages from "#server/http/Pages";
 import { traced } from "#server/http/Protocol";
 import * as Observability from "#server/Observability";
-import { operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
+import * as Search from "#server/Search";
 import * as Sessions from "#server/Sessions";
 
-import { addAdmin } from "../support/desk.ts";
+import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
@@ -201,6 +202,8 @@ layer(services)("A page", (test) => {
       assert.include(partly.text, "<html");
       assert.include(partly.text, "name the code 4f2a1b3c.");
       assert.include(logged, "4f2a1b3c");
+      const groups = yield* inquiry(Search.find({ q: "4f2a1b3c" })).pipe(asAdmin(yield* addAdmin("Finder")));
+      World.isWith(groups[0]?.entries[0], { _tag: "Mistake", trace });
 
       // Nothing works, not even what says how the page looks.
       const { status, text } = yield* asked("de").pipe(without("settings"));

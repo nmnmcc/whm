@@ -560,7 +560,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Keep the module log for",
-      help: "Calls to panels, registrars and payment providers, failed work, what notifications sent, and the days of the daily work.",
+      help: "Calls to panels, registrars and payment providers, failed work, errors of wsctl, what notifications sent, and the days of the daily work.",
     },
     deleteActivitiesAfter: {
       label: "Delete entries of the activity log after",
