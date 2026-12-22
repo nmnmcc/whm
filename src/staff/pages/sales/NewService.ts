@@ -22,6 +22,7 @@ import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { RecordGroups } from "./RecordGroups.ts";
 import { GetService } from "./Service.ts";
 import { ServiceFields } from "./ServiceFields.ts";
 import { ListPlaces } from "./ServiceForms.ts";
@@ -111,50 +112,56 @@ export const NewService = Html.component({
               item._tag === "Product"
                 ? Array.findFirst(places.products, (each) => each.id === item.productId)
                 : Option.none();
-            return fields.form(
-              fields.select(fields.cell("status"), {
-                label: sales.state,
-                options: Array.map(Input.fields.status.literals, (status) => ({
-                  value: status,
-                  label: vocabulary.serviceStatus[status],
-                })),
-              }),
-              fields.day(fields.cell("registeredOn"), { label: sales.service.since }),
-              ...ServiceFields(
-                words,
-                texts,
-                fields,
-                { path: "", value, set: (next) => set({ ...value, ...next }) },
-                {
-                  places,
-                  currency,
-                  firstHint: own.firstHint,
-                  hasPassword: false,
-                  isAddon: parentId !== null,
-                  mayLink: visit.may("services.passwords"),
-                  serverId: null,
-                },
-              ),
-              ...Option.match(product, {
-                onNone: () => [],
-                onSome: ({ id: productId }) => [
-                  ChosenProduct(h, {
-                    props: { id, productId, cycle: billing.cycle },
-                    view: ({ choosable }) =>
-                      Loaded(h, words, choosable, ({ options }) => {
-                        const complete = { ...settings, value: { ...settingsOf(options, []), ...settings.value } };
-                        return h.div
-                          .class("stack")
-                          .children(
-                            ...Array.map(options, (option) =>
-                              h.div.key(option.id).children(ChoiceField(words, fields, complete, option)),
-                            ),
-                          );
-                      }),
-                  }),
+            const shared = ServiceFields(
+              words,
+              texts,
+              fields,
+              { path: "", value, set: (next) => set({ ...value, ...next }) },
+              {
+                places,
+                currency,
+                firstHint: own.firstHint,
+                isAddon: parentId !== null,
+                mayLink: visit.may("services.passwords"),
+                stored: null,
+              },
+            );
+            const status = fields.select(fields.cell("status"), {
+              label: sales.state,
+              options: Array.map(Input.fields.status.literals, (each) => ({
+                value: each,
+                label: vocabulary.serviceStatus[each],
+              })),
+            });
+            const options = Option.match(product, {
+              onNone: () => null,
+              onSome: ({ id: productId }) =>
+                ChosenProduct(h, {
+                  props: { id, productId, cycle: billing.cycle },
+                  view: ({ choosable }) =>
+                    Loaded(h, words, choosable, ({ options: offered }) => {
+                      const complete = { ...settings, value: { ...settingsOf(offered, []), ...settings.value } };
+                      return h.div
+                        .class("stack")
+                        .children(
+                          ...Array.map(offered, (option) =>
+                            h.div.key(option.id).children(ChoiceField(words, fields, complete, option)),
+                          ),
+                        );
+                    }),
+                }),
+            });
+            return fields.sheet(
+              ...RecordGroups(fields, own.groups, {
+                ...shared,
+                what: [status, ...shared.what, options],
+                money: [
+                  ...shared.money,
+                  fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
                 ],
+                dates: [fields.day(fields.cell("registeredOn"), { label: sales.service.since }), ...shared.dates],
               }),
-              fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
+              shared.notes,
               fields.submit(own.submit),
             );
           },

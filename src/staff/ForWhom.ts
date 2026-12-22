@@ -1,0 +1,48 @@
+/**
+ * What is made for a customer has its page at that customer. Whoever begins
+ * elsewhere is asked in front of a list for whom it is, and gets there.
+ */
+import { Schema } from "effect";
+import { Command, Component, Router, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import { Front } from "#components/Front";
+import { CustomerId } from "#domain/Ids";
+
+import { customerQueries, WhichCustomer } from "./CustomerField.ts";
+import { StaffRoute } from "./routes.ts";
+import { Texts } from "./Texts.ts";
+
+const Message = UiSchema.TaggedEnum({ Chosen: { id: CustomerId } });
+
+const { NewInvoice, NewOrder } = Router.navigable(StaffRoute);
+
+export const ForWhom = Html.component({
+  name: "ForWhom",
+  props: Schema.Struct({
+    /** What is made. */
+    of: Schema.Literals(["NewInvoice", "NewOrder"]),
+    isOpen: Schema.Boolean,
+  }),
+  model: Schema.Null,
+  message: Message,
+  reads: { texts: Texts },
+})
+  .make({
+    init: () => null,
+    update: {
+      Chosen: ($, { id }) => {
+        const params = { params: { id } };
+        const way = $.props.of === "NewOrder" ? NewOrder.push(params) : NewInvoice.push(params);
+        return $.run(way.pipe(Command.asNoop));
+      },
+    },
+    view: (h) => {
+      const { isOpen, of } = h.props;
+      return Front(h, {
+        props: { title: isOpen ? h.reads.texts.titles[of] : null, name: "edit" },
+        slots: { form: isOpen ? WhichCustomer(h, { onEmit: { Picked: ({ id }) => Message.Chosen({ id }) } }) : null },
+      });
+    },
+  })
+  .pipe(Component.provide(customerQueries));

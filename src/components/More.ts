@@ -1,12 +1,13 @@
 /** What else can be done with something, in a menu: the things that are not needed every day, and those that destroy something. */
 import { IconButton } from "@nmnmcc/material/IconButton";
 import { Menu, MenuItem, MenuLinkItem } from "@nmnmcc/material/Menu";
-import { Array, Option, Record, Schema } from "effect";
+import { Array, Option, Record, Schema, String } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import type { Need } from "#domain/Permission";
+import { Refusals } from "#domain/Several";
 
 import { Doubt, Doubting } from "./Doubt.ts";
 import { explain, Failure } from "./Failure.ts";
@@ -20,6 +21,8 @@ const about = {
   icon: Schema.String,
   /** Whether it destroys something. */
   isBad: Schema.optionalKey(Schema.Boolean),
+  /** The key that does the same on this page. */
+  shortcut: Schema.optionalKey(Schema.String),
 };
 
 /** A page that it leads to, or something that is done at the server. */
@@ -40,16 +43,23 @@ type Entry = typeof Entry.Type;
 const doneBy = (entries: ReadonlyArray<Entry>, name: string) =>
   Array.findFirst(entries, (entry) => ("name" in entry && entry.name === name ? Option.some(entry) : Option.none()));
 
+const Refused = Refusals(Schema.String);
+
+/** What was done, and what of several things was left as it is. */
+const Done = { name: Schema.String, refused: Refused };
+
+const refusedIn = (sent: unknown) => (Schema.is(Refused)(sent) ? sent : []);
+
 const Message = UiSchema.TaggedEnum({
   Asked: { isOpen: Schema.Boolean },
   Picked: { value: Schema.String },
   Closed: {},
   Confirmed: {},
-  Done: { name: Schema.String },
+  Done,
   Failed: { failure: Failure },
 });
 
-const Events = UiSchema.TaggedEnum({ Done: { name: Schema.String } });
+const Events = UiSchema.TaggedEnum({ Done });
 
 interface Doing<Subject, R> {
   readonly run: (name: string, subject: Subject) => Command.Command<typeof Message.Type, R>;
@@ -70,7 +80,7 @@ export const doing = <Subject, Args, Sent, R>({
   const run = (name: string, subject: Subject) =>
     command.make(args(subject)).pipe(
       Command.match({
-        onSuccess: () => Message.Done({ name }),
+        onSuccess: (sent) => Message.Done({ name, refused: refusedIn(sent) }),
         onFailure: (failure) => Message.Failed({ failure }),
       }),
     );
@@ -116,8 +126,8 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
             : start(value),
         Closed: () => $.evolve({ asked: () => null }),
         Confirmed: () => ($.model.asked === null ? $.model : start($.model.asked)),
-        Done: ({ name: done }) => {
-          const next = $.emit(Events.Done({ name: done }));
+        Done: ({ name: done, refused }) => {
+          const next = $.emit(Events.Done({ name: done, refused }));
           const success = Option.flatMap(doneBy(entries, done), (entry) => Option.fromUndefinedOr(entry.success));
           return Option.match(success, { onNone: () => next, onSome: (text) => next.send(ToastProvider, told(text)) });
         },
@@ -157,12 +167,20 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
             menu.positioner(h.div).children(
               menu.popup(h.div.attr("aria-label", label)).children(
                 ...Array.map(entries, (entry) => {
-                  const looks = { label: entry.label, leadingIcon: entry.icon };
+                  const { shortcut } = entry;
+                  const looks = {
+                    label: entry.label,
+                    leadingIcon: entry.icon,
+                    ...(shortcut === undefined ? {} : { trailingText: String.toUpperCase(shortcut) }),
+                  };
                   const isBad = entry.isBad === true && "danger";
+                  const keys = { "aria-keyshortcuts": shortcut };
                   return "name" in entry
-                    ? menu.item({ element: MenuItem(h, looks).class(isBad), value: entry.name })
+                    ? menu.item({ element: MenuItem(h, looks).class(isBad).attrs(keys), value: entry.name })
                     : menu.linkItem({
-                        element: MenuLinkItem(h, { ...looks, href: entry.href }).class(isBad),
+                        element: MenuLinkItem(h, { ...looks, href: entry.href })
+                          .class(isBad)
+                          .attrs(keys),
                         value: entry.href,
                       });
                 }),

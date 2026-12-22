@@ -120,6 +120,9 @@ const New = Schema.Literal("new");
 /** Which of the extensions of a registrar are shown. */
 export const CostsShown = Schema.Literals(["losses", "fresh", "onSale"]);
 
+/** Whether it is asked for whom something new in a list is. */
+const asked = Schema.optionalKey(New);
+
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
 
@@ -129,6 +132,10 @@ export type CalendarView = typeof CalendarView.Type;
 
 /** The forms that can be in front of a ticket. */
 export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill"]);
+
+/** The forms that can be in front of an order. */
+export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);
+export type OrderForm = typeof OrderForm.Type;
 
 export const StaffRoute = Route.union({
   Overview: Route.make("/admin", {
@@ -233,11 +240,19 @@ export const StaffRoute = Route.union({
   NewFollowUp: Route.make("/admin/follow-ups/new"),
   FollowUp: Route.make("/admin/follow-ups/:id", { params: { id: FollowUpId } }),
 
-  Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
+  /** Those that wait are worked off one after the other: the one that is open, and what is asked about it in front of it. */
+  Orders: Route.make("/admin/orders", {
+    search: {
+      ...StaffOrderFilter.fields,
+      open: Schema.optionalKey(OrderId),
+      form: Schema.optionalKey(OrderForm),
+      edit: asked,
+    },
+  }),
   NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
   Order: Route.make("/admin/orders/:id", {
     params: { id: OrderId },
-    search: { form: Schema.optionalKey(Schema.Literals(["withdraw", "label", "affiliate"])) },
+    search: { form: Schema.optionalKey(OrderForm) },
   }),
   OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
@@ -270,7 +285,7 @@ export const StaffRoute = Route.union({
   Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
   DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
 
-  Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
+  Invoices: Route.make("/admin/invoices", { search: { ...StaffInvoiceFilter.fields, edit: asked } }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
   Billables: Route.make("/admin/billables", { search: BillableFilter.fields }),

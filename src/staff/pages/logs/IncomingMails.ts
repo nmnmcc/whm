@@ -17,10 +17,11 @@ import { MailOutcome } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
+import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Days, EntryLine, Message, NoEntries, opening, Panes } from "./Log.ts";
+import { Days, EntryLine, Message, NoEntries } from "./Log.ts";
 
 class ListIncoming extends UiHttpApi.QueryService<ListIncoming>()("staff/ListIncomingMails", {
   ...queries,

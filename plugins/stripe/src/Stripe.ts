@@ -137,6 +137,7 @@ const Method = Schema.Struct({
         last4: Schema.String,
         exp_month: Schema.Int,
         exp_year: Schema.Int,
+        country: Schema.optionalKey(Schema.NullOr(Schema.String)),
       }),
     ),
   ),
@@ -302,6 +303,7 @@ const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Gateway.Ev
       amount: fromStripe(intent.amount_received, intent.currency),
       fee,
       kept: keptBy(intent),
+      ...Gateway.cardFrom(intent.payment_method?.card?.country),
     },
   ];
 };

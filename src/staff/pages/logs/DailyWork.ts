@@ -18,11 +18,12 @@ import { type DailyCount, type DailySubject, DailyTask } from "#domain/DailyWork
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetCounts } from "../../Waiting.ts";
-import { EntryLine, Message, opening, Panes } from "./Log.ts";
+import { EntryLine, Message } from "./Log.ts";
 import { TroubleText } from "./TroubleText.ts";
 
 class ListDailyDays extends UiHttpApi.QueryService<ListDailyDays>()("staff/ListDailyDays", {

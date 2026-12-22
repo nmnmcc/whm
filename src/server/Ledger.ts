@@ -19,7 +19,7 @@ import type { CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
 import type { InvoiceId, TransactionId } from "#domain/Ids";
 import { inDecimals, type Money } from "#domain/Money";
-import type { CurrencyCode } from "#domain/Text";
+import type { CountryCode, CurrencyCode } from "#domain/Text";
 
 import { Actor, adminId } from "./Actor.ts";
 import * as Corrections from "./Corrections.ts";
@@ -284,6 +284,8 @@ export interface Payment {
   /** The day on which the money moved, if that is not today. */
   readonly paidOn?: CalendarDate | undefined;
   readonly taken?: Taking | undefined;
+  /** Where the card is from that paid, if the processor tells it. */
+  readonly cardCountry?: CountryCode | undefined;
 }
 
 /** Amounts in the books have the decimals that the operator chose for the currency. */
@@ -380,7 +382,7 @@ const allocate = ({ id: transactionId }: Transaction, { id: invoiceId }: Invoice
   Writer.use((writer) => writer.insert(tables.allocations).values({ transactionId, invoiceId, amount }));
 
 /** Whether it is the payment that the invoice waits for. Staff who wait for one do not know its name. */
-const isAwaited = ({ hold }: Invoice, payment: Payment) =>
+const isAwaited = ({ hold }: Invoice, payment: Pick<Payment, "gateway" | "reference">) =>
   hold?._tag === "Payment" &&
   (hold.reference === null || (hold.gateway === payment.gateway && hold.reference === payment.reference));
 

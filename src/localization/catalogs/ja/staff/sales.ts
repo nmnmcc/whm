@@ -59,9 +59,9 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "商品を追加",
+    addProductHint: "商品名またはグループ名の一部を入力し、Enter キーで追加します。",
     addDomain: "ドメインを追加",
     hidden: (name: string) => `${name}（非表示）`,
-    noPrice: (cycle: string) => `${cycle}（価格なし）`,
     ownPrice: "別の価格にする",
     ownPriceHint:
       "1つあたりの期間ごとの金額です。オプションを含み、顧客グループの割引前の金額です。カタログの価格は使われません。",
@@ -83,10 +83,19 @@ export const sales: StaffTexts["sales"] = {
     },
     invoicingHint: "注文した内容は最初の更新まで支払い済みとして扱われ、すぐに設定されます。",
     sum: "料金",
-    incomplete: "すべて入力すると、ここに料金が表示されます。",
+    incomplete: "入力が進むと、ここに料金が表示されます。",
+    missing: { domain: "ドメインが未入力です", rest: "入力が完了していません" },
+    written: (language: string) => `請求書の言語は${language}です。`,
     submit: "注文する",
   },
   enter: {
+    groups: {
+      what: "内容",
+      where: "稼働場所",
+      managed: "管理先",
+      money: "料金",
+      dates: "日付",
+    },
     addon: "追加オプションを登録",
     service:
       "他のシステムなどで顧客がすでに利用しているものや、商品にないものを登録します。設定は行われず、注文も作成されません。パネル上にある場合は、サーバーとユーザー名をパネルと同じとおりに入力してください。",
@@ -99,7 +108,7 @@ export const sales: StaffTexts["sales"] = {
     submit: "登録する",
   },
   orders: {
-    search: "注文番号",
+    search: "番号、顧客、ドメイン",
     deeds: { accept: "承認する", cancelled: "取り消す", fraud: "不正注文にする", remove: "削除する" },
     questions: {
       cancelled: "選択した注文を取り消しますか？",
@@ -108,11 +117,23 @@ export const sales: StaffTexts["sales"] = {
     },
     withdrawHint: "まだ開設されていないものと未払いの請求書も一緒に取り消されます。稼働中のものはそのまま続きます。",
     removeHint: "取り消した注文と不正注文だけが、一度も開設されていないものと一緒に削除されます。",
+    payment: "支払い",
+    payments: { paid: "支払い済み", unpaid: "未払い", none: "支払いなし" },
+    provider: "決済サービス",
+    placedBy: "注文した人",
+    placers: {
+      staff: (name: string) => `${name}（スタッフ）`,
+      owner: (name: string) => name,
+      contact: (name: string) => `${name}（担当者）`,
+    },
+    allDone: "処理待ちの注文はありません。",
+    back: "処理待ちの注文一覧",
   },
   /** Statuses of the operator. */
   labels: {
     intro:
       "「書類待ち」など、注文の進み具合を細かく示す独自のステータスです。それぞれ標準の状態のいずれかとして扱われます。",
+    none: "独自のステータスはまだありません。",
     add: "ステータスを追加する",
     edit: "ステータスの編集",
     name: "名前",
@@ -125,8 +146,6 @@ export const sales: StaffTexts["sales"] = {
     consequence: "注文は残り、対応する標準の状態のままになります。",
   },
   order: {
-    renewedServices: "更新したサービス",
-    period: "期間",
     title: (number: string) => `注文 ${number}`,
     notes: "ご注文時のメッセージ",
     accept: "注文を承認する",
@@ -139,9 +158,6 @@ export const sales: StaffTexts["sales"] = {
     endsRunning: "すでに稼働中のサービスも削除する",
     endsRunningHint:
       "サーバー上のアカウントが、内容も含めてすべて削除されます。チェックしない場合は稼働を続け、これまでどおり請求されます。登録済みのドメインはいずれの場合も残ります。",
-    money: "支払い済みの金額",
-    moneyHint: "この操作で終了する項目の分が対象です。決済サービスを経由していない支払いは、残高にのみ入れられます。",
-    ways: { keep: "返さない", credit: "残高に入れる", provider: "決済サービスで返金する" },
     reopen: "処理待ちに戻す",
     reopenQuestion: (number: string) => `注文 ${number} を処理待ちに戻しますか？`,
     reopenConsequence:
@@ -156,14 +172,84 @@ export const sales: StaffTexts["sales"] = {
       "選んだ顧客は、そのリンクから注文があったものとして、支払い済みの分も含めて報酬を受け取ります。以前の紹介者の報酬は取り消されます。",
     cancel: "注文を取り消す",
     fraud: "不正注文にする",
-    fraudQuestion: (number: string) => `注文 ${number} を不正注文にしますか？`,
-    consequence:
-      "まだ開設されていないものと未払いの請求書は取り消され、すでに支払われた分は残高に入ります。稼働中のサービスや有効なドメインはそのまま残るため、個別に終了してください。この操作は元に戻せません。",
-    until: "更新後の期限",
-    renewals: "更新するドメイン",
     kind: "種類",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
-    time: "期間",
+    money: {
+      label: "支払い済みの金額",
+      hint: "この操作で終了する項目の分が対象です。決済サービスを経由していない支払いは、残高にのみ入れられます。",
+      ways: { keep: "返さない", credit: "残高に入れる", provider: "決済サービスで返金する" },
+    },
+    about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed}：${order}`,
+    ways: {
+      title: "その他の承認方法",
+      everything: "承認して今すぐすべて開設する",
+      choose: "開設するものを選ぶ",
+    },
+    told: {
+      accepted: (number: string) => `注文 ${number} を承認しました。`,
+      cancelled: (number: string) => `注文 ${number} を取り消しました。`,
+      fraud: (number: string) => `注文 ${number} を不正注文にしました。`,
+    },
+    next: "次の注文",
+    previous: "前の注文",
+    place: ({ at, of }: { readonly at: string; readonly of: string }) => `${of} 件中 ${at} 件目`,
+    account: "サーバーとログイン情報",
+    items: "注文内容",
+    item: "項目",
+    tax: "税",
+    renewal: "更新",
+    until: (day: string) => `${day}まで`,
+    promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code}（${taken}）`,
+    registry: {
+      available: "レジストリで取得可能",
+      premium: "レジストリで取得可能（プレミアム価格）",
+      taken: "レジストリで取得済み",
+      unknown: "レジストリが応答しません",
+    },
+    leading: {
+      here: "自社サーバーを指しています",
+      elsewhere: "他のサーバーを指しています",
+      nowhere: "どこも指していません",
+      unknown: "向き先を確認できません",
+    },
+    failed: "失敗した処理",
+    fate: {
+      title: "承認すると行われること",
+      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
+        email === null
+          ? `${server} にアカウントが作成されます。開設のお知らせメールは送られません。`
+          : `${server} にアカウントが作成され、開設のお知らせメールが ${email} に送られます。`,
+      activates: (email: string | null) =>
+        email === null
+          ? "有効になります。開設のお知らせメールは送られません。必要な設定は手動で行います。"
+          : `有効になり、開設のお知らせメールが ${email} に送られます。必要な設定は手動で行います。`,
+      full: "空きのあるサーバーがないため、空きができるまで開設できません。",
+      registers: (registrar: string) => `${registrar} で登録されます。`,
+      transfers: (registrar: string) => `${registrar} で移管が始まります。`,
+      byHand: "レジストラが設定されていないため、手動で手配します。",
+      awaitsPayment: "支払いが済むまで待ちます。",
+      awaitsStaff: "手動で開設するまで待ちます。",
+    },
+    signals: {
+      title: "確認したい点",
+      none: "特に変わった点はありません。",
+      FirstOrder: "初めての注文",
+      NewAccount: "アカウント開設から 1 日未満",
+      FreeMailbox: (domain: string) => `${domain} のフリーメール`,
+      SameAddress: "1 日以内に同じ IP アドレス",
+      EarlierFraud: "過去に不正注文あり",
+      FailedPayments: (count: Count) => plural(count, { other: `失敗した支払い ${count.text} 件` }),
+      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
+        `カードの国：${card}、住所の国：${customer}`,
+    },
+    visitor: {
+      title: "このアドレスについて",
+      orders: "このアドレスからの注文",
+      block: "このアドレスをブロックする",
+      question: (network: string) => `${network} をブロックしますか？`,
+      consequence: "ブロックを解除するまで、そこからはページも API の応答も一切表示されなくなります。",
+      blocked: "アドレスをブロックしました。",
+    },
   },
   services: {
     search: "ドメインまたはユーザー名",

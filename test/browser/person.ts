@@ -191,7 +191,7 @@ export const untrueStars = Effect.fn("untrueStars")(function* (page: Page) {
  */
 const covered = (page: Page) =>
   asked(() =>
-    page.locator("main :is(a[href], button:enabled):not([inert] *)").evaluateAll((all) => {
+    page.locator("main :is(a[href], button:enabled):not([aria-disabled=true], [inert] *)").evaluateAll((all) => {
       const dialog = document.querySelector("[aria-modal=true]");
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       return all.flatMap((control) => {

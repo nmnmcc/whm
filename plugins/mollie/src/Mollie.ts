@@ -59,7 +59,14 @@ const PaymentFields = Schema.Struct({
   customerId: Schema.optionalKey(Schema.NullOr(Name)),
   mandateId: Schema.optionalKey(Schema.NullOr(Name)),
   metadata: Schema.optionalKey(Schema.Unknown),
-  details: Schema.optionalKey(Schema.NullOr(Schema.Struct({ failureReason: Schema.optionalKey(Schema.String) }))),
+  details: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        failureReason: Schema.optionalKey(Schema.String),
+        cardCountryCode: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      }),
+    ),
+  ),
   amountChargedBack: Schema.optionalKey(Amount),
   links: Schema.Struct({ checkout: Schema.optionalKey(Schema.NullOr(Schema.Struct({ href: Gateway.Page }))) }),
   embedded: Schema.optionalKey(
@@ -144,7 +151,14 @@ const outcomeOf = Effect.fnUntraced(function* (payment: Payment, kept: Gateway.K
       { _tag: "Failed", ...own, reason: payment.details?.failureReason ?? payment.status } satisfies Gateway.Event,
     ];
   if (payment.status !== "paid") return [];
-  const paid: Gateway.Event = { _tag: "Paid", ...own, amount: yield* fromMollie(payment.amount), fee: null, kept };
+  const paid: Gateway.Event = {
+    _tag: "Paid",
+    ...own,
+    amount: yield* fromMollie(payment.amount),
+    fee: null,
+    kept,
+    ...Gateway.cardFrom(payment.details?.cardCountryCode),
+  };
   // A refund that fails after Mollie took it is told of as well. Its money goes back to the balance of the operator.
   const refunds = yield* Effect.forEach(
     Array.filter(payment.embedded?.refunds ?? [], ({ status }) => status === "refunded" || status === "failed"),
