@@ -122,6 +122,25 @@ Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
 
 A text with a word that the mail does not know is refused, so a typing error never reaches a customer.
 
+### How a text becomes a mail
+
+The lines of a text decide how the mail looks. None of this needs a mark of its own:
+
+| A line that only has                                                             | becomes                                                                                  |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `{{link}}`                                                                       | a button that says what it leads to, such as **View invoice**, and below it the address  |
+| `{{items}}`                                                                      | a table with what each line costs at its end                                             |
+| a name, a colon and an amount or a day, such as `Total: {{total}}`               | a row in which the amount stands at the end                                              |
+| a name, a colon and what somebody gets in with, such as `Password: {{password}}` | a row in a box for such things. One press on what is in it marks all of it, to be copied |
+| `{{message}}`, in mails about tickets                                            | the message as its page shows it, with its links, lists and code                         |
+
+Within a sentence, each of them is a word like any other. Whoever reads mails without HTML gets the text just as it is written
+here, with the address in full.
+
+Lists of mails show the beginning of a mail beside its subject. wsctl makes that of your text as well: of what it says up to the
+button, without the greeting. It is above the mail beside your text. A password or a link that lets somebody in is never in it, as
+it also stands on the screen of a locked telephone.
+
 ### Sender, copies and files
 
 Each mail can have its own sender, people who get a copy, and up to ten files that go along. They are below its text, under

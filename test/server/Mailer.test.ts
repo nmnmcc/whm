@@ -19,6 +19,7 @@ const letter: Letter = {
   replyTo: null,
   language: "zh-Hant",
   subject: "您好",
+  preview: "第一行",
   text: "第一行\n第二行\n.\n",
   html: "<p>第一行</p>",
   unsubscribe: null,

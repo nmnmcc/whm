@@ -1,5 +1,5 @@
 /** Made-up facts, with which staff see what a template makes of them. */
-import { Array, DateTime, Effect } from "effect";
+import { DateTime, Effect, Redacted } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays } from "#domain/CalendarDate";
@@ -10,7 +10,7 @@ import { standard } from "../Currencies.ts";
 import { Office } from "../Operation.ts";
 import { signInPage } from "../Site.ts";
 import type { Wording } from "../Wording.ts";
-import type { FactsFor } from "./Letter.ts";
+import { type FactsFor, itemsOf } from "./Facts.ts";
 
 export const ticketNumber = "ABCD2345";
 
@@ -19,7 +19,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   const { now, settings, today } = yield* Office;
   const { code, decimals } = yield* standard;
   const { href: link } = yield* signInPage;
-  const { item, renewal, sample } = messages.mail;
+  const { renewal, sample } = messages.mail;
   const money = (whole: number) =>
     format.money({ amount: Amount.Amount.make(whole * 10 ** decimals), currency: { code, decimals } });
   const { product } = sample;
@@ -58,10 +58,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],
     ip: "192.0.2.10",
-    items: Array.join(
-      Array.map(lines, ({ amount, description }) => item(description, amount)),
-      "\n",
-    ),
+    items: itemsOf(lines, messages),
     lines,
     link,
     message: sample.message,
@@ -71,7 +68,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     opinion: link,
     order: "4820175536",
     owner: sample.customer,
-    password: "Example-Password-1",
+    password: Redacted.make("Example-Password-1"),
     payment: "pi_1024",
     period: format.span({ from: addDays(today, -30), until: today }),
     price: money(20),

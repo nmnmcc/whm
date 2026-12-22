@@ -15,7 +15,14 @@ const borders = Array.map(Record.values(catalogs), ({ mail }) => inWords(mail.bo
 /** The line above which people answer. */
 export const borderOf = (text: string): string => `----- ${text} -----`;
 
-const isBorder = (line: string): boolean => Array.contains(borders, inWords(line));
+/**
+ * Begins what only a list of mails shows, which programs repeat above that line
+ * when they make a text of the mail. No keyboard writes this.
+ */
+export const previewMark = "\u200c\u034f";
+
+const isBorder = (line: string): boolean =>
+  Array.contains(borders, inWords(line)) || String.includes(previewMark)(line);
 const isQuoted = (line: string): boolean => /^\s*>/.test(line);
 /** Such as the rule of Outlook, or its "Original Message". A blank line is one, too. */
 const isRule = (line: string): boolean => {

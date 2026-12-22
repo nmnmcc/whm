@@ -69,7 +69,7 @@ import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
 import type { Wording } from "../Wording.ts";
-import { type Fact, type Facts, type FactsFor, hidden } from "./Letter.ts";
+import { type Fact, type Facts, type FactsFor, hidden, itemsOf } from "./Facts.ts";
 import { drawn, passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
@@ -109,7 +109,7 @@ interface Line {
   readonly amount: Amount.Amount;
 }
 
-/** What something costs, line by line, and the same in one text. Taxes are only among them if they come on top. */
+/** What something costs, line by line. Taxes are only among them if they come on top. */
 const costOf = (
   lines: ReadonlyArray<Line>,
   taxes: ReadonlyArray<Tax.Charged>,
@@ -122,13 +122,7 @@ const costOf = (
     description,
     amount: format.money(money(amount, currency)),
   }));
-  return {
-    lines: written,
-    items: Array.join(
-      Array.map(written, ({ amount, description }) => messages.mail.item(description, amount)),
-      "\n",
-    ),
-  };
+  return { lines: written, items: itemsOf(written, messages) };
 };
 
 /** How many differences at registrars a mail tells. The page has all of them. */
