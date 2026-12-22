@@ -51,10 +51,11 @@ const asked = (path: string, language = "en") =>
   Effect.map(answered(path, { "accept-language": language }), ({ text }) => text);
 
 /** The cookie of an administrator who is signed in. */
-const asStaff = Effect.gen(function* () {
-  const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }));
-  return { cookie: `${staffCookie.key}=${Redacted.value(token)}` };
-});
+const asStaff = (name: string) =>
+  Effect.gen(function* () {
+    const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin(name) }));
+    return { cookie: `${staffCookie.key}=${Redacted.value(token)}` };
+  });
 
 /** Whom the browser may give an answer of the store to. */
 const sharedWith = (origin: string) =>
@@ -157,7 +158,7 @@ layer(services)("What visitors find", (test) => {
       assert.strictEqual((yield* answered("/login")).status, 503);
       assert.strictEqual((yield* answered("/admin/login")).status, 200);
 
-      const staff = yield* asStaff;
+      const staff = yield* asStaff("Grace");
       const open = yield* answered("/store", staff);
       assert.strictEqual(open.status, 200);
       assert.include(open.text, "Only staff see this page");
@@ -224,9 +225,18 @@ layer(services)("What visitors find", (test) => {
       assert.include(page.text, '"identifies":false');
       assert.include(yield* asked("/look/statistics.js"), '"url":"https://stats.example/matomo"');
       assert.strictEqual(yield* asked("/look/own.js"), "window.chat = 1;");
-      const forStaff = yield* answered("/admin/login");
-      assert.notInclude(forStaff.headers.get("content-security-policy") ?? "", "example");
-      assert.notInclude(forStaff.text, "/look/own.js");
+      // On the pages for customers too they could act as staff who are signed in, and read what an address lets into.
+      const alone = yield* Effect.all([
+        answered("/admin/login"),
+        answered("/store", yield* asStaff("Ida")),
+        answered("/password/secret"),
+        answered("/login/with/forum?code=secret&state=secret"),
+        answered("/tickets/123456?key=secret"),
+      ]);
+      for (const { headers, text } of alone) {
+        assert.notInclude(headers.get("content-security-policy") ?? "", "example");
+        assert.notInclude(text, "/look/own.js");
+      }
     }),
   );
 
@@ -310,7 +320,7 @@ layer(services, { buildPerTest: true })("The address of the company", (test) => 
           ["Invalidenstraße 1", "10115 Berlin"],
         ],
       ] as const;
-      const staff = yield* asStaff;
+      const staff = yield* asStaff("Grace");
       for (const [{ country, ...parts }, lines] of written) {
         const { preview, printed } = yield* writtenFor({ ...parts, country: CountryCode.make(country) }, staff);
         assert.deepStrictEqual({ preview, printed }, { preview: lines, printed: lines }, country);

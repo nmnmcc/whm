@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
+import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { serviceChoices } from "#components/ServiceChoices";
@@ -93,9 +94,13 @@ export const NewTicket = Html.component({
     update: {
       Opened: ($, { ticket: { key, number } }) =>
         $.run(
-          address
-            .push({ params: { number }, search: key === null ? {} : { key: Redacted.value(key) } })
-            .pipe(Command.asNoop),
+          (key === null
+            ? address.push({ params: { number } })
+            : // The scripts of other makers that run here by now do not learn the address with the key.
+              Leave.make({
+                to: CustomerRoute.Ticket.href({ params: { number }, search: { key: Redacted.value(key) } }),
+              })
+          ).pipe(Command.asNoop),
         ),
     },
     view: (h) => {

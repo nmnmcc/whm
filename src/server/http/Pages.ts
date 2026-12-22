@@ -42,7 +42,7 @@ import { Assets } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Look from "./Look.ts";
 import { othersOf } from "./Others.ts";
-import { alongside, policy } from "./Policy.ts";
+import { type Admitted, alongside, nobody, policy } from "./Policy.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
 
 interface Visit {
@@ -68,7 +68,7 @@ interface Sight<A> {
 }
 
 /** What the two sides of wsctl have in common: the one for customers and visitors, and the other for staff. */
-interface Side<A extends { readonly _tag: string }, Viewer, Clients, R> {
+interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admitting> {
   readonly routes: Route.AnyUnion;
   /** The clients for the parts of the API that the pages call. They are the same for everyone. */
   readonly clients: Layer.Layer<Clients, never, HttpClient.HttpClient>;
@@ -82,13 +82,15 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R> {
   /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
   readonly unwelcome: (viewer: Viewer, here: string) => string | null;
   /** Whether whoever asks finds the pages closed. */
-  readonly isClosed: (settings: Settings) => Effect.Effect<boolean, never, R>;
+  readonly isClosed: (viewer: Viewer, settings: Settings) => boolean;
+  /** What of other makers may run on a page. Staff are never at the mercy of any of them. */
+  readonly admitted: (viewer: Viewer, route: A, settings: Settings) => Effect.Effect<Admitted, never, Admitting>;
   /** The folder with the script that takes over in the browser. */
   readonly folder: string;
   readonly render: (
     visit: Viewer & Visit,
     settings: Settings,
-    isClosed: boolean,
+    route: A,
   ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services>;
 }
 
@@ -163,8 +165,8 @@ const asked = ({ pathname }: URL, request: HttpServerRequest.HttpServerRequest) 
 const own = (routes: Route.AnyUnion, url: string) =>
   Layer.merge(Router.static({ routes, url }), KeyValueStore.layerMemory);
 
-const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R>(
-  side: Side<A, Viewer, Clients, R>,
+const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
+  side: Side<A, Viewer, Clients, R, Admitting>,
   clients: Context.Context<Clients>,
 ) =>
   Effect.gen(function* () {
@@ -181,14 +183,14 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R>(
     if (detour !== null) return elsewhere(detour, 303);
 
     const { settings } = yield* office;
-    const isClosed = yield* side.isClosed(settings);
+    const isClosed = side.isClosed(viewer, settings);
     if (isClosed && settings.maintenanceUrl !== null) return elsewhere(settings.maintenanceUrl.href, 302);
     const reading = readingOf(request, settings, side.preferences(viewer));
     const visit = { ...viewer, site: yield* siteView(settings), reading, openedAt: yield* DateTime.now };
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
     const { made: shown, status } = yield* Backend.inTheNameOf(
       request,
-      Effect.provideContext(side.render(visit, settings, isClosed), services),
+      Effect.provideContext(side.render(visit, settings, route), services),
     );
     // Some of what strangers see is only for customers, which the page finds out when it asks for it.
     const unwelcome = status === 401 ? side.unwelcome(viewer, here) : null;
@@ -216,27 +218,17 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R>(
         // Search engines come back, and do not forget the page. Nobody knows how long it takes.
         ...(isClosed ? { "retry-after": "3600" } : {}),
         ...(side.folder === "staff" || !settings.indexed ? { "x-robots-tag": "noindex" } : {}),
-        // Only the pages for customers let in what the operator admits, and the forms of payment providers. Staff are
-        // never at the mercy of other makers, but for the service that the operator has chosen to tell people from programs.
-        "content-security-policy": policy(
-          vite,
-          side.folder === "customer" ? alongside(yield* admitted(settings), captcha) : captcha,
-        ),
+        // Everywhere is the service that the operator has chosen to tell people from programs.
+        "content-security-policy": policy(vite, alongside(yield* side.admitted(viewer, route, settings), captcha)),
       },
     });
     return remembering(request, response);
   });
 
-/**
- * What the pages for customers let in: what the operator admits, and the form
- * of a payment provider. The form may come on any of them, as the pages change
- * without loading anew.
- */
-const admitted = (settings: Settings) =>
-  Effect.map(Payments.formHosts, (hosts) => alongside(admittedBy(settings), { hosts, isStyled: false }));
-
 /** Answers requests for the pages of a side. */
-const answer = <A extends { readonly _tag: string }, Viewer, Clients, R>(side: Side<A, Viewer, Clients, R>) =>
+const answer = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
+  side: Side<A, Viewer, Clients, R, Admitting>,
+) =>
   Backend.client.pipe(
     Effect.flatMap((client) => Layer.build(Layer.provide(side.clients, Layer.succeed(HttpClient.HttpClient, client)))),
     Effect.map((clients) => answerOf(side, clients)),
@@ -262,6 +254,23 @@ const inMemory = <A>(load: Readonly<Record<Language, () => Promise<A>>>) =>
 const preloaded = (pages: Readonly<Record<string, { readonly preload: () => Promise<unknown> }>>) =>
   Effect.forEach(Record.values(pages), (page) => Effect.promise(() => page.preload()), { discard: true });
 
+/** Whoever looks at the pages for customers. */
+interface CustomerViewer {
+  readonly person: UserSession | null;
+  readonly session: CustomerSession | null;
+  /** Whether somebody is signed in as staff in the same browser. */
+  readonly isStaff: boolean;
+}
+
+const isClosedTo = ({ isStaff }: CustomerViewer, { maintenance }: Settings) => maintenance && !isStaff;
+
+/**
+ * Whether other makers run something on a page. A script of theirs can do there
+ * what the browser may do at this address: with somebody signed in as staff
+ * that is all that they may, and it can read the address.
+ */
+const isShared = ({ isStaff }: CustomerViewer, route: Customer.CustomerRoute) => !isStaff && !Customer.isSecret(route);
+
 const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloaded(customerPages)), (catalogs) =>
   answer({
     look: sightOf(CustomerRoute, Customer.isOpen),
@@ -272,6 +281,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       return {
         person: Option.getOrNull(yield* Sessions.userOf(token)),
         session: Option.getOrNull(yield* Sessions.customerOf(token)),
+        isStaff: Option.isSome(yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie))),
       };
     }),
     preferences: ({ person, session }) => session ?? person,
@@ -294,30 +304,28 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         : person === null
           ? CustomerRoute.SignIn.href({ search: { next: here } })
           : CustomerRoute.Accounts.href({ search: { next: here } }),
-    isClosed: ({ maintenance }) =>
-      maintenance
-        ? Effect.map(Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf), Option.isNone)
-        : Effect.succeed(false),
+    isClosed: isClosedTo,
+    // The form of a payment provider may come on any page, as the pages change without loading anew.
+    admitted: (viewer, route, settings) =>
+      Effect.map(Payments.formHosts, (hosts) =>
+        alongside(isShared(viewer, route) ? admittedBy(settings) : nobody, { hosts, isStyled: false }),
+      ),
     folder: "customer",
-    render: (
-      seen: { readonly person: UserSession | null; readonly session: CustomerSession | null } & Visit,
-      settings,
-      isClosed,
-    ) =>
+    render: (seen: CustomerViewer & Visit, settings, route) =>
       Effect.gen(function* () {
         const { language } = seen.reading;
         const visit: CustomerVisit = {
           ...seen,
-          closed: isClosed ? closedIn(settings, language) : null,
+          closed: isClosedTo(seen, settings) ? closedIn(settings, language) : null,
           frame: frameOf(settings, language),
-          others: yield* othersOf(seen.site.url, settings),
+          others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
           words: settings.ownWords[language] ?? {},
         };
         return yield* Effect.all({
           rendered: HtmlServer.renderToHtml(
             App,
-            Effect.map(Router.props(CustomerRoute), ({ route }) => ({
-              route,
+            Effect.map(Router.props(CustomerRoute), (props) => ({
+              ...props,
               visit,
               ...CustomerTexts.reworded(visit, catalogs[language]),
             })),
@@ -350,7 +358,8 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
             ? StaffRoute.Overview.href()
             : null,
     unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
-    isClosed: () => Effect.succeed(false),
+    isClosed: () => false,
+    admitted: () => Effect.succeed(nobody),
     folder: "staff",
     render: (seen: { readonly session: StaffSession | null } & Visit, { taxWrittenLines }) => {
       const visit: StaffVisit = { ...seen, taxWrittenLines };
@@ -370,15 +379,14 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   }),
 );
 
-/** Their addresses let in whoever has them, so the log does not say them. */
-const { ChoosePassword, Enter, Invitation, Unsubscribe, VerifyEmail } = CustomerRoute.routes;
-const secrets = [ChoosePassword, Enter, Invitation, Unsubscribe, VerifyEmail];
-
 export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const forCustomers = yield* customers;
     yield* router.add("GET", "/*", forCustomers);
-    yield* Effect.forEach(secrets, ({ path }) => router.add("GET", path, forCustomers, { redactedParams: ["token"] }));
+    // The log does not say what is secret in an address.
+    yield* Effect.forEach(Customer.secret, (name) =>
+      router.add("GET", CustomerRoute.routes[name].path, forCustomers, { redactedParams: ["token"] }),
+    );
     const forStaff = yield* staff;
     yield* router.add("GET", "/admin", forStaff);
     yield* router.add("GET", "/admin/*", forStaff);
