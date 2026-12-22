@@ -683,10 +683,13 @@ layer(services, {
         }),
       );
       const { authenticatorId } = yield* plugIn;
-      const fresh = Effect.andThen(
-        asked(() => context.clearCookies()),
-        asked(() => page.goto(at("/login"), { waitUntil: "networkidle" })),
-      );
+      // The page is left first: one that is still asking would find itself signed out, load itself again, and so take the
+      // place of the page that comes next.
+      const fresh = Effect.gen(function* () {
+        yield* asked(() => page.goto("about:blank"));
+        yield* asked(() => context.clearCookies());
+        yield* asked(() => page.goto(at("/login"), { waitUntil: "networkidle" }));
+      });
 
       yield* signIn(context, url, "customer", joao);
       yield* asked(() => page.goto(at("/account/security"), { waitUntil: "networkidle" }));
