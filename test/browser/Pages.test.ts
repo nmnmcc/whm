@@ -663,6 +663,36 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("propose no name that the search rules out, while new proposals are still on their way", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const currency = { code: "EUR", decimals: 2 };
+      const long = "tokyoramenshoponline.org";
+      // What the registries would say is put in here, and proposals under a length are never answered.
+      yield* asked(() =>
+        page.route("**/api/store/domains?*", (route) => route.fulfill({ json: { currency, domains: [] } })),
+      );
+      yield* asked(() =>
+        page.route("**/api/store/suggestions?*", (route) =>
+          String.includes("longest=")(route.request().url())
+            ? undefined
+            : route.fulfill({
+                json: { currency, domains: [{ name: long, state: "available", extension: null, premium: null }] },
+              }),
+        ),
+      );
+      yield* asked(() => page.goto(at("/domain-search"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("textbox", { name: "A name, or a few words" }).fill("tokyo ramen shop"));
+      yield* asked(() => page.getByRole("button", { name: "Search", exact: true }).click());
+      const proposed = page.locator("main tbody").getByText(long, { exact: true });
+      yield* asked(() => proposed.waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Length" }).click());
+      yield* asked(() => page.getByRole("menuitemradio", { name: "Up to 10 characters", exact: true }).click());
+      yield* asked(() => proposed.waitFor({ state: "detached", timeout: 5000 }));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let someone sign in with a passkey, and with a recovery code on a device that has none", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
