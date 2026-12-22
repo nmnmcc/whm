@@ -97,14 +97,15 @@ export const Sums = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
       ...Array.map(sumsOf(quote, words), ({ isTotal, label, value }) => Entry(h, label, label, value, isTotal)),
     );
 
-/** Everything that is ordered, with the sums below it. */
+/** Everything that is ordered. */
+export const Ordered = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
+  Parts(h, words, quote.currency, {
+    lines: Array.flatMap<Priced, Priced["lines"][number]>(
+      [...quote.products, ...quote.domains, ...quote.renewals, ...quote.renewedServices],
+      ({ lines }) => lines,
+    ),
+  });
+
+/** The same with the sums below it. */
 export const Summary = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
-  h.div.class("stack").children(
-    Parts(h, words, quote.currency, {
-      lines: Array.flatMap<Priced, Priced["lines"][number]>(
-        [...quote.products, ...quote.domains, ...quote.renewals, ...quote.renewedServices],
-        ({ lines }) => lines,
-      ),
-    }),
-    Sums(h, words, quote),
-  );
+  h.div.class("stack").children(Ordered(h, words, quote), Sums(h, words, quote));

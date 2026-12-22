@@ -1,5 +1,5 @@
 /** The form for a product, whether it is new or there already. */
-import { Array, Match, pipe, Result, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, Match, Option, pipe, Record, Result, Schema, SchemaTransformation, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
-import { ProductId } from "#domain/Ids";
+import { ProductId, type TraitId } from "#domain/Ids";
 import { fieldsOf, ModuleSettings, PanelName, PanelPlan, panels } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
 import { Delivery, type Payment, ProductInput, type ProductView } from "#domain/Products";
@@ -20,6 +20,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
 import { blankSettings, catalogued, ModuleFields } from "../../ModuleFields.ts";
+import { StaffRoute } from "../../routes.ts";
 import { searchFields } from "../../SearchFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import {
@@ -106,7 +107,7 @@ export const filledWith = (product: ProductView): Values => filled(Struct.omit(p
 
 /** A new product in a group of the store, or a new add-on if there is no group. */
 export const blank = (groupId: string | null): Values => ({
-  place: groupId === null ? null : { groupId, slug: "" },
+  place: groupId === null ? null : { groupId, slug: "", traits: {} },
   name: {},
   description: {},
   kind: groupId === null ? "other" : "hosting",
@@ -270,6 +271,49 @@ export const ProductInputs = <M>(
     ];
   };
 
+  /** What a product has of all that its group compares. */
+  const traitsIn = (chosen: NonNullable<Values["place"]>) => {
+    const cellOf = (id: TraitId) => ({
+      path: `place.traits.${id}`,
+      value: chosen.traits[id] ?? null,
+      set: (had: (typeof chosen.traits)[string] | null): Values => ({
+        ...whole.value,
+        place: {
+          ...chosen,
+          traits: had === null ? Record.remove(chosen.traits, id) : Record.set(chosen.traits, id, had),
+        },
+      }),
+    });
+    return pipe(
+      groups,
+      Array.findFirst(({ id }) => id === chosen.groupId),
+      Option.map(({ id: edit, traits }) =>
+        Array.isReadonlyArrayEmpty(traits)
+          ? h.p
+              .class("group-hint")
+              .children(
+                own.notCompared,
+                " ",
+                h.a.attr("href", StaffRoute.ProductGroups.href({ search: { edit } })).children(own.toTraits),
+              )
+          : fields.group(
+              "place.traits",
+              { label: own.traits, hint: own.traitsHint },
+              ...Array.map(traits, ({ id, name }) =>
+                h.div
+                  .key(id)
+                  .children(
+                    fields.switched(cellOf(id), { label: words.translate(name), start: {} }, (had) =>
+                      fields.translated(had, { label: own.traitValue }),
+                    ),
+                  ),
+              ),
+            ),
+      ),
+      Option.getOrNull,
+    );
+  };
+
   const mails = Array.map(others.welcomeTemplates, ({ id, name }) => ({ value: id, label: name }));
 
   const deliveries = {
@@ -303,11 +347,16 @@ export const ProductInputs = <M>(
           {
             path: "place.groupId",
             value: place.groupId,
-            set: (groupId) => ({ ...whole.value, place: { ...place, groupId } }),
+            // Each group compares its products by something else.
+            set: (groupId) => ({
+              ...whole.value,
+              place: { ...place, groupId, traits: product?.place?.groupId === groupId ? product.place.traits : {} },
+            }),
           },
           { label: own.group, options: listed(groups) },
         ),
       fields.translated(fields.cell("description"), { label: common.description, rows: 4 }),
+      place !== null && traitsIn(place),
       place !== null &&
         fields.text(
           { path: "place.slug", value: place.slug, set: (slug) => ({ ...whole.value, place: { ...place, slug } }) },

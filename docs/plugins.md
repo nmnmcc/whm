@@ -5,11 +5,11 @@ order: 6.5
 ---
 
 A plugin is a package that brings payment providers and tax authorities to wsctl, or [acts on what
-happens](#hearing-of-what-happens) there. Every payment provider and every tax
-authority of wsctl is one, so that there is one way for all of them: those that come with wsctl are plugins of its source,
-and others are installed beside them by whoever runs the server. A plugin is a part of wsctl as much as they are: it
-keeps what it needs in tables of its own, beside those of wsctl and through the same database, and what it does fails as
-what wsctl does.
+happens](#hearing-of-what-happens) there. Every payment provider and every tax authority of wsctl is one, so that there
+is one way for all of them: those that come with wsctl are plugins of its source, and others are installed beside them by
+whoever runs the server. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
+beside those of wsctl and through the same database, it takes part when a customer is
+[forgotten](#what-it-keeps-of-customers), and what it does fails as what wsctl does.
 
 A plugin runs in the process of wsctl, with all of its rights. It can read the database and every secret that wsctl can,
 whatever it says it does. Install only plugins whose source you have read, or whose authors you trust as you trust wsctl.
@@ -216,9 +216,9 @@ backup. A plugin that is switched off keeps its tables; **Forget** drops them.
 
 ## What it keeps of customers
 
-An account can be [erased](security.md#erasing-a-customer), and two can become one. A plugin takes part in both, or it would remember people
-whom wsctl has forgotten. For most of what it keeps, a column that refers to `Tables.customers` is enough: the rows are
-deleted with the account, or given to the account that takes it in, without a line of code.
+An account can be [erased](security.md#erasing-a-customer), and two can become one. A plugin takes part in both, or it
+would remember people whom wsctl has forgotten. For most of what it keeps, a column that refers to `Tables.customers` is
+enough: the rows are deleted with the account, or given to the account that takes it in, without a line of code.
 
 What an account can have only once, or what is kept without such a column, is for `holds`:
 
@@ -263,10 +263,10 @@ export default Plugin.make({
 });
 ```
 
-It runs in the transaction in which the account is erased or joined, while everything is still there, and also if the
+Both run in the transaction in which the account is erased or joined, while everything is still there, and also if the
 plugin is switched off. A plugin that must not let an account go fails with `Failure.refused`: then nothing has happened,
-and staff read why. What it keeps in another system is not for now, as nothing may wait for others here. It hears of
-`CustomerErased` and `CustomersMerged` [afterwards](#hearing-of-what-happens).
+and staff read which plugin it was and what it says. What it keeps in another system has to wait, as a transaction must
+not wait for others: the plugin hears of `CustomerErased` and `CustomersMerged` [afterwards](#hearing-of-what-happens).
 
 ## A payment provider
 

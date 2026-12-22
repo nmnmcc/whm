@@ -28,7 +28,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetAssortment } from "./Assortment.ts";
-import { hasDomains, OrderInput, saleOf, usual, type Written } from "./OrderInput.ts";
+import { OrderInput, saleOf, usual, type Written } from "./OrderInput.ts";
 import { blankDomain, GetChoosable, ProductFields, ReductionFields, SoldDomainFields } from "./SoldFields.ts";
 
 class QuoteOrder extends UiHttpApi.QueryService<QuoteOrder>()("staff/QuoteOrder", {
@@ -192,7 +192,7 @@ export const NewOrder = Html.component({
                 options: Array.map(Invoicing.literals, (value) => ({ value, label: own.invoicings[value] })),
               }),
               h.h2(own.sum),
-              Option.match(Option.filter(decode(whole), hasDomains(products)), {
+              Option.match(decode(whole), {
                 onNone: () => h.p.class("faint").children(own.incomplete),
                 onSome: (input) => OrderTotal(h, { props: { id, cart: saleOf(input).cart } }),
               }),

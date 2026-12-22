@@ -3,8 +3,8 @@ import { Array, Schema } from "effect";
 
 import { Network } from "./Networks.ts";
 import { expects } from "./Problem.ts";
-import { Line, WebAddress } from "./Text.ts";
-import { FoundText, inEach, TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { WebAddress } from "./Text.ts";
+import { FoundText, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
 /** The pages that everyone may see, to which a menu can lead. */
 export const MenuPage = Schema.Literals(["Store", "DomainSearch", "Help", "News", "Status"]);
@@ -38,9 +38,6 @@ export const StartPanel = Schema.Struct({
   text: TranslatedNotes,
   url: Schema.NullOr(WebAddress),
 });
-
-/** A line that may be missing in every language. Then the one of wsctl stands there. */
-export const MaybeLine = inEach(Line);
 
 /** What a visitor reads on the first page, in their language. */
 export const StartView = Schema.Struct({
