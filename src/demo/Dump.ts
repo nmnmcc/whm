@@ -1,6 +1,6 @@
 /**
  * The database that the demo begins with. A hosting company lives through some
- * months until now, which takes some seconds, and its database is put away.
+ * months until now, which takes about a minute, and its database is put away.
  */
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { PgliteClient } from "@effect/sql-pglite";

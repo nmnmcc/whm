@@ -5,7 +5,7 @@
  * are asked over the network whether the token of their widget is good.
  */
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Redacted, Result, Schema, String } from "effect";
+import { Array, Context, DateTime, Duration, Effect, Option, Redacted, Result, Schema, String } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
@@ -93,8 +93,11 @@ export const save = Effect.fn("Captcha.save")(function* ({ secret, ...input }: C
   yield* audit({ _tag: "RecordSaved", record: "captcha", name: messages.vocabulary.captchaKind[input.kind] });
 });
 
-/** Takes a browser about a second, and costs whoever sends thousands of requests as many seconds. */
-const bits = 16;
+/**
+ * With how many zero bits the digest of a solution has to begin. So many take a browser about a second, and cost whoever
+ * sends thousands of requests as many seconds.
+ */
+export const Effort = Context.Reference<number>("wsctl/server/Captcha/Effort", { defaultValue: () => 16 });
 
 /** Long enough for a form to be filled in after the puzzle was solved. */
 const lifeOfPuzzle = Duration.minutes(10);
@@ -106,7 +109,7 @@ const puzzleOf = Effect.fnUntraced(function* ({ kind: chosen, siteKey }: Stored)
   const until = DateTime.addDuration(yield* DateTime.now, lifeOfPuzzle).epochMilliseconds;
   const text = yield* Effect.orDie(Schema.encodeEffect(Challenge)({ until }));
   const sealed = yield* Vault.use((vault) => vault.seal("puzzle", Redacted.make(text)));
-  return { _tag: "Work", challenge: Base64Url.encode(sealed), bits } satisfies Puzzle;
+  return { _tag: "Work", challenge: Base64Url.encode(sealed), bits: yield* Effort } satisfies Puzzle;
 });
 
 /** Whether the puzzle of wsctl was solved, in time, and for the first time. */
@@ -120,7 +123,7 @@ const isWorked = Effect.fnUntraced(function* (shown: string) {
   if (!Option.exists(told, ({ until }) => until > now.epochMilliseconds)) return false;
   const digest = yield* Digest.Digest;
   const hashed = yield* Effect.orDie(digest.digest(Digest.sha256, new TextEncoder().encode(shown)));
-  return isSolved(hashed, bits) && (yield* Limits.isFirst(["captcha", challenge], lifeOfPuzzle));
+  return isSolved(hashed, yield* Effort) && (yield* Limits.isFirst(["captcha", challenge], lifeOfPuzzle));
 });
 
 const verifiers = {

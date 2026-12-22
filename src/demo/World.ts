@@ -32,6 +32,7 @@ import {
 } from "effect/http";
 
 import { Refused } from "#domain/Errors";
+import * as Captcha from "#server/Captcha";
 import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
@@ -62,6 +63,9 @@ const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Drizzle
 
 /** A browser has no Argon2id, and here is nothing to protect. */
 const passwords = Passwords.layerOf(Kdf.pbkdf2({ hash: Digest.sha256, iterations: 1000 }));
+
+/** For the same reason no puzzle takes any work. The story of the demo alone has more than a hundred sign-ins. */
+const puzzles = Layer.succeed(Captcha.Effort, 0);
 
 /** Whoever plays with the demo signs in as someone who was there before, so it has no list to show around. */
 const leaks = Layer.succeed(
@@ -209,7 +213,7 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.mails),
     Layer.provideMerge(Layer.merge(Elsewhere.layer, Internet.layer(Effect.succeed(Internet.sample)))),
     Layer.provideMerge(Program.core),
-    Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, http, storage, copies, database)),
+    Layer.provideMerge(Layer.mergeAll(passwords, puzzles, leaks, openId, http, storage, copies, database)),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(configuration(url)),
