@@ -138,7 +138,7 @@ export const ownFor = (session: CustomerSession, site: SiteView): ReadonlyArray<
 export const waysOn = (
   texts: CustomerTexts,
   { common }: SharedMessages,
-  { person, session, site }: CustomerVisit,
+  { person, session, site }: Pick<CustomerVisit, "person" | "session" | "site">,
   route: CustomerRoute,
 ): WaysOn => {
   const { frame, titles } = texts;
