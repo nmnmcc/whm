@@ -1,4 +1,4 @@
-import { pluralOf } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("de");
@@ -19,11 +19,24 @@ export const billing: StaffTexts["billing"] = {
     taxes: "Die Steuern ergeben sich aus der Adresse und werden beim Speichern berechnet.",
   },
   invoices: {
-    search: "Nummer oder Name",
-    all: "Alle",
+    search: "Nummer, Name oder Betrag",
     dueBefore: "Fällig vor",
     hold: "Zurückgestellt",
     draft: "Entwurf",
+    upcoming: (days: string) => `In den nächsten ${days} Tagen fällig`,
+    paidThisMonth: "Diesen Monat bezahlt",
+    count: (n: Count) => plural(n, { one: `${n.text} Rechnung`, other: `${n.text} Rechnungen` }),
+  },
+  many: {
+    cancel: "Rechnungen stornieren",
+    cancelConsequence:
+      "Sie müssen nicht mehr bezahlt werden. Was darauf schon gezahlt wurde, wird zu Guthaben. Das lässt sich nicht rückgängig machen.",
+    time: "Was geschieht mit der Zeit, für die sie ausgestellt sind?",
+    timeHint: "Das betrifft nur Rechnungen für einen Zeitraum eines Dienstes oder einer Domain.",
+    deferHint: "Die Rechnungen selbst bleiben, wie sie sind. Erinnerungen beginnen ab dem späteren Tag von vorn.",
+    collectQuestion: "Treibt jetzt jemand anderes diese Forderungen ein?",
+    mergeQuestion: (count: string) => `Diese ${count} Rechnungen zu einer zusammenfassen?`,
+    mergeWhich: "Wählen Sie mindestens zwei Rechnungen desselben Kundenkontos.",
   },
   invoice: {
     title: (number: string) => `Rechnung ${number}`,
@@ -75,7 +88,7 @@ export const billing: StaffTexts["billing"] = {
     collect: "Ans Inkasso übergeben",
     collectQuestion: "Treibt jetzt jemand anderes diese Forderung ein?",
     collectConsequence:
-      "wsctl mahnt sie nicht mehr an, zieht nichts ein und berechnet keine Mahngebühr. Unbezahlte Dienste werden weiterhin gesperrt.",
+      "wsctl mahnt nicht mehr, zieht nichts ein und berechnet keine Mahngebühr. Unbezahlte Dienste werden weiterhin gesperrt.",
     collectHint:
       "Jemand anderes treibt diese Forderung ein. wsctl mahnt nicht, zieht nichts ein und berechnet keine Mahngebühr.",
     collectNoMore: "Aus dem Inkasso zurückholen",
@@ -91,6 +104,10 @@ export const billing: StaffTexts["billing"] = {
     splitLines: "Welche Positionen?",
     merge: "Mit anderen zusammenfassen",
     gather: "Mit anderen bezahlen lassen",
+    groups: { correct: "Korrigieren", collect: "Einziehen", combine: "Zusammenfassen und aufteilen" },
+    moreWays: "Weitere Wege zur Zahlung",
+    noReference:
+      "Lassen Sie das Feld leer, wenn es keine gibt, etwa bei Bargeld. Die Zahlung bekommt dann von selbst eine Nummer.",
   },
   corrections: {
     search: "Nummer oder Kundschaft",
@@ -185,22 +202,35 @@ export const billing: StaffTexts["billing"] = {
     states: { planned: "Geplant", held: "Noch nicht geplant", over: "Erledigt" },
     on: (day) => `Am ${day}`,
     offer: (name, cycle, price) => `${name}, ${cycle}: ${price}`,
+    invoiceQuestion: (n: Count) =>
+      plural(n, {
+        one: `Diesen Posten jetzt in Rechnung stellen?`,
+        other: `Diese ${n.text} Posten jetzt in Rechnung stellen?`,
+      }),
+    invoiceConsequence:
+      "Jedes Kundenkonto erhält eine Rechnung über alles, was hier dafür ausgewählt ist. Sie wird sofort ausgestellt.",
   },
   refunding: {
     title: "Geld erstatten",
     way: "Wie geht das Geld zurück?",
-    credit: "Als Guthaben im Kundenkonto",
-    gateway: (name: string) => `Über ${name}`,
-    external: "Ich habe es bereits zurückgezahlt",
     gatewayHint: "Der Zahlungsanbieter zahlt das Geld sofort zurück. Das lässt sich nicht rückgängig machen.",
     externalHint: "Das wird nur vermerkt. Es fließt kein Geld.",
     reason: "Grund",
     reasonHint: "Falls die Erstattung eine Rechnungskorrektur braucht, steht er dort.",
     notify: "Per E-Mail Bescheid geben",
     strike: "Ausbuchen",
+    done: "Schon erledigt",
+    noted: (number: string) => `Mit Rechnungskorrektur ${number} erstattet.`,
+    show: "Anzeigen",
+    referenceHint:
+      "Wenn der Zahlungsanbieter das Geld zurückgeschickt hat, geben Sie dessen Nummer dafür ein. Sonst würde es zweimal vermerkt.",
   },
   transactions: {
-    search: "Referenz",
+    search: "Referenz, Name oder Rechnung",
+    direction: "Eingang oder Ausgang",
+    directions: { in: "Eingegangen", out: "Ausgezahlt" },
+    fees: "Gebühren",
+    sums: "Alle zusammen",
   },
   money: {
     paidOn: "Tag der Zahlung",

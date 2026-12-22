@@ -137,6 +137,7 @@ export const ProgramRule = Schema.Literals([
   "download_empty",
   "file_missing",
   "draft_keeps_no_line",
+  "billable_recurs",
   "due_day_out_of_reach",
   "due_too_early",
   "email_not_verified",

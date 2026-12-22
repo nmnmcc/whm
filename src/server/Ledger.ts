@@ -28,6 +28,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Issuing from "./Issuing.ts";
 import type { Jobs } from "./Jobs.ts";
 import { Account, accountMoney, asked, auditAccount, first, known, type Newsdesk, Office } from "./Operation.ts";
+import * as Tokens from "./security/Tokens.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
   readonly items: ReadonlyArray<typeof tables.invoiceItems.$inferSelect>;
@@ -271,7 +272,7 @@ export interface Taking {
 
 export interface Payment {
   readonly gateway: string;
-  /** The gateway's name for the payment. One that is known already is not booked again. */
+  /** The gateway's name for the payment. One that is known already is not booked again. It is empty if there is none. */
   readonly reference: string;
   readonly amount: Amount.Amount;
   readonly fee?: Amount.Amount | undefined;
@@ -344,9 +345,13 @@ export const feeIn = <E, R>(
         ),
       );
 
+/** What nobody has named gets a number, by which people can tell it from others all the same. */
+const nameFor = (name: string) => (name === "" ? Tokens.text(10, "0123456789") : Effect.succeed(name));
+
 /** Enters money that moved into the books. What became of it is entered next. */
 const enter = Effect.fn("Ledger.enter")(function* ({
   paidOn,
+  reference: name,
   taken,
   ...entry
 }: Payment & { readonly refundOf?: TransactionId; readonly strikeOf?: TransactionId }) {
@@ -361,6 +366,7 @@ const enter = Effect.fn("Ledger.enter")(function* ({
         .values({
           ...entry,
           ...taken,
+          reference: yield* nameFor(name),
           customerId: customer.id,
           adminId: Option.getOrNull(adminId(yield* Actor)),
           paidOn: paidOn ?? today,
@@ -443,11 +449,13 @@ export const distribute = Effect.fn("Ledger.distribute")(function* (
 export const payOut = Effect.fn("Ledger.payOut")(function* (payment: Payment, fromCredit: boolean) {
   if (payment.amount <= 0) return yield* refuse("amount_not_positive");
   if (yield* isKnown(payment.gateway, payment.reference)) return Option.none();
-  const { gateway, id, reference: name } = yield* enter({ ...payment, amount: Amount.negate(payment.amount) });
+  const entered = yield* enter({ ...payment, amount: Amount.negate(payment.amount) });
   const amount = yield* accountMoney(payment.amount);
-  yield* auditAccount({ _tag: "MoneyPaidOut", amount, gateway, reference: name });
-  if (fromCredit) yield* grant(Amount.negate(payment.amount), { _tag: "PaidOut", payment: name }, id);
-  return Option.some(id);
+  yield* auditAccount({ _tag: "MoneyPaidOut", amount, ...Struct.pick(entered, ["gateway", "reference"]) });
+  if (fromCredit) {
+    yield* grant(Amount.negate(payment.amount), { _tag: "PaidOut", payment: entered.reference }, entered.id);
+  }
+  return Option.some(entered.id);
 });
 
 /** Pays an unpaid invoice, or a part of it, from the customer's credit. */
@@ -595,7 +603,7 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
       }
       if (yield* isCredited(payment)) {
         yield* writeOff(amount, refund);
-        yield* grant(Amount.negate(amount), { _tag: "RefundTaken", refund: name }, refund.id);
+        yield* grant(Amount.negate(amount), { _tag: "RefundTaken", refund: refund.reference }, refund.id);
       }
       yield* auditAccount({
         _tag: "MoneyReturned",

@@ -1,10 +1,17 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Struct } from "effect";
+import { Array, Effect, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId, TransactionId } from "#domain/Ids";
-import type { MoneyIn, Refund, TransactionEdit, TransactionView } from "#domain/Payments";
+import {
+  type MoneyIn,
+  type Refund,
+  TransactionEdit,
+  type TransactionFilter,
+  type TransactionView,
+} from "#domain/Payments";
+import { CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -129,6 +136,42 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       assert.sameMembers(answers, ["done", "transactions_reference_taken"]);
       if (answers[0] !== "done") yield* receive(customerId, "T-2", 1000, [mine]);
       assert.strictEqual(yield* answerOf(receive(customerId, "T-3", 1000, [mine])), "invoice_not_unpaid");
+    }),
+  );
+
+  test.effect("pays the first invoice before the next, and only what is left becomes credit", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const first = yield* invoiceFor(customerId, 10_000);
+      const second = yield* invoiceFor(customerId, 8000);
+      yield* receive(customerId, "T-1", 15_000, [first, second]);
+      World.isWith(yield* World.invoiceNow(first), { status: "paid" });
+      World.isWith(yield* World.invoiceNow(second), { status: "unpaid", payable: 8000, paid: 5000 });
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
+      yield* receive(customerId, "T-2", 5000, [second]);
+      World.isWith(yield* World.invoiceNow(second), { status: "paid" });
+      assert.strictEqual(yield* World.creditOf(customerId), 2000);
+    }),
+  );
+
+  test.effect("without a number at a bank or a processor gets one that nothing else has", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const first = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: "Cash" }));
+      const second = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: "Cash" }));
+      assert.match(first.reference, /^\d{10}$/);
+      assert.notStrictEqual(first.reference, second.reference);
+      assert.strictEqual(yield* World.creditOf(customerId), 2000);
+
+      const { gateway, note, paidOn, reference } = first;
+      const fee = Amount.zero;
+      yield* edit(first.id, { paidOn, gateway, fee, reference: "", note: "In the shop" }).pipe(asStaff);
+      World.isWith(yield* viewOf(first.id), { reference, note: "In the shop" });
+      // A processor would tell of it once more, under the number that nobody has entered.
+      const isValid = Schema.is(TransactionEdit);
+      assert.isTrue(isValid({ paidOn, gateway: "Cash", fee, reference: "", note }));
+      assert.isFalse(isValid({ paidOn, gateway: "stripe", fee, reference: "", note }));
+      assert.isFalse(isValid({ paidOn, gateway: "banktransfer", fee, reference: "", note }));
     }),
   );
 
@@ -294,6 +337,68 @@ layer(World.layer, { buildPerTest: true })("The database", (test) => {
       assert.isTrue((yield* Effect.exit(change))._tag === "Failure");
       yield* share(invoiceId, 1000);
       World.isWith(yield* World.invoiceNow(invoiceId), { paid: 1000 });
+    }),
+  );
+});
+
+const references = (filter: TransactionFilter) =>
+  Effect.map(inquiry(Transactions.list(filter)), ({ entries }) => Array.map(entries, Struct.get("reference")));
+
+layer(World.layer, { buildPerTest: true })("The list of money that moved", (test) => {
+  test.effect("is narrowed down by day, way, direction, customer and invoice, and its sums are those of its rows", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const kiku = yield* World.addCustomer("Kikunae Ikeda", { currency: CurrencyCode.make("JPY") });
+      const invoice = yield* invoiceFor(ada.id, 1000);
+      yield* invoiceFor(ada.id, 1000);
+      const paid = yield* receive(ada.id, "T-1", 1500, [invoice], { fee: Amount.Price.make(30) });
+      yield* receive(kiku.id, "T-2", 5000, [], { gateway: "Cash", paidOn: on("2025-01-10") });
+      yield* refund(paid, 200, { invoiceId: invoice });
+      yield* payOut(ada.id, "P-1", 100);
+      // What never moved is in the list, and comes to nothing.
+      yield* World.onAccount(
+        ada.id,
+        Effect.flatMap(Ledger.movementOf(yield* receive(ada.id, "Mistake", 700, [])), (wrong) => Ledger.strike(wrong)),
+      ).pipe(asStaff);
+
+      const { number } = yield* World.invoiceNow(invoice);
+      const filters: ReadonlyArray<readonly [TransactionFilter, ReadonlyArray<string>]> = [
+        [{}, ["Mistake", "Mistake", "P-1", "back 200", "T-2", "T-1"]],
+        [{ direction: "in" }, ["Mistake", "Mistake", "T-2", "T-1"]],
+        [{ direction: "out" }, ["P-1", "back 200"]],
+        [{ gateway: "Cash" }, ["T-2"]],
+        [{ from: on("2025-01-11") }, ["Mistake", "Mistake", "P-1", "back 200", "T-1"]],
+        [{ until: on("2025-01-14") }, ["T-2"]],
+        [{ customerId: kiku.id }, ["T-2"]],
+        [{ search: "ikeda" }, ["T-2"]],
+        [{ search: number ?? "" }, ["back 200", "T-1"]],
+        [{ search: "t-1" }, ["T-1"]],
+        [{ invoiceId: invoice, direction: "out" }, ["back 200"]],
+        [{ search: "nothing" }, []],
+      ];
+      for (const [filter, expected] of filters) {
+        const { entries } = yield* inquiry(Transactions.list(filter));
+        assert.deepStrictEqual(Array.map(entries, Struct.get("reference")), expected);
+        const sums = yield* inquiry(Transactions.sums(filter));
+        // Each currency has its own, and what came in less what went out is what the rows come to.
+        const byCurrency = Array.groupBy(entries, ({ amount }) => amount.currency.code);
+        assert.sameMembers(
+          Array.map(sums, ({ received }) => received.currency.code),
+          Struct.keys(byCurrency),
+        );
+        for (const { fees, paidOut, received } of sums) {
+          const rows = byCurrency[received.currency.code] ?? [];
+          assert.strictEqual(
+            Amount.subtract(received.amount, paidOut.amount),
+            Amount.sumAll(Array.map(rows, ({ amount }) => amount.amount)),
+          );
+          assert.strictEqual(fees.amount, Amount.sumAll(Array.map(rows, ({ fee }) => fee.amount)));
+        }
+      }
+      assert.deepStrictEqual(yield* inquiry(Transactions.sums({ customerId: ada.id })), [
+        { received: World.dollars(1500), paidOut: World.dollars(300), fees: World.dollars(30) },
+      ]);
+      assert.deepStrictEqual(yield* references({ before: paid }), []);
     }),
   );
 });

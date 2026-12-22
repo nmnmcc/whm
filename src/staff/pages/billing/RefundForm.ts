@@ -10,7 +10,7 @@ import { Amount } from "#domain/Amount";
 import { InvoiceId, TransactionId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { Currency } from "#domain/Money";
-import { Refund } from "#domain/Payments";
+import { Refund, RefundOutcome } from "#domain/Payments";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
@@ -29,8 +29,7 @@ const About = Form.about("RefundForm", TransactionId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-/** Whether it has happened already. If not, the processor will tell. */
-const Sent = { Sent: { isBooked: Schema.Boolean } };
+const Sent = { Sent: { outcome: RefundOutcome } };
 const Message = UiSchema.TaggedEnum(Sent);
 const Events = UiSchema.TaggedEnum(Sent);
 
@@ -62,11 +61,11 @@ export const RefundForm = Html.component({
 })
   .make({
     init: () => null,
-    update: { Sent: ($, { isBooked }) => $.emit(Events.Sent({ isBooked })) },
+    update: { Sent: ($, { outcome }) => $.emit(Events.Sent({ outcome })) },
     view: (h) => {
       const { texts, words } = h.reads;
       const { document } = words.messages;
-      const { refunding } = texts.billing;
+      const { money, refunding } = texts.billing;
       const { back, currency, gateway, id, invoiceId, refundable } = h.props;
       const isOfInvoice = invoiceId !== null;
       const canSend = isProcessor(gateway);
@@ -80,8 +79,10 @@ export const RefundForm = Html.component({
             reason: "",
             notify: isOfInvoice,
           },
+          // The page tells of it, as only it can lead to the credit note.
+          success: null,
         },
-        onEmit: { Sent: ({ result }) => Message.Sent(result) },
+        onEmit: { Sent: ({ result }) => Message.Sent({ outcome: result }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const way = fields.cell("way");
@@ -92,21 +93,22 @@ export const RefundForm = Html.component({
           };
           return fields.form(
             fields.amount(fields.cell("amount"), currency, { label: document.amount }),
-            fields.select(kind, {
-              label: refunding.way,
-              options: [
-                ...(isOfInvoice ? [{ value: "Credit" as const, label: refunding.credit }] : []),
-                ...(canSend
-                  ? [{ value: "Gateway" as const, label: refunding.gateway(moduleName(gateway, words.messages)) }]
-                  : []),
-                { value: "External" as const, label: refunding.external },
-              ],
-            }),
+            // What no invoice got and no processor took can only be noted.
+            (isOfInvoice || canSend) &&
+              fields.segments(kind, {
+                label: refunding.way,
+                options: [
+                  ...(isOfInvoice ? [{ value: "Credit" as const, label: money.asCreditNow }] : []),
+                  ...(canSend ? [{ value: "Gateway" as const, label: moduleName(gateway, words.messages) }] : []),
+                  { value: "External" as const, label: refunding.done },
+                ],
+              }),
             way.value._tag === "Gateway" && h.p.class("notice notice-warn").children(refunding.gatewayHint),
+            way.value._tag === "External" && h.p(refunding.externalHint),
             way.value._tag === "External" &&
               fields.text(Form.at({ ...way, value: way.value }, "reference"), {
                 label: document.reference,
-                hint: refunding.externalHint,
+                hint: canSend ? refunding.referenceHint : texts.billing.invoice.noReference,
               }),
             isOfInvoice && fields.text(fields.cell("reason"), { label: refunding.reason, hint: refunding.reasonHint }),
             isOfInvoice && fields.checkbox(fields.cell("notify"), { label: refunding.notify }),

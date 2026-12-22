@@ -203,6 +203,7 @@ export const hooks = {
     DailyWorkOrdered: "Daily work started by hand",
     DailyWorkDone: "Daily work finished",
     InvoiceDeferred: "Invoice due later",
+    InvoiceResent: "Invoice sent again",
     InvoiceWayChosen: "Way to pay an invoice chosen",
     InvoiceReplaced: "Invoice replaced by another",
     InvoiceHeld: "Invoice held",

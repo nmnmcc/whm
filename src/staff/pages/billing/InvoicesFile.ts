@@ -4,7 +4,7 @@ import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterChoice, FilterDay } from "#components/Filter";
+import { Filter, FilterChoice, FilterSpan } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Facts } from "#components/Show";
@@ -52,8 +52,11 @@ export const InvoicesFile = Html.component({
             page.title(h.h1),
             Filter(
               h,
-              FilterDay({ label: messages.common.spans.from, name: "from", value: search.from }),
-              FilterDay({ label: messages.common.spans.until, name: "until", value: search.until }),
+              FilterSpan({
+                label: messages.document.invoicedOn,
+                from: { name: "from", value: search.from },
+                until: { name: "until", value: search.until },
+              }),
               FilterChoice({
                 label: messages.document.method,
                 name: "gateway",

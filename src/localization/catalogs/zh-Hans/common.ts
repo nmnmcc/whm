@@ -55,6 +55,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_period: "每年从 1 重新开始的编号需要包含 {YEAR}，每月重新开始的还需要包含 {MONTH}，否则同一编号会出现两次。",
   phone: "请输入地址所在国家或地区的本地号码，或以 + 和国际区号开头的号码，例如 +81 3 1234 5678。",
   promotion_code: "只能使用文字、数字、连字符和下划线。",
+  payment_reference: "请输入银行或支付平台给这笔款项的编号。",
   readable: "包含无法识别的字符。",
   return_address: "请输入以 https:// 开头的地址（在您自己的计算机上也可以用 http://localhost），且不含 #。",
   second_code: "请输入身份验证器的六位数字，或 16 个字符的恢复码。",

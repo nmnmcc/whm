@@ -204,6 +204,7 @@ export const hooks: StaffTexts["hooks"] = {
     DailyWorkOrdered: "日次処理の手動実行",
     DailyWorkDone: "日次処理の完了",
     InvoiceDeferred: "請求書のお支払い期限の延長",
+    InvoiceResent: "請求書の再送信",
     InvoiceWayChosen: "請求書のお支払い方法の指定",
     InvoiceReplaced: "請求書の差し替え",
     InvoiceHeld: "請求書の保留",

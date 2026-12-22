@@ -23,8 +23,10 @@ export const CalendarDate = Schema.String.check(Schema.makeFilter(exists, expect
 );
 export type CalendarDate = typeof CalendarDate.Type;
 
-const midnight = (self: CalendarDate): DateTime.Utc => DateTime.makeUnsafe(`${self}T00:00:00Z`);
-const fromMidnight = (instant: DateTime.Utc): CalendarDate => CalendarDate.make(DateTime.formatIsoDateUtc(instant));
+/** The day in the form in which calendars on pages have it: its midnight, whatever the time zone. */
+export const midnight = (self: CalendarDate): DateTime.Utc => DateTime.makeUnsafe(`${self}T00:00:00Z`);
+export const fromMidnight = (instant: DateTime.Utc): CalendarDate =>
+  CalendarDate.make(DateTime.formatIsoDateUtc(instant));
 
 /** The day that was last asked for in each time zone, with when it begins and ends. It takes long to find out. */
 const found = MutableHashMap.empty<

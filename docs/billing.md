@@ -282,7 +282,8 @@ has a plan:
 - **Again and again** repeats this every so many days, weeks, months or years, without an end or as often as you say.
 
 **Invoice now** does it at once and once, whatever the plan says, and **Renewals** on the page of the customer does so together
-with services and domains. An invoice that has only such items on it is due after 14 days. The page of an item lists all invoices
+with services and domains. Tick several items in the list to do it for all of them: each customer gets one invoice for what
+you chose. **With the next invoice** changes the plan of several at once. What recurs keeps its days, and is refused. An invoice that has only such items on it is due after 14 days. The page of an item lists all invoices
 that it was on. If it is taken off an invoice, or the invoice is cancelled, it is back at **Not yet**, unless its plan goes on.
 
 ### Another due date
@@ -380,19 +381,23 @@ A customer can pay an invoice in parts. It is paid when the payments and the cre
 total, less credit notes, plus debit notes. Only then are services extended, set up or reactivated.
 
 A payment has a reference, and the same reference of the same payment provider is booked only once, however often it is told.
-For money that comes without a payment provider, staff use **Enter a payment** on the page of the invoice. The same rule protects
-you from entering one transfer twice. The day of the payment is the day on which the money arrived, which may be before today,
+For money that comes without a payment provider, staff use **Enter a payment** on the page of the invoice. The amount is what is
+still open, and the same rule protects you from entering one transfer twice. Cash and cheques have no number: choose **Another
+way**, say which, and leave the reference empty, and wsctl gives the payment a number. The arrow beside the button has the kept
+payment methods of the customer, to charge one of them. The day of the payment is the day on which the money arrived, which may be before today,
 and reports count it there.
 
-**Note a payment** on the page of a customer is for everything else:
+**Note a payment**, in **Billing → Transactions** and on the page of a customer, is for everything else:
 
-- **One transfer for several invoices.** Choose the invoices in the order in which they are to be paid. Each gets what there is
+- **One transfer for several invoices.** They are listed with the oldest debt first. Choose them in the order in which they are to be paid. Each gets what there is
   left to pay for it, until the money is used up. What is left over becomes credit, if you leave that on.
 - **Money for no invoice**, such as a payment in advance. It becomes credit, or is only noted.
 - **Money paid out**, when you have paid a customer something that belongs to no invoice. It is taken from the credit, or only
   noted.
 
-**Billing → Transactions** has all of it. The page of a transaction says which invoices got what. There you change the day, the
+**Billing → Transactions** has all of it. It can be narrowed down to a period, a payment method, and money that came in or went
+out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it comes to, for each
+currency by itself: what was received, what was paid out, and the fees. The page of a transaction says which invoices got what. There you change the day, the
 way, the reference, the fee and the note of what staff have entered. Of what a payment provider told, only the note is yours.
 The amount is final: **Take out of the books**, and then **Note it again** takes you through the same form once more.
 
@@ -530,6 +535,27 @@ payment is under way** and the day until which they wait for it. In the meantime
 If the provider says that it failed, the customer gets a mail and everything goes on at once. If it has not arrived on the
 last day, everything goes on as well, and the log says so. A service that was suspended before runs again only when the money
 is there.
+
+### What is owed at a glance
+
+**Billing → Invoices** begins with what is overdue, what is due within the next 14 days and what was paid this month, for each
+currency by itself. Press one of them to see just these invoices, and once more to see all again. The filters and the search below
+narrow the figures down as well, such as to the invoices of last month. A search for an amount, such as `39.08`, finds the
+invoices over it and those of which just that is open.
+
+Tick some invoices to do something to all of them:
+
+| What                        | With which invoices     | What happens                                                         |
+| --------------------------- | ----------------------- | -------------------------------------------------------------------- |
+| **Send it again**           | unpaid or paid          | Each customer gets the mail about the invoice, or the receipt, again |
+| **Give more time to pay**   | unpaid                  | All get the same later day                                           |
+| **A payment is under way**  | unpaid                  | All wait until the same day                                          |
+| **Hand over to collection** | unpaid and not on hold  | As [below](#debts-that-somebody-else-collects)                       |
+| **Cancel invoices**         | drafts or unpaid        | With one reason for all of them                                      |
+| **Merge invoices**          | unpaid, of one customer | As [with others](#copies-parts-and-one-for-several)                  |
+| **Open as PDF**             | all that have a number  | One file with all of them                                            |
+
+An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
 
 ### Debts that somebody else collects
 
@@ -720,11 +746,13 @@ for which fee a domain can still be renewed beside the prices of its extension, 
 A payment can be paid back whole or in part with **Pay back**, from the page of the invoice that got it. What no invoice got is
 paid back from the page of the transaction. There are three ways:
 
-| Way                          | What happens                                           |
-| ---------------------------- | ------------------------------------------------------ |
-| As credit of the customer    | The amount becomes credit                              |
-| Through the payment provider | wsctl asks the payment provider to send the money back |
-| I have already paid it back  | wsctl only notes it, with your reference               |
+| Way                              | What happens                                           |
+| -------------------------------- | ------------------------------------------------------ |
+| As credit                        | The amount becomes credit of the customer              |
+| The name of the payment provider | wsctl asks the payment provider to send the money back |
+| Done already                     | wsctl only notes it, with your reference or without    |
+
+If you have sent it back at the provider, enter the number that the refund has there. wsctl then knows it when the provider tells of it.
 
 No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold
 together. A refund that you make at Stripe, PayPal, Mollie, Authorize.net or GoCardless itself is booked as well, when they tell wsctl. If the payment was
@@ -831,6 +859,8 @@ their invoices. wsctl issues them by itself where something changes an invoice:
 | A late fee                                                         | A debit note                              |
 
 Customers get these by mail, with the PDF. For those that staff write, staff choose.
+
+All of this is in the menu on the page of the invoice, under **Correct**.
 
 **Cancel invoice**, and a credit note over lines for a service or a domain, ask what becomes of the time that the lines were
 for: **Invoice it again**, because otherwise nobody would ever pay for it, or **Give it for free**. What was paid towards a

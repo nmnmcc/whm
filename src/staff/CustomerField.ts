@@ -1,18 +1,20 @@
 /** The field in which staff choose a customer: they type a part of the name, and take one of those who match. */
 import { Array, Layer, Option, pipe, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { UiHttpApi } from "effect/ui";
+import { Command, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import type { Offer } from "#components/Choice";
+import { Choice, type Offer } from "#components/Choice";
 import * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
-import type { Wording } from "#components/Words";
+import { PatchAddress } from "#components/Searching";
+import { type Wording, Words } from "#components/Words";
 import type { CustomerCard } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "./Client.ts";
+import { Texts } from "./Texts.ts";
 
 class FindCustomers extends UiHttpApi.QueryService<FindCustomers>()("staff/FindCustomers", {
   ...queries,
@@ -26,7 +28,7 @@ class GetCustomerCard extends UiHttpApi.QueryService<GetCustomerCard>()("staff/G
 }) {}
 
 /** What a page with this field needs besides its own calls. */
-export const customerQueries = Layer.mergeAll(FindCustomers.layer, GetCustomerCard.layer);
+export const customerQueries = Layer.mergeAll(FindCustomers.layer, GetCustomerCard.layer, PatchAddress.layer);
 
 /** A form holds an empty text as long as nobody is chosen. */
 const decode = Schema.decodeOption(CustomerId);
@@ -68,6 +70,46 @@ const offerOf = ({ company, email, id, name }: CustomerCard): Offer => ({
   value: id,
   label: name,
   detail: pipe([company, email], Array.filter(String.isNonEmpty), Array.join(" · ")),
+});
+
+const Message = UiSchema.TaggedEnum({ Typed: { text: Schema.String }, Picked: { value: Schema.String } });
+
+/** Asks whom a page is about before it goes on. The address says who was chosen, as `customer`. */
+export const AskCustomer = Html.component({
+  name: "AskCustomer",
+  model: Schema.Struct({ search: Schema.String }),
+  message: Message,
+  reads: { words: Words, texts: Texts },
+}).make({
+  init: () => ({ search: "" }),
+  update: {
+    Typed: (_, { text }) => ({ search: String.trim(text) }),
+    Picked: ($, { value }) =>
+      $.run(PatchAddress.make({ patch: { customer: value }, isStep: true }).pipe(Command.asNoop)),
+  },
+  view: (h, { search }) => {
+    const { texts, words } = h.reads;
+    const own = texts.sales.customerField;
+    return CustomerCards(h, {
+      props: { chosen: "", search },
+      view: ({ found }) =>
+        h.div.class("form").children(
+          Choice(h, {
+            props: {
+              label: texts.titles.Customer,
+              hint: own.hint,
+              value: null,
+              options: Array.map(Option.getOrElse(AsyncResult.value(found), Array.empty<CustomerCard>), offerOf),
+              empty: search === "" ? own.hint : found.waiting ? words.messages.common.loading : own.nobody,
+            },
+            onEmit: {
+              Typed: ({ text }) => Message.Typed({ text }),
+              Picked: ({ value }) => Message.Picked({ value }),
+            },
+          }),
+        ),
+    });
+  },
 });
 
 /** The field for a part of a form that holds the ID of a customer. */

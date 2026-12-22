@@ -120,12 +120,13 @@ Long lists come in pages of 50, the newest first:
 If `isLast` is `false`, ask for the next page with the ID of the last entry in `before`:
 
 ```bash
-curl "$WSCTL/api/staff/invoices?before=$LAST" --header "Authorization: Bearer $KEY"
+curl "$WSCTL/api/staff/transactions?before=$LAST" --header "Authorization: Bearer $KEY"
 ```
 
 The list of customers can be put in order: `?order=name` begins with A, and `?order=-name` with Z. The same goes for `owed`,
-`lastSignIn` and `since`. It answers `next` in place of `isLast`, which is `null` at the end, and otherwise the text to
-put into `before` for the next page. That text names the order as well.
+`lastSignIn` and `since`, and in the list of invoices for `number`, `issuedOn`, `dueOn`, `total` and `balance`. These lists
+answer `next` in place of `isLast`, which is `null` at the end, and otherwise the text to put into `before` for the next page.
+That text names the order as well.
 
 Entries that are added meanwhile do not shift the pages. Most lists have filters, such as `?status=unpaid` for invoices and
 `?search=` for customers.

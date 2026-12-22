@@ -26,6 +26,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import type * as Invoices from "./Invoices.ts";
+import { refuse } from "./Ledger.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { ofInvoice, ofPayer, type Payer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
@@ -154,6 +155,20 @@ export const edit = Effect.fn("Billables.edit")(function* (id: BillableId, { pla
     .set({ ...input, plan: Predicate.isNull(plan) ? null : planned(plan, before.plan) })
     .where(eq(billables.id, id));
   yield* saved(input.description);
+});
+
+/** Has something wait for the next invoice of the account. What is invoiced again and again would forget its days. */
+export const queue = Effect.fn("Billables.queue")(function* (id: BillableId) {
+  const writer = yield* Writer;
+  const { billables } = tables;
+  const { description, plan } = yield* billableOf(id);
+  if (plan === null) return yield* refuse("nothing_to_invoice");
+  if (plan._tag === "Every") return yield* refuse("billable_recurs");
+  yield* writer
+    .update(billables)
+    .set({ plan: { _tag: "NextInvoice" } })
+    .where(eq(billables.id, id));
+  return yield* saved(description);
 });
 
 /** Deletes something that was never on an invoice. */

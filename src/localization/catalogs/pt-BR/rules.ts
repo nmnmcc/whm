@@ -142,6 +142,7 @@ export const rule: Messages["rule"] = {
   download_empty: "Escolha um arquivo ou informe o endereço em que ele está.",
   file_missing: "Escolha um arquivo.",
   draft_keeps_no_line: "Pelo menos um item precisa ficar neste rascunho.",
+  billable_recurs: "Isto é faturado repetidamente, em dias próprios. Edite-o para mudar quando.",
   email_not_verified: "Confirme primeiro o seu endereço de e-mail.",
   gateway_disabled: "Esta forma de pagamento não está disponível.",
   invitation_not_open: "Este contato não tem convite pendente.",

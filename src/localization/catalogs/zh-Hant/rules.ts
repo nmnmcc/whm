@@ -131,6 +131,7 @@ export const rule: Messages["rule"] = {
   download_empty: "請選擇檔案，或填寫檔案所在的網址。",
   file_missing: "請選擇一個檔案。",
   draft_keeps_no_line: "此草稿至少須保留一個項目。",
+  billable_recurs: "此項按自己的日期定期出帳。如需變更，請編輯此項。",
   email_not_verified: "請先驗證您的電子郵件地址。",
   gateway_disabled: "此付款方式無法使用。",
   invitation_not_open: "此聯絡人沒有待接受的邀請。",

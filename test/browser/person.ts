@@ -73,9 +73,12 @@ const settled = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
-/** These are meant to be moved sideways: figures to compare, code, and a line of tabs, chips or heads of columns. */
+/**
+ * These are meant to be moved sideways: figures to compare, code, and a line of tabs, chips, heads of columns or of what
+ * can be done with several.
+ */
 const moved =
-  ".scroll:has(> :is(.list-fixed, .prices)), pre, .tabs, .md-tabs__list, .md-chip-set--scroll, .records thead tr";
+  ".scroll:has(> :is(.list-fixed, .prices)), pre, .tabs, .md-tabs__list, .md-chip-set--scroll, .records thead tr, .chosen > .row";
 
 /**
  * What was chosen may be longer than its field. A field holds its label once more, unseen and enlarged. The rail of areas

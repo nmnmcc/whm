@@ -269,9 +269,15 @@ export const StaffRoute = Route.union({
   Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
   DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
 
-  Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
+  Invoices: Route.make("/admin/invoices", {
+    search: {
+      ...StaffInvoiceFilter.fields,
+      /** The form about those that are chosen, which is open in front of the list. */
+      form: Schema.optionalKey(Schema.Literals(["defer", "await", "cancel"])),
+    },
+  }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
-  NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
+  NewInvoice: Route.make("/admin/invoices/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Billables: Route.make("/admin/billables", { search: BillableFilter.fields }),
   NewBillable: Route.make("/admin/customers/:id/new-billable", { params: { id: CustomerId } }),
   Billable: Route.make("/admin/billables/:id", {
@@ -300,9 +306,9 @@ export const StaffRoute = Route.union({
   }),
   Corrections: Route.make("/admin/corrections", { search: StaffCorrectionFilter.fields }),
   Transactions: Route.make("/admin/transactions", { search: TransactionFilter.fields }),
-  NewTransaction: Route.make("/admin/customers/:id/new-transaction", {
-    params: { id: CustomerId },
+  NewTransaction: Route.make("/admin/transactions/new", {
     search: {
+      customer: Schema.optionalKey(CustomerId),
       kind: Schema.optionalKey(Schema.Literal("payout")),
       /** One that was taken out of the books, to be noted again. */
       from: Schema.optionalKey(TransactionId),

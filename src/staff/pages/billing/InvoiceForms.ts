@@ -1,17 +1,18 @@
-/** The forms about one invoice: what it says, a payment that arrived, its end, and money that goes back. */
-import { Array, Match, pipe, Schema } from "effect";
+/** The forms about one invoice: what it says, a payment that arrived, its end, and money that goes back. The short ones stand in front of it. */
+import { Array, Match, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { WayField } from "#components/PayMethods";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
 import { PaymentAwaited, usualWait } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
 import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, WayChoice, Withdrawal } from "#domain/Invoices";
-import { ReceivedPayment, StaffPaymentView } from "#domain/Payments";
+import { ReceivedPayment, RefundOutcome, StaffPaymentView } from "#domain/Payments";
 
 import { commands } from "../../Client.ts";
 import { ListProductOffers } from "../../ProductField.ts";
@@ -85,24 +86,26 @@ const AwaitForm = Form.about("AwaitForm", InvoiceId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-/** Whether it has happened already. If not, the processor will tell. */
-const Finished = { Finished: { isBooked: Schema.Boolean } };
-const Message = UiSchema.TaggedEnum(Finished);
-const Events = UiSchema.TaggedEnum(Finished);
+const Ended = { Finished: {}, Refunded: { outcome: RefundOutcome } };
+const Message = UiSchema.TaggedEnum(Ended);
+const Events = UiSchema.TaggedEnum(Ended);
 
 export const InvoiceForms = Html.component({
   name: "InvoiceForms",
   props: Schema.Struct({
     invoice: StaffInvoiceView,
-    open: Schema.TaggedUnion({
-      edit: {},
-      payment: {},
-      cancel: {},
-      defer: {},
-      way: {},
-      await: {},
-      refund: { payment: StaffPaymentView },
-    }),
+    /** The form that is open, if one is. */
+    open: Schema.NullOr(
+      Schema.TaggedUnion({
+        edit: {},
+        payment: {},
+        cancel: {},
+        defer: {},
+        way: {},
+        await: {},
+        refund: { payment: StaffPaymentView },
+      }),
+    ),
   }),
   model: Schema.Null,
   message: Message,
@@ -111,7 +114,10 @@ export const InvoiceForms = Html.component({
 })
   .make({
     init: () => null,
-    update: { Finished: ($, { isBooked }) => $.emit(Events.Finished({ isBooked })) },
+    update: {
+      Finished: ($) => $.emit(Events.Finished()),
+      Refunded: ($, { outcome }) => $.emit(Events.Refunded({ outcome })),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { messages, today } = words;
@@ -122,7 +128,7 @@ export const InvoiceForms = Html.component({
       const { id } = invoice;
       const { currency } = invoice.total;
       const back = StaffRoute.Invoice.href({ params: { id } });
-      const onEmit = { Sent: () => Message.Finished({ isBooked: true }) };
+      const onEmit = { Sent: () => Message.Finished() };
       const coversTime = Array.some(invoice.lines, (line) => line.coversTime && line.standing === "billed");
 
       const editing = () =>
@@ -260,23 +266,27 @@ export const InvoiceForms = Html.component({
       const payingBack = ({ gateway, id: payment, refundable }: StaffPaymentView) =>
         RefundForm(h, {
           props: { id: payment, gateway, refundable, currency, invoiceId: id, back },
-          onEmit: { Sent: ({ isBooked }) => Message.Finished({ isBooked }) },
+          onEmit: { Sent: ({ outcome }) => Message.Refunded({ outcome }) },
         });
 
-      return h.section.class("card stack").children(
-        ...pipe(
-          Match.value(open),
-          Match.tagsExhaustive({
-            edit: () => [h.h2(own.edit), editing()] as const,
-            payment: () => [h.h2(own.enter), paying()] as const,
-            cancel: () => [h.h2(own.cancel), cancelling()] as const,
-            defer: () => [h.h2(own.defer), deferring()] as const,
-            way: () => [h.h2(common.payMethods.chooseWay), choosing()] as const,
-            await: () => [h.h2(own.await), awaiting()] as const,
-            refund: ({ payment }) => [h.h2(refunding.title), payingBack(payment)] as const,
-          }),
-        ),
-      );
+      if (open?._tag === "edit") return h.section.class("card stack").children(h.h2(own.edit), editing());
+
+      /** What stands in front of the invoice, with what it is called. */
+      const [title, form] =
+        open === null
+          ? ([null, null] as const)
+          : Match.valueTags(open, {
+              payment: () => [own.enter, paying()] as const,
+              cancel: () => [own.cancel, cancelling()] as const,
+              defer: () => [own.defer, deferring()] as const,
+              way: () => [common.payMethods.chooseWay, choosing()] as const,
+              await: () => [own.await, awaiting()] as const,
+              refund: ({ payment }) => [refunding.title, payingBack(payment)] as const,
+            });
+      return Front(h, {
+        props: { name: open?._tag === "refund" ? "refund" : "form", title },
+        slots: { form: h.div.key(open?._tag ?? "none").children(form) },
+      });
     },
   })
   .pipe(

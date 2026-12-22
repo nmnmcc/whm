@@ -63,6 +63,7 @@ const shape: Readonly<Record<Shape, string>> = {
   phone:
     "Enter the number as it is dialled in the country of the address, or with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
+  payment_reference: "Enter the number that the bank or the payment provider gave this payment.",
   readable: "This contains characters that cannot be read.",
   return_address:
     "Enter an address that begins with https://, or with http://localhost on your own computer, and has no #.",

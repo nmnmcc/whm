@@ -376,8 +376,9 @@ layer(services, {
       const desk = yield* opened(office);
       yield* asked(() => desk.goto(at(`/admin${invoice}`)));
       yield* asked(() => desk.getByText("Enter a payment").click());
-      yield* asked(() => desk.locator("main form [name=reference]").fill("BACS 1"));
-      yield* asked(() => desk.locator("main form button[type=submit]").first().click());
+      const receipt = desk.getByRole("alertdialog");
+      yield* asked(() => receipt.locator("[name=reference]").fill("BACS 1"));
+      yield* asked(() => receipt.locator("button[type=submit]").click());
       yield* asked(() => desk.getByText("BACS 1").waitFor());
 
       yield* asked(() => page.reload());
@@ -837,6 +838,72 @@ layer(services, {
       yield* asked(() => page.goBack());
       yield* asked(() => rows.first().waitFor());
       assert.deepStrictEqual(yield* names, ordered);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let staff see what is owed, and settle it by hand", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB", viewport: wide });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const rows = page.locator(".records tbody tr");
+      const tiles = page.locator("main .tiles a");
+      const bar = page.getByRole("group", { name: "With what is chosen" });
+      const inFront = page.getByRole("alertdialog");
+      const count = asked(() => rows.count());
+
+      yield* asked(() => page.goto(at("/admin/invoices"), { waitUntil: "networkidle" }));
+      const all = yield* count;
+      assert.isAbove(yield* asked(() => tiles.count()), 0);
+      // Each figure leads to just what it counts, and back to all.
+      yield* Effect.forEach(yield* asked(() => tiles.all()), (tile) =>
+        Effect.gen(function* () {
+          const said = yield* asked(() => tile.locator(".small").innerText());
+          yield* asked(() => tile.click());
+          yield* asked(() => tile.and(page.locator("[aria-current]")).waitFor());
+          yield* asked(() => page.waitForLoadState("networkidle"));
+          assert.strictEqual(yield* count, Number.parseInt(said, 10));
+          yield* asked(() => tile.click());
+          yield* asked(() => page.waitForURL("**/admin/invoices"));
+          yield* asked(() => rows.nth(all - 1).waitFor());
+        }),
+      );
+
+      yield* asked(() => page.goto(at("/admin/invoices?status=unpaid"), { waitUntil: "networkidle" }));
+      yield* asked(() => rows.locator("th a").first().focus());
+      yield* asked(() => page.keyboard.press("x"));
+      yield* asked(() => bar.getByRole("link", { name: "Give more time to pay" }).focus());
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => inFront.getByRole("textbox").first().waitFor());
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => bar.waitFor({ state: "detached" }));
+      // Invoices of several customers are never made one.
+      yield* asked(() => page.getByRole("checkbox", { name: "Choose all" }).click());
+      const merge = bar.getByRole("button", { name: "Merge invoices" });
+      yield* asked(() => merge.hover());
+      if ((yield* asked(() => merge.getAttribute("aria-disabled"))) === "true") {
+        yield* asked(() => page.getByRole("tooltip").getByText("of one customer").waitFor());
+      }
+
+      yield* asked(() => rows.locator("th a").first().click());
+      yield* asked(() => page.getByRole("link", { name: "Enter a payment" }).click());
+      yield* asked(() => inFront.getByRole("combobox").first().click());
+      yield* asked(() => page.getByRole("option", { name: "Another way" }).click());
+      yield* asked(() => inFront.getByRole("textbox", { name: "Which way?" }).fill("Cash"));
+      yield* asked(() => inFront.locator("button[type=submit]").click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => page.locator("main .head .badge").getByText("Paid", { exact: true }).waitFor());
+
+      yield* asked(() => page.getByRole("link", { name: "Pay back" }).click());
+      yield* asked(() => inFront.getByRole("textbox", { name: "Amount" }).fill("1.00"));
+      yield* asked(() => inFront.getByRole("textbox", { name: "Reason" }).fill("One hour less"));
+      yield* asked(() => inFront.getByRole("button", { name: "Pay back" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Show it" }).click());
+      yield* asked(() => page.waitForURL("**/admin/corrections?search=*"));
+      yield* asked(() => page.locator("main").getByText("One hour less").waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

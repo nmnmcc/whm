@@ -11,11 +11,12 @@ import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, JointPaym
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Charged } from "./Tax.ts";
-import { Line, Notes, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Line, Notes, OptionalLine } from "./Text.ts";
 import { InvoiceItemKind, InvoiceStatus, Standing } from "./Vocabulary.ts";
 
 /** A line in the list of a customer's invoices. */
@@ -131,17 +132,50 @@ export const InvoiceFilter = Schema.Struct({
 });
 export type InvoiceFilter = typeof InvoiceFilter.Type;
 
-export const StaffInvoiceFilter = Schema.Struct({
-  status: Schema.optionalKey(InvoiceStatus),
-  /** Due on an earlier day. Unpaid invoices that were due before today are overdue. */
+/** For how many days ahead an unpaid invoice counts as one that is due soon. */
+export const comingDays = 14;
+
+/** What is asked about invoices every day: which are late, which come next, and what was paid. */
+export const InvoiceFigure = Schema.Literals(["overdue", "upcoming", "paid_this_month"]);
+export type InvoiceFigure = typeof InvoiceFigure.Type;
+
+/** By what the staff's list can be put in order. A number follows the one before it, as invoices do. */
+export const InvoiceOrder = ordering({
+  traits: { number: "age", issuedOn: "number", dueOn: "number", total: "number", balance: "number" },
+  usual: { by: "number", isDescending: true },
+});
+
+const narrowing = {
+  /** Issued on this day or later. */
+  issuedFrom: Schema.optionalKey(CalendarDate),
+  /** Issued on this day or earlier. */
+  issuedUntil: Schema.optionalKey(CalendarDate),
+  /** Due on an earlier day. */
   dueBefore: Schema.optionalKey(CalendarDate),
+  /** How it is to be paid, or how some of it was. */
+  gateway: Schema.optionalKey(GatewayName),
   hold: Schema.optionalKey(HoldKind),
-  /** Part of a number or of the name of a customer. */
+  /** Part of a number, what a customer is called, or an amount. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
-  before: Schema.optionalKey(InvoiceId),
+};
+
+export const StaffInvoiceFilter = Schema.Struct({
+  /** A status, or one of the figures, which are narrower. */
+  status: Schema.optionalKey(Schema.Literals([...InvoiceStatus.literals, ...InvoiceFigure.literals])),
+  currency: Schema.optionalKey(CurrencyCode),
+  ...narrowing,
+  ...InvoiceOrder.fields,
 });
 export type StaffInvoiceFilter = typeof StaffInvoiceFilter.Type;
+
+/** The invoices that the figures count. Each figure has its own status and currency. */
+export const InvoiceFiguresFilter = Schema.Struct(narrowing);
+export type InvoiceFiguresFilter = typeof InvoiceFiguresFilter.Type;
+
+/** How many invoices of one currency a figure counts, and what is owed for them or was paid. */
+export const InvoiceTally = Schema.Struct({ figure: InvoiceFigure, count: Schema.Int, sum: Money });
+export type InvoiceTally = typeof InvoiceTally.Type;
 
 const WrittenLine = Schema.Struct({ description: Line, amount: Amount, taxable: Schema.Boolean });
 

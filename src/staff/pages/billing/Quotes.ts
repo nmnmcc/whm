@@ -9,13 +9,15 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Badge, Day, Pager } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
-import { nextOf, Table } from "#components/Table";
+import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { QuoteStage } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
+import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
+import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { QuoteRecipient } from "./QuoteRecipient.ts";
@@ -39,11 +41,12 @@ export const Quotes = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { document, vocabulary } = words.messages;
+      const { common, document, vocabulary } = words.messages;
       const { billing, sales, titles } = texts;
       const own = billing.quotes;
       const { search } = h.props.route;
-      const { customerId } = search;
+      const { before, ...filter } = search;
+      const { customerId } = filter;
 
       return Page(h, {
         props: { title: titles.Quotes },
@@ -66,32 +69,48 @@ export const Quotes = Html.component({
             Selection(h, texts, [customerId], StaffRoute.Quotes.href()),
             Loaded(h, words, h.queries.quotes, (quotes) =>
               h.div.class("stack").children(
-                Table(h, words, {
-                  rows: quotes.entries,
-                  key: ({ id }) => id,
-                  columns: [
-                    {
-                      name: titles.Quote,
-                      cell: ({ id, number, subject }) =>
-                        h.div(
-                          h.a.attr("href", StaffRoute.Quote.href({ params: { id } })).children(subject),
-                          h.div.class("faint small").children(number),
-                        ),
-                    },
-                    {
-                      name: sales.state,
-                      cell: ({ isExpired, stage }) =>
-                        isExpired && stage === "delivered"
-                          ? Badge(h, "quiet", own.expired)
-                          : QuoteBadge(h, words, stage),
-                    },
-                    { name: own.recipient, cell: ({ recipient }) => QuoteRecipient(h, words, visit, recipient) },
-                    { name: document.validUntil, needsName: true, cell: ({ validUntil }) => Day(h, words, validUntil) },
-                    { name: own.sum, isNumber: true, cell: ({ sum }) => words.format.money(sum) },
-                  ],
-                }),
-                Pager(h, words, search.before, nextOf(quotes), (more) =>
-                  StaffRoute.Quotes.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                Several(
+                  h,
+                  words,
+                  texts,
+                  { rows: quotes.entries, name: ({ subject }) => subject, actions: false },
+                  List(h, words, texts, {
+                    label: titles.Quotes,
+                    rows: quotes.entries,
+                    name: ({ subject }) => subject,
+                    href: ({ id }) => StaffRoute.Quote.href({ params: { id } }),
+                    empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? common.nothing : common.notFound,
+                    first: { name: titles.Quote },
+                    about: (row, { number }) => [row.div.class("faint small").children(number)],
+                    columns: [
+                      {
+                        name: sales.state,
+                        isBeside: true,
+                        cell: (row, { isExpired, stage }) =>
+                          isExpired && stage === "delivered"
+                            ? Badge(row, "quiet", own.expired)
+                            : QuoteBadge(row, words, stage),
+                      },
+                      {
+                        name: own.recipient,
+                        cell: (row, { recipient }) => QuoteRecipient(row, words, visit, recipient),
+                      },
+                      {
+                        name: document.validUntil,
+                        needsName: true,
+                        cell: (row, { validUntil }) => Day(row, words, validUntil),
+                      },
+                      {
+                        name: own.sum,
+                        needsName: true,
+                        isNumber: true,
+                        cell: (_, { sum }) => words.format.money(sum),
+                      },
+                    ],
+                  }),
+                ),
+                Pager(h, words, before, nextOf(quotes), (more) =>
+                  StaffRoute.Quotes.href({ search: { ...filter, ...more } }),
                 ),
               ),
             ),

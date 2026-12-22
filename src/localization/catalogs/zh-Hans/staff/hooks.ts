@@ -199,6 +199,7 @@ export const hooks: StaffTexts["hooks"] = {
     DailyWorkOrdered: "已手动启动每日任务",
     DailyWorkDone: "每日任务已完成",
     InvoiceDeferred: "账单付款期限已延后",
+    InvoiceResent: "账单已重新发送",
     InvoiceWayChosen: "已指定账单的付款方式",
     InvoiceReplaced: "账单已被替换",
     InvoiceHeld: "账单已暂缓",

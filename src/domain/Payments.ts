@@ -4,10 +4,10 @@ import { Schema, String } from "effect";
 import { Address } from "./Address.ts";
 import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
+import { CorrectionId, CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
@@ -144,6 +144,13 @@ export const PayMethodsSearch = {
 /** What became of a payment or a refund that was asked for. If it is not booked yet, the processor will tell later. */
 export const Outcome = Schema.Struct({ isBooked: Schema.Boolean });
 
+/** What became of a refund, with the credit notes that it took. */
+export const RefundOutcome = Schema.Struct({
+  ...Outcome.fields,
+  corrections: Schema.Array(Schema.Struct({ id: CorrectionId, number: Schema.String })),
+});
+export type RefundOutcome = typeof RefundOutcome.Type;
+
 /** What the page of an invoice tells someone who comes back from a processor without having paid. */
 export const Unpaid = Schema.Literals(["pending", "failed"]);
 export type Unpaid = typeof Unpaid.Type;
@@ -238,48 +245,82 @@ export const TransactionView = Schema.Struct({
 });
 export type TransactionView = typeof TransactionView.Type;
 
-export const TransactionFilter = Schema.Struct({
-  /** Part of a reference. */
+/** Which way money went. What was taken out of the books counts where it was, and makes nothing of it. */
+export const Direction = Schema.Literals(["in", "out"]);
+export type Direction = typeof Direction.Type;
+
+/** Which movements of money are meant. */
+export const TransactionSumsFilter = Schema.Struct({
+  /** Part of a reference or of the number of an invoice, or what a customer is called. */
   search: Schema.optionalKey(OptionalLine),
+  /** The days on which the money moved, both included. */
+  from: Schema.optionalKey(CalendarDate),
+  until: Schema.optionalKey(CalendarDate),
+  /** One of the processors, or another way in the words of the staff. */
+  gateway: Schema.optionalKey(Line),
+  direction: Schema.optionalKey(Direction),
   customerId: Schema.optionalKey(CustomerId),
   invoiceId: Schema.optionalKey(InvoiceId),
+});
+export type TransactionSumsFilter = typeof TransactionSumsFilter.Type;
+
+export const TransactionFilter = Schema.Struct({
+  ...TransactionSumsFilter.fields,
   before: Schema.optionalKey(TransactionId),
 });
 export type TransactionFilter = typeof TransactionFilter.Type;
+
+/** What came in and went out in one currency, and what the processors kept of it. */
+export const TransactionSums = Schema.Struct({ received: Money, paidOut: Money, fees: Money });
+export type TransactionSums = typeof TransactionSums.Type;
 
 /** What staff note of money that moved without a processor telling so. */
 const noted = {
   paidOn: CalendarDate,
   gateway: Line,
-  reference: Line,
+  /** Without one, it gets a number that nothing else has. */
+  reference: OptionalLine,
   fee: Price,
   note: OptionalLine,
 };
 
+/** Whether money that went this way has a name at a bank or a processor. Cash and cheques have none. */
+export const hasReference: (gateway: string) => boolean = Schema.is(GatewayName);
+
+/** Whoever noted a payment without its name would note it once more when the processor tells of it. */
+const named = fitting(
+  "reference",
+  "payment_reference",
+  ({ gateway, reference }: { readonly gateway: string; readonly reference: string }) =>
+    reference !== "" || !hasReference(gateway),
+);
+
+const received = { ...noted, amount: Positive };
+
 /** Money that has arrived for an invoice. */
-export const ReceivedPayment = Schema.Struct({ ...noted, amount: Positive });
+export const ReceivedPayment = Schema.Struct(received).check(named);
 export type ReceivedPayment = typeof ReceivedPayment.Type;
 
 /** Money that has arrived from a customer. */
 export const MoneyIn = Schema.Struct({
-  ...ReceivedPayment.fields,
+  ...received,
   /** The unpaid invoices that it pays, one after the other until it is used up. */
   invoices: Schema.Array(InvoiceId).check(Schema.isUnique()),
   /** Whether what is left becomes credit of the customer. Otherwise it is only noted. */
   asCredit: Schema.Boolean,
-});
+}).check(named);
 export type MoneyIn = typeof MoneyIn.Type;
 
 /** Money that staff have paid to a customer. */
 export const MoneyOut = Schema.Struct({
-  ...ReceivedPayment.fields,
+  ...received,
   /** Whether it is taken from the credit of the customer. Otherwise it is only noted. */
   fromCredit: Schema.Boolean,
-});
+}).check(named);
 export type MoneyOut = typeof MoneyOut.Type;
 
 /** What staff can put right about money that moved. The amount is final: what is wrong is taken out and noted again. */
-export const TransactionEdit = Schema.Struct(noted);
+export const TransactionEdit = Schema.Struct(noted).check(named);
 export type TransactionEdit = typeof TransactionEdit.Type;
 
 /** How money goes back to a customer. */
@@ -288,8 +329,8 @@ export const Way = Schema.TaggedUnion({
   Credit: {},
   /** The processor of the payment pays it back. */
   Gateway: {},
-  /** Staff have paid it back by themselves, under this reference. */
-  External: { reference: Line },
+  /** Staff have paid it back by themselves, under this reference or none. */
+  External: { reference: OptionalLine },
 });
 export type Way = typeof Way.Type;
 

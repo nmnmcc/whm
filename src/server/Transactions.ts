@@ -1,5 +1,5 @@
 /** Money that moved: the list of it, and what staff note of it by hand. */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, exists, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { Array, Effect, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -14,6 +14,8 @@ import {
   type TransactionEdit,
   type TransactionEntry,
   type TransactionFilter,
+  type TransactionSums,
+  type TransactionSumsFilter,
   type TransactionView,
 } from "#domain/Payments";
 
@@ -78,14 +80,16 @@ export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId,
   const writer = yield* Writer;
   const { today } = yield* Office;
   const found = yield* Ledger.movementOf(id);
-  const { fee, gateway, note, paidOn, reference } = input;
+  const { fee, gateway, note, paidOn } = input;
+  // What has a number keeps it if nobody gives it a name.
+  const reference = input.reference === "" ? found.reference : input.reference;
   const isSame =
     fee === found.fee && gateway === found.gateway && paidOn === found.paidOn && reference === found.reference;
   if (!isSame && Predicate.isNull(found.adminId)) return yield* Ledger.refuse("payment_by_processor");
   if (paidOn > today) return yield* Ledger.refuse("payment_in_future");
   yield* writer
     .update(tables.transactions)
-    .set(isSame ? { note } : input)
+    .set(isSame ? { note } : { ...input, reference })
     .where(eq(tables.transactions.id, id));
   yield* auditAccount({ _tag: "TransactionEdited", reference });
   return paidOn === found.paidOn ? undefined : yield* paidOnAnother(found, paidOn);
@@ -93,21 +97,92 @@ export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId,
 
 const ofInvoices = { allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } } } as const;
 
-/** The money that moved, the latest first. */
-export const list = Effect.fn("Transactions.list")(function* ({
-  before,
-  customerId,
-  invoiceId,
-  search,
-}: TransactionFilter) {
+type Columns = Pick<
+  typeof tables.transactions,
+  "amount" | "customerId" | "gateway" | "id" | "paidOn" | "reference" | "strikeOf"
+>;
+
+/** What was struck out counts against what it was, so that both together are nothing. */
+const cameIn = ({ amount, strikeOf }: Pick<Columns, "amount" | "strikeOf">) =>
+  sql`(${amount} > 0) = (${strikeOf} is null)`;
+
+/** The condition that a filter makes. */
+const meant = Effect.fnUntraced(function* (filter: TransactionSumsFilter) {
   const { read } = yield* Database;
+  const { customerId, direction, from, gateway, invoiceId, search, until } = filter;
+  const { allocations, customers, invoices, transactions } = tables;
+  const shares = read.select({ id: allocations.transactionId }).from(allocations);
+  return (of: Columns) =>
+    and(
+      customerId === undefined ? undefined : eq(of.customerId, customerId),
+      from === undefined ? undefined : gte(of.paidOn, from),
+      until === undefined ? undefined : lte(of.paidOn, until),
+      gateway === undefined ? undefined : eq(of.gateway, gateway),
+      direction === undefined ? undefined : sql`(${cameIn(of)}) = ${direction === "in"}`,
+      invoiceId === undefined
+        ? undefined
+        : exists(shares.where(and(eq(allocations.transactionId, of.id), eq(allocations.invoiceId, invoiceId)))),
+      search === undefined || search === ""
+        ? undefined
+        : or(
+            inArray(
+              of.id,
+              read
+                .select({ id: transactions.id })
+                .from(transactions)
+                .where(matching(search, searchable.transaction(transactions))),
+            ),
+            inArray(
+              of.customerId,
+              read
+                .select({ id: customers.id })
+                .from(customers)
+                .where(matching(search, searchable.customer(customers))),
+            ),
+            inArray(
+              of.id,
+              read
+                .select({ id: allocations.transactionId })
+                .from(allocations)
+                .innerJoin(invoices, eq(invoices.id, allocations.invoiceId))
+                .where(matching(search, searchable.invoice(invoices))),
+            ),
+          ),
+    );
+});
+
+/** What the money comes to that a filter means, for each currency by itself. */
+export const sums = Effect.fn("Transactions.sums")(function* (filter: TransactionSumsFilter) {
+  const { read } = yield* Database;
+  const { currencies, customers, transactions } = tables;
+  const { amount, fee } = transactions;
+  const where = yield* meant(filter);
+  const found = yield* read
+    .select({
+      currency: { code: currencies.code, decimals: currencies.decimals },
+      received: sql`coalesce(sum(${amount}) filter (where ${cameIn(transactions)}), 0)`.mapWith(amount),
+      paidOut: sql`coalesce(-sum(${amount}) filter (where not (${cameIn(transactions)})), 0)`.mapWith(amount),
+      fees: sql`sum(${fee})`.mapWith(fee),
+    })
+    .from(transactions)
+    .innerJoin(customers, eq(customers.id, transactions.customerId))
+    .innerJoin(currencies, eq(currencies.code, customers.currency))
+    .where(where(transactions))
+    .groupBy(currencies.code)
+    .orderBy(currencies.code);
+  return Array.map(found, ({ currency, fees, paidOut, received }): TransactionSums => ({
+    received: { amount: received, currency },
+    paidOut: { amount: paidOut, currency },
+    fees: { amount: fees, currency },
+  }));
+});
+
+/** The money that moved, the latest first. */
+export const list = Effect.fn("Transactions.list")(function* ({ before, ...filter }: TransactionFilter) {
+  const { read } = yield* Database;
+  const where = yield* meant(filter);
   const found = yield* read.query.transactions.findMany({
-    where: {
-      id: after(before),
-      customerId: given(customerId),
-      allocations: given(invoiceId === undefined ? undefined : { invoiceId }),
-      RAW: (transaction) => given(matching(search, searchable.transaction(transaction))),
-    },
+    where: { id: after(before), RAW: (transaction) => given(where(transaction)) },
     with: { customer: ofCustomer, ...ofInvoices },
     orderBy: { id: "desc" },
     limit: size + 1,

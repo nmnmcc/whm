@@ -7,6 +7,7 @@ import type * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import { GatewayName } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
+import { hasReference } from "#domain/Payments";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
@@ -19,8 +20,6 @@ interface Cells<Whole> {
   readonly fee: Form.Cell<number, Whole>;
   readonly note: Form.Cell<string, Whole>;
 }
-
-const isKnown = (name: string) => Array.contains<string>(GatewayName.literals, name);
 
 export const MoneyFields = <M, Whole extends object>(
   h: Html.H<M>,
@@ -35,7 +34,7 @@ export const MoneyFields = <M, Whole extends object>(
   return h.div.class("stack").children(
     fields.day(paidOn, { label: billing.money.paidOn }),
     fields.select(
-      { ...gateway, path: "way", value: isKnown(gateway.value) ? gateway.value : "" },
+      { ...gateway, path: "way", value: hasReference(gateway.value) ? gateway.value : "" },
       {
         label: document.method,
         options: [
@@ -44,8 +43,12 @@ export const MoneyFields = <M, Whole extends object>(
         ],
       },
     ),
-    !isKnown(gateway.value) && fields.text(gateway, { label: own.nameOfWay }),
-    fields.text(reference, { label: document.reference, hint: own.referenceHint }),
+    !hasReference(gateway.value) && fields.text(gateway, { label: own.nameOfWay }),
+    // Cash and cheques have no number.
+    fields.text(reference, {
+      label: document.reference,
+      hint: hasReference(gateway.value) ? own.referenceHint : own.noReference,
+    }),
     amount !== undefined && fields.amount(amount, currency, { label: document.amount }),
     fields.amount(fee, currency, { label: billing.fee, hint: own.feeHint }),
     fields.text(note, { label: billing.internalNote, hint: billing.onlyStaff }),

@@ -12,6 +12,7 @@ import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { correctionPdf, invoicePdf, ownCorrectionPdf } from "#server/documents/Documents";
+import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import * as Numbers from "#server/Numbers";
@@ -301,7 +302,7 @@ layer(World.layer, { buildPerTest: true })("A credit note", (test) => {
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
-      const { entries } = yield* inquiry(Billing.staffList({ customerId }));
+      const { entries } = yield* inquiry(InvoiceList.list({ customerId }));
       const first = yield* known(Effect.succeed(entries[0]));
       assert.strictEqual(yield* answerOf(credit(first.id, [1000])), "invoice_covers_time");
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-02-15" });
@@ -460,7 +461,7 @@ layer(World.layer, { buildPerTest: true })("Money that goes back", (test) => {
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
-      const { entries } = yield* inquiry(Billing.staffList({ customerId }));
+      const { entries } = yield* inquiry(InvoiceList.list({ customerId }));
       const { id } = yield* known(Effect.succeed(entries[0]));
       yield* strike(id);
       World.isWith(yield* World.invoiceNow(id), { status: "unpaid", paid: 0, payable: 1000, paidOn: null });

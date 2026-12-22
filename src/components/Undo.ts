@@ -23,9 +23,12 @@ export class Undo extends Command.Service<Undo>()("Undo", { args: { id: Schema.S
   ).pipe(Layer.provideMerge(Presses.layer), Layer.merge(Toaster.layer));
 }
 
-/** Tells that something was saved, and offers to take it back. What is told next of the same thing takes its place. */
-export const undoable = ({ messages: { common } }: Wording, id: string) =>
-  show({ id, message: common.saved, action: common.undo, duration: "long", showClose: true });
+/** Tells something with a button. What is told next of the same thing takes its place. */
+export const offering = (id: string, message: string, action: string) =>
+  show({ id, message, action, duration: "long", showClose: true });
+
+/** Tells that something was saved, and offers to take it back. */
+export const undoable = ({ messages: { common } }: Wording, id: string) => offering(id, common.saved, common.undo);
 
 /** Hears of the button. Once nobody would hear of it any more, what was told goes away. */
 export const undone = <M>(id: string, message: () => M) =>

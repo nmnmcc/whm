@@ -64,6 +64,7 @@ const shape: Readonly<Record<Shape, string>> = {
   phone:
     "Geben Sie die Nummer so ein, wie sie im Land der Adresse gewählt wird, oder mit + und der Landesvorwahl, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
+  payment_reference: "Geben Sie die Nummer ein, unter der die Bank oder der Zahlungsanbieter diese Zahlung führt.",
   readable: "Der Text enthält unlesbare Zeichen.",
   return_address:
     "Geben Sie eine Adresse ein, die mit https:// beginnt oder auf dem eigenen Rechner mit http://localhost, und die kein # enthält.",

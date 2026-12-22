@@ -98,8 +98,9 @@ const Scope = Html.component({
 export const Several = <
   M,
   A extends { readonly id: string },
-  const Actions extends View.Children<M>,
   Rows extends View.Children<M>,
+  // A list that is only read has none.
+  const Actions extends View.Children<M> = readonly [],
 >(
   h: Html.H<M>,
   words: Wording,

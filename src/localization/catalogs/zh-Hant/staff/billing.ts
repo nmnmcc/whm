@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const billing: StaffTexts["billing"] = {
@@ -16,11 +17,23 @@ export const billing: StaffTexts["billing"] = {
     taxes: "稅費取決於客戶的地址，儲存時計算。",
   },
   invoices: {
-    search: "編號或客戶",
-    all: "全部",
+    search: "編號、客戶或金額",
     dueBefore: "到期日早於",
     hold: "擱置",
     draft: "草稿",
+    upcoming: (days: string) => `未來 ${days} 天內到期`,
+    paidThisMonth: "本月已付",
+    count: (n: Count) => `${n.text} 張`,
+  },
+  many: {
+    cancel: "取消帳單",
+    cancelConsequence: "此後無需再付款，已支付的部分會轉為餘額。此操作無法復原。",
+    time: "對應的時段如何處理？",
+    timeHint: "僅適用於針對服務或網域某一時段的帳單。",
+    deferHint: "帳單本身保持不變。催款提醒將按新的期限重新開始。",
+    collectQuestion: "這些欠款現在由他人催收嗎？",
+    mergeQuestion: (count: string) => `要將這 ${count} 張帳單合併為一張嗎？`,
+    mergeWhich: "請至少選擇同一客戶的兩張帳單。",
   },
   invoice: {
     title: (number: string) => `帳單 ${number}`,
@@ -83,6 +96,9 @@ export const billing: StaffTexts["billing"] = {
     splitLines: "移動哪些項目？",
     merge: "與其他帳單合併",
     gather: "與其他帳單一起付款",
+    groups: { correct: "更正", collect: "收款", combine: "合併與拆分" },
+    moreWays: "其他收款方式",
+    noReference: "如沒有編號（例如現金），請留空。系統會自動編號。",
   },
   corrections: {
     search: "編號或客戶",
@@ -165,22 +181,29 @@ export const billing: StaffTexts["billing"] = {
     states: { planned: "已安排", held: "尚未安排", over: "已完成" },
     on: (day) => day,
     offer: (name, cycle, price) => `${name}（${cycle}）：${price}`,
+    invoiceQuestion: (n: Count) => `要立即為這 ${n.text} 項出帳嗎？`,
+    invoiceConsequence: "每位客戶會收到一張帳單，涵蓋此處所選的全部項目。帳單會立即開立。",
   },
   refunding: {
     title: "退款",
     way: "如何退還？",
-    credit: "轉為客戶餘額",
-    gateway: (name: string) => `透過 ${name}`,
-    external: "我已自行退還",
     gatewayHint: "付款平台會立即退款。此操作無法復原。",
     externalHint: "這裡只作記錄，不會轉帳。",
     reason: "原因",
     reasonHint: "如果退款需要貸項通知單，會印在單據上。",
     notify: "透過郵件通知客戶",
     strike: "從帳目中撤銷",
+    done: "已退還",
+    noted: (number: string) => `已退款，貸項通知單為 ${number}。`,
+    show: "檢視",
+    referenceHint: "如果是付款平台退還的，請輸入其在平台上的編號，否則會重複登記。",
   },
   transactions: {
-    search: "參考號",
+    search: "參考號、客戶或帳單",
+    direction: "收入或支出",
+    directions: { in: "收入", out: "支出" },
+    fees: "手續費",
+    sums: "以上合計",
   },
   money: {
     paidOn: "付款日期",

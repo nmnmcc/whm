@@ -149,6 +149,7 @@ export const rule: Messages["rule"] = {
   download_empty: "Choisissez un fichier ou indiquez l’adresse où il se trouve.",
   file_missing: "Choisissez un fichier.",
   draft_keeps_no_line: "Au moins une ligne doit rester dans ce brouillon.",
+  billable_recurs: "Cet élément est facturé régulièrement, à ses propres dates. Modifiez-le pour en changer.",
   email_not_verified: "Veuillez d’abord confirmer votre adresse e-mail.",
   gateway_disabled: "Ce moyen de paiement n’est pas disponible.",
   invitation_not_open: "Ce contact n’a pas d’invitation en attente.",

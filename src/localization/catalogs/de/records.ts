@@ -155,6 +155,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Verspätungsgebühr von ${format.money(fee)} auf Rechnung ${number} gesetzt`,
   InvoiceDeferred: ({ invoice: number, due }) =>
     `Zahlungsfrist von Rechnung ${number} bis ${format.day(due)} verlängert`,
+  InvoiceResent: ({ invoice: number }) => `Rechnung ${number} erneut gesendet`,
   InvoiceWayChosen: ({ invoice: number, gateway }) =>
     gateway === ""
       ? `Rechnung ${number} kann beliebig bezahlt werden`

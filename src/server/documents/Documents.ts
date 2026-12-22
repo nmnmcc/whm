@@ -351,11 +351,12 @@ export const invoiceXml = Effect.fn("Documents.invoiceXml")(function* (
 });
 
 /** Those of the invoices that are wanted together, by their numbers. There is one more if there are too many. */
-const chosen = Effect.fnUntraced(function* ({ from, gateway, status, until }: InvoicesInFile) {
+const chosen = Effect.fnUntraced(function* ({ from, gateway, invoices, status, until }: InvoicesInFile) {
   const { read } = yield* Database;
   return yield* read.query.invoices.findMany({
     columns: { id: true },
     where: {
+      id: given(invoices === undefined ? undefined : { in: [...invoices] }),
       number: { isNotNull: true },
       issuedOn: { gte: given(from), lte: given(until) },
       status: given(status),

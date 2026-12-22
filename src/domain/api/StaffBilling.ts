@@ -22,10 +22,13 @@ import {
   Deferral,
   DueInvoicing,
   InvoiceEdit,
+  InvoiceFiguresFilter,
   InvoiceInput,
   InvoiceMerger,
+  InvoiceOrder,
   InvoiceReplacement,
   InvoiceSplit,
+  InvoiceTally,
   StaffInvoiceEntry,
   StaffInvoiceFilter,
   StaffInvoiceView,
@@ -45,18 +48,26 @@ import {
   PayMethodView,
   ReceivedPayment,
   Refund,
+  RefundOutcome,
   StaffInvoiceGathering,
   TransactionEdit,
   TransactionEntry,
   TransactionFilter,
+  TransactionSums,
+  TransactionSumsFilter,
   TransactionView,
 } from "../Payments.ts";
 import { DeliveryView } from "../Peppol.ts";
 import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
+import { Refusals, some } from "../Several.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const invoice = { id: InvoiceId };
+const invoices = some(InvoiceId);
+/** What is done to each of several invoices. Those that were refused are left as they were. */
+const several = { success: Refusals(InvoiceId), error };
+const billables = Schema.Struct({ billables: some(BillableId) });
 const customer = { id: CustomerId };
 const billable = { id: BillableId };
 const payMethod = { id: CustomerId, method: PayMethodId };
@@ -65,7 +76,13 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
   .add(
     HttpApiEndpoint.get("invoices", "/invoices", {
       query: StaffInvoiceFilter,
-      success: Page(StaffInvoiceEntry),
+      success: InvoiceOrder.Part(StaffInvoiceEntry),
+      error,
+    }),
+    /** What is overdue, what is due soon and what was paid this month, of the invoices that match and for each currency by itself. */
+    HttpApiEndpoint.get("invoiceTallies", "/invoice-tallies", {
+      query: InvoiceFiguresFilter,
+      success: Schema.Array(InvoiceTally),
       error,
     }),
     /** Writes a draft. */
@@ -142,6 +159,18 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       NeedsOfStaff,
       "billing.delete",
     ),
+    /** Invoices several billable items at once, whatever is planned, with one invoice for each customer. */
+    HttpApiEndpoint.post("invoiceBillables", "/billable-invoices", {
+      payload: billables,
+      success: Refusals(BillableId),
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Has several billable items wait for the next invoice of their customers. */
+    HttpApiEndpoint.post("queueBillables", "/billable-queue", {
+      payload: billables,
+      success: Refusals(BillableId),
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** What each product costs, to write it on an invoice or a quote by hand. */
     HttpApiEndpoint.get("productOffers", "/product-offers", {
       query: ProductOfferFilter,
@@ -215,6 +244,22 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       NeedsOfStaff,
       "billing.change",
     ),
+    HttpApiEndpoint.post("resendSeveral", "/invoice-mails", {
+      payload: Schema.Struct({ invoices }),
+      ...several,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    HttpApiEndpoint.post("deferSeveral", "/invoice-deferrals", {
+      payload: Schema.Struct({ invoices, ...Deferral.fields }),
+      ...several,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    HttpApiEndpoint.post("holdSeveral", "/invoice-holds", {
+      payload: Schema.Struct({ invoices, hold: HoldInput }),
+      ...several,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    HttpApiEndpoint.post("cancelSeveral", "/invoice-cancellations", {
+      payload: Schema.Struct({ invoices, ...Withdrawal.fields }),
+      ...several,
+    }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.post("addPayment", "/invoices/:id/payments", {
       params: invoice,
       payload: ReceivedPayment,
@@ -233,6 +278,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.get("transactions", "/transactions", {
       query: TransactionFilter,
       success: Page(TransactionEntry),
+      error,
+    }),
+    /** What came in and went out of the money that matches, for each currency by itself. */
+    HttpApiEndpoint.get("transactionSums", "/transaction-sums", {
+      query: TransactionSumsFilter,
+      success: Schema.Array(TransactionSums),
       error,
     }),
     HttpApiEndpoint.get("transaction", "/transactions/:id", {
@@ -262,7 +313,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.post("refund", "/transactions/:id/refunds", {
       params: { id: TransactionId },
       payload: Refund,
-      success: Outcome,
+      success: RefundOutcome,
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
     /** Takes money out of the books that never moved. The invoices that it paid are owed again. */

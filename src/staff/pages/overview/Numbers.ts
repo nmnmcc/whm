@@ -97,7 +97,7 @@ export const Waiting = Html.component({
             tag: "Invoices",
             label: own.invoices,
             count: counts.overdueInvoices,
-            href: StaffRoute.Invoices.href({ search: { status: "unpaid", dueBefore: words.today } }),
+            href: StaffRoute.Invoices.href({ search: { status: "overdue" } }),
           },
         ];
         const seen = Array.filter(all, ({ tag }) => visit.sees(tag));

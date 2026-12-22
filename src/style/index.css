@@ -506,6 +506,10 @@
     --md-sys-color-on-primary: var(--md-sys-color-on-error);
     --md-sys-color-on-surface-variant: var(--md-sys-color-error);
   }
+  .md-menu-item.danger {
+    --_label: var(--md-sys-color-error);
+    --_icon: var(--md-sys-color-error);
+  }
   .as-is {
     display: contents;
   }
@@ -1194,8 +1198,7 @@
   .search ::-webkit-search-cancel-button {
     display: none;
   }
-  .chip,
-  .day {
+  .chip {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -1213,20 +1216,10 @@
   .chip > .md-icon {
     font-size: 1.125rem;
   }
-  :is(.chip, .day)[data-set] {
+  .chip[data-set] {
     border-color: transparent;
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
-  }
-  .day > input {
-    border: 0;
-    outline: none;
-    background: none;
-    font: inherit;
-  }
-  .day:focus-within {
-    outline: 3px solid var(--md-sys-color-secondary);
-    outline-offset: 2px;
   }
 
   .notice {
@@ -1693,6 +1686,25 @@
   .chosen > .row {
     display: contents;
   }
+  /* On a small screen all that can be done is one line to be moved sideways, or it would hide the list. */
+  @media (width < 600px) {
+    .chosen {
+      inline-size: 100%;
+      padding-inline-end: var(--gap-s);
+    }
+    .chosen > .row {
+      display: flex;
+      flex: 1 0 100%;
+      flex-wrap: nowrap;
+      gap: var(--gap-s);
+      min-inline-size: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chosen > .row :is(.md-button, .action) {
+      flex: none;
+    }
+  }
   /* A row that gets the focus is not behind the bar. */
   :root:has(.chosen) {
     scroll-padding-block-end: 12rem;
@@ -2000,6 +2012,10 @@
   }
   a.tile:hover {
     background: var(--md-sys-color-surface-container-high);
+  }
+  .tile[aria-current] {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
   }
   .tile-waiting {
     background: var(--color-warn-container);

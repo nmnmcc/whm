@@ -150,9 +150,13 @@ export const Customer = Html.component({
         button("NewOrder", titles.NewOrder, StaffRoute.NewOrder.href({ params })),
         button("NewService", titles.NewService, StaffRoute.NewService.href({ params })),
         button("NewDomain", titles.NewDomain, StaffRoute.NewDomain.href({ params })),
-        button("NewInvoice", titles.NewInvoice, StaffRoute.NewInvoice.href({ params })),
+        button("NewInvoice", titles.NewInvoice, StaffRoute.NewInvoice.href({ search: { customer: params.id } })),
         button("NewBillable", titles.NewBillable, StaffRoute.NewBillable.href({ params })),
-        button("NewTransaction", titles.NewTransaction, StaffRoute.NewTransaction.href({ params })),
+        button(
+          "NewTransaction",
+          titles.NewTransaction,
+          StaffRoute.NewTransaction.href({ search: { customer: params.id } }),
+        ),
         button("Renewals", titles.Renewals, StaffRoute.Renewals.href({ params })),
         visit.may("billing.change") &&
           h.a

@@ -80,6 +80,7 @@ export const needsOfEvent = {
   InvoiceCancelled: "billing",
   DraftDeleted: "billing",
   InvoiceDeferred: "billing",
+  InvoiceResent: "billing",
   InvoiceWayChosen: "billing",
   InvoiceReplaced: "billing",
   InvoiceHeld: "billing",

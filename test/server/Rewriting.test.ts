@@ -8,6 +8,7 @@ import * as Rate from "#domain/Rate";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Rewriting from "#server/Rewriting";
@@ -63,7 +64,7 @@ const merge = (customerId: CustomerId, invoices: ReadonlyArray<InvoiceId>) =>
 const renewal = Effect.fnUntraced(function* (customerId: CustomerId) {
   const product = yield* World.addProduct({ prices: { monthly: 1000 } });
   const service = yield* World.running(customerId, product);
-  const { entries } = yield* inquiry(Billing.staffList({ customerId }));
+  const { entries } = yield* inquiry(InvoiceList.list({ customerId }));
   const { id } = yield* known(Effect.succeed(entries[0]));
   return { service, first: id };
 });
@@ -130,7 +131,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that takes the place of a
       const { id: customerId } = yield* World.addCustomer();
       const { service } = yield* renewal(customerId);
       yield* World.liveThrough("2025-02-01");
-      const { entries } = yield* inquiry(Billing.staffList({ customerId, status: "unpaid" }));
+      const { entries } = yield* inquiry(InvoiceList.list({ customerId, status: "unpaid" }));
       const { id } = yield* known(Effect.succeed(entries[0]));
       World.isWith(yield* World.serviceNow(service.id), { nextInvoice: "2025-03-15" });
       const { lines } = yield* view(id);
@@ -168,7 +169,7 @@ layer(World.layer, { buildPerTest: true })("Invoices that become one", (test) =>
       const { id: customerId } = yield* World.addCustomer();
       const { service } = yield* renewal(customerId);
       yield* World.liveThrough("2025-02-01");
-      const { entries } = yield* inquiry(Billing.staffList({ customerId, status: "unpaid" }));
+      const { entries } = yield* inquiry(InvoiceList.list({ customerId, status: "unpaid" }));
       const { id: renewalId } = yield* known(Effect.succeed(entries[0]));
       const work = yield* raise(customerId, [700, 300], { due: CalendarDate.make("2025-02-10") });
       yield* World.pay(work, "part", 250);
@@ -178,7 +179,7 @@ layer(World.layer, { buildPerTest: true })("Invoices that become one", (test) =>
         "CreditNoteIssued to Customer",
         "InvoiceCreated to Customer",
       ]);
-      const [merged, ...others] = (yield* inquiry(Billing.staffList({ customerId, status: "unpaid" }))).entries;
+      const [merged, ...others] = (yield* inquiry(InvoiceList.list({ customerId, status: "unpaid" }))).entries;
       assert.deepStrictEqual(others, []);
       World.isWith(merged, { total: World.dollars(2000), balance: World.dollars(1750), dueOn: "2025-02-10" });
       const { id } = yield* known(Effect.succeed(merged));

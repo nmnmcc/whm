@@ -2,7 +2,7 @@
  * Raises the invoices for what a customer keeps: services, their add-ons and
  * domains. Customers can also renew domains and services in an order.
  */
-import { Array, Effect, Option, Order, pipe, Predicate, Record, Struct } from "effect";
+import { Array, Effect, Option, Order, pipe, Predicate, Record, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type BillableInput, costOf, type Invoicing, type PlanInput } from "#domain/Billables";
@@ -13,7 +13,7 @@ import { agree, type Agreed, charged, due, type Taxable } from "#domain/Discount
 import type { Renewable, RenewableFilter } from "#domain/Domains";
 import { Refused } from "#domain/Errors";
 import { type LateTerm, stageAfter, usualPeriods } from "#domain/Extensions";
-import type { DomainId, ServiceId } from "#domain/Ids";
+import { type BillableId, CustomerId, type DomainId, type ServiceId } from "#domain/Ids";
 import { type DueInvoicing, usualDays } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
@@ -36,13 +36,17 @@ import {
   among,
   asked,
   auditAccount,
+  inquiry,
   known,
   ofAccount,
   Office,
+  operation,
+  withAccount,
 } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import { itemName, itemTaxable, ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import * as Several from "./Several.ts";
 import { termsOf } from "./Terms.ts";
 import * as Upgrades from "./Upgrades.ts";
 
@@ -812,6 +816,36 @@ export const invoiceAhead = Effect.fn("Renewals.invoiceAhead")(function* (chosen
     true,
   );
   yield* atLeastOne(invoices);
+});
+
+/**
+ * Invoices billable items of any customers at once, with one invoice for each
+ * customer. Answers what was refused, which is all of a customer or none.
+ */
+export const invoiceBillables = Effect.fn("Renewals.invoiceBillables")(function* (ids: ReadonlyArray<BillableId>) {
+  const found = yield* inquiry(
+    Database.use(({ read }) =>
+      read.query.billables.findMany({
+        where: { id: { in: [...ids] } },
+        columns: { id: true, customerId: true, plan: true },
+      }),
+    ),
+  );
+  const [open, over] = Array.partition(found, (billable) =>
+    billable.plan === null ? Result.fail(billable.id) : Result.succeed(billable),
+  );
+  const refused = yield* Effect.forEach(
+    Record.toEntries(Array.groupBy(open, Struct.get("customerId"))),
+    Effect.fnUntraced(function* ([customerId, theirs]) {
+      const billables = Array.map(theirs, Struct.get("id"));
+      const [why] = yield* Several.each([CustomerId.make(customerId)], (id) =>
+        operation(withAccount(id)(invoiceAhead({ services: [], domains: [], billables }))),
+      );
+      return why === undefined ? [] : Array.map(billables, (id) => ({ ...why, id }));
+    }),
+    { concurrency: 4 },
+  );
+  return [...Array.map(over, (id) => ({ id, rule: "nothing_to_invoice" as const })), ...Array.flatten(refused)];
 });
 
 /**

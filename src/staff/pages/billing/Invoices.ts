@@ -1,34 +1,47 @@
-/** The invoices of all customers. Those that are overdue are one step away. */
+/** The invoices of all customers, with what is owed and what was paid above them. */
 import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Heading } from "#components/Editing";
-import { Filter, FilterChoice, FilterDay, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterDay, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Badge, Day, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { HoldKind } from "#domain/Hold";
 import type { CustomerId } from "#domain/Ids";
+import { comingDays, InvoiceFigure, InvoiceOrder, type StaffInvoiceEntry } from "#domain/Invoices";
+import { GatewayName } from "#domain/Modules";
+import { addressIn } from "#domain/Site";
 import { InvoiceStatus } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 
-import { queries } from "../../Client.ts";
-import { CustomerLink } from "../../Links.ts";
+import { addresses, queries } from "../../Client.ts";
+import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
+import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
+import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
 import { InvoiceState } from "./InvoiceState.ts";
+import { CollectInvoices, InvoicesForms, MergeChosen, ResendInvoices } from "./ManyInvoices.ts";
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("staff/ListInvoices", {
   ...queries,
   group: "staffBilling",
   endpoint: "invoices",
 }) {}
+class TallyInvoices extends UiHttpApi.QueryService<TallyInvoices>()("staff/TallyInvoices", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "invoiceTallies",
+}) {}
+
+const isOwed = ({ status }: StaffInvoiceEntry) => status === "unpaid";
 
 export const Invoices = Html.component({
   name: "Invoices",
@@ -36,127 +49,240 @@ export const Invoices = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { invoices: { query: ListInvoices, args: ({ props: { route } }) => ({ query: route.search }) } },
+  queries: {
+    invoices: { query: ListInvoices, args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["form"]) }) },
+    tallies: {
+      query: TallyInvoices,
+      args: ({ props: { route } }) => ({
+        query: Struct.omit(route.search, ["before", "currency", "form", "order", "status"]),
+      }),
+    },
+  },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages, today } = words;
-      const { document, vocabulary } = messages;
+      const { format, messages } = words;
+      const { common, document, vocabulary } = messages;
       const { billing, sales, titles } = texts;
       const own = billing.invoices;
-      const { search } = h.props.route;
+      const { before, form: _, ...filter } = h.props.route.search;
+      const mayChange = visit.may("billing.change");
+      const figures = {
+        overdue: billing.overdue,
+        upcoming: own.upcoming(format.number(comingDays)),
+        paid_this_month: own.paidThisMonth,
+      };
 
-      const showsOverdue = search.status === "unpaid" && search.dueBefore === today;
-      const showsAll = search.status === undefined && search.dueBefore === undefined;
-      // What is asked for besides the state stays when one goes from one to the other.
-      const others = Struct.omit(search, ["before", "dueBefore", "status"]);
       /** What can be done with the invoices of one customer, which are chosen there. */
       const forCustomer = (id: CustomerId) =>
         h.div.class("row").children(
-          LinkButton(h, {
-            label: titles.MergeInvoices,
-            href: StaffRoute.MergeInvoices.href({ params: { id } }),
-            color: "outlined",
+          Opening(h, {
+            key: "merge",
+            props: { label: titles.MergeInvoices, href: StaffRoute.MergeInvoices.href({ params: { id } }) },
           }),
-          LinkButton(h, {
-            label: titles.GatherInvoices,
-            href: StaffRoute.GatherInvoices.href({ params: { id } }),
-            color: "outlined",
+          Opening(h, {
+            key: "gather",
+            props: { label: titles.GatherInvoices, href: StaffRoute.GatherInvoices.href({ params: { id } }) },
           }),
         );
-      const tab = (label: string, isOpen: boolean, chosen: typeof search) =>
-        h.a
-          .key(label)
-          .attr("href", StaffRoute.Invoices.href({ search: chosen }))
-          .attr("aria-current", isOpen ? "page" : undefined)
-          .children(label);
+
+      /** What is late, what comes next and what was paid, in each currency. A press shows just these, and another one all again. */
+      const tiles = () =>
+        Loaded(h, words, h.queries.tallies, (tallies) =>
+          h.ul
+            .class("tiles")
+            .attr("hidden", Array.isReadonlyArrayEmpty(tallies) ? "" : undefined)
+            .children(
+              ...Array.map(tallies, ({ count, figure, sum }) => {
+                const { code } = sum.currency;
+                const isOpen = filter.status === figure && filter.currency === code;
+                return h.li.key(`${figure}-${code}`).children(
+                  Tile(h, {
+                    label: figures[figure],
+                    value: format.money(sum),
+                    note: own.count(format.count(count)),
+                    isWaiting: figure === "overdue",
+                    isOpen,
+                    href: StaffRoute.Invoices.href({
+                      search: {
+                        ...Struct.omit(filter, ["status", "currency"]),
+                        ...(isOpen ? {} : { status: figure, currency: code }),
+                      },
+                    }),
+                  }),
+                );
+              }),
+            ),
+        );
+
+      /** What can be done with all that are chosen. What fits only some of them is not offered. */
+      const deeds = (chosen: ReadonlyArray<StaffInvoiceEntry>) => {
+        const invoices = Array.map(chosen, Struct.get("id"));
+        const areOwed = Array.every(chosen, isOwed);
+        const areFree = areOwed && Array.every(chosen, ({ hold }) => hold === null);
+        return [
+          mayChange &&
+            Array.every(chosen, ({ status }) => status === "paid" || status === "unpaid") &&
+            ResendInvoices(h, { props: { subject: invoices, label: billing.invoice.resend } }),
+          areFree &&
+            CollectInvoices(h, {
+              props: {
+                subject: invoices,
+                label: billing.invoice.collect,
+                doubt: { question: billing.many.collectQuestion, consequence: billing.invoice.collectConsequence },
+              },
+            }),
+          mayChange &&
+            areFree &&
+            MergeChosen(h, {
+              props: { invoices: Array.map(chosen, ({ customer, id }) => ({ id, customerId: customer.id })) },
+            }),
+          Array.every(chosen, ({ number }) => number !== null) &&
+            LinkButton(h, {
+              label: billing.pdf,
+              color: "outlined",
+              href: addressIn(visit.site, addresses.staffDocuments.invoices({ query: { invoices } })),
+            }).attrs({ rel: "external", download: "" }),
+          mayChange &&
+            Array.every(chosen, ({ status }) => status === "draft" || status === "unpaid") &&
+            InvoicesForms(h, { props: { route: h.props.route, invoices, areOwed } }),
+        ];
+      };
+
+      const nameOf = ({ number }: StaffInvoiceEntry) => number ?? own.draft;
 
       return Page(h, {
         props: { title: titles.Invoices },
         view: (page) =>
           h.section.class("stack").children(
-            search.customerId === undefined
-              ? Head(h, {
-                  title: page.title(h.h1),
-                  actions: [
-                    LinkButton(h, {
-                      label: billing.manyAsPdf,
-                      icon: "picture_as_pdf",
-                      color: "outlined",
-                      href: StaffRoute.InvoicesFile.href({ search: Struct.pick(search, ["status"]) }),
-                    }),
-                  ],
-                })
-              : Heading(h, page.title(h.h1), {
-                  label: titles.NewInvoice,
-                  href: StaffRoute.NewInvoice.href({ params: { id: search.customerId } }),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                LinkButton(h, {
+                  label: billing.manyAsPdf,
+                  color: "outlined",
+                  href: StaffRoute.InvoicesFile.href({
+                    search: {
+                      ...(filter.issuedFrom === undefined ? {} : { from: filter.issuedFrom }),
+                      ...(filter.issuedUntil === undefined ? {} : { until: filter.issuedUntil }),
+                      ...(filter.gateway === undefined ? {} : { gateway: filter.gateway }),
+                    },
+                  }),
                 }),
-            search.customerId !== undefined && forCustomer(search.customerId),
-            h.nav
-              .class("tabs")
-              .attr("aria-label", titles.Invoices)
-              .children(
-                tab(own.all, showsAll, others),
-                tab(billing.overdue, showsOverdue, { ...others, status: "unpaid", dueBefore: today }),
-              ),
+                Opening(h, {
+                  props: {
+                    label: titles.NewInvoice,
+                    look: "primary",
+                    needs: "billing.change",
+                    href: StaffRoute.NewInvoice.href({
+                      search: filter.customerId === undefined ? {} : { customer: filter.customerId },
+                    }),
+                  },
+                }),
+              ],
+            }),
+            filter.customerId !== undefined && mayChange && forCustomer(filter.customerId),
+            tiles(),
             Filter(
               h,
-              FilterText({ label: own.search, name: "search", value: search.search }),
+              FilterText({ label: own.search, name: "search", value: filter.search }),
               FilterChoice({
                 label: sales.state,
                 name: "status",
-                value: search.status,
-                options: Array.map(InvoiceStatus.literals, (value) => ({
-                  value,
-                  label: vocabulary.invoiceStatus[value],
-                })),
+                value: filter.status,
+                options: [
+                  ...Array.map(InvoiceFigure.literals, (value) => ({ value, label: figures[value] })),
+                  ...Array.map(InvoiceStatus.literals, (value) => ({ value, label: vocabulary.invoiceStatus[value] })),
+                ],
               }),
+              FilterSpan({
+                label: document.invoicedOn,
+                from: { name: "issuedFrom", value: filter.issuedFrom },
+                until: { name: "issuedUntil", value: filter.issuedUntil },
+              }),
+              FilterDay({ label: own.dueBefore, name: "dueBefore", value: filter.dueBefore }),
+              FilterChoice({
+                label: document.method,
+                name: "gateway",
+                value: filter.gateway,
+                options: Array.map(GatewayName.literals, (value) => ({ value, label: moduleName(value, messages) })),
+              }),
+              visit.site.currencies.length > 1 &&
+                FilterChoice({
+                  label: billing.balances.currency,
+                  name: "currency",
+                  value: filter.currency,
+                  options: Array.map(visit.site.currencies, ({ code }) => ({ value: code, label: code })),
+                }),
               FilterChoice({
                 label: own.hold,
                 name: "hold",
-                value: search.hold,
+                value: filter.hold,
                 options: Array.map(HoldKind.literals, (value) => ({ value, label: vocabulary.hold[value] })),
               }),
-              FilterDay({ label: own.dueBefore, name: "dueBefore", value: search.dueBefore }),
             ),
-            Selection(h, texts, [search.customerId], StaffRoute.Invoices.href()),
-            Loaded(h, words, h.queries.invoices, (invoices) =>
+            Selection(h, texts, [filter.customerId], StaffRoute.Invoices.href()),
+            Loaded(h, words, h.queries.invoices, ({ entries, next }) =>
               h.div.class("stack").children(
-                Table(h, words, {
-                  rows: invoices.entries,
-                  key: ({ id }) => id,
-                  columns: [
-                    {
-                      name: titles.Invoice,
-                      cell: ({ id, isProforma, number }) =>
-                        h.div
-                          .class("row")
-                          .children(
-                            h.a.attr("href", StaffRoute.Invoice.href({ params: { id } })).children(number ?? own.draft),
-                            isProforma && Badge(h, "quiet", vocabulary.documentKind.proforma),
-                          ),
-                    },
-                    {
-                      name: sales.state,
-                      cell: (invoice) => InvoiceState(h, words, texts, invoice),
-                    },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                    { name: document.invoicedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
-                    { name: document.dueOn, needsName: true, cell: ({ dueOn }) => Day(h, words, dueOn) },
-                    { name: document.total, isNumber: true, cell: ({ total }) => format.money(total) },
-                    {
-                      name: document.balance,
-                      needsName: true,
-                      isNumber: true,
-                      cell: ({ balance }) => (balance.amount === 0 ? null : format.money(balance)),
-                    },
-                  ],
-                }),
-                Pager(h, words, search.before, nextOf(invoices), (more) =>
-                  StaffRoute.Invoices.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                Several(
+                  h,
+                  words,
+                  texts,
+                  { rows: entries, name: nameOf, actions: deeds },
+                  List(h, words, texts, {
+                    label: titles.Invoices,
+                    rows: entries,
+                    name: nameOf,
+                    href: ({ id }) => StaffRoute.Invoice.href({ params: { id } }),
+                    sorting: InvoiceOrder.sorting(h.props.route.search),
+                    empty: Array.isReadonlyArrayEmpty(Struct.keys(Struct.omit(filter, ["order"])))
+                      ? common.nothing
+                      : common.notFound,
+                    first: { name: titles.Invoice, by: "number" },
+                    about: (row, { isProforma }) => [
+                      isProforma ? Badge(row, "quiet", vocabulary.documentKind.proforma) : null,
+                    ],
+                    columns: [
+                      {
+                        name: sales.state,
+                        isBeside: true,
+                        cell: (row, entry) => InvoiceState(row, words, texts, entry),
+                      },
+                      { name: titles.Customer, cell: (_row, { customer }) => customer.name },
+                      {
+                        name: document.invoicedOn,
+                        by: "issuedOn",
+                        needsName: true,
+                        cell: (row, { issuedOn }) => Day(row, words, issuedOn),
+                      },
+                      {
+                        name: document.dueOn,
+                        by: "dueOn",
+                        needsName: true,
+                        cell: (row, { dueOn }) => Day(row, words, dueOn),
+                      },
+                      {
+                        name: document.total,
+                        by: "total",
+                        isNumber: true,
+                        needsName: true,
+                        cell: (_row, { total }) => format.money(total),
+                      },
+                      {
+                        name: document.balance,
+                        by: "balance",
+                        needsName: true,
+                        isNumber: true,
+                        cell: (_row, { balance }) => (balance.amount === 0 ? null : format.money(balance)),
+                      },
+                    ],
+                  }),
+                ),
+                Pager(h, words, before, next ?? undefined, (more) =>
+                  StaffRoute.Invoices.href({ search: { ...filter, ...more } }),
                 ),
               ),
             ),
@@ -164,4 +290,4 @@ export const Invoices = Html.component({
       });
     },
   })
-  .pipe(Component.provide(ListInvoices.layer));
+  .pipe(Component.provide([ListInvoices.layer, TallyInvoices.layer]));

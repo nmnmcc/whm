@@ -8,17 +8,20 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { BillableState } from "#domain/Billables";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
+import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
+import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { planText } from "./BillableFields.ts";
+import { InvoiceBillables, QueueBillables } from "./ManyBillables.ts";
 
 class ListBillables extends UiHttpApi.QueryService<ListBillables>()("staff/ListBillables", {
   ...queries,
@@ -42,7 +45,9 @@ export const Billables = Html.component({
       const { billing, sales, titles } = texts;
       const own = billing.billables;
       const { search } = h.props.route;
-      const { customerId } = search;
+      const { before, ...filter } = search;
+      const { customerId } = filter;
+      const { common } = words.messages;
       return Page(h, {
         props: { title: titles.Billables },
         view: (page) =>
@@ -67,22 +72,55 @@ export const Billables = Html.component({
             Selection(h, texts, [customerId], StaffRoute.Billables.href()),
             Loaded(h, words, h.queries.billables, (billables) =>
               h.div.class("stack").children(
-                Table(h, words, {
-                  rows: billables.entries,
-                  key: ({ id }) => id,
-                  columns: [
-                    {
-                      name: titles.Billable,
-                      cell: ({ description, id }) =>
-                        h.a.attr("href", StaffRoute.Billable.href({ params: { id } })).children(description),
-                    },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                    { name: own.plan, needsName: true, cell: ({ plan }) => planText({ texts, words }, plan) },
-                    { name: own.cost, isNumber: true, cell: ({ cost }) => words.format.money(cost) },
-                  ],
-                }),
-                Pager(h, words, search.before, nextOf(billables), (more) =>
-                  StaffRoute.Billables.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                Several(
+                  h,
+                  words,
+                  texts,
+                  {
+                    rows: billables.entries,
+                    name: ({ description }) => description,
+                    actions:
+                      visit.may("billing.change") &&
+                      ((chosen) => {
+                        const subject = Array.map(chosen, Struct.get("id"));
+                        return [
+                          InvoiceBillables(h, {
+                            props: {
+                              subject,
+                              label: own.invoiceNow,
+                              look: "primary",
+                              doubt: {
+                                question: own.invoiceQuestion(words.format.count(subject.length)),
+                                consequence: own.invoiceConsequence,
+                              },
+                            },
+                          }),
+                          Array.every(chosen, ({ plan }) => plan?._tag === "Held" || plan?._tag === "On") &&
+                            QueueBillables(h, { props: { subject, label: own.nextInvoice } }),
+                        ];
+                      }),
+                  },
+                  List(h, words, texts, {
+                    label: titles.Billables,
+                    rows: billables.entries,
+                    name: ({ description }) => description,
+                    href: ({ id }) => StaffRoute.Billable.href({ params: { id } }),
+                    empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? common.nothing : common.notFound,
+                    first: { name: titles.Billable },
+                    columns: [
+                      { name: titles.Customer, cell: (row, { customer }) => CustomerLink(row, words, visit, customer) },
+                      { name: own.plan, needsName: true, cell: (_, { plan }) => planText({ texts, words }, plan) },
+                      {
+                        name: own.cost,
+                        isNumber: true,
+                        isBeside: true,
+                        cell: (_, { cost }) => words.format.money(cost),
+                      },
+                    ],
+                  }),
+                ),
+                Pager(h, words, before, nextOf(billables), (more) =>
+                  StaffRoute.Billables.href({ search: { ...filter, ...more } }),
                 ),
               ),
             ),

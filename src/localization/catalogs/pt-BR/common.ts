@@ -60,6 +60,7 @@ const shape: Readonly<Record<Shape, string>> = {
     "Números que recomeçam em 1 a cada ano precisam de {YEAR}, e os que recomeçam a cada mês também de {MONTH}. Caso contrário, um número seria usado duas vezes.",
   phone: "Digite o número como é discado no país do endereço, ou com + e o código do país, como +81 3 1234 5678.",
   promotion_code: "Use apenas letras, números, hifens e sublinhados.",
+  payment_reference: "Informe o número que o banco ou o provedor de pagamento deu a este pagamento.",
   readable: "O texto contém caracteres ilegíveis.",
   return_address:
     "Informe um endereço que comece com https://, ou com http://localhost no seu próprio computador, e que não contenha #.",

@@ -2,8 +2,10 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { InvoiceId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { expects } from "./Problem.ts";
+import { some } from "./Several.ts";
 import { Line } from "./Text.ts";
 import { InvoiceStatus } from "./Vocabulary.ts";
 
@@ -24,6 +26,8 @@ export const mostInFile = 500;
 
 /** Which invoices are printed into one file. What has no number yet is not among them. */
 export const InvoicesInFile = Schema.Struct({
+  /** Only these, if they are chosen one by one. */
+  invoices: Schema.optionalKey(some(InvoiceId)),
   from: Schema.optionalKey(CalendarDate),
   until: Schema.optionalKey(CalendarDate),
   /** The way in which they were paid, or in which the customer wants to pay. */

@@ -7,7 +7,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { BillableId, CustomerId } from "#domain/Ids";
 import * as Billables from "#server/Billables";
 import * as Billing from "#server/Billing";
-import { inquiry, ofAccount } from "#server/Operation";
+import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Renewals from "#server/Renewals";
 import * as Rewriting from "#server/Rewriting";
 
@@ -43,7 +43,43 @@ const owedBy = (customerId: CustomerId) =>
     Array.map(({ items }) => Array.map(items, ({ amount, description }) => `${description} ${amount}`)),
   );
 
+const queue = (item: BillableId) => answerOf(operation(Billables.withOwnerOf(item)(Billables.queue(item))));
+
 layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
+  test.effect("are invoiced several at once, with one invoice for each customer", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const lena = yield* World.addCustomer("Lena");
+      const one = yield* note(ada.id, { _tag: "Held" }, { description: "Move" });
+      const two = yield* note(ada.id, { _tag: "On", day: on("2025-03-01") });
+      const over = yield* note(lena.id, { _tag: "Held" }, { description: "Before" });
+      yield* nowFor(lena.id, over);
+      const three = yield* note(lena.id, { _tag: "NextInvoice" });
+      assert.deepStrictEqual(yield* Renewals.invoiceBillables([one, two, three, over]), [
+        { id: over, rule: "nothing_to_invoice" },
+      ]);
+      assert.deepStrictEqual(yield* owedBy(ada.id), [["Move 500", "Backup check 500"]]);
+      assert.deepStrictEqual(yield* owedBy(lena.id), [["Before 500"], ["Backup check 500"]]);
+    }),
+  );
+
+  test.effect("wait for the next invoice if staff say so, unless they recur or are over", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const held = yield* note(id, { _tag: "Held" });
+      const monthly = yield* note(id, { _tag: "Every", day: on("2025-01-31"), every: 1, step: "month", left: null });
+      const over = yield* note(id, { _tag: "Held" });
+      yield* nowFor(id, over);
+      assert.deepStrictEqual(yield* Effect.forEach([held, monthly, over], queue), [
+        "done",
+        "billable_recurs",
+        "nothing_to_invoice",
+      ]);
+      assert.deepStrictEqual((yield* viewOf(held)).plan, { _tag: "NextInvoice" });
+      World.isWith((yield* viewOf(monthly)).plan ?? undefined, { day: "2025-01-31" });
+    }),
+  );
+
   test.effect("are invoiced on their day, and again as often as planned", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

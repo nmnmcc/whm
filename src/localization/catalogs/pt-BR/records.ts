@@ -153,6 +153,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `Fatura ${number} paga`,
   LateFeeAdded: ({ invoice: number, fee }) => `Taxa de atraso de ${format.money(fee)} adicionada à fatura ${number}`,
   InvoiceDeferred: ({ invoice: number, due }) => `Vencimento da fatura ${number} prorrogado até ${format.day(due)}`,
+  InvoiceResent: ({ invoice: number }) => `Fatura ${number} enviada de novo`,
   InvoiceWayChosen: ({ invoice: number, gateway }) =>
     gateway === "" ? `Fatura ${number} pode ser paga de qualquer forma` : `Fatura ${number} a ser paga via ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Fatura ${number} substituída por ${by}`,

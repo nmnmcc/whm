@@ -892,8 +892,8 @@ removed from the kept payment methods. A refund is booked when GoCardless has pa
 
 Write the instructions in every language that your customers read: bank, account holder, account number. The customer sees
 them with the amount and the number of the invoice, which they give with the transfer. When the money is there, staff open
-the invoice and choose **Enter a payment**. If one transfer is for several invoices, note it from the page of the customer with
-**Note a payment**. wsctl does not read statements of accounts.
+the invoice and choose **Enter a payment**. If one transfer is for several invoices, note it with **Note a payment** in
+**Billing → Transactions**. wsctl does not read statements of accounts.
 
 ### What the providers hold
 

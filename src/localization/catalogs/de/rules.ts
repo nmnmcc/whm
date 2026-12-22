@@ -151,6 +151,7 @@ export const rule: Messages["rule"] = {
   download_empty: "Wählen Sie eine Datei aus, oder geben Sie die Adresse an, unter der sie liegt.",
   file_missing: "Wählen Sie eine Datei aus.",
   draft_keeps_no_line: "Mindestens eine Position muss in diesem Entwurf bleiben.",
+  billable_recurs: "Das wird regelmäßig an eigenen Tagen berechnet. Bearbeiten Sie es, um das zu ändern.",
   email_not_verified: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
   invitation_not_open: "Für diesen Kontakt steht keine Einladung aus.",

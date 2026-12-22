@@ -1,5 +1,5 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -30,7 +30,6 @@ import type {
   InvoiceView,
   JointPaymentView,
   StaffInvoiceEntry,
-  StaffInvoiceFilter,
   StaffInvoiceView,
   Withdrawal,
 } from "#domain/Invoices";
@@ -52,11 +51,22 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, accountMoney, accountWording, among, asked, auditAccount, Office, withAccount } from "./Operation.ts";
+import {
+  Account,
+  accountMoney,
+  accountWording,
+  among,
+  asked,
+  auditAccount,
+  Office,
+  operation,
+  withAccount,
+} from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import * as Several from "./Several.ts";
 import { movementFrom } from "./Transactions.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -72,6 +82,10 @@ export const withOwnerOf =
       return yield* withAccount(customerId)(effect);
     });
 
+/** Does something to each of several invoices, whose customers may be others, and answers what was refused. */
+export const onEach = <A, E, R>(ids: ReadonlyArray<InvoiceId>, does: (id: InvoiceId) => Effect.Effect<A, E, R>) =>
+  Several.each(ids, (id) => operation(withOwnerOf(id)(does(id))));
+
 /** What the customer is asked for, which is nothing once an invoice is settled. */
 const balanceOf = (invoice: Pick<Ledger.Invoice, "credit" | "paid" | "payable" | "status">): Amount.Amount =>
   invoice.status === "unpaid" ? Ledger.balanceOf(invoice) : Amount.zero;
@@ -79,26 +93,15 @@ const balanceOf = (invoice: Pick<Ledger.Invoice, "credit" | "paid" | "payable" |
 /** Customers do not see what has no number yet, or never got one. */
 const issued = { number: { isNotNull: true } } as const;
 
-const searched = (text: string) => {
-  const like = { ilike: containing(text) };
-  return { OR: [{ number: like }, { proforma: like }, { customer: { name: like } }] };
-};
-
+/** Invoices of the account as its customer sees them, the newest first. */
 const select = Effect.fnUntraced(function* (
-  { before, customerId, dueBefore, hold, search, status }: StaffInvoiceFilter,
-  others: Partial<typeof issued> & { readonly jointPayments?: { readonly id: JointPaymentId } } = {},
+  { before, status }: InvoiceFilter,
+  others: { readonly jointPayments?: { readonly id: JointPaymentId } } = {},
 ) {
   const { read } = yield* Database;
+  const { customer } = yield* Account;
   return yield* read.query.invoices.findMany({
-    where: {
-      id: after(before),
-      customerId: given(customerId),
-      status: given(status),
-      dueOn: given(dueBefore === undefined ? undefined : { lt: dueBefore }),
-      ...(search === undefined || search === "" ? {} : searched(search)),
-      ...(hold === undefined ? {} : { RAW: (invoices) => sql`${invoices.hold} ->> '_tag' = ${hold}` }),
-      ...others,
-    },
+    where: { id: after(before), customerId: customer.id, status: given(status), ...issued, ...others },
     columns: {
       id: true,
       number: true,
@@ -118,7 +121,8 @@ const select = Effect.fnUntraced(function* (
   });
 });
 
-const entryOf = (invoice: Effect.Success<ReturnType<typeof select>>[number]): StaffInvoiceEntry => {
+/** A line of a list, for staff. Customers get the same without themselves. */
+export const entryOf = (invoice: Effect.Success<ReturnType<typeof select>>[number]): StaffInvoiceEntry => {
   const { money: currency, ...customer } = invoice.customer;
   return {
     ...Struct.pick(invoice, ["id", "number", "status", "issuedOn", "dueOn"]),
@@ -130,15 +134,9 @@ const entryOf = (invoice: Effect.Success<ReturnType<typeof select>>[number]): St
   };
 };
 
-/** The invoices that match, the newest first. */
-export const staffList = Effect.fn("Billing.staffList")(function* (filter: StaffInvoiceFilter) {
-  return pageOf(Array.map(yield* select(filter), entryOf));
-});
-
 /** The invoices of the account, the newest first. */
 export const list = Effect.fn("Billing.list")(function* (filter: InvoiceFilter) {
-  const { customer } = yield* Account;
-  const found = yield* select({ ...filter, customerId: customer.id }, issued);
+  const found = yield* select(filter);
   return pageOf(Array.map(found, (invoice) => Struct.omit(entryOf(invoice), ["customer"])));
 });
 
@@ -245,7 +243,7 @@ export const view = Effect.fn("Billing.view")(function* (id: InvoiceId) {
 /** Several invoices of the account that are paid at once. */
 export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaymentId) {
   const { customer } = yield* Account;
-  const found = yield* select({ customerId: customer.id }, { ...issued, jointPayments: { id } });
+  const found = yield* select({}, { jointPayments: { id } });
   if (Array.isReadonlyArrayEmpty(found)) return yield* new NotFound();
   const open = yield* Payables.openOf(id).pipe(
     Effect.catchTag("Refused", () => Effect.succeed(Array.empty<Ledger.Invoice>())),
@@ -461,12 +459,11 @@ export const payFromCredit = Effect.fn("Billing.payFromCredit")(function* (id: P
 
 /** Sends an invoice again, or the receipt if it is paid. */
 export const resend = Effect.fn("Billing.resend")(function* (id: InvoiceId) {
-  const { customerId, status } = yield* Ledger.invoiceOf(id);
+  const invoice = yield* Ledger.invoiceOf(id);
+  const { customerId, status } = invoice;
   if (status !== "paid" && status !== "unpaid") return yield* Ledger.refuse("invoices_transition");
-  return yield* mailCustomer(customerId, {
-    _tag: status === "paid" ? "InvoicePaid" : "InvoiceCreated",
-    invoiceId: id,
-  });
+  yield* mailCustomer(customerId, { _tag: status === "paid" ? "InvoicePaid" : "InvoiceCreated", invoiceId: id });
+  return yield* auditAccount({ _tag: "InvoiceResent", ...Ledger.reference(invoice) });
 });
 
 /** How much credit the customer can buy now. What they have ordered and not paid yet counts as if it were there. */

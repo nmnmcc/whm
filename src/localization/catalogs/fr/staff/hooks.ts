@@ -207,6 +207,7 @@ export const hooks: StaffTexts["hooks"] = {
     DailyWorkOrdered: "Travaux quotidiens lancés à la main",
     DailyWorkDone: "Travaux quotidiens terminés",
     InvoiceDeferred: "Échéance d’une facture reportée",
+    InvoiceResent: "Facture renvoyée",
     InvoiceWayChosen: "Mode de paiement d’une facture choisi",
     InvoiceReplaced: "Facture remplacée par une autre",
     InvoiceHeld: "Facture mise en attente",

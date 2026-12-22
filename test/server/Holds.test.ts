@@ -7,6 +7,7 @@ import type { InvoiceId } from "#domain/Ids";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Holds from "#server/Holds";
+import * as InvoiceList from "#server/InvoiceList";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Rewriting from "#server/Rewriting";
@@ -178,7 +179,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that somebody else collec
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
 
       const listed = Effect.fnUntraced(function* (kind: "Collections" | "Payment") {
-        const { entries } = yield* inquiry(Billing.staffList({ hold: kind }));
+        const { entries } = yield* inquiry(InvoiceList.list({ hold: kind }));
         return Array.map(entries, Struct.pick(["id", "hold"]));
       });
       assert.deepStrictEqual(yield* listed("Collections"), [{ id, hold: "Collections" }]);

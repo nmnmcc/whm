@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const billing: StaffTexts["billing"] = {
@@ -16,11 +17,23 @@ export const billing: StaffTexts["billing"] = {
     taxes: "税額はご住所に応じて、保存時に計算されます。",
   },
   invoices: {
-    search: "番号または顧客名",
-    all: "すべて",
+    search: "番号、顧客名、金額",
     dueBefore: "期限がこの日より前",
     hold: "保留",
     draft: "下書き",
+    upcoming: (days: string) => `今後 ${days} 日以内が期限`,
+    paidThisMonth: "今月の支払い済み",
+    count: (n: Count) => `${n.text} 件`,
+  },
+  many: {
+    cancel: "請求書を取り消す",
+    cancelConsequence: "お支払いは不要になります。すでに支払われた分は残高に入ります。この操作は元に戻せません。",
+    time: "対象期間の扱い",
+    timeHint: "サービスまたはドメインの利用期間に対する請求書だけに適用されます。",
+    deferHint: "請求書そのものは変わりません。お知らせは新しい期限に合わせて最初からやり直されます。",
+    collectQuestion: "これらの債権の回収を外部に委託しますか？",
+    mergeQuestion: (count: string) => `この ${count} 通の請求書を 1 通にまとめますか？`,
+    mergeWhich: "同じ顧客の請求書を 2 通以上選択してください。",
   },
   invoice: {
     title: (number: string) => `請求書 ${number}`,
@@ -84,6 +97,9 @@ export const billing: StaffTexts["billing"] = {
     splitLines: "どの明細を移しますか？",
     merge: "他の請求書とまとめる",
     gather: "他の請求書とまとめて支払ってもらう",
+    groups: { correct: "訂正", collect: "回収", combine: "統合と分割" },
+    moreWays: "その他の決済方法",
+    noReference: "現金など、番号がない場合は空欄にしてください。番号が自動で付きます。",
   },
   corrections: {
     search: "番号または顧客",
@@ -168,22 +184,29 @@ export const billing: StaffTexts["billing"] = {
     states: { planned: "予定あり", held: "予定なし", over: "完了" },
     on: (day) => day,
     offer: (name, cycle, price) => `${name}（${cycle}）：${price}`,
+    invoiceQuestion: (n: Count) => `この ${n.text} 件を今すぐ請求しますか？`,
+    invoiceConsequence: "ここで選んだものを顧客ごとに 1 通の請求書にまとめ、すぐに発行します。",
   },
   refunding: {
     title: "返金",
     way: "返金方法",
-    credit: "顧客の残高に入れる",
-    gateway: (name: string) => `${name} を通じて返金する`,
-    external: "すでに自分で返金した",
     gatewayHint: "決済サービスがすぐに返金します。この操作は元に戻せません。",
     externalHint: "記録だけが行われ、送金はされません。",
     reason: "理由",
     reasonHint: "返金に返還請求書が必要な場合、そこに記載されます。",
     notify: "顧客にメールで知らせる",
     strike: "記録を取り消す",
+    done: "対応済み",
+    noted: (number: string) => `返還請求書 ${number} で返金しました。`,
+    show: "表示",
+    referenceHint: "決済サービスから返金した場合は、そこでの番号を入力してください。入力しないと、二重に記録されます。",
   },
   transactions: {
-    search: "参照番号",
+    search: "参照番号、顧客名、請求書番号",
+    direction: "入金・出金",
+    directions: { in: "入金", out: "出金" },
+    fees: "手数料",
+    sums: "一覧の合計",
   },
   money: {
     paidOn: "入出金日",

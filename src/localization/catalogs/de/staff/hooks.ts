@@ -207,6 +207,7 @@ export const hooks: StaffTexts["hooks"] = {
     DailyWorkOrdered: "Tägliche Arbeiten von Hand gestartet",
     DailyWorkDone: "Tägliche Arbeiten beendet",
     InvoiceDeferred: "Rechnung später fällig",
+    InvoiceResent: "Rechnung erneut gesendet",
     InvoiceWayChosen: "Zahlungsweg einer Rechnung festgelegt",
     InvoiceReplaced: "Rechnung durch eine andere ersetzt",
     InvoiceHeld: "Rechnung zurückgehalten",

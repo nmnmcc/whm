@@ -57,6 +57,7 @@ const shape: Readonly<Record<Shape, string>> = {
     "毎年 1 から始める場合は {YEAR}、毎月の場合は {MONTH} も必要です。ないと、同じ番号が 2 回使われてしまいます。",
   phone: "住所の国で使う番号か、＋と国番号から始まる番号を入力してください（例：+81 3 1234 5678）。",
   promotion_code: "文字、数字、ハイフン、アンダースコアだけが使えます。",
+  payment_reference: "銀行または決済サービスがこの入出金に付けた番号を入力してください。",
   readable: "読み取れない文字が含まれています。",
   return_address:
     "https:// で始まるアドレス（自分のコンピューター上では http://localhost も可）を、# を含めずに入力してください。",

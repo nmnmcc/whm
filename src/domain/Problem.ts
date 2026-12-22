@@ -27,6 +27,7 @@ const shapes = {
   choice: "one of the choices",
   field_key: "a name of small letters, digits and underscores that begins with a letter, such as tax_office",
   field_pattern: "a value as the description of the field asks for",
+  payment_reference: "the number that the bank or the processor gave the payment",
   pattern: "a regular expression in the syntax of RE2, without back-references and look-around",
   seen_by_customers: "a field that customers see, as only they are asked to fill it in",
   shown_not_secret: "a field other than a password, as passwords are never shown",

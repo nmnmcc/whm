@@ -1,4 +1,4 @@
-import { pluralOf } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("fr");
@@ -19,11 +19,25 @@ export const billing: StaffTexts["billing"] = {
     taxes: "Les taxes dépendent de l’adresse du client. Elles sont calculées à l’enregistrement.",
   },
   invoices: {
-    search: "Numéro ou client",
-    all: "Toutes",
+    search: "Numéro, client ou montant",
     dueBefore: "À payer avant le",
     hold: "En attente",
     draft: "Brouillon",
+    upcoming: (days: string) => `À payer dans les ${days} jours`,
+    paidThisMonth: "Payées ce mois-ci",
+    count: (n: Count) =>
+      plural(n, { one: `${n.text} facture`, many: `${n.text} de factures`, other: `${n.text} factures` }),
+  },
+  many: {
+    cancel: "Annuler les factures",
+    cancelConsequence:
+      "Elles ne sont plus à payer. Ce qui a déjà été versé devient du crédit. Cette action est définitive.",
+    time: "Que deviennent les périodes concernées ?",
+    timeHint: "Ne concerne que celles qui portent sur une période d’un service ou d’un domaine.",
+    deferHint: "Les factures elles-mêmes ne changent pas. Les rappels repartent de la nouvelle échéance.",
+    collectQuestion: "Ces créances sont-elles désormais recouvrées par un tiers ?",
+    mergeQuestion: (count: string) => `Regrouper ces ${count} factures en une seule ?`,
+    mergeWhich: "Choisissez au moins deux factures du même client.",
   },
   invoice: {
     title: (number: string) => `Facture ${number}`,
@@ -90,6 +104,10 @@ export const billing: StaffTexts["billing"] = {
     splitLines: "Quelles lignes ?",
     merge: "Regrouper avec d’autres",
     gather: "Faire payer avec d’autres",
+    groups: { correct: "Corriger", collect: "Encaisser", combine: "Regrouper et diviser" },
+    moreWays: "Autres moyens d’encaisser",
+    noReference:
+      "Laissez ce champ vide s’il n’y en a pas, par exemple pour des espèces. Un numéro est alors attribué automatiquement.",
   },
   corrections: {
     search: "Numéro ou client",
@@ -188,22 +206,36 @@ export const billing: StaffTexts["billing"] = {
     states: { planned: "Planifié", held: "Pas encore planifié", over: "Terminé" },
     on: (day) => `Le ${day}`,
     offer: (name, cycle, price) => `${name}, ${cycle} : ${price}`,
+    invoiceQuestion: (n: Count) =>
+      plural(n, {
+        one: `Facturer cet élément maintenant ?`,
+        many: `Facturer ces ${n.text} d’éléments maintenant ?`,
+        other: `Facturer ces ${n.text} éléments maintenant ?`,
+      }),
+    invoiceConsequence:
+      "Chaque client reçoit une seule facture pour tout ce qui est choisi ici. Elle est émise aussitôt.",
   },
   refunding: {
     title: "Rembourser",
     way: "Comment l’argent est-il rendu ?",
-    credit: "En crédit sur le compte du client",
-    gateway: (name: string) => `Par ${name}`,
-    external: "Je l’ai déjà remboursé",
     gatewayHint: "Le prestataire rend l’argent aussitôt. Cette action est définitive.",
     externalHint: "C’est seulement noté. Aucun argent ne circule.",
     reason: "Motif",
     reasonHint: "Si le remboursement donne lieu à un avoir, il y figure.",
     notify: "Prévenir le client par e-mail",
     strike: "Retirer des comptes",
+    done: "Déjà fait",
+    noted: (number: string) => `Remboursé, avec l’avoir ${number}.`,
+    show: "Afficher",
+    referenceHint:
+      "Si le prestataire a rendu l’argent, saisissez le numéro qu’il lui a donné. Sinon, le remboursement serait noté deux fois.",
   },
   transactions: {
-    search: "Référence",
+    search: "Référence, client ou facture",
+    direction: "Entrée ou sortie",
+    directions: { in: "Reçu", out: "Versé" },
+    fees: "Frais",
+    sums: "Total de ces opérations",
   },
   money: {
     paidOn: "Date du paiement",

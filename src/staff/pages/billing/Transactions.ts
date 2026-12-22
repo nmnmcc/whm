@@ -1,21 +1,26 @@
-/** All money that came in, and all that went back. */
+/** All money that came in, and all that went back, with what it comes to. */
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Heading } from "#components/Editing";
-import { Filter, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Head, Part } from "#components/Record";
 import { Badge, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { wayOf } from "#localization/Cells";
+import { GatewayName } from "#domain/Modules";
+import { Direction } from "#domain/Payments";
+import { moduleName, wayOf } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
+import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -24,6 +29,11 @@ class ListTransactions extends UiHttpApi.QueryService<ListTransactions>()("staff
   group: "staffBilling",
   endpoint: "transactions",
 }) {}
+class SumTransactions extends UiHttpApi.QueryService<SumTransactions>()("staff/SumTransactions", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "transactionSums",
+}) {}
 
 export const Transactions = Html.component({
   name: "Transactions",
@@ -31,7 +41,13 @@ export const Transactions = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { transactions: { query: ListTransactions, args: ({ props: { route } }) => ({ query: route.search }) } },
+  queries: {
+    transactions: { query: ListTransactions, args: ({ props: { route } }) => ({ query: route.search }) },
+    sums: {
+      query: SumTransactions,
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before"]) }),
+    },
+  },
 })
   .make({
     init: () => null,
@@ -39,68 +55,140 @@ export const Transactions = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { document } = messages;
+      const { common, document } = messages;
       const { billing, titles } = texts;
-      const { search } = h.props.route;
+      const own = billing.transactions;
+      const { before, ...filter } = h.props.route.search;
+
+      /** What all of them come to, on every page of the list. Money of two currencies is never added. */
+      const sums = () =>
+        Loaded(h, words, h.queries.sums, (all) =>
+          Part(
+            h,
+            { title: own.sums },
+            Table(h, words, {
+              rows: all,
+              key: ({ received }) => received.currency.code,
+              columns: [
+                { name: billing.balances.currency, cell: ({ received }) => received.currency.code },
+                {
+                  name: own.directions.in,
+                  isNumber: true,
+                  needsName: true,
+                  cell: ({ received }) => format.money(received),
+                },
+                { name: own.fees, isNumber: true, needsName: true, cell: ({ fees }) => format.money(fees) },
+                {
+                  name: own.directions.out,
+                  isNumber: true,
+                  needsName: true,
+                  cell: ({ paidOut }) => format.money(paidOut),
+                },
+              ],
+            }),
+          ).attr("hidden", Array.isReadonlyArrayEmpty(all) ? "" : undefined),
+        );
 
       return Page(h, {
         props: { title: titles.Transactions },
         view: (page) =>
           h.section.class("stack").children(
-            search.customerId === undefined
-              ? page.title(h.h1)
-              : Heading(h, page.title(h.h1), {
-                  label: titles.NewTransaction,
-                  href: StaffRoute.NewTransaction.href({ params: { id: search.customerId } }),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                Opening(h, {
+                  props: {
+                    label: titles.NewTransaction,
+                    look: "primary",
+                    needs: "billing.change",
+                    href: StaffRoute.NewTransaction.href({
+                      search: filter.customerId === undefined ? {} : { customer: filter.customerId },
+                    }),
+                  },
                 }),
-            Filter(h, FilterText({ label: billing.transactions.search, name: "search", value: search.search })),
-            Selection(h, texts, [search.customerId, search.invoiceId], StaffRoute.Transactions.href()),
+              ],
+            }),
+            Filter(
+              h,
+              FilterText({ label: own.search, name: "search", value: filter.search }),
+              FilterSpan({
+                label: common.spans.label,
+                from: { name: "from", value: filter.from },
+                until: { name: "until", value: filter.until },
+              }),
+              FilterChoice({
+                label: document.method,
+                name: "gateway",
+                value: filter.gateway,
+                options: Array.map(GatewayName.literals, (value) => ({ value, label: moduleName(value, messages) })),
+              }),
+              FilterChoice({
+                label: own.direction,
+                name: "direction",
+                value: filter.direction,
+                options: Array.map(Direction.literals, (value) => ({ value, label: own.directions[value] })),
+              }),
+            ),
+            Selection(h, texts, [filter.customerId, filter.invoiceId], StaffRoute.Transactions.href()),
             Loaded(h, words, h.queries.transactions, (transactions) =>
               h.div.class("stack").children(
-                Table(h, words, {
-                  rows: transactions.entries,
-                  key: ({ id }) => id,
-                  columns: [
-                    {
-                      name: document.day,
-                      cell: ({ id, paidOn }) =>
-                        h.a.attr("href", StaffRoute.Transaction.href({ params: { id } })).children(format.day(paidOn)),
-                    },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                    {
-                      name: titles.Invoices,
-                      cell: ({ invoices }) =>
-                        Array.isReadonlyArrayNonEmpty(invoices) &&
-                        h.div(...Array.map(invoices, (invoice) => h.div(InvoiceLink(h, words, visit, invoice)))),
-                    },
-                    {
-                      name: document.method,
-                      cell: (transaction) => wayOf(transaction, messages),
-                    },
-                    {
-                      name: document.reference,
-                      cell: ({ isStruck, note, reference }) =>
-                        h.div(
-                          h.div.class("row").children(reference, isStruck && Badge(h, "quiet", billing.money.struck)),
-                          note !== "" && h.div.class("faint small").children(note),
-                        ),
-                    },
-                    {
-                      name: billing.fee,
-                      needsName: true,
-                      isNumber: true,
-                      cell: ({ fee }) => (fee.amount === 0 ? null : format.money(fee)),
-                    },
-                    { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
-                  ],
-                }),
-                Pager(h, words, search.before, nextOf(transactions), (more) =>
-                  StaffRoute.Transactions.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                Several(
+                  h,
+                  words,
+                  texts,
+                  { rows: transactions.entries, name: ({ reference }) => reference, actions: false },
+                  List(h, words, texts, {
+                    label: titles.Transactions,
+                    rows: transactions.entries,
+                    name: ({ paidOn }) => format.day(paidOn),
+                    href: ({ id }) => StaffRoute.Transaction.href({ params: { id } }),
+                    empty: Array.isReadonlyArrayEmpty(Struct.keys(filter)) ? common.nothing : common.notFound,
+                    first: { name: document.day },
+                    columns: [
+                      { name: titles.Customer, cell: (row, { customer }) => CustomerLink(row, words, visit, customer) },
+                      {
+                        name: titles.Invoices,
+                        cell: (row, { invoices }) =>
+                          Array.isReadonlyArrayEmpty(invoices)
+                            ? null
+                            : row.div(
+                                ...Array.map(invoices, (invoice) => row.div(InvoiceLink(row, words, visit, invoice))),
+                              ),
+                      },
+                      { name: document.method, cell: (_, transaction) => wayOf(transaction, messages) },
+                      {
+                        name: document.reference,
+                        cell: (row, { isStruck, note, reference }) =>
+                          row.div(
+                            row.div
+                              .class("row")
+                              .children(reference, isStruck && Badge(row, "quiet", billing.money.struck)),
+                            note !== "" && row.div.class("faint small").children(note),
+                          ),
+                      },
+                      {
+                        name: billing.fee,
+                        needsName: true,
+                        isNumber: true,
+                        cell: (_, { fee }) => (fee.amount === 0 ? null : format.money(fee)),
+                      },
+                      {
+                        name: document.amount,
+                        isNumber: true,
+                        isBeside: true,
+                        cell: (_, { amount }) => format.money(amount),
+                      },
+                    ],
+                  }),
                 ),
+                Pager(h, words, before, nextOf(transactions), (more) =>
+                  StaffRoute.Transactions.href({ search: { ...filter, ...more } }),
+                ),
+                sums(),
               ),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide(ListTransactions.layer));
+  .pipe(Component.provide([ListTransactions.layer, SumTransactions.layer]));

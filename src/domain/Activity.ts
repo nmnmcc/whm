@@ -170,6 +170,8 @@ export const Activity = Schema.TaggedUnion({
   /** A draft was deleted. As it had no number, it never was in the books. */
   DraftDeleted: { total: Money },
   InvoiceDeferred: { ...Invoice, due: CalendarDate },
+  /** Its customer gets the invoice or its receipt by mail once more. */
+  InvoiceResent: Invoice,
   /** Empty if it may be paid in any way. */
   InvoiceWayChosen: { ...Invoice, gateway: Text },
   InvoiceReplaced: { ...Invoice, by: Text },

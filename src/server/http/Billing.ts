@@ -10,6 +10,7 @@ import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Disputes from "../Disputes.ts";
 import * as Holds from "../Holds.ts";
+import * as InvoiceList from "../InvoiceList.ts";
 import * as Invoices from "../Invoices.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
@@ -17,6 +18,7 @@ import * as Payments from "../Payments.ts";
 import * as Peppol from "../Peppol.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
+import * as Several from "../Several.ts";
 import * as Transactions from "../Transactions.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
@@ -64,7 +66,8 @@ export const GatewaysLive = HttpApiBuilder.group(Api, "gateways", (handlers) =>
 
 export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handlers) =>
   handlers.handleAll({
-    invoices: ({ query }) => inquiry(Billing.staffList(query)),
+    invoices: ({ query }) => inquiry(InvoiceList.list(query)),
+    invoiceTallies: ({ query }) => inquiry(InvoiceList.tallies(query)),
     addInvoice: (request) => change(Billing.write(request.payload))(request),
     invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
     deliveries: ({ params }) => inquiry(Peppol.deliveriesOf(params.id)),
@@ -84,6 +87,9 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     editBillable: ({ params, payload }) =>
       operation(Billables.withOwnerOf(params.id)(Billables.edit(params.id, payload))),
     removeBillable: ({ params }) => operation(Billables.withOwnerOf(params.id)(Billables.remove(params.id))),
+    invoiceBillables: ({ payload }) => Renewals.invoiceBillables(payload.billables),
+    queueBillables: ({ payload }) =>
+      Several.each(payload.billables, (id) => operation(Billables.withOwnerOf(id)(Billables.queue(id)))),
     productOffers: ({ query }) => inquiry(Billables.offers(query.currency)),
     renewals: read(Renewals.upcoming),
     invoiceAhead: (request) => change(Renewals.invoiceAhead(request.payload))(request),
@@ -101,18 +107,24 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(Billing.withOwnerOf(params.id)(Invoices.chooseWay(params.id, payload.gateway))),
     holdInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Holds.put(params.id, payload))),
     releaseInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Holds.release(params.id))),
-    resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Billing.resend(params.id)))),
+    resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
+    resendSeveral: ({ payload }) => Billing.onEach(payload.invoices, Billing.resend),
+    deferSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Invoices.defer(id, payload.due)),
+    holdSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Holds.put(id, payload.hold)),
+    cancelSeveral: ({ payload: { invoices, ...withdrawal } }) =>
+      Billing.onEach(invoices, (id) => Billing.cancel(id, withdrawal)),
     addPayment: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.notePayment(params.id, payload))),
     charge: ({ params, payload }) => Effect.map(explained(Payments.collect(params.id, payload.payMethodId)), outcome),
     payFromCredit: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.payFromCredit(params.id))),
     transactions: ({ query }) => inquiry(Transactions.list(query)),
+    transactionSums: ({ query }) => inquiry(Transactions.sums(query)),
     transaction: ({ params }) => inquiry(Transactions.view(params.id)),
     editTransaction: ({ params, payload }) =>
       operation(Transactions.withOwnerOf(params.id)(Transactions.edit(params.id, payload))),
     receiveMoney: (request) => change(Transactions.receive(request.payload))(request),
     payMoneyOut: (request) => change(Transactions.payOut(request.payload))(request),
-    refund: ({ params, payload }) => Effect.map(explained(Payments.refund(params.id, payload)), outcome),
+    refund: ({ params, payload }) => explained(Payments.refund(params.id, payload)),
     strikePayment: ({ params }) => explained(Payments.strike(params.id)),
     disputes: ({ query }) => inquiry(Disputes.list(query)),
     dispute: ({ params }) => inquiry(Disputes.view(params.id)),

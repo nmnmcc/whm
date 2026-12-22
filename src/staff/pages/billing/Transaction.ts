@@ -3,6 +3,7 @@ import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
@@ -11,6 +12,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Badge, Day, Facts, Moment } from "#components/Show";
+import { told } from "#components/Submission";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { TransactionId } from "#domain/Ids";
@@ -51,7 +53,7 @@ const StrikeButton = Action.make("StrikeTransactionButton", TransactionId, {
   args: (id) => ({ params: { id } }),
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {} });
+const Message = UiSchema.TaggedEnum({ Finished: {}, Refunded: {} });
 
 const { Transaction: address } = Router.navigable(StaffRoute);
 
@@ -65,7 +67,13 @@ export const Transaction = Html.component({
 })
   .make({
     init: () => null,
-    update: { Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
+    update: ($, message) => {
+      const next = $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop));
+      return Message.match(message, {
+        Finished: () => next,
+        Refunded: () => next.send(ToastProvider, told($.reads.words.messages.common.saved)),
+      });
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
@@ -118,7 +126,7 @@ export const Transaction = Html.component({
         const refunding = () =>
           RefundForm(h, {
             props: { id, gateway, refundable: transaction.refundable, currency, invoiceId: null, back },
-            onEmit: { Sent: () => Message.Finished() },
+            onEmit: { Sent: () => Message.Refunded() },
           });
 
         const details = () => [
@@ -170,8 +178,7 @@ export const Transaction = Html.component({
                 LinkButton(h, {
                   label: own.again,
                   href: StaffRoute.NewTransaction.href({
-                    params: { id: customer.id },
-                    search: { from: id, ...(kind === "payout" ? { kind } : {}) },
+                    search: { customer: customer.id, from: id, ...(kind === "payout" ? { kind } : {}) },
                   }),
                   color: "outlined",
                 }),

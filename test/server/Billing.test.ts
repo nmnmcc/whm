@@ -12,6 +12,7 @@ import { CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -45,7 +46,7 @@ const invoiceFor = Effect.fnUntraced(function* (customerId: CustomerId, amount: 
 const listFor = (customerId: CustomerId) =>
   Effect.map(inquiry(ofAccount(customerId)(Billing.list({}))), ({ entries }) => Array.map(entries, Struct.get("id")));
 const found = (filter: StaffInvoiceFilter) =>
-  Effect.map(inquiry(Billing.staffList(filter)), ({ entries }) => Array.map(entries, Struct.get("id")));
+  Effect.map(inquiry(InvoiceList.list(filter)), ({ entries }) => Array.map(entries, Struct.get("id")));
 
 const viewFor = (customerId: CustomerId, id: InvoiceId) => inquiry(ofAccount(customerId)(Billing.view(id)));
 const staffView = (id: InvoiceId) => inquiry(Billing.staffView(id));
@@ -161,7 +162,7 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
     }),
   );
 
-  test.effect("are found by status, day, customer, and part of a number or name", () =>
+  test.effect("are found by status, day and customer", () =>
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
       const grace = yield* World.addCustomer("Grace Hopper 100%");
@@ -169,15 +170,10 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
       const two = yield* invoiceFor(grace.id, 2000);
       yield* note(two, 2000, "cheque-1");
       assert.deepStrictEqual(yield* found({}), [two, one]);
-      assert.deepStrictEqual(yield* found({ before: two }), [one]);
       assert.deepStrictEqual(yield* found({ status: "unpaid", dueBefore: CalendarDate.make("2025-02-02") }), [one]);
       assert.deepStrictEqual(yield* found({ status: "unpaid", dueBefore: CalendarDate.make("2025-02-01") }), []);
       assert.deepStrictEqual(yield* found({ customerId: grace.id }), [two]);
-      assert.deepStrictEqual(yield* found({ search: "0%" }), [two]);
-      assert.deepStrictEqual(yield* found({ search: "lovelace" }), [one]);
-      const { number } = yield* World.invoiceNow(one);
-      assert.deepStrictEqual(yield* found({ search: number ?? "" }), [one]);
-      const { entries } = yield* inquiry(Billing.staffList({ customerId: grace.id }));
+      const { entries } = yield* inquiry(InvoiceList.list({ customerId: grace.id }));
       World.isWith(entries[0]?.balance, { amount: 0 });
     }),
   );
@@ -540,7 +536,7 @@ layer(World.layer, { buildPerTest: true })("Money goes back", (test) => {
             assert.strictEqual(yield* answerOf(refund(id, 801, way)), "transactions_refund_limit", way._tag);
           }),
       );
-      assert.isTrue(yield* refund(id, 800, { _tag: "Gateway" }));
+      assert.isTrue((yield* refund(id, 800, { _tag: "Gateway" })).isBooked);
       World.isWith(yield* staffView(id), { status: "refunded", paid: 0, credit: 0 });
       assert.strictEqual(yield* World.creditOf(customerId), 0);
     }),

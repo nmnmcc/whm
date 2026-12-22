@@ -135,6 +135,7 @@ export const rule: Messages["rule"] = {
   download_empty: "ファイルを選ぶか、ファイルのあるURLを入力してください。",
   file_missing: "ファイルを選んでください。",
   draft_keeps_no_line: "この下書きには明細を 1 行以上残してください。",
+  billable_recurs: "これは決まった日に繰り返し請求されます。変更するには、編集してください。",
   email_not_verified: "先にメールアドレスを確認してください。",
   gateway_disabled: "このお支払い方法は利用できません。",
   invitation_not_open: "この担当者には、承諾待ちの招待がありません。",

@@ -1,4 +1,4 @@
-/** Notes money that came from a customer, for some invoices or none, or that was paid to one. */
+/** Notes money that came from a customer, for some invoices or none, or that was paid to one. Without a customer, it asks for one first. */
 import { Array, pipe, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -16,7 +16,7 @@ import { MoneyIn, MoneyOut, type TransactionView } from "#domain/Payments";
 import { noNumber } from "#domain/Problem";
 
 import { commands, queries } from "../../Client.ts";
-import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
+import { AskCustomer, ChosenCustomer, customerQueries } from "../../CustomerField.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -83,7 +83,17 @@ export const NewTransaction = Html.component({
   queries: {
     owed: {
       query: ListOwed,
-      args: ({ props: { route } }) => ({ query: { customerId: route.params.id, status: "unpaid" as const } }),
+      // The oldest debt comes first, as money usually pays it first.
+      args: ({ props: { route } }) =>
+        route.search.customer === undefined
+          ? undefined
+          : {
+              query: {
+                customerId: route.search.customer,
+                status: "unpaid" as const,
+                order: { by: "dueOn" as const, isDescending: false },
+              },
+            },
     },
     former: {
       query: GetFormer,
@@ -100,9 +110,16 @@ export const NewTransaction = Html.component({
       const { format, today } = words;
       const { billing, titles } = texts;
       const own = billing.money;
-      const { params, search } = h.props.route;
-      const { id } = params;
+      const { search } = h.props.route;
+      const { customer: id } = search;
       const isOut = search.kind === "payout" && visit.may("billing.refunds");
+      const title = isOut ? own.payOut : titles.NewTransaction;
+      if (id === undefined) {
+        return Page(h, {
+          props: { title },
+          view: (page) => h.section.class("stack").children(page.title(h.h1), AskCustomer(h, { props: {} })),
+        });
+      }
       const back = StaffRoute.Transactions.href({ search: { customerId: id } });
       const onEmit = { Sent: ({ result }: { readonly result: TransactionId }) => Message.Added({ id: result }) };
 
@@ -208,7 +225,7 @@ export const NewTransaction = Html.component({
                   });
 
                 return Page(h, {
-                  props: { title: isOut ? own.payOut : titles.NewTransaction },
+                  props: { title },
                   view: (page) =>
                     h.section
                       .class("stack")
@@ -220,7 +237,10 @@ export const NewTransaction = Html.component({
                           visit.may("billing.refunds") &&
                           h.p(
                             h.a
-                              .attr("href", StaffRoute.NewTransaction.href({ params, search: { kind: "payout" } }))
+                              .attr(
+                                "href",
+                                StaffRoute.NewTransaction.href({ search: { customer: id, kind: "payout" } }),
+                              )
                               .children(own.payOut),
                           ),
                         isOut ? payingOut() : receiving(),

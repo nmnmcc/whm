@@ -194,12 +194,13 @@ not](integrations.md#accounts-that-wsctl-did-not-make).
 
 Lists have the newest at the top. In the list of customers, press the head of a column to put it in order by the name, by
 what is to be paid, by the last sign-in or by the day on which they became customers, and press it again for the other way round.
+Invoices can be put in order by their day, the day on which they are due, the total and what is still open.
 Amounts in several currencies are compared by what they are worth in your default currency. The order and the filters
 are in the address of the page, so a bookmark keeps them. **To be paid** as a filter shows who owes you something, or
 only who is late.
 
 Tick some rows, or all on the page with the box in the head, and a bar shows how many they are and what can be done with
-them. With customers that is **Write a mail**, **Put into a group** and **Download (CSV)**. Lists of orders and of the services and
+them. With customers that is **Write a mail**, **Put into a group** and **Download (CSV)**. Lists of orders, of [invoices](billing.md#what-is-owed-at-a-glance), of billable items and of the services and
 domains of a customer have such a bar as well.
 
 Once a row has the focus, these keys work:
