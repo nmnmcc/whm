@@ -16,6 +16,7 @@ const site: SiteView = {
   companyName: "Aoi Hosting",
   companyCountry: null,
   corners: "round",
+  domains: true,
   logo: null,
   language: "en",
   timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Berlin"),

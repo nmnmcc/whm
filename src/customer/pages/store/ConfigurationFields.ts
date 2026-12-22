@@ -14,7 +14,7 @@ import type { Look, Offer, StoreProduct } from "#domain/Store";
 import { toAscii } from "#domain/Text";
 
 import { Availability } from "./Availability.ts";
-import { pricedOf, Source, type Written } from "./Configuration.ts";
+import { pricedOf, type Written } from "./Configuration.ts";
 import { canOrder, Finds, TermFields } from "./Domains.ts";
 import { Estimate, Price } from "./Price.ts";
 import { Described, priceOf, type StoreTexts } from "./Shelf.ts";
@@ -100,7 +100,7 @@ type DomainWritten = NonNullable<Written["domain"]>;
 
 const DomainFields = <M>(
   h: Html.H<M>,
-  { domains, look, texts, words }: Context,
+  { domains, look, product: { sources }, texts, words }: Context,
   fields: Fields.Fields<M, Written>,
   cell: Form.Cell<DomainWritten, Written>,
 ) => {
@@ -123,10 +123,13 @@ const DomainFields = <M>(
               .children(taking({ source: "own", name: format.host(one.name) }, format.host(one.name))),
           ),
         ),
-    fields.radios(Form.at(cell, "source"), {
-      label: domain.source,
-      options: Array.map(Source.literals, (value) => ({ value, label: domain.sources[value] })),
-    }),
+    // Where there is only one way to come by it, there is nothing to choose.
+    Array.isReadonlyArrayEmpty(Array.drop(sources, 1))
+      ? h.p(domain.sources[source])
+      : fields.radios(Form.at(cell, "source"), {
+          label: domain.source,
+          options: Array.map(sources, (value) => ({ value, label: domain.sources[value] })),
+        }),
     fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint }),
     source === "register" &&
       isWanted(name) &&

@@ -135,6 +135,10 @@ const StoreAddon = Schema.Struct({
   offers: Schema.NonEmptyArray(Schema.Struct({ with: Cycle, ...Offer.fields })),
 });
 
+/** Whether a domain is registered or brought here together with what it is for, or is there already. */
+export const DomainSource = Schema.Literals(["register", "transfer", "own"]);
+export type DomainSource = typeof DomainSource.Type;
+
 /** A product with everything that can be chosen for it. What the choices come to is told by a quote. */
 export const StoreProduct = Schema.Struct({
   ...product,
@@ -145,6 +149,8 @@ export const StoreProduct = Schema.Struct({
   traits: Schema.Array(Schema.Struct({ name: FoundText, value: TraitValue })),
   /** What it is ordered for, if anything: a domain, which can be registered along with it, or the host name of a server. */
   naming: Schema.NullOr(Schema.Literals(["domain", "hostname"])),
+  /** How customers can come by the domain for it, the usual way first. The store registers and transfers what it sells. */
+  sources: Schema.Array(DomainSource),
   options: Schema.Array(StoreOption),
   addons: Schema.Array(StoreAddon),
 });
