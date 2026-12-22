@@ -43,6 +43,18 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "Projets",
     affiliate: "Programme d’affiliation",
   },
+  permissionArea: {
+    account: "Compte",
+    billing: "Commandes et facturation",
+    holdings: "Services et domaines",
+    help: "Assistance et projets",
+  },
+  permissionSet: {
+    everything: "Tout",
+    billing: "Uniquement les factures et les paiements",
+    look: "Uniquement consulter les services, les domaines et les projets",
+    chosen: "Choisir…",
+  },
   signInChange: {
     password: "Votre mot de passe a été modifié.",
     authenticator_added: "Une application d’authentification a été configurée.",

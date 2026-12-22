@@ -360,12 +360,15 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
   if (userId === ownerId) {
     return Option.some<CustomerSession>({ ...account, language, as: { _tag: "Owner", id: userId, name } });
   }
-  return Option.map(Option.fromNullOr(contact), ({ id, permissions }): CustomerSession => ({
-    ...account,
-    language,
-    permissions,
-    as: { _tag: "Contact", id, userId, name },
-  }));
+  // Only a contact with permissions has a person who comes in.
+  return contact === null || contact.permissions === null
+    ? Option.none()
+    : Option.some<CustomerSession>({
+        ...account,
+        language,
+        permissions: contact.permissions,
+        as: { _tag: "Contact", id: contact.id, userId, name },
+      });
 });
 
 const rememberedStaff = remembering<Option.Option<StaffSession>>();

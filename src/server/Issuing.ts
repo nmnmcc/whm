@@ -1,7 +1,8 @@
 /** How a document becomes final: it gets its number, and says who issues and who pays it as they are then. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Equal, Predicate } from "effect";
+import { Array, Effect, Equal, Predicate, Struct } from "effect";
 
+import { contactName } from "#domain/Accounts";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ContactId } from "#domain/Ids";
 import type { Party } from "#domain/Party";
@@ -51,12 +52,8 @@ export const payerOf = Effect.fn("Issuing.payerOf")(function* ({
 }: Payer & { readonly payerId: ContactId | null }): Effect.fn.Return<Payer, Failure, Database> {
   if (Predicate.isNull(payerId)) return { address, company, name, taxId };
   const { read } = yield* Database;
-  return yield* known(
-    read.query.contacts.findFirst({
-      where: { id: payerId },
-      columns: { address: true, company: true, name: true, taxId: true },
-    }),
-  );
+  const contact = yield* known(read.query.contacts.findFirst({ where: { id: payerId } }));
+  return { ...Struct.pick(contact, ["address", "company", "taxId"]), name: contactName(contact) };
 });
 
 /** Who pays for the account now. */

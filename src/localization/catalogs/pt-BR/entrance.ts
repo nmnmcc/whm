@@ -44,24 +44,28 @@ export const entrance: Entrance = {
   },
   security: {
     title: "Acesso e segurança",
+    how: "Como você entra",
     demanded: "Primeiro, configure uma segunda etapa. Sem ela, você não pode usar mais nada aqui.",
     ready: "Sua segunda etapa está configurada.",
     goOn: "Continuar",
     password: {
       title: "Senha",
+      isSet: "Definida",
+      isMissing: "Ainda não definida",
       next: "Nova senha",
       save: "Alterar senha",
       done: "Sua senha foi alterada. Todos os outros dispositivos foram desconectados.",
     },
     second: {
-      title: "Acesso em duas etapas",
-      isOn: "Além da senha, um dos itens abaixo é pedido a cada acesso.",
-      isOff: "Se você configurar um dos itens abaixo, ninguém consegue entrar apenas com a sua senha.",
+      isOn: "O acesso em duas etapas está ativo: além da senha, pedimos o seu aplicativo autenticador, uma chave de acesso ou um código de recuperação.",
+      isOff:
+        "O acesso em duas etapas está desativado. Com um aplicativo autenticador ou uma chave de acesso, ninguém consegue entrar apenas com a sua senha.",
     },
     totp: {
       title: "Aplicativo autenticador",
-      isOn: "Há um aplicativo autenticador configurado.",
-      isOff: "Um aplicativo no seu celular que mostra um novo código a cada 30 segundos.",
+      isOn: (day: string) => `Ativo desde ${day}`,
+      isOff: "Desativado",
+      intro: "Um aplicativo no seu celular que mostra um novo código a cada 30 segundos.",
       start: "Configurar um aplicativo autenticador",
       scan: "Escaneie este código com o aplicativo autenticador do seu celular ou digite a chave abaixo dele.",
       picture: "Código para o seu aplicativo autenticador",
@@ -74,15 +78,17 @@ export const entrance: Entrance = {
     },
     passkeys: {
       title: "Chaves de acesso",
+      none: "Nenhuma",
+      about: (added: string, used: string | null) =>
+        used === null
+          ? `Adicionada em ${added}, nunca usada`
+          : `Adicionada em ${added}, usada pela última vez em ${used}`,
       intro:
         "Seu celular, seu computador ou uma chave de segurança pode guardar uma chave de acesso. Com ela, você também pode entrar sem senha.",
       name: "Nome",
       nameHint: "Para você distinguir esta das outras, por exemplo “Notebook do trabalho”.",
       add: "Adicionar uma chave de acesso",
       added: "A chave de acesso foi adicionada.",
-      since: "Adicionada em",
-      used: "Último uso",
-      never: "Nunca",
       remove: "Remover",
       question: (name) => `Remover a chave de acesso ${name}?`,
       consequence: "Ninguém mais poderá entrar com ela.",
@@ -96,7 +102,7 @@ export const entrance: Entrance = {
       renew: "Criar novos códigos",
       question: "Criar novos códigos?",
       consequence: "Os códigos atuais deixarão de funcionar.",
-      left: "Códigos restantes",
+      left: (codes: string) => `Restantes: ${codes}`,
       intro: "Para o caso de você perder todo o resto. Cada um funciona uma vez.",
     },
   },

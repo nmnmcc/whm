@@ -64,6 +64,9 @@ sent later. The links to reset a password are held back as well.
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails about signing in go to the person alone.
 
+In **Mails** of their account they read again what was sent to it and to its contacts. Each mail stands there once, with everybody
+who got it, and is found by its subject, by an address or by its kind.
+
 With **Customers choose their mails** in the settings, the owner of an account says in it which kinds go to its address. What
 staff write to somebody by hand goes in any case. Mails about domains still go to the account if no contact gets copies of
 them, as a domain can be lost if nobody reads them.

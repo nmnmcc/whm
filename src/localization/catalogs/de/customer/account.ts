@@ -2,6 +2,8 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const account: CustomerTexts["account"] = {
   profile: {
+    group: "Ihre Angaben",
+    title: "Profil",
     name: "Name",
     nameHint: "Ihr ganzer Name, so wie Sie ihn schreiben.",
     company: "Firma",
@@ -22,12 +24,18 @@ export const account: CustomerTexts["account"] = {
     languageHint: "Für die E-Mails, Rechnungen und Angebote dieses Kontos.",
     timeZone: "Zeitzone",
     timeZoneNone: "Die Ihres Browsers",
+    reading: "Sprache und Zeitzone",
+    news: "Neuigkeiten und Angebote",
+    getsNews: "Sie erhalten sie",
+    getsNoNews: "Sie erhalten sie nicht",
     marketing: "Neuigkeiten und Angebote erhalten",
     credit: "Guthaben",
     since: "Kundenkonto seit",
   },
   email: {
     title: "E-Mail-Adresse",
+    isConfirmed: "Bestätigt",
+    isUnconfirmed: "Noch nicht bestätigt",
     next: "Neue E-Mail-Adresse",
     hint: "Damit melden Sie sich künftig an. Wir schicken einen Link dorthin, mit dem Sie sie bestätigen.",
     save: "Adresse ändern",
@@ -39,15 +47,15 @@ export const account: CustomerTexts["account"] = {
     save: "Adresse ändern",
     done: "Die Adresse ist geändert. Wir haben das auch an die bisherige Adresse geschrieben.",
   },
+  /** Above the two that follow. */
+  connected: "Mit Ihrer Anmeldung verbunden",
   identities: {
     title: "Andere Dienste",
     intro:
       "Melden Sie sich hier mit einem Konto an, das Sie bei einem dieser Dienste haben. Wenn Sie einen zweiten Schritt eingerichtet haben, fragen wir weiterhin danach.",
     none: "Sie haben noch keinen verbunden.",
     service: "Dienst",
-    account: "Ihr Konto dort",
-    lastUsed: "Zuletzt verwendet",
-    never: "Noch nie",
+    used: (used: string | null) => (used === null ? "Noch nie verwendet" : `Zuletzt verwendet am ${used}`),
     disconnect: "Trennen",
     question: (name: string) => `Verbindung mit ${name} trennen?`,
     consequence:
@@ -59,11 +67,11 @@ export const account: CustomerTexts["account"] = {
     title: "Anwendungen",
     intro:
       "Bei diesen Anwendungen von uns melden Sie sich mit Ihrer Anmeldung hier an. Sie erfahren von Ihnen, was Sie erlaubt haben.",
-    application: "Anwendung",
-    learns: "Erfährt",
-    allowed: "Erlaubt am",
-    lastUsed: "Zuletzt verwendet",
-    never: "Noch nie",
+    used: (allowed: string, used: string | null) =>
+      used === null
+        ? `erlaubt am ${allowed}, noch nie verwendet`
+        : `erlaubt am ${allowed}, zuletzt verwendet am ${used}`,
+    open: "Öffnen",
     withdraw: "Widerrufen",
     question: (name: string) => `Erlaubnis für ${name} widerrufen?`,
     consequence: "Wenn Sie sich dort das nächste Mal anmelden, werden Sie erneut gefragt.",
@@ -77,6 +85,8 @@ export const account: CustomerTexts["account"] = {
   },
   phonePin: {
     title: "Telefon-PIN",
+    isMade: "Vorhanden",
+    isMissing: "Noch keine",
     intro:
       "Unser Team fragt danach, wenn Sie uns anrufen, um sicher zu sein, dass Sie es sind. Wenn wir Sie anrufen oder Ihnen schreiben, fragen wir nie danach.",
     show: "PIN anzeigen",
@@ -85,18 +95,23 @@ export const account: CustomerTexts["account"] = {
   },
   mailKinds: {
     title: "Was wir dorthin schicken",
+    none: "Nur, was dorthin gehen muss",
     intro:
       "Kontakte bekommen, was Sie bei ihnen auswählen. E-Mails zu Domains kommen trotzdem hierher, wenn kein Kontakt sie bekommt. Was Passwörter und die Anmeldung betrifft, geht immer an die Person, die sich anmeldet.",
     kinds: "E-Mails zu",
   },
   entryLinks: {
     title: "Links, die Sie anmelden",
+    isAllowed: "Erlaubt",
+    isForbidden: "Nicht erlaubt",
     intro: (company: string) =>
       `Andere Seiten von ${company}, etwa ein Portal, können dieses Konto öffnen, ohne noch einmal nach einem Passwort zu fragen.`,
     allow: "Solche Links erlauben",
   },
   owner: {
+    group: "Das Konto",
     title: "Konto übergeben",
+    isYours: "Das Konto gehört Ihnen",
     intro:
       "Danach entscheidet die Person über alles, der Sie das Konto übergeben. Sie selbst bleiben als Kontakt im Konto, der alles nutzen darf.",
     nobody:
@@ -106,10 +121,12 @@ export const account: CustomerTexts["account"] = {
   },
   person: {
     title: "Sie",
+    nameAndLanguage: "Name und Sprache",
     name: "Ihr Name",
     nameHint: "So sehen Sie die anderen in Ihren Konten und unser Team.",
     languageHint: "Für diese Seiten und für die E-Mails zu Ihrer Anmeldung.",
     removeTitle: "Anmeldung löschen",
+    isRemovable: "Möglich, da Sie in keinem Konto sind",
     removeHint:
       "Wir vergessen dann Ihren Namen, Ihre Adresse und Ihr Passwort. Das geht nur, wenn Ihnen kein Konto gehört und Sie in keinem anderen Konto sind.",
     removeQuestion: "Anmeldung löschen?",
@@ -138,17 +155,25 @@ export const account: CustomerTexts["account"] = {
       "Kontakte können sich mit einem eigenen Passwort anmelden und tun, was Sie ihnen erlauben. Auf Wunsch erhalten sie auch Kopien unserer E-Mails.",
     add: "Kontakt hinzufügen",
     edit: "Kontakt bearbeiten",
+    invite: "Jemanden einladen",
+    inviteHint:
+      "Wir schicken der Person einen Link. Sie meldet sich mit einem eigenen Passwort an und gibt ihren Namen selbst an. Was sie darf, können Sie jederzeit ändern.",
+    sendInvitation: "Einladung senden",
     canSignIn: "Darf sich anmelden",
     canSignInHint: "Wir schicken dem Kontakt eine Einladung. Wer ihr folgt, meldet sich mit einem eigenen Passwort an.",
     permissions: "Darf nutzen",
+    inDetail: "Im Einzelnen",
     copies: "Erhält Kopien der E-Mails zu",
     state: "Anmeldung",
+    twoStep: "Anmeldung in zwei Schritten",
     inviteAgain: "Erneut einladen",
-    isPayer: "Rechnungen gehen auf diesen Namen",
+    invited: "Die Einladung ist unterwegs.",
+    isPayer: "Name auf Rechnungen",
     makePayer: "Rechnungen auf diesen Namen",
     endPayer: "Rechnungen wieder auf das Konto",
     lastLogin: "Letzte Anmeldung",
     never: "Noch nie",
+    none: "Außer Ihnen ist noch niemand in diesem Konto.",
     question: (name: string) => `${name} entfernen?`,
     consequence: "Der Kontakt kann sich nicht mehr anmelden und erhält keine E-Mails mehr.",
   },
@@ -156,6 +181,8 @@ export const account: CustomerTexts["account"] = {
     intro: "Die E-Mails, die wir Ihnen und Ihren Kontakten geschickt haben.",
     subject: "Betreff",
     to: "An",
+    kind: "Thema",
+    search: "Betreff oder Adresse suchen",
     date: "Datum",
   },
   files: {
