@@ -98,7 +98,9 @@ export const mail: Messages["mail"] = {
     InvoiceOverdue: {
       subject: "Fatura {{invoice}} em atraso",
       body: letter(
-        "A fatura {{invoice}} venceu em {{dueOn}}. Valor a pagar: {{balance}}.",
+        "A fatura {{invoice}} venceu em {{dueOn}} e ainda não foi paga. Este é o {{notice}}º aviso de atraso.",
+        "Valor a pagar: {{balance}}\nAtraso: {{daysLate}}",
+        given("suspendOn", "Se o pagamento não chegar antes, seu serviço será suspenso em {{suspendOn}}."),
         "Faça o pagamento em breve para que os seus serviços não sejam interrompidos:\n{{link}}",
         paidMeanwhile,
       ),
@@ -108,6 +110,15 @@ export const mail: Messages["mail"] = {
       body: letter(
         "Agradecemos pelo pagamento. A fatura {{invoice}}, no valor de {{total}}, está paga.",
         "Você pode consultá-la aqui:\n{{link}}",
+      ),
+    },
+    PaymentPending: {
+      subject: "Pagamento de {{invoice}} em andamento",
+      body: letter(
+        "Seu pagamento de {{invoice}} está em andamento. Pode levar alguns dias até o dinheiro chegar.",
+        "Valor: {{balance}}",
+        "Você não precisa fazer nada, nem deve pagar de novo. Escreveremos quando o dinheiro chegar ou se o pagamento falhar. Vamos aguardá-lo até {{awaitedUntil}} e não enviaremos lembretes antes disso.",
+        "Você pode acompanhar o andamento aqui:\n{{link}}",
       ),
     },
     PaymentFailed: {
@@ -322,10 +333,30 @@ export const mail: Messages["mail"] = {
         given("link", "Você pode consultá-lo e aceitá-lo aqui:\n{{link}}"),
       ),
     },
+    QuoteAccepted: {
+      subject: "Orçamento {{quote}} aceito: {{subject}}",
+      body: letter(
+        "Agradecemos por aceitar o orçamento {{quote}}. Foi isto que combinamos: {{subject}}",
+        "{{items}}",
+        `Total: {{total}}\n${details(["Entrada: ", "deposit"], ["Restante: ", "rest"])}`,
+        "{{#deposit}}Próximos passos: a entrada vence em {{dueOn}} e o restante em {{restOn}}. Você recebe uma fatura para cada parte, em mensagens separadas.{{/deposit}}{{^deposit}}Próximos passos: você recebe a fatura em uma mensagem separada. Ela vence em {{dueOn}}.{{/deposit}}",
+        "Você pode ver e pagar a fatura aqui:\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "Sua comissão: {{amount}}",
       body: letter(
         "Adicionamos {{amount}} de comissão de afiliado ao crédito da sua conta. Agradecemos pelas indicações.",
+      ),
+    },
+    AffiliateMonthly: {
+      subject: "Seu programa de afiliados: {{period}}",
+      body: letter(
+        "Estes são os seus números no programa de afiliados em {{period}}.",
+        "Serviços pedidos: {{referred}}\nComissão ganha: {{earned}}\nComissão paga: {{paidOut}}",
+        "Esta é a situação da sua comissão hoje.",
+        "Disponível para pagamento: {{payable}}\nAinda não confirmada: {{maturing}}",
+        "Você pode ver todos os detalhes aqui:\n{{link}}",
       ),
     },
     Statement: {
@@ -489,6 +520,7 @@ export const mail: Messages["mail"] = {
     rate: "Avaliar o atendimento",
     see_account: "Abrir sua conta",
     see_blocks: "Ver redes bloqueadas",
+    see_commissions: "Ver comissões",
     see_customer: "Abrir cliente",
     see_day: "Ver tarefas diárias",
     see_differences: "Ver diferenças",

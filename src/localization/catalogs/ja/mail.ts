@@ -101,7 +101,9 @@ export const mail: Messages["mail"] = {
     InvoiceOverdue: {
       subject: "請求書 {{invoice}} のお支払い期限が過ぎています",
       body: letter(
-        "請求書 {{invoice}} のお支払い期限（{{dueOn}}）が過ぎています。お支払い残額は {{balance}} です。",
+        "請求書 {{invoice}} のお支払い期限（{{dueOn}}）を過ぎておりますが、ご入金を確認できておりません。本メールは {{notice}} 回目のお知らせです。",
+        "お支払い残額：{{balance}}\n超過日数：{{daysLate}}",
+        given("suspendOn", "それまでにご入金を確認できない場合、{{suspendOn}} にサービスを停止いたします。"),
         "サービスが停止されないよう、お早めにお支払いください。\n{{link}}",
         paidMeanwhile,
       ),
@@ -111,6 +113,15 @@ export const mail: Messages["mail"] = {
       body: letter(
         "お支払いいただき、ありがとうございます。請求書 {{invoice}}（{{total}}）のお支払いが完了しました。",
         "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    PaymentPending: {
+      subject: "{{invoice}} のお支払いを処理しています",
+      body: letter(
+        "{{invoice}} のお支払いを処理しています。ご入金の確認までに数日かかることがあります。",
+        "金額：{{balance}}",
+        "お手続きは必要ありません。重ねてお支払いにならないようご注意ください。ご入金を確認したとき、またはお支払いが完了しなかったときは、メールでお知らせします。{{awaitedUntil}} まではご入金をお待ちし、お支払いのお知らせはお送りしません。",
+        "状況はこちらでご確認いただけます。\n{{link}}",
       ),
     },
     PaymentFailed: {
@@ -324,10 +335,30 @@ export const mail: Messages["mail"] = {
         given("link", "ご確認とご承諾はこちらからお願いします。\n{{link}}"),
       ),
     },
+    QuoteAccepted: {
+      subject: "見積書 {{quote}} のご承諾：{{subject}}",
+      body: letter(
+        "見積書 {{quote}}「{{subject}}」をご承諾いただき、ありがとうございます。内容は次のとおりです。",
+        "{{items}}",
+        `合計：{{total}}\n${details(["前払い金：", "deposit"], ["残金：", "rest"])}`,
+        "{{#deposit}}今後の流れ：お支払い期限は、前払い金が {{dueOn}}、残金が {{restOn}} です。それぞれの請求書を別のメールでお送りします。{{/deposit}}{{^deposit}}今後の流れ：請求書を別のメールでお送りします。お支払い期限は {{dueOn}} です。{{/deposit}}",
+        "請求書のご確認とお支払いはこちらからお願いします。\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "アフィリエイト報酬：{{amount}}",
       body: letter(
         "アフィリエイト報酬 {{amount}} をアカウント残高に加算しました。ご紹介いただき、ありがとうございます。",
+      ),
+    },
+    AffiliateMonthly: {
+      subject: "アフィリエイト月次報告：{{period}}",
+      body: letter(
+        "{{period}} のアフィリエイトの実績をお知らせします。",
+        "注文されたサービス：{{referred}}\n発生した報酬：{{earned}}\n支払われた報酬：{{paidOut}}",
+        "現在の報酬の状況は次のとおりです。",
+        "支払い可能な報酬：{{payable}}\n確定前の報酬：{{maturing}}",
+        "詳しくはこちらでご確認いただけます。\n{{link}}",
       ),
     },
     Statement: {
@@ -503,6 +534,7 @@ export const mail: Messages["mail"] = {
     rate: "対応を評価",
     see_account: "アカウントを開く",
     see_blocks: "ブロックしたネットワークを表示",
+    see_commissions: "報酬を表示",
     see_customer: "顧客を開く",
     see_day: "日次処理を表示",
     see_differences: "相違を表示",

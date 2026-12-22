@@ -101,8 +101,10 @@ export const mail: Messages["mail"] = {
     InvoiceOverdue: {
       subject: "Facture {{invoice}} en retard de paiement",
       body: letter(
-        "La facture {{invoice}} était à payer pour le {{dueOn}}. Reste à payer : {{balance}}.",
-        "Veuillez la régler rapidement pour éviter l’interruption de vos services :\n{{link}}",
+        "La facture {{invoice}} était à payer pour le {{dueOn}} et n’est pas encore réglée. Ceci est la relance n° {{notice}}.",
+        "Reste à payer : {{balance}}\nRetard : {{daysLate}}",
+        given("suspendOn", "Sans paiement d’ici là, votre service sera suspendu le {{suspendOn}}."),
+        "Veuillez la régler rapidement pour éviter l’interruption de vos services :\n{{link}}",
         paidMeanwhile,
       ),
     },
@@ -111,6 +113,15 @@ export const mail: Messages["mail"] = {
       body: letter(
         "Merci pour votre paiement. La facture {{invoice}} d’un montant de {{total}} est réglée.",
         "Vous pouvez la consulter ici :\n{{link}}",
+      ),
+    },
+    PaymentPending: {
+      subject: "Paiement en cours pour {{invoice}}",
+      body: letter(
+        "Votre paiement pour {{invoice}} est en cours. Il peut s’écouler plusieurs jours avant que l’argent arrive.",
+        "Montant : {{balance}}",
+        "Vous n’avez rien à faire et ne devez pas payer une seconde fois. Nous vous écrirons dès que l’argent sera arrivé, ou si le paiement échoue. Nous l’attendons jusqu’au {{awaitedUntil}} et ne vous enverrons aucun rappel d’ici là.",
+        "Vous pouvez en suivre l’état ici :\n{{link}}",
       ),
     },
     PaymentFailed: {
@@ -328,10 +339,30 @@ export const mail: Messages["mail"] = {
         given("link", "Vous pouvez le consulter et l’accepter ici :\n{{link}}"),
       ),
     },
+    QuoteAccepted: {
+      subject: "Devis {{quote}} accepté : {{subject}}",
+      body: letter(
+        "Merci d’avoir accepté le devis {{quote}}. Voici ce dont nous avons convenu : {{subject}}",
+        "{{items}}",
+        `Total : {{total}}\n${details(["Acompte : ", "deposit"], ["Solde : ", "rest"])}`,
+        "{{#deposit}}La suite : l’acompte est à payer pour le {{dueOn}} et le solde pour le {{restOn}}. Vous recevez une facture pour chacun, dans un message séparé.{{/deposit}}{{^deposit}}La suite : vous recevez la facture dans un message séparé. Elle est à payer pour le {{dueOn}}.{{/deposit}}",
+        "Vous pouvez consulter et payer la facture ici :\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "Votre commission : {{amount}}",
       body: letter(
         "Nous avons ajouté {{amount}} de commission d’affiliation au crédit de votre compte. Merci pour vos recommandations.",
+      ),
+    },
+    AffiliateMonthly: {
+      subject: "Votre programme d’affiliation : {{period}}",
+      body: letter(
+        "Voici vos résultats d’affiliation pour la période {{period}}.",
+        "Services commandés : {{referred}}\nCommission gagnée : {{earned}}\nCommission versée : {{paidOut}}",
+        "Voici où en est votre commission aujourd’hui.",
+        "Disponible : {{payable}}\nPas encore confirmée : {{maturing}}",
+        "Vous trouverez le détail ici :\n{{link}}",
       ),
     },
     Statement: {
@@ -503,6 +534,7 @@ export const mail: Messages["mail"] = {
     rate: "Évaluer notre aide",
     see_account: "Ouvrir votre compte",
     see_blocks: "Voir les réseaux bloqués",
+    see_commissions: "Voir les commissions",
     see_customer: "Ouvrir le client",
     see_day: "Voir les tâches quotidiennes",
     see_differences: "Voir les écarts",

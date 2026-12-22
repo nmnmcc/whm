@@ -103,7 +103,9 @@ export const mail: Messages["mail"] = {
     InvoiceOverdue: {
       subject: "Überfällig: Rechnung {{invoice}}",
       body: letter(
-        "die Rechnung {{invoice}} war am {{dueOn}} fällig. Noch zu zahlen: {{balance}}.",
+        "die Rechnung {{invoice}} war am {{dueOn}} fällig und ist noch nicht bezahlt. Dies ist die {{notice}}. Mahnung.",
+        "Noch zu zahlen: {{balance}}\nÜberfällig: {{daysLate}}",
+        given("suspendOn", "Geht die Zahlung nicht vorher ein, wird Ihr Dienst am {{suspendOn}} gesperrt."),
         "Bitte bezahlen Sie bald, damit Ihre Dienste nicht unterbrochen werden:\n{{link}}",
         paidMeanwhile,
       ),
@@ -113,6 +115,15 @@ export const mail: Messages["mail"] = {
       body: letter(
         "vielen Dank für Ihre Zahlung. Die Rechnung {{invoice}} über {{total}} ist bezahlt.",
         "Sie finden die Rechnung hier:\n{{link}}",
+      ),
+    },
+    PaymentPending: {
+      subject: "Zahlung für {{invoice}} unterwegs",
+      body: letter(
+        "Ihre Zahlung für {{invoice}} ist unterwegs. Es kann einige Tage dauern, bis das Geld eingeht.",
+        "Betrag: {{balance}}",
+        "Sie müssen nichts tun und sollten nicht noch einmal bezahlen. Wir schreiben Ihnen, sobald das Geld eingegangen ist oder falls die Zahlung fehlschlägt. Wir warten bis zum {{awaitedUntil}} darauf und senden Ihnen vorher keine Erinnerungen.",
+        "Den Stand sehen Sie hier:\n{{link}}",
       ),
     },
     PaymentFailed: {
@@ -330,10 +341,30 @@ export const mail: Messages["mail"] = {
         given("link", "Hier können Sie das Angebot ansehen und annehmen:\n{{link}}"),
       ),
     },
+    QuoteAccepted: {
+      subject: "Angebot {{quote}} angenommen: {{subject}}",
+      body: letter(
+        "vielen Dank, dass Sie das Angebot {{quote}} angenommen haben. Das haben wir vereinbart: {{subject}}",
+        "{{items}}",
+        `Gesamtbetrag: {{total}}\n${details(["Anzahlung: ", "deposit"], ["Restbetrag: ", "rest"])}`,
+        "{{#deposit}}So geht es weiter: Die Anzahlung ist am {{dueOn}} fällig, der Restbetrag am {{restOn}}. Für beides erhalten Sie je eine Rechnung in einer eigenen E-Mail.{{/deposit}}{{^deposit}}So geht es weiter: Sie erhalten die Rechnung in einer eigenen E-Mail. Sie ist am {{dueOn}} fällig.{{/deposit}}",
+        "Hier können Sie die Rechnung ansehen und bezahlen:\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "Ihre Provision: {{amount}}",
       body: letter(
         "wir haben Ihrem Kontoguthaben {{amount}} Partnerprovision gutgeschrieben. Vielen Dank für Ihre Empfehlungen.",
+      ),
+    },
+    AffiliateMonthly: {
+      subject: "Ihr Partnerprogramm: {{period}}",
+      body: letter(
+        "das sind Ihre Zahlen im Partnerprogramm für {{period}}.",
+        "Bestellte Dienste: {{referred}}\nVerdiente Provision: {{earned}}\nAusgezahlte Provision: {{paidOut}}",
+        "So steht Ihre Provision heute.",
+        "Zur Auszahlung bereit: {{payable}}\nNoch nicht bestätigt: {{maturing}}",
+        "Alles im Einzelnen finden Sie hier:\n{{link}}",
       ),
     },
     Statement: {
@@ -501,6 +532,7 @@ export const mail: Messages["mail"] = {
     rate: "Hilfe bewerten",
     see_account: "Konto öffnen",
     see_blocks: "Gesperrte Netze ansehen",
+    see_commissions: "Provisionen ansehen",
     see_customer: "Kundenkonto öffnen",
     see_day: "Tägliche Arbeiten ansehen",
     see_differences: "Abweichungen ansehen",

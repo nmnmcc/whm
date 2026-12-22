@@ -98,7 +98,9 @@ export const mail: Messages["mail"] = {
     InvoiceOverdue: {
       subject: "账单 {{invoice}} 已逾期",
       body: letter(
-        "账单 {{invoice}} 已于 {{dueOn}} 到期，待付金额为 {{balance}}。",
+        "账单 {{invoice}} 已于 {{dueOn}} 到期，但尚未付款。这是第 {{notice}} 次逾期通知。",
+        "待付金额：{{balance}}\n已逾期：{{daysLate}}",
+        given("suspendOn", "如果届时仍未收到付款，您的服务将于 {{suspendOn}} 暂停。"),
         "请尽快付款，以免服务中断：\n{{link}}",
         paidMeanwhile,
       ),
@@ -106,6 +108,15 @@ export const mail: Messages["mail"] = {
     InvoicePaid: {
       subject: "已收到账单 {{invoice}} 的付款",
       body: letter("感谢您的付款。账单 {{invoice}}（{{total}}）已付清。", "您可以在此查看账单：\n{{link}}"),
+    },
+    PaymentPending: {
+      subject: "{{invoice}} 的付款正在处理中",
+      body: letter(
+        "您为 {{invoice}} 支付的款项正在处理中，可能需要几天才能到账。",
+        "金额：{{balance}}",
+        "您无需进行任何操作，也请不要重复付款。款项到账或付款失败时，我们会通过邮件通知您。我们会等待至 {{awaitedUntil}}，在此之前不会发送付款提醒。",
+        "您可以在此查看进度：\n{{link}}",
+      ),
     },
     PaymentFailed: {
       subject: "扣款失败：{{invoice}}",
@@ -305,9 +316,29 @@ export const mail: Messages["mail"] = {
         given("link", "您可以在此查看并接受报价单：\n{{link}}"),
       ),
     },
+    QuoteAccepted: {
+      subject: "报价单 {{quote}} 已接受：{{subject}}",
+      body: letter(
+        "感谢您接受报价单 {{quote}}。约定内容如下：{{subject}}",
+        "{{items}}",
+        `合计：{{total}}\n${details(["预付款：", "deposit"], ["余款：", "rest"])}`,
+        "{{#deposit}}接下来：预付款的付款期限为 {{dueOn}}，余款为 {{restOn}}。两份账单会分别通过邮件发送给您。{{/deposit}}{{^deposit}}接下来：账单会另外通过邮件发送给您，付款期限为 {{dueOn}}。{{/deposit}}",
+        "您可以在此查看并支付账单：\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "您的佣金：{{amount}}",
       body: letter("我们已将推广佣金 {{amount}} 计入您的账户余额。感谢您的推荐。"),
+    },
+    AffiliateMonthly: {
+      subject: "您的推广月报：{{period}}",
+      body: letter(
+        "以下是您在 {{period}} 的推广数据。",
+        "订购的服务：{{referred}}\n获得的佣金：{{earned}}\n已发放的佣金：{{paidOut}}",
+        "您目前的佣金情况如下。",
+        "可支付佣金：{{payable}}\n待确认佣金：{{maturing}}",
+        "您可以在此查看详情：\n{{link}}",
+      ),
     },
     Statement: {
       subject: "您的对账单：{{period}}",
@@ -457,6 +488,7 @@ export const mail: Messages["mail"] = {
     rate: "评价服务",
     see_account: "打开账户",
     see_blocks: "查看屏蔽的网络",
+    see_commissions: "查看佣金",
     see_customer: "打开客户",
     see_day: "查看每日任务",
     see_differences: "查看差异",

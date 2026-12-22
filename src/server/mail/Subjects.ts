@@ -7,7 +7,7 @@ import { Array, Effect, Number, Option, pipe, Predicate, Redacted, Struct } from
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
-import { addDays, CalendarDate } from "#domain/CalendarDate";
+import { addDays, CalendarDate, daysUntil } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import type {
@@ -28,6 +28,7 @@ import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import type { Currency } from "#domain/Money";
+import type { QuoteView } from "#domain/Quotes";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
@@ -46,6 +47,7 @@ import { counted } from "#localization/Counted";
 import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
 
+import * as Affiliates from "../Affiliates.ts";
 import type { StoredFile } from "../Attachments.ts";
 import * as Books from "../Books.ts";
 import { policyOf } from "../Corrections.ts";
@@ -65,6 +67,7 @@ import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
+import * as Services from "../Services.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
@@ -150,6 +153,7 @@ const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
     const currency = invoice.customer.money;
     const link = yield* Site.invoicePage(id);
     return {
+      invoice,
       facts: (wording: Wording) => ({
         invoice: invoice.number ?? "",
         ...costOfInvoice(invoice, currency, wording),
@@ -174,6 +178,7 @@ const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly 
   );
   const { href: link } = yield* Payables.pageOf(id);
   return {
+    invoices,
     facts: ({ format }: Wording) => ({
       invoice: format.list(Array.map(invoices, nameOf)),
       balance: format.money(money(Payables.balanceOf(invoices), currency)),
@@ -496,6 +501,20 @@ const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
   };
 });
 
+/** What a quote says that its reader accepts or has accepted. */
+const termsOf = (quote: QuoteView, wording: Wording) => {
+  const lines = Array.map(quote.lines, ({ amount, description, quantity }) => ({
+    description: counted(wording, description, quantity),
+    amount,
+  }));
+  return {
+    quote: quote.number,
+    subject: quote.subject,
+    ...costOf(lines, quote.taxes, quote.taxInclusive, quote.currency, wording),
+    total: wording.format.money(money(quote.total, quote.currency)),
+  };
+};
+
 type Uses<Name extends Purpose> = Effect.Effect<About<FactsFor<VariableOf<Name>>>, unknown, unknown>;
 
 const abouts = {
@@ -528,8 +547,29 @@ const abouts = {
   }),
   InvoiceCreated: aboutInvoice("unpaid"),
   InvoiceReminder: aboutInvoice("unpaid"),
-  InvoiceOverdue: aboutInvoice("unpaid"),
+  InvoiceOverdue: Effect.fnUntraced(function* ({ invoiceId, notice }) {
+    const { facts, invoice } = yield* aboutInvoice("unpaid")({ invoiceId });
+    const { today } = yield* Office;
+    // It may have another day meanwhile.
+    if (invoice.dueOn >= today) return yield* new NotFound();
+    const suspendOn = yield* Services.suspensionFor(invoice);
+    return {
+      facts: (wording) => ({
+        ...facts(wording),
+        daysLate: wording.format.days(daysUntil(invoice.dueOn, today)),
+        notice: wording.format.number(notice),
+        suspendOn: suspendOn === null ? "" : wording.format.day(suspendOn),
+      }),
+    };
+  }),
   InvoicePaid: aboutInvoice("paid"),
+  PaymentPending: Effect.fnUntraced(function* (message) {
+    const { facts, invoices } = yield* aboutPayable(message);
+    // It may have come, or failed, before the mail is written.
+    const [hold] = Array.flatMap(invoices, ({ hold: each }) => (each?._tag === "Payment" ? [each] : []));
+    if (hold === undefined) return yield* new NotFound();
+    return { facts: (wording) => ({ ...facts(wording), awaitedUntil: wording.format.day(hold.until) }) };
+  }),
   PaymentFailed: aboutPayable,
   ChargeImpossible: aboutPayable,
   PayMethodEnding: Effect.fnUntraced(function* ({ payMethodId: id }) {
@@ -613,25 +653,54 @@ const abouts = {
     if (quote.stage !== "delivered") return yield* new NotFound();
     const { href } = yield* Site.quotePage(id);
     return {
-      facts: (wording, { customerId }) => {
+      facts: (wording, { customerId }) => ({
+        ...termsOf(quote, wording),
+        validUntil: wording.format.day(quote.validUntil),
+        // Only who has an account can open the page.
+        link: customerId === null ? "" : href,
+      }),
+    };
+  }),
+  QuoteAccepted: Effect.fnUntraced(function* ({ quoteId: id }) {
+    const { read } = yield* Database;
+    const { own: quote } = yield* Quotes.find(id);
+    const { depositInvoice, invoice } = yield* asked(
+      read.query.quotes.findFirst({ where: { id, stage: "accepted" }, with: { depositInvoice: true, invoice: true } }),
+    );
+    if (invoice === null) return yield* new NotFound();
+    const first = depositInvoice ?? invoice;
+    const { href: link } = yield* Site.invoicePage(first.id);
+    return {
+      facts: (wording) => {
         const { format } = wording;
-        const lines = Array.map(quote.lines, ({ amount, description, quantity }) => ({
-          description: counted(wording, description, quantity),
-          amount,
-        }));
-        return {
-          quote: quote.number,
-          subject: quote.subject,
-          ...costOf(lines, quote.taxes, quote.taxInclusive, quote.currency, wording),
-          total: format.money(money(quote.total, quote.currency)),
-          validUntil: format.day(quote.validUntil),
-          // Only who has an account can open the page.
-          link: customerId === null ? "" : href,
-        };
+        const ofDeposit =
+          depositInvoice === null
+            ? { deposit: "", rest: "", restOn: "" }
+            : {
+                deposit: format.money(money(depositInvoice.total, quote.currency)),
+                rest: format.money(money(invoice.total, quote.currency)),
+                restOn: format.day(invoice.dueOn),
+              };
+        return { ...termsOf(quote, wording), ...ofDeposit, dueOn: format.day(first.dueOn), link };
       },
     };
   }),
   CommissionPaid: ({ amount }) => Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount) }) }),
+  AffiliateMonthly: Effect.fnUntraced(function* ({ affiliateId, span }) {
+    const { earned, maturing, paidOut, payable, referred } = yield* Affiliates.figuresOf(affiliateId, span);
+    const { href: link } = yield* Site.affiliatePage;
+    return {
+      facts: ({ format }) => ({
+        period: format.span(span),
+        referred: format.number(referred),
+        earned: format.money(earned),
+        paidOut: format.money(paidOut),
+        payable: format.money(payable),
+        maturing: format.money(maturing),
+        link,
+      }),
+    };
+  }),
   Statement: Effect.fnUntraced(function* ({ customerId, span }) {
     const { closing } = yield* ofAccount(customerId)(Books.statement(span));
     const { href } = yield* Site.statementPage(span);

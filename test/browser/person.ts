@@ -191,7 +191,7 @@ export const untrueStars = Effect.fn("untrueStars")(function* (page: Page) {
  */
 const covered = (page: Page) =>
   asked(() =>
-    page.locator("main :is(a[href], button:enabled):not([inert] *)").evaluateAll((all) => {
+    page.locator(":is(main, .sheet) :is(a[href], button:enabled):not([inert] *)").evaluateAll((all) => {
       const dialog = document.querySelector("[aria-modal=true]");
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       return all.flatMap((control) => {
@@ -207,15 +207,23 @@ const covered = (page: Page) =>
     }),
   );
 
+/** The program that shows a mail has the landmarks and the heading around it. */
+const ofPrograms = {
+  "landmark-one-main": { enabled: false },
+  "page-has-heading-one": { enabled: false },
+  region: { enabled: false },
+};
+
 /**
- * What keeps people from using a page: what is not accessible, what cannot be pressed, and what does not fit on a small
- * screen. It stays narrow.
+ * What keeps people from using a page, or from reading a mail: what is not accessible, what cannot be pressed, and what
+ * does not fit on a small screen. It stays narrow.
  */
-export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
+export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "mail" | "page" = "page") {
   // Axe names a field only by what can be seen of its label, and a dialog that is still opening shows nothing yet.
   yield* settled(page);
   // What a frame shows is looked at as a page of its own, or is a mail, in which no script runs.
-  const { violations } = yield* asked(() => new AxeBuilder({ page }).options({ iframes: false }).analyze());
+  const rules = kind === "mail" ? ofPrograms : {};
+  const { violations } = yield* asked(() => new AxeBuilder({ page }).options({ iframes: false, rules }).analyze());
   // The name of an icon that the font lacks is drawn as a word, which is wider than any icon.
   const words = yield* asked(() =>
     page
