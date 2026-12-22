@@ -9,6 +9,8 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { ByteSize, Config, Effect, flow, Layer } from "effect";
 import { HttpEffect, HttpIncomingMessage, HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
 
+import { buildHeader } from "#domain/Build";
+
 import { Changes } from "../database/Changes.ts";
 import { Database } from "../database/Database.ts";
 import { currencies } from "../database/schema/index.ts";
@@ -40,7 +42,7 @@ const health = HttpRouter.add(
 /** Headers with which browsers protect people. An answer that says otherwise for itself keeps its own. */
 const guarded = HttpRouter.middleware(
   Effect.gen(function* () {
-    const { vite } = yield* Assets.Assets;
+    const { build, vite } = yield* Assets.Assets;
     const { url } = yield* Site;
     const headers = {
       // Pages say for themselves what they may load more.
@@ -49,6 +51,7 @@ const guarded = HttpRouter.middleware(
       "referrer-policy": "strict-origin-when-cross-origin",
       "x-content-type-options": "nosniff",
       ...(url.protocol === "https:" ? { "strict-transport-security": "max-age=31536000" } : {}),
+      ...(build === null ? {} : { [buildHeader]: build }),
     };
     return (httpEffect) =>
       Effect.map(httpEffect, (response) =>

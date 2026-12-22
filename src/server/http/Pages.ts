@@ -407,6 +407,7 @@ export const layer = HttpRouter.use((router) =>
     const forStaff = yield* staff;
     yield* router.add("GET", "/admin", forStaff);
     yield* router.add("GET", "/admin/*", forStaff);
+    yield* router.add("GET", StaffRoute.routes.Installation.path, forStaff, { redactedParams: ["token"] });
     // A form was sent before the script of the page ran. Its page comes again.
     const { url } = yield* Site;
     yield* router.add("POST", "/*", (request) => Effect.succeed(elsewhere(within(asked(url, request), "/"), 303)));

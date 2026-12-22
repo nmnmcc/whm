@@ -17,6 +17,7 @@ import { Jobs } from "./Jobs.ts";
 import { Mailer } from "./mail/Mailer.ts";
 import * as Modules from "./Modules.ts";
 import { first, known, Office } from "./Operation.ts";
+import { lastUpdate } from "./VersionHistory.ts";
 
 const { attachments, emailLogs, failures, moduleLogs, orders, products, servers, taxRules, tlds } = tables;
 
@@ -209,6 +210,7 @@ export const state = Effect.gen(function* () {
       jobs,
       dailyWork: daily.endedAt,
       backups: backups === null ? null : { madeAt: backups.madeAt },
+      lastUpdate: yield* lastUpdate,
     },
   } satisfies Health;
 }).pipe(Effect.withSpan("Health.state"));

@@ -6,6 +6,7 @@ import { TooLarge, WrongMediaType } from "#domain/api/Protocol";
 import { Denial } from "#domain/Errors";
 import { denialText } from "#localization/Refusals";
 
+import { isOutdated } from "./Outdated.ts";
 import type { Wording } from "./Words.ts";
 
 export const Failure = Schema.Union([
@@ -24,11 +25,13 @@ export const explain = (failure: Failure, words: Wording): string => {
   if (isDenial(failure)) return denialText(failure, words);
   const { common, denial } = words.messages;
   const { failure: texts } = common;
+  // Each version of wsctl understands its own pages. The next one may ask for more, and answer something else.
+  const misunderstood = isOutdated() ? texts.outdated : null;
   return Match.valueTags(failure, {
-    BadRequestProblem: () => texts.invalid,
+    BadRequestProblem: () => misunderstood ?? texts.invalid,
     TooLarge: () => texts.tooLarge,
     WrongMediaType: () => texts.broken,
     InternalServerErrorProblem: ({ instance }) => (instance === undefined ? texts.broken : denial.broken(instance)),
-    HttpApiClientError: ({ kind }) => (kind === "TransportError" ? texts.unreachable : texts.broken),
+    HttpApiClientError: ({ kind }) => (kind === "TransportError" ? texts.unreachable : (misunderstood ?? texts.broken)),
   });
 };

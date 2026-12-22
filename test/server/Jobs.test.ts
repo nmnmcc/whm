@@ -4,8 +4,8 @@ import { SqlClient } from "effect/sql";
 
 import { CustomerId, MailId, UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
+import * as Queue from "#server/database/Queue";
 import { Jobs, Unsettled } from "#server/Jobs";
-import { queue } from "#server/Program";
 
 import * as World from "../support/world.ts";
 
@@ -35,7 +35,7 @@ const checkOf = (customerId: CustomerId, number: string): Job => ({ _tag: "TaxId
 
 layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
   // What tests use in place of the queue writes nothing down, so these take the real one.
-  test.layer(Layer.provide(Jobs.layer, queue))((real) => {
+  test.layer(Layer.provide(Jobs.layer, Queue.layer))((real) => {
     real.effect("writes down only what is sealed, and opens it for whoever does the job", () =>
       Effect.gen(function* () {
         const jobs = yield* Jobs;

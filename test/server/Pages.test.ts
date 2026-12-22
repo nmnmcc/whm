@@ -35,8 +35,10 @@ import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
-const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, tags: () => "" })).pipe(
+const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, build: null, tags: () => "" })).pipe(
   Layer.provideMerge(HttpServer.layerServices),
+  // As long as nobody has set it up, the site is closed.
+  Layer.provideMerge(Layer.effectDiscard(World.setRules({}))),
   Layer.provideMerge(World.layer),
 );
 

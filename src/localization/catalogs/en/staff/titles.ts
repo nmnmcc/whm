@@ -3,6 +3,7 @@ export const titles = {
   Overview: "Overview",
   SignIn: "Sign in",
   ForgotPassword: "Forgot password",
+  Installation: "Set up wsctl",
   Search: "Search",
   Profile: "Your profile",
   Security: "Sign-in and security",

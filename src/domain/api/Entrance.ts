@@ -14,6 +14,7 @@ import {
   SignInAnswer,
 } from "../Credentials.ts";
 import { NotFound, Refused, Unauthorized, TooMany } from "../Errors.ts";
+import { InstallationByLink } from "../Installation.ts";
 import { PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
 import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
 
@@ -69,5 +70,13 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
     }),
     /** Signs in whoever got such a link from a program of the operator. */
     HttpApiEndpoint.post("enter", "/entry", { payload: Schema.Struct({ token: LinkToken }), error }),
+    /** Whether a new installation can be set up with this link, which the server writes to its output. */
+    HttpApiEndpoint.get("isInstallable", "/installation", {
+      query: { token: LinkToken },
+      success: Schema.Boolean,
+      error,
+    }),
+    /** Sets up a new installation, and signs in its first administrator. */
+    HttpApiEndpoint.post("install", "/installation", { payload: InstallationByLink, error }),
   )
   .middleware(VisitorAccess) {}

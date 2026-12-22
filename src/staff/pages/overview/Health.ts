@@ -49,7 +49,7 @@ export const Health = Html.component({
             NewRelease(h, { props: {} }),
             Loaded(h, words, h.queries.health, (health) => {
               const { findings, fine, program, vitals } = health;
-              const { backups, dailyWork, disk } = vitals;
+              const { backups, dailyWork, disk, lastUpdate } = vitals;
               return h.div.class("stack-l stack").children(
                 h.div.class("row").children(
                   Option.match(written(health), {
@@ -110,6 +110,13 @@ export const Health = Html.component({
                           ? own.noBackup
                           : Moment(h, words, backups.madeAt),
                     ],
+                    [
+                      own.lastUpdate,
+                      lastUpdate === null
+                        ? null
+                        : h.span(Moment(h, words, lastUpdate.at), " ", own.fromTo(lastUpdate.from, lastUpdate.to)),
+                    ],
+                    [own.backupBefore, lastUpdate === null ? null : h.code(lastUpdate.backup)],
                   ]),
                   backups === null
                     ? h.p(

@@ -143,7 +143,7 @@ const assets = Layer.effect(
     const { files } = yield* Visitor;
     const { text } = yield* fetched("client/manifest.json");
     const manifest = yield* Effect.orDie(Effect.flatMap(text, Schema.decodeEffect(Manifest)));
-    return Assets.of({ vite: null, tags: fromBuild(manifest, new URL("client/", files)) });
+    return Assets.of({ vite: null, build: null, tags: fromBuild(manifest, new URL("client/", files)) });
   }),
 );
 

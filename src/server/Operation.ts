@@ -23,6 +23,7 @@ import { Registrant } from "#domain/Registrant";
 import { companyCountry, setting, Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 import type { CustomerStatus } from "#domain/Vocabulary";
+import { inEachLanguage } from "#localization/Catalogs";
 
 import { Actor, type ActorKind, columns } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
@@ -52,9 +53,15 @@ export class Office extends Context.Service<
 /** Where the rules of the operator are stored. */
 export const settingsKey = "settings";
 
+/** Until somebody has set it up, visitors only read what is to be done. */
+const beforeInstallation: Partial<typeof Settings.Encoded> = {
+  maintenance: true,
+  maintenanceText: inEachLanguage(({ installation }) => installation.notSetUp),
+};
+
 export const decodeSettings = (stored: ReadonlyArray<{ readonly value: Schema.Json }>) =>
   Schema.decodeUnknownEffect(KeptSettings)(
-    Option.match(Array.head(stored), { onNone: () => ({}), onSome: Struct.get("value") }),
+    Option.match(Array.head(stored), { onNone: () => beforeInstallation, onSome: Struct.get("value") }),
   ).pipe(Effect.orDie);
 
 const officeOf = (settings: KeptSettings) =>

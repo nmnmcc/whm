@@ -321,6 +321,7 @@ export const common: Common = {
     title: "Algo deu errado",
     invalid: "Algo no formulário não está certo. Confira o que você digitou.",
     tooLarge: "O que você enviou é grande demais.",
+    outdated: "Esta página é de antes de uma atualização. Recarregue-a para continuar.",
     unreachable: "Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.",
     broken: "Algo deu errado do nosso lado. Tente de novo mais tarde.",
   },

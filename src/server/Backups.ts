@@ -8,7 +8,7 @@
  * the files that lie on the machine. Those in buckets are not in it.
  */
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Order, Stream, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, FileSystem, Option, Order, Path, Stream, Struct } from "effect";
 import { Tar } from "effect/encoding";
 
 import {
@@ -150,15 +150,19 @@ export const make = Effect.gen(function* () {
   if (Option.isNone(plan) || target === null) return;
   const place = yield* placeOf(target);
   const { disk } = yield* Storage;
+  const files = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const madeAt = yield* DateTime.now;
   const name = nameOf(madeAt);
   const size = yield* Effect.scoped(
     Effect.gen(function* () {
-      const dump = yield* (yield* Dumper).dump;
+      const dump = path.join(yield* Effect.orDie(files.makeTempDirectoryScoped()), "database.dump");
+      yield* Dumper.use((dumper) => dumper.dump(dump));
+      const { size: dumped } = yield* Effect.orDie(files.stat(dump));
       // Files that come later are in the next copy, and those that are gone by then are left out.
       const onDisk = yield* Stream.runCollect(disk.list);
       const entries = Stream.concat(
-        Stream.make(Tar.fileStream("database.dump", dump.size, dump.content, ownersOnly)),
+        Stream.make(Tar.fileStream("database.dump", Number(dumped), Stream.orDie(files.stream(dump)), ownersOnly)),
         Stream.map(Stream.fromIterable(onDisk), (file) =>
           Tar.fileStream(`attachments/${file.name}`, file.size, disk.read(file.name), ownersOnly),
         ),

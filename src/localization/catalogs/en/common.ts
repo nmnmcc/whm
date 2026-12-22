@@ -330,6 +330,7 @@ export const common = {
     title: "Something went wrong",
     invalid: "Something in the form is not right. Please check what you entered.",
     tooLarge: "What you sent is too large.",
+    outdated: "This page is from before an update. Load it again to go on.",
     unreachable: "The server could not be reached. Please check your connection and try again.",
     broken: "Something went wrong on our side. Please try again later.",
   },

@@ -300,6 +300,7 @@ export const common: Common = {
     title: "出错了",
     invalid: "表单中有不正确的内容，请检查您的输入。",
     tooLarge: "您发送的内容过大。",
+    outdated: "此页面在系统更新前打开，请重新加载后继续。",
     unreachable: "无法连接服务器。请检查网络后重试。",
     broken: "我们这边出了问题，请稍后再试。",
   },

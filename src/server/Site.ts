@@ -193,6 +193,10 @@ export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInW
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>
   link(() => CustomerRoute[tokenPages[purpose]].href({ params: { token: Redacted.value(token) } }));
 
+/** Where whoever runs the server sets up a new installation. */
+export const installationPage = (token: Redacted.Redacted) =>
+  link(() => StaffRoute.Installation.href({ params: { token: Redacted.value(token) } }));
+
 /** Where a link leads that signs someone in, and the page to which it leads them then. */
 export const entryPage = (token: Redacted.Redacted, page: CustomerRoute) =>
   Effect.map(

@@ -304,5 +304,6 @@ export const hooks: StaffTexts["hooks"] = {
     BackupKeyMade: "Chave dos backups gerada",
     BackupMade: "Backup feito",
     BackupTaken: "Backup baixado",
+    VersionChanged: "wsctl atualizado",
   },
 };

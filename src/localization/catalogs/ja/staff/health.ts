@@ -77,6 +77,9 @@ export const health: StaffTexts["health"] = {
     jobs: "待機中の処理",
     lastBackup: "最後のバックアップ",
     noBackup: "まだありません",
+    lastUpdate: "最後の更新",
+    fromTo: (from: string | null, to: string) => (from === null ? `${to} のプラグイン` : `${from} から ${to} へ`),
+    backupBefore: "更新直前のバックアップ",
     backups: {
       unplanned:
         "保存先が設定されていないため、wsctl はバックアップを作成していません。設定するまでは、データベース、添付ファイルのディレクトリ、秘密鍵をご自身のバックアップに含めてください。",
