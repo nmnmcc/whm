@@ -51,7 +51,7 @@ export const CancelRequests = Html.component({
                   empty: own.empty,
                   columns: [
                     { name: titles.Service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: own.requestedOn, needsName: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                     {
                       name: own.end,

@@ -130,7 +130,7 @@ export const Domain = Html.component({
           registrar === null && h.p.class("notice").children(own.noRegistrar),
           h.section.class("stack").children(
             Facts(h, [
-              [titles.Customer, CustomerLink(h, visit, customer)],
+              [titles.Customer, CustomerLink(h, words, visit, customer)],
               [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
               [own.autoRenew, h.div.class("row").children(domain.autoRenew ? own.isOn : own.isOff, renewal)],
               [sales.nextDue, Day(h, words, domain.nextDue)],

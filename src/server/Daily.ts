@@ -33,13 +33,7 @@ import type { Trouble } from "#domain/Job";
 import { AuthorityName } from "#domain/Modules";
 import type { Month } from "#domain/Payments";
 import type { Settings } from "#domain/Settings";
-import {
-  BilledServiceStatus,
-  LiveDomainStatus,
-  LiveServiceStatus,
-  OpenServiceStatus,
-  RunningServiceStatus,
-} from "#domain/Vocabulary";
+import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import * as Backups from "./Backups.ts";
@@ -49,6 +43,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
+import * as Erasure from "./Erasure.ts";
 import * as Findings from "./Findings.ts";
 import * as FollowUps from "./FollowUps.ts";
 import * as Holds from "./Holds.ts";
@@ -697,14 +692,7 @@ const resting = part("rest", {
               { lastLoginAt: { isNull: true } },
               { lastLoginAt: { lt: DateTime.subtractDuration(now, Duration.days(after)) } },
             ],
-            NOT: {
-              OR: [
-                { services: { status: { in: [...OpenServiceStatus.literals] } } },
-                { domains: { status: { in: ["pending", "pending_transfer", ...LiveDomainStatus.literals] } } },
-                { invoices: { status: { in: ["draft", "unpaid"] } } },
-                { orders: { status: "pending" } },
-              ],
-            },
+            ...Erasure.atRest,
           },
         }),
       ),
@@ -752,6 +740,14 @@ const followUps = part("follow_up", {
   find: FollowUps.due,
   about: ({ customerId }) => ({ customerId }),
   act: FollowUps.send,
+});
+
+/** Accounts in which nobody has paid anything for as long as the operator keeps them. */
+const erasures = part("erase", {
+  find: Erasure.forgettable(),
+  about: ({ id }) => ({ customerId: id }),
+  act: ({ id }) => withAccount(id)(Erasure.forgetAccount()),
+  made: Array.map(({ id }) => ({ customerId: id })),
 });
 
 /** Deletes the rows of a table for which something is true, and answers how many there were. */
@@ -879,6 +875,7 @@ export const run = Effect.gen(function* () {
       taxIds,
       usage,
       followUps,
+      erasures,
       leftovers,
       attempt("delete", null, Stores.sweep),
       attempt("move", null, Stores.resume),

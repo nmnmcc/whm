@@ -776,6 +776,9 @@ What a payment provider kept of a payment that a dispute took back, and what it 
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
 the customer has been one.
 
+**Invoice what is due** above them issues at once what the daily work would invoice today, and asks whether the customer gets
+the invoices by mail. **Invoice credit** issues an invoice for an amount that becomes credit once it is paid.
+
 ## Correcting an invoice
 
 A draft or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two
@@ -817,6 +820,8 @@ one. The invoice keeps the day that it says, and reminders, late fees and suspen
 - **Duplicate** writes a draft with the same lines. It sells nothing twice: a line for a service is only a text and an amount
   there.
 - **Split** moves chosen lines of a draft to a draft of their own.
+- **Delete the draft** takes a draft away as if it had never been written. It needs the permission to **Delete** in billing. Only a draft can be deleted: an invoice that was issued is cancelled or
+  taken back with a credit note, and a payment is [taken out of the books](#refunds).
 - **Merge with others** makes one invoice of several that a customer has not paid. The others are cancelled with credit
   notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
   charges a stored card for it by itself only if it would have done so for all of them.
@@ -978,6 +983,29 @@ the parent company or the client of an agency, add them in **Contacts** with the
 them**. Customers do this themselves, or staff do it for them. From then on new invoices have the name and the address of that contact, and
 the taxes of their place. Those that were issued stay as they are. The mails still go to the account, and to the contact if
 they get copies of those about invoices. If the contact is deleted, invoices are written to the account again.
+
+## Closing an account
+
+**Close the account** on the page of a customer is for whoever leaves. All who are in it are signed out and cannot get in any more.
+Its unpaid invoices are cancelled, and its services, domains and pending orders end in wsctl. **Nothing is ended on
+servers or at registrars**, so end there first what shall not go on. Credit, invoices, tickets and mails stay. **Open the account again**
+lets them in again, but what has ended stays ended.
+
+To forget a customer for good, [erase](security.md#erasing-a-customer) the account.
+
+## Two accounts of one customer
+
+Some people sign up twice. **Merge with another account** on the page of a customer makes one account of two. You choose the
+other one and which of them remains, and see how much moves. Everything does: services, domains, orders, invoices, payments, credit,
+quotes, tickets, mails, notes, files, projects, contacts and payment methods. Invoices keep the name and address that they
+were issued with. The owner of the account that goes becomes a contact of the one that remains, with every
+permission, unless they are in it already. Then the other account is no more. This cannot be undone.
+
+What an account can have only once is that of the one that remains: its details, its group and its settings, the payment
+method charged by default, and its code as an affiliate, which gets what the other one has earned.
+
+Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
+they may still have the name of the account that is gone. It needs the permission to **Delete** customers.
 
 ## Customer groups
 

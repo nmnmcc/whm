@@ -316,10 +316,10 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         session: sessions,
         ownerId: customers.ownerId,
         address: customers.address,
+        email: customers.email,
         customer: {
           id: customers.id,
           name: customers.name,
-          email: customers.email,
           currency: customers.currency,
           timeZone: customers.timeZone,
           gateway: customers.gateway,
@@ -339,9 +339,10 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       .leftJoin(roles, eq(roles.id, admins.roleId))
       .where(and(eq(sessions.digest, digest), gt(sessions.expiresAt, now))),
   ).pipe(Effect.orDie);
-  if (found === undefined) return Option.none<CustomerSession>();
-  const { address, contact, customer, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } = found;
-  const account = { ...customer, region: address?.country ?? null, permissions: ContactPermission.literals };
+  // An erased account has no address any more, and nobody gets into it.
+  if (found === undefined || found.email === null) return Option.none<CustomerSession>();
+  const { address, contact, customer, email, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } = found;
+  const account = { ...customer, email, region: address?.country ?? null, permissions: ContactPermission.literals };
   yield* prolong(session, now);
   // Who has to set up a second step gets into no account before.
   const { settings } = yield* office;

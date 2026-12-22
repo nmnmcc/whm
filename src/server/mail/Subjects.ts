@@ -517,7 +517,8 @@ const abouts = {
   OwnerChanged: Effect.fnUntraced(function* ({ customerId: id }) {
     const { read } = yield* Database;
     const { name, owner } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { owner: true } }));
-    return { facts: () => ({ customer: name, owner: owner.name }) };
+    const { name: ownerName } = yield* asked(Effect.succeed(owner ?? undefined));
+    return { facts: () => ({ customer: name, owner: ownerName }) };
   }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
     const { invoice, factsOf } = yield* findOrder(orderId);

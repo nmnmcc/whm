@@ -23,7 +23,7 @@ import { after, containing, given } from "./database/Search.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
-import { Account, asked, audit, Office, operation, withAccount } from "./Operation.ts";
+import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { ownTemplate } from "./Templates.ts";
 
@@ -205,9 +205,10 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: Matter
   const { read } = yield* Database;
   const [reader] = yield* readersOf({ audience: about, isMarketing: false });
   if (reader === undefined) return yield* new NotFound();
-  const { contacts, ...customer } = yield* asked(
+  const { contacts, ...stored } = yield* asked(
     read.query.customers.findFirst({ where: { id: reader.id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );
+  const customer = yield* present(stored);
   const kind = kinds[about._tag];
   return {
     people: [

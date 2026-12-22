@@ -85,7 +85,7 @@ export const Quotes = Html.component({
                           ? Badge(h, "quiet", own.expired)
                           : QuoteBadge(h, words, stage),
                     },
-                    { name: own.recipient, cell: ({ recipient }) => QuoteRecipient(h, visit, recipient) },
+                    { name: own.recipient, cell: ({ recipient }) => QuoteRecipient(h, words, visit, recipient) },
                     { name: document.validUntil, needsName: true, cell: ({ validUntil }) => Day(h, words, validUntil) },
                     { name: own.sum, isNumber: true, cell: ({ sum }) => words.format.money(sum) },
                   ],

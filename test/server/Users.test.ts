@@ -16,6 +16,7 @@ import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as EntryLinks from "#server/EntryLinks";
+import * as Erasure from "#server/Erasure";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as PhonePins from "#server/PhonePins";
 import * as Sessions from "#server/Sessions";
@@ -224,7 +225,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
 
       yield* World.onAccount(customerId, Accounts.editContact(id, contact));
       const fourth = yield* lastLink;
-      yield* World.onAccount(customerId, Accounts.close());
+      yield* World.onAccount(customerId, Erasure.close());
       assert.strictEqual(yield* outcome(answer(fourth)), "link_expired");
     }),
   );
@@ -258,7 +259,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       yield* operation(Users.leave(id, ada.id)).pipe(asUser(id));
       assert.strictEqual(yield* choose(ada.id), "NotFound");
       assert.strictEqual(yield* outcome(operation(Users.leave(id, own)).pipe(asUser(id))), "NotFound");
-      yield* World.onAccount(own, Accounts.close());
+      yield* World.onAccount(own, Erasure.close());
       assert.isNull(yield* place(token));
       assert.deepStrictEqual(yield* accountsOf(id), []);
     }),

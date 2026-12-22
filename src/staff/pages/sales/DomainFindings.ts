@@ -65,7 +65,7 @@ export const DomainFindings = Html.component({
                   empty: own.none,
                   columns: [
                     { name: titles.Domain, cell: (finding) => DomainLink(h, words, visit, finding.domain) },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     {
                       name: own.difference,
                       cell: (finding) =>

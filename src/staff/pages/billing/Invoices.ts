@@ -143,7 +143,7 @@ export const Invoices = Html.component({
                       name: sales.state,
                       cell: (invoice) => InvoiceState(h, words, texts, invoice),
                     },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: document.invoicedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
                     { name: document.dueOn, needsName: true, cell: ({ dueOn }) => Day(h, words, dueOn) },
                     { name: document.total, isNumber: true, cell: ({ total }) => format.money(total) },

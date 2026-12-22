@@ -220,7 +220,7 @@ export const Talk = Html.component({
               ticket.priority === "high" && Badge(h, "bad", tickets.high),
               ticket.pinned && Badge(h, "warn", tickets.pinned),
             ),
-          about: requester._tag === "Customer" ? CustomerLink(h, visit, requester) : requester.name,
+          about: requester._tag === "Customer" ? CustomerLink(h, words, visit, requester) : requester.name,
           actions: [
             visit.session !== null &&
               ticket.assignee?.id !== visit.session.id &&

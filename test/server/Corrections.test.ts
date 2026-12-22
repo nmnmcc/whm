@@ -542,7 +542,7 @@ layer(World.layer, { buildPerTest: true })("The numbers of documents", (test) =>
       const grace = yield* World.addCustomer("Grace");
       const failing = World.onAccount(
         customerId,
-        Effect.andThen(Invoices.raise({ lines: [line(500)], due: World.begin }), Ledger.refuse("account_in_use")),
+        Effect.andThen(Invoices.raise({ lines: [line(500)], due: World.begin }), Ledger.refuse("account_has_credit")),
       );
       yield* Effect.all(
         Array.makeBy(12, (index) =>

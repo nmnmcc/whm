@@ -50,10 +50,12 @@ export const places = {
         columns: { ...ofName.columns, company: true, email: true, status: true },
         with: ofName.with,
       });
-      return Array.map(found, ({ company, email, status, ...customer }) => [
-        customer.id,
-        { _tag: "Customer", customer, company, email, status },
-      ]);
+      // An erased account is nobody to find.
+      return Array.flatMap(found, ({ company, email, status, ...customer }): Hits<Hit> =>
+        email === null || status === "erased"
+          ? []
+          : [[customer.id, { _tag: "Customer", customer, company, email, status }]],
+      );
     }),
   }),
   Contact: place({

@@ -124,7 +124,7 @@ export const Billable = Html.component({
 
         const details = () => [
           Facts(h, [
-            [titles.Customer, CustomerLink(h, visit, customer)],
+            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [own.cost, format.money(cost)],
             [own.hours, worth._tag === "Hours" ? format.decimal(worth.hours) : null],
             [own.rate, worth._tag === "Hours" ? format.money({ amount: worth.rate, currency }) : null],

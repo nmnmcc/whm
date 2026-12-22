@@ -146,7 +146,10 @@ export const StaffRoute = Route.union({
 
   Customers: Route.make("/admin/customers", { search: CustomerFilter.fields }),
   NewCustomer: Route.make("/admin/customers/new"),
-  Customer: Route.make("/admin/customers/:id", { params: { id: CustomerId } }),
+  Customer: Route.make("/admin/customers/:id", {
+    params: { id: CustomerId },
+    search: { form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])) },
+  }),
   CustomerProfile: Route.make("/admin/customers/:id/profile", { params: { id: CustomerId } }),
   CustomerContacts: Route.make("/admin/customers/:id/contacts", {
     params: { id: CustomerId },

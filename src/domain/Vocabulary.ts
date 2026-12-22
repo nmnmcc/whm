@@ -177,6 +177,13 @@ export const isComingDomain = Schema.is(ComingDomainStatus);
 export const LiveDomainStatus = DomainStatus.pick(["active", "grace", "redemption"]);
 export const isLiveDomain = Schema.is(LiveDomainStatus);
 
+/** A domain that has not ended: it is live, on its way, or still to be ordered. */
+export const OpenDomainStatus = DomainStatus.pick([
+  "pending",
+  ...ComingDomainStatus.literals,
+  ...LiveDomainStatus.literals,
+]);
+
 /** What a domain can have beside its name, each for a price of its own. Their names are those of the abilities of registrars. */
 export const DomainExtra = Schema.Literals(["idProtection", "records", "forwards"]);
 export type DomainExtra = typeof DomainExtra.Type;

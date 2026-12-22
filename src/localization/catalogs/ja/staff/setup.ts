@@ -200,6 +200,7 @@ export const setup: StaffTexts["setup"] = {
       afterLast: (count: Count) => plural(count, { other: `時間後（最後のメッセージから）` }),
       beforeExpiry: (count: Count) => plural(count, { other: `日前（有効期限から）` }),
       afterExpiry: (count: Count) => plural(count, { other: `日後（有効期限から）` }),
+      afterPaid: (count: Count) => plural(count, { other: `か月後（最後のお支払いから）` }),
     },
     megabytes: "MB",
     untaxed: {

@@ -577,6 +577,14 @@ export const settings: Messages["settings"] = {
       label: "Delete closed tickets after",
       help: "At least 30 days, counted from the last message. Messages, notes and attachments go with them.",
     },
+    eraseAccountsAfter: {
+      label: "Erase inactive and closed accounts",
+      help: "Counted from the last paid invoice or payment. An account that never paid goes at once. Invoices, credit notes and payments stay, as the law wants them kept.",
+    },
+    eraseLoneUsers: {
+      label: "Erase people who are in no other account",
+      help: "Whoever signs in to this account alone goes with it.",
+    },
     domainContact: {
       label: "Contact for all domains",
       help: "Whoever looks after the administration, the technology and the bills of all domains, for registries. If nobody is entered, the registrant of each domain does so.",

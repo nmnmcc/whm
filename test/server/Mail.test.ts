@@ -650,7 +650,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.setRules({ companyEmail: "office@example.com" });
       const { id } = yield* World.addCustomer();
       const { invoice } = yield* bill(id);
-      const sealed = yield* JobStore.seal({ _tag: "Charge", invoiceId: invoice.id });
+      const stored = yield* JobStore.seal({ _tag: "Charge", invoiceId: invoice.id });
       const { id: failureId } = yield* operation(
         Writer.use((writer) =>
           known(
@@ -658,7 +658,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
               writer
                 .insert(tables.failures)
                 .values({
-                  job: sealed,
+                  ...stored,
                   task: "charge",
                   matter: { _tag: "Invoice", id: invoice.id },
                   subject: "INV-1",

@@ -59,7 +59,7 @@ export const Upgrades = Html.component({
                       name: sales.state,
                       cell: ({ applied }) => (applied ? Badge(h, "good", own.applied) : Badge(h, "warn", own.waiting)),
                     },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: sales.orderedOn, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                     {
                       name: titles.Invoice,

@@ -12,12 +12,12 @@ import { first, known } from "./Operation.ts";
 /** Writes down a job that came to nothing, and what it was about in a word that staff know it by. Answers with its ID. */
 export const record = Effect.fn("Failures.record")(function* (job: Job, subject: string, trouble: Trouble) {
   const writer = yield* Writer;
-  const sealed = yield* JobStore.seal(job);
+  const stored = yield* JobStore.seal(job);
   const { id } = yield* known(
     first(
       writer
         .insert(failures)
-        .values({ job: sealed, task: taskOf(job), matter: matterOf(job), subject, trouble })
+        .values({ ...stored, task: taskOf(job), matter: matterOf(job), subject, trouble })
         .returning({ id: failures.id }),
     ),
   );

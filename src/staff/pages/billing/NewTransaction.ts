@@ -214,7 +214,7 @@ export const NewTransaction = Html.component({
                       .class("stack")
                       .children(
                         page.title(h.h1),
-                        Facts(h, [[titles.Customer, CustomerLink(h, visit, customer)]]),
+                        Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
                         h.p(isOut ? own.payOutHint : own.receiveHint),
                         !isOut &&
                           visit.may("billing.refunds") &&

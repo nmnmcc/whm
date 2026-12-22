@@ -180,12 +180,17 @@ const eventOf = Effect.fnUntraced(function* ({ activity, actor, customerId, id }
             name: customer.name,
             company: customer.company,
             group: customer.group,
-            contact: {
-              email: customer.email,
-              language: customer.language,
-              country: customer.address?.country ?? null,
-              marketing: customer.marketing,
-            },
+            // An erased account has nothing left by which it could be reached.
+            ...(customer.email === null
+              ? {}
+              : {
+                  contact: {
+                    email: customer.email,
+                    language: customer.language,
+                    country: customer.address?.country ?? null,
+                    marketing: customer.marketing,
+                  },
+                }),
           },
   };
   return {

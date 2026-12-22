@@ -199,6 +199,7 @@ export const setup: StaffTexts["setup"] = {
       afterLast: (count: Count) => plural(count, { other: `小时（在最后一条消息之后）` }),
       beforeExpiry: (count: Count) => plural(count, { other: `天（过期之前）` }),
       afterExpiry: (count: Count) => plural(count, { other: `天（过期之后）` }),
+      afterPaid: (count: Count) => plural(count, { other: `个月（最后一次付款之后）` }),
     },
     megabytes: "MB",
     untaxed: {

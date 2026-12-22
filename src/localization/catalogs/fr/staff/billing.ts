@@ -79,6 +79,9 @@ export const billing: StaffTexts["billing"] = {
       "Cette créance est recouvrée par un tiers. wsctl n’envoie pas de rappels, ne prélève rien et n’ajoute pas de frais de retard.",
     collectNoMore: "Retirer du recouvrement",
     copy: "Dupliquer",
+    remove: "Supprimer le brouillon",
+    removeQuestion: "Supprimer ce brouillon ?",
+    removeConsequence: "Il disparaît comme s’il n’avait jamais été écrit. Cette action est définitive.",
     replace: "Remplacer par une facture corrigée",
     replaceHint:
       "Une nouvelle facture est émise avec le numéro suivant, l’adresse et les taxes d’aujourd’hui. Un avoir annule l’ancienne, et ce qui a été payé est reporté sur la nouvelle. Le client reçoit les deux par e-mail.",
@@ -127,6 +130,7 @@ export const billing: StaffTexts["billing"] = {
     submit: "Facturer maintenant",
     due: "Facturer ce qui est dû",
     dueHint: "Facture immédiatement ce que les travaux quotidiens factureraient aujourd’hui.",
+    dueNotify: "Envoyer les factures au client par e-mail",
     next: (what, price, day) => `${what} : ${price}, à partir du ${day}`,
     other: (what, price) => `${what} : ${price}`,
   },

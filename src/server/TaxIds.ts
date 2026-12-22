@@ -121,7 +121,7 @@ const ask = Effect.fn("TaxIds.ask")(function* ({ id, taxId }: Owner) {
     Option.filter((own) => own.authority === name),
     Option.getOrNull,
   );
-  const finding = yield* authority.value.check(number.value, asker).pipe(Modules.logged(name, "check", text));
+  const finding = yield* authority.value.check(number.value, asker).pipe(Modules.logged(name, "check", text, id));
   yield* operation(withAccount(id)(record(number.value, finding)));
   return true;
 });

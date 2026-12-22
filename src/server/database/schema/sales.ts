@@ -1176,10 +1176,10 @@ export const referrals = snakeCase.table(
       .$type<AffiliateId>()
       .notNull()
       .references(() => affiliates.id, { onDelete: "cascade" }),
+    /** What was bought. It is forgotten with the account of its customer, and what the affiliate earned stays. */
     serviceId: uuid()
       .$type<ServiceId>()
-      .notNull()
-      .references(() => services.id, { onDelete: "cascade" }),
+      .references(() => services.id, { onDelete: "set null" }),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

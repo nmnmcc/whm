@@ -139,7 +139,7 @@ export const User = Html.component({
                       name: fields.name,
                       cell: ({ company, ...account }) =>
                         h.div(
-                          CustomerLink(h, visit, { ...account, group: null }),
+                          CustomerLink(h, words, visit, { ...account, group: null }),
                           company !== "" && h.div.class("small faint").children(company),
                         ),
                     },

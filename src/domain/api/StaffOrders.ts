@@ -49,7 +49,7 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
     /** Has the order wait for staff again. What was withdrawn with it is invoiced again if it is not paid. */
     HttpApiEndpoint.post("reopen", "/orders/:id/reopening", { params, error }).annotate(NeedsOfStaff, "orders.change"),
     /** Deletes an order that was withdrawn, with what never ran. */
-    HttpApiEndpoint.delete("remove", "/orders/:id", { params, error }).annotate(NeedsOfStaff, "orders.change"),
+    HttpApiEndpoint.delete("remove", "/orders/:id", { params, error }).annotate(NeedsOfStaff, "orders.delete"),
     /** Gives the order one of the statuses of the operator, or takes that away. */
     HttpApiEndpoint.put("label", "/orders/:id/label", {
       params,
@@ -73,7 +73,7 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
     HttpApiEndpoint.post("removeSeveral", "/order-removals", {
       payload: Schema.Struct({ orders }),
       ...several,
-    }).annotate(NeedsOfStaff, "orders.change"),
+    }).annotate(NeedsOfStaff, "orders.delete"),
 
     HttpApiEndpoint.get("labels", "/order-labels", { success: Schema.Array(OrderLabel), error }),
     HttpApiEndpoint.post("addLabel", "/order-labels", { payload: OrderLabelInput, error }).annotate(

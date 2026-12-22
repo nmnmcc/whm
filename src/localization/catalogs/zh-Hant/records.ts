@@ -137,6 +137,7 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `建立帳單草稿，金額 ${format.money(total)}`,
+  DraftDeleted: ({ total }) => `刪除帳單草稿，金額 ${format.money(total)}`,
   DraftEdited: () => "修改帳單草稿",
   DraftCancelled: () => "取消帳單草稿",
   InvoiceCreated: ({ invoice: number, total }) => `建立帳單 ${number}，金額 ${format.money(total)}`,
@@ -324,6 +325,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `關閉工單 ${ticket}`,
   AccountCreated: () => "建立帳戶",
   AccountClosed: () => "關閉帳戶",
+  CustomerErased: () => "清除客戶資料，保留帳務紀錄",
+  CustomersMerged: ({ from }) => `將帳戶 ${from} 合併到此帳戶`,
   AccountMarked: ({ status }) => ({ active: "已將帳戶標記為正常", inactive: "已將帳戶標記為未使用" })[status],
   AccountEntered: () => "切換到此帳戶",
   AccountJoined: () => "接受加入帳戶的邀請",

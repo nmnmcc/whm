@@ -65,7 +65,7 @@ export const remove = Effect.fn("TaxRules.remove")(function* (id: TaxRuleId) {
 const published = Effect.gen(function* () {
   const { on } = yield* StandardRates;
   const { today } = yield* office;
-  return yield* on(today).pipe(Modules.logged(database, "rates", today));
+  return yield* on(today).pipe(Modules.logged(database, "rates", today, null));
 });
 
 /** What the European Union lacks: the states without a rule for their first tax, and the same for its untaxed areas. */

@@ -53,6 +53,7 @@ export const AccountNames = Schema.Literals(["domain", "random"]);
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 /** For how long something is kept. A slip must not empty a log in the next night. */
 const Age = Schema.Int.check(Schema.isBetween({ minimum: 30, maximum: 36_500 }));
+const Months = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1200 }));
 const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 /** A day that every month has. */
@@ -451,6 +452,13 @@ const rules = {
   deleteMailsAfter: setting(Schema.NullOr(Age), null),
   deleteAttachmentsAfter: setting(Schema.NullOr(Age), null),
   deleteTicketsAfter: setting(Schema.NullOr(Age), null),
+  /**
+   * After how many months without a payment an account that is inactive or
+   * closed is erased, if it is at all. One that has never paid is erased at once.
+   */
+  eraseAccountsAfter: setting(Schema.NullOr(Months), null),
+  /** Whether those who can get into no other account go with it. */
+  eraseLoneUsers: setting(Schema.Boolean, false),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
   /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
@@ -696,6 +704,8 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   deleteMailsAfter: "automation",
   deleteAttachmentsAfter: "automation",
   deleteTicketsAfter: "automation",
+  eraseAccountsAfter: "automation",
+  eraseLoneUsers: "automation",
   keepIncomingMails: "automation",
   askForReleases: "automation",
   watchServers: "automation",

@@ -262,7 +262,7 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
         ? otherwise
         : yield* errand
             .ask(place.panel, account)
-            .pipe(logged(place.module, errand.action, `${account.username} (${account.domain ?? id})`));
+            .pipe(logged(place.module, errand.action, `${account.username} (${account.domain ?? id})`, customerId));
     // Another customer may have taken it over in the meantime.
     yield* operation(
       Services.withOwnerOf(id)(
@@ -690,7 +690,7 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
       account,
       Array.map(made, ({ link }) => link),
     )
-    .pipe(logged(place.module, "links", account.username));
+    .pipe(logged(place.module, "links", account.username, service.customerId));
   yield* operation(PanelLinks.keep(id, made));
 });
 
@@ -699,7 +699,7 @@ export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subjec
   const { account, module, panel, service } = yield* running(subject);
   if (panel.addMailbox === undefined || account.domain === null) return yield* refuse("module_unavailable");
   const address = `${mailbox.name}@${account.domain}`;
-  yield* panel.addMailbox(account, mailbox).pipe(logged(module, "mailbox", address));
+  yield* panel.addMailbox(account, mailbox).pipe(logged(module, "mailbox", address, subject.customerId));
   return yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
@@ -774,7 +774,7 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   if (panel.login === undefined || (to !== null && !Array.contains(shortcutsOf(module), to))) {
     return yield* refuse("module_unavailable");
   }
-  const url = yield* panel.login(account, to).pipe(logged(module, "login", account.username));
+  const url = yield* panel.login(account, to).pipe(logged(module, "login", account.username, subject.customerId));
   yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
@@ -805,7 +805,7 @@ export const enter = Effect.fn("Provisioning.enter")(function* (id: ServerId) {
   const { module, name } = yield* inquiry(
     Database.use(({ read }) => known(read.query.servers.findFirst({ where: { id } }))),
   );
-  const url = yield* driver.signIn(server, columns(yield* Actor).ip).pipe(logged(module, "login", name));
+  const url = yield* driver.signIn(server, columns(yield* Actor).ip).pipe(logged(module, "login", name, null));
   yield* operation(audit({ _tag: "ServerEntered", name }));
   return url;
 });

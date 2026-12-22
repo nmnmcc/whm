@@ -68,7 +68,7 @@ export const MergeInvoices = Html.component({
             h.section.class("stack").children(
               page.title(h.h1),
               Facts(h, [
-                [titles.Customer, entries[0] === undefined ? null : CustomerLink(h, visit, entries[0].customer)],
+                [titles.Customer, entries[0] === undefined ? null : CustomerLink(h, words, visit, entries[0].customer)],
               ]),
               entries.length < 2
                 ? h.p(own.tooFew)

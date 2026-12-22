@@ -1,5 +1,5 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Array, Effect, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -43,6 +43,7 @@ import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
 import { after, containing, given } from "./database/Search.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
@@ -346,6 +347,19 @@ export const cancel = Effect.fn("Billing.cancel")(function* (id: InvoiceId, { re
   const fate = yield* fateOf(lines, time);
   yield* Invoices.withdraw(invoice, fate, reason === "" ? messages.invoice.withdrawn : reason);
   yield* decided(lines, fate);
+});
+
+/**
+ * Deletes a draft as if it had never been written, as it was never in the
+ * books. An invoice that was issued stays: it is cancelled, or taken back with
+ * a credit note.
+ */
+export const removeDraft = Effect.fn("Billing.removeDraft")(function* (id: InvoiceId) {
+  const writer = yield* Writer;
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (invoice.status !== "draft") return yield* Ledger.refuse("invoices_stay");
+  yield* writer.delete(tables.invoices).where(eq(tables.invoices.id, id));
+  return yield* auditAccount({ _tag: "DraftDeleted", total: yield* accountMoney(invoice.total) });
 });
 
 /** Takes back chosen lines of an invoice, or parts of them. What was paid for them becomes credit. */

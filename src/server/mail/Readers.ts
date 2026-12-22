@@ -14,7 +14,7 @@ import type { MailKind, StaffNotice } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
-import { asked, Office } from "../Operation.ts";
+import { asked, type Customer, customerOf, Office, present } from "../Operation.ts";
 import type { Reads } from "../Wording.ts";
 import type { Subject, Ticket } from "./Subjects.ts";
 
@@ -27,11 +27,12 @@ export interface Reader {
   readonly customerId: CustomerId | null;
 }
 
-type Customer = typeof tables.customers.$inferSelect;
 type User = typeof tables.users.$inferSelect;
 type Contact = typeof tables.contacts.$inferSelect;
 
-const customerReads = ({ address, language, timeZone }: Customer): Reads => ({
+type Reading = Pick<Customer, "address" | "language" | "timeZone">;
+
+const customerReads = ({ address, language, timeZone }: Reading): Reads => ({
   language,
   region: address?.country ?? null,
   timeZone,
@@ -45,7 +46,7 @@ const ownerOf = (customer: Customer): Reader => ({
 });
 
 /** Contacts have a language of their own, and live where the customer does. */
-const contactOf = ({ email, name, language, customerId }: Contact, customer: Customer): Reader => ({
+const contactOf = ({ email, name, language, customerId }: Contact, customer: Reading): Reader => ({
   address: email,
   name,
   reads: { ...customerReads(customer), language },
@@ -75,9 +76,10 @@ const nobody: ReadonlyArray<Reader> = [];
 /** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
 const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message) {
   const { read } = yield* Database;
-  const { contacts, ...customer } = yield* asked(
+  const { contacts, ...stored } = yield* asked(
     read.query.customers.findFirst({ where: { id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );
+  const customer = yield* present(stored);
   if (message._tag === "Custom" && message.isMarketing) {
     return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
@@ -100,9 +102,10 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
 /** Those of an account whom staff chose. News and offers go only to an owner who wants them, as without a choice. */
 const ofChosen = Effect.fnUntraced(function* (id: CustomerId, to: ReadonlyArray<Addressee>, message: Message) {
   const { read } = yield* Database;
-  const { contacts, ...customer } = yield* asked(
+  const { contacts, ...stored } = yield* asked(
     read.query.customers.findFirst({ where: { id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );
+  const customer = yield* present(stored);
   const isMarketing = message._tag === "Custom" && message.isMarketing;
   const isOwner = Array.some(to, ({ _tag }) => _tag === "Owner") && (!isMarketing || customer.marketing);
   const chosen = Array.filter(
@@ -175,7 +178,10 @@ const ofAddresses = Effect.fnUntraced(function* (
     ? undefined
     : yield* read.query.customers.findFirst({ where: { id: customerId } });
   const known = Array.sort(
-    [...Array.map(owners, ownerOf), ...Array.map(contacts, ({ customer, ...contact }) => contactOf(contact, customer))],
+    [
+      ...Array.flatMap(owners, (owner) => Array.map(Array.fromNullishOr(customerOf(owner)), ownerOf)),
+      ...Array.map(contacts, ({ customer, ...contact }) => contactOf(contact, customer)),
+    ],
     own,
   );
   const reads: Reads =

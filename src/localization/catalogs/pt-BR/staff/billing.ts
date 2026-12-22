@@ -78,6 +78,9 @@ export const billing: StaffTexts["billing"] = {
       "Outra empresa cobra esta dívida. O wsctl não envia lembretes, não cobra nada automaticamente nem acrescenta multa por atraso.",
     collectNoMore: "Retirar da cobrança externa",
     copy: "Duplicar",
+    remove: "Excluir o rascunho",
+    removeQuestion: "Excluir este rascunho?",
+    removeConsequence: "Ele desaparece como se nunca tivesse sido escrito. Isso não pode ser desfeito.",
     replace: "Substituir por uma fatura corrigida",
     replaceHint:
       "Uma nova fatura é emitida com o próximo número e com o endereço e os impostos de hoje. Uma nota de crédito anula a antiga, e o que foi pago passa para a nova. O cliente recebe as duas por e-mail.",
@@ -126,6 +129,7 @@ export const billing: StaffTexts["billing"] = {
     submit: "Faturar agora",
     due: "Faturar o que está na hora",
     dueHint: "Fatura já o que as tarefas diárias faturariam hoje.",
+    dueNotify: "Enviar as faturas ao cliente por e-mail",
     next: (what, price, day) => `${what}: ${price}, a partir de ${day}`,
     other: (what, price) => `${what}: ${price}`,
   },

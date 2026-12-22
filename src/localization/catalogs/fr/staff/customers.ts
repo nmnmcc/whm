@@ -200,7 +200,32 @@ export const customers: StaffTexts["customers"] = {
     close: "Fermer le compte",
     closeQuestion: (name: string) => `Fermer le compte de ${name} ?`,
     closeConsequence:
-      "Le client et tous ses contacts sont déconnectés et ne peuvent plus se connecter. Les factures et les e-mails sont conservés, et le compte peut être rouvert. Ce n’est possible que si aucun service ni domaine n’est actif et qu’aucune facture n’est impayée.",
+      "Le client et tous ses contacts sont déconnectés et ne peuvent plus se connecter. Les factures impayées sont annulées, et les services, domaines et commandes prennent fin ici. Rien n’est arrêté sur les serveurs ni chez les bureaux d’enregistrement. Le crédit, les factures et les e-mails sont conservés, et le compte peut être rouvert, sans ce qui a pris fin.",
+  },
+  /** Making two accounts one. */
+  merge: {
+    open: "Fusionner avec un autre compte",
+    title: (name: string) => `Fusionner le compte de ${name}`,
+    hint: "Deux comptes du même client n’en font plus qu’un. Les deux doivent avoir la même devise.",
+    other: "Autre compte",
+    remains: "Quel compte reste",
+    consequence: (from: string, to: string) =>
+      `Tout ce qui est à ${from} passe à ${to}, avec le crédit, les paiements, les e-mails et les contacts. Le titulaire du compte de ${from} accède au compte de ${to} et peut tout y utiliser. Le compte de ${from} n’existe plus ensuite. Cette action est définitive.`,
+    moves: (from: string) => `Ce qui vient de ${from}`,
+    submit: "Fusionner les comptes",
+    done: "Les deux comptes n’en font plus qu’un.",
+  },
+  /** Forgetting a customer for good. */
+  erase: {
+    open: "Effacer le compte",
+    title: (name: string) => `Effacer ${name} ?`,
+    goes: "Tout ce qui parle de ce client disparaît pour de bon : demandes, e-mails, fichiers, notes, contacts, commandes, services, domaines, moyens de paiement et journal d’activité, avec chaque copie. Les factures impayées sont annulées. Cette action est définitive.",
+    stays:
+      "Les factures, les avoirs et les paiements restent tels qu’ils ont été émis, car la loi impose de les conserver. Rien n’est arrêté sur les serveurs ni chez les bureaux d’enregistrement : arrêtez-y d’abord ce qui ne doit pas continuer.",
+    withUsers: "Effacer aussi les personnes qui n’ont pas d’autre compte",
+    withUsersHint: "Sinon, elles peuvent encore se connecter, mais n’accèdent à aucun compte.",
+    submit: "Effacer définitivement",
+    done: "Le compte a été effacé.",
   },
   contacts: {
     intro:

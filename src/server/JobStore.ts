@@ -1,32 +1,53 @@
-/** Jobs wait in the database, so all of what they say is sealed there, including one-time links in mails. */
-import { Effect, Option, Redacted, Result, Schema } from "effect";
-import { Base64Url } from "effect/encoding";
+/**
+ * Jobs wait in the database, so all of what they say is sealed there, including one-time links in mails. Only the
+ * records and the addresses that a job names stand beside it, so that it is found once one of them is erased.
+ */
+import { Array, Effect, Redacted, Result, Schema, String } from "effect";
 
-import { Job } from "#domain/Job";
+import { Job, Names } from "#domain/Job";
+import { Email } from "#domain/Text";
 
 import { Vault } from "./security/Vault.ts";
 
 const JSONJob = Schema.fromJsonString(Job);
 
-/** Seals a job for a database column. */
-export const seal = (job: Job) =>
-  Effect.gen(function* () {
-    const json = yield* Schema.encodeEffect(JSONJob)(job);
-    return yield* Vault.use((vault) => vault.seal("job", Redacted.make(json)));
-  }).pipe(Effect.orDie);
+/** A job as the database keeps it. */
+export const Stored = Schema.Struct({ job: Schema.Uint8ArrayFromBase64Url, names: Names });
+export type Stored = typeof Stored.Type;
+
+const text = /"((?:[^"\\]|\\.)*)"/gu;
+const isName = Schema.is(Schema.Union([Schema.String.check(Schema.isUUID()), Email]));
+
+/** The texts in a document that are nothing but the ID of a record or an address. */
+const namesIn = (json: string): Names =>
+  Array.dedupe(
+    Array.filterMap(Array.fromIterable(String.matchAll(text)(json)), ([, found = ""]) =>
+      isName(found) ? Result.succeed(found) : Result.failVoid,
+    ),
+  );
+
+const sealed = (json: string) =>
+  Effect.map(
+    Vault.use((vault) => vault.seal("job", Redacted.make(json))),
+    (job): Stored => ({ job, names: namesIn(json) }),
+  );
+
+/** Seals a job for the database. */
+export const seal = (job: Job) => Schema.encodeEffect(JSONJob)(job).pipe(Effect.orDie, Effect.flatMap(sealed));
+
+/** Which records and addresses a job names. */
+export const namesOf = (job: Job) => Effect.map(Effect.orDie(Schema.encodeEffect(JSONJob)(job)), namesIn);
 
 /** Opens a job only when it leaves storage for a worker or for staff. */
-export const open = (sealed: Uint8Array) =>
+export const open = (job: Uint8Array) =>
   Effect.gen(function* () {
-    const json = yield* Vault.use((vault) => vault.open("job", sealed));
+    const json = yield* Vault.use((vault) => vault.open("job", job));
     return yield* Schema.decodeEffect(JSONJob)(Redacted.value(json));
   }).pipe(Effect.orDie);
 
-/** The representation used by the JSON persisted queue. */
-export const encode = (job: Job) => Effect.map(seal(job), Base64Url.encode);
-
-export const decode = (text: string) =>
-  Effect.suspend(() => {
-    const sealed = Result.getSuccess(Base64Url.decode(text));
-    return Option.isNone(sealed) ? Effect.die("A stored job is not valid Base64Url.") : open(sealed.value);
-  });
+/** Seals a job anew, with one record named in the place of another. */
+export const redirect = (job: Uint8Array, from: string, to: string) =>
+  Effect.flatMap(
+    Vault.use((vault) => vault.open("job", job)),
+    (json) => sealed(String.replaceAll(Redacted.value(json), from, to)),
+  );

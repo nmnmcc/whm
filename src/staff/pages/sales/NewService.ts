@@ -170,7 +170,7 @@ export const NewService = Html.component({
                 h.section.class("stack").children(
                   page.title(h.h1),
                   Facts(h, [
-                    [titles.Customer, CustomerLink(h, visit, customer)],
+                    [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [
                       sales.service.parent,
                       parentId === null
