@@ -127,10 +127,13 @@ export const GuestTicketInput = Schema.Struct({
 });
 export type GuestTicketInput = typeof GuestTicketInput.Type;
 
-/** Where a new ticket is found. A guest needs its key as well. */
+/** Where staff find a new ticket. The key of a guest is not theirs, as whoever has it writes as the guest. */
+export const MadeTicket = Schema.Struct({ id: TicketId, number: TicketNumber });
+export type MadeTicket = typeof MadeTicket.Type;
+
+/** Where those who have opened a ticket find it. A guest needs its key as well. */
 export const OpenedTicket = Schema.Struct({
-  id: TicketId,
-  number: TicketNumber,
+  ...MadeTicket.fields,
   key: Schema.NullOr(Schema.Redacted(Schema.String)),
 });
 export type OpenedTicket = typeof OpenedTicket.Type;

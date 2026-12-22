@@ -21,6 +21,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
   handlers.handleAll({
     settings: () => inquiry(Settings.view),
     saveSettings: ({ payload }) => operation(Settings.save(payload)),
+    saveSafeguards: ({ payload }) => operation(Settings.save(payload)),
 
     numbers: () => inquiry(Numbers.list()),
     advanceNumber: ({ params, payload }) => operation(Numbers.advance(params.document, payload)),

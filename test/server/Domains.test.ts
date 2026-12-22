@@ -1,8 +1,9 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, pipe, Ref, Struct } from "effect";
+import { Array, Effect, HashMap, pipe, Ref, String, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Email, Extension, HostName } from "#domain/Text";
+import type { DomainKind } from "#domain/Vocabulary";
 import * as Acceptance from "#server/Acceptance";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -168,6 +169,54 @@ layer(World.layer, { buildPerTest: true })("The transfer of a domain", (test) =>
         Array.filter(yield* Ref.get(calls), (call) => call === "transfer example.com"),
         2,
       );
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("A domain that the operator has at the registrar already", (test) => {
+  /** Orders a domain that the registrar has in the account of the operator. */
+  const ordering = Effect.fnUntraced(function* (kind: DomainKind) {
+    const { calls, domains } = yield* World.Outside;
+    yield* Ref.update(domains, HashMap.set(name, World.registered()));
+    const { domain } = yield* World.holding({ kind });
+    const isTold = Effect.map(Ref.get(calls), Array.some(String.startsWith(kind)));
+    return { domain, domains, isTold };
+  });
+
+  test.effect("does not go to whoever orders its transfer or its registration", () =>
+    Effect.gen(function* () {
+      const { domain, domains, isTold } = yield* ordering("transfer");
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending", orderedFrom: null });
+      assert.isFalse(yield* isTold);
+      const [failure, ...others] = yield* World.failures;
+      assert.lengthOf(others, 0);
+      assert.strictEqual(failure?.trouble._tag, "Elsewhere");
+
+      // Trying it again does not make it theirs.
+      assert.isTrue(yield* Effect.isFailure(Registration.transfer(domain)));
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending" });
+
+      yield* Ref.set(domains, HashMap.empty());
+      yield* Registration.transfer(domain);
+      assert.isTrue(yield* isTold);
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending_transfer", orderedFrom: null });
+    }),
+  );
+
+  test.effect("is theirs if it was ordered for them and only the answer got lost", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* ordering("transfer");
+      yield* operation(Domains.update(domain.id, { orderedFrom: domain.registrar }));
+      yield* Registration.transfer(domain);
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending_transfer", orderedFrom: null });
+    }),
+  );
+
+  test.effect("is not registered for a customer either, when nobody could tell that it is taken", () =>
+    Effect.gen(function* () {
+      const { domain, isTold } = yield* ordering("register");
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending", orderedFrom: null });
+      assert.isFalse(yield* isTold);
     }),
   );
 });

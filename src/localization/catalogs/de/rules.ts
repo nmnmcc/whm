@@ -23,6 +23,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "Ein anderes Produkt hat bereits diese Seitenadresse.",
   products_feature: "Nur eine Zusatzleistung ohne eigenes Modul kann den Dienst ändern, für den sie ist.",
   services_depth: "Eine Zusatzleistung kann keine eigenen Zusatzleistungen haben.",
+  services_account_taken: "Dieses Konto auf dem Server gehört zu einem anderen Kundenkonto.",
   products_in_stock: "Dieses Produkt ist ausverkauft.",
   quantity_not_offered: "Dieses Produkt ist in dieser Menge nicht erhältlich.",
   options_quantities: "Die Höchstmenge darf nicht kleiner sein als die Mindestmenge.",
@@ -77,6 +78,8 @@ export const rule: Messages["rule"] = {
     "Dieses Bundesland, diese Provinz oder Region gehört nicht zum Land der Adresse. Wählen Sie einen Eintrag aus der Liste.",
   address_unknown:
     "Von diesem Konto ist weder eine E-Mail-Adresse noch eine Domain bekannt, daher lässt sich ihm kein Kunde zuordnen.",
+  address_unproven:
+    "Mit dieser Adresse hat sich schon jemand registriert, sie aber noch nicht bestätigt. Senden Sie von der Seite der Person einen Link zum Wählen eines Passworts; er geht an die Adresse und bestätigt sie.",
   addon_not_offered: "Diese Zusatzleistung ist für den Dienst nicht verfügbar.",
   affiliates_disabled: "Das Partnerprogramm ist geschlossen.",
   affiliate_unknown: "Dieses Konto nimmt nicht am Partnerprogramm teil.",
@@ -233,6 +236,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",
   note_not_yours: "Sie dürfen diese Notiz lesen, aber nicht ändern.",
   permission_not_yours: "Sie können nur Rechte vergeben, die Sie selbst haben.",
+  copies_not_yours: "Sie können nur Kopien von Nachrichten senden lassen, deren Inhalt Sie selbst sehen dürfen.",
   price_changed: "Der Preis hat sich inzwischen geändert. Bitte prüfen Sie ihn und bestellen Sie noch einmal.",
   price_change_outdated:
     "Seit der Prüfung hat sich etwas geändert. Prüfen Sie noch einmal, was jetzt einen anderen Preis bekäme.",

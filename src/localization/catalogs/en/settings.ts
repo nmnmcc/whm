@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "Taxes",
     accounts: "Accounts",
     security: "Sign-in and security",
+    retention: "Data retention",
     affiliates: "Affiliates",
     support: "Support",
     content: "Help, news and network",
@@ -615,7 +616,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "Extensions for suggestions",
-      help: "One per line. If this is empty, the first four that are on sale.",
+      help: "One per line. If this is empty, the first four on sale for which wsctl can see what is free.",
     },
     keepIncomingMails: {
       label: "Keep received mails for",

@@ -47,7 +47,7 @@ export const store: CustomerTexts["store"] = {
     nameHint: "例：example.com。日本語などの文字も使えます。",
     hostname: "ホスト名",
     hostnameHint: "サーバーの名前です。例：server1.example.com。",
-    wanted: "ご希望の名前",
+    wanted: "ドメイン名、またはキーワード",
     found: "検索結果",
     states: {
       available: "取得できます",
@@ -68,7 +68,8 @@ export const store: CustomerTexts["store"] = {
     premiumTerm: (price, renewal) => `初年度 ${price}、2 年目以降 ${renewal}／年`,
     premiumHint:
       "プレミアムドメインは、レジストリが通常より高い料金を設定しているドメインです。更新は 1 年ごとになります。",
-    ideas: "ほかに取得できるドメイン",
+    length: "文字数",
+    upTo: (n: Count): string => `${n.text} 文字まで`,
     ask: "お問い合わせ",
     bring: "当社へ移管",
     extension: "ドメイン拡張子",

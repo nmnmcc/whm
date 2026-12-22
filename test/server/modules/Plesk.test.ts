@@ -490,18 +490,36 @@ describe("An account of Plesk", () => {
     }),
   );
 
-  it.effect("is known by its domain if wsctl did not create it", () =>
+  const lookup =
+    "<webspace><get><filter><name>example.com</name></filter><dataset><hosting></hosting></dataset></get></webspace>";
+
+  it.effect("is known by its domain and its user if wsctl did not create it", () =>
     Effect.gen(function* () {
-      const { packets, panel } = yield* open({ "webspace del": done("<id>12</id>") });
+      const { packets, panel } = yield* open({
+        "webspace get": subscription("12", "", "jo", "g1"),
+        "webspace del": done("<id>12</id>"),
+      });
       yield* panel.terminate(fresh);
       assert.deepStrictEqual(yield* failureOf(panel.terminate({ ...fresh, domain: null })), {
         reason: "Refused",
         detail: "The service has neither a subscription nor a domain.",
       });
-      assert.deepStrictEqual(yield* packets, [
-        "<webspace><del><filter><name>example.com</name></filter></del></webspace>",
-      ]);
+      assert.deepStrictEqual(yield* packets, [lookup, "<webspace><del><filter><id>12</id></filter></del></webspace>"]);
     }),
+  );
+
+  it.effect.each([subscription("12", "", "bo", "g1"), failed(1013, "Object not found.")])(
+    "is not that of someone else with the same domain, when the search gives %j",
+    (found) =>
+      Effect.gen(function* () {
+        const { packets, panel } = yield* open({ "webspace get": found });
+        yield* panel.terminate(fresh);
+        assert.deepStrictEqual(yield* failureOf(panel.suspend(fresh, "")), {
+          reason: "Refused",
+          detail: "Plesk has no subscription of the user jo with the domain.",
+        });
+        assert.deepStrictEqual(yield* packets, [lookup, lookup]);
+      }),
   );
 
   it.effect.each([

@@ -34,6 +34,7 @@ import { Mailer, type Route } from "./mail/Mailer.ts";
 import { sendTrial, whoAsks } from "./mail/Trial.ts";
 import { refused, unsupported } from "./modules/ModuleError.ts";
 import { asked, audit, first, inquiry, known, Office, operation } from "./Operation.ts";
+import { changedSecret } from "./security/Kept.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import { consentReturn, Site } from "./Site.ts";
@@ -227,17 +228,13 @@ export const edit = Effect.fn("MailAccounts.edit")(function* (
   { secret, ...input }: MailAccountEdit,
 ) {
   const before = yield* inquiry(find(id));
-  // The secret that is there is none of another service.
-  if (before.service._tag !== input.service._tag && secret === undefined) {
-    return yield* refuse("module_settings_incomplete");
-  }
+  const changed = yield* changedSecret("mail", secret, Equal.equals(before.service, input.service));
   const asksConsent = isByConsent(input.service);
   const isGranted = asksConsent && staysGranted(before, input);
   const hasAll = !asksConsent || isGranted;
   if (hasAll) {
     yield* tried(input, secret === undefined || asksConsent ? yield* proofOf(before) : { _tag: "Password", secret });
   }
-  const changed = secret === undefined ? {} : { secret: yield* Vault.use((vault) => vault.seal("mail", secret)) };
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;

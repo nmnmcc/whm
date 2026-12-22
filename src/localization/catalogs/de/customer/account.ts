@@ -30,7 +30,6 @@ export const account: CustomerTexts["account"] = {
     title: "E-Mail-Adresse",
     next: "Neue E-Mail-Adresse",
     hint: "Damit melden Sie sich künftig an. Wir schicken einen Link dorthin, mit dem Sie sie bestätigen.",
-    password: "Ihr Passwort",
     save: "Adresse ändern",
     done: "Ihre Adresse ist geändert. Bitte bestätigen Sie sie über den Link, den wir dorthin geschickt haben.",
   },
@@ -53,13 +52,8 @@ export const account: CustomerTexts["account"] = {
     question: (name: string) => `Verbindung mit ${name} trennen?`,
     consequence:
       "Sie können sich dann nicht mehr damit anmelden. Ihr Passwort und Ihre Passkeys bleiben, wie sie sind.",
-    passwordHint: "Der Dienst bittet Sie dann, sich dort anzumelden und zuzustimmen.",
+    connectHint: "Der Dienst bittet Sie dann, sich dort anzumelden und zuzustimmen.",
     connect: "Verbinden",
-    noPassword: "Noch kein Passwort",
-    noPasswordHint:
-      "Sie haben sich über einen anderen Dienst angemeldet und hier kein Passwort. Einige Änderungen auf dieser Seite verlangen eines. Wir schicken Ihnen einen Link, mit dem Sie es festlegen.",
-    sendLink: "Link zusenden",
-    linkSent: "Wir haben Ihnen den Link geschickt.",
   },
   applications: {
     title: "Anwendungen",
@@ -85,6 +79,7 @@ export const account: CustomerTexts["account"] = {
     title: "Telefon-PIN",
     intro:
       "Unser Team fragt danach, wenn Sie uns anrufen, um sicher zu sein, dass Sie es sind. Wenn wir Sie anrufen oder Ihnen schreiben, fragen wir nie danach.",
+    show: "PIN anzeigen",
     make: "PIN erstellen",
     renew: "Neue PIN erstellen",
   },
@@ -117,6 +112,8 @@ export const account: CustomerTexts["account"] = {
     removeTitle: "Anmeldung löschen",
     removeHint:
       "Wir vergessen dann Ihren Namen, Ihre Adresse und Ihr Passwort. Das geht nur, wenn Ihnen kein Konto gehört und Sie in keinem anderen Konto sind.",
+    removeQuestion: "Anmeldung löschen?",
+    removeConsequence: "Das lässt sich nicht rückgängig machen.",
     remove: "Meine Anmeldung löschen",
   },
   accounts: {

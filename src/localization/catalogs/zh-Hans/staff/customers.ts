@@ -45,6 +45,12 @@ export const customers: StaffTexts["customers"] = {
     lastLogin: "上次登录",
     never: "从未",
   },
+  email: {
+    title: "接收邮件的地址",
+    hint: "与此账户有关的所有邮件都会发送到该地址，原地址也会收到通知。如果账户所有者从未登录过，今后将用新地址登录，并在该地址收到新的邀请。",
+    save: "更改地址",
+    done: "地址已更改。",
+  },
   list: {
     search: "姓名、公司或电子邮箱",
     status: "状态",

@@ -22,6 +22,7 @@ export const rule: Messages["rule"] = {
   products_slug_taken: "Another product already has this page address.",
   products_feature: "Only an add-on without a module of its own can change the service that it is for.",
   services_depth: "An add-on cannot have add-ons of its own.",
+  services_account_taken: "Another customer has this account at the server.",
   products_in_stock: "This product is out of stock.",
   quantity_not_offered: "This product is not available in this quantity.",
   options_quantities: "The maximum quantity must not be less than the minimum.",
@@ -71,6 +72,8 @@ export const rule: Messages["rule"] = {
   address_area_unknown:
     "This state, province or region does not belong to the country of the address. Choose one from the list.",
   address_unknown: "Neither an e-mail address nor a domain is known of this account, so it has no customer.",
+  address_unproven:
+    "Somebody has signed up with this address and has not confirmed that it is theirs. Send them a link to choose a password from the page of the person; it goes to the address and confirms it.",
   addon_not_offered: "This add-on is not available for the service.",
   affiliates_disabled: "The affiliate programme is closed.",
   affiliate_unknown: "This customer does not take part in the affiliate programme.",
@@ -208,6 +211,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "There is less commission than that to pay out.",
   note_not_yours: "You may read this note, but not change it.",
   permission_not_yours: "You can only grant permissions that you have yourself.",
+  copies_not_yours: "You can only have copies sent of mails whose content you may see yourself.",
   price_changed: "The price has changed in the meantime. Please check it and order again.",
   price_change_outdated:
     "Something has changed since you checked. Check again to see what would get another price now.",

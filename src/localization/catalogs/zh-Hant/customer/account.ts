@@ -27,7 +27,6 @@ export const account: CustomerTexts["account"] = {
     title: "電子郵件地址",
     next: "新的電子郵件地址",
     hint: "此後您將使用它登入，我們會向其寄送確認連結。",
-    password: "您的密碼",
     save: "變更地址",
     done: "地址已變更，請透過我們寄送的連結進行確認。",
   },
@@ -48,12 +47,8 @@ export const account: CustomerTexts["account"] = {
     disconnect: "解除連結",
     question: (name: string) => `要解除與 ${name} 的連結嗎？`,
     consequence: "此後將無法再用它登入。您的密碼和密碼金鑰保持不變。",
-    passwordHint: "隨後該服務會請您在那裡登入並同意。",
+    connectHint: "隨後該服務會請您在那裡登入並同意。",
     connect: "連結",
-    noPassword: "尚未設定密碼",
-    noPasswordHint: "您透過其他服務登入，在此處沒有密碼。此頁面上的部分變更需要密碼。我們會寄送設定密碼的連結給您。",
-    sendLink: "寄送連結",
-    linkSent: "我們已寄送連結給您。",
   },
   applications: {
     title: "應用程式",
@@ -77,6 +72,7 @@ export const account: CustomerTexts["account"] = {
   phonePin: {
     title: "電話 PIN 碼",
     intro: "您來電時，我們的員工會詢問此 PIN 碼以確認您的身分。我們主動致電或寄送郵件時絕不會詢問。",
+    show: "顯示 PIN 碼",
     make: "產生 PIN 碼",
     renew: "產生新的 PIN 碼",
   },
@@ -105,6 +101,8 @@ export const account: CustomerTexts["account"] = {
     languageHint: "用於這些頁面以及與您登入有關的郵件。",
     removeTitle: "刪除您的登入資料",
     removeHint: "我們將刪除您的姓名、地址和密碼。只有在您不擁有任何帳戶，也不在他人的帳戶中時，才能刪除。",
+    removeQuestion: "刪除您的登入資料？",
+    removeConsequence: "此操作無法復原。",
     remove: "刪除我的登入資料",
   },
   accounts: {

@@ -61,13 +61,13 @@ export const join = Effect.fn("Affiliates.join")(function* () {
   return yield* auditAccount({ _tag: "AffiliateJoined" });
 });
 
-/** The affiliate whose link led to an order, unless it is the customer. */
+/** The affiliate whose link led to an order, unless whoever orders owns that account as well. */
 export const referrerOf = Effect.fn("Affiliates.referrerOf")(function* (code: string | null) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   if (!settings.affiliates || Predicate.isNull(code)) return undefined;
-  return yield* read.query.affiliates.findFirst({ where: { code, customerId: { ne: customer.id } } });
+  return yield* read.query.affiliates.findFirst({ where: { code, customer: { ownerId: { ne: customer.ownerId } } } });
 });
 
 export const refer = Effect.fn("Affiliates.refer")(function* (affiliateId: AffiliateId, ids: ReadonlyArray<ServiceId>) {
@@ -95,7 +95,7 @@ export const earn = Effect.fn("Affiliates.earn")(function* (
   if (!settings.affiliates || price <= 0 || referral === undefined) return;
   const { affiliate, commissions } = referral;
   // They may have taken over the service, and nobody earns by paying.
-  if (affiliate.customerId === customer.id) return;
+  if (affiliate.customer.ownerId === customer.ownerId) return;
   if (commissions.length > 0 && !affiliate.recurring) return;
   const own = affiliate.customer.money;
   const amount = yield* Currencies.charge(affiliate.commission, convert(price, currency, own), own);

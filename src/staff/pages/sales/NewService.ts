@@ -131,6 +131,7 @@ export const NewService = Html.component({
                   firstHint: own.firstHint,
                   hasPassword: false,
                   isAddon: parentId !== null,
+                  mayLink: visit.may("services.passwords"),
                   serverId: null,
                 },
               ),

@@ -1,10 +1,11 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, Deferred, Effect, Fiber, Layer, Number, Option, Ref, Struct } from "effect";
+import { Array, Context, Deferred, Effect, Fiber, Layer, Number, Option, Ref, String, Struct } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { RateLimiter } from "effect/persistence";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
+import { proofHeader } from "#domain/Captcha";
 import { Changes, remembering } from "#server/database/Changes";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -28,9 +29,11 @@ const groups = Database.use(({ read }) =>
   read.select({ name: tables.customerGroups.name }).from(tables.customerGroups).orderBy(tables.customerGroups.name),
 ).pipe(Effect.map(Array.map(Struct.get("name"))), Effect.map(Array.join(" ")));
 
-const headersSeen = Effect.map(
-  HttpServerRequest.HttpServerRequest,
-  ({ headers }) => `${headers["cookie"]} ${headers["authorization"]} ${headers["x-other"]}`,
+const headersSeen = Effect.map(HttpServerRequest.HttpServerRequest, ({ headers }) =>
+  Array.join(
+    Array.map(["cookie", "authorization", proofHeader, "x-other"], (name) => headers[name] ?? ""),
+    " ",
+  ),
 );
 
 const routes = HttpRouter.addAll([
@@ -143,8 +146,24 @@ layer(services)("An answer", (test) => {
     }),
   );
 
+  test.effect("goes when there is no room, for which what it is kept under counts as well", () =>
+    Effect.gen(function* () {
+      const before = yield* ask("/company");
+      const long = String.repeat(15_000)("x");
+      yield* Effect.forEach(Array.range(1, 2000), (index) => ask("/company", { cookie: `${index}=${long}` }), {
+        discard: true,
+      });
+      assert.strictEqual(yield* ask("/company"), before);
+      yield* Effect.forEach(Array.range(2001, 2400), (index) => ask("/company", { cookie: `${index}=${long}` }), {
+        discard: true,
+      });
+      assert.notStrictEqual(yield* ask("/company"), before);
+    }),
+  );
+
   test.effect("depends on nothing of the request but what it is kept under", () =>
     Effect.gen(function* () {
+      assert.include(yield* ask("/headers", { [proofHeader]: "solved" }), "solved");
       const own = yield* ask("/headers", { cookie: "a=1", "x-other": "secret" });
       assert.include(own, "a=1");
       assert.notInclude(own, "secret");

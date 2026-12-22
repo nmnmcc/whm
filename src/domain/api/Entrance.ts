@@ -4,8 +4,16 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Realm } from "../Access.ts";
 import { Registration } from "../Accounts.ts";
-import { LinkToken, PasswordReset, ResetRequest, SignIn, SignInAnswer } from "../Credentials.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import {
+  Confirmation,
+  ConfirmationAnswer,
+  LinkToken,
+  PasswordReset,
+  ResetRequest,
+  SignIn,
+  SignInAnswer,
+} from "../Credentials.ts";
+import { NotFound, Refused, Unauthorized } from "../Errors.ts";
 import { PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
 import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
 
@@ -28,6 +36,13 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       error,
     }),
     HttpApiEndpoint.post("signInWithPasskey", "/sessions/:realm/passkey", { params, payload: PasskeyProof, error }),
+    /** Has whoever is signed in show again that it is them, or says what they can show for that. */
+    HttpApiEndpoint.post("confirm", "/sessions/:realm/confirmation", {
+      params,
+      payload: Confirmation,
+      success: ConfirmationAnswer,
+      error: [...error, Unauthorized],
+    }),
     HttpApiEndpoint.delete("signOut", "/sessions/:realm", { params, error }),
     HttpApiEndpoint.post("requestReset", "/sessions/:realm/password", { params, payload: ResetRequest, error })
       .middleware(HumanCheck)
@@ -39,6 +54,5 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
     }),
     /** Signs in whoever got such a link from a program of the operator. */
     HttpApiEndpoint.post("enter", "/entry", { payload: Schema.Struct({ token: LinkToken }), error }),
-    HttpApiEndpoint.post("verifyEmail", "/verification", { payload: Schema.Struct({ token: LinkToken }), error }),
   )
   .middleware(VisitorAccess) {}

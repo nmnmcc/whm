@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { AccountFileView, FileInput, OwnFileView } from "../CustomerFiles.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CustomerFileId, CustomerId } from "../Ids.ts";
-import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download, FilesFor, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -47,5 +47,5 @@ export class OwnFilesApi extends HttpApiGroup.make("ownFiles")
     HttpApiEndpoint.get("list", "/files", { success: Schema.Array(OwnFileView), error }),
     HttpApiEndpoint.get("download", "/files/:id", { params: { id: CustomerFileId }, success: Download, error }),
   )
-  .annotate(NeedsOfCustomer, "profile")
+  .annotate(AreaOfCustomer, "profile")
   .middleware(CustomerAccess) {}

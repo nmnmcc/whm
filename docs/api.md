@@ -179,7 +179,10 @@ curl --cookie session "$WSCTL/api/services"
 Requests that change something with a session also need the header `Origin` with the scheme and host of `WSCTL_URL`, as
 browsers send it. They are refused with 403 otherwise.
 
-The session ends when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
+What wsctl has a person [confirm first](security.md#before-what-weighs-much), such as a new contact, answers such a session with
+403 and `{"_tag": "Unconfirmed"}`. The calls for staff do the same with the key alone.
+
+The session ends with the key, when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
 it was.
 
 ## Lead someone in from a portal
@@ -198,5 +201,7 @@ contacts `userId` names, and leads to the page in `to`, which can be any page fo
 `/services/…`. It works once, for five minutes.
 
 Whoever has the link is in, without a password or a second step. So make it only when it is used, and never send it in a mail.
+Only for [what weighs much](security.md#before-what-weighs-much), and to change how they sign in, do they have to show first who
+they are.
 The [links in cPanel](integrations.md#links-back-to-wsctl) ask for such links by themselves.
 Customers can refuse such links on the page of their account, and for an account that is closed there are none.

@@ -44,7 +44,6 @@ export const renew = Effect.fn("PhonePins.renew")(function* (id: UserId) {
   const phonePin = yield* Vault.use((vault) => vault.seal("phonePin", pin));
   yield* asked(first(writer.update(users).set({ phonePin }).where(eq(users.id, id)).returning({ id: users.id })));
   yield* auditPerson({ _tag: "User", id }, { _tag: "PhonePinMade" });
-  return pin;
 });
 
 /** Whether what somebody has said is the PIN of someone. */

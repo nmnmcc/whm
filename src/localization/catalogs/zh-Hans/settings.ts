@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "税费",
     accounts: "账户",
     security: "登录与安全",
+    retention: "数据保留",
     affiliates: "推广计划",
     support: "支持",
     content: "帮助、新闻与网络",
@@ -525,7 +526,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "用于推荐的后缀",
-      help: "每行一个。留空时使用在售的前四个后缀。",
+      help: "每行一个。留空时使用在售后缀中 wsctl 能查询是否可注册的前四个。",
     },
     keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
     askForReleases: {

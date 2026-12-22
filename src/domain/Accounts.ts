@@ -10,7 +10,7 @@ import { ContactId, CustomerGroupId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
-import { NewPassword, Password } from "./Password.ts";
+import { NewPassword } from "./Password.ts";
 import { Phone, reachable } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
@@ -85,7 +85,6 @@ export type NewCustomer = typeof NewCustomer.Type;
 /** What staff write down about a customer, apart from custom fields. */
 export const CustomerFacts = Schema.Struct({
   ...profile,
-  email: Email,
   currency: CurrencyCode,
   groupId: Schema.NullOr(CustomerGroupId),
   taxExempt: Schema.Boolean,
@@ -140,6 +139,8 @@ export const CustomerView = Schema.Struct({
   ...CustomerFacts.fields,
   /** Every custom field of customers, with what is kept of it. */
   fields: Schema.Array(FilledField),
+  /** Where everything about the account is sent. */
+  email: Email,
   id: CustomerId,
   /** The lines of the address in the order of its country, as on a letter. */
   postal: Schema.Array(Schema.String),
@@ -267,9 +268,8 @@ export const PayerChoice = Schema.Struct({ contactId: Schema.NullOr(ContactId) }
 /** The kinds of mail that a customer wants to get at the address of the account. */
 export const MailChoice = Schema.Struct({ kinds: Schema.Array(AccountMailKind) });
 
-/** To which contact the owner gives the account, who shows the password for that. */
-export const Handover = Schema.Struct({ contactId: ContactId, password: Password });
-export type Handover = typeof Handover.Type;
+/** To which contact the owner gives the account. */
+export const Handover = Schema.Struct({ contactId: ContactId });
 
 /** A contact as staff see it, with the person who signs in. */
 export const StaffContactView = Schema.Struct({ ...ContactView.fields, userId: Schema.NullOr(UserId) });

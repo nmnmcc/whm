@@ -29,7 +29,8 @@ const shape: Readonly<Record<Shape, string>> = {
   choice: "Escolha uma das opções.",
   field_key: "Use letras minúsculas, dígitos e sublinhados, começando por uma letra, como tax_office.",
   field_pattern: "O valor não está no formato que a descrição do campo pede.",
-  pattern: "Digite uma expressão regular na sintaxe do RE2. Referências anteriores e lookarounds não são possíveis.",
+  pattern:
+    "Digite uma expressão regular na sintaxe do RE2. Referências anteriores, lookarounds e centenas de repetições não são possíveis.",
   seen_by_customers: "Só um campo que os clientes veem pode ser obrigatório, pois só eles precisam preenchê-lo.",
   shown_not_secret: "Uma senha nunca é exibida, por isso não pode constar nas faturas nem ser contada nos relatórios.",
   bucket: "Digite o nome de um bucket: letras, números, pontos, hifens e sublinhados.",
@@ -326,6 +327,7 @@ export const common: Common = {
     unreachable: "Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.",
     broken: "Algo deu errado do nosso lado. Tente de novo mais tarde.",
     unproven: "Não foi possível confirmar que uma pessoa enviou isto. Tente de novo.",
+    unconfirmed: "Nada foi feito, porque você não confirmou que é você.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Preencha este campo.",

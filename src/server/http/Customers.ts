@@ -14,6 +14,7 @@ import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import * as TaxIds from "../TaxIds.ts";
 import * as Totals from "../Totals.ts";
+import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 import { keep } from "./Entrance.ts";
 
@@ -41,10 +42,14 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     get: read(Accounts.staffView),
     totals: read(Totals.ofCustomer),
     edit: (request) => change(Accounts.edit(request.payload))(request),
+    changeEmail: (request) => change(Accounts.correctAddress(request.payload.email))(request),
     mark: (request) => change(Accounts.mark(request.payload.status))(request),
     close: change(Erasure.close()),
     merge: ({ params, payload: { otherId, remains } }) =>
-      operation(remains === "this" ? Erasure.merge(otherId, params.id) : Erasure.merge(params.id, otherId)),
+      Effect.andThen(
+        permitted("customers.access"),
+        operation(remains === "this" ? Erasure.merge(otherId, params.id) : Erasure.merge(params.id, otherId)),
+      ),
     erase: (request) => change(Erasure.erase(request.payload.withUsers))(request),
     handOver: (request) => change(Accounts.handOver(request.payload.contactId))(request),
     act: (request) =>

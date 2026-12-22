@@ -127,7 +127,7 @@ export const Hook = Html.component({
         const { channel, name: place } = hook.place;
         const { id } = hook;
         const subject = id;
-        const mayChange = Array.every(needsOfHook(hook.events), visit.may);
+        const mayChange = Array.every(needsOfHook(hook), visit.may);
 
         const secrets = h.section.class("card stack").children(
           h.h2(own.signature),

@@ -10,7 +10,7 @@ import { Command } from "effect/ui";
 import { Failure } from "#components/Failure";
 import { SharedClient } from "#components/SharedClient";
 import { Realm } from "#domain/Access";
-import { type Confirmation, SignIn, SignInAnswer } from "#domain/Credentials";
+import { SignIn, SignInAnswer } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import {
   type NewPasskey,
@@ -89,16 +89,16 @@ const shown = Effect.fnUntraced(function* (
 
 /** The two calls that a side has for a new passkey. */
 interface Calls<E> {
-  readonly proposePasskey: (request: { readonly payload: typeof Confirmation.Type }) => Effect.Effect<PasskeyOffer, E>;
+  readonly proposePasskey: () => Effect.Effect<PasskeyOffer, E>;
   readonly addPasskey: (request: { readonly payload: NewPasskey }) => Effect.Effect<typeof RecoveryCodes.Type, E>;
 }
 
 /** Has a device make a passkey, once the server has agreed to it. */
 export const adding =
   <E>({ addPasskey, proposePasskey }: Calls<E>) =>
-  ({ input: { name, password } }: { readonly input: PasskeyInput }) =>
+  ({ input: { name } }: { readonly input: PasskeyInput }) =>
     Effect.gen(function* () {
-      const offer = yield* proposePasskey({ payload: { password } });
+      const offer = yield* proposePasskey();
       return yield* addPasskey({ payload: { name, created: yield* made(offer) } });
     });
 

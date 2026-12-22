@@ -48,7 +48,6 @@ export const siteView = (settings: Settings) =>
       cancellation: settings.cancellation,
       afterOrder: settings.afterOrder,
       renewAhead: settings.renewAhead,
-      verification: settings.verifyEmail,
       jointPayments: settings.jointPayments,
       projects: settings.projects,
       projectsShown: settings.projects && settings.projectsShown !== null,

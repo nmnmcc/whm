@@ -1,14 +1,27 @@
 /** How files get from a request to where they are kept, and how they are sent. */
 import { Array, ByteSize, Context, Effect, FileSystem, Layer, Stream } from "effect";
 import { HttpServerResponse, Multipart } from "effect/http";
+import type { RateLimiter } from "effect/persistence";
 
 import { FilesFor, UploadLimit } from "#domain/api/Files";
 import { limitsOf } from "#domain/Files";
 
+import { Actor } from "../Actor.ts";
 import { type sending, type StoredFile, type Upload, withFiles } from "../Attachments.ts";
 import type { Database } from "../database/Database.ts";
+import * as Limits from "../Limits.ts";
 import { office } from "../Operation.ts";
 import type * as Pictures from "../Pictures.ts";
+
+/** Forms with files are on the disk before anybody looks at what is in them. */
+const forms: Limits.Limit = { limit: 60, window: "1 hour" };
+
+const countForm = (actor: Actor["Service"]) =>
+  actor._tag === "Guest"
+    ? Limits.allow(["form", Limits.visitorOf(actor.ip)], forms)
+    : actor._tag === "User"
+      ? Limits.allow(["form", actor.id], forms)
+      : Effect.void;
 
 /**
  * A little more than is accepted can be sent, so that people are told which
@@ -18,10 +31,11 @@ import type * as Pictures from "../Pictures.ts";
 export const layer = Layer.effect(
   UploadLimit,
   Effect.map(
-    Effect.context<Database>(),
+    Effect.context<Database | RateLimiter.RateLimiter>(),
     (services) =>
       (httpEffect, { endpoint }) =>
         Effect.gen(function* () {
+          yield* Effect.provideContext(countForm(yield* Actor), services);
           const { settings } = yield* Effect.provideContext(office, services);
           const { megabytes, most } = limitsOf(settings)[Context.get(endpoint.annotations, FilesFor)];
           const limits = Multipart.limitsServices({

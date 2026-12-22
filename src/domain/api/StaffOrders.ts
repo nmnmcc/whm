@@ -35,12 +35,16 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       NeedsOfStaff,
       "orders.change",
     ),
-    /** Cancels the order or marks it as fraud, with what was not set up yet. */
-    HttpApiEndpoint.post("withdraw", "/orders/:id/withdrawal", { params, payload: Withdrawal, error }).annotate(
-      NeedsOfStaff,
-      "orders.change",
-    ),
-    /** Withdraws the order and gives back what was paid for what goes with it. This needs `orders` as well. */
+    /**
+     * Cancels the order or marks it as fraud, with what was not set up yet. To have what runs deleted needs
+     * `services.commands` too.
+     */
+    HttpApiEndpoint.post("withdraw", "/orders/:id/withdrawal", {
+      params,
+      payload: Withdrawal,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "orders.change"),
+    /** Withdraws the order and gives back what was paid for what goes with it. This needs what that needs as well. */
     HttpApiEndpoint.post("refund", "/orders/:id/refund", {
       params,
       payload: Reimbursement,
@@ -69,6 +73,7 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
     HttpApiEndpoint.post("withdrawSeveral", "/order-withdrawals", {
       payload: Schema.Struct({ orders, ...Withdrawal.fields }),
       ...several,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
     HttpApiEndpoint.post("removeSeveral", "/order-removals", {
       payload: Schema.Struct({ orders }),

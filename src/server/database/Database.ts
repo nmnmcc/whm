@@ -19,6 +19,9 @@ import { Refused, StoredRule } from "#domain/Errors";
 import { changing } from "./Changes.ts";
 import type { relations } from "./relations.ts";
 
+/** The parts of PostgreSQL that the migrations ask for. Some systems have them in a package of its own. */
+export const extensions = ["btree_gist", "pg_trgm"] as const;
+
 /** How a query fails. */
 export type Failure = EffectDrizzleQueryError | SqlError.SqlError;
 

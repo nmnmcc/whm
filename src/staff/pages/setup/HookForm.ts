@@ -229,7 +229,8 @@ export const HookInputs = <M, Whole extends object>(
         }),
     ),
     channel === "Program"
-      ? fields.checkbox(Form.at(hook, "withContact"), { label: own.withContact, hint: own.withContactHint })
+      ? may("customers") &&
+        fields.checkbox(Form.at(hook, "withContact"), { label: own.withContact, hint: own.withContactHint })
       : fields.select(Form.at(hook, "language"), {
           label: own.language,
           options: literal(Language.literals, endonyms),

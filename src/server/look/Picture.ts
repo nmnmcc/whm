@@ -161,9 +161,12 @@ const notes = [
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
 ];
 
-/** Nothing is fetched for a drawing. It refers to parts of itself, and to pictures that are in it. */
+/**
+ * Nothing is fetched for a drawing. It refers to parts of itself, and to pictures that are in it. In a style, a
+ * backslash writes any letter in another way.
+ */
 const leadsAway = (text: string): boolean =>
-  /@import|expression\s*\(/i.test(text) ||
+  /@import|expression\s*\(|\\/i.test(text) ||
   Array.some(
     Array.fromIterable(String.matchAll(/url\(\s*["']?\s*([^"')\s]*)/gi)(text)),
     ([, to = ""]) => !String.startsWith("#")(to),
@@ -187,8 +190,7 @@ const isSafe = (event: Xml.Event): boolean =>
     Comment: () => true,
     EndElement: () => true,
     StartElement: isPartOfDrawing,
-    // It may be within a style.
-    Text: ({ text }) => !leadsAway(text),
+    Text: () => true,
     ProcessingInstruction: () => false,
   });
 
@@ -219,7 +221,9 @@ const svg = Effect.fnUntraced(function* (bytes: Uint8Array) {
     sizeOf,
   );
   if (Option.isNone(size)) return yield* refuse("picture_unreadable");
-  if (!Array.every(events, isSafe)) return yield* refuse("picture_unsafe");
+  // It may be within a style, which a comment divides into several parts.
+  const written = Array.map(events, (event) => (event._tag === "Text" ? event.text : ""));
+  if (!Array.every(events, isSafe) || leadsAway(Array.join(written, ""))) return yield* refuse("picture_unsafe");
   return { type: "svg", ...size.value } satisfies Found;
 });
 

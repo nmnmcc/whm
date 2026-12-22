@@ -15,7 +15,7 @@ import { Words } from "#components/Words";
 import { questionOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
-import { askedBy, GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
+import { askedBy, GuestTicketInput, MadeTicket, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
@@ -57,7 +57,7 @@ const Opening = withQuestions({
   }),
 });
 
-const Open: Form.Sender<typeof Opening.Type, OpenedTicket, OpenTicketFor | OpenTicketForGuest> = {
+const Open: Form.Sender<typeof Opening.Type, MadeTicket, OpenTicketFor | OpenTicketForGuest> = {
   success: OpenTicketFor.success,
   make: ({ enclosures: { files }, to, ...rest }) => {
     const asked = withAnswers(rest);
@@ -75,7 +75,7 @@ type To = (typeof Opening.Encoded)["to"];
 const toCustomer = (id: string): To => ({ _tag: "Customer", id, serviceId: null });
 const toGuest = (read: Language): To => ({ _tag: "Guest", name: "", email: "", language: read });
 
-const Message = UiSchema.TaggedEnum({ Opened: { ticket: OpenedTicket } });
+const Message = UiSchema.TaggedEnum({ Opened: { ticket: MadeTicket } });
 
 const { Ticket: address } = Router.navigable(StaffRoute);
 

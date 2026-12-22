@@ -5,7 +5,8 @@ order: 3
 ---
 
 Only what wsctl needs to start is in environment variables. Everything else, from taxes to payment providers, is set up
-on the pages at `/admin`. A change of a variable counts after the next start.
+on the pages at `/admin`. A change of a variable counts after the next start. [`doctor`](installation.md#check-it) says at
+once which of them are missing or cannot be used, and never shows what is in them.
 
 ## Variables that are required
 

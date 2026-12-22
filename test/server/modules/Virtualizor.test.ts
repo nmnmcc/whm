@@ -8,7 +8,7 @@ import type { Account, Panel, Server } from "#server/modules/Panel";
 import { virtualizor } from "#server/modules/panels/Virtualizor";
 
 import { type Received, type Reply, simulate } from "../../support/http.ts";
-import { failureOf, server as other, account as shop } from "../../support/panels.ts";
+import { account as shop, addressTaken, failureOf, server as other, unproven } from "../../support/panels.ts";
 
 const server: Server = { ...other, username: "7yxkuq2k", secret: Redacted.make("pass&word") };
 
@@ -221,6 +221,26 @@ describe("A machine of Virtualizor", () => {
       yield* hypervisor.create(fresh);
       yield* assertHeard;
     }),
+  );
+
+  it.effect(
+    "goes to the user of the other machines of a customer, and to no other whose address may be a stranger's",
+    () =>
+      Effect.gen(function* () {
+        const { assertHeard, hypervisor } = yield* converse([
+          owner,
+          owner,
+          nothingListed,
+          creation({ uid: "9" }),
+          listing([machine(7, "example.com", 9)]),
+        ]);
+        assert.deepStrictEqual(yield* failureOf(hypervisor.create(unproven(fresh))), addressTaken);
+        assert.deepStrictEqual(yield* hypervisor.create(unproven(fresh, [{}, { vpsid: "4", uid: "9" }])), {
+          username: "root",
+          data: { vpsid: "7", uid: "9" },
+        });
+        yield* assertHeard;
+      }),
   );
 
   it.effect("is found if it was made already and the answer got lost", () =>

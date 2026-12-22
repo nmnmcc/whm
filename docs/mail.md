@@ -10,7 +10,7 @@ and why, is in **Reports → Sent mails**. A mail that the server did not take i
 then is in **Reports → Failed work**.
 
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your mail
-server asks for. wsctl does not sign mails itself.
+server asks for. wsctl does not sign mails itself. **Reports → Health** says when a domain has no record for SPF or DMARC.
 
 Switch off **Send mails** in **Setup → Mails** to stop all of them, for example while you move your customers to wsctl.
 Until you switch it on again, mails are only written down in **Reports → Sent mails**, as **Held back**. They are not
@@ -89,7 +89,8 @@ invoice that was paid a minute ago.
 **Setup → Mail templates** lists every mail. Each has a text for each language, and beside it stands what the mail looks
 like, with made-up names and numbers. Until you change a text, it is the one that comes with wsctl. **Send me a test**
 sends what is in the form to your own address. The menu at the top has **Back to the text of wsctl**, and **Switch it
-off**, which stops a mail for everyone, so think twice about the one that resets passwords.
+off**, which stops a mail for everyone, so think twice about the one that resets passwords. The mails with a link that lets
+somebody in, and those that warn of a changed sign-in, address or owner, are changed only by a role with **Everything**.
 
 Texts are plain, without HTML. Words in double braces are replaced. This is the whole of it:
 
@@ -246,7 +247,7 @@ program](notifications.md#what-is-sent-and-what-never-is) when an account is mad
 
 An account can do both. Before it is saved, wsctl signs in at its servers, so that one which does not work is not there.
 **Test the connection** does it again at any time, sends you a mail if wsctl sends from the account, and reads its
-mailbox.
+mailbox. As links to sign in go out through these accounts, only a role with **Everything** changes them.
 
 | Provider                      | What you enter                                                                                                                                           |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -342,7 +343,8 @@ variables nor store anything.
 wsctl also tells the address of the department about a new message. If everything for it goes into wsctl, that mail
 comes back, and wsctl ignores it. The staff are told at their own addresses in any case.
 
-The exit code tells the mail server what became of the message:
+The exit code tells the mail server what became of the message. The command says nothing of what is broken, as the mail server sends on
+to the sender what it says. Look with [`doctor`](installation.md#check-it), or add `--log-level debug` for as long as you need it.
 
 | Code | Meaning                                                                                                                  |
 | ---- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -362,7 +364,8 @@ The exit code tells the mail server what became of the message:
   it refused instead. Its sender is told to write a new message.
 - A message that answers no ticket opens a new one, unless the department takes no **New tickets by mail**. Then its
   sender is told to write on your website.
-- A message from the address of a customer, or of a contact who may use support, belongs to their account.
+- A message from the address of a customer, or of a contact who may use support, belongs to their account, once they have
+  shown that [the address is theirs](security.md#whose-an-address-is).
 - Mails about tickets begin with the line "Please write your answer above this line", in the language of the reader. What
   stands below it is left out, with the words by which a mail program introduces what it quotes. If somebody answers below
   the quotation, or passes a mail on, nothing is lost: the text is taken as it is.
@@ -371,7 +374,9 @@ The exit code tells the mail server what became of the message:
 - Attachments of a type or size that you do not allow are left out. The text is taken all the same.
 - A confirmation goes to the sender, for at most five tickets within an hour.
 - With **Copies to those whom a mail names in Cc** in the settings, these people get the answers as well and can write to the
-  ticket, up to 20 of them. They hear nothing before someone of the staff has answered.
+  ticket, up to 20 of them. They hear nothing before someone of the staff has answered. This works only for mails of which your
+  mail server notes in `Authentication-Results` that DMARC has passed: anybody could write under the address of a customer
+  otherwise, and have your answers sent to themselves.
 
 ### What became of a mail
 

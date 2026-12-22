@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     taxes: "税金",
     accounts: "アカウント",
     security: "ログインとセキュリティ",
+    retention: "データの保存期間",
     affiliates: "アフィリエイト",
     support: "サポート",
     content: "ヘルプ・お知らせ・ネットワーク",
@@ -584,7 +585,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "候補に使う拡張子",
-      help: "1 行に 1 つずつ入力します。空欄の場合は、販売中の拡張子のうち先頭の 4 つを使います。",
+      help: "1 行に 1 つずつ入力します。空欄の場合は、販売中の拡張子のうち、wsctl が空き状況を確認できる先頭の 4 つを使います。",
     },
     keepModuleLogs: {
       label: "モジュールの呼び出し記録の保存期間",

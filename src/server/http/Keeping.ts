@@ -15,14 +15,18 @@ import {
   type HttpServerResponse,
 } from "effect/http";
 
+import { proofHeader } from "#domain/Captcha";
+
 import { Changes, type Evidence, longest } from "../database/Changes.ts";
 
 /** In bytes, of one answer and of all. The oldest goes first. */
 const largest = 256 * 1024;
 const room = 64 * 1024 * 1024;
+/** What an answer takes besides its content and what it is kept under, about. */
+const overhead = 2048;
 
 /** The only headers that an answer may depend on. Whoever makes it does not get to see the others. */
-const deciding = ["accept", "accept-language", "authorization", "cookie"] as const;
+const deciding = ["accept", "accept-language", "authorization", "cookie", proofHeader] as const;
 
 const kinds = ["text/html", "application/json", "application/xml", "application/atom+xml"];
 
@@ -62,12 +66,14 @@ export const layer = HttpRouter.middleware(
         MutableHashMap.remove(all, key);
         MutableRef.update(taken, (before) => before - size);
       });
-    const keep = (key: string, one: Kept) => {
+    const keep = (key: string, answer: Omit<Kept, "size">, content: number, now: number) => {
+      // Whoever asks chooses what it is kept under, and may write much into that.
+      const size = overhead + 2 * key.length + content;
       remove(key);
-      MutableHashMap.set(all, key, one);
-      MutableRef.update(taken, (before) => before + one.size);
-      for (const [oldest] of all) {
-        if (MutableRef.get(taken) <= room) return;
+      MutableHashMap.set(all, key, { ...answer, size });
+      MutableRef.update(taken, (before) => before + size);
+      for (const [oldest, { until }] of all) {
+        if (MutableRef.get(taken) <= room && now < until) return;
         remove(oldest);
       }
     };
@@ -100,10 +106,11 @@ export const layer = HttpRouter.middleware(
           Effect.provideService(httpEffect, HttpServerRequest.HttpServerRequest, asked),
         );
         pipe(
-          Option.all({ evidence, size: sizeOf(response) }),
+          Option.all({ evidence, content: sizeOf(response) }),
           Option.match({
             onNone: () => remove(key),
-            onSome: (one) => keep(key, { ...one, response, until: now + longest }),
+            onSome: ({ content, evidence: seen }) =>
+              keep(key, { evidence: seen, response, until: now + longest }, content, now),
           }),
         );
         return response;

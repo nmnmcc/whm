@@ -4,11 +4,11 @@
  * Client API key of a root administrator opens both. On 1.x an Application API
  * key opens only the first, so power and usage are refused there.
  *
- * A server belongs to the user of its owner's e-mail address, whom all servers
- * of a customer share. Users are never deleted, as nothing tells whether wsctl
- * made one. A server has the ID of its service as its external ID, which
- * Pterodactyl keeps unique, so it is found by that, and one made by an earlier
- * attempt is found too.
+ * All servers of a customer share a user, who is the one of the servers that
+ * they have already, or has their address if that is known to be theirs. Users
+ * are never deleted, as nothing tells whether wsctl made one. A server has the
+ * ID of its service as its external ID, which Pterodactyl keeps unique, so it
+ * is found by that, and one made by an earlier attempt is found too.
  */
 import { Array, Effect, Option, Record, Redacted, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
@@ -17,10 +17,11 @@ import { panels, type PanelSettings } from "#domain/Modules";
 import { namesOf } from "#domain/Registrant";
 
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
-import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
+import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
+import { personFor } from "./Person.ts";
 
 const usualPort = 443;
 
@@ -142,41 +143,46 @@ const connect = (http: Http["Service"], server: Server) => {
       Option.match({ onNone: () => refused("The server does not exist any more."), onSome: Effect.succeed }),
     );
 
+  const lookUp = Effect.fn("Pterodactyl.lookUp")(function* (id: number | string) {
+    const answer = yield* send(get(application(`/users/${id}`)));
+    return answer.status === 404 ? Option.none<User>() : Option.some((yield* json(OneUser)(answer)).attributes);
+  });
+
   const userNumbered = (id: number) =>
-    Effect.map(ask(get(application(`/users/${id}`)), OneUser), Struct.get("attributes"));
+    Effect.flatMap(
+      lookUp(id),
+      Option.match({ onNone: () => refused("The user does not exist any more."), onSome: Effect.succeed }),
+    );
 
   const userWith = (email: string) =>
     Effect.map(ask(get(application("/users"), { urlParams: { "filter[email]": email } }), Users), ({ data }) =>
       Array.findFirst(data, ({ attributes }) => String.toLowerCase(attributes.email) === String.toLowerCase(email)),
     ).pipe(Effect.map(Option.map(Struct.get("attributes"))));
 
-  /** The user of the owner of a service, who is made with the first server of the customer. */
-  const userOf = Effect.fn("Pterodactyl.userOf")(function* ({ owner, password, username }: Account) {
-    const found = yield* userWith(owner.email);
-    if (Option.isSome(found)) return found.value;
+  /** The user of a customer, who is made with their first server. */
+  const userOf = Effect.fn("Pterodactyl.userOf")(function* (account: Account) {
+    const { owner, password, username } = account;
     // Pterodactyl wants a name in two parts. A person with one name has it in both.
     const { familyName, givenName } = namesOf(owner.name, owner.country ?? "");
-    return yield* ask(
-      post(application("/users")).pipe(
-        bodyJsonUnsafe({
-          email: owner.email,
-          username,
-          first_name: givenName,
-          last_name: String.isEmpty(familyName) ? givenName : familyName,
-          password: Redacted.value(password),
-        }),
-      ),
-      OneUser,
-    ).pipe(
-      Effect.map(Struct.get("attributes")),
-      // An earlier attempt may have made the user.
-      Effect.catchIf(isRefusal, (refusal) =>
-        Effect.flatMap(
-          userWith(owner.email),
-          Option.match({ onNone: () => Effect.fail(refusal), onSome: Effect.succeed }),
+    return yield* personFor(account, {
+      named: userWith(owner.email),
+      known: ({ userId }) => (userId === undefined ? Effect.succeedNone : lookUp(userId)),
+      add: Effect.map(
+        ask(
+          post(application("/users")).pipe(
+            bodyJsonUnsafe({
+              email: owner.email,
+              username,
+              first_name: givenName,
+              last_name: String.isEmpty(familyName) ? givenName : familyName,
+              password: Redacted.value(password),
+            }),
+          ),
+          OneUser,
         ),
+        Struct.get("attributes"),
       ),
-    );
+    });
   });
 
   /** Sends a signal to a server through the Client API. */
@@ -203,8 +209,8 @@ export const pterodactyl: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
           const environment = yield* environmentOf(wanted);
           const made = yield* find(account);
           if (Option.isSome(made)) {
-            const { username } = yield* userNumbered(made.value.user);
-            return { username, data: {} };
+            const { id, username } = yield* userNumbered(made.value.user);
+            return { username, data: { userId: `${id}` } };
           }
           const user: User = yield* userOf(account);
           yield* once(
@@ -227,7 +233,7 @@ export const pterodactyl: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
             ),
             Effect.map(find(account), Option.isSome),
           );
-          return { username: user.username, data: {} };
+          return { username: user.username, data: { userId: `${user.id}` } };
         }),
         // There is no place for the reason.
         suspend: Effect.fn("Pterodactyl.suspend")(function* (account) {

@@ -5,7 +5,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { Confirmation, EmailChange, LinkToken } from "../Credentials.ts";
+import { EmailChange, LinkToken } from "../Credentials.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CustomerId, UserId } from "../Ids.ts";
 import { Page } from "../Page.ts";
@@ -25,6 +25,7 @@ import {
 } from "../Users.ts";
 import {
   AreaOfStaff,
+  Confirmed,
   NeedsOfCustomer,
   NeedsOfStaff,
   StaffAccess,
@@ -42,13 +43,24 @@ export class SelfApi extends HttpApiGroup.make("self")
     ...signInEndpoints,
     HttpApiEndpoint.get("get", "/self", { success: UserProfile, error }),
     HttpApiEndpoint.put("edit", "/self", { payload: UserProfile, error }),
-    HttpApiEndpoint.put("changeEmail", "/self/email", { payload: EmailChange, error }),
+    HttpApiEndpoint.put("changeEmail", "/self/email", { payload: EmailChange, error }).middleware(Confirmed),
     HttpApiEndpoint.post("requestVerification", "/self/verification", { error }),
-    HttpApiEndpoint.get("phonePin", "/self/phone-pin", { success: PhonePin, error }),
+    /** Shows with the link from the mail that the address is theirs. */
+    HttpApiEndpoint.put("verifyEmail", "/self/verification", {
+      payload: Schema.Struct({ token: LinkToken }),
+      error,
+    }),
+    /** Whether they have a PIN for the phone. */
+    HttpApiEndpoint.get("phonePin", "/self/phone-pin", {
+      success: Schema.Struct({ isMade: Schema.Boolean }),
+      error,
+    }),
+    /** Answers with the PIN, with which staff on the phone take somebody for this person. */
+    HttpApiEndpoint.post("showPhonePin", "/self/phone-pin", { success: PhonePin, error }).middleware(Confirmed),
     /** Makes another PIN. The one before is wrong from then on. */
-    HttpApiEndpoint.post("renewPhonePin", "/self/phone-pin", { success: PhonePin, error }),
+    HttpApiEndpoint.post("renewPhonePin", "/self/new-phone-pin", { error }),
     /** Forgets the person, if no account needs them any more. */
-    HttpApiEndpoint.post("remove", "/self/removal", { payload: Confirmation, error }),
+    HttpApiEndpoint.delete("remove", "/self", { error }).middleware(Confirmed),
 
     HttpApiEndpoint.get("accounts", "/accounts", { success: Schema.Array(Membership), error }),
     HttpApiEndpoint.post("openAccount", "/accounts", { payload: AccountOpening, error }),
@@ -79,15 +91,15 @@ export class UsersApi extends HttpApiGroup.make("users")
   .add(
     HttpApiEndpoint.get("list", "/users", { query: UserFilter, success: Page(UserEntry), error }),
     HttpApiEndpoint.get("get", "/users/:id", { params, success: UserView, error }),
-    HttpApiEndpoint.put("edit", "/users/:id", { params, payload: UserEdit, error }).annotate(
-      NeedsOfStaff,
-      "customers.access",
-    ),
-    HttpApiEndpoint.delete("remove", "/users/:id", { params, error }).annotate(NeedsOfStaff, "customers.delete"),
-    HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error }).annotate(
-      NeedsOfStaff,
-      "customers.access",
-    ),
+    HttpApiEndpoint.put("edit", "/users/:id", { params, payload: UserEdit, error })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
+    HttpApiEndpoint.delete("remove", "/users/:id", { params, error })
+      .annotate(NeedsOfStaff, "customers.delete")
+      .middleware(Confirmed),
+    HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
     /** Says whether somebody on the phone has said the right PIN. */
     HttpApiEndpoint.post("comparePhonePin", "/users/:id/phone-pin", {
       params,
@@ -95,10 +107,9 @@ export class UsersApi extends HttpApiGroup.make("users")
       success: PinVerdict,
       error,
     }).annotate(NeedsOfStaff, "customers.access"),
-    HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", { params, error }).annotate(
-      NeedsOfStaff,
-      "customers.access",
-    ),
+    HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", { params, error })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
   )
   .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)

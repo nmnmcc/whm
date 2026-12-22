@@ -46,6 +46,7 @@ export const StoredRule = Schema.Literals([
   "categories_tree",
   "departments_email_taken",
   "services_depth",
+  "services_account_taken",
   "blocks_network_taken",
   "ticket_statuses_meaning",
   "ticket_statuses_name",
@@ -89,6 +90,7 @@ export const ProgramRule = Schema.Literals([
   "action_in_progress",
   "address_area_unknown",
   "address_unknown",
+  "address_unproven",
   "addon_not_offered",
   "affiliate_is_customer",
   "affiliate_unknown",
@@ -193,6 +195,7 @@ export const ProgramRule = Schema.Literals([
   "payout_exceeds_commission",
   "note_not_yours",
   "permission_not_yours",
+  "copies_not_yours",
   "price_change_outdated",
   "price_changed",
   "project_customer_linked",
@@ -310,6 +313,15 @@ export class Unproven extends Schema.TaggedError<Unproven, { readonly brand: uni
   "Unproven",
   { puzzle: Puzzle },
   { httpApiStatus: 428 },
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}
+
+/** Whoever is signed in has to show again that it is them before they do this. Then the same call goes through. */
+export class Unconfirmed extends Schema.TaggedError<Unconfirmed, { readonly brand: unique symbol }>()(
+  "Unconfirmed",
+  {},
+  { httpApiStatus: 403 },
 ) {
   override readonly [ErrorReporter.ignore] = true;
 }

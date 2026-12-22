@@ -29,11 +29,10 @@ import {
   DepartmentView,
   FieldPlaceholder,
   GuestTicketInput,
+  MadeTicket,
   MailFilterInput,
   MailFilterView,
-  OpenedTicket,
   ReplyInput,
-  TicketRemoval,
   StaffFieldsInput,
   StaffReplyInput,
   StaffTicketEntry,
@@ -44,12 +43,13 @@ import {
   TicketInput,
   TicketMerger,
   TicketOwner,
+  TicketRemoval,
   TicketsHandling,
   TicketSplit,
 } from "../Support.ts";
 import { Tag } from "../Text.ts";
 import { TicketStatusEdit, TicketStatusId, TicketStatusInput, TicketStatusView } from "../TicketStatus.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -70,14 +70,14 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.post("openFor", "/customers/:id/tickets", {
       params: { id: CustomerId },
       payload: withFiles(TicketInput),
-      success: OpenedTicket,
+      success: MadeTicket,
       error,
     })
       .annotate(NeedsOfStaff, "support.change")
       .middleware(UploadLimit),
     HttpApiEndpoint.post("openForGuest", "/tickets", {
       payload: withFiles(GuestTicketInput),
-      success: OpenedTicket,
+      success: MadeTicket,
       error,
     })
       .annotate(NeedsOfStaff, "support.change")
@@ -105,7 +105,9 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       params: { ...params, field: FieldId },
       success: ShownPassword,
       error,
-    }).annotate(NeedsOfStaff, "support.change"),
+    })
+      .annotate(NeedsOfStaff, "support.change")
+      .middleware(Confirmed),
     HttpApiEndpoint.delete("remove", "/tickets/:id", { params, error }).annotate(NeedsOfStaff, "support.delete"),
     /** Makes one ticket of several, and answers which one it is. */
     HttpApiEndpoint.post("merge", "/ticket-mergers", { payload: TicketMerger, success: TicketId, error }).annotate(
@@ -126,7 +128,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.post("split", "/tickets/:id/splits", {
       params,
       payload: TicketSplit,
-      success: OpenedTicket,
+      success: MadeTicket,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
     HttpApiEndpoint.post("answer", "/tickets/:id/replies", {

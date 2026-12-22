@@ -113,7 +113,9 @@ styles into the page, as many chats do, say so: the pages otherwise do not allow
 can greet customers by name: its code finds the name in `document.currentScript.dataset.wsctlName` and the e-mail address
 of the account in `document.currentScript.dataset.wsctlEmail`. It learns nothing while staff act for a customer.
 
-Both run on the pages for customers, and never on those of staff. With **Ask visitors first**, they run only once a visitor has
+Both run on the pages for customers, and never on those of staff. A script can do on a page what the browser may do there, so
+they do not run either in a browser in which somebody is signed in as staff, nor on pages whose address lets somebody in, such
+as the one to choose a new password. To see them at work, open the pages in a private window. With **Ask visitors first**, they run only once a visitor has
 agreed, in a sheet at the bottom of the page that names them and links to your privacy policy. **Privacy choices** in the foot of
 every page asks again; whoever takes back their consent gets the page again without them. The browser keeps the answer, and asks
 again when what runs is something else.

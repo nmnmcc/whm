@@ -1,11 +1,11 @@
 /** Where the backups of everything go each day, for how long they stay, and the backups that are there. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Match, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Copyable } from "#components/Copyable";
+import { Download } from "#components/Download";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -199,14 +199,14 @@ export const Backups = Html.component({
                               {
                                 name: null,
                                 cell: ({ name }) =>
-                                  LinkButton(h, {
-                                    label: own.download,
-                                    icon: "download",
-                                    color: "text",
-                                    href: addressIn(visit.site, addresses.backups.copy({ params: { name } })),
-                                  })
-                                    .attr("rel", "external")
-                                    .attr("aria-description", name),
+                                  Download(h, {
+                                    props: {
+                                      label: own.download,
+                                      href: addressIn(visit.site, addresses.backups.copy({ params: { name } })),
+                                      isPlain: true,
+                                      description: name,
+                                    },
+                                  }),
                               },
                             ],
                           }),

@@ -1,7 +1,7 @@
 /** Who does something. The log names them. */
 import { Context, Schema } from "effect";
 
-import { AdminId, ContactId, UserId } from "./Ids.ts";
+import { AdminId, ApiKeyId, ContactId, UserId } from "./Ids.ts";
 import { Permission } from "./Permission.ts";
 
 const Address = Schema.String;
@@ -13,7 +13,9 @@ export const ActorKind = Schema.TaggedUnion({
     id: AdminId,
     ip: Address,
     /** The program with an API key that acts for them, and what it may do at most. */
-    program: Schema.NullOr(Schema.Struct({ name: Schema.String, permissions: Schema.Array(Permission) })),
+    program: Schema.NullOr(
+      Schema.Struct({ keyId: ApiKeyId, name: Schema.String, permissions: Schema.Array(Permission) }),
+    ),
   },
   /** Someone who signs in, and the contact as whom they are in an account that is not their own. */
   User: { id: UserId, contactId: Schema.NullOr(ContactId), ip: Address },

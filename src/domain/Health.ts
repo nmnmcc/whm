@@ -3,20 +3,34 @@ import { Array, Schema, Struct } from "effect";
 
 import { HookId } from "./Ids.ts";
 
+/** What a domain has in its DNS by which mail servers tell its own mails from forged ones. */
+export const SenderProof = Schema.Literals(["SPF", "DMARC"]);
+export type SenderProof = typeof SenderProof.Type;
+
 /** Something that the staff should look at. */
 export const Finding = Schema.TaggedUnion({
   /** The daily work has not ended when it should have. */
   DailyWorkLate: { endedAt: Schema.NullOr(Schema.DateTimeUtc) },
   /** Jobs are not begun with, as if nobody were there to do them. */
   JobsWaiting: { jobs: Schema.Int, since: Schema.DateTimeUtc },
+  /** Less than a tenth of the disk is free that has the directory of data. In bytes. */
+  DiskFull: { free: Schema.Finite, size: Schema.Finite },
   /** No mail server is set up. Mails are only written into the log of the program. */
   MailsOnlyLogged: {},
+  /** The mail server that the environment names does not answer, or does not let wsctl in. */
+  MailServerClosed: { address: Schema.String, detail: Schema.String },
   /** Mails of the last days that did not get away. */
   MailsNotSent: { mails: Schema.Int },
+  /** A domain that mails come from, and what other mail servers do not find there. */
+  SenderUnproven: { domain: Schema.String, lacks: Schema.Array(SenderProof) },
   WorkFailed: { jobs: Schema.Int },
   /** A panel, registrar or payment provider that did not answer the last time, and how often it did not on this day. */
   SystemSilent: { module: Schema.String, calls: Schema.Int },
   HookFailing: { id: HookId, name: Schema.String, since: Schema.DateTimeUtc },
+  /** wsctl does not believe the web server in front of it, so that all visitors seem to be one. */
+  ProxyUnknown: {},
+  /** The clocks of wsctl and of its database do not agree, by so many seconds. */
+  ClocksApart: { seconds: Schema.Int },
   /** A registrar or payment provider that is in use but does nothing real. */
   TestMode: { module: Schema.String },
   /** wsctl is to make a backup every day, and has not for longer than that. */
@@ -28,24 +42,65 @@ export type Finding = typeof Finding.Type;
 
 /** What is looked at, by what is found if it is not well. */
 export const checks = Struct.keys(Finding.cases);
+export const CheckName = Schema.Literals(checks);
+export type CheckName = typeof CheckName.Type;
 
-/** What runs, and how much there is of it. */
-export const Vitals = Schema.Struct({
+/** What runs. */
+export const Program = Schema.Struct({
   version: Schema.String,
+  /** The commit of the source, if it lies in a repository. */
+  commit: Schema.NullOr(Schema.String),
   /** What wsctl runs on. */
   engine: Schema.String,
+  /** The version of PostgreSQL. */
   database: Schema.String,
+});
+export type Program = typeof Program.Type;
+
+/** How much there is of everything, and when what is done every day was done the last time. */
+export const Vitals = Schema.Struct({
   databaseBytes: Schema.Int,
+  /** The disk that has the directory of data. In bytes. */
+  disk: Schema.NullOr(Schema.Struct({ free: Schema.Finite, size: Schema.Finite })),
   attachments: Schema.Int,
   attachmentBytes: Schema.Int,
   /** Jobs that are to be done now or later. */
   jobs: Schema.Int,
+  /** When the daily work ended the last time. */
+  dailyWork: Schema.NullOr(Schema.DateTimeUtc),
   /** When wsctl made its last backup, or nothing as long as it makes none because they have nowhere to go. */
   backups: Schema.NullOr(Schema.Struct({ madeAt: Schema.NullOr(Schema.DateTimeUtc) })),
 });
 
-export const Health = Schema.Struct({ findings: Schema.Array(Finding), vitals: Vitals });
+export const Health = Schema.Struct({
+  program: Program,
+  /** What the staff should look at, the worst first. */
+  findings: Schema.Array(Finding),
+  /**
+   * What was looked at and is well, by what would have been found otherwise. What nobody does, or has done yet, is
+   * not among them: it cannot have gone wrong, but it is not well either.
+   */
+  fine: Schema.Array(CheckName),
+  vitals: Vitals,
+});
 export type Health = typeof Health.Type;
+
+/** The changes of the tables that came with this version, and those that the database still lacks, by their names. */
+export const Migrations = Schema.Struct({ applied: Schema.Int, pending: Schema.Array(Schema.String) });
+export type Migrations = typeof Migrations.Type;
+
+const Installed = Schema.Struct({ program: Program, migrations: Migrations });
+
+/** How an installation is, as the command `status` tells it. Only tables that are up to date can tell more. */
+export const Status = Schema.Union([Schema.Struct({ ...Installed.fields, ...Health.fields }), Installed]);
+export type Status = typeof Status.Type;
+
+/** Something that was looked at, by what is found if it is not well, and what there is to say of it. */
+export const Check = Schema.Struct({ name: Schema.String, ok: Schema.Boolean, says: Schema.String });
+export type Check = typeof Check.Type;
+
+/** What the command `doctor` tells. */
+export const Examination = Schema.Struct({ checks: Schema.Array(Check) });
 
 /** The way from a new installation to the first customer, in an order in which each step finds what it needs. */
 export const Step = Schema.Literals([

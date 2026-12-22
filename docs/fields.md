@@ -24,7 +24,7 @@ keeps it and shows it.
 - **Required** fields cannot be left empty by customers, neither on the pages nor through the API. A required box has to be
   ticked. Staff can leave everything empty, as they may not know it yet. A ticket that comes [by mail](#fields-of-departments)
   begins without them.
-- **Only for staff**: customers neither see it nor learn that it is there.
+- **Only for staff**: customers neither see it nor learn that it is there, unless you have it printed **On invoices**.
 - **Position** decides the order.
 
 If you remove a field, everything that was filled in for it is gone as well. A field that a campaign or a follow-up
@@ -36,7 +36,8 @@ If you remove a field, everything that was filled in for it is gone as well. A f
 A line, a text, a link and a password can have a **Pattern**, a regular expression that the whole value has to match, such as
 `[A-Z]{2}[0-9]{6}`. The syntax is that of [RE2](https://github.com/google/re2/wiki/Syntax). It has no back-references and no
 look-around, and a pattern with those is refused when you save it. In return, checking a value takes time in proportion to its
-length, whatever the pattern is, so nobody can stop wsctl with a value made for that.
+length. A pattern that repeats something hundreds of times would still make each character costly, so it is refused as well:
+how long a line can be is a setting of its own. So nobody can stop wsctl with a value made for that.
 
 ### Passwords
 

@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { CustomerId, EmailLogId, IncomingMailId, TemplateId } from "../Ids.ts";
 import { IncomingEntry, IncomingFilter, IncomingView } from "../Incoming.ts";
 import { Language } from "../Language.ts";
@@ -36,24 +36,25 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
   .add(
     HttpApiEndpoint.get("list", "/mail-templates", { success: Schema.Array(TemplateEntry), error }),
     HttpApiEndpoint.get("get", "/mail-templates/:message", { params: template, success: TemplateView, error }),
+    /** The messages with a link that lets their reader in, and those that warn of others who get in, need `all`. */
     HttpApiEndpoint.put("mark", "/mail-templates/:message", {
       params: template,
       payload: TemplateState,
-      error,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.put("save", "/mail-templates/:message/drafts/:language", {
       params: { ...template, language: Language },
       payload: Draft,
-      error,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.delete("reset", "/mail-templates/:message/drafts/:language", {
       params: { ...template, language: Language },
-      error,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.put("deliver", "/mail-templates/:template/delivery", {
       params: { template: TemplateKey },
       payload: withFiles(DeliveryInput),
-      error,
+      error: [...error, Forbidden],
     })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(UploadLimit),

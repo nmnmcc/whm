@@ -349,6 +349,7 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `稅務機關確認稅號 ${taxId} 有效`,
   TaxIdUnknown: ({ taxId }) => `稅務機關查無稅號 ${taxId}`,
   PasswordChanged: () => "變更密碼",
+  PersonConfirmed: () => "再次確認是本人",
   PasswordResetRequested: () => "申請重設密碼",
   TotpEnabled: () => "設定驗證器",
   TotpDisabled: () => "移除驗證器",

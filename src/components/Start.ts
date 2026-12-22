@@ -6,6 +6,7 @@ import { KeyValueStore } from "effect/persistence";
 
 import type { Reading, SiteView } from "#domain/Site";
 
+import { Confirmer, confirming } from "./Confirming.ts";
 import { tell } from "./Cookie.ts";
 import { proving } from "./Proving.ts";
 import { type Said, solver } from "./Widgets.ts";
@@ -28,14 +29,17 @@ export const baseOf = ({ url }: SiteView): string => new URL(url).pathname;
  * Calls the API of the installation, which is below `base`. Only the end of a
  * session makes it answer 401. The server then knows best where to go on, so
  * that the page is asked for again. Where wsctl wants to know that a person is
- * there, the puzzle is solved and the request sent again.
+ * there, the puzzle is solved and the request sent again, and so it is where
+ * whoever is signed in has to show first that it is them.
  */
 export const http = (base: string, said: Said) =>
   Layer.effect(
     HttpClient.HttpClient,
     Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
+      const { ask } = yield* Confirmer;
       return client.pipe(
+        confirming(ask),
         proving(yield* solver(said)),
         HttpClient.mapRequest(HttpClientRequest.prependUrl(base)),
         HttpClient.tap(({ status }) => (status === 401 ? Effect.sync(() => window.location.reload()) : Effect.void)),

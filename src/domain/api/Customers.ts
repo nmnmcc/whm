@@ -18,8 +18,9 @@ import {
   PayerChoice,
   StaffContactView,
 } from "../Accounts.ts";
+import { EmailChange } from "../Credentials.ts";
 import { AskedField, FieldKey } from "../CustomFields.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
@@ -27,7 +28,7 @@ import { ShownPassword } from "../Password.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: CustomerId };
@@ -51,6 +52,13 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.change",
     ),
+    /**
+     * Has everything about the account go to another address. An owner who has never signed in does so with that one
+     * from then on, and gets a new invitation.
+     */
+    HttpApiEndpoint.put("changeEmail", "/customers/:id/email", { params, payload: EmailChange, error })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
     HttpApiEndpoint.post("mark", "/customers/:id/status", {
       params,
       payload: Schema.Struct({ status: Schema.Literals(["active", "inactive"]) }),
@@ -61,23 +69,29 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.close",
     ),
-    /** Makes one account of this and another one, and answers which it is. Both need the same currency. It cannot be undone. */
+    /**
+     * Makes one account of this and another one, and answers which it is. Both need the same currency. It cannot be
+     * undone. Whoever owned the other one gets into this one, so it needs `customers.access` too.
+     */
     HttpApiEndpoint.post("merge", "/customers/:id/merger", {
       params,
       payload: AccountMerger,
       success: CustomerId,
-      error,
-    }).annotate(NeedsOfStaff, "customers.delete"),
+      error: [...error, Forbidden],
+    })
+      .annotate(NeedsOfStaff, "customers.delete")
+      .middleware(Confirmed),
     /** Erases the customer. The books keep the invoices and payments as they were issued. It cannot be undone. */
-    HttpApiEndpoint.post("erase", "/customers/:id/erasure", { params, payload: AccountErasure, error }).annotate(
-      NeedsOfStaff,
-      "customers.delete",
-    ),
+    HttpApiEndpoint.post("erase", "/customers/:id/erasure", { params, payload: AccountErasure, error })
+      .annotate(NeedsOfStaff, "customers.delete")
+      .middleware(Confirmed),
     HttpApiEndpoint.put("handOver", "/customers/:id/owner", {
       params,
       payload: Schema.Struct({ contactId: ContactId }),
       error,
-    }).annotate(NeedsOfStaff, "customers.access"),
+    })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
     HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }).annotate(NeedsOfStaff, "customers.act"),
     /** Makes a link with which a program of the operator, such as a portal, lets someone in whom it knows already. */
     HttpApiEndpoint.post("makeEntryLink", "/customers/:id/entry-links", {
@@ -85,7 +99,9 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       payload: EntryRequest,
       success: EntryLink,
       error,
-    }).annotate(NeedsOfStaff, "customers.act"),
+    })
+      .annotate(NeedsOfStaff, "customers.act")
+      .middleware(Confirmed),
     HttpApiEndpoint.get("consents", "/customers/:id/consents", {
       params,
       success: Schema.Array(ActivityEntry),
@@ -101,7 +117,9 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       params: { ...params, key: FieldKey },
       success: ShownPassword,
       error,
-    }).annotate(NeedsOfStaff, "customers.access"),
+    })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
     HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
       params,
       success: Schema.Array(StaffContactView),
@@ -112,12 +130,16 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       payload: ContactInput,
       success: ContactId,
       error,
-    }).annotate(NeedsOfStaff, "customers.access"),
+    })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
     HttpApiEndpoint.put("editContact", "/customers/:id/contacts/:contactId", {
       params: contact,
       payload: ContactInput,
       error,
-    }).annotate(NeedsOfStaff, "customers.access"),
+    })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
     HttpApiEndpoint.delete("removeContact", "/customers/:id/contacts/:contactId", { params: contact, error }).annotate(
       NeedsOfStaff,
       "customers.access",
@@ -125,7 +147,9 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     HttpApiEndpoint.post("inviteContact", "/customers/:id/contacts/:contactId/invitation", {
       params: contact,
       error,
-    }).annotate(NeedsOfStaff, "customers.access"),
+    })
+      .annotate(NeedsOfStaff, "customers.access")
+      .middleware(Confirmed),
     /** What tax authorities have answered about the numbers of the customer. */
     HttpApiEndpoint.get("taxIdChecks", "/customers/:id/tax-id-checks", {
       params,

@@ -17,22 +17,27 @@ a password. It may be another address than the one that was invited. Such a new 
 
 The owner decides for each contact what they may do, and can do all of it:
 
-| What a contact may do                | Looking                                  | Going further                                  |
-| ------------------------------------ | ---------------------------------------- | ---------------------------------------------- |
-| Services                             | See them, with their use and their price | Change the password, upgrade, cancel           |
-| Control panels                       |                                          | Be signed in to the panel without its password |
-| Domains                              | See them and when they end               | Change name servers, lock and renewal          |
-| Invoices and payment                 | See and pay them, use the stored cards   |                                                |
-| Quotes                               | See, accept and decline them             |                                                |
-| Orders                               | Order, and see the orders                |                                                |
-| Support                              | Read and write tickets                   |                                                |
-| Affiliate programme                  | See it, and have the commission paid out |                                                |
-| Mails of the account                 | Read what was sent                       |                                                |
-| Details of the account, and contacts | Change them                              | Give others no more than one has               |
+| What a contact may do                | Looking                                  | Going further                               |
+| ------------------------------------ | ---------------------------------------- | ------------------------------------------- |
+| Services                             | See them, with their use and their price | Upgrade, cancel, restart                    |
+| Control panels                       |                                          | Sign in to the panel, set its passwords     |
+| Domains                              | See them and when they end               | Change name servers, lock and renewal       |
+| Giving domains away                  |                                          | Change who holds one, see its transfer code |
+| Invoices and payment                 | See and pay them, use the stored cards   |                                             |
+| Quotes                               | See, accept and decline them             |                                             |
+| Orders                               | Order, and see the orders                |                                             |
+| Support                              | Read and write tickets                   |                                             |
+| Affiliate programme                  | See it, and have the commission paid out |                                             |
+| Mails of the account                 | Read what was sent                       |                                             |
+| Details of the account, and contacts | Change them                              | Give others no more than one has            |
+
+Copies of mails say what the pages say, so nobody hands out more of them than they could read themselves: with the permission for the
+invoices, the services or what else a mail is about, or with the one for the mails of the account. The password of a
+service is only in the copies of those who may use its control panel; others read dots in its place.
 
 Only the owner can change the address to which everything about the account is sent, and **hand the account over** to a
-contact who has accepted the invitation. Both take the owner's password, and tell whoever is concerned. The owner until then
-becomes a contact.
+contact who has accepted the invitation. For both the owner [confirms that it is them](#before-what-weighs-much), and whoever
+is concerned is told. The owner until then becomes a contact.
 
 Mails about signing in, such as a link for a new password, go to the person and to nobody else. Mails about an account go to
 the address of the account and its contacts.
@@ -51,6 +56,24 @@ is signed in already can open further accounts with the first two.
 In **Setup → Refused e-mail domains** you turn away addresses of providers that only give out throwaway mailboxes, with
 everything below those domains. It counts how often somebody has tried. It holds for new accounts, for another address to sign in
 with, and for those who are invited and want to use another address than the one that was invited. Staff are not bound by it.
+
+### Whose an address is
+
+Anybody can make an account with the address of somebody else. So wsctl always sends a link to a new address, and until
+it is opened by whoever is signed in with that address, the address says nothing about who they are. **Require a
+confirmed e-mail address** only decides whether they can order before. Without the confirmation
+
+- staff cannot make another account for this address, as it would belong to somebody whom nobody knows,
+- a [ticket by mail](mail.md#tickets-by-mail) from this address is that of a visitor, and does not show up in the account,
+- a [panel](integrations.md#panels) that knows people by their address gives them no user that somebody has already,
+- the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make).
+
+If the holder of the mailbox comes later and asks for a new password, the account is theirs: whatever had been connected to
+sign in with goes, and so do the applications that had been let in. Only a second step stays, which no link takes away. If
+that is not theirs, delete the person in **Customers → People**.
+
+Staff correct the address of an account on its page, for which they need **Decide who can sign in and who gets mails**. An
+owner who has never signed in gets the invitation at the new address.
 
 In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
 themselves** once it is there, such as the name. They can still fill in what is empty. Everybody writes a telephone number as
@@ -113,6 +136,28 @@ talking to.
 
 A **mail** goes to the person whenever their password or their second step was changed, and when a recovery code was used, so
 that they notice if it was somebody else.
+
+### Before what weighs much
+
+Somebody may find a computer that is unlocked, or get hold of a session. So wsctl asks **once more who is there** before
+somebody does what would let others in or could not be taken back: for a passkey, a code of the authenticator or a recovery
+code from whoever has set up a second step, and for the password from everyone else. Then the same thing is done without
+being filled in again, and nobody is asked again for ten minutes. Signing in counts as well.
+
+This is so for
+
+- **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
+  PIN for the phone shown,
+- **customers** who change contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
+  away: its registrant, its transfer code, its release and its removal,
+- **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys, applications and web hooks, how a customer gets in, or whose a service or a
+  domain is, who [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who
+  set up what wsctl gets into (servers, registrars, payment, mail and storage), who change the settings under **Sign-in and
+  security**, **Search, statistics, scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a
+  customer.
+
+The [reference of the API](api.md) says it at each call. A program with a key is not asked, as whoever made the key was. Who
+came in by a [link from a portal](api.md#lead-someone-in-from-a-portal) has shown nothing but the link, and confirms first that it is them.
 
 Passkeys belong to the host name in `WSCTL_URL`. If you move wsctl to another, they do not work there, and people need
 their password, an authenticator or a recovery code.
@@ -198,10 +243,11 @@ the first application, and is not replaced. Staff do not sign in to these applic
 
 ### On the phone
 
-With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they see
-under **Sign-in and security**. When they call, staff enter it in **Customers → People** on the page of the person, or beside
-one of their tickets, and learn only whether it is right. The log has who asked and what came out. After five tries in an hour not even the right PIN is
-confirmed. wsctl has no security questions: what can be found out about somebody does not show who they are.
+With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they
+see under **Sign-in and security** once they have shown again who they are. When they call, staff enter it in
+**Customers → People** on the page of the person, or beside one of their tickets, and learn only whether it is right.
+The log has who asked and what came out. After five tries in an hour not even the right PIN is confirmed. wsctl has no
+security questions: what can be found out about somebody does not show who they are.
 
 ## Roles
 
@@ -212,8 +258,9 @@ A role is a list of permissions, and each administrator has one role. For each p
 - For customers: **Close accounts**, **Decide who can sign in and who gets mails**, which covers contacts, owners, addresses and
   second steps, and **Act as a customer in their account**.
 - For billing: **Refund payments**.
-- For services and domains: **See and set passwords and transfer codes, sign in to panels**, and **Have panels and registrars do
-  something**.
+- For services and domains: **See and set passwords and transfer codes, sign in to panels**, which is also needed to hand one to
+  another customer or to have it stand for another account at a panel, and **Have panels and registrars do something**, which is also
+  needed to end one at once.
 - For settings: **Sign in to the panels of servers**, as the user that wsctl has there.
 - For projects: **All projects, not only one’s own**, **Start projects**, **Edit projects, their links and the time of others**,
   and **Bill time worked**. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
@@ -222,7 +269,9 @@ A role is a list of permissions, and each administrator has one role. For each p
   about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
 
-**Everything** is also what comes with later versions. What a role does not allow is not offered on the pages, and the API refuses
+**Everything** is also what comes with later versions. Only a role with it changes what would open every other door: the settings
+under **Sign-in and security**, **Search, statistics, scripts** and **Data retention**, the mail accounts through which links to sign in
+are sent, the texts of the mails that have such a link or warn somebody, and where files are kept. What a role does not allow is not offered on the pages, and the API refuses
 it. [The reference](api.md) says for each call which permission it needs.
 
 A role with **Support** from the start can see and change customers, services and tickets and have panels do something, but it
@@ -245,8 +294,9 @@ customer, and that is also what the API says.
 | Invitations                                   | 20 in an hour for an account                                                        |
 | Answers to an invitation                      | 20 in an hour for a visitor                                                         |
 | Orders, and attempts to pay                   | 30 each in an hour for a customer                                                   |
-| Search for domains                            | 30 in a minute for a visitor                                                        |
+| Search for domains                            | 60 in a minute for a visitor                                                        |
 | Tickets of people without an account          | 10 in an hour for a visitor                                                         |
+| Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in                      |
 | Mails to the departments                      | 10 in 15 minutes for an address                                                     |
 
 A visitor is an IP address, or a network of the size /64 with IPv6. Each process of wsctl counts for itself, and a
@@ -306,7 +356,11 @@ The token of a kept payment method is sealed too, and is opened only to speak to
 finds the method. Jobs that wait, and those that failed, are sealed as a whole, as a mail among them may have a link that
 lets someone in. Beside a job stand only the numbers of the records and the mail addresses that it names, by which it is
 found when a customer [is erased](#erasing-a-customer), and beside a failed one also what staff read: the task, what it is
-about, and why it failed.
+about, and why it failed. They are not sealed, so that erasing finds everything even if a key is gone by then.
+
+Where a secret is sent is part of it. Whoever changes the host name or the port of a server, anything about a mail account, or the
+issuer of a service to sign in with has to enter its secret again. Otherwise the secret could be sent to somebody who only claims to be
+that system.
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
 working when the ticket gets a customer. Where tickets are merged, the key of the other one goes on only if both are of the
@@ -399,7 +453,7 @@ If a customer asks for their data or for its deletion, you have to know this:
   permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.
 - **Erase the account** on the page of a customer forgets them, and keeps the books. [Below](#erasing-a-customer) is what goes and
   what stays.
-- The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Setup → Automation**
+- The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Setup → Data retention**
   has an age for each, at which the daily work deletes it. Tickets and attachments go only when the ticket is closed. Nothing is
   deleted before 30 days, so that a slip costs no log in the next night. Calls to other systems are deleted after **Keep the module
   log for**, and the log of the mails that came in after **Keep received mails for**.
@@ -411,7 +465,7 @@ Which law applies to you, and what your privacy notice has to say, wsctl does no
 Two duties meet when a customer wants to be forgotten. Article 17 of the GDPR gives them the right to it, and tax law wants
 your invoices for years. The same article settles it: the right ends where a law obliges you to keep something (paragraph 3
 (b)). So wsctl erases the person and keeps the books, as they were issued. It needs the permission to **Delete** customers,
-and it cannot be undone.
+wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 
 | What                                                                                                              | What becomes of it                                                  | Why                                                            |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -422,7 +476,7 @@ and it cannot be undone.
 | What was paid to an affiliate, without the code and whom they brought                                             | Stays                                                               | It is an expense in the books                                  |
 | Name, company, addresses, phone and tax number of the account                                                     | Go. Lists show **Erased** instead                                   |                                                                |
 | Contacts, sessions, invitations and links to sign in                                                              | Go                                                                  |                                                                |
-| Tickets with all messages and files, also those written from the same address without an account                  | Go                                                                  |                                                                |
+| Tickets with all messages and files, also those written without an account from an address that is confirmed      | Go                                                                  |                                                                |
 | [Custom fields](fields.md) of the account, its services and its tickets, passwords among them                     | Go. What was printed on an invoice stays on it                      |                                                                |
 | Mails that were sent or came in, notes, files, quotes, orders and projects                                        | Go                                                                  |                                                                |
 | Services and domains with their passwords, transfer codes and registrants                                         | Go from wsctl only                                                  | [Nothing on servers is ended](#what-erasing-does-not-do)       |
@@ -439,7 +493,7 @@ The activity log then has one entry: that the customer was erased, when and by w
 Two things have to be settled first, and wsctl refuses to erase until then. Credit that the account holds is the money of the
 customer, so pay it out. A dispute that is open needs what is known of the payment, as evidence (paragraph 3 (e)).
 
-**Setup → Automation** can do it by itself: **Erase inactive and closed accounts** erases those in which no invoice was paid and
+**Setup → Data retention** can do it by itself: **Erase inactive and closed accounts** erases those in which no invoice was paid and
 no payment was made for as many months as you choose. An account in which nobody ever paid goes in the next night. One that
 holds credit, or in which something runs or is unpaid, stays. It is off until you choose a number, and
 **Erase people who are in no other account** is off as well.

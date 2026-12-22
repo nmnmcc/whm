@@ -8,6 +8,7 @@ import {
   DomainView,
   ExtraOffer,
   ManyDomains,
+  needOfDomainAction,
   Renewable,
   RenewableFilter,
   RenewalChoice,
@@ -17,13 +18,23 @@ import { DomainId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { InvoiceName } from "../Reference.ts";
 import { DomainExtra } from "../Vocabulary.ts";
-import { CustomerAccess, NeedsOfCustomer } from "./Access.ts";
-import { registrarViews, registrarWork, setAutoRenew, showAuthCode } from "./Registrar.ts";
+import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
+import {
+  registrarViews,
+  registrarWork,
+  release,
+  remove,
+  setAutoRenew,
+  setContacts,
+  showAuthCode,
+} from "./Registrar.ts";
 
 const error = [Refused, NotFound];
 const params = { id: DomainId };
 
 export class DomainsApi extends HttpApiGroup.make("domains")
+  .add(...registrarWork)
+  .annotateEndpoints(NeedsOfCustomer, "domains.change")
   .add(
     HttpApiEndpoint.get("list", "/domains", { query: DomainFilter, success: Page(DomainEntry), error }),
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: DomainView, error }),
@@ -40,9 +51,11 @@ export class DomainsApi extends HttpApiGroup.make("domains")
       error,
     }).annotate(NeedsOfCustomer, "orders"),
     ...registrarViews,
-    ...registrarWork,
-    setAutoRenew,
-    showAuthCode,
+    setAutoRenew.annotate(NeedsOfCustomer, "domains.change"),
+    setContacts.annotate(NeedsOfCustomer, needOfDomainAction("contacts")),
+    release.annotate(NeedsOfCustomer, needOfDomainAction("release")),
+    remove.annotate(NeedsOfCustomer, needOfDomainAction("removal")),
+    showAuthCode.annotate(NeedsOfCustomer, needOfDomainAction("authCode")).middleware(Confirmed),
     /** What a domain can still get beside its name, with what each costs until the domain is renewed. */
     HttpApiEndpoint.get("extras", "/domains/:id/extras", {
       params,
@@ -60,7 +73,7 @@ export class DomainsApi extends HttpApiGroup.make("domains")
     HttpApiEndpoint.delete("endExtra", "/domains/:id/extras/:extra", {
       params: { ...params, extra: DomainExtra },
       error,
-    }).annotate(NeedsOfCustomer, "orders"),
+    }).annotate(NeedsOfCustomer, "domains.change"),
   )
-  .annotate(NeedsOfCustomer, "domains")
+  .annotate(AreaOfCustomer, "domains")
   .middleware(CustomerAccess) {}

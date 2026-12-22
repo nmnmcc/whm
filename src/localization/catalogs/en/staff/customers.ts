@@ -44,6 +44,12 @@ export const customers = {
     lastLogin: "Last sign-in",
     never: "Never",
   },
+  email: {
+    title: "Address for our mails",
+    hint: "Everything about the account goes there, and whoever reads the old address is told. If the owner has never signed in, they do so with the new one and get a new invitation there.",
+    save: "Change address",
+    done: "The address is changed.",
+  },
   list: {
     search: "Name, company or e-mail address",
     status: "Status",

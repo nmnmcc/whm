@@ -13,3 +13,6 @@ export const within = (next: string | undefined, usual: string): string => {
 export const Leave = Command.make("Leave", { args: { to: Schema.String } }, ({ to }) =>
   Effect.sync(() => window.location.assign(to)),
 );
+
+/** Loads the same page for whoever looks at it from then on. */
+export const AskAgain = Command.make("AskAgain", {}, () => Effect.sync(() => window.location.reload()));

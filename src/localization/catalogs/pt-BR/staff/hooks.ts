@@ -187,6 +187,7 @@ export const hooks: StaffTexts["hooks"] = {
     SignInFailed: "Falha no acesso",
     ActingBegun: "A equipe começou a agir por um cliente",
     PasswordChanged: "Senha alterada",
+    PersonConfirmed: "Identidade confirmada de novo",
     PasswordResetRequested: "Redefinição de senha solicitada",
     TotpEnabled: "Acesso em duas etapas ativado",
     TotpDisabled: "Acesso em duas etapas desativado",

@@ -62,6 +62,11 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(id, { products: [World.cartProduct(plan)] }, code);
       yield* World.pay(invoice, "payment");
+      // It is the same person, whatever the account is called.
+      const { id: ownerId } = yield* World.ownerOf(id);
+      const second = yield* World.addCustomer("Analytical Engines", { ownerId });
+      const { invoice: another } = yield* World.order(second.id, { products: [World.cartProduct(plan)] }, code);
+      yield* World.pay(another, "payment");
       assert.lengthOf(yield* read.query.commissions.findMany(), 0);
     }),
   );

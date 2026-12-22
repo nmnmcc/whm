@@ -70,6 +70,7 @@ export const ServiceFields = <M, Whole extends object>(
     firstHint,
     hasPassword,
     isAddon,
+    mayLink,
     places: { products, servers },
     serverId,
   }: {
@@ -79,6 +80,8 @@ export const ServiceFields = <M, Whole extends object>(
     readonly hasPassword: boolean;
     /** An add-on has the domain of its service. */
     readonly isAddon: boolean;
+    /** Whether they may say for which account at a panel it stands. */
+    readonly mayLink: boolean;
     /** The server that it is at already, whatever its product is for. */
     readonly serverId: ServerId | null;
   },
@@ -95,16 +98,17 @@ export const ServiceFields = <M, Whole extends object>(
     ...ItemFields(words, texts, fields, item, products),
     fields.integer(Form.at(record, "quantity"), { label: document.quantity }),
     // An account can only be at a server with the panel that its product is for.
-    fields.optionalSelect(Form.at(record, "serverId"), {
-      label: titles.Server,
-      options: Array.map(
-        Array.filter(servers, ({ id, module }) => module === panel || id === serverId),
-        ({ id, name }) => ({ value: id, label: name }),
-      ),
-    }),
+    mayLink &&
+      fields.optionalSelect(Form.at(record, "serverId"), {
+        label: titles.Server,
+        options: Array.map(
+          Array.filter(servers, ({ id, module }) => module === panel || id === serverId),
+          ({ id, name }) => ({ value: id, label: name }),
+        ),
+      }),
     !isAddon && fields.optionalText(Form.at(record, "domain"), { label: titles.Domain }),
-    fields.text(Form.at(record, "username"), { label: sales.username }),
-    fields.secret(Form.at(record, "password"), { label: own.storedPassword, isStored: hasPassword }),
+    mayLink && fields.text(Form.at(record, "username"), { label: sales.username }),
+    mayLink && fields.secret(Form.at(record, "password"), { label: own.storedPassword, isStored: hasPassword }),
     fields.text(Form.at(record, "ip"), { label: sales.ip }),
     fields.amount(Form.at(record, "firstAmount"), currency, { label: sales.first, hint: firstHint }),
     ...BillingFields(words, texts, fields, Form.at(record, "billing"), currency),

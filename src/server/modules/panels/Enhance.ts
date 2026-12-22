@@ -4,10 +4,11 @@
  * says how a request ended; the API explains no refusal further.
  *
  * Each customer is an organization of its own, owned by a login with the
- * customer's address, and found again by it: Enhance lets a customer sign in
- * once for all their services. Each service is a subscription to a plan of the
- * main organization, named by the ID of the service, with a website for its
- * domain.
+ * customer's address: Enhance lets a customer sign in once for all their
+ * services. It is the one of the services that they have already, or has their
+ * address if that is known to be theirs. Each service is a subscription to a
+ * plan of the main organization, named by the ID of the service, with a
+ * website for its domain.
  */
 import { Array, Effect, Option, Redacted, Schema, String } from "effect";
 import { HttpClientRequest } from "effect/http";
@@ -19,6 +20,7 @@ import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type Listed, type Owner, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
+import { notTheirs, personFor } from "./Person.ts";
 import { dayIn, emailIn, hostIn } from "./Reading.ts";
 
 const usualPort = 443;
@@ -167,7 +169,11 @@ const connect = (http: Http["Service"], server: Server) => {
 
 type Connection = ReturnType<typeof connect>;
 
-/** Makes the owner of a new organization: a login with the address of the customer, who may have one already. */
+/**
+ * Makes the owner of a new organization: a login with the address of the
+ * customer, who may have one already. A login opens all organizations that it
+ * is in, so it has to be the customer's.
+ */
 const ownerOf = Effect.fn("Enhance.ownerOf")(function* (
   { all, ask, main, order, send }: Connection,
   orgId: string,
@@ -180,6 +186,7 @@ const ownerOf = Effect.fn("Enhance.ownerOf")(function* (
     ),
     [409],
   );
+  if (made.status === 409 && !owner.isProven) return yield* notTheirs;
   const loginId =
     made.status === 409
       ? yield* Effect.flatMap(all(at`/v2/orgs/${main}/customers/logins`, Login), (logins) =>
@@ -197,15 +204,12 @@ const ownerOf = Effect.fn("Enhance.ownerOf")(function* (
     Made,
   );
   yield* order(put(at`/orgs/${orgId}/owner`).pipe(bodyJsonUnsafe({ memberId })));
-  yield* order(patch(at`/orgs/${orgId}`).pipe(bodyJsonUnsafe({ locale: locales[owner.language] })));
+  return yield* order(patch(at`/orgs/${orgId}`).pipe(bodyJsonUnsafe({ locale: locales[owner.language] })));
 });
 
-/** The organization of a customer, which is made with the first service. */
-const customerOf = Effect.fn("Enhance.customerOf")(function* (connection: Connection, { owner, password }: Account) {
-  const { all, ask, main, order } = connection;
-  const customers = yield* all(at`/orgs/${main}/customers`, Org);
-  const found = Array.findFirst(customers, (customer) => isActive(customer) && isOf(owner.email)(customer.ownerEmail));
-  if (Option.isSome(found)) return found.value.id;
+/** Makes an organization for a customer. */
+const addCustomer = Effect.fn("Enhance.addCustomer")(function* (connection: Connection, { owner, password }: Account) {
+  const { ask, main, order } = connection;
   const { id } = yield* ask(
     post(at`/orgs/${main}/customers`).pipe(bodyJsonUnsafe({ name: owner.company || owner.name })),
     Made,
@@ -215,6 +219,19 @@ const customerOf = Effect.fn("Enhance.customerOf")(function* (connection: Connec
     Effect.tapError(() => Effect.ignore(order(del(at`/orgs/${id}`, { urlParams: { force: "true" } })))),
   );
   return id;
+});
+
+/** The organization of a customer, which is made with the first service. */
+const customerOf = Effect.fn("Enhance.customerOf")(function* (connection: Connection, account: Account) {
+  const { all, main } = connection;
+  const customers = Array.filter(yield* all(at`/orgs/${main}/customers`, Org), isActive);
+  const idOf = (wanted: (customer: Org) => boolean) =>
+    Effect.succeed(Option.map(Array.findFirst(customers, wanted), ({ id }) => id));
+  return yield* personFor(account, {
+    named: idOf(({ ownerEmail }) => isOf(account.owner.email)(ownerEmail)),
+    known: ({ orgId }) => idOf(({ id }) => id === orgId),
+    add: addCustomer(connection, account),
+  });
 });
 
 const listedOf = (

@@ -38,7 +38,6 @@ const site: SiteView = {
   cancellation: true,
   afterOrder: "invoice",
   renewAhead: false,
-  verification: false,
   jointPayments: true,
   projects: false,
   projectsShown: false,

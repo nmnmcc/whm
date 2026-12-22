@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, Struct } from "effect";
+import { Array, Effect, Option, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ActivityId, AdminId, TicketId } from "#domain/Ids";
@@ -10,6 +10,7 @@ import { withFiles } from "#server/Attachments";
 import { Database } from "#server/database/Database";
 import * as Filing from "#server/Filing";
 import { inquiry, known, operation } from "#server/Operation";
+import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
 
 import {
@@ -85,7 +86,11 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const file = (who: ActorKind, values: TicketEdit, seen: ActivityId | null) =>
         answerOf(operation(Filing.edit(ticket.id, { ...values, seen })).pipe(as(who)));
       const person = { _tag: "Admin", id: admin, ip, program: null } as const;
-      const program = { ...person, program: { name: "Robot", permissions: ["all"] } } as const;
+      const { key } = yield* operation(
+        Staff.addKey(admin, { description: "Robot", permissions: ["all"], networks: [] }),
+      ).pipe(as(person));
+      const { program: robot } = yield* known(Effect.map(Staff.ofKey(key, ip), Option.getOrUndefined));
+      const program = { ...person, program: robot } as const;
 
       const opened = yield* latest;
       yield* reply(id, ticket.number);

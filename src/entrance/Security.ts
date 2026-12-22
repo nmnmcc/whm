@@ -11,25 +11,21 @@ import { QrCode } from "#components/QrCode";
 import { Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
-import { Confirmation, PasswordChange, SignInView, TotpActivation, TotpProposal } from "#domain/Credentials";
-import type { PasskeyId } from "#domain/Ids";
-import { PasskeyInput, PasskeyRemoval } from "#domain/Passkeys";
+import { PasswordChange, SignInView, TotpActivation, TotpProposal } from "#domain/Credentials";
+import { PasskeyId } from "#domain/Ids";
+import { PasskeyInput } from "#domain/Passkeys";
 import { RecoveryCodes } from "#domain/Password";
-
-interface Confirmed {
-  readonly payload: typeof Confirmation.Type;
-}
 
 type Codes = typeof RecoveryCodes.Type;
 
 interface Calls<Change, Propose, Enable, Disable, Add, Remove, Renew> {
-  readonly changePassword: Form.Sender<{ readonly payload: PasswordChange }, void, Change>;
+  readonly changePassword: Form.Sender<{ readonly payload: typeof PasswordChange.Type }, void, Change>;
   readonly proposeTotp: Form.Sender<{}, typeof TotpProposal.Type, Propose>;
   readonly enableTotp: Form.Sender<{ readonly payload: TotpActivation }, Codes, Enable>;
-  readonly disableTotp: Form.Sender<Confirmed, void, Disable>;
+  readonly disableTotp: Form.Sender<{}, void, Disable>;
   readonly addPasskey: Form.Sender<{ readonly input: PasskeyInput }, Codes, Add>;
-  readonly removePasskey: Form.Sender<Confirmed & { readonly params: { readonly id: PasskeyId } }, void, Remove>;
-  readonly renewCodes: Form.Sender<Confirmed, Codes, Renew>;
+  readonly removePasskey: Form.Sender<{ readonly params: { readonly id: PasskeyId } }, void, Remove>;
+  readonly renewCodes: Form.Sender<{}, Codes, Renew>;
 }
 
 const none = Redacted.make("");
@@ -59,29 +55,18 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
     command: calls.enableTotp,
     args: (payload) => ({ payload }),
   });
-  const DisableForm = Form.make("DisableForm", {
-    input: Confirmation,
-    command: calls.disableTotp,
-    args: (payload) => ({ payload }),
-  });
+  const DisableButton = Action.make("DisableButton", Schema.Null, { command: calls.disableTotp, args: () => ({}) });
   const PasskeyForm = Form.make("PasskeyForm", {
     input: PasskeyInput,
     command: calls.addPasskey,
     args: (input) => ({ input }),
     isOnceOnly: true,
   });
-  const RemovalForm = Form.make("RemovalForm", {
-    input: PasskeyRemoval,
+  const RemoveButton = Action.make("RemoveButton", PasskeyId, {
     command: calls.removePasskey,
-    args: ({ id, password }) => ({ params: { id }, payload: { password } }),
-    isOnceOnly: true,
+    args: (id) => ({ params: { id } }),
   });
-  const RenewalForm = Form.make("RenewalForm", {
-    input: Confirmation,
-    command: calls.renewCodes,
-    args: (payload) => ({ payload }),
-    isOnceOnly: true,
-  });
+  const RenewButton = Action.make("RenewButton", Schema.Null, { command: calls.renewCodes, args: () => ({}) });
 
   const Message = UiSchema.TaggedEnum({
     Proposed: { proposal: TotpProposal },
@@ -114,14 +99,9 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
       const { words } = h.reads;
       const { onward, signIn: own } = h.props;
       const { entrance } = words.messages;
-      const { codes, goOn, passkeys, password, ready, second, totp } = entrance.security;
+      const { choose, security } = entrance;
+      const { codes, goOn, passkeys, password, ready, second, totp } = security;
       const isTwoStep = hasSecondStep(own);
-
-      const confirming = <Whole extends { readonly password: Redacted.Redacted }>(
-        fields: ReturnType<typeof Fields.of<typeof Message.Type, Whole>>,
-        hint?: string,
-      ) =>
-        fields.password(fields.cell("password"), { label: password.current, hint, autocomplete: "current-password" });
 
       const enabling = ({ secret, uri }: typeof TotpProposal.Type) =>
         h.div.class("stack").children(
@@ -130,13 +110,12 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
           h.p(`${totp.key}: `, h.code(Redacted.value(secret))),
           h.p(totp.confirm),
           EnableForm(h, {
-            props: { success: null, subject: null, initial: { secret, code: none, password: none } },
+            props: { success: null, subject: null, initial: { secret, code: none } },
             onEmit: { Sent: ({ result }) => Message.Enabled({ codes: result }) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.code(fields.cell("code"), { label: entrance.signIn.code }),
-                confirming(fields),
                 fields.submit(totp.turnOn),
               );
             },
@@ -159,16 +138,17 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
         h.section.class("stack").children(
           h.h2(password.title),
           PasswordForm(h, {
-            props: { success: password.done, subject: null, initial: { current: none, next: none } },
+            props: {
+              success: own.hasPassword ? password.done : choose.done,
+              subject: null,
+              initial: { password: none },
+            },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                fields.password(fields.cell("current"), {
-                  label: password.current,
-                  autocomplete: "current-password",
-                }),
-                fields.newPassword(fields.cell("next"), password.next),
-                fields.submit(password.save),
+                fields.newPassword(fields.cell("password"), password.next),
+                // Who came in by another service may have none yet.
+                fields.submit(own.hasPassword ? password.save : choose.save),
               );
             },
           }),
@@ -179,11 +159,12 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
           h.h3(totp.title),
           h.p(own.hasTotp ? totp.isOn : totp.isOff),
           own.hasTotp
-            ? DisableForm(h, {
-                props: { success: null, subject: null, initial: { password: none } },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return fields.form(confirming(fields), fields.submit(totp.turnOff));
+            ? DisableButton(h, {
+                props: {
+                  subject: null,
+                  label: totp.turnOff,
+                  look: "bad",
+                  doubt: { question: totp.question, consequence: totp.consequence },
                 },
               })
             : proposal === null
@@ -206,40 +187,31 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
                   cell: ({ lastUsedAt }) => (lastUsedAt === null ? passkeys.never : Moment(h, words, lastUsedAt)),
                   needsName: true,
                 },
+                {
+                  name: null,
+                  cell: ({ id, name }) =>
+                    RemoveButton(h, {
+                      key: id,
+                      props: {
+                        subject: id,
+                        label: passkeys.remove,
+                        look: "plain",
+                        doubt: { question: passkeys.question(name), consequence: passkeys.consequence },
+                      },
+                    }),
+                },
               ],
             }),
           PasskeyForm(h, {
-            props: { success: passkeys.added, subject: null, initial: { name: "", password: none } },
+            props: { success: passkeys.added, subject: null, initial: { name: "" } },
             onEmit: { Sent: ({ result }) => Message.Told({ codes: result }) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.text(fields.cell("name"), { label: passkeys.name, hint: passkeys.nameHint }),
-                confirming(fields),
                 fields.submit(passkeys.add),
               );
             },
-          }),
-          Array.match(own.passkeys, {
-            onEmpty: () => null,
-            onNonEmpty: (all) =>
-              h.section.class("stack").children(
-                h.h3(passkeys.removeTitle),
-                RemovalForm(h, {
-                  props: { subject: null, initial: { id: all[0].id, password: none } },
-                  view: (form) => {
-                    const fields = Fields.of(h, words, form);
-                    return fields.form(
-                      fields.select(fields.cell("id"), {
-                        label: passkeys.which,
-                        options: Array.map(all, ({ id, name }) => ({ value: id, label: name })),
-                      }),
-                      confirming(fields),
-                      fields.submit(passkeys.remove),
-                    );
-                  },
-                }),
-              ),
           }),
         ),
         isTwoStep &&
@@ -247,13 +219,13 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
             h.h2(codes.title),
             h.p(codes.intro),
             Facts(h, [[codes.left, words.format.number(own.codesLeft)]]),
-            RenewalForm(h, {
-              props: { subject: null, initial: { password: none } },
-              onEmit: { Sent: ({ result }) => Message.Told({ codes: result }) },
-              view: (form) => {
-                const fields = Fields.of(h, words, form);
-                return fields.form(confirming(fields, codes.renewHint), fields.submit(codes.renew));
+            RenewButton(h, {
+              props: {
+                subject: null,
+                label: codes.renew,
+                doubt: { question: codes.question, consequence: codes.consequence },
               },
+              onEmit: { Done: ({ result }) => Message.Told({ codes: result }) },
             }),
           ),
       );
