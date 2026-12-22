@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Answers, FieldKey } from "../CustomFields.ts";
-import { Forbidden, NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
 import { MachineAction } from "../Modules.ts";
@@ -30,13 +30,16 @@ import { ChangeQuote, ServiceChange, ServiceOption, StaffUpgradeEntry, StaffUpgr
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: ServiceId };
 const acting = { ...params, action: MachineAction };
 const password = Schema.Struct({ password: NewPassword });
 
 export class StaffServicesApi extends HttpApiGroup.make("staffServices")
   .add(
+    /** The services, the newest first. */
     HttpApiEndpoint.get("list", "/services", { query: StaffServiceFilter, success: Page(StaffServiceEntry), error }),
+    /** A service: what it is, what it costs, and how it is reached. */
     HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
     /** Changes the record, and nothing at the panel. */
     /** To have it stand for another account at a panel, or to enter a password for that, needs `services.passwords` too. */
@@ -64,20 +67,24 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       .middleware(Confirmed),
     /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
     HttpApiEndpoint.delete("remove", "/services/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),
+    /** The products and the servers to choose from, such as when staff edit a service. */
     HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }).annotate(NeedsOfStaff, {
       oneOf: ["orders", "services"],
     }),
 
+    /** Has the panel do something with the service, such as set it up or suspend it. */
     HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }).annotate(
       NeedsOfStaff,
       "services.commands",
     ),
+    /** What can be done with the service at its panel. */
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
     /** Does to the machine what its module offers, such as restarting it. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", { params: acting, error }).annotate(
       NeedsOfStaff,
       "services.commands",
     ),
+    /** How much of the service is used. */
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
     /** What it used on each of the last 30 days on which its panel was asked. */
     HttpApiEndpoint.get("usageDays", "/services/:id/usage-days", { params, success: Schema.Array(UsageDay), error }),
@@ -107,6 +114,7 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       .annotate(NeedsOfStaff, "services.passwords")
       .middleware(Confirmed),
 
+    /** The cancellations that still wait for their day or for the panel, the newest first. */
     HttpApiEndpoint.get("cancelRequests", "/cancel-requests", {
       query: CancelRequestFilter,
       success: Page(CancelRequestEntry),
@@ -147,8 +155,9 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       params,
       payload: ServiceChange,
       success: Schema.NullOr(InvoiceName),
-      error,
+      error: limited,
     }).annotate(NeedsOfStaff, "services.change"),
+    /** The changes of services that were ordered, the newest first. */
     HttpApiEndpoint.get("upgrades", "/upgrades", {
       query: StaffUpgradeFilter,
       success: Page(StaffUpgradeEntry),

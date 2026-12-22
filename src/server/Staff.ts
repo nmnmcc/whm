@@ -8,7 +8,7 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } f
 import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
-import { NotFound } from "#domain/Errors";
+import { Forbidden, NotFound } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
 import { common, covers, type Permission } from "#domain/Permission";
@@ -248,7 +248,8 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
       .innerJoin(roles, eq(roles.id, admins.roleId))
       .where(eq(apiKeys.digest, digest)),
   ).pipe(Effect.orDie);
-  if (found === undefined || !mayComeFrom(found.networks, ip)) return Option.none();
+  if (found === undefined) return Option.none();
+  if (!mayComeFrom(found.networks, ip)) return yield* new Forbidden({ why: "network" });
   // It is enough to know the minute, so that not every request writes.
   const minuteAgo = DateTime.subtractDuration(now, Duration.minutes(1));
   if (Predicate.isNull(found.lastUsedAt) || DateTime.isLessThan(found.lastUsedAt, minuteAgo)) {

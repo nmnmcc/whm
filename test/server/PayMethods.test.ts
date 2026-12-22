@@ -142,6 +142,15 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
     }),
   );
 
+  test.effect("leads to the payment methods also when it was taken too often", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* Effect.replicateEffect(back(id), 30, { discard: true });
+      assert.isTrue(String.endsWith("?kept=pending")((yield* back(id, "?session=tok_1")).location));
+      assert.lengthOf(yield* methodsOf(id), 0);
+    }),
+  );
+
   test.effect("leads nowhere for whom and what does not exist", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

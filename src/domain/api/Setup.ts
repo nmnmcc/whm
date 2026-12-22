@@ -39,6 +39,7 @@ const block = { id: BlockId };
 
 export class SetupApi extends HttpApiGroup.make("setup")
   .add(
+    /** The rules of the operator. */
     HttpApiEndpoint.get("settings", "/settings", { success: SettingsForm, error }),
     /** Saves the rules that are sent. The others stay as they are. */
     HttpApiEndpoint.put("saveSettings", "/settings", { payload: SettingsChange, error }).annotate(
@@ -62,14 +63,22 @@ export class SetupApi extends HttpApiGroup.make("setup")
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
 
+    /** The servers on which services are set up. */
     HttpApiEndpoint.get("servers", "/servers", { success: Schema.Array(ServerView), error }),
+    /** Adds a server. Its secret is sealed, and no answer has it. */
     HttpApiEndpoint.post("addServer", "/servers", { payload: ServerInput, success: ServerId, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** A server, without its secret. */
     HttpApiEndpoint.get("server", "/servers/:id", { params: server, success: ServerView, error }),
+    /**
+     * Changes a server. A secret that is left out stays, but has to be given again if the host name or the port
+     * changes.
+     */
     HttpApiEndpoint.put("editServer", "/servers/:id", { params: server, payload: ServerEdit, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** Deletes a server on which no service was ever set up. */
     HttpApiEndpoint.delete("removeServer", "/servers/:id", { params: server, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
@@ -85,6 +94,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       .middleware(Confirmed),
     /** The groups that servers name, and how each of them fills. */
     HttpApiEndpoint.get("serverGroups", "/server-groups", { success: Schema.Array(ServerGroup), error }),
+    /** Says how new services are shared among the servers of a group: to the emptiest, or to each in turn. */
     HttpApiEndpoint.put("saveServerGroup", "/server-groups", { payload: ServerGroup, error }).annotate(
       NeedsOfStaff,
       "settings.change",
@@ -109,6 +119,9 @@ export class SetupApi extends HttpApiGroup.make("setup")
      * which people choose a new password go through them, so only those decide about them who may do everything.
      */
     HttpApiEndpoint.get("mailAccounts", "/mail-accounts", { success: Schema.Array(MailAccountView), error }),
+    /**
+     * Adds a mail account from which wsctl sends or in which it reads. Its password is sealed, and no answer has it.
+     */
     HttpApiEndpoint.post("addMailAccount", "/mail-accounts", {
       payload: MailAccountInput,
       success: MailAccountId,
@@ -116,7 +129,11 @@ export class SetupApi extends HttpApiGroup.make("setup")
     })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
+    /** A mail account, without its password. */
     HttpApiEndpoint.get("mailAccount", "/mail-accounts/:id", { params: mailAccount, success: MailAccountView, error }),
+    /**
+     * Changes a mail account. A password that is left out stays, but has to be given again if the mail server changes.
+     */
     HttpApiEndpoint.put("editMailAccount", "/mail-accounts/:id", {
       params: mailAccount,
       payload: MailAccountEdit,
@@ -124,6 +141,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
     })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
+    /** Deletes a mail account. */
     HttpApiEndpoint.delete("removeMailAccount", "/mail-accounts/:id", { params: mailAccount, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
@@ -148,6 +166,10 @@ export class SetupApi extends HttpApiGroup.make("setup")
      * switched off is asked for nothing, and keeps its settings and records.
      */
     HttpApiEndpoint.get("plugins", "/plugins", { success: PluginsView, error }),
+    /**
+     * Switches a plugin on or off. One that is off is asked for nothing new, but payments under way still arrive and can
+     * be refunded.
+     */
     HttpApiEndpoint.put("switchPlugin", "/plugins/:name", {
       params: { name: ModuleName },
       payload: Schema.Struct({ enabled: Schema.Boolean }),
@@ -161,30 +183,44 @@ export class SetupApi extends HttpApiGroup.make("setup")
       .middleware(Confirmed),
 
     /**
-     * All payment providers and tax authorities that the plugins bring, registrars and access points, whether or not
-     * they are in use. Their secrets are only named. One that is to be used is only saved if it works.
+     * All payment providers that the plugins bring, whether or not they are in use. Their secrets are only named. One
+     * that is to be used is only saved if it works.
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
+    /**
+     * Sets up a payment provider. Its secrets are sealed, and no answer has them. One that is left out stays, but has to
+     * be given again if an address to which it goes changes.
+     */
     HttpApiEndpoint.put("saveGateway", "/gateways", { payload: ModuleInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
     /** How customers see each way to pay, and in which currency it takes their money. */
     HttpApiEndpoint.get("ways", "/ways", { success: Schema.Array(WayView), error }),
+    /**
+     * Says what a way to pay is called, where it stands, whether an order offers it, and into which currency it
+     * converts.
+     */
     HttpApiEndpoint.put("saveWay", "/ways/:gateway", {
       params: { gateway: GatewayName },
       payload: WaySettings,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** The registrars, and which of them are set up. */
     HttpApiEndpoint.get("registrars", "/registrars", { success: Schema.Array(RegistrarView), error }),
+    /** Sets up a registrar. Its secrets are sealed, and no answer has them. */
     HttpApiEndpoint.put("saveRegistrar", "/registrars", { payload: RegistrarInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
 
+    /** The tax authorities that check tax numbers, and which of them are set up. */
     HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(AuthorityView), error }),
+    /** Sets up a tax authority. Its secrets are kept as those of a payment provider. */
     HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: ModuleInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** The access points through which invoices are sent as data, and which of them are set up. */
     HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(AccessPointView), error }),
+    /** Sets up an access point. */
     HttpApiEndpoint.put("saveAccessPoint", "/access-points", { payload: AccessPointInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
@@ -194,15 +230,18 @@ export class SetupApi extends HttpApiGroup.make("setup")
       NeedsOfStaff,
       "any",
     ),
+    /** Adds a currency. */
     HttpApiEndpoint.post("addCurrency", "/currencies", { payload: CurrencyInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Changes a currency. */
     HttpApiEndpoint.put("editCurrency", "/currencies/:code", {
       params: currency,
       payload: CurrencyEdit,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Deletes a currency that nothing uses. */
     HttpApiEndpoint.delete("removeCurrency", "/currencies/:code", { params: currency, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
@@ -215,15 +254,19 @@ export class SetupApi extends HttpApiGroup.make("setup")
     /** Takes the latest rates of the European Central Bank, and makes the prices anew if they follow them. */
     HttpApiEndpoint.post("takeRates", "/currencies/rates", { error }).annotate(NeedsOfStaff, "settings.change"),
 
+    /** The taxes, and for which places they are. */
     HttpApiEndpoint.get("taxRules", "/tax-rules", { success: Schema.Array(TaxRuleView), error }),
+    /** Adds a tax. */
     HttpApiEndpoint.post("addTaxRule", "/tax-rules", { payload: TaxRuleInput, success: TaxRuleId, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Changes a tax. Invoices that were issued stay as they are. */
     HttpApiEndpoint.put("editTaxRule", "/tax-rules/:id", { params: taxRule, payload: TaxRuleInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Deletes a tax. Invoices that were issued stay as they are. */
     HttpApiEndpoint.delete("removeTaxRule", "/tax-rules/:id", { params: taxRule, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
@@ -231,29 +274,36 @@ export class SetupApi extends HttpApiGroup.make("setup")
 
     /** The networks from which nothing is answered, and those from which nobody signs in as staff for a while. */
     HttpApiEndpoint.get("blocks", "/blocks", { success: Schema.Array(BlockView), error }),
+    /** Blocks an address or a network. */
     HttpApiEndpoint.post("addBlock", "/blocks", { payload: BlockInput, success: BlockId, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Changes what is blocked, why or until when. */
     HttpApiEndpoint.put("editBlock", "/blocks/:id", { params: block, payload: BlockInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Lets an address or a network in again. */
     HttpApiEndpoint.delete("removeBlock", "/blocks/:id", { params: block, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
     ),
 
+    /** The domains of e-mail addresses with which nobody can make an account. */
     HttpApiEndpoint.get("mailDomains", "/mail-domains", { success: Schema.Array(MailDomainView), error }),
+    /** Lets nobody make an account with an e-mail address of a domain. */
     HttpApiEndpoint.post("addMailDomain", "/mail-domains", { payload: MailDomainInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Lets people make accounts with an e-mail address of the domain again. */
     HttpApiEndpoint.delete("removeMailDomain", "/mail-domains/:domain", {
       params: { domain: HostName },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
 
+    /** How wsctl tells people from programs, and where. */
     HttpApiEndpoint.get("captcha", "/captcha", { success: CaptchaView, error }),
     /** Makes sure that a service has its keys. */
     HttpApiEndpoint.put("saveCaptcha", "/captcha", { payload: CaptchaInput, error })

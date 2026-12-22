@@ -137,6 +137,7 @@ export const rule: Messages["rule"] = {
   gateway_currencies: "该支付平台不支持您的任何货币。请先在“货币”中添加一种它支持的货币。",
   invitation_not_open: "该联系人没有待接受的邀请。",
   in_use: "该项仍在使用中，无法删除。",
+  in_progress: "相同的请求此前已经收到，仍在处理中。请稍后再试。",
   reference_missing: "此处所选的某一项已不存在，请刷新页面后重新选择。",
   invoice_covers_time: "该账单对应某项服务或域名的一段时间。请选择免除这段时间的费用，还是重新开具账单。",
   invoice_not_draft: "此操作仅适用于草稿。",
@@ -166,7 +167,6 @@ export const rule: Messages["rule"] = {
   hook_not_encrypted: "地址必须以 https:// 开头。",
   module_unavailable: "控制面板、注册商、邮件服务器或存储服务不支持此操作。",
   module_unreachable: "无法连接控制面板、注册商、支付平台、邮件服务器或存储服务，请稍后再试。",
-  network_blocked: "无法从您所在的网络访问本网站。如果您认为有误，请联系我们。",
   only_staff: "此操作只能由我们为您办理，请与我们联系。",
   number_given: "该编号或更大的编号已被使用。编号只能递增。",
   option_value_not_offered: "所选的某个选项不可用。",
@@ -239,7 +239,6 @@ export const rule: Messages["rule"] = {
     "模板把列表当作单个文本使用。请将每一项要显示的内容放在两个标签之间，例如 {{#lines}} 和 {{/lines}}。",
   termination_before_suspension: "服务必须先暂停，之后才能删除。",
   server_full: "没有可容纳该服务的服务器。",
-  too_many_attempts: "尝试次数过多，请几分钟后再试。",
   totp_already_on: "已设置身份验证器。",
   totp_wrong: "验证码错误或已被使用。",
   upgrade_not_offered: "无法按此方式变更该服务。",
@@ -262,4 +261,23 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung 需要说明付款方式，例如收款的银行账户。",
   einvoice_seller_peppol: "卖方需要 Peppol 标识才能通过 Peppol 发送。",
   einvoice_buyer_peppol: "此账户需要 Peppol 标识才能通过 Peppol 接收。",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "内容已不存在。",
+  reused: "此 Idempotency-Key 已随另一个请求使用过。请为每个请求使用各自的键。",
+  unauthorized: "您尚未登录，或登录已失效。请登录。",
+  forbidden: {
+    permission: "您没有执行此操作的权限。",
+    owner: "只有账户的所有者才能执行此操作。",
+    in_person: "此操作只能由本人执行，程序或代理人员均不能执行。",
+    second_step: "请先设置登录的第二步验证。在此之前，您无法执行其他操作。",
+    network: "此密钥不能在发出调用的网络中使用。",
+    blocked: "无法从您所在的网络访问本网站。如果您认为有误，请联系我们。",
+    other_site: "此请求来自其他网站，操作未执行。",
+  },
+  tooMany: (time) => `尝试次数过多，请在 ${time} 后重试。`,
+  unproven: "无法确认这是由真人发送的。请重试。",
+  unconfirmed: "由于您未确认是本人，操作未执行。",
+  broken: (code) => `我们这边出了问题，请稍后再试。如需向我们咨询，请提供代码 ${code}。`,
 };

@@ -8,6 +8,8 @@ import type {
   ActivityFilter,
   FailureEntry,
   FailureFilter,
+  MistakeEntry,
+  MistakeFilter,
   ModuleLogEntry,
   ModuleLogFilter,
 } from "#domain/Logs";
@@ -16,7 +18,7 @@ import { isHandWork } from "#domain/Todos";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing, given } from "./database/Search.ts";
+import { after, containing, given, matching, searchable } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import { asked, audit, first, Office } from "./Operation.ts";
@@ -104,6 +106,17 @@ export const calls = Effect.fn("Logs.calls")(function* ({ before, module, only, 
     limit: size + 1,
   });
   return pageOf<ModuleLogEntry>(found);
+});
+
+/** At what wsctl itself has failed, the latest first. */
+export const mistakes = Effect.fn("Logs.mistakes")(function* ({ before, search }: MistakeFilter) {
+  const { read } = yield* Database;
+  const found = yield* read.query.mistakes.findMany({
+    where: { id: after(before), RAW: (mistake) => given(matching(search, searchable.mistake(mistake))) },
+    orderBy: { id: "desc" },
+    limit: size + 1,
+  });
+  return pageOf<MistakeEntry>(found);
 });
 
 /** The jobs that were given up, the latest first. Listing them never opens a sealed job. */

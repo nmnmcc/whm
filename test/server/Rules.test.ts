@@ -88,6 +88,8 @@ layer(NodeServices.layer)("Secrets", (it) => {
         "promotions.code",
         "settings.key",
         "stores.access_key",
+        // It is worth something only to the session or the key that chose it.
+        "kept_calls.key",
       ]);
     }),
   );

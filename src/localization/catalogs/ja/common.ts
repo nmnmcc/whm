@@ -305,14 +305,10 @@ export const common: Common = {
   },
   failure: {
     title: "エラーが発生しました",
-    missing: "すでに存在しません。",
-    forbidden: "この操作を行う権限がありません。",
     invalid: "入力内容に誤りがあります。ご確認ください。",
-    tooMany: "操作が多すぎます。しばらくお待ちください。",
+    tooLarge: "送信された内容が大きすぎます。",
     unreachable: "サーバーに接続できません。接続を確認して、もう一度お試しください。",
     broken: "こちらで問題が発生しました。しばらくしてからもう一度お試しください。",
-    unproven: "人による送信であることを確認できませんでした。もう一度お試しください。",
-    unconfirmed: "ご本人であることが確認されなかったため、操作は行われませんでした。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "入力してください。",

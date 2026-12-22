@@ -298,14 +298,10 @@ export const common: Common = {
   },
   failure: {
     title: "發生錯誤",
-    missing: "內容已不存在。",
-    forbidden: "您沒有執行此操作的權限。",
     invalid: "表單中有不正確的內容，請檢查您的輸入。",
-    tooMany: "操作過於頻繁，請稍候再試。",
+    tooLarge: "您傳送的內容過大。",
     unreachable: "無法連線至伺服器。請檢查網路後重試。",
     broken: "我們這邊發生問題，請稍後再試。",
-    unproven: "無法確認這是由真人送出的。請再試一次。",
-    unconfirmed: "由於您未確認是本人，操作未執行。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "請填寫此項。",

@@ -28,7 +28,12 @@ const several = { success: Refusals(OrderId), error };
 
 export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
   .add(
+    /** The orders, the newest first. */
     HttpApiEndpoint.get("list", "/orders", { query: StaffOrderFilter, success: Page(StaffOrderEntry), error }),
+    /**
+     * An order, with what still waits to be set up, its affiliate, its label, and the address from which it was
+     * placed.
+     */
     HttpApiEndpoint.get("get", "/orders/:id", { params, success: StaffOrderView, error }),
     /** Sets up what waits for the order to be accepted. */
     HttpApiEndpoint.post("accept", "/orders/:id/acceptance", { params, payload: Acceptance, error }).annotate(
@@ -66,25 +71,31 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       "billing.change",
     ),
 
+    /** Accepts several orders, each by itself. The answer has those that were refused. */
     HttpApiEndpoint.post("acceptSeveral", "/order-acceptances", {
       payload: Schema.Struct({ orders }),
       ...several,
     }).annotate(NeedsOfStaff, "orders.change"),
+    /** Withdraws several orders, each by itself. The answer has those that were refused. */
     HttpApiEndpoint.post("withdrawSeveral", "/order-withdrawals", {
       payload: Schema.Struct({ orders, ...Withdrawal.fields }),
       ...several,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
+    /** Deletes several orders that were withdrawn, each by itself. The answer has those that were refused. */
     HttpApiEndpoint.post("removeSeveral", "/order-removals", {
       payload: Schema.Struct({ orders }),
       ...several,
     }).annotate(NeedsOfStaff, "orders.delete"),
 
+    /** The labels that orders can have. */
     HttpApiEndpoint.get("labels", "/order-labels", { success: Schema.Array(OrderLabel), error }),
+    /** Adds a label that orders can have. */
     HttpApiEndpoint.post("addLabel", "/order-labels", { payload: OrderLabelInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Changes a label that orders can have. */
     HttpApiEndpoint.put("editLabel", "/order-labels/:id", {
       params: label,
       payload: OrderLabelInput,

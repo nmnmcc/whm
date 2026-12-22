@@ -11,8 +11,11 @@ import { Confirmed } from "./Access.ts";
 const error = [Refused, NotFound];
 
 export const signInEndpoints = [
+  /** How somebody signs in: with an authenticator or passkeys, and how many recovery codes are left. */
   HttpApiEndpoint.get("signIn", "/sign-in", { success: SignInView, error }),
+  /** Changes the password of whoever is signed in, and ends their other sessions. */
   HttpApiEndpoint.put("changePassword", "/sign-in/password", { payload: PasswordChange, error }).middleware(Confirmed),
+  /** Proposes a secret for an authenticator, which counts once a code of it was entered. */
   HttpApiEndpoint.post("proposeTotp", "/sign-in/authenticator/proposal", { success: TotpProposal, error }).middleware(
     Confirmed,
   ),
@@ -22,6 +25,7 @@ export const signInEndpoints = [
     success: RecoveryCodes,
     error,
   }).middleware(Confirmed),
+  /** Takes the authenticator away. */
   HttpApiEndpoint.delete("disableTotp", "/sign-in/authenticator", { error }).middleware(Confirmed),
   /** Answers with what a browser needs to have a device make a passkey. */
   HttpApiEndpoint.post("proposePasskey", "/sign-in/passkeys/proposal", { success: PasskeyOffer, error }).middleware(
@@ -33,6 +37,7 @@ export const signInEndpoints = [
     success: RecoveryCodes,
     error,
   }).middleware(Confirmed),
+  /** Takes a passkey away. */
   HttpApiEndpoint.delete("removePasskey", "/sign-in/passkeys/:id", { params: { id: PasskeyId }, error }).middleware(
     Confirmed,
   ),

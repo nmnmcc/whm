@@ -242,8 +242,10 @@ layer(World.layer)("The database", (test) => {
       const unnoted = yield* client`
         SELECT c.oid::regclass::text AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'drizzle')
-          AND NOT EXISTS (SELECT FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgfoid = 'note_change'::regproc)`;
-      assert.deepStrictEqual(unnoted, [{ name: "changes" }]);
+          AND NOT EXISTS (SELECT FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgfoid = 'note_change'::regproc)
+        ORDER BY name`;
+      // No answer shows what these say.
+      assert.deepStrictEqual(unnoted, [{ name: "changes" }, { name: "kept_calls" }, { name: "tries" }]);
     }),
   );
 });

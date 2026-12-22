@@ -616,7 +616,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Conserver le journal des modules",
-      help: "Les appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, les tâches en échec, les notifications envoyées et les jours des tâches quotidiennes.",
+      help: "Les appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, les tâches en échec, les erreurs de wsctl, les notifications envoyées et les jours des tâches quotidiennes.",
     },
     deleteActivitiesAfter: {
       label: "Supprimer les entrées du journal d’activité après",

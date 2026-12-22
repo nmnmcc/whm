@@ -33,58 +33,73 @@ const networkIssue = { id: NetworkIssueId };
 
 export class StaffContentApi extends HttpApiGroup.make("staffContent")
   .add(
+    /** The announcements with those that nobody can read yet, the newest first. */
     HttpApiEndpoint.get("announcements", "/announcements", {
       query: { before: Schema.optionalKey(AnnouncementId) },
       success: Page(AnnouncementRecord),
       error,
     }),
+    /** Writes an announcement. */
     HttpApiEndpoint.post("addAnnouncement", "/announcements", {
       payload: AnnouncementInput,
       success: AnnouncementId,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** Changes an announcement. */
     HttpApiEndpoint.put("editAnnouncement", "/announcements/:id", {
       params: announcement,
       payload: AnnouncementInput,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** Deletes an announcement. */
     HttpApiEndpoint.delete("removeAnnouncement", "/announcements/:id", { params: announcement, error }).annotate(
       NeedsOfStaff,
       "content.delete",
     ),
+    /** The categories of the knowledge base and of the downloads. */
     HttpApiEndpoint.get("categories", "/categories", { success: Schema.Array(CategoryRecord), error }),
+    /** Adds a category. */
     HttpApiEndpoint.post("addCategory", "/categories", { payload: CategoryInput, success: CategoryId, error }).annotate(
       NeedsOfStaff,
       "content.change",
     ),
+    /** Changes a category. */
     HttpApiEndpoint.put("editCategory", "/categories/:id", {
       params: category,
       payload: CategoryInput,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** Deletes a category with everything that is in it. */
     HttpApiEndpoint.delete("removeCategory", "/categories/:id", { params: category, error }).annotate(
       NeedsOfStaff,
       "content.delete",
     ),
+    /** The articles of the knowledge base, with those that nobody can read yet. */
     HttpApiEndpoint.get("articles", "/articles", { query: ArticleFilter, success: Page(StaffArticleEntry), error }),
+    /** Writes an article for the knowledge base. */
     HttpApiEndpoint.post("addArticle", "/articles", { payload: ArticleInput, success: ArticleId, error }).annotate(
       NeedsOfStaff,
       "content.change",
     ),
+    /** An article in all its languages. */
     HttpApiEndpoint.get("article", "/articles/:id", { params: article, success: ArticleRecord, error }),
+    /** Changes an article. */
     HttpApiEndpoint.put("editArticle", "/articles/:id", { params: article, payload: ArticleInput, error }).annotate(
       NeedsOfStaff,
       "content.change",
     ),
+    /** Deletes an article. */
     HttpApiEndpoint.delete("removeArticle", "/articles/:id", { params: article, error }).annotate(
       NeedsOfStaff,
       "content.delete",
     ),
+    /** Says how often an article was read and found helpful, such as after it has moved here from elsewhere. */
     HttpApiEndpoint.put("setArticleCounts", "/articles/:id/counts", {
       params: article,
       payload: ArticleCounts,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** The files for customers and visitors. */
     HttpApiEndpoint.get("downloads", "/downloads", { query: DownloadFilter, success: Page(DownloadRecord), error }),
     /** Takes one file, unless `url` says where it is. */
     HttpApiEndpoint.post("addDownload", "/downloads", {
@@ -95,6 +110,7 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       .annotate(NeedsOfStaff, "content.change")
       .annotate(FilesFor, "downloads")
       .middleware(UploadLimit),
+    /** A file for customers and visitors, and who may have it. */
     HttpApiEndpoint.get("download", "/downloads/:id", { params: download, success: DownloadRecord, error }),
     /** Without a file and an address it keeps the file that it has. */
     HttpApiEndpoint.put("editDownload", "/downloads/:id", {
@@ -105,38 +121,46 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       .annotate(NeedsOfStaff, "content.change")
       .annotate(FilesFor, "downloads")
       .middleware(UploadLimit),
+    /** Deletes a file for customers and visitors. */
     HttpApiEndpoint.delete("removeDownload", "/downloads/:id", { params: download, error }).annotate(
       NeedsOfStaff,
       "content.delete",
     ),
+    /** The pictures for announcements and articles, the newest first. */
     HttpApiEndpoint.get("pictures", "/pictures", {
       query: { before: Schema.optionalKey(PictureId) },
       success: Page(PictureView),
       error,
     }),
+    /** Adds pictures for announcements and articles. */
     HttpApiEndpoint.post("addPictures", "/pictures", { payload: OnlyFiles, success: Schema.Array(PictureId), error })
       .annotate(NeedsOfStaff, "content.change")
       .annotate(FilesFor, "pictures")
       .middleware(UploadLimit),
+    /** Deletes a picture. */
     HttpApiEndpoint.delete("removePicture", "/pictures/:id", { params: picture, error }).annotate(
       NeedsOfStaff,
       "content.delete",
     ),
+    /** What disturbs the operation or will, and what did, the newest first. */
     HttpApiEndpoint.get("networkIssues", "/network-issues", {
       query: { before: Schema.optionalKey(NetworkIssueId) },
       success: Page(NetworkIssueRecord),
       error,
     }),
+    /** Tells of something that disturbs the operation or will. */
     HttpApiEndpoint.post("addNetworkIssue", "/network-issues", {
       payload: NetworkIssueInput,
       success: NetworkIssueId,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** Changes what is told of a disturbance, such as that it is over. */
     HttpApiEndpoint.put("editNetworkIssue", "/network-issues/:id", {
       params: networkIssue,
       payload: NetworkIssueInput,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** Deletes what was told of a disturbance. */
     HttpApiEndpoint.delete("removeNetworkIssue", "/network-issues/:id", { params: networkIssue, error }).annotate(
       NeedsOfStaff,
       "content.delete",

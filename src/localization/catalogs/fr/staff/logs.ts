@@ -125,6 +125,13 @@ export const logs: StaffTexts["logs"] = {
         "La sauvegarde n’a pas pu être faite ou déposée. Vérifiez où vont les sauvegardes et que pg_dump est installé sur ce serveur. La suivante est faite demain.",
     },
   },
+  mistakes: {
+    intro:
+      "Quand quelque chose échoue dans wsctl lui-même, un code s’affiche. Vous le retrouvez ici. Le journal du programme en donne la cause, à la ligne qui porte le même code.",
+    code: "Code",
+    where: "Où",
+    trace: "Trace",
+  },
   daily: {
     days: "Jours",
     none: "Les tâches quotidiennes n’ont encore jamais été effectuées.",

@@ -210,6 +210,14 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
     }),
   );
 
+  test.effect("leads to the invoice also when it was taken too often", () =>
+    Effect.gen(function* () {
+      const { id } = yield* invoiced;
+      yield* Effect.replicateEffect(back(id), 30, { discard: true });
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id, "?payment=pending"));
+    }),
+  );
+
   test.effect("leads to several invoices that were paid at once", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* invoiced;

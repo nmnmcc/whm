@@ -268,12 +268,10 @@ the other.
 ### Several processes
 
 A process of wsctl uses one core. If that is not enough, start more of them with the same variables, each with a
-`WSCTL_PORT` of its own. The web server has to send the same visitor to the same process, as each process counts failed
-sign-ins for itself.
+`WSCTL_PORT` of its own, and let the web server share the requests among them:
 
 ```nginx
 upstream wsctl {
-    ip_hash;
     server 127.0.0.1:8081;
     server 127.0.0.1:8082;
     keepalive 16;
@@ -285,7 +283,6 @@ Then `proxy_pass http://wsctl;` takes the place of the address. In Caddy:
 ```caddy
 my.example.com {
 	reverse_proxy 127.0.0.1:8081 127.0.0.1:8082 {
-		lb_policy client_ip_hash
 		health_uri /healthz
 	}
 }

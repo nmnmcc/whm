@@ -1,9 +1,8 @@
 /** The site as a directory of files. Any host can serve them, below any path. */
 import { Array, Effect, FileSystem, Path, Schema } from "effect";
-import { OpenApi } from "effect/http-api";
 
 import * as Demo from "#demo/Demo";
-import { Api } from "#domain/api/Api";
+import { contract } from "#server/http/Contract";
 import { drawn } from "#server/look/Monogram";
 import { sheetOf, usual } from "#style/Colors";
 
@@ -44,7 +43,7 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const results = yield* Comparison.latest;
-  const own = [...(yield* guides), ...Reference.reference, ...(yield* modules)];
+  const own = [...(yield* guides), ...(yield* Reference.reference), ...(yield* modules)];
   const sheets = [
     ...landings(results),
     missingPage,
@@ -67,7 +66,7 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   yield* write("colors.css", sheetOf(usual));
   yield* write("icon.svg", drawn("wsctl"));
   yield* write("sitemap.xml", sitemap(sheets));
-  yield* write("docs/api/openapi.json", yield* encode(OpenApi.fromApi(Api)));
+  yield* write("docs/api/openapi.json", yield* encode(yield* contract));
   yield* index(directory);
 });
 

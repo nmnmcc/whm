@@ -24,7 +24,7 @@ import {
   Struct,
 } from "effect";
 
-import { Refused } from "#domain/Errors";
+import type { Refused } from "#domain/Errors";
 import { EventName } from "#domain/Hooks";
 import { Language } from "#domain/Language";
 import { type Field, fieldsOf, ModuleName, type SettingsSchema, type Words } from "#domain/Modules";
@@ -458,21 +458,18 @@ const listenerOf = (plugin: ModuleName, listens: Listens, shared: Context.Contex
     ),
 });
 
-/** Takes part for a plugin in erasing and joining accounts. What it refuses, it says in its own words. */
+/** Takes part for a plugin in erasing and joining accounts. */
 const holderOf = (plugin: ModuleName, { erase, merge }: Holds, database: Database["Service"]): Holder => {
   const inside = (
     what: "erase" | "merge",
     does: () => Effect.Effect<unknown, ModuleError | Refused | Failure, Database | Writer>,
   ) =>
     Effect.suspend(does).pipe(
-      Effect.catchTag("ModuleError", ({ detail }) =>
-        Effect.fail(new Refused({ rule: "plugin_refused", detail: `${plugin}: ${detail}` })),
-      ),
-      Effect.asVoid,
       Effect.provideService(Database, database),
       Effect.withSpan(`Plugin.${what}`, { attributes: { plugin } }),
     );
   return {
+    name: plugin,
     erase: (customer) => inside("erase", () => erase(customer)),
     merge: (merged, remaining) => inside("merge", () => merge(merged, remaining)),
   };

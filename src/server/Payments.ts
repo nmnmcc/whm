@@ -625,7 +625,7 @@ export const returned = Effect.fn("Payments.returned")(function* (
 export const scanned = Effect.fn("Payments.scanned")(function* ({ customerId, id }: Subject, gateway: GatewayName) {
   if (yield* Limits.isFirst(["scan", id], "10 seconds")) {
     yield* returned(id, gateway, {}).pipe(
-      Effect.catchTags({ ModuleError: () => Effect.void, Refused: () => Effect.void }),
+      Effect.catchTags({ ModuleError: () => Effect.void, Refused: () => Effect.void, TooMany: () => Effect.void }),
     );
   }
   const invoices = yield* inquiry(Payables.invoicesOf(id, customerId));

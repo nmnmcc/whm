@@ -1,9 +1,8 @@
 /** The API with everything that answers it. */
 import { Layer } from "effect";
-import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
+import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
-import { openapiPath } from "#domain/api/StaffSide";
 
 import * as Access from "./Access.ts";
 import { AccountLive, OwnershipLive } from "./Account.ts";
@@ -35,6 +34,7 @@ import { PlacesLive } from "./Places.ts";
 import { PlanningLive } from "./Planning.ts";
 import { PriceChangesLive } from "./PriceChanges.ts";
 import { OwnProjectsLive, ProjectSetupLive, ProjectsLive } from "./Projects.ts";
+import * as Protocol from "./Protocol.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
 import { ReleasesLive } from "./Releases.ts";
 import { ReportsLive } from "./Reports.ts";
@@ -48,7 +48,7 @@ import { StoresLive } from "./Stores.ts";
 import { DeskLive, GuestTicketsLive, StaffTicketsLive, TicketsLive } from "./Support.ts";
 import { InvitationsLive, SelfLive, UsersLive } from "./Users.ts";
 
-export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
+export const layer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([
     EntranceLive,
     PlacesLive,
@@ -125,5 +125,5 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     CustomerFilesLive,
     OwnFilesLive,
   ]),
-  Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
+  Layer.provide([Access.layer, Files.layer, Protocol.layer]),
 );

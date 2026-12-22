@@ -10,6 +10,7 @@ const error = [Refused, NotFound];
 
 export class BackupsApi extends HttpApiGroup.make("backups")
   .add(
+    /** Where the backups go, how many days they are kept, and the key with which wsctl signs in to an SFTP server. */
     HttpApiEndpoint.get("backups", "/backups", { success: BackupView, error }),
     /** A place for the copies is only saved once wsctl has written, read, listed and removed a file there. */
     HttpApiEndpoint.put("planBackups", "/backups", { payload: BackupPlan, error })

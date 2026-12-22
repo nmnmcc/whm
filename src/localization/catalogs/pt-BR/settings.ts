@@ -613,7 +613,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Manter o registro dos módulos por",
-      help: "Chamadas a painéis, registradores e provedores de pagamento, tarefas com falha, notificações enviadas e os dias das tarefas diárias.",
+      help: "Chamadas a painéis, registradores e provedores de pagamento, tarefas com falha, erros do wsctl, notificações enviadas e os dias das tarefas diárias.",
     },
     deleteActivitiesAfter: {
       label: "Excluir entradas do registro de atividades após",

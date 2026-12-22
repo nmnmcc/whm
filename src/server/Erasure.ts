@@ -12,7 +12,7 @@ import { Array, Context, Effect, Option, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { Refused } from "#domain/Errors";
+import { Refused } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Email } from "#domain/Text";
 import { ContactPermission, OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
@@ -25,6 +25,7 @@ import { forget, Jobs } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import * as Ledger from "./Ledger.ts";
 import { isProven, proof } from "./Logins.ts";
+import type { ModuleError } from "./modules/ModuleError.ts";
 import {
   Account,
   accountWording,
@@ -48,15 +49,29 @@ const { contacts, customers, users } = tables;
  * account can have only once when two become one.
  */
 export interface Holder {
+  /** Who it is, for staff who read what it refuses. */
+  readonly name: string;
   /** Forgets what it keeps of an account, which is still all there. */
-  readonly erase: (customerId: CustomerId) => Effect.Effect<void, Refused | Failure, Writer>;
+  readonly erase: (customerId: CustomerId) => Taken;
   /** Makes what it keeps of one account that of another, which takes in the first. Both are still there. */
-  readonly merge: (merged: CustomerId, remaining: CustomerId) => Effect.Effect<void, Refused | Failure, Writer>;
+  readonly merge: (merged: CustomerId, remaining: CustomerId) => Taken;
 }
+
+/** What a holder has done, or the words in which it refuses. */
+type Taken = Effect.Effect<unknown, ModuleError | Refused | Failure, Writer>;
 
 /** Those who take part in erasing and merging, in the same transaction. Each can refuse, which undoes all of it. */
 export const Holders = Context.Reference<ReadonlyArray<Holder>>("wsctl/server/Erasure/Holders", {
   defaultValue: () => [],
+});
+
+/** Has each of them take part, one after the other. */
+const together = Effect.fnUntraced(function* (part: (holder: Holder) => Taken) {
+  for (const holder of yield* Holders) {
+    yield* Effect.catchTag(part(holder), "ModuleError", ({ detail }) =>
+      Effect.fail(new Refused({ rule: "plugin_refused", detail: `${holder.name}: ${detail}` })),
+    );
+  }
 });
 
 /** The records that only tell what happened. Whatever names something that is erased goes with it. */
@@ -252,7 +267,7 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
   if (disputed !== undefined) return yield* Ledger.refuse("account_disputed");
   yield* end();
   if ((yield* Ledger.creditNow) > 0) return yield* Ledger.refuse("account_has_credit");
-  yield* Effect.forEach(yield* Holders, (holder) => holder.erase(customerId), { discard: true });
+  yield* together((holder) => holder.erase(customerId));
   const people = yield* writer
     .select({ userId: contacts.userId })
     .from(contacts)
@@ -427,7 +442,7 @@ export const merge = Effect.fn("Erasure.merge")(function* (mergedId: CustomerId,
   const remaining = yield* lockedOf(remainingId);
   if (mergedId === remainingId) return yield* Ledger.refuse("accounts_same");
   if (remaining.status === "closed" && merged.status !== "closed") return yield* Ledger.refuse("account_closed");
-  yield* Effect.forEach(yield* Holders, (holder) => holder.merge(mergedId, remainingId), { discard: true });
+  yield* together((holder) => holder.merge(mergedId, remainingId));
   yield* writer.update(customers).set({ payerId: null }).where(eq(customers.id, mergedId));
   yield* bringPeople(merged, remaining);
   yield* bringAffiliate(mergedId, remainingId);

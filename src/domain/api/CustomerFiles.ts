@@ -14,6 +14,7 @@ const file = { ...params, fileId: CustomerFileId };
 
 export class CustomerFilesApi extends HttpApiGroup.make("customerFiles")
   .add(
+    /** The files that staff keep with a customer. */
     HttpApiEndpoint.get("list", "/customers/:id/files", { params, success: Schema.Array(AccountFileView), error }),
     /** Takes one file. */
     HttpApiEndpoint.post("add", "/customers/:id/files", {
@@ -25,12 +26,15 @@ export class CustomerFilesApi extends HttpApiGroup.make("customerFiles")
       .annotate(NeedsOfStaff, "customers.change")
       .annotate(FilesFor, "downloads")
       .middleware(UploadLimit),
+    /** Changes what a file is called, and whether the customer sees it. */
     HttpApiEndpoint.put("edit", "/customers/:id/files/:fileId", { params: file, payload: FileInput, error }).annotate(
       NeedsOfStaff,
       "customers.change",
     ),
+    /** A file that is kept with a customer. */
     HttpApiEndpoint.get("download", "/customers/:id/files/:fileId", { params: file, success: Download, error }),
     // Removing a file changes the account. It does not delete it.
+    /** Deletes a file. */
     HttpApiEndpoint.delete("remove", "/customers/:id/files/:fileId", { params: file, error }).annotate(
       NeedsOfStaff,
       "customers.change",
@@ -44,7 +48,9 @@ export class CustomerFilesApi extends HttpApiGroup.make("customerFiles")
 /** The files that staff share with an account. They belong to its details. */
 export class OwnFilesApi extends HttpApiGroup.make("ownFiles")
   .add(
+    /** The files that staff share with the customer. */
     HttpApiEndpoint.get("list", "/files", { success: Schema.Array(OwnFileView), error }),
+    /** A file that staff share with the customer. */
     HttpApiEndpoint.get("download", "/files/:id", { params: { id: CustomerFileId }, success: Download, error }),
   )
   .annotate(AreaOfCustomer, "profile")

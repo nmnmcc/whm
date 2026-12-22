@@ -16,6 +16,7 @@ export const reports: StaffTexts["reports"] = {
     Mails: "送信したすべてのメールと、届いたかどうか。",
     IncomingMails: "受信したすべてのメールと、その処理結果。",
     Failures: "失敗し、対応を待っている処理。",
+    Mistakes: "wsctl 自体に起きた問題。画面に表示されたコードで探せます。",
   },
   find: "レポートを検索",
   books: {

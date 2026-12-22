@@ -32,9 +32,12 @@ const template = { message: TemplateName };
 const own = { id: TemplateId };
 const query = { before: Schema.optionalKey(EmailLogId) };
 
+/** The mails that wsctl sends, and those that staff have ready, in every language. */
 export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
   .add(
+    /** The mails that wsctl sends, and in which languages they have words of the operator. */
     HttpApiEndpoint.get("list", "/mail-templates", { success: Schema.Array(TemplateEntry), error }),
+    /** A mail that wsctl sends, in its own words and in those of the operator. */
     HttpApiEndpoint.get("get", "/mail-templates/:message", { params: template, success: TemplateView, error }),
     /** The messages with a link that lets their reader in, and those that warn of others who get in, need `all`. */
     HttpApiEndpoint.put("mark", "/mail-templates/:message", {
@@ -42,15 +45,18 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
       payload: TemplateState,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Says a mail in the words of the operator, in one language. */
     HttpApiEndpoint.put("save", "/mail-templates/:message/drafts/:language", {
       params: { ...template, language: Language },
       payload: Draft,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Says a mail in the words of wsctl again, in one language. */
     HttpApiEndpoint.delete("reset", "/mail-templates/:message/drafts/:language", {
       params: { ...template, language: Language },
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Says how a mail is sent: under which name and address, who gets a copy, and which files go with it. */
     HttpApiEndpoint.put("deliver", "/mail-templates/:template/delivery", {
       params: { template: TemplateKey },
       payload: withFiles(DeliveryInput),
@@ -63,16 +69,23 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
       success: Schema.Array(OwnTemplateView),
       error,
     }).annotate(NeedsOfStaff, "any"),
+    /** A mail that the operator has written for themselves. */
     HttpApiEndpoint.get("getOwn", "/own-mail-templates/:id", { params: own, success: OwnTemplateView, error }),
+    /**
+     * Adds a mail of the operator, with which staff can begin their own. One about a service can also greet the
+     * customers of a product.
+     */
     HttpApiEndpoint.post("add", "/own-mail-templates", {
       payload: OwnTemplateInput,
       success: TemplateId,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Changes a mail of the operator. */
     HttpApiEndpoint.put("edit", "/own-mail-templates/:id", { params: own, payload: OwnTemplateEdit, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Deletes a mail of the operator that no product uses. */
     HttpApiEndpoint.delete("remove", "/own-mail-templates/:id", { params: own, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
@@ -91,8 +104,10 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
   .middleware(StaffIdentity)
   .prefix("/staff") {}
 
+/** Mails that staff write to customers. */
 export class MailingsApi extends HttpApiGroup.make("mailings")
   .add(
+    /** Sends a mail to those who are chosen, and answers how many that are. */
     HttpApiEndpoint.post("send", "/mailings", { payload: Mailing, success: Mailed, error }).annotate(
       NeedsOfStaff,
       "customers.change",
@@ -128,16 +143,21 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
 
 const customer = { customerId: CustomerId };
 
+/** The log of the mails that were sent and that arrived. */
 export class MailLogApi extends HttpApiGroup.make("mailLog")
   .add(
+    /** The mails that wsctl has sent or could not send, the newest first. */
     HttpApiEndpoint.get("list", "/mails", { query: StaffMailFilter, success: Page(StaffMailEntry), error }),
+    /** A mail that wsctl has sent or could not send, with its text. */
     HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: StaffMailView, error }),
+    /** The mails about a customer, the newest first, also those that could not be sent. */
     HttpApiEndpoint.get("ofCustomer", "/customers/:customerId/mails", {
       params: customer,
       query,
       success: Page(StaffMailEntry),
       error,
     }).annotate(NeedsOfStaff, "customers"),
+    /** A mail about a customer, also if it could not be sent. */
     HttpApiEndpoint.get("getOfCustomer", "/customers/:customerId/mails/:id", {
       params: { ...customer, id: EmailLogId },
       success: StaffMailView,
@@ -149,6 +169,7 @@ export class MailLogApi extends HttpApiGroup.make("mailLog")
       success: Page(IncomingEntry),
       error,
     }),
+    /** A mail that has arrived, and what became of it. */
     HttpApiEndpoint.get("getIncoming", "/incoming-mails/:id", {
       params: { id: IncomingMailId },
       success: IncomingView,

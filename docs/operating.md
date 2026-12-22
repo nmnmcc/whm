@@ -161,6 +161,10 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 (**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
 (**Received mails**).
 
+**A code** such as `4f2a1b3c` is what people see when wsctl itself fails. Enter it in the search at the top of the pages: it
+leads to **Errors of wsctl**, which has the page or the call, the time and the trace. The cause is only in the journal, as it can
+name anything: `journalctl -u wsctl --grep=code=4f2a1b3c`.
+
 **[Notifications](notifications.md)** tell a program, a chat or an address of failed payments and whatever else you want to
 know of at once.
 
@@ -415,8 +419,10 @@ requests among them. What they must agree on is in the database:
 - Each job is done by one of them, and the daily work once.
 - A change that one of them makes is seen by the others at once.
 
-Three things are for each process itself. It counts [attempts to sign in](security.md#limits) for itself, so the same visitor
-should always come to the same one. It opens up to `WSCTL_DATABASE_CONNECTIONS` connections. And on several machines,
+- [Attempts to sign in](security.md#limits), and what else has a limit, are counted together. So it does not matter which of
+  them a visitor comes to.
+
+Two things are for each process itself. It opens its [own connections](configuration.md#the-database). And on several machines,
 `WSCTL_DATA_DIR` has to be one directory that all of them share, unless every kind of file lies in a
 [bucket](#where-files-are-kept).
 
