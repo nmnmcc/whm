@@ -1437,11 +1437,15 @@
   /* What stays in one line, with an ellipsis where it ends. Its column is as wide as it wants up to here. */
   .cut {
     display: block;
-    max-inline-size: 26rem;
+    max-inline-size: 18rem;
     overflow: hidden;
     overflow-wrap: normal;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* No other column needs the room if only the names of the rows have such a line. */
+  .list:not(:where(:has(td .cut))) .cut {
+    max-inline-size: 26rem;
   }
   .list .number {
     overflow-wrap: normal;

@@ -912,7 +912,7 @@ layer(services, {
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "customer", joao);
+      yield* signIn(context, url, "customer", lena);
       const page = yield* opened(context);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/account/contacts"), { waitUntil: "networkidle" }));
@@ -936,10 +936,10 @@ layer(services, {
       yield* asked(() => page.goto(entry));
       yield* asked(() => page.waitForURL("**/invoices"));
       yield* asked(() => page.goto(at("/account?edit=entryLinks"), { waitUntil: "networkidle" }));
-      const choice = page.locator("[aria-modal=true] form:has([name=allowed])");
+      const choice = page.locator("[aria-modal=true] form:has([role=checkbox])");
       const save = asked(() => choice.locator("button[type=submit]").click());
       const dialog = page.locator("[aria-modal=true]:has([name=password])");
-      const allowed = choice.locator("[name=allowed]");
+      const allowed = choice.getByRole("checkbox");
       const before = yield* asked(() => allowed.isChecked());
       yield* asked(() => allowed.setChecked(!before));
       const confirming = (shown: string) =>
