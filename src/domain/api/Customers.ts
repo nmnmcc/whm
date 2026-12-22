@@ -1,17 +1,21 @@
 /** The customers, for staff. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
   AccountErasure,
   AccountMerger,
   ContactInput,
   CustomerCard,
+  CustomerChoices,
   CustomerEdit,
   CustomerEntry,
   CustomerFilter,
+  CustomerOrder,
+  CustomersInFile,
   CustomerTotals,
   CustomerView,
+  Grouping,
   GroupInput,
   GroupView,
   NewCustomer,
@@ -25,6 +29,7 @@ import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
+import { Refusals } from "../Several.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
@@ -33,6 +38,7 @@ import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const params = { id: CustomerId };
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const contact = { ...params, contactId: ContactId };
 
 /** Those who write to customers without keeping their accounts have to find them too. */
@@ -40,8 +46,22 @@ const writers = { oneOf: ["customers", "billing", "support"] } as const;
 
 export class CustomersApi extends HttpApiGroup.make("customers")
   .add(
-    /** The customers, the newest first. */
-    HttpApiEndpoint.get("list", "/customers", { query: CustomerFilter, success: Page(CustomerEntry), error }),
+    /** The customers, in the order that is wished for, the newest first without a wish. */
+    HttpApiEndpoint.get("list", "/customers", {
+      query: CustomerFilter,
+      success: CustomerOrder.Part(CustomerEntry),
+      error,
+    }),
+    /** The countries and the products by which the list of customers can be narrowed down. */
+    HttpApiEndpoint.get("choices", "/customer-choices", { success: CustomerChoices, error }),
+    /** Some customers for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("file", "/customer-file", { query: CustomersInFile, success: csv, error }),
+    /** Puts several customers into a group, or takes them out of theirs. The answer names those that were refused. */
+    HttpApiEndpoint.post("group", "/customer-groupings", {
+      payload: Grouping,
+      success: Refusals(CustomerId),
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
     /**
      * Makes a customer. The account belongs to the person with the address, and somebody new gets a mail in which they
      * choose a password.

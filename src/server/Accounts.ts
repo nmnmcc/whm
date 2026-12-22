@@ -1,5 +1,5 @@
 /** The accounts of customers, and the contacts who may use them. */
-import { and, desc, eq, exists, ilike, inArray, lt, ne, or, sql } from "drizzle-orm";
+import { and, eq, exists, gt, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
@@ -8,6 +8,7 @@ import {
   type CustomerCard,
   type CustomerEdit,
   type CustomerFilter,
+  CustomerOrder,
   type GroupInput,
   isComplete,
   isTold,
@@ -17,15 +18,16 @@ import {
   type Registration,
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { FieldKey } from "#domain/CustomFields";
 import type { Receiving } from "#domain/Electronic";
 import type { ContactId, CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { pageOf, size } from "#domain/Page";
+import { size } from "#domain/Page";
 import { includes } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
-import type { CurrencyCode, Email } from "#domain/Text";
+import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import type { AccountOpening } from "#domain/Users";
 import {
@@ -42,6 +44,7 @@ import { Actor, asThemselves, columns, contactId } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
@@ -59,7 +62,9 @@ import * as Support from "./Support.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as Users from "./Users.ts";
 
-const { contacts, customerGroups, customers } = tables;
+const { contacts, currencies, customerGroups, customers, invoices, services } = tables;
+
+const countryOf = sql`${customers.address} ->> 'country'`;
 
 const currencyOf = Effect.fnUntraced(function* (code: CurrencyCode) {
   const { read } = yield* Database;
@@ -528,10 +533,39 @@ export const contactList = Effect.gen(function* () {
   }));
 }).pipe(Effect.withSpan("Accounts.contactList"));
 
-/** The customers that match, the newest first. */
-export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, search, status }: CustomerFilter) {
+/** What each customer still has to pay, if it is anything, and whether some of it is late. */
+const debtsOn = (today: CalendarDate) =>
+  Effect.map(Database, ({ read }) =>
+    read
+      .select({
+        customerId: invoices.customerId,
+        owed: sql`sum(${invoices.payable} - ${invoices.paid} - ${invoices.credit})`
+          .mapWith(invoices.payable)
+          .as("owed"),
+        isOverdue: sql<boolean>`bool_or(${invoices.dueOn} < ${today})`.as("is_overdue"),
+      })
+      .from(invoices)
+      .where(eq(invoices.status, "unpaid"))
+      .groupBy(invoices.customerId)
+      .as("debts"),
+  );
+
+/** The customers that match, in the order that staff ask for. */
+export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter) {
   const { read } = yield* Database;
+  const { today } = yield* Office;
+  const debts = yield* debtsOn(today);
+  const { country, groupId, owing, productId, search, status } = filter;
   const pattern = search === undefined || search === "" ? undefined : containing(search);
+  const running = inArray(services.status, LiveServiceStatus.literals);
+  const order = ordered(CustomerOrder, filter, customers.id, {
+    name: customers.name,
+    // Amounts of several currencies are compared by what they are worth in the one of the operator.
+    owed: sql`coalesce(${debts.owed}, 0) / 10 ^ ${currencies.decimals} / ${currencies.rate}`,
+    // Whoever has never come in is away the longest.
+    lastSignIn: sql`coalesce(extract(epoch from ${customers.lastLoginAt}), 0)`,
+    since: null,
+  });
   const found = yield* read
     .select({
       id: customers.id,
@@ -542,18 +576,33 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
       group: { name: customerGroups.name, hue: customerGroups.hue },
       status: customers.status,
       createdAt: customers.createdAt,
-      services: read.$count(
-        tables.services,
-        and(eq(tables.services.customerId, customers.id), inArray(tables.services.status, LiveServiceStatus.literals)),
-      ),
+      lastLoginAt: customers.lastLoginAt,
+      services: read.$count(services, and(eq(services.customerId, customers.id), running)),
+      currency: { code: currencies.code, decimals: currencies.decimals },
+      owed: debts.owed,
+      isOverdue: debts.isOverdue,
+      place: order.place,
     })
     .from(customers)
+    .innerJoin(currencies, eq(currencies.code, customers.currency))
     .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
+    .leftJoin(debts, eq(debts.customerId, customers.id))
     .where(
       and(
-        before === undefined ? undefined : lt(customers.id, before),
+        order.where,
         status === undefined ? ne(customers.status, "erased") : eq(customers.status, status),
         groupId === undefined ? undefined : eq(customers.groupId, groupId),
+        owing === undefined ? undefined : owing === "any" ? gt(debts.owed, Amount.zero) : eq(debts.isOverdue, true),
+        country === undefined ? undefined : sql`${countryOf} = ${country}`,
+        productId === undefined
+          ? undefined
+          : inArray(
+              customers.id,
+              read
+                .select({ id: services.customerId })
+                .from(services)
+                .where(and(running, eq(services.productId, productId))),
+            ),
         pattern === undefined
           ? undefined
           : or(
@@ -575,15 +624,62 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
             ),
       ),
     )
-    .orderBy(desc(customers.id))
+    .orderBy(...order.orderBy)
     .limit(size + 1);
-  return pageOf(
-    Array.flatMap(found, ({ address, email, status: state, ...entry }) =>
+  const { entries, next } = order.partOf(found);
+  return {
+    entries: Array.flatMap(entries, ({ address, currency, email, isOverdue, owed, status: state, ...entry }) =>
       email === null || state === "erased"
         ? []
-        : [{ ...entry, email, status: state, country: address?.country ?? null }],
+        : [
+            {
+              ...entry,
+              email,
+              status: state,
+              country: address?.country ?? null,
+              owed: { amount: owed ?? Amount.zero, currency },
+              isOverdue: isOverdue ?? false,
+            },
+          ],
     ),
-  );
+    next,
+  };
+});
+
+/** What the list can be narrowed down to besides: only what some customers have, as anything else finds nobody. */
+export const choices = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const countries = yield* read
+    .selectDistinct({ country: sql<CountryCode>`${countryOf}`.as("country") })
+    .from(customers)
+    .where(and(ne(customers.status, "erased"), isNotNull(customers.address)));
+  return {
+    countries: Array.map(countries, Struct.get("country")),
+    products: yield* read.query.products.findMany({
+      where: {
+        RAW: (product) =>
+          inArray(
+            product.id,
+            read
+              .select({ id: services.productId })
+              .from(services)
+              .where(inArray(services.status, LiveServiceStatus.literals)),
+          ),
+      },
+      columns: { id: true, name: true },
+      orderBy: { position: "asc", id: "asc" },
+    }),
+  };
+}).pipe(Effect.withSpan("Accounts.choices"));
+
+/** Puts the customer into a group, or takes them out of the one that they are in. */
+export const join = Effect.fn("Accounts.join")(function* (groupId: CustomerGroupId | null) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const group = groupId === null ? null : yield* asked(read.query.customerGroups.findFirst({ where: { id: groupId } }));
+  if (customer.groupId === groupId) return;
+  yield* update({ groupId });
+  yield* auditAccount({ _tag: "GroupChanged", group: group?.name ?? null });
 });
 
 const cardOf = {

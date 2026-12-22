@@ -1,4 +1,5 @@
 /** All customers, and the way to find one of them. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, String, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,23 +8,34 @@ import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Moment, Pager } from "#components/Show";
+import { Badge, Day, Pager } from "#components/Show";
 import { CustomerBadge } from "#components/Status";
-import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { CustomerOrder } from "#domain/Accounts";
+import { addressIn } from "#domain/Site";
 import { CustomerStatus } from "#domain/Vocabulary";
 
-import { queries } from "../../Client.ts";
-import { CustomerLink } from "../../Links.ts";
+import { addresses, queries } from "../../Client.ts";
+import { GroupTag } from "../../Links.ts";
+import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
+import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Grouping } from "./Grouping.ts";
 import { ListGroups } from "./Groups.ts";
 
 class ListCustomers extends UiHttpApi.QueryService<ListCustomers>()("staff/ListCustomers", {
   ...queries,
   group: "customers",
   endpoint: "list",
+}) {}
+
+/** What the list can be narrowed down to besides. */
+class ListChoices extends UiHttpApi.QueryService<ListChoices>()("staff/ListCustomerChoices", {
+  ...queries,
+  group: "customers",
+  endpoint: "choices",
 }) {}
 
 export const Customers = Html.component({
@@ -34,6 +46,7 @@ export const Customers = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customers: { query: ListCustomers, args: ({ props }) => ({ query: props.route.search }) },
+    choices: { query: ListChoices, args: () => ({}) },
     groups: { query: ListGroups, args: () => ({}) },
   },
 })
@@ -43,9 +56,10 @@ export const Customers = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
-      const { fields, list } = texts.customers;
-      const { before, ...filter } = h.props.route.search;
-      const isFiltered = Array.isReadonlyArrayNonEmpty(Struct.keys(filter));
+      const { customer: about, fields, list, totals } = texts.customers;
+      const { search } = h.props.route;
+      const { before, ...filter } = search;
+      const isFiltered = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filter, ["order"])));
       return Page(h, {
         props: { title: texts.titles.Customers },
         view: (page) =>
@@ -55,55 +69,145 @@ export const Customers = Html.component({
               href: StaffRoute.NewCustomer.href(),
             }),
             Loaded(h, words, h.queries.groups, (groups) =>
-              Filter(
-                h,
-                FilterText({ label: list.search, name: "search", value: filter.search }),
-                FilterChoice({
-                  label: list.status,
-                  name: "status",
-                  value: filter.status,
-                  options: Array.map(CustomerStatus.literals, (value) => ({
-                    value,
-                    label: vocabulary.customerStatus[value],
-                  })),
-                }),
-                Array.isReadonlyArrayNonEmpty(groups) &&
-                  FilterChoice({
-                    label: fields.group,
-                    name: "groupId",
-                    value: filter.groupId,
-                    options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
-                  }),
-              ),
-            ),
-            Loaded(h, words, h.queries.customers, (customers) =>
               h.div.class("stack").children(
-                Table(h, words, {
-                  rows: customers.entries,
-                  key: ({ id }) => id,
-                  empty: isFiltered ? common.notFound : common.nothing,
-                  columns: [
-                    {
-                      name: fields.name,
-                      cell: ({ company, ...customer }) =>
-                        h.div(
-                          CustomerLink(h, words, visit, customer),
-                          String.isNonEmpty(company) && h.div.class("small faint").children(company),
+                Loaded(h, words, h.queries.choices, ({ countries, products }) =>
+                  Filter(
+                    h,
+                    FilterText({ label: list.search, name: "search", value: filter.search }),
+                    FilterChoice({
+                      label: list.status,
+                      name: "status",
+                      value: filter.status,
+                      options: Array.map(CustomerStatus.literals, (value) => ({
+                        value,
+                        label: vocabulary.customerStatus[value],
+                      })),
+                    }),
+                    FilterChoice({
+                      label: fields.unpaid,
+                      name: "owing",
+                      value: filter.owing,
+                      options: [
+                        { value: "any", label: list.owing },
+                        { value: "overdue", label: totals.standing.overdue },
+                      ],
+                    }),
+                    Array.isReadonlyArrayNonEmpty(groups) &&
+                      FilterChoice({
+                        label: fields.group,
+                        name: "groupId",
+                        value: filter.groupId,
+                        options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
+                      }),
+                    Array.isReadonlyArrayNonEmpty(products) &&
+                      FilterChoice({
+                        label: list.product,
+                        name: "productId",
+                        value: filter.productId,
+                        options: Array.map(products, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+                      }),
+                    countries.length > 1 &&
+                      FilterChoice({
+                        label: common.country,
+                        name: "country",
+                        value: filter.country,
+                        options: Array.sortWith(
+                          Array.map(countries, (value) => ({ value, label: words.format.country(value) })),
+                          Struct.get("label"),
+                          words.format.order,
                         ),
-                    },
-                    { name: words.messages.entrance.signIn.email, cell: ({ email }) => email },
-                    {
-                      name: list.running,
-                      cell: ({ services }) => words.format.number(services),
-                      isNumber: true,
-                      needsName: true,
-                    },
-                    { name: fields.since, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-                    { name: list.status, cell: ({ status }) => CustomerBadge(h, words, status) },
-                  ],
-                }),
-                Pager(h, words, before, nextOf(customers), (more) =>
-                  StaffRoute.Customers.href({ search: { ...filter, ...more } }),
+                      }),
+                  ),
+                ),
+                Loaded(h, words, h.queries.customers, ({ entries, next }) =>
+                  h.div.class("stack").children(
+                    Several(
+                      h,
+                      words,
+                      texts,
+                      {
+                        rows: entries,
+                        name: ({ name }) => name,
+                        actions: (chosen) => {
+                          const customers = Array.map(chosen, Struct.get("id"));
+                          return [
+                            visit.sees("Mailings") &&
+                              LinkButton(h, {
+                                label: about.write,
+                                icon: "mail",
+                                color: "text",
+                                href: StaffRoute.Mailings.href({ search: { customers } }),
+                              }),
+                            visit.may("customers.change") && Grouping(h, { props: { customers, groups } }),
+                            LinkButton(h, {
+                              label: texts.reports.exports.download,
+                              icon: "download",
+                              color: "text",
+                              href: addressIn(visit.site, addresses.customers.file({ query: { customers } })),
+                            }).attr("rel", "external"),
+                          ];
+                        },
+                      },
+                      List(h, words, texts, {
+                        label: texts.titles.Customers,
+                        rows: entries,
+                        name: ({ name }) => name,
+                        href: ({ id }) => StaffRoute.Customer.href({ params: { id } }),
+                        sorting: CustomerOrder.sorting(search),
+                        empty: isFiltered ? common.notFound : common.nothing,
+                        first: { name: fields.name, by: "name" },
+                        about: (row, { company, group }) => [
+                          group === null ? null : row.small(GroupTag(row, group)),
+                          String.isNonEmpty(company) ? row.div.class("small faint").children(company) : null,
+                        ],
+                        columns: [
+                          { name: words.messages.entrance.signIn.email, cell: (_, { email }) => email },
+                          {
+                            name: fields.unpaid,
+                            by: "owed",
+                            isNumber: true,
+                            isBeside: true,
+                            cell: (row, { isOverdue, owed }) =>
+                              owed.amount === 0
+                                ? null
+                                : row.span
+                                    .class("whole")
+                                    .children(
+                                      ...(isOverdue ? [Badge(row, "warn", totals.standing.overdue), " "] : []),
+                                      words.format.money(owed),
+                                    ),
+                          },
+                          {
+                            name: list.running,
+                            isNumber: true,
+                            needsName: true,
+                            cell: (_, { services }) => words.format.number(services),
+                          },
+                          {
+                            name: fields.lastLogin,
+                            by: "lastSignIn",
+                            needsName: true,
+                            cell: (row, { lastLoginAt }) =>
+                              lastLoginAt === null ? fields.never : Day(row, words, words.format.dayOf(lastLoginAt)),
+                          },
+                          {
+                            name: fields.since,
+                            by: "since",
+                            needsName: true,
+                            cell: (row, { createdAt }) => Day(row, words, words.format.dayOf(createdAt)),
+                          },
+                          {
+                            name: list.status,
+                            isBeside: true,
+                            cell: (row, { status }) => CustomerBadge(row, words, status),
+                          },
+                        ],
+                      }),
+                    ),
+                    Pager(h, words, before, next ?? undefined, (more) =>
+                      StaffRoute.Customers.href({ search: { ...filter, ...more } }),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -111,4 +215,4 @@ export const Customers = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListCustomers.layer, ListGroups.layer]));
+  .pipe(Component.provide([ListCustomers.layer, ListChoices.layer, ListGroups.layer]));

@@ -167,7 +167,12 @@ export const StaffRoute = Route.union({
   /** Each list has a place of its own to go on from. */
   CustomerHoldings: Route.make("/admin/customers/:id/holdings", {
     params: { id: CustomerId },
-    search: { services: Schema.optionalKey(ServiceId), domains: Schema.optionalKey(DomainId) },
+    search: {
+      services: Schema.optionalKey(ServiceId),
+      domains: Schema.optionalKey(DomainId),
+      /** Whether staff say what is to be done with what they have chosen. */
+      form: Schema.optionalKey(Schema.Literal("several")),
+    },
   }),
   CustomerStatement: Route.make("/admin/customers/:id/statement", {
     params: { id: CustomerId },
@@ -211,6 +216,7 @@ export const StaffRoute = Route.union({
       service: Schema.optionalKey(ServiceId),
       domain: Schema.optionalKey(DomainId),
       invoice: Schema.optionalKey(InvoiceId),
+      customers: Schema.optionalKey(Schema.Array(CustomerId)),
       orders: Schema.optionalKey(Schema.Array(OrderId)),
       project: Schema.optionalKey(ProjectId),
     },

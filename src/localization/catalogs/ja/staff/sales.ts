@@ -29,7 +29,10 @@ export const sales: StaffTexts["sales"] = {
   several: {
     all: "すべて選択",
     none: "選択を解除",
-    nothing: "先に一覧から選択してください。",
+    choose: (name: string) => `${name} を選択`,
+    /** In the bar that has what can be done with them. */
+    count: (number: string) => `${number}件を選択中`,
+    deed: "選択した項目の操作",
     done: "すべて完了しました。",
     refused: "次のものは変更されませんでした。それ以外は完了しました。",
     write: "顧客にメールを送る",
@@ -97,10 +100,12 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "注文番号",
-    choose: (number: string) => `注文 ${number} を選択`,
-    deed: "選択した注文への操作",
-    go: "実行",
     deeds: { accept: "承認する", cancelled: "取り消す", fraud: "不正注文にする", remove: "削除する" },
+    questions: {
+      cancelled: "選択した注文を取り消しますか？",
+      fraud: "選択した注文を不正注文にしますか？",
+      remove: "選択した注文を削除しますか？",
+    },
     withdrawHint: "まだ開設されていないものと未払いの請求書も一緒に取り消されます。稼働中のものはそのまま続きます。",
     removeHint: "取り消した注文と不正注文だけが、一度も開設されていないものと一緒に削除されます。",
   },

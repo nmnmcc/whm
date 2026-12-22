@@ -3,8 +3,8 @@
  * on the same expression that computes its column, so that what a filter
  * finds is what the column shows.
  */
-import { eq, type SQL, sql, type SQLWrapper, type Table } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Record } from "effect";
+import { eq, inArray, type SQL, sql, type SQLWrapper, type Table } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Record, Struct } from "effect";
 
 import {
   columnOf,
@@ -13,8 +13,9 @@ import {
   type ExportInput,
   type ExportKind,
   type Filter,
+  kinds,
 } from "#domain/Exports";
-import type { ExportId } from "#domain/Ids";
+import type { CustomerId, ExportId } from "#domain/Ids";
 import { companyCountry } from "#domain/Settings";
 
 import { encode } from "./Csv.ts";
@@ -175,11 +176,10 @@ const conditionOf = (value: SQLWrapper, isMoney: boolean, filter: Filter): SQL =
 };
 
 /** The rows of an export, each with the cells of its columns. */
-const rowsOf = Effect.fnUntraced(function* ({
-  columns,
-  filters,
-  kind,
-}: Pick<ExportInput, "columns" | "filters" | "kind">) {
+const rowsOf = Effect.fnUntraced(function* (
+  { columns, filters, kind }: Pick<ExportInput, "columns" | "filters" | "kind">,
+  ...only: ReadonlyArray<SQL>
+) {
   const { settings } = yield* Office;
   const query: Query<ExportKind> = zoned(DateTime.zoneToString(settings.timeZone))[kind];
   const values: Readonly<Record<string, SQLWrapper>> = query.columns;
@@ -190,7 +190,8 @@ const rowsOf = Effect.fnUntraced(function* ({
       ),
     ),
   );
-  const where = Array.isReadonlyArrayNonEmpty(conditions) ? sql`where ${sql.join(conditions, sql` and `)}` : sql``;
+  const all = [...conditions, ...only];
+  const where = Array.isReadonlyArrayNonEmpty(all) ? sql`where ${sql.join(all, sql` and `)}` : sql``;
   return yield* tableOf(columnsOf(kind, columns), values, sql`${query.from} ${where} order by ${query.order}`);
 });
 
@@ -221,18 +222,37 @@ export const remove = Effect.fn("Exports.remove")(function* (id: ExportId) {
   yield* audit({ _tag: "RecordDeleted", record: "export", name });
 });
 
-/** An export as a file for the spreadsheet of whoever runs it, who writes numbers like the country they work in. */
-export const file = Effect.fn("Exports.file")(function* (id: ExportId, { language, timeZone }: Omit<Reads, "region">) {
+/** What an export finds as a file for the spreadsheet of whoever asks, who writes numbers like the country they work in. */
+const written = Effect.fnUntraced(function* (
+  wanted: Pick<ExportInput, "columns" | "filters" | "kind" | "name">,
+  { language, timeZone }: Omit<Reads, "region">,
+  ...only: ReadonlyArray<SQL>
+) {
   const { settings, today } = yield* Office;
-  const wanted = yield* get(id);
   const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   return {
     name: `${wanted.name} ${today}.csv`,
     type: "text/csv; charset=utf-8",
     content: encode(
       Array.map(columnsOf(wanted.kind, wanted.columns), ([column]) => wording.messages.report.column[column]),
-      yield* rowsOf(wanted),
+      yield* rowsOf(wanted, ...only),
       wording,
     ),
   };
+});
+
+export const file = Effect.fn("Exports.file")(function* (id: ExportId, reader: Omit<Reads, "region">) {
+  return yield* written(yield* get(id), reader);
+});
+
+/** Everything that an export can tell of some customers. */
+export const ofCustomers = Effect.fn("Exports.ofCustomers")(function* (
+  ids: ReadonlyArray<CustomerId>,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "customers", kind: "customers", columns: Struct.keys(kinds.customers), filters: [] },
+    reader,
+    inArray(customers.id, ids),
+  );
 });

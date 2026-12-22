@@ -1,26 +1,32 @@
 /** What staff do with several services and domains of a customer at once. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Match, pipe, Schema, Struct } from "effect";
-import { UiHttpApi } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { WayField } from "#components/PayMethods";
-import type { Wording } from "#components/Words";
+import { PatchAddress } from "#components/Searching";
+import { type Wording, Words } from "#components/Words";
 import { Recurring } from "#domain/Cycle";
-import { HoldingsOrder, type HoldingsWork, needOfWork } from "#domain/Holdings";
-import { CustomerId, DomainId, ServiceId } from "#domain/Ids";
+import { HoldingsOrder, HoldingsRefusals, type HoldingsWork, needOfWork } from "#domain/Holdings";
+import { DomainId, ServiceId } from "#domain/Ids";
 import { DomainJob } from "#domain/Job";
-import type { Currency } from "#domain/Money";
+import { Currency } from "#domain/Money";
 import type { Permission } from "#domain/Permission";
 import { fitting, noNumber } from "#domain/Problem";
 import { DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
-import { NothingChosen } from "../../Several.ts";
+import { StaffRoute } from "../../routes.ts";
+import { Chosen, Worked } from "../../Several.ts";
+import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
-export class WorkOnHoldings extends UiHttpApi.CommandService<WorkOnHoldings>()("staff/WorkOnHoldings", {
+class WorkOnHoldings extends UiHttpApi.CommandService<WorkOnHoldings>()("staff/WorkOnHoldings", {
   ...commands,
   group: "holdings",
   endpoint: "work",
@@ -32,44 +38,26 @@ const isGrave = (work: HoldingsWork): boolean =>
   (work._tag === "Panel" && work.work._tag === "Terminate") ||
   (work._tag === "Registrar" && work.work !== "sync");
 
-const Chosen = Schema.Struct({ ...HoldingsOrder.fields, isCertain: Schema.Boolean }).check(
-  Schema.makeFilter(
-    ({ domains, services }) =>
-      domains.length + services.length > 0 || { path: ["services"], issue: "a service or a domain" },
-    { expected: "a service or a domain", problem: { _tag: "Missing" } },
-  ),
+const Wanted = Schema.Struct({ work: HoldingsOrder.fields.work, isCertain: Schema.Boolean }).check(
   fitting("isCertain", "confirmed", ({ isCertain, work }) => isCertain || !isGrave(work)),
 );
-type Values = typeof Chosen.Encoded;
+type Values = typeof Wanted.Encoded;
 type Work = Values["work"];
 
-const Shown = Schema.Struct({
-  customerId: CustomerId,
-  services: Schema.Array(ServiceId),
-  domains: Schema.Array(DomainId),
-});
-
-/** It knows what is shown, as what has left the list meanwhile is not meant any more. */
-export const HoldingsForm = Form.about("HoldingsForm", Shown, {
-  input: Chosen,
-  command: WorkOnHoldings,
-  args: ({ domains, services, work }, shown) => ({
-    params: { id: shown.customerId },
-    payload: {
-      work,
-      services: Array.intersection(services, shown.services),
-      domains: Array.intersection(domains, shown.domains),
-    },
+const HoldingsForm = Form.about(
+  "HoldingsForm",
+  Schema.Struct({
+    route: StaffRoute.subset(["CustomerHoldings"]),
+    ...Struct.pick(HoldingsOrder.fields, ["services", "domains"]),
   }),
-  forget: (values) => ({ ...values, services: [], domains: [], isCertain: false }),
-});
+  {
+    input: Wanted,
+    command: WorkOnHoldings,
+    args: ({ work }, { domains, route, services }) => ({ params: route.params, payload: { work, services, domains } }),
+  },
+);
 
-export const nothingChosen: Values = {
-  services: [],
-  domains: [],
-  work: { _tag: "NextDue", on: "" },
-  isCertain: false,
-};
+const initial: Values = { work: { _tag: "NextDue", on: "" }, isCertain: false };
 
 const blank: { readonly [Tag in Work["_tag"]]: Extract<Work, { readonly _tag: Tag }> } = {
   NextDue: { _tag: "NextDue", on: "" },
@@ -94,7 +82,7 @@ const blankWork: { readonly [Tag in AtPanel["_tag"]]: Extract<AtPanel, { readonl
 };
 
 /** What is to be done with everything that is chosen. */
-export const Handling = <M>(
+const Handling = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
@@ -106,7 +94,6 @@ export const Handling = <M>(
   const { sales } = texts;
   const own = texts.customers.holdings;
   const fields = Fields.of(h, words, form);
-  if (!fields.maySend) return null;
   const cell = fields.cell("work");
   const { value } = cell;
   /** Whoever is certain of one thing is not yet certain of another. */
@@ -194,7 +181,7 @@ export const Handling = <M>(
     fields.select(
       { path: `${cell.path}._tag`, value: value._tag, set: (tag) => instead(blank[tag]) },
       {
-        label: own.deed,
+        label: own.work,
         options: pipe(
           Struct.keys(blank),
           Array.filter((tag) => may(needOfWork({ _tag: tag }))),
@@ -203,7 +190,56 @@ export const Handling = <M>(
       },
     ),
     ...details,
-    NothingChosen(h, texts, form, fields.cell("services")),
-    fields.submit(sales.orders.go),
+    fields.submit(own.go),
   );
 };
+
+const Message = UiSchema.TaggedEnum({ Sent: { refused: HoldingsRefusals } });
+
+/** The way from what is chosen to the form, in the bar of the lists. */
+export const HoldingsDeed = Html.component({
+  name: "HoldingsDeed",
+  props: Schema.Struct({
+    route: StaffRoute.subset(["CustomerHoldings"]),
+    services: Schema.Array(ServiceId),
+    domains: Schema.Array(DomainId),
+    currency: Currency,
+  }),
+  model: Schema.Null,
+  message: Message,
+  reads: { words: Words, texts: Texts, visit: Visit },
+})
+  .make({
+    init: () => null,
+    update: {
+      Sent: ($, { refused }) =>
+        $.run(PatchAddress.make({ patch: { form: undefined }, isStep: false }).pipe(Command.asNoop)).send(
+          Chosen,
+          Worked({ refused: [...refused.services, ...refused.domains] }),
+        ),
+    },
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { currency, route, ...chosen } = h.props;
+      const { begin } = texts.customers.holdings;
+      const { params, search } = route;
+      return h.div.children(
+        LinkButton(h, {
+          label: begin,
+          icon: "checklist",
+          href: StaffRoute.CustomerHoldings.href({ params, search: { ...search, form: "several" } }),
+        }),
+        Front(h, {
+          props: { name: "form", title: search.form === undefined ? null : begin },
+          slots: {
+            form: HoldingsForm(h, {
+              props: { subject: { route, ...chosen }, initial, success: null },
+              onEmit: { Sent: ({ result }) => Message.Sent({ refused: result }) },
+              view: (form) => form.root(h.form).children(Handling(h, words, texts, form, currency, visit.may)),
+            }),
+          },
+        }),
+      );
+    },
+  })
+  .pipe(Component.provide([WorkOnHoldings.layer, PatchAddress.layer]));

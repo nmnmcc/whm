@@ -12,7 +12,7 @@ export const containing = (text: string): string => `%${String.replace(/[\\%_]/g
  * the widths that letters have in East Asia. It is a function of the
  * database, so that its indexes know it too.
  */
-const folded = (text: SQLWrapper | string) => sql`folded(${text})`;
+export const folded = (text: SQLWrapper | string) => sql`folded(${text})`;
 
 const joined = (...columns: ReadonlyArray<SQLWrapper>) =>
   folded(
