@@ -526,7 +526,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "用於推薦的網域後綴",
-      help: "每行一個。留空時使用販售中的前四個後綴。",
+      help: "每行一個。留空時使用販售中的後綴裡，wsctl 能查詢是否可註冊的前四個。",
     },
     keepIncomingMails: { label: "保留收到的郵件", help: "人們寫給各部門的郵件。工單中的內容會一直保留。" },
     askForReleases: {

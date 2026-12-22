@@ -54,7 +54,7 @@ export const store = {
     nameHint: "Such as example.com. Letters of any script are possible.",
     hostname: "Host name",
     hostnameHint: "The name of your server, such as server1.example.com.",
-    wanted: "Which name would you like?",
+    wanted: "A name, or a few words",
     found: "Results",
     states: {
       available: "Available",
@@ -75,7 +75,8 @@ export const store = {
     take: "Choose",
     premiumTerm: (price: string, renewal: string): string => `${price} for the first year, then ${renewal} per year`,
     premiumHint: "The registry asks more for premium names than for others. They are renewed year by year.",
-    ideas: "Other names that are free",
+    length: "Length",
+    upTo: (n: Count): string => `Up to ${n.text} characters`,
     ask: "Ask us",
     bring: "Transfer it to us",
     extension: "Extension",

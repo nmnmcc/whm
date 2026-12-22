@@ -6,12 +6,26 @@
  * back. A renewal therefore works towards a goal, the day up to which the
  * customer has paid, and first asks the registrar how far it is from that.
  */
-import { and, inArray } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, HashSet, Option, pipe, Predicate, Schema, Struct } from "effect";
+import { and, asc, inArray } from "drizzle-orm";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  HashMap,
+  HashSet,
+  Option,
+  pipe,
+  Predicate,
+  Result,
+  Schema,
+  Stream,
+  Struct,
+} from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { PremiumCosts } from "#domain/Costs";
-import { type Ideas, namesNear } from "#domain/DomainIdeas";
+import { type Ideas, inTurns, namesNear, type WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFacts, Information } from "#domain/Domains";
 import type { DomainJob } from "#domain/Job";
 import { isAble, type RegistrarName } from "#domain/Modules";
@@ -364,31 +378,45 @@ const ask = (registrar: RegistrarName, names: ReadonlyArray<HostName>) =>
     ),
   );
 
+/** Those of some names that a customer has here, or is about to have. */
+const oursAmong = Effect.fnUntraced(function* (names: ReadonlyArray<HostName>) {
+  const { read } = yield* Database;
+  const { domains } = tables;
+  const found = yield* read
+    .select({ name: domains.name })
+    .from(domains)
+    .where(
+      and(
+        inArray(domains.name, [...names]),
+        inArray(domains.status, ["pending", ...ComingDomainStatus.literals, ...LiveDomainStatus.literals]),
+      ),
+    );
+  return HashSet.fromIterable(Array.map(found, Struct.get("name")));
+});
+
+/** Those of some extensions that are on sale, in the order of the operator, and the registrar of each. */
+const soldAmong = Effect.fnUntraced(function* (extensions: ReadonlyArray<Extension>) {
+  const { read } = yield* Database;
+  const { tlds } = tables;
+  return yield* read
+    .select({ tld: tlds.tld, registrar: tlds.registrar })
+    .from(tlds)
+    .where(inArray(tlds.tld, [...extensions]))
+    .orderBy(asc(tlds.position), asc(tlds.tld));
+});
+
 /**
  * Asks whether names can still be registered. Those whose extension is not
  * sold are left out, unless someone has such a domain here already. What is
  * asked for premium names is written down, so that they can be ordered.
  */
 export const check = Effect.fn("Registration.check")(function* (names: ReadonlyArray<HostName>) {
-  const { read } = yield* Database;
-  const { domains, tlds } = tables;
-  const extensions = Array.getSomes(Array.map(names, extensionOf));
-  const { own, sold } = yield* inquiry(
-    Effect.all({
-      own: read
-        .select({ name: domains.name })
-        .from(domains)
-        .where(
-          and(
-            inArray(domains.name, [...names]),
-            inArray(domains.status, ["pending", ...ComingDomainStatus.literals, ...LiveDomainStatus.literals]),
-          ),
-        ),
-      sold: read.select({ tld: tlds.tld, registrar: tlds.registrar }).from(tlds).where(inArray(tlds.tld, extensions)),
-    }),
+  const { sold, taken } = yield* inquiry(
+    Effect.all({ taken: oursAmong(names), sold: soldAmong(Array.getSomes(Array.map(names, extensionOf))) }),
   );
-  const taken = HashSet.fromIterable(Array.map(own, Struct.get("name")));
-  const open = Array.filter(names, (name) => !HashSet.has(taken, name));
+  const [open, ours] = Array.partition(names, (name) =>
+    HashSet.has(taken, name) ? Result.fail(name) : Result.succeed(name),
+  );
   const registrars = Array.dedupe(Array.map(sold, Struct.get("registrar")));
   // Each registrar is asked once, about all the names that it would register.
   const answers = yield* Effect.forEach(
@@ -404,7 +432,6 @@ export const check = Effect.fn("Registration.check")(function* (names: ReadonlyA
     }),
     { concurrency: "unbounded" },
   );
-  const ours = Array.filter(names, (name) => HashSet.has(taken, name));
   const found = [...all("taken", ours), ...Array.flatten(answers)];
   const told = Array.filter(found, ({ status }) => status !== "unknown");
   const changed = told.length === 0 ? [] : yield* Premiums.note(told);
@@ -412,42 +439,52 @@ export const check = Effect.fn("Registration.check")(function* (names: ReadonlyA
 });
 
 interface Wish {
-  readonly label: string;
+  readonly wanted: WantedDomain;
+  /** What the names may end with. */
   readonly extensions: ReadonlyArray<Extension>;
   readonly ideas: Ideas;
-  readonly most: number;
+  /** Whether a name would be of use. Nobody is asked about the others. */
+  readonly suits: (name: HostName) => boolean;
 }
 
+/** How many extensions suggestions have if the operator does not choose them. */
+const usualExtensions = 4;
+
+const canSuggest = (registrar: RegistrarName | null): registrar is RegistrarName =>
+  Predicate.isNotNull(registrar) && isAble(registrar, "suggestions");
+
 /**
- * Names that are free and come near to one that someone looks for. Registrars
- * that propose names are asked for them; wsctl has ideas of its own for the
- * extensions of the others. There are none where nobody can tell what is free.
+ * Names that are free and come near to what someone looks for. Registrars that
+ * propose names are asked for them; wsctl has ideas of its own for the other
+ * extensions. There are none where nobody can tell what is free.
  */
-export const suggest = Effect.fn("Registration.suggest")(function* ({ extensions, ideas, label, most }: Wish) {
-  const { read } = yield* Database;
-  const { tlds } = tables;
-  const sold = yield* inquiry(
-    read
-      .select({ tld: tlds.tld, registrar: tlds.registrar })
-      .from(tlds)
-      .where(inArray(tlds.tld, [...extensions])),
+export const suggest = Effect.fn("Registration.suggest")(function* ({ extensions, ideas, suits, wanted }: Wish) {
+  const { settings, sold } = yield* inquiry(
+    Effect.all({ settings: Effect.map(Office, Struct.get("settings")), sold: soldAmong(extensions) }),
   );
-  const own = Array.filter(sold, ({ registrar }) => registrar !== null && !isAble(registrar, "suggestions"));
-  const proposing = pipe(
-    Array.map(sold, Struct.get("registrar")),
-    Array.filter((registrar) => registrar !== null),
-    Array.dedupe,
-    Array.filter((registrar) => isAble(registrar, "suggestions")),
+  const { suggestedExtensions, suggestions: most } = settings;
+  if (most === 0) return [];
+  const chosen = Array.filter(sold, ({ tld }) => Array.contains(suggestedExtensions, tld));
+  const [from, atMost] = chosen.length > 0 ? [chosen, chosen.length] : [sold, usualExtensions];
+  const askable = yield* Stream.fromIterable(from, { chunkSize: 1 }).pipe(
+    Stream.filterEffect(({ registrar, tld }) =>
+      Predicate.isNull(registrar) ? Whois.isKnown(tld) : Effect.succeed(true),
+    ),
+    Stream.take(atMost),
+    Stream.runCollect,
   );
+  const extensionsAt = (isTheirs: (registrar: RegistrarName | null) => boolean) =>
+    Array.flatMap(askable, ({ registrar, tld }) => (isTheirs(registrar) ? [tld] : []));
+
   const proposed = yield* Effect.forEach(
-    proposing,
+    Array.dedupe(Array.filter(Array.map(askable, Struct.get("registrar")), canSuggest)),
     (name) =>
       Modules.registrar(name).pipe(
         Effect.flatMap((registrar) => offered(registrar.suggestions)),
         Effect.flatMap((propose) =>
           propose(
-            label,
-            Array.flatMap(sold, ({ registrar, tld }) => (registrar === name ? [tld] : [])),
+            Array.join(wanted.words, " "),
+            extensionsAt((registrar) => registrar === name),
             most,
           ),
         ),
@@ -457,12 +494,34 @@ export const suggest = Effect.fn("Registration.suggest")(function* ({ extensions
       ),
     { concurrency: "unbounded" },
   );
-  // Many of the names that come to mind are taken.
-  const near = Array.take(namesNear(label, Array.map(own, Struct.get("tld")), ideas), most * 3);
-  const answers = yield* check(Array.dedupe([...Array.flatten(proposed), ...near]));
-  return pipe(
-    answers,
+  const byHand = extensionsAt(Predicate.isNull);
+  const near = namesNear(wanted, extensionsAt(Predicate.not(canSuggest)), ideas);
+  const names = Array.dedupe(Array.filter(inTurns([...proposed, near]), suits));
+  const [atRegistrars, atRegistries] = Array.partition(names, (name) =>
+    Array.some(byHand, (tld) => Option.contains(extensionOf(name), tld)) ? Result.fail(name) : Result.succeed(name),
+  );
+  const taken = yield* inquiry(oursAmong(atRegistries));
+  const [asked, told] = yield* Effect.all(
+    [
+      // Many of the names that come to mind are taken.
+      check(Array.take(atRegistrars, most * 3)),
+      Whois.firstFree(
+        Array.filter(atRegistries, (name) => !HashSet.has(taken, name)),
+        most,
+      ),
+    ],
+    { concurrency: "unbounded" },
+  );
+  const free = pipe(
+    [...asked, ...told],
     Array.filter(({ costs, status }) => status === "available" || costs !== null),
+    Array.map((answer) => [answer.name, answer] as const),
+    HashMap.fromIterable,
+  );
+  return pipe(
+    names,
+    Array.map((name) => HashMap.get(free, name)),
+    Array.getSomes,
     Array.take(most),
   );
 });

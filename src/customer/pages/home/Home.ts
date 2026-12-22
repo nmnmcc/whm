@@ -138,7 +138,7 @@ export const Home = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { home: own, store, titles } = texts;
+      const { home: own, titles } = texts;
       const { format } = words;
       const { session, site } = visit;
       const written = Option.getOrNull(AsyncResult.value(h.queries.start));
@@ -281,7 +281,7 @@ export const Home = Html.component({
             ),
           domains: () =>
             hasDomains &&
-            h.section.class("wide stack").children(h.h2(titles.DomainSearch), SearchForm(h, words, store, {})),
+            h.section.class("wide stack").children(h.h2(titles.DomainSearch), SearchForm(h, words, texts, {})),
           products: () =>
             Array.isReadonlyArrayNonEmpty(groups) &&
             h.section.class("wide stack").children(

@@ -116,11 +116,21 @@ export const toAscii = (text: string): string => {
   return /^[\p{ASCII}]*$/u.test(name) ? String.toLowerCase(name) : (URL.parse(`http://${name}`)?.hostname ?? name);
 };
 
+/** A name as people write it, unless it only begins as if it were in ASCII form. */
+export const toLetters: (name: string) => Option.Option<string> = Option.liftThrowable(punycode.toUnicode);
+
+/** Whoever has such a name can be shown it in its own letters. */
+const isReadable = (name: string): boolean => Option.isSome(toLetters(name));
+
 /** A host or domain name in lower case, in ASCII form. */
 export const HostName = Schema.String.pipe(
   Schema.decode(SchemaTransformation.transform<string, string>({ decode: toAscii, encode: (text) => text })),
 )
-  .check(Schema.isMaxLength(253), Schema.isPattern(new RegExp(`^${label}(\\.${label})+$`), expects("host")))
+  .check(
+    Schema.isMaxLength(253),
+    Schema.isPattern(new RegExp(`^${label}(\\.${label})+$`), expects("host")),
+    Schema.makeFilter(isReadable, expects("host")),
+  )
   .pipe(Schema.brand("HostName"));
 export type HostName = typeof HostName.Type;
 
@@ -284,7 +294,10 @@ export const Extension = Schema.String.pipe(
     }),
   ),
 )
-  .check(Schema.isPattern(new RegExp(`^(\\.${label})+$`), expects("extension")))
+  .check(
+    Schema.isPattern(new RegExp(`^(\\.${label})+$`), expects("extension")),
+    Schema.makeFilter(isReadable, expects("extension")),
+  )
   .pipe(Schema.brand("Extension"));
 export type Extension = typeof Extension.Type;
 

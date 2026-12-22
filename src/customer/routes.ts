@@ -15,7 +15,6 @@ import {
   ContactId,
   DomainId,
   EmailLogId,
-  ExtensionCategoryId,
   InvoiceId,
   JointPaymentId,
   NetworkIssueId,
@@ -32,6 +31,7 @@ import { PayMethodsSearch, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
+import { Narrowing } from "#domain/Store";
 import { TicketNumber } from "#domain/Support";
 import { HostName, Line, Slug, Tag } from "#domain/Text";
 
@@ -49,7 +49,7 @@ export const CustomerRoute = Route.union({
     search: {
       name: text,
       transfer: Schema.optional(HostName),
-      category: Schema.optionalKey(ExtensionCategoryId),
+      ...Narrowing.fields,
     },
   }),
   /** What the registry says of a name, such as who has it. */

@@ -1,11 +1,13 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Predicate, Schema, String, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Ref, Schema, String, Struct } from "effect";
 import { Headers } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import { namesNear } from "#domain/DomainIdeas";
 import { ExtensionEdit, lengthOf } from "#domain/Extensions";
-import { HostName } from "#domain/Text";
+import { Extension, HostName } from "#domain/Text";
 import type { DomainRecord } from "#domain/Whois";
+import { ideas } from "#localization/catalogs/en/ideas";
 import { Registries } from "#server/modules/Registries";
 import { inquiry, operation } from "#server/Operation";
 import * as Store from "#server/Store";
@@ -16,7 +18,7 @@ import * as World from "../support/world.ts";
 const guest: Store.Visitor = { language: "en", customerId: null };
 
 const statesOf = (wanted: string) =>
-  Effect.map(Store.findDomains({ wanted }, guest), ({ domains }) =>
+  Effect.map(Store.findDomains({ wanted: World.wish(wanted) }, guest), ({ domains }) =>
     Array.map(domains, ({ name, state }) => `${name} ${state}`),
   );
 /** The rule that refuses something, if one does. */
@@ -68,6 +70,19 @@ const knowing = (
     whois: (_, asked) =>
       Effect.succeed(Array.contains(taken, asked) ? `Domain Name: ${String.toUpperCase(asked)}\r\n` : whois(asked)),
   });
+
+/** The names that are proposed to somebody, where some are taken, and those that a registry was asked about. */
+const ideasFor = Effect.fnUntraced(function* (wanted: string, taken: ReadonlyArray<string>) {
+  const registries = knowing(taken);
+  const asked = yield* Ref.make<ReadonlyArray<HostName>>([]);
+  const { domains } = yield* Store.suggestDomains({ wanted: World.wish(wanted) }, guest).pipe(
+    Effect.provideService(Registries, {
+      ...registries,
+      rdap: (server, one) => Effect.andThen(Ref.update(asked, Array.append(one)), registries.rdap(server, one)),
+    }),
+  );
+  return { names: Array.map(domains, Struct.get("name")), asked: yield* Ref.get(asked) };
+});
 
 const verisign = {
   objectClassName: "domain",
@@ -169,6 +184,40 @@ layer(World.layer, { buildPerTest: true })("Without a registrar", (test) => {
         "other.net available",
         "other.com available",
       ]);
+    }),
+  );
+
+  test.effect("other names are proposed with the first extensions whose registry tells what is free", () =>
+    Effect.gen(function* () {
+      yield* Effect.forEach([".de", ".jp", ".ch", ".at", ".net"], (extension) =>
+        operation(World.addExtension(extension, { registrar: null })),
+      );
+      yield* World.setRules({ suggestions: 5 });
+      assert.deepStrictEqual<unknown>((yield* ideasFor("cafe", ["cafeonline.net"])).names, [
+        "cafeonline.com",
+        "mycafe.com",
+        "mycafe.net",
+        "cafeshop.com",
+        "cafeshop.net",
+      ]);
+    }),
+  );
+
+  test.effect("registries are not asked for more names than are wanted, nor for long if all are taken", () =>
+    Effect.gen(function* () {
+      yield* operation(World.addExtension(".net", { registrar: null }));
+      yield* World.setRules({ suggestions: 3, suggestedExtensions: [".net"] });
+      yield* World.holding({ name: "mycafe.net" });
+      const { asked, names } = yield* ideasFor("cafe", ["cafeonline.net"]);
+      assert.deepStrictEqual<unknown>(names, ["cafeshop.net", "thecafe.net", "cafehub.net"]);
+      assert.notInclude(asked, HostName.make("mycafe.net"), "a customer has it here");
+      assert.isBelow(asked.length, 9);
+
+      const phrase = "one two three four five six seven";
+      const all = namesNear(World.wish(phrase), [Extension.make(".net")], ideas);
+      assert.isAbove(all.length, 20);
+      const none = yield* ideasFor(phrase, all);
+      assert.deepStrictEqual([none.names, none.asked.length], [[], 20]);
     }),
   );
 
