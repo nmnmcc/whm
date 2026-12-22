@@ -25,7 +25,7 @@ import { panels, type PanelSettings } from "#domain/Modules";
 
 import { exchange, Http, isSuccess, json } from "../Http.ts";
 import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
+import { type Account, define, type Held, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
 
@@ -156,7 +156,7 @@ const connect = (http: Http["Service"], server: Server) => {
     Effect.flatMap(ask(request, Acted), ({ action }) => settle(action));
 
   /** The machine of a service, if it still exists. */
-  const find = Effect.fn("Hetzner.find")(function* ({ data, id }: Account) {
+  const find = Effect.fn("Hetzner.find")(function* ({ data, id }: Held) {
     const { id: machine } = yield* Schema.decodeUnknownEffect(Kept)(data).pipe(
       Effect.catchTag("SchemaError", () => refused("It is not known which machine the service has.")),
     );
@@ -168,7 +168,7 @@ const connect = (http: Http["Service"], server: Server) => {
       : yield* refused(`The machine ${machine} does not have the label ${mark}=${id}. It may belong to someone else.`);
   });
 
-  const existing = (account: Account) =>
+  const existing = (account: Held) =>
     Effect.flatMap(
       find(account),
       Option.match({ onNone: () => refused("The machine does not exist any more."), onSome: Effect.succeed }),

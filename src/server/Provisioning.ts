@@ -156,14 +156,20 @@ const unchosenOf = Effect.fnUntraced(function* ({ productId }: Services.Service)
   return Record.fromEntries(Array.map(Array.filter(keys, String.isNonEmpty), (key) => [key, ""] as const));
 });
 
+/** Which account a service has at its panel. */
+const heldOf = ({ domain, id, moduleData, username }: Services.Service): Panel.Held => ({
+  id,
+  domain,
+  username,
+  data: moduleData,
+});
+
 /**
- * A service as its panel has to know it. A service without a module or a
- * server is at no panel: there is nothing to do for it, or staff do it.
+ * A service with its panel. A service without a module or a server is at no
+ * panel: there is nothing to do for it, or staff do it.
  */
-const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
+const panelOf = Effect.fnUntraced(function* (service: Services.Service) {
   const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const vault = yield* Vault;
   const drivers = yield* Panel.Panels;
   const { module, moduleSettings } = (yield* Services.productOf(service)) ?? { module: null, moduleSettings: {} };
   const server = Predicate.isNull(service.serverId)
@@ -172,6 +178,18 @@ const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched
   if (server !== undefined && Predicate.isNotNull(module) && server.module !== module) {
     return yield* refuse("module_unavailable");
   }
+  const place =
+    server === undefined || Predicate.isNull(module)
+      ? undefined
+      : { module, panel: yield* drivers[module].open(yield* serverOf(server), moduleSettings) };
+  return { service, place, byHand: Predicate.isNull(module) };
+});
+
+/** The account of a service as its panel has to make it. */
+const accountOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const vault = yield* Vault;
   const owner = yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } });
   const others = Predicate.isNull(service.serverId)
     ? []
@@ -180,15 +198,13 @@ const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched
         columns: { moduleData: true },
         orderBy: { id: "desc" },
       });
-  const account: Panel.Account = {
-    id: service.id,
+  return {
+    ...heldOf(service),
     owner: {
       ...Struct.pick(customer, ["name", "company", "email", "language"]),
       isProven: isReached(customer.email, owner ?? null),
       country: customer.address?.country ?? null,
     },
-    domain: service.domain,
-    username: service.username,
     password: Predicate.isNull(service.password) ? Redacted.make("") : yield* vault.open("service", service.password),
     quantity: service.quantity,
     options: {
@@ -196,15 +212,14 @@ const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched
       ...(yield* chosenOf(service)),
       ...(yield* featuresOf(service, switched)),
     },
-    data: service.moduleData,
     others: Array.map(others, Struct.get("moduleData")),
     fields: yield* CustomFields.secretsOf(service),
-  };
-  const place =
-    server === undefined || Predicate.isNull(module)
-      ? undefined
-      : { module, panel: yield* drivers[module].open(yield* serverOf(server), moduleSettings) };
-  return { service, account, place, byHand: Predicate.isNull(module) };
+  } satisfies Panel.Account;
+});
+
+/** A service with its panel and with all that this has to know to do something. */
+const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
+  return { ...(yield* panelOf(service)), account: yield* accountOf(service, switched) };
 });
 
 /** The service whose account an add-on changes, if that is how the add-on is set up. */
@@ -632,13 +647,11 @@ export const change = (subject: Subject) =>
     record: () => Effect.void,
   });
 
-/** The panel of a running service, for what only makes sense at one. */
+/** A running service with its panel, for what only makes sense at one. */
 const running = Effect.fnUntraced(function* ({ customerId, id }: Subject) {
-  const { account, place, service } = yield* inquiry(
-    ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), (found) => placeOf(found))),
-  );
+  const { place, service } = yield* inquiry(ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), panelOf)));
   if (!isRunningService(service.status)) return yield* refuse("service_not_active");
-  return place === undefined ? yield* refuse("module_unavailable") : { account, service, ...place };
+  return place === undefined ? yield* refuse("module_unavailable") : { service, ...place };
 });
 
 /** Gives the account of a service the password that whoever asks has chosen, and keeps it as the password of the service. */
@@ -709,10 +722,10 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
 
 /** Makes a mailbox for the domain of a service at its panel. */
 export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subject: Subject, mailbox: NewMailbox) {
-  const { account, module, panel, service } = yield* running(subject);
-  if (panel.addMailbox === undefined || account.domain === null) return yield* refuse("module_unavailable");
-  const address = `${mailbox.name}@${account.domain}`;
-  yield* panel.addMailbox(account, mailbox).pipe(logged(module, "mailbox", address, subject.customerId));
+  const { module, panel, service } = yield* running(subject);
+  if (panel.addMailbox === undefined || service.domain === null) return yield* refuse("module_unavailable");
+  const address = `${mailbox.name}@${service.domain}`;
+  yield* panel.addMailbox(heldOf(service), mailbox).pipe(logged(module, "mailbox", address, subject.customerId));
   return yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
@@ -724,8 +737,8 @@ export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subjec
 
 /** The mailboxes in the account of a service, as its panel tells. */
 export const mailboxes = Effect.fn("Provisioning.mailboxes")(function* (subject: Subject) {
-  const { account, panel } = yield* running(subject);
-  return panel.mailboxes === undefined ? yield* refuse("module_unavailable") : yield* panel.mailboxes(account);
+  const { panel, service } = yield* running(subject);
+  return panel.mailboxes === undefined ? yield* refuse("module_unavailable") : yield* panel.mailboxes(heldOf(service));
 });
 
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
@@ -783,11 +796,13 @@ export const act = Effect.fn("Provisioning.act")(function* (subject: Subject, ac
 
 /** A link that signs someone in to the panel of a service. */
 export const login = Effect.fn("Provisioning.login")(function* (subject: Subject, to: Shortcut | null) {
-  const { account, module, panel, service } = yield* running(subject);
+  const { module, panel, service } = yield* running(subject);
   if (panel.login === undefined || (to !== null && !Array.contains(shortcutsOf(module), to))) {
     return yield* refuse("module_unavailable");
   }
-  const url = yield* panel.login(account, to).pipe(logged(module, "login", account.username, subject.customerId));
+  const url = yield* panel
+    .login(heldOf(service), to)
+    .pipe(logged(module, "login", service.username, subject.customerId));
   yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
@@ -799,8 +814,8 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
 });
 
 export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
-  const { account, panel } = yield* running(subject);
-  return panel.usage === undefined ? yield* refuse("module_unavailable") : yield* panel.usage(account);
+  const { panel, service } = yield* running(subject);
+  return panel.usage === undefined ? yield* refuse("module_unavailable") : yield* panel.usage(heldOf(service));
 });
 
 /** A server with its driver. */

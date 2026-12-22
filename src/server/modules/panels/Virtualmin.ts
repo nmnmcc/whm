@@ -17,7 +17,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 
 import { exchange, Http, isSuccess, json } from "../Http.ts";
 import { type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
-import { type Account, define, type Listed, type Server } from "../Panel.ts";
+import { type Account, define, type Held, type Listed, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { type Limits, limitsOf } from "./Limits.ts";
 import { once } from "./Once.ts";
@@ -167,12 +167,12 @@ const listedOf = ({ name, values }: (typeof Listing.Type)["data"][number]): List
   };
 };
 
-const domainOf = ({ domain }: Account): Effect.Effect<string, ModuleError> =>
+const domainOf = ({ domain }: Held): Effect.Effect<string, ModuleError> =>
   domain === null ? refused("Virtualmin makes every virtual server for a domain.") : Effect.succeed(domain);
 
 /** A server of the same domain may be someone else's. The user is chosen for one service alone. */
 const isOf =
-  ({ username }: Account) =>
+  ({ username }: Held) =>
   (values: Values) =>
     valueOf(values, "username") === username;
 
@@ -188,7 +188,7 @@ export const virtualmin = Effect.map(Http, (http) =>
       const isDisabled = (domain: string) => Effect.map(shown(domain), (values) => Record.has(values, "disabled"));
 
       /** The virtual server of a service, by its domain. */
-      const existing = Effect.fn("Virtualmin.existing")(function* (account: Account) {
+      const existing = Effect.fn("Virtualmin.existing")(function* (account: Held) {
         const domain = yield* domainOf(account);
         const values = yield* shown(domain);
         return isOf(account)(values)
