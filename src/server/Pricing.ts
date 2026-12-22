@@ -828,7 +828,6 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
     return { ...service, parentId: item.parentId, services, addons: none, ...Struct.pick(item, saidLast) };
   }
   if (Predicate.isNull(product.groupId)) return yield* refuse("product_not_available");
-  if (product.requireDomain && Predicate.isNull(item.domain)) return yield* refuse("domain_required");
   const service = yield* priced(
     product,
     { ...item, quantity },

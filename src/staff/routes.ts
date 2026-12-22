@@ -564,7 +564,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   FollowUp: "customers",
   Orders: "orders",
   OrderLabels: "settings",
-  NewOrder: "orders",
+  NewOrder: "orders.change",
   Order: "orders",
   Services: "services",
   NewService: "services",
