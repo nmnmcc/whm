@@ -172,7 +172,7 @@ const Frame = Html.component({
       });
 
     return Telling(h, words, () =>
-      h.div.class("office").children(
+      h.div.class("office dense").children(
         skip,
         NavigationRail(h, {
           label: common.menu,

@@ -1409,6 +1409,13 @@
   .list tfoot .total :is(th, td) {
     font: var(--title-medium);
   }
+  /* Staff see many rows at once. */
+  .dense .list :is(tbody, tfoot) :is(th, td) {
+    padding-block: 0.75rem;
+  }
+  .dense .list thead :is(th, td) {
+    padding-block: 0.875rem;
+  }
 
   @media (width < 600px) {
     .list:not(.list-fixed) thead {
