@@ -296,6 +296,9 @@ export type TraitId = typeof TraitId.Type;
 export const TodoId = id().pipe(Schema.brand("TodoId"));
 export type TodoId = typeof TodoId.Type;
 
+export const VersionId = id().pipe(Schema.brand("VersionId"));
+export type VersionId = typeof VersionId.Type;
+
 /** What a customer pays at once: an invoice, or several of them together. */
 export const PayableId = Schema.Union([InvoiceId, JointPaymentId]);
 export type PayableId = typeof PayableId.Type;

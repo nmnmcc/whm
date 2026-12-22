@@ -23,6 +23,7 @@ import { Registrant } from "#domain/Registrant";
 import { companyCountry, setting, Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 import type { CustomerStatus } from "#domain/Vocabulary";
+import { inEachLanguage } from "#localization/Catalogs";
 
 import { Actor, type ActorKind, columns } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
@@ -52,22 +53,31 @@ export class Office extends Context.Service<
 /** Where the rules of the operator are stored. */
 export const settingsKey = "settings";
 
+/** Until somebody has set it up, visitors only read what is to be done. */
+const beforeInstallation: Partial<typeof Settings.Encoded> = {
+  maintenance: true,
+  maintenanceText: inEachLanguage(({ installation }) => installation.notSetUp),
+};
+
 /** The rules as `decodeSettings` reads them. */
 export const storedSettings = { text: sql<string>`${tables.settings.value}::text` };
 
 const SettingsText = Schema.fromJsonString(KeptSettings);
 
 /** Every operation reads the rules, and they seldom change. So what the last text said is not found out again. */
-const decoded = MutableRef.make<{ readonly text: string; readonly settings: KeptSettings } | null>(null);
+const decoded = MutableRef.make<{ readonly text: string | null; readonly settings: KeptSettings } | null>(null);
 
 export const decodeSettings = Effect.fnUntraced(function* (stored: ReadonlyArray<{ readonly text: string }>) {
-  const text = Option.match(Array.head(stored), { onNone: () => "{}", onSome: Struct.get("text") });
+  const text = Option.getOrNull(Option.map(Array.head(stored), Struct.get("text")));
   const before = MutableRef.get(decoded);
-  if (before?.text === text) return before.settings;
-  const settings = yield* Effect.orDie(Schema.decodeEffect(SettingsText)(text));
+  if (before !== null && before.text === text) return before.settings;
+  const settings =
+    text === null
+      ? yield* Schema.decodeEffect(KeptSettings)(beforeInstallation)
+      : yield* Schema.decodeEffect(SettingsText)(text);
   MutableRef.set(decoded, { text, settings });
   return settings;
-});
+}, Effect.orDie);
 
 const officeOf = (settings: KeptSettings) =>
   Effect.map(DateTime.now, (now) =>

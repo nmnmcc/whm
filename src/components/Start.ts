@@ -8,6 +8,7 @@ import type { Reading, SiteView } from "#domain/Site";
 
 import { Confirmer, confirming } from "./Confirming.ts";
 import { tell } from "./Cookie.ts";
+import { noticing, renewing } from "./Outdated.ts";
 import { proving } from "./Proving.ts";
 import { type Said, solver } from "./Widgets.ts";
 
@@ -42,6 +43,7 @@ export const http = (base: string, said: Said) =>
         confirming(ask),
         proving(yield* solver(said)),
         HttpClient.mapRequest(HttpClientRequest.prependUrl(base)),
+        noticing,
         HttpClient.tap(({ status }) => (status === 401 ? Effect.sync(() => window.location.reload()) : Effect.void)),
       );
     }),
@@ -56,15 +58,17 @@ export const storage = KeyValueStore.layerStorage(() => window.localStorage).pip
 );
 
 /**
- * After an update, the server no longer has the scripts of the version that is
- * open here. It has the next page as a whole, which is then asked for. If that
- * one does not get its scripts either, it says so and is not asked for again.
+ * After an update, the next page is asked for as a whole. The server keeps the
+ * scripts of the version that is open here for a while. Once it does not have
+ * them any more, the page is asked for again. If that one does not get its
+ * scripts either, it says so and is not asked for again.
  */
 export const replaceWhenOutdated = ({ adopted }: { readonly adopted: Effect.Effect<void> }) =>
-  Effect.andThen(
-    adopted,
-    Effect.sync(() => window.addEventListener("vite:preloadError", () => window.location.reload())),
-  );
+  Effect.gen(function* () {
+    yield* adopted;
+    yield* Effect.sync(() => window.addEventListener("vite:preloadError", () => window.location.reload()));
+    yield* Effect.forkScoped(renewing);
+  });
 
 /**
  * Tells the server what time it is here, for whoever has not chosen a time zone. A page that the server made in the

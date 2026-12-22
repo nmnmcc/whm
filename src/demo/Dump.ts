@@ -27,7 +27,7 @@ import * as World from "./World.ts";
 const unseen = Layer.mergeAll(
   Layer.succeed(Mailer, Mailer.of({ isReal: false, send: () => Effect.void, check: () => Effect.void })),
   Layer.succeed(Printer, Printer.of({ print: () => Effect.succeed(new Uint8Array()) })),
-  Layer.succeed(Assets, Assets.of({ vite: null, tags: () => "" })),
+  Layer.succeed(Assets, Assets.of({ vite: null, build: null, tags: () => "" })),
 );
 
 const migrated = Effect.gen(function* () {
@@ -40,6 +40,7 @@ const furnished = Effect.gen(function* () {
   yield* Installations.install(
     yield* given(Installation, {
       companyName: "Aoi Hosting",
+      companyAddress: null,
       language: "en",
       timeZone: "Asia/Tokyo",
       currency: "EUR",

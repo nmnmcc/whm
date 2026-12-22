@@ -915,6 +915,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
           database,
           Layer.provide(dumper, database),
           NodeCrypto.layer,
+          NodeServices.layer,
         ),
       ),
     ),
@@ -1422,16 +1423,15 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
 /** Makes the installation ready with its first administrator, who may do everything. */
 export const installed = (admin: Parameters<typeof Installations.install>[0]["admin"]) =>
   Effect.gen(function* () {
-    yield* Installations.install({
+    const id = yield* Installations.install({
       companyName: "Analytical Hosting",
+      companyAddress: null,
       language: "en",
       timeZone: "Europe/London",
       currency: usd,
       admin,
     });
-    const { read } = yield* Database;
-    const { id } = yield* known(read.query.admins.findFirst({ where: { email: admin.email } }));
-    return { _tag: "Admin", id } satisfies Person;
+    return { _tag: "Admin", id: Option.getOrThrow(id) } satisfies Person;
   });
 
 /** Signs someone in who has nothing to show but the password. Answers the token of the session. */

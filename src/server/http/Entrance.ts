@@ -9,6 +9,7 @@ import { Api } from "#domain/api/Api";
 import * as Accounts from "../Accounts.ts";
 import * as Credentials from "../Credentials.ts";
 import * as EntryLinks from "../EntryLinks.ts";
+import * as Installations from "../Installations.ts";
 import { operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 
@@ -63,5 +64,8 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
     resetPassword: ({ payload }) => Effect.map(asStranger(Credentials.resetPassword(payload)), (realm) => ({ realm })),
     enter: ({ payload }) =>
       Effect.flatMap(asStranger(operation(EntryLinks.follow(payload.token))), (token) => enter("customer", token)),
+    isInstallable: ({ query }) => Installations.isOpenTo(query.token),
+    install: ({ payload }) =>
+      Effect.flatMap(asStranger(Installations.follow(payload)), (token) => enter("staff", token)),
   }),
 );

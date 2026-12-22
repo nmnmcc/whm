@@ -1,0 +1,143 @@
+name: Release
+
+# Nothing but a tag that someone pushes makes a release, such as v0.1.0.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+env:
+  IMAGE: ghcr.io/nmnmcc/wsctl
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      number: ${{ steps.version.outputs.number }}
+      line: ${{ steps.version.outputs.line }}
+      newest: ${{ steps.version.outputs.newest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # Whoever starts compose.yaml gets this version, and Health compares the number in package.json with the tag.
+      - name: The tag, the packages and compose.yaml name one version
+        id: version
+        run: |
+          number=${GITHUB_REF_NAME#v}
+          line=${number%.*}
+          for manifest in package.json packages/*/package.json; do
+            test "$(jq --raw-output .version "$manifest")" = "$number"
+          done
+          grep --fixed-strings --line-regexp "  image: $IMAGE:\${WSCTL_VERSION:-$line}" compose.yaml
+          newest=$(git tag --list 'v[0-9]*' | grep --extended-regexp '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort --version-sort | tail --lines=1)
+          {
+            echo "number=$number"
+            echo "line=$line"
+            echo "newest=$([ "$newest" = "$GITHUB_REF_NAME" ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test
+    uses: ./.github/workflows/test.yml
+
+  # Runs what is in the source and in its dependencies, so it may write nowhere.
+  build:
+    name: Build
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: The image
+        run: |
+          mkdir release image
+          docker buildx build --file Containerfile --platform linux/amd64,linux/arm64 --provenance=false \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --output type=oci,dest=image/wsctl.tar .
+      - name: The files for a machine without Docker, and the client of the API
+        run: |
+          docker buildx build --file Containerfile --target files --output "type=local,dest=wsctl-$VERSION" .
+          tar --create --gzip --sort=name --owner=0 --group=0 --numeric-owner \
+            --file "release/wsctl-$VERSION.tar.gz" "wsctl-$VERSION"
+          docker buildx build --file Containerfile --target client --output type=local,dest=release .
+          cp compose.yaml release/
+          cd release
+          sha256sum -- * > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: image
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release
+          compression-level: 0
+          retention-days: 1
+
+  # Runs nothing of the project or of its dependencies, as it may write.
+  publish:
+    name: Publish
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    env:
+      VERSION: ${{ needs.version.outputs.number }}
+      LINE: ${{ needs.version.outputs.line }}
+      NEWEST: ${{ needs.version.outputs.newest }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: The image, by its own number
+        id: image
+        run: |
+          skopeo copy --all --preserve-digests --digestfile digest \
+            oci-archive:image/wsctl.tar "docker://$IMAGE:$VERSION"
+          echo "digest=$(cat digest)" >> "$GITHUB_OUTPUT"
+      # Both are signed for as made here from this commit, which `gh attestation verify` can tell.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: release/SHA256SUMS
+      - name: The release, with a page of what has changed
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --latest="$NEWEST" --title "wsctl $VERSION" release/*
+      # From here on, installations that update by themselves take it.
+      - name: The image, as the newest of its line
+        run: |
+          skopeo copy --all --preserve-digests "docker://$IMAGE:$VERSION" "docker://$IMAGE:$LINE"
+          if [ "$NEWEST" = true ]; then
+            skopeo copy --all --preserve-digests "docker://$IMAGE:$VERSION" "docker://$IMAGE:latest"
+          fi

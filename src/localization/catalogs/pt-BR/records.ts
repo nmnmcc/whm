@@ -462,6 +462,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Nova chave criada para entrar no servidor de backup",
   BackupMade: ({ name, size }) => `Backup feito: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Backup baixado: ${name}`,
+  VersionChanged: ({ backup, from, to }) =>
+    `${from === null ? `Plugins do wsctl ${to} atualizados` : `wsctl atualizado de ${from} para ${to}`}. Antes disso, foi feito o backup ${backup}`,
   NoteAdded: ({ sticky }) => (sticky ? "Nota fixada adicionada" : "Nota adicionada"),
   NoteEdited: ({ sticky }) => (sticky ? "Nota fixada alterada" : "Nota alterada"),
   NoteRemoved: () => "Nota removida",
@@ -488,6 +490,7 @@ export const installation: Messages["installation"] = {
   billing: "Financeiro",
   onHold: "Em espera",
   inProgress: "Em andamento",
+  notSetUp: "O wsctl está em execução, mas ainda não foi configurado. O link para isso está na saída do servidor.",
 };
 
 export const event: Messages["event"] = {

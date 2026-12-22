@@ -75,7 +75,7 @@ const lacking = Effect.fnUntraced(
 );
 
 /** The commit of the source that runs, if it lies in a repository. */
-const commit = Effect.gen(function* () {
+export const commit = Effect.gen(function* () {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;

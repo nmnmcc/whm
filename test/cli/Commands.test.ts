@@ -2,83 +2,20 @@
 import { NodeServices } from "@effect/platform-node";
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer } from "@effect/vitest";
-import { Array, Config, Context, Effect, FileSystem, Layer, Schema, Stream, String, Struct } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { SqlClient, type SqlError } from "effect/sql";
+import { Array, Effect, Layer, Schema, String, Struct } from "effect";
 
 import { DailyForecast, DailySummary } from "#domain/DailyWork";
 import { Examination, Status } from "#domain/Health";
 import * as Variables from "#server/Variables";
 
 import * as TestDatabase from "../support/database.ts";
-
-type Environment = Readonly<Record<string, string>>;
-
-/** Runs a command to its end, in an environment that has nothing else. */
-const run = Effect.fnUntraced(function* (args: ReadonlyArray<string>, env: Environment) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const running = yield* spawner.spawn(
-    ChildProcess.make("node", ["src/main.ts", ...args], {
-      env: { PATH: yield* Config.String("PATH"), ...env },
-      extendEnv: false,
-      // Nobody is there to answer.
-      stdin: "ignore",
-    }),
-  );
-  const textOf = (bytes: typeof running.stdout) => Stream.mkString(Stream.decodeText(bytes));
-  const [out, err, code] = yield* Effect.all([textOf(running.stdout), textOf(running.stderr), running.exitCode], {
-    concurrency: 3,
-  });
-  return { out, err, code: Number(code) };
-}, Effect.scoped);
-
-/** A port that nothing listens on: the system has just given it to a server that is closed again. */
-const freePort = Effect.scoped(
-  Effect.gen(function* () {
-    const { address } = yield* NodeSocketServer.make({ port: 0, host: "127.0.0.1" });
-    assert(address._tag === "InetAddressV4");
-    return address.port;
-  }),
-);
+import { complete, freePort, installed, meddle, run } from "../support/program.ts";
 
 const examined = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Examination)));
 const told = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Status)));
 
 const foreseen = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(DailyForecast)));
 const summed = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(DailySummary)));
-
-/** Everything that wsctl needs but a database, and scripts that nobody asks for. */
-const complete = Effect.gen(function* () {
-  const files = yield* FileSystem.FileSystem;
-  return {
-    WSCTL_SECRET_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-    WSCTL_URL: "https://my.example.com",
-    WSCTL_TRUSTED_PROXIES: "127.0.0.1/32",
-    WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped(),
-    WSCTL_FONTS: yield* Config.String("WSCTL_FONTS"),
-    WSCTL_VITE_URL: "http://localhost:1",
-  };
-});
-
-/** The environment of an installation of its own, whose tables are up to date. */
-const installed = Effect.gen(function* () {
-  const url = new URL(yield* Config.String("WSCTL_TEST_DATABASE_URL"));
-  url.pathname = yield* TestDatabase.copy;
-  // Without a name in its address, the database is used as who runs wsctl.
-  return { ...(yield* complete), USER: yield* Config.String("USER"), WSCTL_DATABASE_URL: url.href };
-});
-
-/** Changes the database of an installation behind its back. */
-const meddle = (
-  env: Environment,
-  change: (sql: SqlClient.SqlClient) => Effect.Effect<ReadonlyArray<object>, SqlError.SqlError>,
-) =>
-  Effect.scoped(
-    Effect.flatMap(
-      Layer.build(TestDatabase.layerOf(String.slice(1)(new URL(env["WSCTL_DATABASE_URL"] ?? "").pathname))),
-      (context) => change(Context.get(context, SqlClient.SqlClient)),
-    ),
-  );
 
 /** As if a new version had come whose last migration was not applied yet. */
 const behind = Effect.gen(function* () {
@@ -200,8 +137,8 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.isAbove(migrations.applied, 0);
       assert.strictEqual(status.code, 78);
       assert.include((yield* run(["status"], env)).out, served.err);
-      // The queue makes its table by itself, but not for somebody who only looks.
-      assert.isEmpty(yield* meddle(env, (sql) => sql`select from pg_tables where tablename = 'jobs'`));
+      // Whoever only looks brings nothing up to date.
+      assert.isEmpty(yield* meddle(env, (sql) => sql`select from drizzle.__drizzle_migrations where name = ${name}`));
     }),
   );
 

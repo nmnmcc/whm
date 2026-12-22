@@ -469,6 +469,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Neuen Schlüssel für die Anmeldung beim Sicherungsserver erstellt",
   BackupMade: ({ name, size }) => `Sicherung erstellt: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Sicherung heruntergeladen: ${name}`,
+  VersionChanged: ({ backup, from, to }) =>
+    `${from === null ? `Erweiterungen von wsctl ${to} aktualisiert` : `wsctl von ${from} auf ${to} aktualisiert`}. Zuvor wurde die Sicherung ${backup} erstellt`,
   NoteAdded: ({ sticky }) => (sticky ? "Angeheftete Notiz hinzugefügt" : "Notiz hinzugefügt"),
   NoteEdited: ({ sticky }) => (sticky ? "Angeheftete Notiz geändert" : "Notiz geändert"),
   NoteRemoved: () => "Notiz entfernt",
@@ -493,6 +495,7 @@ export const installation: Messages["installation"] = {
   billing: "Buchhaltung",
   onHold: "Zurückgestellt",
   inProgress: "In Bearbeitung",
+  notSetUp: "wsctl läuft, ist aber noch nicht eingerichtet. Den Link dafür finden Sie in der Ausgabe des Servers.",
 };
 
 export const event: Messages["event"] = {

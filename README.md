@@ -19,7 +19,7 @@ The demo is no video and no shared server: it is all of wsctl, with PostgreSQL i
 
 > **Complete in scope, young in use.** What is described here is implemented and tested, the connections to other systems
 > against simulated ones rather than live accounts. No provider runs it in production yet. Try your own panel, registrar and
-> payment accounts in their sandboxes first. There is no release so far.
+> payment accounts in their sandboxes first. Until version 0.1.0 is out, it runs only from its source.
 
 ## What it does
 
@@ -55,7 +55,17 @@ The demo is no video and no shared server: it is all of wsctl, with PostgreSQL i
 
 ## Running it
 
-You need Node.js 26, pnpm, PostgreSQL 18 or later, and the fonts Noto Sans and Noto Sans CJK.
+From version 0.1.0 on, a machine with Docker needs one file and one command. The log then has a link, which opens the page
+that sets wsctl up:
+
+```bash
+curl --location --remote-name https://github.com/nmnmcc/wsctl/releases/latest/download/compose.yaml
+echo WSCTL_URL=https://my.example.com > .env
+docker compose up --detach
+docker compose logs wsctl
+```
+
+From the source, you need Node.js 26, pnpm, PostgreSQL 18 or later, and the fonts Noto Sans and Noto Sans CJK.
 
 ```bash
 git clone https://github.com/nmnmcc/wsctl && cd wsctl

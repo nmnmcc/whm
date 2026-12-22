@@ -328,6 +328,7 @@ export const common: Common = {
     title: "Une erreur est survenue",
     invalid: "Le formulaire contient une erreur. Veuillez vérifier votre saisie.",
     tooLarge: "Ce que vous avez envoyé est trop volumineux.",
+    outdated: "Cette page date d’avant une mise à jour. Rechargez-la pour continuer.",
     unreachable: "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.",
     broken: "Une erreur s’est produite de notre côté. Veuillez réessayer plus tard.",
   },

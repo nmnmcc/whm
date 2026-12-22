@@ -92,6 +92,10 @@ export const health: StaffTexts["health"] = {
     jobs: "Wartende Aufgaben",
     lastBackup: "Letzte Sicherung",
     noBackup: "Noch keine",
+    lastUpdate: "Letzte Aktualisierung",
+    fromTo: (from: string | null, to: string) =>
+      from === null ? `die Erweiterungen von ${to}` : `von ${from} auf ${to}`,
+    backupBefore: "Sicherung davor",
     backups: {
       unplanned:
         "wsctl erstellt keine Sicherungen, solange kein Ziel dafür festgelegt ist. Nehmen Sie bis dahin die Datenbank, das Verzeichnis der Anhänge und den geheimen Schlüssel in Ihre eigene Datensicherung auf.",

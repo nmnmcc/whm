@@ -72,6 +72,9 @@ export const health: StaffTexts["health"] = {
     jobs: "等待中的任务",
     lastBackup: "上次备份",
     noBackup: "暂无",
+    lastUpdate: "上次更新",
+    fromTo: (from: string | null, to: string) => (from === null ? `${to} 的插件` : `从 ${from} 到 ${to}`),
+    backupBefore: "更新前的备份",
     backups: {
       unplanned:
         "尚未设置备份的存放位置，因此 wsctl 不会进行备份。在设置之前，请在您自己的备份中包含数据库、附件目录和密钥。",
