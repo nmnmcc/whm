@@ -16,7 +16,8 @@ import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
 import { permitted } from "./Access.ts";
 
-const send = <E>({
+/** Answers with a file for a spreadsheet. */
+export const send = <E>({
   content,
   name,
   type,

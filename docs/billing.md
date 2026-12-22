@@ -134,8 +134,8 @@ Under **Setup → Order statuses** you can make statuses of your own, such as �
 place in the list. Each counts as one of those that wsctl has. Only staff see them, and an order loses its own status
 when the other one changes.
 
-In the list of orders, several can be accepted, cancelled or deleted at once. Those for which a rule forbids it stay as they
-are, and you read why. **Write to their customers** begins a [mail](mail.md#write-to-customers) to all who placed the chosen
+Tick some orders [in the list](first-steps.md#lists) to accept, cancel or delete them at once. Those for which a rule forbids
+it stay as they are and stay ticked, and you read why. **Write to their customers** begins a [mail](mail.md#write-to-customers) to all who placed the chosen
 orders, each of them once.
 
 **Cancel orders that stay unpaid** cancels an order that is still unpaid so many days after its invoice was due. It is off at
@@ -199,8 +199,8 @@ has changed until you press the button, wsctl does nothing and asks you to check
 
 ### Several things of one customer
 
-On the page of a customer, **Services and domains** lists everything that the customer has or had. Choose some of it, and
-below what is to be done with all of them:
+On the page of a customer, **Services and domains** lists everything that the customer has or had. Tick some of it, press
+**Choose what to do**, and say what is to be done with all of them:
 
 - set the next due date, the price for each period, the billing cycle or the payment method, put off the suspension, or set
   another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
@@ -1039,7 +1039,8 @@ an account by it, the one to **Decide who can sign in and who gets mails**.
 
 ## Customer groups
 
-A group in **Customers → Customer groups** says what holds for all customers in it:
+A group in **Customers → Customer groups** says what holds for all customers in it. You put them into it one by one on their
+page, or several at once: tick them in **Customers → Customers** and choose **Put into a group**.
 
 - **Discount**, as above.
 - **Never suspended for not paying**: their services are neither suspended nor ended, and they still get their reminders.

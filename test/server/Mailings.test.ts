@@ -85,6 +85,23 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
     }),
   );
 
+  test.effect("go to the customers who were chosen from the list, and to nobody else", () =>
+    Effect.gen(function* () {
+      const [ada, , cleo] = yield* Effect.forEach(["ada", "ben", "cleo"], (name) =>
+        World.addCustomer(name, { email: Email.make(`${name}@example.com`), marketing: name === "ada" }),
+      );
+      assert.isDefined(ada);
+      assert.isDefined(cleo);
+      const chosen = (isMarketing: boolean): Mailing => ({
+        ...about(ada.id, undefined, undefined, isMarketing),
+        audience: { _tag: "Customers", ids: [ada.id, cleo.id] },
+      });
+      assert.sameDeepMembers(yield* sent(chosen(false)), [["ada@example.com"], ["cleo@example.com"]]);
+      // Being chosen is no consent to news.
+      assert.deepStrictEqual(yield* sent(chosen(true)), [["ada@example.com"]]);
+    }),
+  );
+
   test.effect("take nobody and nothing from another account", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");

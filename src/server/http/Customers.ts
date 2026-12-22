@@ -9,14 +9,17 @@ import * as Accounts from "../Accounts.ts";
 import * as CustomFields from "../CustomFields.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as Erasure from "../Erasure.ts";
+import * as Exports from "../Exports.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
+import * as Several from "../Several.ts";
 import * as TaxIds from "../TaxIds.ts";
 import * as Totals from "../Totals.ts";
 import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 import { keep } from "./Entrance.ts";
+import { send } from "./Reports.ts";
 
 interface Request {
   readonly params: { readonly id: CustomerId };
@@ -37,6 +40,13 @@ export const change =
 export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Accounts.list(query)),
+    choices: () => inquiry(Accounts.choices),
+    file: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) =>
+        Effect.map(inquiry(Exports.ofCustomers(query.customers, session)), send),
+      ),
+    group: ({ payload: { customers, groupId } }) =>
+      Several.each(customers, (id) => operation(withAccount(id)(Accounts.join(groupId)))),
     add: ({ payload }) => operation(Accounts.create(payload)),
     fields: () => inquiry(CustomFields.askedFields({ _tag: "Customers" }, "staff")),
     get: read(Accounts.staffView),

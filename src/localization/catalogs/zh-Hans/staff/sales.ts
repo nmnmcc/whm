@@ -29,7 +29,10 @@ export const sales: StaffTexts["sales"] = {
   several: {
     all: "全选",
     none: "取消全选",
-    nothing: "请先从列表中选择。",
+    choose: (name: string) => `选择 ${name}`,
+    /** In the bar that has what can be done with them. */
+    count: (number: string) => `已选 ${number} 项`,
+    deed: "对所选项目的操作",
     done: "全部完成。",
     refused: "以下项目保持不变，其余均已完成：",
     write: "给这些客户写邮件",
@@ -94,10 +97,12 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "订单号",
-    choose: (number: string) => `选择订单 ${number}`,
-    deed: "对所选订单",
-    go: "执行",
     deeds: { accept: "接受", cancelled: "取消", fraud: "标记为欺诈", remove: "删除" },
+    questions: {
+      cancelled: "要取消所选订单吗？",
+      fraud: "要将所选订单标记为欺诈吗？",
+      remove: "要删除所选订单吗？",
+    },
     withdrawHint: "尚未开通的内容和未付的账单会一起取消，已开通的内容继续运行。",
     removeHint: "只会删除已取消或标记为欺诈的订单，以及其中从未开通的内容。",
   },

@@ -16,6 +16,7 @@ import {
   HashSet,
   Layer,
   Option,
+  Order,
   pipe,
   Record,
   Redacted,
@@ -67,6 +68,12 @@ const kindOf = ({ _tag, search }: Route): string =>
 
 /** The heading of a page on which nothing is still to come. */
 const heading = "body:not(:has(.loading)) h1";
+
+const collator = new Intl.Collator("en");
+const inEnglish = Order.make<string>((self, that) => {
+  const result = collator.compare(self, that);
+  return result < 0 ? -1 : result > 0 ? 1 : 0;
+});
 
 /** What changes something: to send a form, unless it only filters a list, and to have something done. */
 const changing = "main :is(form:not([method=get]) button[type=submit], .action button):not(:disabled)";
@@ -396,6 +403,109 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       yield* asked(() => page.keyboard.press("Enter"));
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Lena Schmidt" }).waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let staff put a list in order, choose from it and go through it with the keyboard", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const rows = page.locator(".records tbody th a");
+      const head = page.getByRole("columnheader", { name: "Name" });
+      const bar = page.getByRole("group", { name: "With what is chosen" });
+      const everyone = page.getByRole("checkbox", { name: "Choose all" });
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      const names = asked(() => rows.allInnerTexts());
+      const isAtFirst = asked(() => rows.first().evaluate((row) => row === document.activeElement));
+
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      yield* asked(() => head.getByRole("button").click());
+      yield* asked(() => page.waitForURL("**/admin/customers?order=name"));
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => head.getAttribute("aria-sort")), "ascending");
+      const ordered = yield* names;
+      assert.isAbove(ordered.length, 2);
+      assert.deepStrictEqual(ordered, Array.sort(ordered, inEnglish));
+
+      // Everything that a filter offers can be chosen, and taken back.
+      const debt = page.getByRole("button", { name: "To be paid" }).first();
+      yield* asked(() => debt.click());
+      yield* asked(() => page.getByRole("menuitemradio", { name: "Owes money" }).click());
+      yield* asked(() => page.waitForURL("**/admin/customers?owing=any&order=name"));
+      yield* asked(() => page.getByRole("button", { name: "Owes money" }).click());
+      yield* asked(() => page.getByRole("menuitemradio", { name: "All" }).click());
+      yield* asked(() => page.waitForURL("**/admin/customers?order=name"));
+      yield* asked(() => rows.nth(ordered.length - 1).waitFor());
+
+      assert.strictEqual(yield* asked(() => bar.count()), 0);
+      yield* asked(() => rows.first().focus());
+      yield* press("ArrowDown");
+      yield* press("x");
+      yield* asked(() => bar.getByText("1 chosen", { exact: true }).waitFor());
+      assert.isTrue(yield* asked(() => page.getByRole("checkbox", { name: `Choose ${ordered[1]}` }).isChecked()));
+      assert.strictEqual(yield* asked(() => everyone.getAttribute("aria-checked")), "mixed");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => rows.nth(1).focus());
+      yield* press("x");
+      yield* asked(() => bar.waitFor({ state: "detached" }));
+
+      // Nobody is lost once the bar has gone with what they pressed in it.
+      yield* asked(() => everyone.click());
+      yield* asked(() => bar.getByRole("button", { name: "Choose none" }).click());
+      yield* asked(() => page.locator(".several:focus").waitFor());
+
+      yield* asked(() => rows.last().focus());
+      yield* press("Home");
+      assert.isTrue(yield* isAtFirst);
+      yield* press("Enter");
+      yield* asked(() => page.getByRole("heading", { level: 1, name: ordered[0] ?? "" }).waitFor());
+      yield* asked(() => page.goBack());
+      yield* asked(() => rows.first().waitFor());
+      assert.deepStrictEqual(yield* names, ordered);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have many rows on a wide screen, and a card for each where there is little room", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const row = page.locator(".records tbody tr").first();
+      const box = Effect.flatMap(
+        asked(() => row.boundingBox()),
+        (found) => Effect.fromNullishOr(found),
+      );
+      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      const { height, y } = yield* box;
+      assert.isAtLeast(Math.floor((wide.height - y) / height), 12);
+
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      const middles = asked(() =>
+        row.locator("th, td:has([data-beside])").evaluateAll((cells) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          cells.flatMap((cell) => {
+            const { height: high, top } = cell.getBoundingClientRect();
+            return cell.checkVisibility() ? [Math.round(top + high / 2)] : [];
+          }),
+        ),
+      );
+      // The second is what a wide screen shows when it is enlarged to twice the size.
+      for (const viewport of [
+        { width: 390, height: 844 },
+        { width: 640, height: 450 },
+      ]) {
+        yield* asked(() => page.setViewportSize(viewport));
+        assert.isAtMost(yield* asked(() => page.evaluate(() => document.documentElement.scrollWidth)), viewport.width);
+        const [name, ...beside] = yield* middles;
+        assert.isNotEmpty(beside);
+        for (const middle of beside) assert.closeTo(middle, name ?? 0, 2);
+      }
     }).pipe(Effect.scoped),
   );
 

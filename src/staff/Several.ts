@@ -1,90 +1,198 @@
 /**
- * Work on several things of a list at once: the boxes by which they are
- * chosen, and what was not done. Whoever may not do the work sees the list
- * without them.
+ * Work on several things of a list at once. The list around its rows keeps
+ * which of them are chosen, in a bar that is there as long as some are. What
+ * is in the bar works on them and tells the list what was refused: that stays
+ * chosen, with the reason, and everything else is done.
  */
-import { Button } from "@nmnmcc/material/Button";
-import { Checkbox } from "@nmnmcc/material/Checkbox";
-import { Array } from "effect";
-import type { Html } from "effect/ui/html";
+import { IconButton } from "@nmnmcc/material/IconButton";
+import { Array, Record, Schema, Struct } from "effect";
+import { Component, UiSchema, type View } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
+import * as Action from "#components/Action";
+import { Doubt } from "#components/Doubt";
 import { explain } from "#components/Failure";
-import type * as Fields from "#components/Fields";
-import type * as Form from "#components/Form";
-import { Wrong } from "#components/Submission";
+import type { Sender } from "#components/Form";
+import { told } from "#components/Submission";
 import type { Wording } from "#components/Words";
-import { Refused, type Rule } from "#domain/Errors";
+import { Refused } from "#domain/Errors";
+import type { Need } from "#domain/Permission";
+import { Refusals } from "#domain/Several";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-/** The box by which one of a list is chosen. */
-const Choice = <M, Whole extends object>(
-  h: Html.H<M>,
-  form: Fields.Parts<Whole>,
-  { path, set, value }: Form.Cell<ReadonlyArray<string>, Whole>,
-  { id, label }: { readonly id: string; readonly label: string },
-) =>
-  form.control(h, `${path}.${id}`, (within, tell) =>
-    Checkbox(within, {
-      checked: Array.contains(value, id),
-      ariaLabel: label,
-      name: `${path}.${id}`,
-      onToggle: (isChosen) => tell(set(isChosen ? [...value, id] : Array.filter(value, (other) => other !== id))),
+import { Texts } from "./Texts.ts";
+
+const Ids = Schema.Array(Schema.String);
+
+const Message = UiSchema.TaggedEnum({
+  Chose: { ids: Ids },
+  /** Something was done to those that are chosen, except to these. */
+  Worked: { refused: Refusals(Schema.String) },
+  Cleared: {},
+  Returned: {},
+});
+export const { Chose, Worked } = Message;
+
+const Place = Html.ref("Several", "div");
+
+/** The bar has gone, and what had the focus in it. */
+const back = HtmlCommand.focus(Place, () => Message.Returned());
+
+/** What is chosen, for the rows of the list, or nothing if nothing can be done to several of them. */
+export const Chosen = Component.sharedKey({
+  name: "Several",
+  schema: Schema.NullOr(Ids),
+  message: Message,
+  receives: ["Chose", "Worked"],
+});
+
+const Scope = Html.component({
+  name: "Several",
+  props: Schema.Struct({
+    /** The rows, by what they are called. What has left the list meanwhile is not meant any more. */
+    shown: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
+    /** Whether whoever looks can do anything to several of them. */
+    isOpen: Schema.Boolean,
+  }),
+  model: Schema.Struct({ chosen: Ids, refused: Message.cases.Worked.fields.refused }),
+  message: Message,
+  reads: { texts: Texts },
+  shares: {
+    key: Chosen,
+    value: ({ model, props }) =>
+      props.isOpen ? Array.intersection(Array.map(props.shown, Struct.get("id")), model.chosen) : null,
+    schema: Schema.NullOr(Ids),
+    receives: ["Chose", "Worked"],
+  },
+}).make({
+  init: () => ({ chosen: [], refused: [] }),
+  update: ($, message) =>
+    Message.match(message, {
+      Chose: ({ ids }) => ({ chosen: ids, refused: [] }),
+      Worked: ({ refused }) => {
+        const next = $.set({ chosen: Array.map(refused, Struct.get("id")), refused });
+        return Array.isReadonlyArrayEmpty(refused)
+          ? next.run(back).send(ToastProvider, told($.reads.texts.sales.several.done))
+          : next;
+      },
+      Cleared: () => $.set({ chosen: [], refused: [] }).run(back),
+      Returned: () => $.model,
     }),
-  );
+  parts: (p, { chosen, refused }) => ({
+    root: p.part("div", (b) => b.ref(Place).attr("tabindex", "-1")),
+    chosen: Array.intersection(Array.map(p.props.shown, Struct.get("id")), chosen),
+    refused: Array.flatMap(p.props.shown, ({ id, name }) =>
+      Array.map(
+        Array.filter(refused, (refusal) => refusal.id === id),
+        (refusal) => ({ ...refusal, name }),
+      ),
+    ),
+    clear: p.part("button", (b) => b.on("click", Message.Cleared())),
+  }),
+});
 
-/** The column of a table with the boxes by which its rows are chosen, as far as whoever looks may work with them. */
-export const choices = <M, Whole extends object, A extends { readonly id: string }>(
-  h: Html.H<M>,
-  form: Fields.Parts<Whole>,
-  cell: Form.Cell<ReadonlyArray<string>, Whole>,
-  label: (row: A) => string,
-) => (form.maySend ? [{ name: null, cell: (row: A) => Choice(h, form, cell, { id: row.id, label: label(row) }) }] : []);
-
-/** The button that chooses all that are shown, or none of them once all are chosen. */
-export const ChooseAll = <M, Whole extends object>(
-  h: Html.H<M>,
-  { sales: { several } }: StaffTexts,
-  form: Fields.Parts<Whole>,
-  { set, value }: Form.Cell<ReadonlyArray<string>, Whole>,
-  shown: ReadonlyArray<string>,
-) => {
-  const isEach = Array.every(shown, (id) => Array.contains(value, id));
-  return (
-    form.maySend &&
-    h.div(
-      form.changes(Button(h, { label: isEach ? several.none : several.all, color: "text" }), set(isEach ? [] : shown)),
-    )
-  );
-};
-
-/** Says that nothing is chosen, if someone tries to do something with that. */
-export const NothingChosen = <M, Whole extends object>(
-  h: Html.H<M>,
-  { sales: { several } }: StaffTexts,
-  { problem }: Fields.Parts<Whole>,
-  { path }: Form.Cell<ReadonlyArray<string>, Whole>,
-) => problem(path) !== undefined && Wrong(h, several.nothing);
-
-/** What was refused, each with its name and the reason. */
-export const Refusals = <M>(
+/**
+ * Puts the bar below some rows. On a wide screen as on a narrow one it stays at the lower edge while the list goes by.
+ */
+export const Several = <
+  M,
+  A extends { readonly id: string },
+  const Actions extends View.Children<M>,
+  Rows extends View.Children<M>,
+>(
   h: Html.H<M>,
   words: Wording,
-  { sales: { several } }: StaffTexts,
-  refused: ReadonlyArray<{ readonly id: string; readonly rule: Rule; readonly detail?: string }>,
-  shown: ReadonlyArray<{ readonly id: string; readonly name: string }>,
+  { sales: { several: own } }: StaffTexts,
+  {
+    actions,
+    name,
+    rows,
+  }: {
+    readonly rows: ReadonlyArray<A>;
+    readonly name: (row: A) => string;
+    /** What can be done to those that are chosen, or false for whoever may do none of it. */
+    readonly actions: ((chosen: ReadonlyArray<A>) => Actions) | false;
+  },
+  ...children: Rows
 ) =>
-  Array.isReadonlyArrayNonEmpty(refused) &&
-  h.div
-    .class("stack")
-    .attr("role", "status")
-    .children(
-      h.p(several.refused),
-      h.ul.children(
-        ...Array.flatMap(shown, ({ id, name }) =>
-          Array.map(
-            Array.filter(refused, (refusal) => refusal.id === id),
-            (refusal) => h.li.key(id).children(h.strong(name), " – ", explain(new Refused(refusal), words)),
+  Scope(h, {
+    props: {
+      shown: Array.map(rows, (row) => ({ id: row.id, name: name(row) })),
+      isOpen: actions !== false && Array.isReadonlyArrayNonEmpty(rows),
+    },
+    view: ({ chosen, clear, refused, root }) => {
+      const isOpen = Array.isReadonlyArrayNonEmpty(chosen);
+      return root(h.div.class("several")).children(
+        ...children,
+        h.div
+          .key("several")
+          .class(isOpen && "chosen")
+          .attrs({ role: isOpen ? "group" : undefined, "aria-label": isOpen ? own.deed : undefined })
+          .children(
+            Array.isReadonlyArrayNonEmpty(refused) &&
+              h.div
+                .key("refused")
+                .class("stack")
+                .attr("role", "status")
+                .children(
+                  h.p(own.refused),
+                  h.ul.children(
+                    ...Array.map(
+                      Record.toEntries(Array.groupBy(refused, (refusal) => explain(new Refused(refusal), words))),
+                      ([reason, those]) =>
+                        h.li
+                          .key(reason)
+                          .children(h.strong(words.format.list(Array.map(those, Struct.get("name")))), " – ", reason),
+                    ),
+                  ),
+                ),
+            isOpen && clear(IconButton(h, { icon: "close", ariaLabel: own.none })).key("clear"),
+            // It is always there, as only what changes in it is read out.
+            h.p
+              .key("count")
+              .attr("role", "status")
+              .children(isOpen && own.count(words.format.number(chosen.length))),
+            isOpen &&
+              h.div
+                .key("actions")
+                .class("row")
+                .children(
+                  ...(actions === false ? [] : actions(Array.filter(rows, ({ id }) => Array.contains(chosen, id)))),
+                ),
           ),
-        ),
-      ),
-    );
+      );
+    },
+  });
+
+/** A button in the bar that does something at the server. */
+export const work = <Id extends string, Args, R>(
+  name: string,
+  id: Schema.Codec<Id, string>,
+  {
+    args,
+    command,
+    needs,
+  }: {
+    readonly command: Sender<Args, typeof Message.cases.Worked.Type.refused, R>;
+    readonly args: (ids: ReadonlyArray<Id>) => Args;
+    readonly needs?: Need;
+  },
+) => {
+  const Deed = Action.make(`${name}Button`, Schema.Array(id), { command, args, needs });
+  return Html.component({
+    name,
+    props: Schema.Struct({
+      subject: Schema.Array(id),
+      label: Schema.String,
+      look: Schema.optionalKey(Action.Look),
+      doubt: Schema.optionalKey(Doubt),
+    }),
+    model: Schema.Null,
+    message: Message.cases.Worked,
+  }).make({
+    init: () => null,
+    update: ($, worked) => $.send(Chosen, worked),
+    view: (h) => Deed(h, { props: h.props, onEmit: { Done: ({ result }) => Message.Worked({ refused: result }) } }),
+  });
+};
