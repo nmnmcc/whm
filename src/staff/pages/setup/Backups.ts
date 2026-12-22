@@ -92,7 +92,7 @@ export const Backups = Html.component({
       const { texts, visit, words } = h.reads;
       const { setup, titles } = texts;
       const own = setup.backups;
-      const { format, messages } = words;
+      const { format } = words;
 
       const keyPart = ({ publicKey }: BackupView) =>
         h.div.class("stack").children(
@@ -168,7 +168,7 @@ export const Backups = Html.component({
                           }),
                         fields.integer(fields.cell("keepDays"), { label: own.keepDays, hint: own.keepDaysHint }),
                         h.p.class("faint").children(own.trial),
-                        fields.submit(messages.common.save),
+                        fields.save(),
                       );
                     },
                   }),

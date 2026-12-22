@@ -32,6 +32,8 @@ import { type Ready, Writing } from "./Writing.ts";
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
   readonly whole: Form.Cell<Whole, Whole>;
+  readonly known: Whole;
+  readonly unsaved: number;
   readonly submission: Submission;
   readonly wasTried: boolean;
   readonly maySend: boolean;
@@ -809,6 +811,23 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     /** Sends the form, and says what went wrong. */
     submit: (label: string) =>
       h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission)),
+    /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
+    save: () => {
+      const { known, submission, unsaved } = form;
+      const isBehind = form.isRecord && unsaved > 0;
+      return h.div
+        .class("stack", isBehind && "unsaved")
+        .children(
+          Outcome(h, words, submission),
+          h.div
+            .class("row")
+            .children(
+              isBehind && h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
+              isBehind && form.changes(Button(h, { label: common.undo, color: "text" }), known),
+              Submit(h, common.save, submission),
+            ),
+        );
+    },
     /** The end of a form that stands beside what it changes: one way on, and one back. */
     finish: (label: string, back: string) =>
       h.div

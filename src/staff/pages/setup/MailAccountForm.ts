@@ -210,8 +210,6 @@ export const MailAccountInputs = <M>(
           options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
         }),
     ),
-    isNew
-      ? fields.finish(words.messages.common.save, StaffRoute.MailAccounts.href())
-      : fields.submit(words.messages.common.save),
+    isNew ? fields.finish(words.messages.common.save, StaffRoute.MailAccounts.href()) : fields.save(),
   );
 };

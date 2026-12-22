@@ -39,7 +39,7 @@ import { StaffRoute } from "#staff/routes";
 
 import { proofFor } from "../support/proof.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, cutOff, listenTo, obstacles, opened, untrueStars, visitor, wide } from "./person.ts";
+import { asked, browsers, cutOff, listenTo, narrow, obstacles, opened, untrueStars, visitor, wide } from "./person.ts";
 
 interface Route {
   readonly _tag: string;
@@ -423,6 +423,30 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
       yield* asked(() => page.waitForURL("**/admin/projects"));
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep the way to save a long form in view as long as something is not saved", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const session = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(session, url, "staff", staffEmail);
+      yield* Effect.forEach([wide, narrow], (viewport) =>
+        Effect.gen(function* () {
+          const page = yield* opened(session);
+          yield* asked(() => page.setViewportSize(viewport));
+          yield* asked(() => page.goto(at("/admin/settings/invoices"), { waitUntil: "networkidle" }));
+          const format = page.getByRole("textbox", { name: "Format" }).first();
+          const before = yield* asked(() => format.inputValue());
+          yield* asked(() => format.fill("7-{NUMBER}"));
+          yield* asked(() => page.getByText("1 change", { exact: true }).waitFor());
+          const box = yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).boundingBox());
+          assert.isTrue(box !== null && box.y > 0 && box.y + box.height <= viewport.height);
+          yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+          assert.strictEqual(yield* asked(() => format.inputValue()), before);
+        }),
+      );
     }).pipe(Effect.scoped),
   );
 

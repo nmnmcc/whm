@@ -92,7 +92,7 @@ class SetPort extends Command.Service<SetPort>()("test/SetPort", {
   error: Failure,
 }) {}
 
-const PortForm = Form.make("PortForm", { input: Port, command: SetPort, args: (port) => port });
+const PortForm = Form.about("PortForm", Schema.Null, { input: Port, command: SetPort, args: (port) => port });
 
 const PortPage = Component.provide(
   Html.component({
@@ -112,7 +112,7 @@ const PortPage = Component.provide(
             props: { subject: null, initial: { port: 65_535 } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
-              return fields.form(fields.integer(fields.cell("port"), { label: "Port" }), fields.submit("Speichern"));
+              return fields.form(fields.integer(fields.cell("port"), { label: "Port" }), fields.save());
             },
           }),
         ),
@@ -366,6 +366,20 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(PortPage, {});
       yield* play.expect(HtmlLocator.role("textbox", { name: "Port" })).toHaveValue("65535");
+    }),
+  );
+
+  effect("says how much is not saved yet, and takes it back", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(PortPage, {});
+      const port = HtmlLocator.role("textbox", { name: "Port" });
+      const undo = HtmlLocator.role("button", { name: shared.common.undo });
+      yield* play.expect(undo).toBeAbsent();
+      yield* play.type(port, "443");
+      yield* play.expect(Locator.text("1 Änderung")).toExist();
+      yield* play.click(undo);
+      yield* play.expect(port).toHaveValue("65535");
+      yield* play.expect(undo).toBeAbsent();
     }),
   );
 

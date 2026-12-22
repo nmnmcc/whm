@@ -119,6 +119,9 @@ export const common = {
   /** Takes back what was just done. */
   undo: "Undo",
   undone: "Undone.",
+  /** How much of a form is not saved yet. */
+  unsaved: (changes: Count): string =>
+    plural(changes, { one: `${changes.text} change`, other: `${changes.text} changes` }),
   /** Before a page or a form is left that holds something that was entered and not sent. */
   discarding: {
     question: "Discard what you have entered?",

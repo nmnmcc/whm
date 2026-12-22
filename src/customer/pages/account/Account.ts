@@ -214,7 +214,7 @@ export const Account = Html.component({
                   none: profile.timeZoneNone,
                 }),
                 fields.checkbox(fields.cell("marketing"), { label: profile.marketing }),
-                fields.submit(words.messages.common.save),
+                fields.save(),
               );
             },
           }),
@@ -228,10 +228,7 @@ export const Account = Html.component({
             props: { subject: null, initial: receivingOf(receiving) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
-              return fields.form(
-                ReceivingFields(h, words, fields, form.whole, visit.site.einvoices),
-                fields.submit(words.messages.common.save),
-              );
+              return fields.form(ReceivingFields(h, words, fields, form.whole, visit.site.einvoices), fields.save());
             },
           }),
         );
@@ -275,7 +272,7 @@ export const Account = Html.component({
                   label: texts.account.mailKinds.kinds,
                   options: Array.map(AccountMailKind.literals, (value) => ({ value, label: mailKind[value] })),
                 }),
-                fields.submit(words.messages.common.save),
+                fields.save(),
               );
             },
           }),
@@ -291,7 +288,7 @@ export const Account = Html.component({
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.checkbox(fields.cell("allowed"), { label: texts.account.entryLinks.allow }),
-                fields.submit(words.messages.common.save),
+                fields.save(),
               );
             },
           }),

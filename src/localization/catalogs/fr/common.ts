@@ -120,6 +120,12 @@ export const common: Common = {
   saved: "Enregistré.",
   undo: "Annuler",
   undone: "Modification annulée.",
+  unsaved: (changes: Count): string =>
+    plural(changes, {
+      one: `${changes.text} modification`,
+      many: `${changes.text} de modifications`,
+      other: `${changes.text} modifications`,
+    }),
   discarding: {
     question: "Abandonner votre saisie ?",
     consequence: "Ce que vous avez saisi n’a encore été ni enregistré ni envoyé.",

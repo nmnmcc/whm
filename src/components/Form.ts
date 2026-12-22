@@ -11,6 +11,7 @@ import {
   Array,
   Equal,
   Function,
+  Number,
   Optic,
   Option,
   pipe,
@@ -138,6 +139,20 @@ export type Within<Whole> = <M>(
 export type Draw<Whole> = (h: Html.H<Change<Whole>>) => View.Content<Change<Whole>, Needs>;
 
 const Root = Html.ref("Form", "form");
+
+/** How many parts of a whole are different. A list is one part, as an entry that is added moves all others. */
+const differences = (one: unknown, other: unknown): number =>
+  Equal.equals(one, other)
+    ? 0
+    : Predicate.isReadonlyObject(one) && Predicate.isReadonlyObject(other)
+      ? pipe(
+          Array.union(Record.keys(one), Record.keys(other)),
+          Array.map((key) => differences(one[key], other[key])),
+          Number.sumAll,
+          // What has no parts to compare, such as a file or a secret, is one itself.
+          Number.max(1),
+        )
+      : 1;
 
 /** A browser would leave the page for a file that is dropped beside. */
 const dropping: Html.DropTargetOptions = { accepts: ["Files"], dropEffect: "copy", preventDefault: "always" };
@@ -311,12 +326,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         },
         Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
       }),
-    parts: (p, { drafts, submission, tried, values }) => {
+    parts: (p, { drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
       const whole: Cell<Whole, Whole> = { path: "", value: values, set: Function.identity };
       return {
         whole,
         submission,
+        /** What it held at first, or when it was sent, and how many parts of it are different now. */
+        known,
+        unsaved: differences(known, values),
         /** Whether whoever looks at it may send it. */
         maySend: p.reads.rights.may(needs),
         /** Whether it shows a record, and is worth a look even for those who may not send it. */

@@ -136,6 +136,7 @@ export const setup: StaffTexts["setup"] = {
     leadsTo: "リンク先",
     ownLink: "独自のアドレス",
     addAccount: "アカウントを追加",
+    contents: "このページの内容",
     projectParts: "そのほかに表示する項目",
     network: "サービス",
     groups: {

@@ -537,10 +537,33 @@
     border-radius: var(--md-sys-shape-corner-large);
     background: var(--md-sys-color-surface-container-low);
   }
+  /* On a small window it would take more room than it spares. */
+  @media (width < 600px) {
+    .contents {
+      display: none;
+    }
+  }
+  a.chip {
+    padding-inline: var(--gap-m);
+    text-decoration: none;
+  }
   .form-sheet > .group > legend {
     float: inline-start;
     margin: 0;
     font: var(--title-medium);
+  }
+  /* What is not saved yet is said at the lower edge of the window, until its end is reached. */
+  .unsaved {
+    position: sticky;
+    inset-block-end: var(--gap-m);
+    z-index: 2;
+    justify-self: start;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding: var(--gap-s) var(--gap-s) var(--gap-s) var(--gap-l);
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background: var(--md-sys-color-surface-container-high);
+    box-shadow: var(--md-sys-elevation-level3);
   }
   .finish {
     display: flex;

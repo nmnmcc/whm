@@ -114,6 +114,12 @@ export const common: Common = {
   saved: "Salvo.",
   undo: "Desfazer",
   undone: "Desfeito.",
+  unsaved: (changes: Count): string =>
+    plural(changes, {
+      one: `${changes.text} alteração`,
+      many: `${changes.text} de alterações`,
+      other: `${changes.text} alterações`,
+    }),
   discarding: {
     question: "Descartar o que você preencheu?",
     consequence: "Isso ainda não foi salvo nem enviado.",

@@ -44,7 +44,7 @@ export const Contacts = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { words } = h.reads;
-      const { common, registry } = words.messages;
+      const { registry } = words.messages;
       const own = registry.contacts;
       return Loaded(h, words, h.queries.contacts, ({ contacts, hasOthers }) =>
         ContactsForm(h, {
@@ -78,7 +78,7 @@ export const Contacts = Html.component({
                     contact !== null && RegistrantFields(h, words, fields, { ...cell, value: contact }),
                   );
               }),
-              fields.submit(common.save),
+              fields.save(),
             );
           },
         }),

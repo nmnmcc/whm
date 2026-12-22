@@ -46,7 +46,7 @@ export const Captcha = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { common, vocabulary } = words.messages;
+      const { vocabulary } = words.messages;
       const own = texts.setup.captcha;
       return Page(h, {
         props: { title: texts.titles.Captcha },
@@ -92,7 +92,7 @@ export const Captcha = Html.component({
                         label: own.who,
                         options: Array.map(CaptchaWho.literals, (value) => ({ value, label: own[value] })),
                       }),
-                    fields.submit(common.save),
+                    fields.save(),
                   );
                 },
               }),

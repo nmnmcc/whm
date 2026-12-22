@@ -61,7 +61,7 @@ export const TicketFields = Html.component({
               return fields.form(
                 h.p.class("small faint").children(own.detailsHint),
                 ...QuestionFields(h, words, fields, fields.cell("questions"), asked),
-                fields.submit(words.messages.common.save),
+                fields.save(),
               );
             },
           }),

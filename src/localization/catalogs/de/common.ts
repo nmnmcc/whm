@@ -120,6 +120,8 @@ export const common: Common = {
   saved: "Gespeichert.",
   undo: "Rückgängig",
   undone: "Rückgängig gemacht.",
+  unsaved: (changes: Count): string =>
+    plural(changes, { one: `${changes.text} Änderung`, other: `${changes.text} Änderungen` }),
   discarding: {
     question: "Eingaben verwerfen?",
     consequence: "Was Sie eingegeben haben, ist noch nicht gespeichert oder gesendet.",

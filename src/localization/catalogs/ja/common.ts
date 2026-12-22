@@ -111,6 +111,7 @@ export const common: Common = {
   saved: "保存しました。",
   undo: "元に戻す",
   undone: "元に戻しました。",
+  unsaved: (changes: Count): string => `${changes.text} 件の変更`,
   discarding: {
     question: "入力した内容を破棄しますか？",
     consequence: "まだ保存も送信もされていません。",

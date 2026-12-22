@@ -108,6 +108,7 @@ export const common: Common = {
   saved: "已保存。",
   undo: "撤销",
   undone: "已撤销。",
+  unsaved: (changes: Count): string => `${changes.text} 处更改`,
   discarding: {
     question: "要放弃已输入的内容吗？",
     consequence: "这些内容尚未保存，也未发送。",
