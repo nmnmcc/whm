@@ -72,6 +72,9 @@ export const billing: StaffTexts["billing"] = {
     collectHint: "此欠款由他人催收。wsctl 不发送催款提醒，不自动扣款，也不加收逾期费用。",
     collectNoMore: "撤回催收",
     copy: "复制",
+    remove: "删除草稿",
+    removeQuestion: "要删除此草稿吗？",
+    removeConsequence: "草稿会消失，如同从未写过。此操作无法撤销。",
     replace: "用更正后的账单替换",
     replaceHint:
       "将按下一个编号开具新账单，并使用当前的地址和税款。原账单由贷项通知单冲销，已付金额转入新账单。两份单据都会通过邮件发送给客户。",
@@ -119,6 +122,7 @@ export const billing: StaffTexts["billing"] = {
     submit: "立即出账",
     due: "为到期项目出账",
     dueHint: "立即为每日任务今天会出账的项目开具账单。",
+    dueNotify: "将账单通过邮件发给客户",
     next: (what, price, day) => `${what}：${price}，自 ${day} 起`,
     other: (what, price) => `${what}：${price}`,
   },

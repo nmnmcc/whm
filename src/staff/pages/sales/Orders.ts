@@ -132,7 +132,7 @@ export const Orders = Html.component({
                             cell: ({ label, status }) =>
                               h.div.class("row").children(OrderBadge(h, words, status), LabelTag(h, label)),
                           },
-                          { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                          { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                           { name: own.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
                           {
                             name: titles.Invoice,

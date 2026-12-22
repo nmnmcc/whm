@@ -159,8 +159,8 @@ export const Calendar = Html.component({
 
       const entryOf = (on: CalendarDate) => {
         const isWhole = view === "day";
-        const about = (customer: Parameters<typeof CustomerLink>[2]) =>
-          isWhole ? CustomerLink(h, visit, customer) : h.span.class("faint small").children(customer.name);
+        const about = (customer: Parameters<typeof CustomerLink>[3]) =>
+          isWhole ? CustomerLink(h, words, visit, customer) : h.span.class("faint small").children(customer.name);
         return CalendarEntry.match({
           Event: ({ endsAt, id, startsAt, startsOn, title }) =>
             h.div(

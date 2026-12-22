@@ -13,7 +13,7 @@ import { Head } from "#components/Record";
 import { Badge, Day, Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { InvoiceId } from "#domain/Ids";
+import { CustomerId, InvoiceId } from "#domain/Ids";
 import type { StaffInvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
 import { moduleName, wayOf } from "#localization/Cells";
@@ -44,8 +44,20 @@ class CopyInvoice extends UiHttpApi.CommandService<CopyInvoice>()("staff/CopyInv
   endpoint: "copyInvoice",
 }) {}
 
+class RemoveDraft extends UiHttpApi.CommandService<RemoveDraft>()("staff/RemoveDraft", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "removeDraft",
+}) {}
+
 const CopyButton = Action.make("CopyInvoiceButton", InvoiceId, {
   command: CopyInvoice,
+  args: (id) => ({ params: { id } }),
+});
+
+const RemoveButton = Action.make("RemoveDraftButton", InvoiceId, {
+  command: RemoveDraft,
+  needs: "billing.delete",
   args: (id) => ({ params: { id } }),
 });
 
@@ -54,9 +66,10 @@ const Message = UiSchema.TaggedEnum({
   Finished: { isBooked: Schema.Boolean },
   /** Another invoice was made of this one. */
   Written: { id: InvoiceId },
+  Removed: { customerId: CustomerId },
 });
 
-const { Invoice: address } = Router.navigable(StaffRoute);
+const { Invoice: address, Invoices: listAddress } = Router.navigable(StaffRoute);
 
 export const Invoice = Html.component({
   name: "Invoice",
@@ -74,6 +87,7 @@ export const Invoice = Html.component({
       Finished: ($, { isBooked }) =>
         $.set({ isWaiting: !isBooked }).run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
       Written: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
+      Removed: ($, { customerId }) => $.run(listAddress.push({ search: { customerId } }).pipe(Command.asNoop)),
     },
     view: (h, { isWaiting }) => {
       const { texts, visit, words } = h.reads;
@@ -218,7 +232,7 @@ export const Invoice = Html.component({
               onEmit: { Charged: ({ isBooked }) => Message.Asked({ isBooked }) },
             }),
           Facts(h, [
-            [titles.Customer, CustomerLink(h, visit, customer)],
+            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [
               titles.Order,
               Array.isReadonlyArrayEmpty(orders)
@@ -292,10 +306,22 @@ export const Invoice = Html.component({
               ...settlementOf({ ...invoice, currency, total: invoice.total.amount }, words),
             ],
           }),
-          CopyButton(h, {
-            props: { subject: invoice.id, label: own.copy },
-            onEmit: { Done: ({ result }) => Message.Written({ id: result }) },
-          }),
+          h.div.class("row").children(
+            CopyButton(h, {
+              props: { subject: invoice.id, label: own.copy },
+              onEmit: { Done: ({ result }) => Message.Written({ id: result }) },
+            }),
+            status === "draft" &&
+              RemoveButton(h, {
+                props: {
+                  subject: invoice.id,
+                  label: own.remove,
+                  look: "bad",
+                  doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
+                },
+                onEmit: { Done: () => Message.Removed({ customerId: customer.id }) },
+              }),
+          ),
           Array.isReadonlyArrayNonEmpty(invoice.corrections) && corrections(invoice),
           Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
           invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
@@ -364,4 +390,4 @@ export const Invoice = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetInvoice.layer, CopyInvoice.layer]));
+  .pipe(Component.provide([GetInvoice.layer, CopyInvoice.layer, RemoveDraft.layer]));

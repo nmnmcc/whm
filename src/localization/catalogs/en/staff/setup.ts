@@ -204,6 +204,8 @@ export const setup = {
       silent: (count: Count) => plural(count, { one: `hour of silence`, other: `hours of silence` }),
       beforeExpiry: (count: Count) => plural(count, { one: `day before expiry`, other: `days before expiry` }),
       afterExpiry: (count: Count) => plural(count, { one: `day after expiry`, other: `days after expiry` }),
+      afterPaid: (count: Count) =>
+        plural(count, { one: `month after the last payment`, other: `months after the last payment` }),
     },
     megabytes: "MB",
     untaxed: {

@@ -201,6 +201,7 @@ export const setup: StaffTexts["setup"] = {
       silent: (count: Count) => plural(count, { other: `小時沒有新訊息` }),
       beforeExpiry: (count: Count) => plural(count, { other: `天（過期之前）` }),
       afterExpiry: (count: Count) => plural(count, { other: `天（過期之後）` }),
+      afterPaid: (count: Count) => plural(count, { other: `個月（最後一次付款之後）` }),
     },
     megabytes: "MB",
     untaxed: {

@@ -633,6 +633,14 @@ export const settings: Messages["settings"] = {
       label: "Supprimer les demandes fermées après",
       help: "30 jours au minimum, à partir du dernier message. Les messages, les notes et les pièces jointes sont supprimés avec elles.",
     },
+    eraseAccountsAfter: {
+      label: "Effacer les comptes inactifs et fermés",
+      help: "À partir de la dernière facture payée ou du dernier paiement. Un compte qui n’a jamais payé est effacé tout de suite. Les factures, les avoirs et les paiements restent, comme la loi l’exige.",
+    },
+    eraseLoneUsers: {
+      label: "Effacer aussi les personnes qui n’ont pas d’autre compte",
+      help: "Les personnes qui ne se connectent qu’à ce compte sont effacées avec lui.",
+    },
     keepIncomingMails: {
       label: "Conserver les e-mails reçus",
       help: "Ce que l’on écrit aux services d’assistance. Ce qui est dans une demande y reste.",

@@ -206,6 +206,8 @@ export const setup: StaffTexts["setup"] = {
       silent: (count: Count) => plural(count, { one: `Stunde ohne Nachricht`, other: `Stunden ohne Nachricht` }),
       beforeExpiry: (count: Count) => plural(count, { one: `Tag vor dem Ablauf`, other: `Tage vor dem Ablauf` }),
       afterExpiry: (count: Count) => plural(count, { one: `Tag nach dem Ablauf`, other: `Tage nach dem Ablauf` }),
+      afterPaid: (count: Count) =>
+        plural(count, { one: `Monat nach der letzten Zahlung`, other: `Monate nach der letzten Zahlung` }),
     },
     megabytes: "MB",
     untaxed: {

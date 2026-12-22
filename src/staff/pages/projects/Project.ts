@@ -244,7 +244,7 @@ export const Project = Html.component({
               Head(h, {
                 title: page.title(h.h1),
                 state: ProjectBadge(h, words, status),
-                about: customer === null ? own.noCustomer : CustomerLink(h, visit, customer),
+                about: customer === null ? own.noCustomer : CustomerLink(h, words, visit, customer),
                 actions: [
                   running
                     ? StopButton(h, { key: "stop", props: { subject: id, label: own.stop, look: "primary" } })

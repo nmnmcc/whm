@@ -94,6 +94,8 @@ export const common: Common = {
   menu: "選單",
   language: "語言",
   account: "帳戶",
+  /** In place of the name of a customer whose account was erased, and what was bought in it. */
+  erased: "已清除",
   more: "更多操作",
   /** Whether the pages are light or dark. */
   appearance: "外觀",

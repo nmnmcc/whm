@@ -86,7 +86,13 @@ const Earnings = Html.component({
               key: ({ id }) => id,
               empty: own.noCommissions,
               columns: [
-                { name: own.product, cell: ({ product }) => words.translate(product) },
+                {
+                  name: own.product,
+                  cell: ({ product }) =>
+                    product === null
+                      ? h.span.class("faint").children(words.messages.common.erased)
+                      : words.translate(product),
+                },
                 { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                 {
                   name: own.state,

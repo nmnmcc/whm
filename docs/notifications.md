@@ -71,6 +71,9 @@ outside of wsctl, such as at a service for newsletters. Choose **Account created
 **E-mail address changed** and **Account closed** for that. The event about a changed address holds the new one in any
 case.
 
+**Customer erased** tells such a program to forget someone too. It has the number of the customer and nothing else about them, as nothing else
+is there any more. **Accounts merged** has the number of the account that is gone, beside the one that remains.
+
 ## If nothing arrives
 
 Each attempt is kept with its answer, for as many days as **Keep the module log for** says. You find them on

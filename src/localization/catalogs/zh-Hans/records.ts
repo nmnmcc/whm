@@ -138,6 +138,7 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
+  DraftDeleted: ({ total }) => `删除账单草稿，金额 ${format.money(total)}`,
   DraftEdited: () => "修改账单草稿",
   DraftCancelled: () => "取消账单草稿",
   InvoiceCreated: ({ invoice: number, total }) => `创建账单 ${number}，金额 ${format.money(total)}`,
@@ -329,6 +330,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",
+  CustomerErased: () => "清除客户资料，保留账务记录",
+  CustomersMerged: ({ from }) => `将账户 ${from} 合并到此账户`,
   AccountMarked: ({ status }) => ({ active: "已将账户标记为正常", inactive: "已将账户标记为未使用" })[status],
   AccountEntered: () => "切换到此账户",
   AccountJoined: () => "接受加入账户的邀请",

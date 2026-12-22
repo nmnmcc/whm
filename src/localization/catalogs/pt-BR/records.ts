@@ -142,6 +142,7 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Rascunho de fatura de ${format.money(total)} criado`,
+  DraftDeleted: ({ total }) => `Rascunho de fatura de ${format.money(total)} excluído`,
   DraftEdited: () => "Rascunho de fatura editado",
   DraftCancelled: () => "Rascunho de fatura cancelado",
   InvoiceCreated: ({ invoice: number, total }) => `Fatura ${number} de ${format.money(total)} criada`,
@@ -355,6 +356,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Chamado ${ticket} encerrado`,
   AccountCreated: () => "Conta criada",
   AccountClosed: () => "Conta encerrada",
+  CustomerErased: () => "Dados do cliente eliminados, os registros contábeis foram mantidos",
+  CustomersMerged: ({ from }) => `Conta ${from} unida a esta`,
   AccountMarked: ({ status }) =>
     ({ active: "Marcou a conta como ativa", inactive: "Marcou a conta como inativa" })[status],
   AccountEntered: () => "Passagem para esta conta",

@@ -106,6 +106,8 @@ export const common: Common = {
   menu: "Menu",
   language: "Langue",
   account: "Compte",
+  /** In place of the name of a customer whose account was erased, and what was bought in it. */
+  erased: "Effacé",
   more: "Autres actions",
   /** Whether the pages are light or dark. */
   appearance: "Apparence",

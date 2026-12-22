@@ -61,7 +61,12 @@ export const rule: Messages["rule"] = {
   identities_one_each: "You have connected an account at this service already. Please disconnect it first.",
   account_closed: "This account is closed.",
   action_not_offered: "This cannot be done to the machine here. Please write to us.",
-  account_in_use: "The account still has services, domains or unpaid invoices. Please end them first.",
+  account_has_credit: "The account still holds credit, which is the customer's money. Please pay it out first.",
+  account_disputed:
+    "A dispute about a payment of this account is still open. The account can be erased once it is decided.",
+  invoices_stay: "An invoice that was issued stays in the books. Cancel it, or take it back with a credit note.",
+  accounts_same: "Please choose two different accounts.",
+  accounts_currency_differs: "Both accounts must have the same currency, as amounts are not converted.",
   action_in_progress: "This is being worked on at the moment. Please try again in a few minutes.",
   address_area_unknown:
     "This state, province or region does not belong to the country of the address. Choose one from the list.",

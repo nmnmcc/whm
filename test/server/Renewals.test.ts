@@ -362,12 +362,21 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
-      const now = World.onAccount(id, Renewals.invoiceDue);
+      const now = World.onAccount(id, Renewals.invoiceDue({ notify: true }));
       assert.deepInclude(yield* Effect.flip(now), { rule: "nothing_to_invoice" });
+      const mailed = yield* World.mailsOf("InvoiceCreated");
       yield* World.setDay("2025-02-05");
       yield* now;
+      yield* World.work;
       assert.lengthOf(yield* World.unpaid(id), 1);
+      assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), mailed + 1);
       assert.deepInclude(yield* Effect.flip(now), { rule: "nothing_to_invoice" });
+
+      yield* World.setDay("2025-03-05");
+      yield* World.onAccount(id, Renewals.invoiceDue({ notify: false }));
+      yield* World.work;
+      assert.lengthOf(yield* World.unpaid(id), 2);
+      assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), mailed + 1);
     }),
   );
 

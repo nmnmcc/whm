@@ -81,7 +81,9 @@ export const ServiceChange = Html.component({
                 .class("stack")
                 .children(
                   page.title(h.h1),
-                  h.div.class("row").children(ServiceLink(h, words, visit, service), CustomerLink(h, visit, customer)),
+                  h.div
+                    .class("row")
+                    .children(ServiceLink(h, words, visit, service), CustomerLink(h, words, visit, customer)),
                   h.p(
                     own.now(
                       counted(words, words.translate(product), quantity),

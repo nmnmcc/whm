@@ -97,7 +97,8 @@ const send = Effect.fnUntraced(function* (delivery: Found, description: Descript
   const { number } = documentOf(delivery);
   const { accessPoint, name } = yield* holder(delivery.accessPoint);
   const reference =
-    delivery.reference ?? (yield* accessPoint.upload(ubl(description)).pipe(Modules.logged(name, "upload", number)));
+    delivery.reference ??
+    (yield* accessPoint.upload(ubl(description)).pipe(Modules.logged(name, "upload", number, null)));
   if (delivery.reference === null) {
     yield* operation(
       Writer.use((writer) =>
@@ -105,7 +106,7 @@ const send = Effect.fnUntraced(function* (delivery: Found, description: Descript
       ),
     );
   }
-  yield* accessPoint.send(reference, route).pipe(Modules.logged(name, "send", number));
+  yield* accessPoint.send(reference, route).pipe(Modules.logged(name, "send", number, null));
   yield* change(delivery, "transit", null);
 });
 

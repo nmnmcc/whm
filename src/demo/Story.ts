@@ -48,6 +48,11 @@ interface Newcomer {
   readonly origin?: "event" | "recommendation" | "search";
 }
 
+/** The addresses of somebody who signs up a second time. */
+const twice = { first: "priya@example.com", again: "priya.raman@example.org" };
+/** The address of somebody who does not stay, and wants to be forgotten. */
+const leaving = "sanne@example.com";
+
 /** They come one after the other, with some days between them. */
 const newcomers: ReadonlyArray<Newcomer> = [
   {
@@ -132,7 +137,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
   },
   {
     name: "Priya Raman",
-    email: "priya@example.com",
+    email: twice.first,
     language: "en",
     currency: "USD",
     place: ["IN", "560001", "Bengaluru", "14 Church Street", "KA"],
@@ -184,6 +189,26 @@ const newcomers: ReadonlyArray<Newcomer> = [
     domain: "norrsken.example",
     pays: "card",
   },
+  {
+    name: "Priya Raman",
+    email: twice.again,
+    language: "en",
+    currency: "USD",
+    place: ["IN", "560001", "Bengaluru", "14 Church Street", "KA"],
+    product: "starter",
+    domain: "raman-photos.example",
+    pays: "card",
+  },
+  {
+    name: "Sanne de Vries",
+    email: leaving,
+    language: "en",
+    currency: "EUR",
+    place: ["NL", "1012 LP", "Amsterdam", "Damrak 70"],
+    product: "starter",
+    domain: "sanne.example",
+    pays: "card",
+  },
 ];
 
 /** Where wsctl is meanwhile. Every visitor gets an address of their own later. */
@@ -192,7 +217,7 @@ export const address = new URL("https://demo.invalid/");
 /** For how many days the company has been there. */
 export const days = 110;
 /** How many days lie between two customers. */
-const pause = 8;
+const pause = 7;
 
 /**
  * Connects what the sample leaves unconnected: a registrar, payments by card,
@@ -353,6 +378,18 @@ const bookTransfers = Effect.fnUntraced(function* ({ staff: { staffBilling } }: 
   );
 });
 
+/** Makes one account of two that are the same person's, and erases that of who left. The books keep what was paid. */
+const tidyUp = Effect.fnUntraced(function* ({ staff: { customers } }: Browser) {
+  const accountOf = (email: string) =>
+    Effect.flatMap(customers.list({ query: { search: email } }), ({ entries: [found] }) =>
+      Effect.orDie(Effect.fromNullishOr(found)),
+    );
+  const [first, again, left] = yield* Effect.all([accountOf(twice.first), accountOf(twice.again), accountOf(leaving)]);
+  yield* customers.merge({ params: { id: first.id }, payload: { otherId: again.id, remains: "this" } });
+  yield* customers.erase({ params: { id: left.id }, payload: { withUsers: true } });
+  yield* settled;
+});
+
 /** Lives through the months. It begins on the day that the clock shows, and ends `days` later. */
 export const live = Effect.gen(function* () {
   const letters = yield* furnish(address.href);
@@ -373,4 +410,5 @@ export const live = Effect.gen(function* () {
       yield* settled;
     }),
   );
+  yield* tidyUp(office);
 });

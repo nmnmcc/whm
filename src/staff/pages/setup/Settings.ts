@@ -151,6 +151,7 @@ export const Settings = Html.component({
             | "deleteAttachmentsAfter"
             | "deleteMailsAfter"
             | "deleteTicketsAfter"
+            | "eraseAccountsAfter"
             | "remindDaysBefore"
             | "suspendAfter"
             | "terminateAfter",
@@ -705,6 +706,8 @@ export const Settings = Html.component({
               possibly("deleteMailsAfter", 365, "days"),
               possibly("deleteAttachmentsAfter", 365, "days"),
               possibly("deleteTicketsAfter", 365, "days"),
+              possibly("eraseAccountsAfter", 120, "afterPaid"),
+              fields.checkbox(cell("eraseLoneUsers"), said("eraseLoneUsers")),
             ),
             group(
               "outside",

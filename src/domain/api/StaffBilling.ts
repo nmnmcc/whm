@@ -20,6 +20,7 @@ import { HoldInput } from "../Hold.ts";
 import { BillableId, CorrectionId, CustomerId, DisputeId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
 import {
   Deferral,
+  DueInvoicing,
   InvoiceEdit,
   InvoiceInput,
   InvoiceMerger,
@@ -156,9 +157,15 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Invoices at once what the daily work would invoice today. */
-    HttpApiEndpoint.post("invoiceDue", "/customers/:id/due-invoices", { params: customer, error }).annotate(
+    HttpApiEndpoint.post("invoiceDue", "/customers/:id/due-invoices", {
+      params: customer,
+      payload: DueInvoicing,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Deletes a draft as if it had never been written. An invoice that was issued stays. */
+    HttpApiEndpoint.delete("removeDraft", "/invoices/:id", { params: invoice, error }).annotate(
       NeedsOfStaff,
-      "billing.change",
+      "billing.delete",
     ),
     HttpApiEndpoint.post("cancelInvoice", "/invoices/:id/cancellation", {
       params: invoice,

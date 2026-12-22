@@ -230,6 +230,12 @@ export const setup: StaffTexts["setup"] = {
           many: `de dias após a expiração`,
           other: `dias após a expiração`,
         }),
+      afterPaid: (count: Count) =>
+        plural(count, {
+          one: `mês após o último pagamento`,
+          many: `de meses após o último pagamento`,
+          other: `meses após o último pagamento`,
+        }),
     },
     megabytes: "MB",
     untaxed: {

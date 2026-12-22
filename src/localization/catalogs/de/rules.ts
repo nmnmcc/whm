@@ -65,8 +65,13 @@ export const rule: Messages["rule"] = {
   identities_one_each: "Sie haben bereits ein Konto bei diesem Dienst verbunden. Bitte trennen Sie es zuerst.",
   account_closed: "Dieses Konto ist geschlossen.",
   action_not_offered: "Das ist mit der Maschine hier nicht möglich. Bitte schreiben Sie uns.",
-  account_in_use:
-    "Zu diesem Konto gibt es noch Dienste, Domains oder unbezahlte Rechnungen. Bitte beenden Sie diese zuerst.",
+  account_has_credit: "Das Konto hat noch Guthaben, also Geld der Kundschaft. Bitte zahlen Sie es zuerst aus.",
+  account_disputed:
+    "Eine Rückbuchung einer Zahlung dieses Kontos ist noch offen. Das Konto kann gelöscht werden, wenn sie entschieden ist.",
+  invoices_stay:
+    "Eine ausgestellte Rechnung bleibt in der Buchhaltung. Stornieren Sie sie oder nehmen Sie sie mit einer Rechnungskorrektur zurück.",
+  accounts_same: "Bitte wählen Sie zwei verschiedene Konten.",
+  accounts_currency_differs: "Beide Konten müssen dieselbe Währung haben, denn Beträge werden nicht umgerechnet.",
   action_in_progress: "Das wird gerade bearbeitet. Bitte versuchen Sie es in einigen Minuten erneut.",
   address_area_unknown:
     "Dieses Bundesland, diese Provinz oder Region gehört nicht zum Land der Adresse. Wählen Sie einen Eintrag aus der Liste.",

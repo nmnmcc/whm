@@ -21,6 +21,8 @@ import type { Money } from "#domain/Money";
 import type { Person } from "#domain/Person";
 import { Registrant } from "#domain/Registrant";
 import { companyCountry, setting, Settings } from "#domain/Settings";
+import type { Email } from "#domain/Text";
+import type { CustomerStatus } from "#domain/Vocabulary";
 
 import { Actor, type ActorKind, columns } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
@@ -137,10 +139,26 @@ export const among = <A extends { readonly id: string }>(
 export const known = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E, R> =>
   Effect.filterOrElse(query, Predicate.isNotUndefined, () => Effect.die(new NotFound()));
 
+type Stored = typeof tables.customers.$inferSelect;
+
+/** A customer that is there. An erased account is no customer, and what it keeps belongs to the books. */
+export type Customer = Omit<Stored, "email" | "ownerId" | "status"> & {
+  readonly email: Email;
+  readonly ownerId: UserId;
+  readonly status: CustomerStatus;
+};
+
+/** The customer of an account, unless it was erased. */
+export const customerOf = ({ email, ownerId, status, ...rest }: Stored): Customer | undefined =>
+  email === null || ownerId === null || status === "erased" ? undefined : { ...rest, email, ownerId, status };
+
+/** The customer of an account, which is not there once it was erased. */
+export const present = (stored: Stored) => asked(Effect.succeed(customerOf(stored)));
+
 /** The customer whose record the operation has locked, as it was then. */
 export class Account extends Context.Service<
   Account,
-  { readonly customer: typeof tables.customers.$inferSelect; readonly currency: typeof tables.currencies.$inferSelect }
+  { readonly customer: Customer; readonly currency: typeof tables.currencies.$inferSelect }
 >()("wsctl/server/Account") {}
 
 /** Runs an effect on the locked account of a customer. An operation locks one customer only. */
@@ -149,8 +167,8 @@ export const withAccount =
   <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | NotFound | Failure, Writer | Exclude<R, Account>> =>
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const customer = yield* asked(
-        first(writer.select().from(tables.customers).where(eq(tables.customers.id, id)).for("update")),
+      const customer = yield* present(
+        yield* asked(first(writer.select().from(tables.customers).where(eq(tables.customers.id, id)).for("update"))),
       );
       const currency = yield* known(writer.query.currencies.findFirst({ where: { code: customer.currency } }));
       return yield* Effect.provideService(effect, Account, { customer, currency });
@@ -166,9 +184,9 @@ export const ofAccount =
       const { read } = yield* Database;
       const account = accounts(
         id,
-        Effect.map(
+        Effect.flatMap(
           asked(read.query.customers.findFirst({ where: { id }, with: { money: true } })),
-          ({ money, ...customer }) => ({ customer, currency: money }),
+          ({ money, ...stored }) => Effect.map(present(stored), (customer) => ({ customer, currency: money })),
         ),
       );
       return yield* Effect.provideServiceEffect(effect, Account, account);

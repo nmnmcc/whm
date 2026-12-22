@@ -37,6 +37,7 @@ export const DailyTask = Schema.Literals([
   "usage",
   "follow_up",
   "delete",
+  "erase",
   "move",
   "backup",
 ]);

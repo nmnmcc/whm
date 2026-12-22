@@ -98,15 +98,24 @@ export const DailyWork = Html.component({
         day === today ? texts.logs.today : day === addDays(today, -1) ? texts.logs.yesterday : format.day(day);
 
       const linkTo = Match.typeTags<DailySubject>()({
-        Customer: ({ customer }) => CustomerLink(h, visit, customer),
+        Customer: ({ customer }) => CustomerLink(h, words, visit, customer),
         Invoice: ({ customer, invoice }) =>
-          h.div(InvoiceLink(h, words, visit, invoice), h.div.class("small").children(CustomerLink(h, visit, customer))),
+          h.div(
+            InvoiceLink(h, words, visit, invoice),
+            h.div.class("small").children(CustomerLink(h, words, visit, customer)),
+          ),
         Order: ({ customer, order }) =>
-          h.div(OrderLink(h, visit, order), h.div.class("small").children(CustomerLink(h, visit, customer))),
+          h.div(OrderLink(h, visit, order), h.div.class("small").children(CustomerLink(h, words, visit, customer))),
         Service: ({ customer, service }) =>
-          h.div(ServiceLink(h, words, visit, service), h.div.class("small").children(CustomerLink(h, visit, customer))),
+          h.div(
+            ServiceLink(h, words, visit, service),
+            h.div.class("small").children(CustomerLink(h, words, visit, customer)),
+          ),
         Domain: ({ customer, ...domain }) =>
-          h.div(DomainLink(h, words, visit, domain), h.div.class("small").children(CustomerLink(h, visit, customer))),
+          h.div(
+            DomainLink(h, words, visit, domain),
+            h.div.class("small").children(CustomerLink(h, words, visit, customer)),
+          ),
       });
       const statusOf = Match.typeTags<DailySubject>()({
         Customer: () => null,

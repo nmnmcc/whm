@@ -627,6 +627,14 @@ export const settings: Messages["settings"] = {
       label: "Geschlossene Anfragen löschen nach",
       help: "Mindestens 30 Tage, gezählt ab der letzten Nachricht. Nachrichten, Notizen und Anhänge werden mit gelöscht.",
     },
+    eraseAccountsAfter: {
+      label: "Inaktive und geschlossene Kundenkonten löschen",
+      help: "Gezählt ab der letzten bezahlten Rechnung oder Zahlung. Ein Konto ohne jede Zahlung wird sofort gelöscht. Rechnungen, Rechnungskorrekturen und Zahlungen bleiben, wie es das Gesetz verlangt.",
+    },
+    eraseLoneUsers: {
+      label: "Auch Personen löschen, die in keinem anderen Konto sind",
+      help: "Wer sich nur bei diesem Konto anmeldet, wird mit gelöscht.",
+    },
     keepIncomingMails: {
       label: "Empfangene E-Mails aufbewahren",
       help: "Was an die Abteilungen geschrieben wird. Was in einer Anfrage steht, bleibt dort.",

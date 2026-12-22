@@ -56,9 +56,9 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
 
   test.effect("of other systems can be reduced to one of them and to what failed", () =>
     Effect.gen(function* () {
-      yield* Effect.void.pipe(Modules.logged("stripe", "charge", "1"));
-      yield* Effect.exit(refused("No.").pipe(Modules.logged("stripe", "refund", "2")));
-      yield* Effect.void.pipe(Modules.logged("cpanel", "create", "3"));
+      yield* Effect.void.pipe(Modules.logged("stripe", "charge", "1", null));
+      yield* Effect.exit(refused("No.").pipe(Modules.logged("stripe", "refund", "2", null)));
+      yield* Effect.void.pipe(Modules.logged("cpanel", "create", "3", null));
       assert.deepStrictEqual(yield* requests({}), ["3", "2", "1"]);
       assert.deepStrictEqual(yield* requests({ module: "stripe" }), ["2", "1"]);
       assert.deepStrictEqual(yield* requests({ only: "failed" }), ["2"]);
@@ -116,11 +116,11 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
         recipient: { _tag: "Person", person: { _tag: "User", id } },
         message: { _tag: "EmailChanged", email: "secret-link@example.com" },
       };
-      const sealed = yield* JobStore.seal(job);
+      const stored = yield* JobStore.seal(job);
       yield* operation(
         Writer.use((writer) =>
           writer.insert(tables.failures).values({
-            job: sealed,
+            ...stored,
             task: taskOf(job),
             matter: matterOf(job),
             subject: job.message._tag,
@@ -180,9 +180,9 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
         Effect.gen(function* () {
           const writer = yield* Writer;
           yield* Effect.forEach(jobs, (job) =>
-            Effect.flatMap(JobStore.seal(job), (sealed) =>
+            Effect.flatMap(JobStore.seal(job), (stored) =>
               writer.insert(tables.failures).values({
-                job: sealed,
+                ...stored,
                 task: taskOf(job),
                 matter: matterOf(job),
                 subject: "",

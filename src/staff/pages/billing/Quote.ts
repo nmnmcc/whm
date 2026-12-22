@@ -207,7 +207,7 @@ export const Quote = Html.component({
           prospect !== null && quote.stage !== "accepted" && h.p.class("faint small").children(own.noAccount),
           Facts(h, [
             [own.number, quote.number],
-            [document.quoteFor, QuoteRecipient(h, visit, recipient)],
+            [document.quoteFor, QuoteRecipient(h, words, visit, recipient)],
             ...(prospect === null
               ? []
               : [

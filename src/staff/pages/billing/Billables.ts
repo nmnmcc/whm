@@ -76,7 +76,7 @@ export const Billables = Html.component({
                       cell: ({ description, id }) =>
                         h.a.attr("href", StaffRoute.Billable.href({ params: { id } })).children(description),
                     },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: own.plan, needsName: true, cell: ({ plan }) => planText({ texts, words }, plan) },
                     { name: own.cost, isNumber: true, cell: ({ cost }) => words.format.money(cost) },
                   ],

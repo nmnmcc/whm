@@ -196,6 +196,13 @@ export const Withdrawal = Schema.Struct({
 });
 export type Withdrawal = typeof Withdrawal.Type;
 
+/** What is due now, invoiced at once. */
+export const DueInvoicing = Schema.Struct({
+  /** Whether the customer is mailed the invoices, as the daily work would. */
+  notify: Schema.Boolean,
+});
+export type DueInvoicing = typeof DueInvoicing.Type;
+
 /** A later day until which an invoice can be paid. */
 export const Deferral = Schema.Struct({ due: CalendarDate });
 export type Deferral = typeof Deferral.Type;

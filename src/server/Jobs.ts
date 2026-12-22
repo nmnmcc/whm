@@ -3,8 +3,9 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Context, type DateTime, Duration, Effect, Layer, Schedule, Schema } from "effect";
+import { Context, type DateTime, Duration, Effect, Layer, Record, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
+import { Base64Url } from "effect/encoding";
 import { PersistedQueue } from "effect/persistence";
 import { SqlClient } from "effect/sql";
 
@@ -24,7 +25,7 @@ import {
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
-import type { AuthorityName } from "#domain/Modules";
+import type { AuthorityName, GatewayName } from "#domain/Modules";
 
 import * as JobStore from "./JobStore.ts";
 import { Vault } from "./security/Vault.ts";
@@ -39,6 +40,7 @@ const laneOf = Job.match({
   Provision: (): Lane => "work",
   Registrar: ({ work }): Lane => (work === "sync" ? "upkeep" : "work"),
   Charge: (): Lane => "work",
+  Forget: (): Lane => "work",
   Mail: (): Lane => "mail",
   Tell: (): Lane => "news",
   TaxId: (): Lane => "work",
@@ -59,7 +61,7 @@ export const maxAttempts = 8;
 const laneQueue = (name: Lane) =>
   PersistedQueue.make({
     name,
-    schema: Schema.String,
+    schema: JobStore.Stored,
     maxAttempts,
     retrySchedule: Schedule.exponential("10 seconds", 3).pipe(
       Schedule.modifyDelay(({ duration }) => Effect.succeed(Duration.min(duration, Duration.hours(6)))),
@@ -93,6 +95,41 @@ const backlog = Effect.map(SqlClient.SqlClient, (sql) => {
   );
 });
 
+const encodeKeys = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Boolean)));
+
+/**
+ * Forgets the jobs that name any of some keys, done or not: what is erased has
+ * no copy left in them. A job that names none, such as one that has a processor
+ * forget a payment method, still runs.
+ */
+const dropping = Effect.map(
+  SqlClient.SqlClient,
+  (sql) => (keys: ReadonlyArray<string>) =>
+    encodeKeys(Record.fromIterableWith(keys, (key) => [key, true])).pipe(
+      Effect.flatMap((set) => sql`delete from jobs where mentions(element::jsonb, ${set}::jsonb)`),
+      Effect.asVoid,
+      Effect.orDie,
+    ),
+);
+
+const Element = Schema.fromJsonString(JobStore.Stored);
+
+/** Has the jobs that name one record name another, which has taken its place. */
+const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
+  Effect.fnUntraced(function* (from: string, to: string) {
+    const found = yield* sql<{ sequence: string; element: string }>`
+        select sequence, element from jobs where mentions(element::jsonb, jsonb_build_object(${from}::text, true))
+      `;
+    yield* Effect.forEach(found, ({ element, sequence }) =>
+      Schema.decodeEffect(Element)(element).pipe(
+        Effect.flatMap(({ job }) => JobStore.redirect(job, from, to)),
+        Effect.flatMap(Schema.encodeEffect(Element)),
+        Effect.flatMap((redirected) => sql`update jobs set element = ${redirected} where sequence = ${sequence}`),
+      ),
+    );
+  }, Effect.orDie),
+);
+
 /** What the queue hears of a job that is to be tried again. It keeps what it hears in the database, so it is not why. */
 export class Unsettled extends Schema.TaggedError<Unsettled, { readonly brand: unique symbol }>()("Unsettled", {}) {
   override readonly message = "The log says why.";
@@ -113,6 +150,10 @@ export class Jobs extends Context.Service<
     readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<MailId>;
     /** What is still to be done. */
     readonly backlog: Effect.Effect<Backlog>;
+    /** Forgets every job that names one of some keys, such as IDs of records or addresses. */
+    readonly drop: (keys: ReadonlyArray<string>) => Effect.Effect<void>;
+    /** Has every job that names one record name another, which has taken its place. */
+    readonly redirect: (from: string, to: string) => Effect.Effect<void>;
     /** Waits for a job of a lane and runs it. */
     readonly take: (
       lane: Lane,
@@ -125,6 +166,7 @@ export class Jobs extends Context.Service<
     this,
     Effect.gen(function* () {
       const vault = yield* Vault;
+      const redirect = yield* redirecting;
       const queues = yield* Effect.all({
         files: laneQueue("files"),
         intake: laneQueue("intake"),
@@ -135,7 +177,7 @@ export class Jobs extends Context.Service<
       });
       return yield* make({
         offer: (job, options) =>
-          Effect.flatMap(JobStore.encode(job).pipe(Effect.provideService(Vault, vault)), (stored) =>
+          Effect.flatMap(JobStore.seal(job).pipe(Effect.provideService(Vault, vault)), (stored) =>
             queues[laneOf(job)].offer(
               stored,
               options === undefined
@@ -144,10 +186,12 @@ export class Jobs extends Context.Service<
             ),
           ).pipe(Effect.orDie, Effect.asVoid),
         backlog: yield* backlog,
+        drop: yield* dropping,
+        redirect: (from, to) => Effect.provideService(redirect(from, to), Vault, vault),
         take: (lane) => (does) =>
-          queues[lane].take((stored, { attempts }) =>
-            Effect.flatMap(JobStore.decode(stored).pipe(Effect.provideService(Vault, vault)), (job) =>
-              does(job, attempts),
+          queues[lane].take(({ job }, { attempts }) =>
+            Effect.flatMap(JobStore.open(job).pipe(Effect.provideService(Vault, vault)), (opened) =>
+              does(opened, attempts),
             ),
           ),
       });
@@ -183,6 +227,19 @@ export const tell = (deliveryId: HookDeliveryId) =>
 
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
+
+/** Has the processor of a payment method that was removed here forget it too. The token goes along as it was sealed. */
+export const forget = (method: {
+  readonly gateway: GatewayName;
+  readonly token: Uint8Array;
+  readonly digest: Uint8Array;
+}) =>
+  Jobs.use((jobs) =>
+    jobs.offer(
+      { _tag: "Forget", gateway: method.gateway, token: method.token },
+      { id: `forget:${method.gateway}:${Base64Url.encode(method.digest)}` },
+    ),
+  );
 
 /** Asks an authority about the number of a customer. */
 export const askAuthority = (customerId: CustomerId, number: string) =>

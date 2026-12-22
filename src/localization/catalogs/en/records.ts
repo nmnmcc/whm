@@ -74,6 +74,7 @@ export const credit: Messages["credit"] = () => ({
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Wrote the draft of an invoice for ${format.money(total)}`,
+  DraftDeleted: ({ total }) => `Deleted the draft of an invoice for ${format.money(total)}`,
   DraftEdited: () => "Edited the draft of an invoice",
   DraftCancelled: () => "Cancelled the draft of an invoice",
   InvoiceCreated: ({ invoice: number, total }) => `Created invoice ${number} for ${format.money(total)}`,
@@ -286,6 +287,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
+  CustomerErased: () => "Erased the customer, and kept what the books need",
+  CustomersMerged: ({ from }) => `Merged account ${from} into this one`,
   AccountMarked: ({ status }) =>
     ({ active: "Marked the customer as active", inactive: "Marked the customer as inactive" })[status],
   AccountEntered: () => "Went on in this account",

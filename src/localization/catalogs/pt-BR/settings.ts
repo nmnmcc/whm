@@ -630,6 +630,14 @@ export const settings: Messages["settings"] = {
       label: "Excluir chamados fechados após",
       help: "No mínimo 30 dias, contados a partir da última mensagem. Mensagens, notas e anexos são excluídos junto.",
     },
+    eraseAccountsAfter: {
+      label: "Eliminar contas inativas e encerradas",
+      help: "Contado a partir da última fatura paga ou do último pagamento. Uma conta que nunca pagou é eliminada imediatamente. Faturas, notas de crédito e pagamentos ficam, como a lei exige.",
+    },
+    eraseLoneUsers: {
+      label: "Eliminar também as pessoas que não estão em outra conta",
+      help: "Quem entra apenas nesta conta é eliminado junto com ela.",
+    },
     keepIncomingMails: {
       label: "Manter os e-mails recebidos por",
       help: "O que as pessoas escrevem aos departamentos. O que está em um chamado fica nele.",

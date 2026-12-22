@@ -1,5 +1,5 @@
 /** The accounts of customers, and the contacts who may use them. */
-import { and, desc, eq, exists, ilike, inArray, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, ilike, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
@@ -31,7 +31,6 @@ import {
   AccountMailKind,
   ContactPermission,
   type ContactState,
-  LiveDomainStatus,
   LiveServiceStatus,
   LockableField,
 } from "#domain/Vocabulary";
@@ -269,29 +268,6 @@ export const mark = Effect.fn("Accounts.mark")(function* (status: "active" | "in
   yield* auditAccount({ _tag: "AccountMarked", status });
 });
 
-/** Closes an account in which nothing runs and nothing is owed. Nobody gets into it any more. */
-export const close = Effect.fn("Accounts.close")(function* () {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const customerId = customer.id;
-  const remaining = yield* Effect.all([
-    read.query.services.findFirst({
-      where: { customerId, status: { in: [...LiveServiceStatus.literals] } },
-      columns: { id: true },
-    }),
-    read.query.domains.findFirst({
-      where: { customerId, status: { in: [...LiveDomainStatus.literals] } },
-      columns: { id: true },
-    }),
-    read.query.invoices.findFirst({ where: { customerId, status: "unpaid" }, columns: { id: true } }),
-  ]);
-  if (Array.some(remaining, Predicate.isNotUndefined)) return yield* refuse("account_in_use");
-  yield* update({ status: "closed" });
-  const others = yield* read.query.contacts.findMany({ where: { customerId }, columns: { id: true } });
-  yield* Effect.forEach(others, ({ id }) => Credentials.withdrawInvitation(id));
-  return yield* auditAccount({ _tag: "AccountClosed" });
-});
-
 /** A contact of the account. */
 const contactOf = Effect.fnUntraced(function* (id: ContactId) {
   const { read } = yield* Database;
@@ -434,7 +410,7 @@ export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId)
         .returning({ id: contacts.id }),
     ),
   );
-  yield* Support.handOver(former.id);
+  yield* Support.handOver(customerId, former.id);
   yield* writer.delete(contacts).where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "OwnerChanged", owner: after.name });
   const message = { _tag: "OwnerChanged", customerId } as const;
@@ -554,7 +530,7 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
     .where(
       and(
         before === undefined ? undefined : lt(customers.id, before),
-        status === undefined ? undefined : eq(customers.status, status),
+        status === undefined ? ne(customers.status, "erased") : eq(customers.status, status),
         groupId === undefined ? undefined : eq(customers.groupId, groupId),
         pattern === undefined
           ? undefined
@@ -579,7 +555,13 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
     )
     .orderBy(desc(customers.id))
     .limit(size + 1);
-  return pageOf(Array.map(found, ({ address, ...entry }) => ({ ...entry, country: address?.country ?? null })));
+  return pageOf(
+    Array.flatMap(found, ({ address, email, status: state, ...entry }) =>
+      email === null || state === "erased"
+        ? []
+        : [{ ...entry, email, status: state, country: address?.country ?? null }],
+    ),
+  );
 });
 
 const cardOf = {
@@ -592,7 +574,7 @@ export const card = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { money, ...shown } = yield* known(read.query.customers.findFirst({ where: { id: customer.id }, ...cardOf }));
-  return { ...shown, currency: money } satisfies CustomerCard;
+  return { ...shown, email: customer.email, currency: money } satisfies CustomerCard;
 }).pipe(Effect.withSpan("Accounts.card"));
 
 /** The customers with an open account who match, the newest first. */
@@ -600,12 +582,17 @@ export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
   const { read } = yield* Database;
   const like = { ilike: containing(search) };
   const found = yield* read.query.customers.findMany({
-    where: { status: { ne: "closed" }, OR: [{ name: like }, { company: like }, { email: like }] },
+    where: {
+      status: { notIn: ["closed", "erased"] },
+      OR: [{ name: like }, { company: like }, { email: like }],
+    },
     orderBy: { id: "desc" },
     limit: 10,
     ...cardOf,
   });
-  return Array.map(found, ({ money, ...shown }): CustomerCard => ({ ...shown, currency: money }));
+  return Array.flatMap(found, ({ email, money, ...shown }): ReadonlyArray<CustomerCard> =>
+    email === null ? [] : [{ ...shown, email, currency: money }],
+  );
 });
 
 export const groups = Database.use(({ read }) => read.query.customerGroups.findMany({ orderBy: { name: "asc" } }));

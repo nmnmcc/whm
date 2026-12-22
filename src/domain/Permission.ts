@@ -20,6 +20,7 @@ export const Permission = Schema.Literals([
   "customers.act",
   "orders",
   "orders.change",
+  "orders.delete",
   "billing",
   "billing.change",
   "billing.delete",

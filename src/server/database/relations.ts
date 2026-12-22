@@ -132,7 +132,7 @@ export const relations = defineRelations(schema, (r) => ({
     template: r.one.mailTemplates({ from: r.templateFiles.templateId, to: r.mailTemplates.id, optional: false }),
   },
   customers: {
-    owner: r.one.users({ from: r.customers.ownerId, to: r.users.id, optional: false }),
+    owner: r.one.users({ from: r.customers.ownerId, to: r.users.id }),
     group: r.one.customerGroups({ from: r.customers.groupId, to: r.customerGroups.id }),
     money: r.one.currencies({ from: r.customers.currency, to: r.currencies.code, optional: false }),
     contacts: r.many.contacts({ from: r.customers.id, to: r.contacts.customerId }),
@@ -141,6 +141,8 @@ export const relations = defineRelations(schema, (r) => ({
     domains: r.many.domains(),
     orders: r.many.orders(),
     invoices: r.many.invoices(),
+    transactions: r.many.transactions(),
+    disputes: r.many.disputes(),
     taxIdChecks: r.many.taxIdChecks(),
     notes: r.many.customerNotes(),
     files: r.many.customerFiles(),
@@ -312,7 +314,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   referrals: {
     affiliate: r.one.affiliates({ from: r.referrals.affiliateId, to: r.affiliates.id, optional: false }),
-    service: r.one.services({ from: r.referrals.serviceId, to: r.services.id, optional: false }),
+    service: r.one.services({ from: r.referrals.serviceId, to: r.services.id }),
     commissions: r.many.commissions(),
   },
   commissions: {

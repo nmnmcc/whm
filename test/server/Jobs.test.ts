@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Layer, Redacted, Ref } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { MailId, UserId } from "#domain/Ids";
+import { CustomerId, MailId, UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { Jobs, Unsettled } from "#server/Jobs";
 import { queue } from "#server/Program";
@@ -31,6 +31,8 @@ const stored = Effect.gen(function* () {
   );
 });
 
+const checkOf = (customerId: CustomerId, number: string): Job => ({ _tag: "TaxId", customerId, number });
+
 layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
   // What tests use in place of the queue writes nothing down, so these take the real one.
   test.layer(Layer.provide(Jobs.layer, queue))((real) => {
@@ -51,6 +53,30 @@ layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
         yield* jobs.offer(job);
         assert.instanceOf(yield* Effect.flip(jobs.take("mail")(() => new Unsettled())), Unsettled);
         assert.include(yield* stored, "The log says why.");
+      }),
+    );
+
+    real.effect("can forget the jobs that name something, though they are sealed, or have them name another", () =>
+      Effect.gen(function* () {
+        const jobs = yield* Jobs;
+        yield* (yield* SqlClient.SqlClient)`delete from jobs`;
+        const one = CustomerId.make("01948a3e-0000-7000-8000-000000000001");
+        const other = CustomerId.make("01948a3e-0000-7000-8000-000000000002");
+        yield* jobs.offer(checkOf(one, "XI123456789"));
+        yield* jobs.offer(checkOf(other, "XI987654321"));
+        yield* jobs.offer(job);
+        yield* jobs.redirect(one, other);
+        assert.notInclude(yield* stored, one);
+        const received = yield* Ref.make<ReadonlyArray<Job>>([]);
+        yield* jobs.take("work")((found) => Ref.update(received, Array.append(found)));
+        assert.deepStrictEqual(yield* Ref.get(received), [checkOf(other, "XI123456789")]);
+
+        yield* jobs.drop([one]);
+        assert.include(yield* stored, other);
+        // What is done is forgotten too.
+        yield* jobs.drop([other]);
+        assert.notInclude(yield* stored, other);
+        assert.include(yield* stored, "01948a3e-0000-7000-8000-000000000003");
       }),
     );
   });

@@ -66,8 +66,12 @@ export const rule: Messages["rule"] = {
   identities_one_each: "Vous avez déjà associé un compte de ce service. Veuillez d’abord le dissocier.",
   account_closed: "Ce compte est fermé.",
   action_not_offered: "Cela ne peut pas se faire ici pour la machine. Veuillez nous écrire.",
-  account_in_use:
-    "Ce compte a encore des services, des domaines ou des factures impayées. Veuillez d’abord y mettre fin.",
+  account_has_credit: "Le compte détient encore du crédit, qui appartient au client. Remboursez-le d’abord.",
+  account_disputed:
+    "Une contestation d’un paiement de ce compte est encore ouverte. Le compte pourra être effacé une fois qu’elle sera tranchée.",
+  invoices_stay: "Une facture émise reste dans la comptabilité. Annulez-la, ou reprenez-la par un avoir.",
+  accounts_same: "Choisissez deux comptes différents.",
+  accounts_currency_differs: "Les deux comptes doivent avoir la même devise, car les montants ne sont pas convertis.",
   action_in_progress: "Cette opération est en cours. Veuillez réessayer dans quelques minutes.",
   address_area_unknown:
     "Cet État, cette province ou cette région n’appartient pas au pays de l’adresse. Choisissez une entrée de la liste.",

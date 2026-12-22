@@ -80,6 +80,27 @@ credit and debit notes, which are the only way to change what there is to pay. T
 
 [Security](security.md#what-the-database-refuses) lists these rules.
 
+## Accounts that are erased or merged
+
+`Erasure.ts` forgets a customer and makes one account of two. It has no list of tables, as a list would be missing the next one.
+The database is asked which columns refer to `customers`, and the rows there are deleted or given to the other account. So a table with something
+of a customer needs such a reference and nothing else, wherever it is. What the books keep is named, and nothing more.
+
+The logs hold copies: an activity, a sent mail, a job, a failure. Each row is looked through as a whole for the IDs and the addresses
+that are gone. So write down the ID of the customer, or of what the entry is about, in whatever you add there. What is sealed
+cannot be looked through, so its names stand beside it, as `JobStore.ts` does it for jobs.
+
+Code that keeps something elsewhere, or something that an account can have only once, takes part as one of the `Holders`:
+
+```ts
+const points: Erasure.Holder = {
+  erase: (customerId) => forgetCard(customerId),
+  merge: (merged, remaining) => addUp(merged, remaining),
+};
+```
+
+It runs in the same transaction, while everything is still there. If it refuses, nothing has happened.
+
 ## Answers that are kept
 
 What a `GET` answers is kept in memory and given again until something has changed that it was made from. Nobody declares

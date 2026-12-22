@@ -45,7 +45,7 @@ export const CustomersOnline = Html.component({
             key: ({ customer }) => customer.id,
             empty: own.nobody,
             columns: [
-              { name: texts.customers.fields.name, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+              { name: texts.customers.fields.name, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
               { name: own.seen, cell: ({ seenAt }) => Moment(h, words, seenAt), needsName: true },
             ],
           }),

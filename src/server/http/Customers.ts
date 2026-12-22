@@ -8,6 +8,7 @@ import type { CustomerId } from "#domain/Ids";
 import * as Accounts from "../Accounts.ts";
 import * as CustomFields from "../CustomFields.ts";
 import * as EntryLinks from "../EntryLinks.ts";
+import * as Erasure from "../Erasure.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
@@ -41,7 +42,10 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     totals: read(Totals.ofCustomer),
     edit: (request) => change(Accounts.edit(request.payload))(request),
     mark: (request) => change(Accounts.mark(request.payload.status))(request),
-    close: change(Accounts.close()),
+    close: change(Erasure.close()),
+    merge: ({ params, payload: { otherId, remains } }) =>
+      operation(remains === "this" ? Erasure.merge(otherId, params.id) : Erasure.merge(params.id, otherId)),
+    erase: (request) => change(Erasure.erase(request.payload.withUsers))(request),
     handOver: (request) => change(Accounts.handOver(request.payload.contactId))(request),
     act: (request) =>
       Effect.gen(function* () {

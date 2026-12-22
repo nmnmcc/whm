@@ -421,7 +421,7 @@ const senderOf = Effect.fnUntraced(function* (id: TicketId) {
       with: { contact: { columns: { email: true } }, customer: { columns: { email: true } } },
     }),
   );
-  return yield* known(Effect.succeed(guestEmail ?? contact?.email ?? customer?.email));
+  return yield* known(Effect.succeed(guestEmail ?? contact?.email ?? customer?.email ?? undefined));
 });
 
 /** Ignores mail from whoever asked, as theirs is unwanted, and deletes the ticket. */

@@ -170,7 +170,7 @@ export const attribute = Effect.fn("Affiliates.attribute")(function* (
     .values(Array.map(ids, (serviceId) => ({ affiliateId, serviceId })))
     .onConflictDoNothing()
     .returning({ serviceId: referrals.serviceId });
-  return Array.map(added, Struct.get("serviceId"));
+  return Array.flatMap(added, ({ serviceId }) => Array.fromNullishOr(serviceId));
 });
 
 /** What affiliates have earned and got, as far as it was not taken back, for the queries that list them. */
@@ -276,14 +276,15 @@ const selectCommissions = Effect.fnUntraced(function* (
     limit: size + 1,
   });
   return Array.map(found, ({ affiliate: { customer }, amount, invoice, referral: { service }, ...commission }) => {
+    const named = service === null ? null : serviceName(service);
     const entry: CommissionEntry = {
       ...Struct.pick(commission, ["id", "maturesOn", "reversed", "createdAt"]),
-      product: serviceName(service).product,
+      product: named?.product ?? null,
       amount: { amount, currency: customer.money },
     };
     const details: StaffCommissionEntry = {
       ...entry,
-      service: serviceName(service),
+      service: named,
       invoice: Struct.omit(invoice, ["customer"]),
       customer: invoice.customer,
     };

@@ -43,7 +43,8 @@ export type AffiliateView = typeof AffiliateView.Type;
 /** A commission as the affiliate sees it. Who paid is not their business. */
 export const CommissionEntry = Schema.Struct({
   id: CommissionId,
-  product: TranslatedLine,
+  /** What was bought, unless it was erased with the account of whoever bought it. */
+  product: Schema.NullOr(TranslatedLine),
   amount: Money,
   /** The day from which it can be paid out. */
   maturesOn: CalendarDate,
@@ -54,7 +55,7 @@ export type CommissionEntry = typeof CommissionEntry.Type;
 
 export const StaffCommissionEntry = Schema.Struct({
   ...CommissionEntry.fields,
-  service: ServiceName,
+  service: Schema.NullOr(ServiceName),
   invoice: InvoiceName,
   /** Who paid. */
   customer: CustomerName,

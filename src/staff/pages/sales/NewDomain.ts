@@ -124,7 +124,7 @@ export const NewDomain = Html.component({
                     .class("stack")
                     .children(
                       page.title(h.h1),
-                      Facts(h, [[titles.Customer, CustomerLink(h, visit, customer)]]),
+                      Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
                       h.p(own.domain),
                       entering(assortment),
                     ),
