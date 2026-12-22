@@ -167,10 +167,14 @@ export const texts = Plugin.texts({
 ## Settings
 
 Settings are a struct of shapes from `Setting`, which the forms of **Setup** know how to show: `Line`, `OptionalLine`,
-`Text`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be narrowed with a check of its
-own, such as a pattern. Secrets are sealed before they are stored and are never shown again; a form that leaves one
-empty keeps it. When what staff entered does not fit, the settings are not saved, and wsctl names the settings that are
-wrong.
+`Text`, `Address`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be narrowed with a
+check of its own, such as a pattern. When what staff entered does not fit, the settings are not saved, and wsctl names
+the settings that are wrong.
+
+Secrets are sealed before they are stored and are never shown again; a form that leaves one empty keeps it. Whatever a
+module says of a failure, wsctl takes them out of it before anyone reads it. If staff can choose the server that a module
+speaks to, that setting is an `Address`: the secrets were entered for the server that stands there, so with another
+address they have to be entered again, and nobody can have them sent elsewhere.
 
 A module that is switched on is opened with its settings once before they are saved, and its `trial`, if it has one, is
 run: settings that do not work are not saved. wsctl keeps a module open for as long as its settings stay the same, so

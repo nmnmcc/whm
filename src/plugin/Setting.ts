@@ -22,8 +22,8 @@
  */
 import { Schema, type SchemaAST } from "effect";
 
-import { isMarked, Secret as SecretLine, severalLines } from "#domain/Modules";
-import { Line as LineOfText, Notes, OptionalLine as OptionalLineOfText } from "#domain/Text";
+import { isMarked, place, Secret as SecretLine, severalLines } from "#domain/Modules";
+import { Line as LineOfText, Notes, OptionalLine as OptionalLineOfText, SecureAddress } from "#domain/Text";
 import { TranslatedBody } from "#domain/Translated";
 
 /** Marks the schemas of this module, which are the only ones that a form can draw. */
@@ -49,6 +49,15 @@ export const OptionalLine = OptionalLineOfText.annotate(shape);
  * @since 0.1.0
  */
 export const Text = Notes.check(Schema.isPattern(/\S/)).annotate({ ...shape, ...severalLines });
+
+/**
+ * The address of a server that the module speaks to, with `https`. The
+ * secrets of the module are for that server: with another address, they have
+ * to be entered again, as whoever changes it would get to see them otherwise.
+ *
+ * @since 0.1.0
+ */
+export const Address = SecureAddress.annotate({ ...shape, ...place });
 
 /**
  * A secret of one line, such as an API key. It is stored sealed, never shown

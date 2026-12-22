@@ -60,6 +60,7 @@ const blankOf = (input: Input): Option.Option<Setting> =>
     Number: () => Option.some(null),
     // Nobody has typed one yet.
     Secret: () => Option.none(),
+    Address: () => Option.some(""),
     Text: () => Option.some(""),
     Translated: () => Option.some({}),
   });
@@ -110,6 +111,11 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
       const setting = cell.value[name];
       const field = h.div.key(name).children(
         Match.valueTags(input, {
+          Address: () =>
+            fields.text(at(Predicate.isString(setting) ? setting : ""), {
+              ...options,
+              type: "url",
+            }),
           Choice: ({ choices }) =>
             fields.select(at(Predicate.isString(setting) ? setting : ""), {
               ...options,

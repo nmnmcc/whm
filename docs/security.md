@@ -358,8 +358,8 @@ lets someone in. Beside a job stand only the numbers of the records and the mail
 found when a customer [is erased](#erasing-a-customer), and beside a failed one also what staff read: the task, what it is
 about, and why it failed. They are not sealed, so that erasing finds everything even if a key is gone by then.
 
-Where a secret is sent is part of it. Whoever changes the host name or the port of a server, anything about a mail account, or the
-issuer of a service to sign in with has to enter its secret again. Otherwise the secret could be sent to somebody who only claims to be
+Where a secret is sent is part of it. Whoever changes the host name or the port of a server, anything about a mail account, the
+issuer of a service to sign in with, or the address that a plugin speaks to has to enter its secret again. Otherwise the secret could be sent to somebody who only claims to be
 that system.
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops

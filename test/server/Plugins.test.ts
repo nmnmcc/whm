@@ -1,11 +1,16 @@
 /** The plugins of the installation as staff see them, and what those that are gone left. */
 import { assert, it, layer } from "@effect/vitest";
-import { Array, Cause, Effect, Exit, Option, Result, Struct } from "effect";
+import { Array, Cause, Effect, Exit, Layer, Option, Redacted, Result, Schema, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
+import * as Failure from "#plugin/Failure";
+import * as Gateway from "#plugin/Gateway";
+import * as Plugin from "#plugin/Plugin";
+import * as Setting from "#plugin/Setting";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
 import * as Plugins from "#server/Plugins";
 import { bundled } from "#server/plugins/Bundled";
 import * as Loader from "#server/plugins/Loader";
@@ -54,6 +59,71 @@ it.effect("A plugin that cannot be loaded keeps wsctl from starting, as a part o
     assert.include(told, "The plugin /srv/wsctl/plugins/broken cannot be loaded:\n  Its import failed: SyntaxError");
     assert.lengthOf(yield* Loader.loadable(bundled), bundled.length);
   }),
+);
+
+/** Pays through a bank that operators run themselves, wherever that is. It repeats what it was told. */
+const ownBank = Plugin.make({
+  name: "own-bank",
+  texts: {
+    en: {
+      about: "Payments through a bank of your own.",
+      gateways: {
+        "own-bank": {
+          label: "Our bank",
+          about: "A bank that you run yourself.",
+          pay: "Pay at our bank",
+          settings: { address: { label: "Address" }, key: { label: "API key" } },
+        },
+      },
+    },
+  },
+  provides: {
+    gateways: {
+      "own-bank": Gateway.make({
+        settings: Schema.Struct({ address: Setting.Address, key: Setting.Secret }),
+        means: "online",
+        open: ({ address, key }) =>
+          Redacted.value(key) === "expired-key"
+            ? Failure.refused(`${address.host} knows no expired-key.`)
+            : Effect.succeed({ checkout: () => Failure.unsupported("Nobody pays here.") }),
+      }),
+    },
+  },
+});
+
+const saveBank = (address: string, key?: string) =>
+  operation(
+    Payments.saveGateway({
+      name: "own-bank",
+      enabled: true,
+      settings: { address, ...(key === undefined ? {} : { key: Redacted.make(key) }) },
+    }),
+  );
+
+layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [ownBank]))), { buildPerTest: true })(
+  "The settings of a plugin",
+  (test) => {
+    test.effect("keep a secret only for the place that it was entered for", () =>
+      Effect.gen(function* () {
+        yield* saveBank("https://bank.example/", "first-key");
+        yield* saveBank("https://bank.example/");
+        const elsewhere = saveBank("https://thief.example/");
+        World.isWith(yield* Effect.flip(elsewhere), { rule: "module_settings_incomplete", detail: "API key" });
+        yield* saveBank("https://bank.example/new", "second-key");
+        World.isWith(yield* Effect.flip(saveBank("http://bank.example/new", "second-key")), {
+          rule: "module_settings_incomplete",
+          detail: "Address",
+        });
+      }),
+    );
+
+    test.effect("are in nothing that it says of a failure", () =>
+      Effect.gen(function* () {
+        const refusal = yield* Effect.flip(saveBank("https://bank.example/", "expired-key"));
+        World.isWith(refusal, { _tag: "ModuleError", detail: "bank.example knows no ••••••••." });
+      }),
+    );
+  },
 );
 
 layer(World.layer, { buildPerTest: true })("Plugins", (test) => {

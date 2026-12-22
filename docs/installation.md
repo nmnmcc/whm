@@ -95,6 +95,7 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 ✓ The extensions btree_gist and pg_trgm of PostgreSQL
 ✗ The database has no tables yet. Run `wsctl install`.
 ✓ A directory for files (/var/lib/wsctl)
+✓ The plugins
 ✓ Noto Sans and Noto Sans CJK
 ✓ The pages are built
 

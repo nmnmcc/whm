@@ -184,16 +184,18 @@ const ofDirectory = Effect.gen(function* () {
   ];
 }).pipe(Effect.catchTag("ConfigError", () => Effect.succeed([])));
 
-/** What is to be said of plugins that were read. */
+/** What is to be said of plugins that were read. Those that came with wsctl are only named if something is wrong. */
 export const ofFound = (
-  found: ReadonlyArray<Pick<Loader.Found, "name" | "origin" | "problems">>,
+  found: ReadonlyArray<Pick<Loader.Found, "name" | "problems" | "source">>,
 ): ReadonlyArray<Check> =>
   Array.match(
     Array.filter(found, ({ problems }) => Array.isReadonlyArrayNonEmpty(problems)),
     {
-      onEmpty: () => [
-        met("PluginUnloadable", `The plugins (${Array.join(Array.map(found, Struct.get("name")), ", ")})`),
-      ],
+      onEmpty: () => {
+        const others = Array.filter(found, ({ source }) => source !== "bundled");
+        const named = Array.join(Array.map(others, Struct.get("name")), ", ");
+        return [met("PluginUnloadable", `The plugins${named === "" ? "" : `, ${named} among them`}`)];
+      },
       onNonEmpty: Array.map(({ name, problems }) =>
         // The file and the line of what a plugin threw are for its makers, who find them with `wsctl plugins`.
         unmet(

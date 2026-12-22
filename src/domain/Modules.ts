@@ -767,6 +767,7 @@ export type AccessPointView = typeof AccessPointView.Type;
 
 /** How a setting is entered. Text and secrets of several lines, such as keys in PEM, are entered into a box. */
 export const Input = Schema.Union([
+  Schema.TaggedStruct("Address", {}),
   Schema.TaggedStruct("Choice", { choices: Schema.Array(Schema.String) }),
   Schema.TaggedStruct("Flag", {}),
   Schema.TaggedStruct("Number", {}),
@@ -779,6 +780,9 @@ export type Input = typeof Input.Type;
 /** Marks a setting of several lines, which a form shows as a box. */
 export const severalLines = { "wsctl/lines": true } as const;
 
+/** Marks a setting that says where the module connects to, and so where its secrets go. */
+export const place = { "wsctl/place": true } as const;
+
 /**
  * Whether a schema carries a mark, on itself or on one of its checks: a
  * setting that a plugin narrows with a check of its own keeps its shape.
@@ -789,6 +793,7 @@ export const isMarked = (ast: SchemaAST.AST, mark: string): boolean =>
 const linesOf = (ast: SchemaAST.AST): boolean => isMarked(ast, "wsctl/lines");
 
 const inputOf = (ast: SchemaAST.AST): Input => {
+  if (isMarked(ast, "wsctl/place")) return { _tag: "Address" };
   if (SchemaAST.isBoolean(ast)) return { _tag: "Flag" };
   if (SchemaAST.isNumber(ast)) return { _tag: "Number" };
   if (SchemaAST.isDeclaration(ast)) return { _tag: "Secret", lines: linesOf(ast) };

@@ -97,14 +97,21 @@ const settingsIn = <A>(schema: Schema.Codec<A, Schema.Json>, value: A) =>
     Effect.orDie,
   );
 
-/** The settings of a form together with the secrets that it left out, which stay as they are. */
+/**
+ * The settings of a form together with the secrets that it left out, which
+ * stay as they are. They stay only as long as they go to the place that they
+ * were entered for.
+ */
 const completed = Effect.fnUntraced(function* <Whole>(
   before: Effect.Success<ReturnType<typeof unsealed>>,
   name: string,
   given: Schema.JsonObject,
-  { named, whole }: Settled<Whole>,
+  { named, places, whole }: Settled<Whole>,
 ) {
-  const kept = Option.match(before, { onNone: Record.empty<string, Schema.Json>, onSome: ({ settings }) => settings });
+  const kept = Option.match(
+    Option.filter(before, ({ settings }) => Array.every(places, (place) => settings[place] === given[place])),
+    { onNone: Record.empty<string, Schema.Json>, onSome: ({ settings }) => settings },
+  );
   const all = { name, settings: Record.union(kept, given, (_, value) => value) };
   const complete = yield* Schema.decodeEffect(whole)(all, { errors: "all" }).pipe(
     Effect.catchTag("SchemaError", ({ issue }) =>
@@ -130,6 +137,8 @@ const completed = Effect.fnUntraced(function* <Whole>(
 interface Settled<Whole> {
   readonly whole: Schema.Codec<Whole, Schema.Json>;
   readonly named: (settings: ReadonlyArray<string>, language: Language) => ReadonlyArray<string>;
+  /** The settings that say where the module connects to. */
+  readonly places: ReadonlyArray<string>;
 }
 
 /**
@@ -179,6 +188,9 @@ const accountOf = (module: Module<unknown, unknown>) =>
 /** The settings of a module of a plugin, which brings their names. */
 const wholeOf = (module: Module<unknown, unknown>): Settled<unknown> => ({
   whole: accountOf(module),
+  places: Array.filterMap(module.fields, ({ input, name }) =>
+    input._tag === "Address" ? Result.succeed(name) : Result.failVoid,
+  ),
   named: (settings, language) =>
     Array.filterMap(module.fields, ({ label, name }) =>
       Array.contains(settings, name) ? Result.succeed(labelOf(label, name, language)) : Result.failVoid,
@@ -223,7 +235,7 @@ const anyName = HostName.make("example.com");
 
 export const saveRegistrar = Effect.fn("Modules.saveRegistrar")(function* (input: RegistrarInput) {
   const drivers = yield* Registrars;
-  const whole = { whole: RegistrarJson.whole, named: () => [] };
+  const whole = { whole: RegistrarJson.whole, named: () => [], places: [] };
   yield* save(`registrar:${input.name}`, input, yield* settingsIn(RegistrarJson.given, input), whole, {
     record: "registrar",
     label: () => registrars[input.name].label,
@@ -239,7 +251,7 @@ export const saveAuthority = Effect.fn("Modules.saveAuthority")(function* (input
 
 export const saveAccessPoint = Effect.fn("Modules.saveAccessPoint")(function* (input: AccessPointInput) {
   const drivers = yield* AccessPoints;
-  const whole = { whole: AccessPointJson.whole, named: () => [] };
+  const whole = { whole: AccessPointJson.whole, named: () => [], places: [] };
   yield* save(`accessPoint:${input.name}`, input, yield* settingsIn(AccessPointJson.given, input), whole, {
     record: "accessPoint",
     label: () => accessPoints[input.name].label,
