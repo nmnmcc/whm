@@ -245,6 +245,10 @@ export const vouch = Effect.fn("TaxIds.vouch")(function* ({ address, taxId }: Pi
     Effect.timeout(patience),
     // That it did not answer is in the log already.
     Effect.orElseSucceed(() => Option.none<Answer>()),
+    // Nor is a mistake of its plugin a reason to sell nothing.
+    Effect.catchCause((cause) =>
+      Effect.as(Effect.logError("A tax authority could not be asked.", cause), Option.none<Answer>()),
+    ),
   );
   const number = Option.flatMap(answer, () => TaxId.read(taxId));
   return { ...who, confirmedTaxId: Option.getOrNull(Option.map(number, ({ text }) => text)) };

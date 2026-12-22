@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashSet, Option, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, HashSet, Layer, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 
 import type { FirstAccount } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
@@ -10,6 +10,7 @@ import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import * as FirstOrders from "#server/FirstOrders";
 import * as Modules from "#server/Modules";
+import { Authorities } from "#server/modules/Authority";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Sessions from "#server/Sessions";
@@ -255,3 +256,34 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
     }),
   );
 });
+
+/** An authority of a plugin with a mistake in it. */
+const broken = Layer.effect(
+  Authorities,
+  Effect.map(
+    Authorities,
+    (all) =>
+      new Map(
+        Array.map([...all], ([name, module]) => [
+          name,
+          { ...module, open: () => Effect.succeed({ check: () => Effect.interrupt }) },
+        ]),
+      ),
+  ),
+);
+
+layer(TaxIds.Vouched.layer.pipe(Layer.provideMerge(broken), Layer.provideMerge(World.layer)))(
+  "A first order beside a plugin with a mistake",
+  (test) => {
+    test.effect("goes through, with taxes", () =>
+      Effect.gen(function* () {
+        yield* shop;
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const order = placement({ products: [World.cartProduct(plan)] });
+        const company = { address: { ...address, ...addressIn("AT") }, taxId: "ATU99999999" };
+        World.isWith(yield* quoted(order, company), { awaitsTaxId: true, total: 1200 });
+        World.isWith((yield* place(order, company)).invoice, { total: 1200, reverseCharge: false });
+      }),
+    );
+  },
+);
