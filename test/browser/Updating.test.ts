@@ -1,12 +1,14 @@
 /** What whoever runs wsctl sees of it in a browser: how it is set up, and what becomes of an open page after an update. */
 import { NodeHttpClient, NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Deferred, Effect, FileSystem, Layer, Option, Path, Stream, String } from "effect";
+import { Array, Deferred, Effect, FileSystem, Layer, Number, Option, Path, Ref, Stream, String } from "effect";
+import type { Page } from "playwright-core";
 
 import { buildHeader } from "#domain/Build";
 
 import * as TestDatabase from "../support/database.ts";
 import { administrator, build, type Environment, release, run, serving, start, untouched } from "../support/program.ts";
+import * as Smtp from "../support/smtp.ts";
 import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
 
 const settled = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerFetch, TestDatabase.copying);
@@ -30,10 +32,64 @@ const servingNew = Effect.fnUntraced(function* (env: Environment, directory: str
   return { link: yield* Deferred.await(link), end: running.exitCode };
 });
 
+/**
+ * Does what a new installation lacks until customers can come, all in front of one page. Comes back with how much has to
+ * be pressed and filled in for that.
+ */
+const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number) {
+  const pressed = yield* Ref.make(0);
+  const filled = yield* Ref.make(0);
+  const front = page.locator(".md-dialog");
+  const press = (role: "button" | "combobox" | "link" | "option", name: string) =>
+    Effect.andThen(
+      asked(() => page.getByRole(role, { name }).click()),
+      Ref.update(pressed, Number.increment),
+    );
+  const fill = (name: string, value: string) =>
+    Effect.andThen(
+      asked(() => front.locator(`[name="${name}"]`).fill(value)),
+      Ref.update(filled, Number.increment),
+    );
+  /** What the next step asks for is there by itself, and everybody can use it. */
+  const comes = Effect.fnUntraced(function* (title: string) {
+    yield* asked(() => front.getByRole("heading", { name: title, exact: true }).waitFor());
+    // What was saved is said below the page for a while, where the buttons are on a small screen.
+    yield* asked(() => page.getByText("Saved.").waitFor({ state: "hidden" }));
+    assert.deepStrictEqual(yield* obstacles(page), []);
+    yield* asked(() => page.setViewportSize(wide));
+  });
+
+  yield* press("link", "The company");
+  yield* comes("The company");
+  yield* fill("companyEmail", "office@example.com");
+  yield* press("button", "Save");
+  yield* comes("Mails");
+  yield* fill("address", "billing@example.com");
+  yield* fill("service.smtp.hostname", "127.0.0.1");
+  yield* press("combobox", "Encryption");
+  yield* press("option", "None");
+  yield* fill("service.smtp.port", `${mailPort}`);
+  yield* fill("secret", "secret");
+  yield* press("button", "Save");
+  yield* comes("A way to pay");
+  yield* press("link", "Bank transfer");
+  yield* comes("A way to pay");
+  yield* fill("settings.instructions.en", "DE89 3704 0044 0532 0130 00");
+  yield* press("button", "Save");
+  yield* comes("New product");
+  yield* fill("name.en", "Starter");
+  yield* fill("group.name.en", "Web hosting");
+  yield* fill("price", "9.90");
+  yield* press("button", "Put it on sale");
+  yield* asked(() => page.getByText("Customers can come.").waitFor());
+  assert.strictEqual(new URL(page.url()).pathname, "/admin/first-steps");
+  return { pressed: yield* Ref.get(pressed), filled: yield* Ref.get(filled) };
+});
+
 // Processes and browsers take real time.
 layer(settled, { excludeTestServices: true })("A browser", (it) => {
   it.effect(
-    "sets wsctl up by its link, goes on after an update, and gets the next page from the new version",
+    "sets wsctl up by its link, sells something after the first steps, and goes on after an update with the next page from the new version",
     () =>
       Effect.gen(function* () {
         const files = yield* FileSystem.FileSystem;
@@ -46,7 +102,11 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         yield* build(old);
         yield* build(next);
         const { WSCTL_VITE_URL: _, ...installed } = yield* untouched;
-        const env = { ...installed, WSCTL_URL: `http://localhost:${installed.WSCTL_PORT}` };
+        const env = {
+          ...installed,
+          WSCTL_URL: `http://localhost:${installed.WSCTL_PORT}`,
+          WSCTL_REACHABLE_NETWORKS: "127.0.0.1/32",
+        };
         assert.strictEqual((yield* run(["migrate"], env, old)).code, 0);
         const { end, link } = yield* servingNew(env, old);
 
@@ -75,6 +135,29 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         const late = yield* opened(yield* visitor(browser, { viewport: wide, locale: "en" }));
         yield* asked(() => late.goto(link));
         yield* asked(() => late.getByText("This link has expired or was already used.").waitFor());
+
+        // Nothing leads to the first steps by force.
+        yield* Effect.forEach(["/admin/customers", "/admin/settings/company", "/admin/invoices"], (address) =>
+          Effect.gen(function* () {
+            yield* asked(() => page.goto(`${env.WSCTL_URL}${address}`, { waitUntil: "networkidle" }));
+            yield* asked(() => page.locator("h1").waitFor());
+            assert.strictEqual(new URL(page.url()).pathname, address);
+          }),
+        );
+        yield* asked(() => page.goto(`${env.WSCTL_URL}/admin/first-steps`));
+        const post = yield* Smtp.start();
+        const { filled, pressed } = yield* takeFirstSteps(page, post.port);
+        assert.isAtMost(filled, 12);
+        // Two of them are there because no mail server on this machine speaks TLS.
+        assert.isAtMost(pressed - 2, 8);
+        assert.lengthOf(yield* post.proofs, 1);
+        yield* asked(() => late.goto(`${env.WSCTL_URL}/store`));
+        yield* asked(() => late.getByRole("link", { name: "Web hosting" }).first().click());
+        yield* asked(() => late.getByRole("link", { name: "Starter" }).first().click());
+        yield* asked(() => late.getByRole("button", { name: "Add to cart" }).waitFor());
+        // Whoever sells no domains does not offer to register one either.
+        assert.strictEqual(yield* asked(() => late.getByRole("radio").count()), 0);
+        assert.strictEqual(yield* asked(() => late.getByRole("link", { name: "Find a domain" }).count()), 0);
         const first = yield* version;
 
         assert.strictEqual((yield* run(["migrate"], env, next)).code, 0);

@@ -20,6 +20,7 @@ import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
+import { RequiredStep } from "#domain/Health";
 import { DeliveryFilter } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
@@ -549,7 +550,10 @@ export const StaffRoute = Route.union({
   Board: Route.make("/admin/board", { search: { edit: editing(BoardNoteId) } }),
   Notebook: Route.make("/admin/notebook", { search: { of: Schema.optionalKey(AdminId) } }),
   Health: Route.make("/admin/health"),
-  FirstSteps: Route.make("/admin/first-steps"),
+  /** With what is asked for in one of them, or for one way to pay, in front of it. */
+  FirstSteps: Route.make("/admin/first-steps", {
+    search: { step: Schema.optionalKey(RequiredStep), way: Schema.optionalKey(GatewayName) },
+  }),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
   Mistakes: Route.make("/admin/errors", { search: MistakeFilter.fields }),
   DailyWork: Route.make("/admin/daily-work", {

@@ -3,10 +3,9 @@ import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
 import { Ripple } from "@nmnmcc/material/Ripple";
 import { Array, Match, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
+import { Command, Component, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
 import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -26,21 +25,11 @@ import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
-import {
-  AccountNames,
-  isGuarded,
-  Renewed,
-  Section,
-  sectionOf,
-  type Settings as Rules,
-  SettingsForm,
-  usualSeries,
-} from "#domain/Settings";
+import { AccountNames, isGuarded, Renewed, type Settings as Rules, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
 
-import { commands } from "../../Client.ts";
 import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -55,34 +44,18 @@ import { lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
 import { GetSettings } from "./Parts.ts";
+import {
+  filled,
+  identityFields,
+  SafeguardsForm,
+  SaveSafeguards,
+  SaveSettings,
+  saying,
+  SectionForm,
+  type Values,
+} from "./SectionForm.ts";
 import { webFields } from "./WebFields.ts";
 
-class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveSettings", {
-  ...commands,
-  group: "setup",
-  endpoint: "saveSettings",
-}) {}
-
-class SaveSafeguards extends UiHttpApi.CommandService<SaveSafeguards>()("staff/SaveSafeguards", {
-  ...commands,
-  group: "setup",
-  endpoint: "saveSafeguards",
-}) {}
-
-const keysOf = (section: Section) => Array.filter(Struct.keys(sectionOf), (key) => sectionOf[key] === section);
-
-const About = Schema.Struct({ section: Section });
-const changed = (rules: SettingsForm, { section }: typeof About.Type) => ({
-  payload: Struct.pick(rules, keysOf(section)),
-});
-const SectionForm = Form.about("SectionForm", About, { input: SettingsForm, command: SaveSettings, args: changed });
-const SafeguardsForm = Form.about("SafeguardsForm", About, {
-  input: SettingsForm,
-  command: SaveSafeguards,
-  args: changed,
-});
-const filled = Form.filled(SettingsForm);
-type Values = typeof SettingsForm.Encoded;
 type Accounts = NonNullable<Values["bookAccounts"]>;
 
 /** The account for the money of one way. One that is left empty books as from elsewhere, and so is left out. */
@@ -159,10 +132,7 @@ export const Settings = Html.component({
       const groupsOf = (form: Fields.Parts<Values>, currency: Currency) => {
         const fields = Fields.of(h, words, form);
         const { cell } = fields;
-        const said = (name: keyof Values) => ({
-          label: labels.setting[name].label,
-          hint: labels.setting[name].help,
-        });
+        const said = saying(texts);
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
           fields
             .group(name, { label: own.groups[name] }, ...children)
@@ -250,17 +220,7 @@ export const Settings = Html.component({
 
         return {
           company: () => [
-            group(
-              "identity",
-              fields.text(cell("companyName"), said("companyName")),
-              fields.switched(
-                cell("companyAddress"),
-                { ...said("companyAddress"), start: blankAddress(visit.reading.region) },
-                (address) => AddressFields(h, words, fields, address),
-              ),
-              fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
-              fields.text(cell("companyTaxId"), said("companyTaxId")),
-            ),
+            group("identity", ...identityFields(h, words, texts, fields, visit.reading.region)),
             group(
               "place",
               OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),

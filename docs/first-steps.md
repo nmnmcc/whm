@@ -9,8 +9,11 @@ page goes through the rest in an order in which each step finds what it needs. N
 **Setup → Servers** means the page **Servers** in the part **Setup** of the menu. The field **Find a setting** there finds
 every page and every single rule by what it is called.
 
-**Setup → First steps** has the same way as a list, with what is done already and what customers cannot come without.
-Until everything is done, the steps that are left stand at the top of **Setup**, and the **Overview** reminds you of them.
+**Setup → First steps** is the short way. It lists the four steps without which no customer can come: the e-mail address of
+your company, a way for mails to leave, a way to pay, and a product. Each one asks for what it needs in front of the list,
+and leads to the next as soon as you save. Below them is what you may need later. A step is done once there is what it is
+about, wherever you entered it. Until the four are done, those that are left stand at the top of **Setup**, and the
+**Overview** reminds you of them.
 
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
@@ -66,8 +69,8 @@ Central Bank.
 ## 4. Mail
 
 Set `WSCTL_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Setup → Mail accounts** from which wsctl
-sends. Then open **Setup → Mail templates**, choose a mail and press **Send me a test**. **Reports → Sent mails** shows
-what became of it. How to change the texts and to take in tickets by mail is in [Mail](mail.md).
+sends. **Setup → Mails** says which way mails take now, and **Send a test to me** shows whether they arrive. **Reports →
+Sent mails** shows what became of each. How to change the texts and to take in tickets by mail is in [Mail](mail.md).
 
 ## 5. A way to pay
 
@@ -124,6 +127,9 @@ you try one out.
    by hand, with its **Registrar** and the prices to register, transfer and renew it; each price is for all the years together. There are also prices for [extras](billing.md#extras-of-domains), such as
    hiding the registrant, and fees for [domains that have expired](billing.md#domains-that-expire).
 3. The **Default name servers** are in **Setup → Domains**.
+
+As long as you sell no extension, the store does not offer to register or transfer domains: whoever orders hosting names
+one that they have.
 
 An extension can do without a registrar. Then staff register each domain by hand, and
 [wsctl tells them to](integrations.md#domains-without-a-registrar).

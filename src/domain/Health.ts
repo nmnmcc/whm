@@ -1,5 +1,5 @@
 /** Whether wsctl is well, and whether it is ready for customers. */
-import { Array, Schema, Struct } from "effect";
+import { Array, pipe, Schema, Struct } from "effect";
 
 import { HookId } from "./Ids.ts";
 
@@ -143,9 +143,19 @@ export const Step = Schema.Literals([
 export type Step = typeof Step.Type;
 
 /** Nobody can become a customer without these. */
-const required: ReadonlyArray<Step> = ["company", "mail", "payment", "product"];
+export const RequiredStep = Schema.Literals(["company", "mail", "payment", "product"]);
+export type RequiredStep = typeof RequiredStep.Type;
 
 export const StepState = Schema.Struct({ step: Step, isDone: Schema.Boolean });
 export type StepState = typeof StepState.Type;
 
-export const isRequired = (step: Step): boolean => Array.contains(required, step);
+export const isRequired: (step: Step) => step is RequiredStep = Schema.is(RequiredStep);
+
+/** What is still to be done until customers can come. */
+export const stepsLeft = (steps: ReadonlyArray<StepState>): ReadonlyArray<RequiredStep> =>
+  pipe(
+    steps,
+    Array.filter(({ isDone }) => !isDone),
+    Array.map(({ step }) => step),
+    Array.filter(isRequired),
+  );

@@ -92,7 +92,7 @@ const StartInputs = <M>(
   };
 
   return fields.form(
-    h.p.class("group-hint").children(own.begin),
+    h.p(own.begin),
     fields.translated(cell("name"), { label: common.name }),
     fields.select(cell("kind"), {
       label: own.kind,
