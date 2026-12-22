@@ -24,6 +24,7 @@ import {
   Redacted,
   Ref,
   Schema,
+  Semaphore,
   String,
   Struct,
 } from "effect";
@@ -135,9 +136,12 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
               : ([true, HashMap.set(kinds, kind, HashSet.add(known, address))] as const);
           }),
       });
+    // Only so many pages are open at once, however many lead on from one another: a page that waits its turn has its
+    // time to load still before it.
+    const turns = yield* Semaphore.make(4);
     const visit = (address: string): Effect.Effect<void> =>
       Effect.gen(function* () {
-        const found = yield* look(context, address);
+        const found = yield* turns.withPermits(1)(look(context, address));
         yield* Ref.update(problems, Array.appendAll(Array.map(found.problems, (problem) => `${address}: ${problem}`)));
         if (found.offers) {
           yield* Ref.update(offering, (tags) =>
@@ -148,7 +152,7 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
       });
     const visitAll = (addresses: ReadonlyArray<string>) =>
       Effect.flatMap(Effect.filter(addresses, isNew), (unseen) =>
-        Effect.forEach(unseen, visit, { concurrency: 4, discard: true }),
+        Effect.forEach(unseen, visit, { concurrency: "unbounded", discard: true }),
       );
     yield* visitAll(from);
     const tags = HashSet.fromIterable(
