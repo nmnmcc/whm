@@ -301,6 +301,7 @@ export const common: Common = {
     unreachable: "Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.",
     broken: "Algo deu errado do nosso lado. Tente de novo mais tarde.",
     unproven: "Não foi possível confirmar que uma pessoa enviou isto. Tente de novo.",
+    unconfirmed: "Nada foi feito, porque você não confirmou que é você.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Preencha este campo.",

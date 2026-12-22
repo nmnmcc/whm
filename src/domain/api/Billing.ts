@@ -19,7 +19,7 @@ import {
   PayMethodView,
   WayToPay,
 } from "../Payments.ts";
-import { CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const invoice = { id: InvoiceId };
@@ -41,7 +41,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
       payload: InvoiceGathering,
       success: JointPaymentId,
       error,
-    }),
+    }).annotate(NeedsOfCustomer, "billing"),
     HttpApiEndpoint.get("jointPayment", "/joint-payments/:id", {
       params: { id: JointPaymentId },
       success: JointPaymentView,
@@ -53,34 +53,46 @@ export class BillingApi extends HttpApiGroup.make("billing")
       payload: Schema.Struct({ gateway: GatewayName }),
       success: Checkout,
       error,
-    }),
+    }).annotate(NeedsOfCustomer, "billing"),
     HttpApiEndpoint.post("pay", "/payables/:id/payments", {
       params: payable,
       payload: Schema.Struct({ payMethodId: PayMethodId }),
       success: Outcome,
       error,
-    }),
-    HttpApiEndpoint.post("payFromCredit", "/payables/:id/credit", { params: payable, error }),
+    }).annotate(NeedsOfCustomer, "billing"),
+    HttpApiEndpoint.post("payFromCredit", "/payables/:id/credit", { params: payable, error }).annotate(
+      NeedsOfCustomer,
+      "billing",
+    ),
     HttpApiEndpoint.get("credit", "/credit", { query: CreditFilter, success: CreditView, error }),
     /** Answers with the invoice that is to be paid for it. */
-    HttpApiEndpoint.post("buyCredit", "/credit", { payload: CreditPurchase, success: InvoiceId, error }),
+    HttpApiEndpoint.post("buyCredit", "/credit", { payload: CreditPurchase, success: InvoiceId, error }).annotate(
+      NeedsOfCustomer,
+      "billing",
+    ),
     HttpApiEndpoint.get("payMethods", "/payment-methods", { success: Schema.Array(PayMethodView), error }),
-    HttpApiEndpoint.post("preferPayMethod", "/payment-methods/:id/default", { params: payMethod, error }),
+    HttpApiEndpoint.post("preferPayMethod", "/payment-methods/:id/default", { params: payMethod, error }).annotate(
+      NeedsOfCustomer,
+      "billing",
+    ),
     HttpApiEndpoint.patch("editPayMethod", "/payment-methods/:id", {
       params: payMethod,
       payload: PayMethodEdit,
       error,
-    }),
-    HttpApiEndpoint.delete("removePayMethod", "/payment-methods/:id", { params: payMethod, error }),
+    }).annotate(NeedsOfCustomer, "billing"),
+    HttpApiEndpoint.delete("removePayMethod", "/payment-methods/:id", { params: payMethod, error }).annotate(
+      NeedsOfCustomer,
+      "billing",
+    ),
     HttpApiEndpoint.get("payMethodKeepers", "/payment-method-keepers", { success: Keepers, error }),
     /** Begins to keep a payment method without paying: where the customer gives it. */
     HttpApiEndpoint.post("keepPayMethod", "/payment-methods", {
       payload: Schema.Struct({ gateway: GatewayName }),
       success: Keeping,
       error,
-    }),
+    }).annotate(NeedsOfCustomer, "billing"),
   )
-  .annotate(NeedsOfCustomer, "billing")
+  .annotate(AreaOfCustomer, "billing")
   .middleware(CustomerAccess) {}
 
 /** With what an order can be paid, also for someone who has no account yet. */

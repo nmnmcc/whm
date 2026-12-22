@@ -43,13 +43,14 @@ const lifetimeOf = ({ adminId }: Seat) =>
     ? { unused: Duration.days(14), total: Duration.days(90) }
     : { unused: Duration.hours(12), total: Duration.days(7) };
 
-const start = Effect.fnUntraced(function* (seat: Seat) {
+const start = Effect.fnUntraced(function* (seat: Seat, isShown: boolean) {
   const writer = yield* Writer;
   const { now } = yield* Office;
+  const confirmedAt = isShown ? now : null;
   const { ip } = columns(yield* Actor);
   const { digest, token } = yield* Tokens.make;
   const expiresAt = DateTime.addDuration(now, lifetimeOf(seat).unused);
-  yield* writer.insert(sessions).values({ ...seat, digest, ip, createdAt: now, seenAt: now, expiresAt });
+  yield* writer.insert(sessions).values({ ...seat, digest, ip, createdAt: now, seenAt: now, confirmedAt, expiresAt });
   return token;
 });
 
@@ -85,26 +86,42 @@ const come = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId
     .where(and(eq(contacts.customerId, customerId), eq(contacts.userId, userId)));
 });
 
-/**
- * Signs someone in. Who has one account only is in it at once, and so is who
- * comes for a certain one. Answers the token of the session.
- */
-export const begin = Effect.fn("Sessions.begin")(function* (person: Person, into?: CustomerId) {
+const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId | null, isShown: boolean) {
   const writer = yield* Writer;
   const { now: lastLoginAt } = yield* Office;
   const { ip: lastLoginIp } = columns(yield* Actor);
-  if (person._tag === "Admin") {
-    yield* writer.update(admins).set({ lastLoginAt }).where(eq(admins.id, person.id));
-    yield* auditPerson(person, { _tag: "SignedIn" }).pipe(asThemselves(person, lastLoginIp));
-    return yield* start({ adminId: person.id });
-  }
-  yield* writer.update(users).set({ lastLoginAt, lastLoginIp }).where(eq(users.id, person.id));
-  const [only, ...others] = yield* memberships(person.id);
-  const customerId = into ?? (only === undefined || Array.isReadonlyArrayNonEmpty(others) ? null : only.id);
-  if (Predicate.isNotNull(customerId)) yield* come(person.id, customerId);
+  const person: Person = { _tag: "User", id: userId };
+  yield* writer.update(users).set({ lastLoginAt, lastLoginIp }).where(eq(users.id, userId));
+  if (Predicate.isNotNull(customerId)) yield* come(userId, customerId);
   yield* auditPerson(person, { _tag: "SignedIn" }, customerId).pipe(asThemselves(person, lastLoginIp));
-  return yield* start({ userId: person.id, customerId });
+  return yield* start({ userId, customerId }, isShown);
 });
+
+/**
+ * Signs in someone who has shown who they are. Who has one account only is in
+ * it at once. Answers the token of the session.
+ */
+export const begin = Effect.fn("Sessions.begin")(function* (person: Person) {
+  if (person._tag === "User") {
+    const [only, ...others] = yield* memberships(person.id);
+    const isAlone = only !== undefined && Array.isReadonlyArrayEmpty(others);
+    return yield* signInUser(person.id, isAlone ? only.id : null, true);
+  }
+  const writer = yield* Writer;
+  const { now: lastLoginAt } = yield* Office;
+  const { ip } = columns(yield* Actor);
+  yield* writer.update(admins).set({ lastLoginAt }).where(eq(admins.id, person.id));
+  yield* auditPerson(person, { _tag: "SignedIn" }).pipe(asThemselves(person, ip));
+  return yield* start({ adminId: person.id }, true);
+});
+
+/**
+ * Lets someone into one account who has shown nothing but a link. They are in
+ * that one only, and are not the person before they have shown who they are.
+ */
+export const beginByLink = Effect.fn("Sessions.beginByLink")((userId: UserId, customerId: CustomerId) =>
+  signInUser(userId, customerId, false),
+);
 
 /** Goes on in one of the accounts that someone gets into. */
 export const choose = Effect.fn("Sessions.choose")(function* (
@@ -129,18 +146,56 @@ export const choose = Effect.fn("Sessions.choose")(function* (
   yield* auditPerson({ _tag: "User", id: userId }, { _tag: "AccountEntered" }, customerId);
 });
 
-/** Lets an administrator act for the customer whose account it is. */
+/** Lets an administrator act for the customer whose account it is. There they have shown nothing yet. */
 export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSession, "id">) {
   const { customer } = yield* Account;
   // Nobody is signed in to an account that is closed.
   if (customer.status === "closed") return yield* refuse("account_closed");
   yield* auditAccount({ _tag: "ActingBegun" });
-  return yield* start({ adminId: id, customerId: customer.id });
+  return yield* start({ adminId: id, customerId: customer.id }, false);
 });
 
 const isOf = Person.match({
   Admin: ({ id }) => eq(sessions.adminId, id),
   User: ({ id }) => eq(sessions.userId, id),
+});
+
+/** For how long nobody is asked again who has shown who they are. */
+const trusted = Duration.minutes(10);
+
+/** Whether whoever has the token has shown lately who they are, by signing in or since then. */
+export const isConfirmed = Effect.fn("Sessions.isConfirmed")(function* (token: Redacted.Redacted) {
+  const { read } = yield* Database;
+  const since = DateTime.subtractDuration(yield* DateTime.now, trusted);
+  const its = and(eq(sessions.digest, yield* Tokens.digestOf(token)), gt(sessions.confirmedAt, since));
+  return (yield* Effect.orDie(read.$count(sessions, its))) > 0;
+});
+
+/** Who signed in with the session that has the token. An administrator who acts for a customer stays one. */
+export const holderOf = Effect.fn("Sessions.holderOf")(function* (token: Redacted.Redacted) {
+  const { read } = yield* Database;
+  const now = yield* DateTime.now;
+  const found = yield* first(
+    read
+      .select({ adminId: sessions.adminId, userId: sessions.userId })
+      .from(sessions)
+      .where(and(eq(sessions.digest, yield* Tokens.digestOf(token)), gt(sessions.expiresAt, now))),
+  );
+  return found === undefined
+    ? Option.none<Person>()
+    : Predicate.isNotNull(found.adminId)
+      ? Option.some<Person>({ _tag: "Admin", id: found.adminId })
+      : Option.map(Option.fromNullOr(found.userId), (id): Person => ({ _tag: "User", id }));
+});
+
+/** Notes that whoever has the token has shown who they are. */
+export const confirm = Effect.fn("Sessions.confirm")(function* (token: Redacted.Redacted) {
+  const writer = yield* Writer;
+  const { now: confirmedAt } = yield* Office;
+  yield* writer
+    .update(sessions)
+    .set({ confirmedAt })
+    .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
 });
 
 /** Signs someone out everywhere, except where they are now. */
@@ -240,7 +295,8 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
-      .where(and(eq(sessions.digest, digest), gt(sessions.expiresAt, now))),
+      // Who came in by a link is in the account that it was for, and no more than that.
+      .where(and(eq(sessions.digest, digest), gt(sessions.expiresAt, now), isNotNull(sessions.confirmedAt))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<UserSession>();
   yield* prolong(found.session, now);

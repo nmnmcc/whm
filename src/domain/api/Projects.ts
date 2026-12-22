@@ -42,7 +42,7 @@ import {
   TimerInput,
 } from "../Projects.ts";
 import { Colleague } from "../Support.ts";
-import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download, OnlyFiles, UploadLimit } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -229,5 +229,5 @@ export class OwnProjectsApi extends HttpApiGroup.make("ownProjects")
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: OwnProjectView, error }),
     HttpApiEndpoint.get("download", "/projects/:id/files/:fileId", { params: ofFile, success: Download, error }),
   )
-  .annotate(NeedsOfCustomer, "projects")
+  .annotate(AreaOfCustomer, "projects")
   .middleware(CustomerAccess) {}

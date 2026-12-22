@@ -159,12 +159,6 @@ export const remove = Effect.fn("Users.remove")(function* (id: UserId) {
   yield* audit({ _tag: "RecordDeleted", record: "user", name });
 });
 
-/** Forgets oneself. */
-export const removeSelf = Effect.fn("Users.removeSelf")(function* (id: UserId, password: Redacted.Redacted) {
-  yield* Logins.confirm({ _tag: "User", id }, password);
-  yield* operation(remove(id));
-});
-
 /** How long someone is kept who is in no account any more, or has not come into one yet. */
 const kept = Duration.days(90);
 

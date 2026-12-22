@@ -182,6 +182,7 @@ export const hooks: StaffTexts["hooks"] = {
     SignInFailed: "Fehlgeschlagene Anmeldung",
     ActingBegun: "Team handelt im Namen eines Kundenkontos",
     PasswordChanged: "Passwort geändert",
+    PersonConfirmed: "Identität erneut bestätigt",
     PasswordResetRequested: "Zurücksetzen des Passworts angefordert",
     TotpEnabled: "Anmeldung in zwei Schritten eingeschaltet",
     TotpDisabled: "Anmeldung in zwei Schritten ausgeschaltet",

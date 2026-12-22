@@ -103,7 +103,7 @@ const service = Effect.gen(function* () {
     const departed =
       options.by === undefined
         ? yield* Identities.setOut(options.to ?? slug, "/orders")
-        : yield* Identities.setOutToConnect({ _tag: "User", id: options.by }, options.to ?? slug, password);
+        : yield* Identities.setOutToConnect(options.by, options.to ?? slug);
     const parameters = new URL(departed.url).searchParams;
     const at = Math.floor((yield* Clock.currentTimeMillis) / 1000);
     const claims = {
@@ -277,7 +277,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
 
         const { secret } = yield* inquiry(SecondSteps.proposeTotp(person));
         const code = Effect.map(Totp.code(secret), (digits) => Redacted.make(digits));
-        yield* SecondSteps.enableTotp(person, { secret, code: yield* code, password });
+        yield* operation(SecondSteps.enableTotp(person, { secret, code: yield* code }));
         // Each code works once.
         yield* TestClock.adjust(Duration.seconds(30));
 
@@ -350,10 +350,6 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         yield* configure();
         const owner = yield* register();
         const lena = yield* register(Email.make("lena@example.com"));
-        assert.strictEqual(
-          yield* refusal(Identities.setOutToConnect(owner, slug, Redacted.make("wrong password"))),
-          "password_wrong",
-        );
         // Somebody else who is signed in in that browser does not get it.
         const away = yield* visit({ sub: "7" }, { by: owner.id });
         assert.strictEqual(yield* outcome(arrive(away, lena.id)), "elsewhere_expired");

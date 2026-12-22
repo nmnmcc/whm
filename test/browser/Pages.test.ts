@@ -400,9 +400,8 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
 
       yield* signIn(context, url, "customer", joao);
       yield* asked(() => page.goto(at("/account/security"), { waitUntil: "networkidle" }));
-      const adding = page.locator("main form:has([name=name]):has([name=password])");
+      const adding = page.locator("main form:has([name=name][autocomplete=off])");
       yield* asked(() => adding.locator("[name=name]").fill("Work laptop"));
-      yield* asked(() => adding.locator("[name=password]").fill(password));
       yield* asked(() => adding.locator("button[type=submit]").click());
       const code = yield* asked(() => page.locator("main li code").first().innerText());
 
@@ -419,6 +418,37 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       yield* asked(() => page.getByText("No passkey was used.").waitFor());
       yield* send(page, { code }, `${url}/`);
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("ask who came in by a link who they are, before they do what weighs much", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en" }));
+      const entry = yield* entryOf(browser, url);
+      yield* asked(() => page.goto(entry));
+      yield* asked(() => page.waitForURL("**/invoices"));
+      yield* asked(() => page.goto(at("/account"), { waitUntil: "networkidle" }));
+      const choice = page.locator("main form", { has: page.locator("[name=allowed]") });
+      const save = asked(() => choice.locator("button[type=submit]").click());
+      const dialog = page.getByRole("alertdialog");
+      const confirming = (shown: string) =>
+        Effect.andThen(
+          asked(() => dialog.locator("[name=password]").fill(shown)),
+          asked(() => dialog.locator("button[type=submit]").click()),
+        );
+      yield* save;
+      yield* asked(() => dialog.getByRole("button", { name: "Abbrechen" }).click());
+      yield* asked(() => choice.getByRole("alert").waitFor());
+      yield* save;
+      yield* confirming("something else");
+      yield* asked(() => dialog.getByRole("alert").waitFor());
+      yield* confirming(password);
+      yield* asked(() => page.getByText("Gespeichert").waitFor());
+      // From now on they are the person whom the link was made for.
+      yield* asked(() => page.goto(at("/account/security")));
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Anmeldung und Sicherheit" }).waitFor());
     }).pipe(Effect.scoped),
   );
 

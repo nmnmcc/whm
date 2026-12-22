@@ -7,7 +7,6 @@
 import { Schema } from "effect";
 
 import { PasskeyId } from "./Ids.ts";
-import { Password } from "./Password.ts";
 import { Line } from "./Text.ts";
 
 /** Bytes that a browser hands over. No device has more to say. */
@@ -58,14 +57,11 @@ export const PasskeyProof = Schema.Struct({
 export type PasskeyProof = typeof PasskeyProof.Type;
 
 /** What someone calls a passkey, to tell it from others. */
-export const PasskeyInput = Schema.Struct({ name: Line, password: Password });
+export const PasskeyInput = Schema.Struct({ name: Line });
 export type PasskeyInput = typeof PasskeyInput.Type;
 
 export const NewPasskey = Schema.Struct({ name: Line, created: PasskeyCreated });
 export type NewPasskey = typeof NewPasskey.Type;
-
-export const PasskeyRemoval = Schema.Struct({ id: PasskeyId, password: Password });
-export type PasskeyRemoval = typeof PasskeyRemoval.Type;
 
 export const PasskeyView = Schema.Struct({
   id: PasskeyId,

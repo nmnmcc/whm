@@ -12,14 +12,12 @@ import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
-import { shared } from "#components/SharedClient";
 import { Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { Confirmation, EmailChange } from "#domain/Credentials";
+import { EmailChange } from "#domain/Credentials";
 import { ApplicationId } from "#domain/Ids";
-import { Password } from "#domain/Password";
-import { Email, Slug } from "#domain/Text";
+import { Slug } from "#domain/Text";
 import { UserProfile } from "#domain/Users";
 import { adding, addition } from "#entrance/Passkeys";
 import * as Entrance from "#entrance/Security";
@@ -71,9 +69,9 @@ class Disconnect extends UiHttpApi.CommandService<Disconnect>()("customer/Discon
   endpoint: "disconnect",
 }) {}
 const ConnectForm = Form.make("ConnectForm", {
-  input: Schema.Struct({ slug: Slug, password: Password }),
+  input: Schema.Struct({ slug: Slug }),
   command: Connect,
-  args: ({ password, slug }) => ({ params: { slug }, payload: { password } }),
+  args: (params) => ({ params }),
   isOnceOnly: true,
 });
 const DisconnectButton = Action.make("DisconnectButton", Slug, {
@@ -95,16 +93,6 @@ class Withdraw extends UiHttpApi.CommandService<Withdraw>()("customer/Withdraw",
 const WithdrawButton = Action.make("WithdrawButton", ApplicationId, {
   command: Withdraw,
   args: (id) => ({ params: { id } }),
-});
-
-class SendLink extends UiHttpApi.CommandService<SendLink>()("customer/SendPasswordLink", {
-  ...shared,
-  group: "entrance",
-  endpoint: "requestReset",
-}) {}
-const LinkButton = Action.make("LinkButton", Email, {
-  command: SendLink,
-  args: (email) => ({ params: { realm: "customer" as const }, payload: { email } }),
 });
 
 class RemoveSelf extends UiHttpApi.CommandService<RemoveSelf>()("customer/RemoveSelf", {
@@ -183,12 +171,7 @@ const PersonForm = Form.make("PersonForm", {
 });
 const filled = Form.filled(UserProfile);
 
-const RemovalForm = Form.make("RemovalForm", {
-  input: Confirmation,
-  command: RemoveSelf,
-  args: (payload) => ({ payload }),
-  isOnceOnly: true,
-});
+const RemovalButton = Action.make("RemovalButton", Schema.Null, { command: RemoveSelf, args: () => ({}) });
 
 const Message = UiSchema.TaggedEnum({ Removed: {}, Away: { url: Schema.String } });
 
@@ -280,19 +263,15 @@ export const Security = Html.component({
             onEmpty: () => null,
             onNonEmpty: ([first]) =>
               ConnectForm(h, {
-                props: { subject: null, initial: { slug: first.slug, password: Redacted.make("") } },
+                props: { subject: null, initial: { slug: first.slug } },
                 onEmit: { Sent: ({ result }) => Message.Away(result) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.form(
                     fields.select(fields.cell("slug"), {
                       label: others.service,
+                      hint: others.connectHint,
                       options: Array.map(open, ({ name, slug }) => ({ value: slug, label: name })),
-                    }),
-                    fields.password(fields.cell("password"), {
-                      label: emailTexts.password,
-                      hint: others.passwordHint,
-                      autocomplete: "current-password",
                     }),
                     fields.submit(others.connect),
                   );
@@ -387,7 +366,7 @@ export const Security = Html.component({
                     props: {
                       success: emailTexts.done,
                       subject: null,
-                      initial: { email: "", password: Redacted.make("") },
+                      initial: { email: "" },
                     },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
@@ -398,23 +377,11 @@ export const Security = Html.component({
                           type: "email",
                           autocomplete: "email",
                         }),
-                        fields.password(fields.cell("password"), {
-                          label: emailTexts.password,
-                          autocomplete: "current-password",
-                        }),
                         fields.submit(emailTexts.save),
                       );
                     },
                   }),
                 ),
-                !signIn.hasPassword &&
-                  h.section.class("stack").children(
-                    h.h2(others.noPassword),
-                    h.p(others.noPasswordHint),
-                    LinkButton(h, {
-                      props: { subject: signIn.email, label: others.sendLink, success: others.linkSent },
-                    }),
-                  ),
                 Array.isReadonlyArrayNonEmpty(visit.site.signInWith) && elsewhere,
                 applications,
                 visit.site.phonePin && phonePin,
@@ -430,19 +397,14 @@ export const Security = Html.component({
               h.section.class("stack").children(
                 h.h2(own.removeTitle),
                 h.p(own.removeHint),
-                RemovalForm(h, {
-                  props: { subject: null, initial: { password: Redacted.make("") } },
-                  onEmit: { Sent: () => Message.Removed() },
-                  view: (form) => {
-                    const fields = Fields.of(h, words, form);
-                    return fields.form(
-                      fields.password(fields.cell("password"), {
-                        label: emailTexts.password,
-                        autocomplete: "current-password",
-                      }),
-                      fields.submit(own.remove),
-                    );
+                RemovalButton(h, {
+                  props: {
+                    subject: null,
+                    label: own.remove,
+                    look: "bad",
+                    doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
                   },
+                  onEmit: { Done: () => Message.Removed() },
                 }),
               ),
           ),
@@ -459,7 +421,6 @@ export const Security = Html.component({
       Disconnect.layer,
       ListAllowed.layer,
       Withdraw.layer,
-      SendLink.layer,
       RenewPhonePin.layer,
       RemoveSelf.layer,
       GetSignIn.layer,

@@ -293,6 +293,7 @@ export const common: Common = {
     unreachable: "サーバーに接続できません。接続を確認して、もう一度お試しください。",
     broken: "こちらで問題が発生しました。しばらくしてからもう一度お試しください。",
     unproven: "人による送信であることを確認できませんでした。もう一度お試しください。",
+    unconfirmed: "ご本人であることが確認されなかったため、操作は行われませんでした。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "入力してください。",

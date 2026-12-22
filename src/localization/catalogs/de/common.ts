@@ -305,6 +305,7 @@ export const common: Common = {
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
     unproven:
       "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
+    unconfirmed: "Es wurde nichts geändert, weil Sie nicht bestätigt haben, dass Sie es sind.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Bitte füllen Sie das aus.",

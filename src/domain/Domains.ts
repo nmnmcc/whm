@@ -15,7 +15,7 @@ import { expects, fitting } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
 import { CurrencyCode, HostName, NameLanguage, Notes, OptionalLine } from "./Text.ts";
-import { DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
+import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
 export const Delegation = Nameservers.check(Schema.isMinLength(2));
@@ -24,6 +24,12 @@ export type Delegation = typeof Delegation.Type;
 /** What can be done with many domains at once, at each as if it were alone. */
 export const TogetherAction = DomainAction.pick(["nameservers", "lock", "unlock", "contacts"]);
 export type TogetherAction = typeof TogetherAction.Type;
+
+/** What someone in an account needs to have it done with a domain. Who looks after domains does not give them away. */
+export const needOfDomainAction = (action: DomainAction): ContactPermission =>
+  action === "authCode" || action === "contacts" || action === "release" || action === "removal"
+    ? "domains.transfer"
+    : "domains.change";
 
 /** What is done with many domains at once. Without name servers each is led to those of its registrar. */
 export const DomainsChange = Schema.Union([

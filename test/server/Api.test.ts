@@ -5,11 +5,13 @@ import {
   Context,
   Effect,
   Function,
+  Iterable,
   Layer,
   Option,
   pipe,
   Record,
   Redacted,
+  Result,
   Schema,
   String,
   Struct,
@@ -17,10 +19,12 @@ import {
 import { Base64Url } from "effect/encoding";
 import { HttpEffect, HttpServer } from "effect/http";
 import { HttpApi } from "effect/http-api";
+import { TestClock } from "effect/testing";
 
 import type { Realm } from "#domain/Access";
 import {
   AreaOfStaff,
+  Confirmed,
   customerCookie,
   needOfCustomer,
   needOfStaff,
@@ -55,14 +59,24 @@ interface Called {
   readonly method: string;
   readonly path: string;
   readonly annotations: Context.Context<never>;
+  /** Whether it has whoever is signed in show again that it is them. */
+  readonly isGuarded: boolean;
 }
 
 /** Every endpoint that there is, so that none can be forgotten. */
 const all = Array.empty<Called>();
 HttpApi.reflect(Api, {
   onGroup: Function.constVoid,
-  onEndpoint: ({ endpoint: { identifier, method, path }, group, mergedAnnotations: annotations }) => {
-    all.push({ name: `${group.identifier}.${identifier}`, group: group.identifier, method, path, annotations });
+  onEndpoint: ({ endpoint: { identifier, method, path }, group, mergedAnnotations: annotations, middleware }) => {
+    const isGuarded = Iterable.some(middleware, ({ key }) => key === Confirmed.key);
+    all.push({
+      name: `${group.identifier}.${identifier}`,
+      group: group.identifier,
+      method,
+      path,
+      annotations,
+      isGuarded,
+    });
   },
 });
 
@@ -80,6 +94,7 @@ describe("The contract", () => {
       "entrance.signIn",
       "entrance.requestPasskey",
       "entrance.signInWithPasskey",
+      "entrance.confirm",
       "entrance.signOut",
       "entrance.requestReset",
       "entrance.resetPassword",
@@ -142,6 +157,21 @@ describe("The contract", () => {
     assert.deepStrictEqual(declared, Option.some(["customers.access"]));
   });
 
+  it("asks again who somebody is before they let others in", () => {
+    const opening = ["all", "admins.change", "customers.access", "settings.panels"] as const;
+    const unguarded = Array.filter(forStaff, (called) => {
+      const need = Option.getOrThrow(needed(called));
+      const isOpening = need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(need, one));
+      return called.method !== "GET" && isOpening && !called.isGuarded;
+    });
+    // What takes access away opens nothing, and neither does what tells only whether something heard is right.
+    assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
+      "customers.removeContact",
+      "users.comparePhonePin",
+      "backups.makeCopy",
+    ]);
+  });
+
   it("keeps what belongs to staff apart from what belongs to customers", () => {
     Array.forEach(all, (called) => {
       const isBelowStaff = String.startsWith("/api/staff/")(called.path);
@@ -195,8 +225,30 @@ const call = ({ method, path: pattern }: Called, headers: Readonly<Record<string
     String.replaceAll(/:realm/g, "customer"),
     String.replaceAll(/:[a-zA-Z]+/g, "01948a3e-0000-7000-8000-000000000000"),
   );
-  return Effect.map(send(path, { method, headers }), ({ status }) => status);
+  return send(path, { method, headers });
 };
+
+const callStatus = (called: Called, headers: Readonly<Record<string, string>>) =>
+  Effect.map(call(called, headers), ({ status }) => status);
+
+const bodyOf = <A, I>(answer: Response, schema: Schema.Codec<A, I>) =>
+  Effect.flatMap(
+    Effect.promise(() => answer.json()),
+    Schema.decodeUnknownEffect(schema),
+  );
+
+/** Those of the calls that first have whoever makes them show again that it is them. */
+const askedAt = (calls: ReadonlyArray<Called>, headers: Readonly<Record<string, string>>) =>
+  Effect.map(
+    Effect.filter(calls, (called) =>
+      Effect.gen(function* () {
+        const answer = yield* call(called, headers);
+        if (answer.status !== 403) return false;
+        return (yield* bodyOf(answer, Schema.Struct({ _tag: Schema.String })))._tag === "Unconfirmed";
+      }),
+    ),
+    Array.map(Struct.get("name")),
+  );
 
 const statusWith = (path: string, cookie: string) =>
   Effect.map(send(path, { headers: { cookie } }), ({ status }) => status);
@@ -267,7 +319,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
 
   test.effect("asks strangers to sign in", () =>
     Effect.forEach([...forStaff, ...forCustomers], (called) =>
-      Effect.map(call(called, {}), (status) => assert.strictEqual(status, 401, called.name)),
+      Effect.map(callStatus(called, {}), (status) => assert.strictEqual(status, 401, called.name)),
     ),
   );
 
@@ -289,7 +341,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
           yield* Effect.forEach(concerned, (called) =>
             Effect.gen(function* () {
               assert.strictEqual(
-                isLetIn(yield* call(called, without)),
+                isLetIn(yield* callStatus(called, without)),
                 Array.isReadonlyArrayEmpty(enough),
                 called.name,
               );
@@ -297,7 +349,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
                 Effect.gen(function* () {
                   const name = `having-${called.name}-${Array.join(granted, "-")}`;
                   const session = yield* staffSession(yield* makeAdmin(name, granted));
-                  assert.isTrue(isLetIn(yield* call(called, session)), name);
+                  assert.isTrue(isLetIn(yield* callStatus(called, session)), name);
                 }),
               );
             }),
@@ -344,21 +396,105 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         Users.add({ name: "Alone", email: Email.make("alone@example.org"), language: "en" }),
       );
       const nowhere = yield* ofUser(alone);
-      yield* Effect.forEach(forCustomers, (called) =>
+      // Whoever removes themself is let in nowhere from then on.
+      const [others, removal] = Array.partition(forCustomers, (called) =>
+        called.name === "self.remove" ? Result.fail(called) : Result.succeed(called),
+      );
+      yield* Effect.forEach([...others, ...removal], (called) =>
         Effect.gen(function* () {
           const need = Option.getOrThrow(ofCustomer(called));
           const isPersonal = need === "self";
-          assert.strictEqual(isLetIn(yield* call(called, none)), isPersonal || need === "any", called.name);
-          assert.strictEqual(isLetIn(yield* call(called, every)), need !== "owner", called.name);
-          assert.isTrue(isLetIn(yield* call(called, owner)), called.name);
+          assert.strictEqual(isLetIn(yield* callStatus(called, none)), isPersonal || need === "any", called.name);
+          assert.strictEqual(isLetIn(yield* callStatus(called, every)), need !== "owner", called.name);
+          assert.isTrue(isLetIn(yield* callStatus(called, owner)), called.name);
           // Who has not chosen an account gets into none.
-          assert.strictEqual(yield* call(called, nowhere), isPersonal ? yield* call(called, owner) : 401, called.name);
+          const outside = yield* callStatus(called, nowhere);
+          assert.isTrue(isPersonal ? isLetIn(outside) : outside === 401, called.name);
           if (!isPersonal && need !== "any" && need !== "owner") {
             const only = yield* contactWith(String.toLowerCase(`only-${called.name}`), [need]);
-            assert.isTrue(isLetIn(yield* call(called, only)), called.name);
+            assert.isTrue(isLetIn(yield* callStatus(called, only)), called.name);
           }
         }),
       );
+    }),
+  );
+
+  test.effect("has whoever is signed in show again that it is them before what weighs much", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* makeAdmin("careful", ["all"]);
+      const guarded = Array.filter(all, Struct.get("isGuarded"));
+      const [ofStaff, ofCustomers] = Array.partition(guarded, (called) =>
+        Array.contains(forStaff, called) ? Result.succeed(called) : Result.fail(called),
+      );
+
+      const staff = yield* staffSession(id);
+      const owner = Effect.flatMap(World.ownerOf(customerId), sessionOf);
+      const customer = { cookie: cookieOf("customer", yield* owner) };
+      assert.deepStrictEqual(yield* askedAt(ofStaff, staff), []);
+      yield* TestClock.adjust("11 minutes");
+      assert.deepStrictEqual(yield* askedAt(ofStaff, staff), Array.map(ofStaff, Struct.get("name")));
+      assert.deepStrictEqual(yield* askedAt(ofCustomers, customer), Array.map(ofCustomers, Struct.get("name")));
+
+      // A program has nobody to ask, and whoever made its key was asked then.
+      const input = { description: "Shop", permissions: ["all" as const], networks: [] };
+      const { key } = yield* operation(Staff.addKey(id, input));
+      assert.deepStrictEqual(yield* askedAt(ofStaff, { authorization: `Bearer ${Redacted.value(key)}` }), []);
+    }),
+  );
+
+  test.effect("believes for ten minutes that it is still them, once they have shown it", () =>
+    Effect.gen(function* () {
+      const headers = yield* staffSession(yield* makeAdmin("careful", ["all"]));
+      const addKey = Effect.map(
+        send("/api/staff/self/keys", {
+          method: "POST",
+          headers,
+          body: { description: "Shop", permissions: ["logs"], networks: [] },
+        }),
+        ({ status }) => status,
+      );
+      const show = (body: Schema.Json) => send("/api/sessions/staff/confirmation", { method: "POST", headers, body });
+      const tagOf = Effect.fnUntraced(function* (body: Schema.Json) {
+        return (yield* bodyOf(yield* show(body), Schema.Struct({ _tag: Schema.String })))._tag;
+      });
+      assert.strictEqual(yield* addKey, 200);
+      assert.strictEqual(yield* tagOf({}), "Confirmed");
+      yield* TestClock.adjust("11 minutes");
+      assert.strictEqual(yield* addKey, 403);
+      assert.strictEqual(yield* tagOf({}), "Password");
+      assert.strictEqual(yield* tagOf({ password: "something else" }), "Refused");
+      assert.strictEqual(yield* addKey, 403);
+      assert.strictEqual(yield* tagOf({ password: Redacted.value(password) }), "Confirmed");
+      assert.strictEqual(yield* addKey, 200);
+      yield* TestClock.adjust("11 minutes");
+      assert.strictEqual(yield* addKey, 403);
+      // Whoever is not signed in has nothing to confirm.
+      const stranger = yield* send("/api/sessions/staff/confirmation", { method: "POST", body: {} });
+      assert.strictEqual(stranger.status, 401);
+    }),
+  );
+
+  test.effect("takes who came in by a link for nobody in particular until they show who they are", () =>
+    Effect.gen(function* () {
+      const { id: customerId, ownerId } = yield* World.addCustomer();
+      const passwordHash = yield* (yield* Passwords).hash(password);
+      yield* operation(
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          yield* writer.update(tables.users).set({ passwordHash }).where(eq(tables.users.id, ownerId));
+        }),
+      );
+      const cookie = cookieOf("customer", yield* operation(Sessions.beginByLink(ownerId, customerId)));
+      assert.strictEqual(yield* statusWith("/api/account", cookie), 200);
+      assert.strictEqual(yield* statusWith("/api/self", cookie), 401);
+      const shown = yield* send("/api/sessions/customer/confirmation", {
+        method: "POST",
+        headers: { cookie },
+        body: { password: Redacted.value(password) },
+      });
+      assert.strictEqual(shown.status, 200);
+      assert.strictEqual(yield* statusWith("/api/self", cookie), 200);
     }),
   );
 

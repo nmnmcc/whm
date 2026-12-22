@@ -22,6 +22,7 @@ import { SignOut } from "#components/SignOut";
 import { catalog, Words } from "#components/Words";
 import { CustomerVisit, Mode } from "#domain/Site";
 import type { Found } from "#domain/Translated";
+import { Confirm } from "#entrance/Confirm";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { SharedMessages } from "#localization/Messages";
 import { StaffRoute } from "#staff/routes";
@@ -267,6 +268,7 @@ const Frame = Html.component({
             .id("content")
             .children(unconfirmed, show(h, words, route)),
           foot,
+          Confirm(h, { props: { realm: "customer" } }),
         ),
       );
     }
@@ -342,6 +344,7 @@ const Frame = Html.component({
           foot,
         ),
         h.div.class("only-narrow office-bar").children(NavigationBar(h, { label: common.menu, value, destinations })),
+        Confirm(h, { props: { realm: "customer" } }),
       ),
     );
   },

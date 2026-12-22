@@ -178,6 +178,7 @@ export const hooks = {
     SignInFailed: "Failed attempt to sign in",
     ActingBegun: "Staff began to act for a customer",
     PasswordChanged: "Password changed",
+    PersonConfirmed: "Somebody showed again that it is them",
     PasswordResetRequested: "Password reset requested",
     TotpEnabled: "Two-step sign-in turned on",
     TotpDisabled: "Two-step sign-in turned off",

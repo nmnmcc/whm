@@ -9,7 +9,7 @@ import { ContactId, CustomerGroupId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
-import { NewPassword, Password } from "./Password.ts";
+import { NewPassword } from "./Password.ts";
 import { Phone } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
@@ -233,9 +233,8 @@ export const PayerChoice = Schema.Struct({ contactId: Schema.NullOr(ContactId) }
 /** The kinds of mail that a customer wants to get at the address of the account. */
 export const MailChoice = Schema.Struct({ kinds: Schema.Array(AccountMailKind) });
 
-/** To which contact the owner gives the account, who shows the password for that. */
-export const Handover = Schema.Struct({ contactId: ContactId, password: Password });
-export type Handover = typeof Handover.Type;
+/** To which contact the owner gives the account. */
+export const Handover = Schema.Struct({ contactId: ContactId });
 
 /** A contact as staff see it, with the person who signs in. */
 export const StaffContactView = Schema.Struct({ ...ContactView.fields, userId: Schema.NullOr(UserId) });

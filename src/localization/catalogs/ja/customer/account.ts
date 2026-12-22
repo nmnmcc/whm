@@ -31,7 +31,6 @@ export const account: CustomerTexts["account"] = {
     title: "メールアドレス",
     next: "新しいメールアドレス",
     hint: "今後はこのアドレスでログインします。確認用のリンクをこのアドレスにお送りします。",
-    password: "パスワード",
     save: "アドレスを変更する",
     done: "アドレスを変更しました。お送りしたリンクから確認をお願いします。",
   },
@@ -53,13 +52,8 @@ export const account: CustomerTexts["account"] = {
     disconnect: "連携を解除",
     question: (name: string) => `${name}との連携を解除しますか？`,
     consequence: "以後このサービスではログインできなくなります。パスワードとパスキーはそのまま使えます。",
-    passwordHint: "その後、サービス側でログインと同意を求められます。",
+    connectHint: "その後、サービス側でログインと同意を求められます。",
     connect: "連携する",
-    noPassword: "パスワード未設定",
-    noPasswordHint:
-      "他のサービスでログインしたため、ここではパスワードがありません。このページの一部の変更にはパスワードが必要です。設定用のリンクをお送りします。",
-    sendLink: "リンクを送信",
-    linkSent: "リンクを送信しました。",
   },
   applications: {
     title: "アプリケーション",
@@ -116,6 +110,8 @@ export const account: CustomerTexts["account"] = {
     removeTitle: "ログイン情報の削除",
     removeHint:
       "お名前、アドレス、パスワードを削除します。所有しているアカウントや、利用中のほかのアカウントがある場合は削除できません。",
+    removeQuestion: "ログイン情報を削除しますか？",
+    removeConsequence: "この操作は取り消せません。",
     remove: "ログイン情報を削除する",
   },
   accounts: {

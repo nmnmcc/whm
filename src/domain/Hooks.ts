@@ -222,6 +222,7 @@ export const needsOfEvent = {
   SignInFailed: "logs",
   ActingBegun: "logs",
   PasswordChanged: "logs",
+  PersonConfirmed: "logs",
   PasswordResetRequested: "logs",
   TotpEnabled: "logs",
   TotpDisabled: "logs",

@@ -365,6 +365,8 @@ export const Activity = Schema.TaggedUnion({
   TaxIdConfirmed: { taxId: Text },
   TaxIdUnknown: { taxId: Text },
   PasswordChanged: {},
+  /** Someone who was signed in has shown again that it is them. */
+  PersonConfirmed: {},
   PasswordResetRequested: {},
   TotpEnabled: {},
   TotpDisabled: {},

@@ -206,15 +206,10 @@ export const setOut = Effect.fn("Identities.setOut")(function* (slug: Slug, next
   return yield* inquiry(Effect.suspend(() => depart(slug, next, null)));
 });
 
-/** For someone who connects an account there to themselves. They show that it is them who sits at the screen. */
-export const setOutToConnect = Effect.fn("Identities.setOutToConnect")(function* (
-  person: Extract<Person, { readonly _tag: "User" }>,
-  slug: Slug,
-  password: Redacted.Redacted,
-) {
-  yield* Logins.confirm(person, password);
-  return yield* inquiry(depart(slug, CustomerRoute.Security.href(), person.id));
-});
+/** For someone who connects an account there to themselves. */
+export const setOutToConnect = Effect.fn("Identities.setOutToConnect")((userId: UserId, slug: Slug) =>
+  inquiry(depart(slug, CustomerRoute.Security.href(), userId)),
+);
 
 type Back = Omit<Extract<Stage, { readonly _tag: "Back" }>, "_tag" | "userId" | "until">;
 

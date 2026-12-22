@@ -545,6 +545,8 @@ export const sessions = snakeCase.table(
     createdAt: instant().notNull(),
     /** When it was last used, to a few minutes. */
     seenAt: instant().notNull(),
+    /** When whoever has it has last shown who they are. Somebody who came in by a link never has. */
+    confirmedAt: instant(),
     expiresAt: instant().notNull(),
   },
   (t) => [

@@ -188,8 +188,9 @@ export const Panel = Html.component({
     id: ServiceId,
     /** What the service is called, where reinstalling its machine is asked for once more. */
     title: Schema.String,
-    /** Whether the reader may be signed in to the panel, and change its password. */
+    /** Whether the reader may be signed in to the panel, and set its password, which is as much. */
     mayOpen: Schema.Boolean,
+    /** Whether they may have something done to the machine. */
     mayChange: Schema.Boolean,
   }),
   model: Schema.Null,
@@ -211,7 +212,7 @@ export const Panel = Html.component({
         shortcuts: mayOpen ? abilities.shortcuts : [],
         mailboxes: abilities.mailboxes && mayOpen,
         listsMailboxes: abilities.listsMailboxes && mayOpen,
-        password: mayChange ? abilities.password : null,
+        password: mayOpen ? abilities.password : null,
         actions: mayChange ? abilities.actions : [],
       }));
       const hasNone = Option.exists(

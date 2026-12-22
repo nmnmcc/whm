@@ -19,10 +19,7 @@ import type { Email } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { refuse } from "./Ledger.ts";
-import * as Limits from "./Limits.ts";
-import { inquiry, Office } from "./Operation.ts";
-import { Passwords } from "./security/Passwords.ts";
+import { Office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
 const { admins, tokens, users } = tables;
@@ -137,17 +134,6 @@ export const isOf = (table: Owned, person: Person) =>
     Admin: ({ id }) => eq(table.adminId, id),
     User: ({ id }) => eq(table.userId, id),
   });
-
-const guesses: Limits.Limit = { limit: 10, window: "15 minutes" };
-
-/** Has someone who is signed in show that they are not just passing by an unattended screen. */
-export const confirm = Effect.fn("Logins.confirm")(function* (person: Person, password: Redacted.Redacted) {
-  const passwords = yield* Passwords;
-  yield* Limits.allow(["password", person.id], guesses);
-  const login = yield* inquiry(byPerson(person));
-  if (yield* passwords.verify(password, Option.fromNullOr(login.passwordHash))) return login;
-  return yield* refuse("password_wrong");
-});
 
 /**
  * Takes out of use what someone has shown once, so that nobody who saw it can

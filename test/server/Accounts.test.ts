@@ -192,7 +192,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* answer(register({ email: at("mail.throwaway.example") })), "email_domain_refused");
       assert.strictEqual(yield* answer(register({ email: at("not-throwaway.example") })), "done");
       const { ownerId: id } = yield* customer;
-      const move = Credentials.changeEmail(id, { email: at("throwaway.example"), password });
+      const move = Credentials.changeEmail(id, at("throwaway.example"));
       assert.strictEqual(yield* answer(move), "email_domain_refused");
       World.isWith((yield* inquiry(MailDomains.list))[0], { domain: "throwaway.example", attempts: 3 });
     }),
@@ -258,10 +258,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       const token = yield* register();
       const elsewhere = yield* signIn();
       const ownself = yield* owner;
-      const change = (current: Redacted.Redacted) =>
-        answer(Credentials.changePassword(ownself, { current, next: other }, token).pipe(fromHere));
-      assert.strictEqual(yield* change(other), "password_wrong");
-      assert.strictEqual(yield* change(password), "done");
+      yield* Credentials.changePassword(ownself, other, token).pipe(fromHere);
       assert.isTrue(yield* isSignedIn(token));
       assert.isFalse(yield* isSignedIn(elsewhere));
     }),
@@ -277,12 +274,12 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       );
       const token = yield* register();
       const ownself = yield* owner;
-      const change = (current: Redacted.Redacted, next: Redacted.Redacted) =>
-        answer(Credentials.changePassword(ownself, { current, next }, token).pipe(fromHere));
+      const change = (next: Redacted.Redacted) =>
+        answer(Credentials.changePassword(ownself, next, token).pipe(fromHere));
       const third = Redacted.make("horse correct staple");
-      assert.strictEqual(yield* change(password, password), "password_used");
-      assert.strictEqual(yield* change(password, other), "done");
-      assert.strictEqual(yield* change(other, password), "password_used");
+      assert.strictEqual(yield* change(password), "password_used");
+      assert.strictEqual(yield* change(other), "done");
+      assert.strictEqual(yield* change(password), "password_used");
 
       yield* Credentials.requestReset("customer", ada).pipe(fromHere);
       const link = yield* lastLink;
@@ -293,7 +290,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* reset(third), "done");
       // Only as many are kept as the rules of the operator say.
       assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.formerPasswords)), 1);
-      assert.strictEqual(yield* change(third, password), "done");
+      assert.strictEqual(yield* change(password), "done");
     }),
   );
 
@@ -304,9 +301,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       const old = yield* lastLink;
       const { ownerId: id } = yield* customer;
       const next = Email.make("countess@example.com");
-      const change = (typed: Redacted.Redacted) => Credentials.changeEmail(id, { email: next, password: typed });
-      assert.strictEqual(yield* answer(change(other)), "password_wrong");
-      yield* change(password);
+      yield* Credentials.changeEmail(id, next);
       const verify = (token: Redacted.Redacted) => answer(operation(Credentials.verifyEmail(token)).pipe(fromHere));
       const link = yield* lastLink;
       assert.strictEqual(yield* World.mailsOf("EmailChanged"), 1);

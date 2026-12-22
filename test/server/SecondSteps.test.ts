@@ -1,9 +1,9 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
+import { Array, Effect, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { Realm } from "#domain/Access";
-import type { SignIn } from "#domain/Credentials";
+import type { Confirmation, SignIn } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { PasskeyProof, PasskeyRequest } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
@@ -82,7 +82,7 @@ const alone = (proof: PasskeyProof, realm: Realm = "customer") =>
 /** Has a device make a passkey for someone. Answers their recovery codes, if it is the first one. */
 const adding = (person: Person, device: Device.Device, changes: object = {}) =>
   Effect.gen(function* () {
-    const offer = yield* SecondSteps.proposePasskey(person, password);
+    const offer = yield* inquiry(SecondSteps.proposePasskey(person));
     const created = device.create(offer, changes);
     return yield* operation(SecondSteps.addPasskey(person, { name: "Laptop", created }));
   });
@@ -104,7 +104,7 @@ const code = (secret: Redacted.Redacted) => Effect.map(Totp.code(secret), (digit
 const withAuthenticator = (person: Person) =>
   Effect.gen(function* () {
     const { secret, uri } = yield* inquiry(SecondSteps.proposeTotp(person));
-    const codes = yield* SecondSteps.enableTotp(person, { secret, code: yield* code(secret), password });
+    const codes = yield* operation(SecondSteps.enableTotp(person, { secret, code: yield* code(secret) }));
     return { codes, secret, uri };
   });
 
@@ -114,7 +114,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const person = yield* register();
       const { secret, uri } = yield* withAuthenticator(person);
       assert.include(Redacted.value(uri), encodeURIComponent(ada));
-      const again = SecondSteps.enableTotp(person, { secret, code: yield* code(secret), password });
+      const again = operation(SecondSteps.enableTotp(person, { secret, code: yield* code(secret) }));
       assert.strictEqual(yield* answer(again), "totp_already_on");
       assert.strictEqual(yield* answer(signIn({ password: other })), "credentials_wrong");
       World.isWith(yield* signIn(), { _tag: "SecondStep", hasAuthenticator: true, passkey: null });
@@ -124,8 +124,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       yield* TestClock.adjust("1 minute");
       assert.strictEqual(yield* withCode, "done");
       assert.strictEqual(yield* withCode, "totp_wrong");
-      assert.strictEqual(yield* answer(SecondSteps.disableTotp(person, other)), "password_wrong");
-      yield* SecondSteps.disableTotp(person, password);
+      yield* operation(SecondSteps.disableTotp(person));
       assert.strictEqual(yield* answer(signIn()), "done");
       assert.deepStrictEqual(yield* told, ["authenticator_added", "authenticator_removed"]);
     }),
@@ -147,15 +146,14 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       assert.strictEqual(yield* using(typed), "done");
       World.isWith(yield* inquiry(Credentials.view(person)), { codesLeft: 8 });
 
-      assert.strictEqual(yield* answer(SecondSteps.renewCodes(person, other)), "password_wrong");
-      const [fresh] = yield* SecondSteps.renewCodes(person, password);
+      const [fresh] = yield* operation(SecondSteps.renewCodes(person));
       assert.strictEqual(yield* using(third), "totp_wrong");
       assert.strictEqual(yield* using(fresh), "done");
 
       // Without a second step there is nothing that they could stand in for.
-      yield* SecondSteps.disableTotp(person, password);
+      yield* operation(SecondSteps.disableTotp(person));
       World.isWith(yield* inquiry(Credentials.view(person)), { codesLeft: 0 });
-      assert.strictEqual(yield* answer(SecondSteps.renewCodes(person, password)), "second_step_missing");
+      assert.strictEqual(yield* answer(operation(SecondSteps.renewCodes(person))), "second_step_missing");
     }),
   );
 
@@ -228,7 +226,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       assert.strictEqual(yield* showing(yield* requested({ email: charles })), "passkey_refused");
       const anyone = yield* Credentials.requestPasskey("customer").pipe(fromHere);
       assert.strictEqual(yield* showing(anyone), "passkey_refused");
-      const offer = yield* SecondSteps.proposePasskey(person, password);
+      const offer = yield* inquiry(SecondSteps.proposePasskey(person));
       assert.strictEqual(yield* showing({ ...anyone, challenge: offer.challenge }), "passkey_refused");
       assert.strictEqual(yield* showing({ ...anyone, challenge: new Uint8Array(60) }), "passkey_refused");
       // The passkey of one person does not help who knows the password of another.
@@ -277,13 +275,44 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const device = Device.make("laptop");
       yield* adding(person, device);
       const { id } = yield* passkeyOf(person);
-      assert.strictEqual(yield* answer(SecondSteps.removePasskey(stranger, id, password)), "failed");
+      assert.strictEqual(yield* answer(operation(SecondSteps.removePasskey(stranger, id))), "failed");
       const proof = device.show(yield* requested());
-      yield* SecondSteps.removePasskey(person, id, password);
+      yield* operation(SecondSteps.removePasskey(person, id));
       assert.strictEqual(yield* withPasskey(proof), "done");
       const request = yield* Credentials.requestPasskey("customer").pipe(fromHere);
       assert.strictEqual(yield* answer(alone(device.show(request))), "passkey_refused");
       assert.deepStrictEqual(yield* told, ["passkey_added", "passkey_removed"]);
+    }),
+  );
+
+  test.effect("is what someone shows again who has set it up, and the password is not enough then", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      const token = yield* World.entered("customer", { email: ada, password, code: null }).pipe(fromHere);
+      const confirm = (shown: Confirmation = {}) =>
+        Credentials.confirm("customer", token, shown).pipe(
+          fromHere,
+          Effect.match({
+            onFailure: (error) => (Schema.is(Refused)(error) ? error.rule : error._tag),
+            onSuccess: Struct.get("_tag"),
+          }),
+        );
+      assert.strictEqual(yield* confirm(), "Confirmed");
+      yield* TestClock.adjust("11 minutes");
+      assert.strictEqual(yield* confirm(), "Password");
+      const { secret } = yield* withAuthenticator(person);
+      assert.strictEqual(yield* confirm({ password }), "SecondStep");
+      assert.strictEqual(yield* confirm({ code: Redacted.make("000000") }), "totp_wrong");
+      yield* TestClock.adjust("1 minute");
+      assert.strictEqual(yield* confirm({ code: yield* code(secret) }), "Confirmed");
+
+      const device = Device.make("laptop");
+      yield* adding(person, device);
+      yield* TestClock.adjust("11 minutes");
+      const asked = yield* Credentials.confirm("customer", token, {}).pipe(fromHere);
+      assert(asked._tag === "SecondStep" && asked.passkey !== null);
+      assert.strictEqual(yield* confirm({ passkey: device.show(asked.passkey) }), "Confirmed");
+      assert.isTrue(yield* Sessions.isConfirmed(token));
     }),
   );
 
@@ -316,11 +345,11 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       yield* adding(admin, device);
       assert.deepStrictEqual(yield* needs, { customer: false, isInAccount: true, staff: false });
       const { id } = yield* passkeyOf(admin);
-      assert.strictEqual(yield* answer(SecondSteps.removePasskey(admin, id, password)), "second_step_demanded");
-      assert.strictEqual(yield* answer(SecondSteps.disableTotp(person, password)), "second_step_demanded");
+      assert.strictEqual(yield* answer(operation(SecondSteps.removePasskey(admin, id))), "second_step_demanded");
+      assert.strictEqual(yield* answer(operation(SecondSteps.disableTotp(person))), "second_step_demanded");
       // Another one may take its place.
       yield* adding(person, Device.make("phone"));
-      assert.strictEqual(yield* answer(SecondSteps.disableTotp(person, password)), "done");
+      assert.strictEqual(yield* answer(operation(SecondSteps.disableTotp(person))), "done");
     }),
   );
 

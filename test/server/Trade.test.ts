@@ -220,7 +220,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         Effect.gen(function* () {
           const email = Email.make(`kim${permissions.length}@example.org`);
           const { userId } = yield* addMember(customerId, { name: "Kim", email, permissions: [...permissions] });
-          const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }, customerId));
+          const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }));
           return `${customerCookie.key}=${Redacted.value(token)}`;
         });
       const path = `/services/${service.id}`;

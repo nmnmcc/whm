@@ -29,7 +29,6 @@ import * as World from "../support/world.ts";
 const ip = "198.51.100.7";
 const charles = Email.make("charles@example.org");
 const password = Redacted.make("correct horse battery");
-const other = Redacted.make("staple battery horse");
 
 const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
 const asGuest = as({ _tag: "Guest", ip });
@@ -496,16 +495,16 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
     }),
   );
 
-  test.effect("forget themselves with their password alone", () =>
+  test.effect("forget themselves once they are in no account", () =>
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
       const { id, link } = yield* invite(ada.id);
       yield* answer(link);
       const { id: userId } = yield* userWith(charles);
-      const go = (typed: Redacted.Redacted) => outcome(Users.removeSelf(userId, typed).pipe(asUser(userId)));
+      const go = outcome(operation(Users.remove(userId)).pipe(asUser(userId)));
+      assert.notStrictEqual(yield* go, "done");
       yield* World.onAccount(ada.id, Accounts.removeContact(id));
-      assert.strictEqual(yield* go(other), "password_wrong");
-      assert.strictEqual(yield* go(password), "done");
+      assert.strictEqual(yield* go, "done");
       const { read } = yield* Database;
       assert.strictEqual(yield* read.$count(tables.users, eq(tables.users.id, userId)), 0);
     }),

@@ -17,22 +17,23 @@ a password. It may be another address than the one that was invited. Such a new 
 
 The owner decides for each contact what they may do, and can do all of it:
 
-| What a contact may do                | Looking                                  | Going further                                  |
-| ------------------------------------ | ---------------------------------------- | ---------------------------------------------- |
-| Services                             | See them, with their use and their price | Change the password, upgrade, cancel           |
-| Control panels                       |                                          | Be signed in to the panel without its password |
-| Domains                              | See them and when they end               | Change name servers, lock and renewal          |
-| Invoices and payment                 | See and pay them, use the stored cards   |                                                |
-| Quotes                               | See, accept and decline them             |                                                |
-| Orders                               | Order, and see the orders                |                                                |
-| Support                              | Read and write tickets                   |                                                |
-| Affiliate programme                  | See it, and have the commission paid out |                                                |
-| Mails of the account                 | Read what was sent                       |                                                |
-| Details of the account, and contacts | Change them                              | Give others no more than one has               |
+| What a contact may do                | Looking                                  | Going further                               |
+| ------------------------------------ | ---------------------------------------- | ------------------------------------------- |
+| Services                             | See them, with their use and their price | Upgrade, cancel, restart                    |
+| Control panels                       |                                          | Sign in to the panel, set its passwords     |
+| Domains                              | See them and when they end               | Change name servers, lock and renewal       |
+| Giving domains away                  |                                          | Change who holds one, see its transfer code |
+| Invoices and payment                 | See and pay them, use the stored cards   |                                             |
+| Quotes                               | See, accept and decline them             |                                             |
+| Orders                               | Order, and see the orders                |                                             |
+| Support                              | Read and write tickets                   |                                             |
+| Affiliate programme                  | See it, and have the commission paid out |                                             |
+| Mails of the account                 | Read what was sent                       |                                             |
+| Details of the account, and contacts | Change them                              | Give others no more than one has            |
 
 Only the owner can change the address to which everything about the account is sent, and **hand the account over** to a
-contact who has accepted the invitation. Both take the owner's password, and tell whoever is concerned. The owner until then
-becomes a contact.
+contact who has accepted the invitation. For both the owner [confirms that it is them](#before-what-weighs-much), and whoever
+is concerned is told. The owner until then becomes a contact.
 
 Mails about signing in, such as a link for a new password, go to the person and to nobody else. Mails about an account go to
 the address of the account and its contacts.
@@ -112,6 +113,25 @@ talking to.
 
 A **mail** goes to the person whenever their password or their second step was changed, and when a recovery code was used, so
 that they notice if it was somebody else.
+
+### Before what weighs much
+
+Somebody may find a computer that is unlocked, or get hold of a session. So wsctl asks **once more who is there** before
+somebody does what would let others in or could not be taken back: for a passkey, a code of the authenticator or a recovery
+code from whoever has set up a second step, and for the password from everyone else. Then the same thing is done without
+being filled in again, and nobody is asked again for ten minutes. Signing in counts as well.
+
+This is so for
+
+- **everyone** who changes how they sign in: the password, the address, the second step, and other services,
+- **customers** who change contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
+  away: its registrant, its transfer code, its release and its removal,
+- **staff** who change administrators, roles, API keys, applications and web hooks, how a customer gets in, or whose a service or a
+  domain is, who set up what wsctl gets into (servers, registrars, payment, mail and storage), and who take a copy of the
+  database or of all that is kept about a customer.
+
+The [reference of the API](api.md) says it at each call. A program with a key is not asked, as whoever made the key was. Who
+came in by a [link from a portal](api.md#lead-someone-in-from-a-portal) has shown nothing but the link, and confirms first that it is them.
 
 Passkeys belong to the host name in `WSCTL_URL`. If you move wsctl to another, they do not work there, and people need
 their password, an authenticator or a recovery code.

@@ -300,6 +300,15 @@ export class Unproven extends Schema.TaggedError<Unproven, { readonly brand: uni
   override readonly [ErrorReporter.ignore] = true;
 }
 
+/** Whoever is signed in has to show again that it is them before they do this. Then the same call goes through. */
+export class Unconfirmed extends Schema.TaggedError<Unconfirmed, { readonly brand: unique symbol }>()(
+  "Unconfirmed",
+  {},
+  { httpApiStatus: 403 },
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}
+
 /** Whoever is signed in may not do this. */
 export class Forbidden extends Schema.TaggedError<Forbidden, { readonly brand: unique symbol }>()(
   "Forbidden",

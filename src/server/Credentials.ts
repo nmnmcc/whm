@@ -6,8 +6,8 @@ import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
 import type { Realm } from "#domain/Access";
-import type { EmailChange, PasswordChange, PasswordReset, SignIn } from "#domain/Credentials";
-import { NotFound } from "#domain/Errors";
+import type { Confirmation, PasswordReset, SignIn } from "#domain/Credentials";
+import { NotFound, Unauthorized } from "#domain/Errors";
 import type { ContactId, UserId } from "#domain/Ids";
 import type { PasskeyProof } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
@@ -124,6 +124,51 @@ export const signInWithPasskey = Effect.fn("Credentials.signInWithPasskey")(func
   return yield* enter(login, settle).pipe(asThemselves(login.person, ip));
 });
 
+/**
+ * Has whoever has a session show again that they are not just passing by an
+ * unattended screen: with a second step if they have one, or else with the
+ * password. Answers what they still have to show.
+ */
+export const confirm = Effect.fn("Credentials.confirm")(function* (
+  realm: Realm,
+  token: Redacted.Redacted,
+  { code, passkey, password }: Confirmation,
+) {
+  const passwords = yield* Passwords;
+  const { ip } = columns(yield* Actor);
+  yield* refuseBlocked(realm, ip);
+  const holder = yield* inquiry(Sessions.holderOf(token));
+  if (Option.isNone(holder)) return yield* new Unauthorized();
+  if (yield* Sessions.isConfirmed(token)) return { _tag: "Confirmed" } as const;
+  const person = holder.value;
+  const shown = Effect.gen(function* () {
+    const login = yield* inquiry(Logins.byPerson(person));
+    if (!Logins.isTwoStep(login)) {
+      if (Predicate.isNull(login.passwordHash)) return { _tag: "Nothing" } as const;
+      if (password === undefined) return { _tag: "Password" } as const;
+      yield* Limits.allow(["password", person.id], guesses);
+      if (!(yield* passwords.verify(password, Option.some(login.passwordHash)))) {
+        yield* operation(Blocks.noteFailure(login));
+        return yield* refuse("password_wrong");
+      }
+    }
+    const answer = yield* SecondSteps.check(login, {
+      code: code ?? null,
+      ...(passkey === undefined ? {} : { passkey }),
+    });
+    if (answer._tag === "SecondStep") return answer;
+    yield* operation(
+      Effect.gen(function* () {
+        yield* answer.settle;
+        yield* Sessions.confirm(token);
+        return yield* auditPerson(person, { _tag: "PersonConfirmed" });
+      }),
+    );
+    return { _tag: "Confirmed" } as const;
+  });
+  return yield* shown.pipe(asThemselves(person, ip));
+});
+
 /** Voids the links that were sent to someone. */
 const voidLinks = Effect.fnUntraced(function* (person: Person) {
   const writer = yield* Writer;
@@ -139,11 +184,11 @@ export const shutOut = Effect.fn("Credentials.shutOut")(function* (person: Perso
 /** Changes one's own password, and signs out wherever else one is signed in. */
 export const changePassword = Effect.fn("Credentials.changePassword")(function* (
   person: Person,
-  { current, next }: PasswordChange,
+  password: Redacted.Redacted,
   here: Redacted.Redacted,
 ) {
-  const login = yield* Logins.confirm(person, current);
-  const passwordHash = yield* NewPasswords.hash(next, Option.some(login));
+  const login = yield* inquiry(Logins.byPerson(person));
+  const passwordHash = yield* NewPasswords.hash(password, Option.some(login));
   return yield* operation(
     Effect.gen(function* () {
       if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("password_wrong");
@@ -375,11 +420,7 @@ export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId,
 });
 
 /** Changes one's own address. */
-export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (
-  id: UserId,
-  { email, password }: EmailChange,
-) {
-  yield* Logins.confirm({ _tag: "User", id }, password);
+export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (id: UserId, email: Email) {
   yield* MailDomains.admit(email);
   yield* operation(moveUser(id, email));
 });

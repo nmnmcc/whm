@@ -286,6 +286,7 @@ export const common: Common = {
     unreachable: "无法连接服务器。请检查网络后重试。",
     broken: "我们这边出了问题，请稍后再试。",
     unproven: "无法确认这是由真人发送的。请重试。",
+    unconfirmed: "由于您未确认是本人，操作未执行。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "请填写此项。",

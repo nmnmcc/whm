@@ -9,6 +9,7 @@ import { KeyValueStore } from "effect/persistence";
 import { type Route, Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
+import { Confirmer } from "#components/Confirming";
 import { within } from "#components/Leave";
 import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
@@ -265,7 +266,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
   answer({
     look: sightOf(CustomerRoute, Customer.isOpen),
     routes: CustomerRoute,
-    clients: Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer),
+    clients: Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer, Confirmer.layer),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(customerCookie);
       return {
@@ -332,7 +333,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   answer({
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
-    clients: Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer),
+    clients: Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer, Confirmer.layer),
     viewer: HttpApiBuilder.securityDecode(staffCookie).pipe(
       Effect.flatMap(Sessions.staffOf),
       Effect.map((found) => ({ session: Option.getOrNull(found) })),

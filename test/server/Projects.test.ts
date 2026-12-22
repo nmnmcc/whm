@@ -344,7 +344,7 @@ const ask = Effect.fnUntraced(function* (path: string, userId: UserId, customerI
   const { answer } = yield* Backend;
   const handle = HttpEffect.toWebHandler(answer);
   const context = yield* Effect.context();
-  const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }, customerId));
+  const token = yield* operation(Sessions.beginByLink(userId, customerId));
   const cookie = `${customerCookie.key}=${Redacted.value(token)}`;
   const response = yield* proven((proof) =>
     Effect.promise(() =>

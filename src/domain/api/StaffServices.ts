@@ -26,7 +26,7 @@ import {
   UsageDay,
 } from "../Services.ts";
 import { ChangeQuote, ServiceChange, ServiceOption, StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ServiceId };
@@ -43,10 +43,9 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       "services.change",
     ),
     /** Gives it to another customer, with its add-ons and the time that is paid for. */
-    HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error }).annotate(
-      NeedsOfStaff,
-      "services.change",
-    ),
+    HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error })
+      .annotate(NeedsOfStaff, "services.change")
+      .middleware(Confirmed),
     /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
     HttpApiEndpoint.delete("remove", "/services/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),
     HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }).annotate(NeedsOfStaff, {

@@ -307,6 +307,7 @@ export const common = {
     unreachable: "The server could not be reached. Please check your connection and try again.",
     broken: "Something went wrong on our side. Please try again later.",
     unproven: "We could not make sure that a person sent this. Please try again.",
+    unconfirmed: "Nothing was done, because you have not confirmed that it is you.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Please fill this in.",

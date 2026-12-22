@@ -4,11 +4,13 @@ import { Digest } from "effect/crypto";
 import { Cookies, HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
+import { confirming } from "#components/Confirming";
 import { proving, type Solver, work } from "#components/Proving";
+import type { Realm } from "#domain/Access";
 import { CustomerSide } from "#domain/api/CustomerSide";
 import { SharedSide } from "#domain/api/SharedSide";
 import { StaffSide } from "#domain/api/StaffSide";
-import { SignIn } from "#domain/Credentials";
+import { Confirmation, SignIn } from "#domain/Credentials";
 
 /** What a person types, as the API takes it. */
 export const given = <A, I>(schema: Schema.Codec<A, I>, value: I) => Effect.orDie(Schema.decodeEffect(schema)(value));
@@ -31,26 +33,34 @@ export const keepingIn = (jar: Ref.Ref<Cookies.Cookies>) =>
     HttpClient.tap(({ cookies }) => Ref.update(jar, Cookies.merge(cookies))),
   );
 
-/** Opens a browser for the installation at an address. It solves the puzzles of wsctl, and has no widgets of others. */
+/** Everyone in the sample and in the demo has the same password. */
+export const password = "correct horse battery staple";
+
+/**
+ * Opens a browser for the installation at an address. It solves the puzzles
+ * of wsctl, and has no widgets of others. Whoever has to show again that it
+ * is them types their password.
+ */
 export const open = Effect.fnUntraced(function* (baseUrl: string, jar?: Ref.Ref<Cookies.Cookies>) {
   const solve = work(yield* Digest.Digest);
   const solver: Solver = (puzzle) => (puzzle._tag === "Work" ? Effect.asSome(solve(puzzle)) : Effect.succeedNone);
-  const options = {
-    baseUrl,
-    transformClient: flow(proving(solver), keepingIn(jar ?? (yield* Ref.make(Cookies.empty)))),
-  };
+  const transformClient = flow(proving(solver), keepingIn(jar ?? (yield* Ref.make(Cookies.empty))));
+  const shared = yield* HttpApiClient.make(SharedSide, { baseUrl, transformClient });
+  const showing = (realm: Realm) =>
+    given(Confirmation, { password: Redacted.make(password) }).pipe(
+      Effect.flatMap((payload) => shared.entrance.confirm({ params: { realm }, payload })),
+      Effect.match({ onFailure: () => false, onSuccess: ({ _tag }) => _tag === "Confirmed" }),
+    );
+  const asking = (realm: Realm) => ({ baseUrl, transformClient: flow(confirming(showing(realm)), transformClient) });
   return {
-    shared: yield* HttpApiClient.make(SharedSide, options),
-    customer: yield* HttpApiClient.make(CustomerSide, options),
-    staff: yield* HttpApiClient.make(StaffSide, options),
+    shared,
+    customer: yield* HttpApiClient.make(CustomerSide, asking("customer")),
+    staff: yield* HttpApiClient.make(StaffSide, asking("staff")),
   };
 });
 export type Browser = Effect.Success<ReturnType<typeof open>>;
 
-/** Everyone in the sample and in the demo has the same password. */
-export const password = "correct horse battery staple";
-
-export const signIn = Effect.fnUntraced(function* ({ shared }: Browser, realm: "customer" | "staff", email: string) {
+export const signIn = Effect.fnUntraced(function* ({ shared }: Browser, realm: Realm, email: string) {
   const payload = yield* given(SignIn, { email, password: Redacted.make(password), code: null });
   yield* shared.entrance.signIn({ params: { realm }, payload });
 });
