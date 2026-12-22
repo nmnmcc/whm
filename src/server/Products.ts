@@ -101,11 +101,12 @@ const deliveryOf = Effect.fnUntraced(function* ({
   return Delivery.make({ _tag: "Account", plan, serverGroup });
 });
 
-const neverAgain = { billingDay: null, chargeNextDays: 0, periods: null, renewAhead: null };
+/** When a product is paid, unless its payments say more about that. */
+const usualTerms = { billingDay: null, chargeNextDays: 0, periods: null, renewAhead: null };
 
 const paymentColumns = Payment.match({
-  Free: () => ({ payType: "free", ...neverAgain }) as const,
-  Onetime: () => ({ payType: "onetime", ...neverAgain }) as const,
+  Free: () => ({ payType: "free", ...usualTerms }) as const,
+  Onetime: () => ({ payType: "onetime", ...usualTerms }) as const,
   Recurring: ({ billingDay, chargeNextDays, periods, renewAhead }) =>
     ({ payType: "recurring", billingDay, chargeNextDays, periods, renewAhead }) as const,
 });
@@ -213,7 +214,7 @@ const plainPayment = ({ cycle, prices }: Pick<Plain, "cycle" | "prices">): Payme
   if (cycle === "free") return { _tag: "Free" };
   return cycle === "onetime"
     ? { _tag: "Onetime", prices: Array.map(fees, (fee) => ({ ...fee, cycle })) }
-    : { _tag: "Recurring", prices: Array.map(fees, (fee) => ({ ...fee, cycle })), ...neverAgain };
+    : { _tag: "Recurring", prices: Array.map(fees, (fee) => ({ ...fee, cycle })), ...usualTerms };
 };
 
 /** Adds a product that is like most others. Its address in the store follows its name. */
