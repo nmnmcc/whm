@@ -12,6 +12,7 @@ import { ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
+import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
 import { DailyEntryFilter, DailyFilter } from "#domain/DailyWork";
@@ -119,6 +120,9 @@ const New = Schema.Literal("new");
 /** Which of the extensions of a registrar are shown. */
 export const CostsShown = Schema.Literals(["losses", "fresh", "onSale"]);
 
+/** Whether it is asked for whom something new in a list is. */
+const asked = Schema.optionalKey(New);
+
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
 
@@ -128,6 +132,10 @@ export type CalendarView = typeof CalendarView.Type;
 
 /** The forms that can be in front of a ticket. */
 export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill"]);
+
+/** The forms that can be in front of an order. */
+export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);
+export type OrderForm = typeof OrderForm.Type;
 
 export const StaffRoute = Route.union({
   Overview: Route.make("/admin", {
@@ -145,7 +153,7 @@ export const StaffRoute = Route.union({
   ForgotPassword: Route.make("/admin/password"),
 
   Profile: Route.make("/admin/profile"),
-  Security: Route.make("/admin/profile/security"),
+  Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
   OwnKeys: Route.make("/admin/profile/keys"),
 
   Customers: Route.make("/admin/customers", { search: CustomerFilter.fields }),
@@ -232,11 +240,19 @@ export const StaffRoute = Route.union({
   NewFollowUp: Route.make("/admin/follow-ups/new"),
   FollowUp: Route.make("/admin/follow-ups/:id", { params: { id: FollowUpId } }),
 
-  Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
+  /** Those that wait are worked off one after the other: the one that is open, and what is asked about it in front of it. */
+  Orders: Route.make("/admin/orders", {
+    search: {
+      ...StaffOrderFilter.fields,
+      open: Schema.optionalKey(OrderId),
+      form: Schema.optionalKey(OrderForm),
+      edit: asked,
+    },
+  }),
   NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
   Order: Route.make("/admin/orders/:id", {
     params: { id: OrderId },
-    search: { form: Schema.optionalKey(Schema.Literals(["withdraw", "label", "affiliate"])) },
+    search: { form: Schema.optionalKey(OrderForm) },
   }),
   OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
@@ -272,12 +288,13 @@ export const StaffRoute = Route.union({
   Invoices: Route.make("/admin/invoices", {
     search: {
       ...StaffInvoiceFilter.fields,
+      edit: asked,
       /** The form about those that are chosen, which is open in front of the list. */
       form: Schema.optionalKey(Schema.Literals(["defer", "await", "cancel"])),
     },
   }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
-  NewInvoice: Route.make("/admin/invoices/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
+  NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
   Billables: Route.make("/admin/billables", { search: BillableFilter.fields }),
   NewBillable: Route.make("/admin/customers/:id/new-billable", { params: { id: CustomerId } }),
   Billable: Route.make("/admin/billables/:id", {
@@ -305,10 +322,10 @@ export const StaffRoute = Route.union({
     },
   }),
   Corrections: Route.make("/admin/corrections", { search: StaffCorrectionFilter.fields }),
-  Transactions: Route.make("/admin/transactions", { search: TransactionFilter.fields }),
-  NewTransaction: Route.make("/admin/transactions/new", {
+  Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked } }),
+  NewTransaction: Route.make("/admin/customers/:id/new-transaction", {
+    params: { id: CustomerId },
     search: {
-      customer: Schema.optionalKey(CustomerId),
       kind: Schema.optionalKey(Schema.Literal("payout")),
       /** One that was taken out of the books, to be noted again. */
       from: Schema.optionalKey(TransactionId),

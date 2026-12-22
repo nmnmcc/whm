@@ -344,7 +344,7 @@ const sendersFrom = Effect.fnUntraced(function* (email: Email) {
     })),
     ...pipe(
       others,
-      Array.filter(({ permissions }) => Array.contains(permissions, "support")),
+      Array.filter(({ permissions }) => permissions !== null && Array.contains(permissions, "support")),
       Array.map(({ customerId, id, language, user }): Sender => ({
         customerId,
         contactId: id,

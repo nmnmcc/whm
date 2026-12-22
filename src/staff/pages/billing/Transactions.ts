@@ -15,6 +15,7 @@ import { Direction } from "#domain/Payments";
 import { gatewayChoices, wayOf } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -41,10 +42,13 @@ export const Transactions = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    transactions: { query: ListTransactions, args: ({ props: { route } }) => ({ query: route.search }) },
+    transactions: {
+      query: ListTransactions,
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }),
+    },
     sums: {
       query: SumTransactions,
-      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before"]) }),
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "edit"]) }),
     },
   },
 })
@@ -57,7 +61,7 @@ export const Transactions = Html.component({
       const { common, document } = messages;
       const { billing, titles } = texts;
       const own = billing.transactions;
-      const { before, ...filter } = h.props.route.search;
+      const { before, edit, ...filter } = h.props.route.search;
 
       /** What all of them come to, on every page of the list. Money of two currencies is never added. */
       const sums = () =>
@@ -100,13 +104,15 @@ export const Transactions = Html.component({
                     label: titles.NewTransaction,
                     look: "primary",
                     needs: "billing.change",
-                    href: StaffRoute.NewTransaction.href({
-                      search: filter.customerId === undefined ? {} : { customer: filter.customerId },
-                    }),
+                    href:
+                      filter.customerId === undefined
+                        ? StaffRoute.Transactions.href({ search: { ...filter, edit: "new" } })
+                        : StaffRoute.NewTransaction.href({ params: { id: filter.customerId } }),
                   },
                 }),
               ],
             }),
+            ForWhom(h, { props: { of: "NewTransaction", isOpen: edit === "new" } }),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: filter.search }),

@@ -177,8 +177,8 @@ API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
-2. Choose **Enter a service** on the page of the customer: the product, its options, its server, user name and password as
-   they are there, the price that was agreed, and the first day that is not paid for in **Next due date**. What is none of
+2. Choose **Enter a service** on the page of the customer: the product, its options, its server and, once that is chosen,
+   user name and password as they are there, the price that was agreed, and the first day that is not paid for in **Next due date**. What is none of
    your products gets a name of its own. Add-ons follow from the page of the service with **Enter an add-on**.
 3. Choose **Enter a domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
    due date.
@@ -194,7 +194,8 @@ not](integrations.md#accounts-that-wsctl-did-not-make).
 
 Lists have the newest at the top. In the list of customers, press the head of a column to put it in order by the name, by
 what is to be paid, by the last sign-in or by the day on which they became customers, and press it again for the other way round.
-Invoices can be put in order by their day, the day on which they are due, the total and what is still open.
+The list of orders does the same with the customer, the day and the total, and the list of invoices with their day, the day on
+which they are due, the total and what is still open.
 Amounts in several currencies are compared by what they are worth in your default currency. The order and the filters
 are in the address of the page, so a bookmark keeps them. **To be paid** as a filter shows who owes you something, or
 only who is late.

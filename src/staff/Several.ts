@@ -99,8 +99,8 @@ export const Several = <
   M,
   A extends { readonly id: string },
   Rows extends View.Children<M>,
-  // A list that is only read has none.
-  const Actions extends View.Children<M> = readonly [],
+  // Where nothing can be done there is nothing that would say what it needs, and without this it would need anything there is.
+  const Actions extends View.Children<M> = [],
 >(
   h: Html.H<M>,
   words: Wording,

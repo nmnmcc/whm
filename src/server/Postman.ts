@@ -194,6 +194,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           mailId: id,
           replyId: ticket?.replyId ?? null,
           message: message._tag,
+          kind: kinds[purposeOf(message)],
           names,
           recipient: address,
         })

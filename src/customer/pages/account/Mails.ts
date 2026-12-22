@@ -1,13 +1,16 @@
 /** The mails that went to the people of the account. */
-import { Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Moment, Pager } from "#components/Show";
+import { Head } from "#components/Record";
+import { Cut, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { AccountMailKind } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -33,13 +36,23 @@ export const Mails = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { mails: own } = texts.account;
-      const { route } = h.props;
+      const { mailKind } = words.messages.vocabulary;
+      const { search } = h.props.route;
       return Page(h, {
         props: { title: texts.titles.Mails },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
-            h.p(own.intro),
+            Head(h, { title: page.title(h.h1), about: own.intro }),
+            Filter(
+              h,
+              FilterText({ label: own.search, name: "search", value: search.search }),
+              FilterChoice({
+                label: own.kind,
+                name: "kind",
+                value: search.kind,
+                options: Array.map(AccountMailKind.literals, (value) => ({ value, label: mailKind[value] })),
+              }),
+            ),
             Loaded(h, words, h.queries.mails, (mails) =>
               h.div.class("stack").children(
                 Table(h, words, {
@@ -48,14 +61,19 @@ export const Mails = Html.component({
                   columns: [
                     {
                       name: own.subject,
-                      cell: ({ id, subject }) =>
-                        h.a.attr("href", CustomerRoute.Mail.href({ params: { id } })).children(subject),
+                      cell: ({ id, recipients, subject }) =>
+                        h.div(
+                          h.a.attr("href", CustomerRoute.Mail.href({ params: { id } })).children(subject),
+                          h.div.class("small faint").children(Cut(h, words.format.list(recipients))),
+                        ),
                     },
-                    { name: own.to, cell: ({ recipient }) => recipient },
+                    { name: own.kind, cell: ({ kind }) => mailKind[kind] },
                     { name: own.date, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                   ],
                 }),
-                Pager(h, words, route.search.before, nextOf(mails), (search) => CustomerRoute.Mails.href({ search })),
+                Pager(h, words, search.before, nextOf(mails), (more) =>
+                  CustomerRoute.Mails.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                ),
               ),
             ),
           ),

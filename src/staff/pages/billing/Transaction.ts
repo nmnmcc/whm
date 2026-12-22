@@ -178,7 +178,8 @@ export const Transaction = Html.component({
                 LinkButton(h, {
                   label: own.again,
                   href: StaffRoute.NewTransaction.href({
-                    search: { customer: customer.id, from: id, ...(kind === "payout" ? { kind } : {}) },
+                    params: { id: customer.id },
+                    search: { from: id, ...(kind === "payout" ? { kind } : {}) },
                   }),
                   color: "outlined",
                 }),

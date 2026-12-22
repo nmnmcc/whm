@@ -3,6 +3,7 @@ import { Array, Effect, Schema, Struct } from "effect";
 
 import type { Recurring } from "#domain/Cycle";
 import type { CustomerId, ProductId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { Assortment, Choosable, type Sale, SoldCart } from "#domain/Selling";
 import { CartQuote } from "#domain/Store";
 import { Writer } from "#server/database/Database";
@@ -64,7 +65,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       });
       const domain = { ...World.cartDomain("ada.com"), years: 2, fees: { first: 100, renewal: 1900 } };
       const cart = yield* cartWith({ products: [agreed], domains: [domain] });
-      const quote = yield* reading(id, Selling.quote(cart));
+      const quote = yield* reading(id, Selling.quote(cart, "en"));
       yield* Schema.decodeEffect(Schema.toType(CartQuote), exact)(quote);
       assert.strictEqual(quote.total, 10_300);
       assert.strictEqual(quote.products[0]?.renewal, 9700);
@@ -117,6 +118,31 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
     }),
   );
 
+  test.effect("is told in the language of whoever asks, while the invoice has that of the customer", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const agreed = sold(yield* World.addProduct({ prices: { monthly: 1000 } }), "monthly", {
+        fees: { price: 1000, setup: 500 },
+      });
+      const cart = yield* cartWith({ products: [agreed] });
+      const linesIn = (language: Language) =>
+        Effect.map(reading(id, Selling.quote(cart, language)), ({ products }) =>
+          Array.map(
+            Array.flatMap(products, ({ lines }) => lines),
+            ({ description }) => description,
+          ),
+        );
+      assert.include(yield* linesIn("de"), "Plan 1 – Einrichtungsgebühr");
+      assert.include(yield* linesIn("en"), "Plan 1 – setup fee");
+      yield* sell(id, { products: [agreed] });
+      const [invoice] = yield* World.unpaid(id);
+      assert.include(
+        Array.map(invoice?.items ?? [], ({ description }) => description),
+        "Plan 1 – setup fee",
+      );
+    }),
+  );
+
   test.effect("can have a discount that nobody else gets", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -128,7 +154,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
         recurring: true,
         renewals: 1,
       };
-      const quote = yield* reading(id, Selling.quote(yield* cartWith({ products, reduction })));
+      const quote = yield* reading(id, Selling.quote(yield* cartWith({ products, reduction }), "en"));
       assert.strictEqual(quote.total, 750);
       assert.strictEqual(quote.products[0]?.renewal, 750);
       yield* sell(id, { products, reduction });
@@ -142,7 +168,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
         ),
       );
       assert.isNotNull(promotion);
-      const again = { products, reduction: { _tag: "Code" as const, code: promotion ?? "" } };
+      const again = { products, reduction: { _tag: "Code" as const, code: promotion?.code ?? "" } };
       yield* refusal(sell(bob.id, again), "promotion_not_valid");
       const yen = { ...reduction, discount: { _tag: "Fixed" as const, amount: 5, currency: "JPY" } };
       yield* refusal(sell(bob.id, { products, reduction: yen }), "promotion_not_valid");

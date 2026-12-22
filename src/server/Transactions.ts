@@ -82,6 +82,7 @@ export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId,
   const writer = yield* Writer;
   const { today } = yield* Office;
   const found = yield* Ledger.movementOf(id);
+  yield* Ledger.checkReference(input);
   const { fee, gateway, note, paidOn } = input;
   // What has a number keeps it if nobody gives it a name.
   const reference = input.reference === "" ? found.reference : input.reference;
@@ -89,7 +90,6 @@ export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId,
     fee === found.fee && gateway === found.gateway && paidOn === found.paidOn && reference === found.reference;
   if (!isSame && Predicate.isNull(found.adminId)) return yield* Ledger.refuse("payment_by_processor");
   if (paidOn > today) return yield* Ledger.refuse("payment_in_future");
-  if (gateway !== found.gateway) yield* Ledger.checkReference(input);
   yield* writer
     .update(tables.transactions)
     .set(isSame ? { note } : { ...input, reference })

@@ -43,6 +43,18 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "專案",
     affiliate: "推廣計畫",
   },
+  permissionArea: {
+    account: "帳戶",
+    billing: "訂單與帳單",
+    holdings: "服務與網域",
+    help: "支援與專案",
+  },
+  permissionSet: {
+    everything: "全部",
+    billing: "僅帳單與付款",
+    look: "僅檢視服務、網域和專案",
+    chosen: "自行選擇……",
+  },
   signInChange: {
     password: "您的密碼已變更。",
     authenticator_added: "已設定驗證器。",

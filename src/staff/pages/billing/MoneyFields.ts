@@ -53,6 +53,7 @@ export const MoneyFields = <M, Whole extends object>(
     fields.text(reference, {
       label: document.reference,
       hint: isKnown(gateway.value) ? own.referenceHint : own.noReference,
+      isDemanded: isKnown(gateway.value),
     }),
     amount !== undefined && fields.amount(amount, currency, { label: document.amount }),
     fields.amount(fee, currency, { label: billing.fee, hint: own.feeHint }),

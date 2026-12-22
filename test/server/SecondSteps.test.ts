@@ -379,7 +379,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       yield* adding(person, Device.make("phone"));
       yield* operation(SecondSteps.removeAll(person));
       assert.strictEqual(yield* answer(signIn()), "done");
-      World.isWith(yield* inquiry(Credentials.view(person)), { hasTotp: false, passkeys: [], codesLeft: 0 });
+      World.isWith(yield* inquiry(Credentials.view(person)), { totpSince: null, passkeys: [], codesLeft: 0 });
       assert.deepStrictEqual(yield* told, ["authenticator_added", "passkey_added", "second_steps_removed"]);
     }),
   );

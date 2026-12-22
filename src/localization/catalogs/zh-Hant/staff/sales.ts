@@ -58,9 +58,9 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "新增產品",
+    addProductHint: "輸入名稱或群組的一部分，然後按 Enter 鍵新增。",
     addDomain: "新增網域",
     hidden: (name: string) => `${name}（已隱藏）`,
-    noPrice: (cycle: string) => `${cycle}（無價格）`,
     ownPrice: "使用其他價格",
     ownPriceHint: "每個週期單件的價格，包含其選項，未扣除客戶群組折扣。此時不再採用產品目錄中的價格。",
     ownDomainPriceHint: "未扣除客戶群組折扣的價格。此時不再採用產品目錄中的價格。",
@@ -81,10 +81,19 @@ export const sales: StaffTexts["sales"] = {
     },
     invoicingHint: "所訂內容在首次續費之前視為已付款，並會立即開通。",
     sum: "費用",
-    incomplete: "填寫完整後，此處會顯示費用。",
+    incomplete: "填寫任一項後，此處會顯示費用。",
+    missing: { domain: "缺少網域", rest: "尚未填寫完整" },
+    written: (language: string) => `帳單使用的語言：${language}。`,
     submit: "送出訂單",
   },
   enter: {
+    groups: {
+      what: "內容",
+      where: "執行位置",
+      managed: "管理位置",
+      money: "金額",
+      dates: "日期",
+    },
     addon: "登錄附加服務",
     service:
       "用於客戶已有的內容（例如來自其他系統），或不屬於您任何產品的內容。系統不會開通任何東西，也不會產生訂單。如果它已在面板上執行，請按面板上的資訊填寫伺服器和使用者名稱。",
@@ -96,7 +105,7 @@ export const sales: StaffTexts["sales"] = {
     submit: "登錄",
   },
   orders: {
-    search: "訂單編號",
+    search: "訂單編號、客戶或網域",
     deeds: { accept: "接受", cancelled: "取消", fraud: "標記為詐騙", remove: "刪除" },
     questions: {
       cancelled: "要取消所選訂單嗎？",
@@ -105,10 +114,22 @@ export const sales: StaffTexts["sales"] = {
     },
     withdrawHint: "尚未開通的內容和未付的帳單會一起取消，已開通的內容繼續執行。",
     removeHint: "只會刪除已取消或標記為詐騙的訂單，以及其中從未開通的內容。",
+    payment: "付款",
+    payments: { paid: "已付", unpaid: "未付", none: "無需付款" },
+    provider: "付款平台",
+    placedBy: "下單人",
+    placers: {
+      staff: (name: string) => `${name}（員工）`,
+      owner: (name: string) => name,
+      contact: (name: string) => `${name}（聯絡人）`,
+    },
+    allDone: "沒有待處理的訂單。",
+    back: "全部待處理訂單",
   },
   /** Statuses of the operator. */
   labels: {
     intro: "自訂狀態可以更準確地說明訂單的進展，例如「等待資料」。每個狀態都算作一種一般狀態。",
+    none: "還沒有自訂狀態。",
     add: "新增狀態",
     edit: "編輯狀態",
     name: "名稱",
@@ -121,8 +142,6 @@ export const sales: StaffTexts["sales"] = {
     consequence: "訂單會保留，並維持其對應的一般狀態。",
   },
   order: {
-    renewedServices: "續費的服務",
-    period: "期間",
     title: (number: string) => `訂單 ${number}`,
     notes: "訂單留言",
     accept: "接受訂單",
@@ -133,9 +152,6 @@ export const sales: StaffTexts["sales"] = {
     withdrawHint: "尚未開通的內容和訂單的未付帳單都會取消，帳單中已支付的部分會轉為餘額。",
     endsRunning: "刪除其中已開通的服務",
     endsRunningHint: "伺服器上的帳戶及其全部內容都會刪除。不勾選時，服務會繼續執行並照常計費。已註冊的網域始終保留。",
-    money: "已支付的款項",
-    moneyHint: "僅涉及訂單中現在終止的項目。未經付款平台支付的款項只能轉為餘額。",
-    ways: { keep: "保留", credit: "轉為餘額", provider: "透過付款平台退款" },
     reopen: "恢復為待處理",
     reopenQuestion: (number: string) => `要將訂單 ${number} 恢復為待處理嗎？`,
     reopenConsequence: "隨訂單終止的內容會重新等待開通，未付款的會再次開立帳單。已開通的內容繼續執行。",
@@ -147,14 +163,84 @@ export const sales: StaffTexts["sales"] = {
     affiliateHint: "所選夥伴會像客戶透過其連結下單一樣獲得佣金，已付款的部分也計算在內。原來的夥伴會失去佣金。",
     cancel: "取消訂單",
     fraud: "標記為詐騙",
-    fraudQuestion: (number: string) => `要將訂單 ${number} 標記為詐騙嗎？`,
-    consequence:
-      "其中尚未開通的內容和未付的帳單都會取消，已支付的部分會轉為餘額。已開通的服務和網域會保留，需要逐一終止。此操作無法復原。",
-    until: "續費至",
-    renewals: "續費的網域",
     kind: "類型",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
-    time: "期限",
+    money: {
+      label: "已支付的款項",
+      hint: "僅涉及訂單中現在終止的項目。未經付款平台支付的款項只能轉為餘額。",
+      ways: { keep: "保留", credit: "轉為餘額", provider: "透過付款平台退款" },
+    },
+    about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed}：${order}`,
+    ways: {
+      title: "其他接受方式",
+      everything: "接受並立即全部開通",
+      choose: "選擇要開通的項目",
+    },
+    told: {
+      accepted: (number: string) => `訂單 ${number} 已接受。`,
+      cancelled: (number: string) => `訂單 ${number} 已取消。`,
+      fraud: (number: string) => `訂單 ${number} 已標記為詐騙。`,
+    },
+    next: "下一個訂單",
+    previous: "上一個訂單",
+    place: ({ at, of }: { readonly at: string; readonly of: string }) => `第 ${at} 個，共 ${of} 個`,
+    account: "伺服器和登入資訊",
+    items: "訂購內容",
+    item: "項目",
+    tax: "稅",
+    renewal: "續費",
+    until: (day: string) => `至 ${day}`,
+    promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code}（${taken}）`,
+    registry: {
+      available: "註冊局顯示可註冊",
+      premium: "註冊局顯示可註冊，按溢價收費",
+      taken: "註冊局顯示已被註冊",
+      unknown: "註冊局沒有回應",
+    },
+    leading: {
+      here: "指向您的伺服器",
+      elsewhere: "指向別處",
+      nowhere: "未指向任何位址",
+      unknown: "無法得知指向何處",
+    },
+    failed: "未成功的操作",
+    fate: {
+      title: "接受後會發生什麼",
+      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
+        email === null
+          ? `在 ${server} 上建立帳戶，不傳送歡迎郵件。`
+          : `在 ${server} 上建立帳戶，並將歡迎郵件傳送至 ${email}。`,
+      activates: (email: string | null) =>
+        email === null
+          ? "服務會啟用，不傳送歡迎郵件。所需內容由人工開通。"
+          : `服務會啟用，歡迎郵件會傳送至 ${email}。所需內容由人工開通。`,
+      full: "沒有伺服器還有空位，在有空位之前無法開通。",
+      registers: (registrar: string) => `透過 ${registrar} 註冊。`,
+      transfers: (registrar: string) => `透過 ${registrar} 開始轉移。`,
+      byHand: "未設定註冊商，由人工辦理。",
+      awaitsPayment: "等待付款。",
+      awaitsStaff: "等待您開通。",
+    },
+    signals: {
+      title: "值得留意",
+      none: "沒有異常。",
+      FirstOrder: "首個訂單",
+      NewAccount: "帳戶註冊不到一天",
+      FreeMailbox: (domain: string) => `${domain} 的免費信箱`,
+      SameAddress: "一天之內來自同一 IP 位址",
+      EarlierFraud: "曾有訂單被標記為詐騙",
+      FailedPayments: (count: Count) => plural(count, { other: `${count.text} 次付款失敗` }),
+      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
+        `卡片所屬地：${card}，客戶地址所在地：${customer}`,
+    },
+    visitor: {
+      title: "關於此位址",
+      orders: "來自此位址的訂單",
+      block: "封鎖此位址",
+      question: (network: string) => `要封鎖 ${network} 嗎？`,
+      consequence: "在您解除封鎖之前，來自該位址的訪客看不到任何頁面，也得不到 API 的任何回應。",
+      blocked: "該位址已封鎖。",
+    },
   },
   services: {
     search: "網域或使用者名稱",

@@ -3,7 +3,7 @@
  * accounts: each account has one of them as its owner, and those as contacts
  * who have followed an invitation.
  */
-import { and, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
@@ -81,19 +81,26 @@ export const invitation = Effect.fn("Users.invitation")(function* (token: Redact
   return { account: customer.name, company: customer.company, ...Struct.pick(contact, ["email", "language", "name"]) };
 });
 
+/** What people say of themselves, for a contact of whom nobody else has said it. */
+export const introduced = Effect.fnUntraced(function* (id: UserId) {
+  const { read } = yield* Database;
+  return yield* known(read.query.users.findFirst({ where: { id }, columns: { name: true, language: true } }));
+});
+
 /** Lets someone into the account that they were invited to. The link does not work again. */
 const join = Effect.fnUntraced(function* (id: UserId, token: Redacted.Redacted) {
   const writer = yield* Writer;
   const { contact } = yield* validInvitation(token);
   const { customerId, id: contactId } = contact;
+  const own = Predicate.isNull(contact.name) ? yield* introduced(id) : {};
   yield* withAccount(customerId)(
     Effect.gen(function* () {
       // Of two who follow the link at the same time, only one finds the contact still without a person.
       const joined = yield* writer
         .update(contacts)
-        .set({ userId: id })
-        .where(and(eq(contacts.id, contactId), eq(contacts.canSignIn, true), isNull(contacts.userId)))
-        .returning({ name: contacts.name });
+        .set({ ...own, userId: id })
+        .where(and(eq(contacts.id, contactId), isNotNull(contacts.permissions), isNull(contacts.userId)))
+        .returning({ id: contacts.id });
       if (Array.isReadonlyArrayEmpty(joined)) return yield* refuse("link_expired");
       yield* Credentials.withdrawInvitation(contactId);
       return yield* auditPerson({ _tag: "User", id }, { _tag: "AccountJoined" }, customerId);

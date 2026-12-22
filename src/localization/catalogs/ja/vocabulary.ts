@@ -43,6 +43,18 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "プロジェクト",
     affiliate: "アフィリエイト",
   },
+  permissionArea: {
+    account: "アカウント",
+    billing: "注文と請求",
+    holdings: "サービスとドメイン",
+    help: "サポートとプロジェクト",
+  },
+  permissionSet: {
+    everything: "すべて",
+    billing: "請求書と支払いのみ",
+    look: "サービス、ドメイン、プロジェクトの閲覧のみ",
+    chosen: "個別に選ぶ…",
+  },
   signInChange: {
     password: "パスワードが変更されました。",
     authenticator_added: "認証アプリが設定されました。",

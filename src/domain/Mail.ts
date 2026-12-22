@@ -5,15 +5,25 @@ import { CustomerId, EmailLogId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { MessageName } from "./Message.ts";
 import { Email, OptionalLine } from "./Text.ts";
+import { AccountMailKind, MailKind } from "./Vocabulary.ts";
 
-/** A mail in the list of those that went to an account. */
+const entry = { id: EmailLogId, subject: Schema.String, createdAt: Schema.DateTimeUtc };
+
+/** A mail in the list of those that went to an account. It stands there once, whoever of the account got it. */
 export const MailEntry = Schema.Struct({
-  id: EmailLogId,
-  recipient: Email,
-  subject: Schema.String,
-  createdAt: Schema.DateTimeUtc,
+  ...entry,
+  recipients: Schema.Array(Email),
+  kind: MailKind,
 });
 export type MailEntry = typeof MailEntry.Type;
+
+export const MailFilter = Schema.Struct({
+  /** Part of a subject or of an address. */
+  search: Schema.optionalKey(OptionalLine),
+  kind: Schema.optionalKey(AccountMailKind),
+  before: Schema.optionalKey(EmailLogId),
+});
+export type MailFilter = typeof MailFilter.Type;
 
 const content = {
   language: Language,
@@ -24,9 +34,10 @@ const content = {
 export const MailView = Schema.Struct({ ...MailEntry.fields, ...content });
 export type MailView = typeof MailView.Type;
 
-/** A mail in the log of the staff, which also has those that could not be sent. */
+/** A mail to one of its readers in the log of the staff, which also has those that could not be sent. */
 export const StaffMailEntry = Schema.Struct({
-  ...MailEntry.fields,
+  ...entry,
+  recipient: Email,
   customerId: Schema.NullOr(CustomerId),
   message: MessageName,
   sentAt: Schema.NullOr(Schema.DateTimeUtc),

@@ -19,6 +19,7 @@ import { InvoiceStatus } from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
+import { ForWhom } from "../../ForWhom.ts";
 import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
@@ -49,11 +50,14 @@ export const Invoices = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    invoices: { query: ListInvoices, args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["form"]) }) },
+    invoices: {
+      query: ListInvoices,
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit", "form"]) }),
+    },
     tallies: {
       query: TallyInvoices,
       args: ({ props: { route } }) => ({
-        query: Struct.omit(route.search, ["before", "currency", "form", "order", "status"]),
+        query: Struct.omit(route.search, ["before", "currency", "edit", "form", "order", "status"]),
       }),
     },
   },
@@ -67,7 +71,7 @@ export const Invoices = Html.component({
       const { common, document, vocabulary } = messages;
       const { billing, sales, titles } = texts;
       const own = billing.invoices;
-      const { before, form: _, ...filter } = h.props.route.search;
+      const { before, edit, form: _, ...filter } = h.props.route.search;
       const mayChange = visit.may("billing.change");
       const figures = {
         overdue: billing.overdue,
@@ -176,13 +180,15 @@ export const Invoices = Html.component({
                     label: titles.NewInvoice,
                     look: "primary",
                     needs: "billing.change",
-                    href: StaffRoute.NewInvoice.href({
-                      search: filter.customerId === undefined ? {} : { customer: filter.customerId },
-                    }),
+                    href:
+                      filter.customerId === undefined
+                        ? StaffRoute.Invoices.href({ search: { ...filter, edit: "new" } })
+                        : StaffRoute.NewInvoice.href({ params: { id: filter.customerId } }),
                   },
                 }),
               ],
             }),
+            ForWhom(h, { props: { of: "NewInvoice", isOpen: edit === "new" } }),
             filter.customerId !== undefined && mayChange && forCustomer(filter.customerId),
             tiles(),
             Filter(

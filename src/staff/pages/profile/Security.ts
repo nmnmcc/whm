@@ -1,7 +1,7 @@
 /** How an administrator signs in. */
 import { Effect, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
-import { Command, Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Everything } from "#components/Everything";
@@ -73,33 +73,41 @@ const Protection = Entrance.make({
   renewCodes: RenewCodes,
 });
 
+const Message = UiSchema.TaggedEnum({ Finished: {} });
+
+const { Security: address } = Router.navigable(StaffRoute);
+
 export const Security = Html.component({
   name: "SecurityPage",
   props: Schema.Struct({ route: StaffRoute.subset(["Security"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { signIn: { query: GetSignIn, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Finished: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       return Page(h, {
         props: { title: texts.titles.Security },
         view: (page) =>
-          h.section.class("narrow stack-l stack").children(
+          h.section.class("narrow stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.signIn, (signIn) =>
-              h.div.class("stack-l stack").children(
+              h.div.class("stack").children(
                 Entrance.Demand(h, words, signIn),
                 Facts(h, [[words.messages.entrance.signIn.email, signIn.email]]),
                 Protection(h, {
                   props: {
                     signIn,
+                    open: h.props.route.search.edit ?? null,
+                    links: Entrance.linksBy((edit) => StaffRoute.Security.href({ search: { edit } })),
+                    back: StaffRoute.Security.href(),
                     onward: visit.session?.needsSecondStep === true ? StaffRoute.Overview.href() : null,
                   },
+                  onEmit: { Finished: () => Message.Finished() },
                 }),
               ),
             ),

@@ -1,4 +1,4 @@
-/** Writes an invoice for a customer, who is asked for first if the way here did not say it. It is a draft, and its page is where it is issued. */
+/** Writes an invoice for a customer. It is a draft, and its page is where it is issued. */
 import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -14,7 +14,7 @@ import { CustomerId, InvoiceId } from "#domain/Ids";
 import { InvoiceEdit, usualDays } from "#domain/Invoices";
 
 import { commands } from "../../Client.ts";
-import { AskCustomer, ChosenCustomer, customerQueries } from "../../CustomerField.ts";
+import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
 import { CustomerLink } from "../../Links.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -52,13 +52,7 @@ export const NewInvoice = Html.component({
       const { texts, visit, words } = h.reads;
       const { billing, titles } = texts;
       const own = billing.newInvoice;
-      const { customer: id } = h.props.route.search;
-      if (id === undefined) {
-        return Page(h, {
-          props: { title: titles.NewInvoice },
-          view: (page) => h.section.class("stack").children(page.title(h.h1), AskCustomer(h, { props: {} })),
-        });
-      }
+      const { id } = h.props.route.params;
       const due = CalendarDate.addDays(words.today, usualDays);
 
       return ChosenCustomer(h, {

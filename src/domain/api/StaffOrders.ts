@@ -7,15 +7,16 @@ import { OrderId, OrderLabelId } from "../Ids.ts";
 import {
   Acceptance,
   Attribution,
+  NameInOrder,
   OrderLabel,
   OrderLabelInput,
+  OrderSequence,
   Reimbursement,
   StaffOrderEntry,
   StaffOrderFilter,
   StaffOrderView,
   Withdrawal,
 } from "../Orders.ts";
-import { Page } from "../Page.ts";
 import { Refusals, some } from "../Several.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -28,13 +29,19 @@ const several = { success: Refusals(OrderId), error };
 
 export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
   .add(
-    /** The orders, the newest first. */
-    HttpApiEndpoint.get("list", "/orders", { query: StaffOrderFilter, success: Page(StaffOrderEntry), error }),
+    /** The orders, the newest first unless another order is asked for. */
+    HttpApiEndpoint.get("list", "/orders", {
+      query: StaffOrderFilter,
+      success: OrderSequence.Part(StaffOrderEntry),
+      error,
+    }),
     /**
      * An order, with what still waits to be set up, its affiliate, its label, and the address from which it was
      * placed.
      */
     HttpApiEndpoint.get("get", "/orders/:id", { params, success: StaffOrderView, error }),
+    /** Asks registries and name servers about the names in the order, which can take some seconds. */
+    HttpApiEndpoint.get("names", "/orders/:id/names", { params, success: Schema.Array(NameInOrder), error }),
     /** Sets up what waits for the order to be accepted. */
     HttpApiEndpoint.post("accept", "/orders/:id/acceptance", { params, payload: Acceptance, error }).annotate(
       NeedsOfStaff,

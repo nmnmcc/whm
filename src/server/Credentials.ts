@@ -36,11 +36,11 @@ const { consents, contacts, customers, identities, tokens, users } = tables;
 /** How someone signs in. */
 export const view = (person: Person) =>
   Effect.gen(function* () {
-    const { email, passwordHash, totpSecret } = yield* Logins.byPerson(person);
+    const { email, passwordHash, totpSince } = yield* Logins.byPerson(person);
     return {
       email,
       hasPassword: Predicate.isNotNull(passwordHash),
-      hasTotp: Predicate.isNotNull(totpSecret),
+      totpSince,
       ...(yield* SecondSteps.view(person)),
     };
   });

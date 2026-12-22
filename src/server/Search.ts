@@ -3,6 +3,7 @@ import { and, type SQL, sql } from "drizzle-orm";
 import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Order, Schema, Stream, String, Struct } from "effect";
 
+import { contactName } from "#domain/Accounts";
 import {
   ContactId,
   CustomerId,
@@ -81,7 +82,7 @@ export const places = {
         columns: { id: true, name: true, email: true },
         with: { customer: ofName },
       });
-      return Array.map(found, (contact) => [contact.id, { _tag: "Contact", ...contact }]);
+      return Array.map(found, (contact) => [contact.id, { _tag: "Contact", ...contact, name: contactName(contact) }]);
     }),
   }),
   Service: place({

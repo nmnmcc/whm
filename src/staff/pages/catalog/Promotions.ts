@@ -1,4 +1,4 @@
-import { Array, Match, Option, Schema } from "effect";
+import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,16 +9,13 @@ import { Page } from "#components/Page";
 import { Badge, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
-import type { Amount } from "#domain/Amount";
 import { isBefore } from "#domain/CalendarDate";
-import type { Discount } from "#domain/Discount";
-import type { Currency } from "#domain/Money";
 import type { PromotionEntry } from "#domain/Promotions";
-import type { CurrencyCode } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -27,26 +24,6 @@ class ListPromotions extends UiHttpApi.QueryService<ListPromotions>()("staff/Lis
   group: "catalog",
   endpoint: "promotions",
 }) {}
-
-/** What a promotion takes off, in few words. */
-const taken = (
-  { format }: Wording,
-  { promotions }: StaffTexts["catalog"],
-  currencies: ReadonlyArray<Currency>,
-  discount: Discount,
-): string => {
-  const money = (amount: Amount, code: CurrencyCode): string =>
-    Option.match(
-      Array.findFirst(currencies, (currency) => currency.code === code),
-      { onNone: () => code, onSome: (currency) => format.money({ amount, currency }) },
-    );
-  return Match.valueTags(discount, {
-    Percent: ({ rate }) => promotions.off(format.rate(rate)),
-    Fixed: ({ amount, currency }) => promotions.off(money(amount, currency)),
-    Override: ({ amount, currency }) => promotions.instead(money(amount, currency)),
-    FreeSetup: () => promotions.kinds.FreeSetup,
-  });
-};
 
 const period = (
   { format: { day } }: Wording,

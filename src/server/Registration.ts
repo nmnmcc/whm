@@ -405,6 +405,31 @@ const soldAmong = Effect.fnUntraced(function* (extensions: ReadonlyArray<Extensi
     .orderBy(asc(tlds.position), asc(tlds.tld));
 });
 
+/** What registrars say of names, each asked once about all that it would register. Registries tell where none can. */
+const answersOn = Effect.fnUntraced(function* (
+  names: ReadonlyArray<HostName>,
+  sold: Effect.Success<ReturnType<typeof soldAmong>>,
+) {
+  const answers = yield* Effect.forEach(
+    Array.dedupe(Array.map(sold, Struct.get("registrar"))),
+    Effect.fnUntraced(function* (registrar) {
+      const wanted = Array.filter(names, (name) =>
+        Array.some(sold, (one) => one.registrar === registrar && Option.contains(extensionOf(name), one.tld)),
+      );
+      if (Array.isReadonlyArrayEmpty(wanted)) return [];
+      return Predicate.isNull(registrar) ? yield* Whois.availability(wanted) : yield* ask(registrar, wanted);
+    }),
+    { concurrency: "unbounded" },
+  );
+  return Array.flatten(answers);
+});
+
+/** What is known now of names, whether or not somebody has them here. */
+export const stateOf = Effect.fn("Registration.stateOf")(function* (names: ReadonlyArray<HostName>) {
+  const sold = yield* inquiry(soldAmong(Array.getSomes(Array.map(names, extensionOf))));
+  return yield* answersOn(names, sold);
+});
+
 /**
  * Asks whether names can still be registered. Those whose extension is not
  * sold are left out, unless someone has such a domain here already. What is
@@ -417,24 +442,9 @@ export const check = Effect.fn("Registration.check")(function* (names: ReadonlyA
   const [open, ours] = Array.partition(names, (name) =>
     HashSet.has(taken, name) ? Result.fail(name) : Result.succeed(name),
   );
-  const registrars = Array.dedupe(Array.map(sold, Struct.get("registrar")));
-  // Each registrar is asked once, about all the names that it would register.
-  const answers = yield* Effect.forEach(
-    registrars,
-    Effect.fnUntraced(function* (registrar) {
-      const theirs = Array.filter(sold, (one) => one.registrar === registrar);
-      const wanted = Array.filter(open, (name) =>
-        Array.some(theirs, ({ tld }) => Option.contains(extensionOf(name), tld)),
-      );
-      if (wanted.length === 0) return [];
-      // Where no registrar can tell, the registry may.
-      return Predicate.isNull(registrar) ? yield* Whois.availability(wanted) : yield* ask(registrar, wanted);
-    }),
-    { concurrency: "unbounded" },
-  );
-  const found = [...all("taken", ours), ...Array.flatten(answers)];
-  const told = Array.filter(found, ({ status }) => status !== "unknown");
-  const changed = told.length === 0 ? [] : yield* Premiums.note(told);
+  const found = [...all("taken", ours), ...(yield* answersOn(open, sold))];
+  const answered = Array.filter(found, ({ status }) => status !== "unknown");
+  const changed = answered.length === 0 ? [] : yield* Premiums.note(answered);
   return Array.map(found, (answer) => ({ ...answer, isNews: Array.contains(changed, answer.name) }));
 });
 

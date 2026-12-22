@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import type { Gateway } from "@nmnmcc/wsctl/plugin";
+import { Domain, type Gateway } from "@nmnmcc/wsctl/plugin";
 import {
   computer,
   database,
@@ -227,6 +227,17 @@ layer(database())("Mollie", (it) => {
       assert.deepStrictEqual(yield* gateway.notified({ ...told(), body: "" }), []);
       assert.strictEqual((yield* failureOf(gateway.notified(told("tr_../customers")))).reason, "Refused");
       assert.deepStrictEqual(yield* commandsOf(calls), [`GET /v2/payments/${id}`]);
+    }),
+  );
+
+  it.effect("tells where the card is from", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* play(mollie, settings, {
+        [`GET /v2/payments/${id}`]: payment({ status: "paid", details: { cardCountryCode: "BR" } }),
+      });
+      assert.deepStrictEqual(yield* gateway.notified(told()), [
+        { ...paid, cardCountry: Domain.CountryCode.make("BR") },
+      ]);
     }),
   );
 

@@ -428,7 +428,12 @@ const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
   const author =
     reply.author === "staff"
       ? (reply.admin?.name ?? settings.companyName)
-      : (reply.sender ?? reply.contact?.name ?? ticket.customer?.name ?? ticket.guestName ?? "");
+      : (reply.sender ??
+        reply.contact?.name ??
+        reply.contact?.email ??
+        ticket.customer?.name ??
+        ticket.guestName ??
+        "");
   return {
     ticket: subject,
     facts: () => ({

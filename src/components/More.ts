@@ -6,12 +6,13 @@
 import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { IconButton } from "@nmnmcc/material/IconButton";
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuLinkItem } from "@nmnmcc/material/Menu";
-import { Array, Effect, Option, Record, Schema } from "effect";
+import { Array, Effect, Option, Record, Schema, String } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import type { Need } from "#domain/Permission";
+import { Refusals } from "#domain/Several";
 
 import { Doubt, Doubting } from "./Doubt.ts";
 import { explain, Failure } from "./Failure.ts";
@@ -27,6 +28,8 @@ const about = {
   isBad: Schema.optionalKey(Schema.Boolean),
   /** The heading that it stands under in the menu. Those without one come first. */
   group: Schema.optionalKey(Schema.String),
+  /** The key that does the same on this page. */
+  shortcut: Schema.optionalKey(Schema.String),
 };
 
 /** A page that it leads to, or something that is done at the server. */
@@ -55,12 +58,19 @@ const file = { rel: "external", download: "" };
 const doneBy = (entries: ReadonlyArray<Entry>, name: string) =>
   Array.findFirst(entries, (entry) => ("name" in entry && entry.name === name ? Option.some(entry) : Option.none()));
 
+const Refused = Refusals(Schema.String);
+
+/** What was done, and what of several things was left as it is. */
+const Done = { name: Schema.String, refused: Refused };
+
+const refusedIn = (sent: unknown) => (Schema.is(Refused)(sent) ? sent : []);
+
 const Message = UiSchema.TaggedEnum({
   Asked: { isOpen: Schema.Boolean },
   Picked: { value: Schema.String },
   Closed: {},
   Confirmed: {},
-  Done: { name: Schema.String, next: Schema.NullOr(Schema.String) },
+  Done: { ...Done, next: Schema.NullOr(Schema.String) },
   Failed: { failure: Failure },
 });
 
@@ -76,7 +86,7 @@ class Follow extends Command.Service<Follow>()("Follow", { args: { href: Schema.
   );
 }
 
-const Events = UiSchema.TaggedEnum({ Done: { name: Schema.String } });
+const Events = UiSchema.TaggedEnum({ Done });
 
 interface Doing<Subject, R> {
   readonly run: (name: string, subject: Subject) => Command.Command<typeof Message.Type, R>;
@@ -100,7 +110,7 @@ export const doing = <Subject, Args, Sent, R>({
   const run = (name: string, subject: Subject) =>
     command.make(args(subject)).pipe(
       Command.match({
-        onSuccess: (result) => Message.Done({ name, next: leadsTo?.(result, subject) ?? null }),
+        onSuccess: (sent) => Message.Done({ name, refused: refusedIn(sent), next: leadsTo?.(sent, subject) ?? null }),
         onFailure: (failure) => Message.Failed({ failure }),
       }),
     );
@@ -154,8 +164,8 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
               : start(value),
           Closed: () => $.evolve({ asked: () => null }),
           Confirmed: () => ($.model.asked === null ? $.model : start($.model.asked)),
-          Done: ({ name: done, next: href }) => {
-            const ended = $.evolve({ doing: () => null }).emit(Events.Done({ name: done }));
+          Done: ({ name: done, next: href, refused }) => {
+            const ended = $.evolve({ doing: () => null }).emit(Events.Done({ name: done, refused }));
             const next = href === null ? ended : ended.run(Follow.make({ href }).pipe(Command.asNoop));
             const success = Option.flatMap(doneBy(entries, done), (entry) => Option.fromUndefinedOr(entry.success));
             return Option.match(success, {
@@ -213,14 +223,20 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
                 : undefined,
           view: (menu) => {
             const item = (entry: Entry) => {
-              const looks = { label: entry.label, leadingIcon: entry.icon };
+              const { shortcut } = entry;
+              const looks = {
+                label: entry.label,
+                leadingIcon: entry.icon,
+                ...(shortcut === undefined ? {} : { trailingText: String.toUpperCase(shortcut) }),
+              };
+              const keys = { "aria-keyshortcuts": shortcut };
               const isBad = entry.isBad === true && "danger";
               return "name" in entry
-                ? menu.item({ element: MenuItem(h, looks).class(isBad), value: entry.name })
+                ? menu.item({ element: MenuItem(h, looks).class(isBad).attrs(keys), value: entry.name })
                 : menu.linkItem({
                     element: MenuLinkItem(h, { ...looks, href: entry.href })
                       .class(isBad)
-                      .attrs(entry.isFile === true ? file : {}),
+                      .attrs({ ...keys, ...(entry.isFile === true ? file : {}) }),
                     value: entry.href,
                   });
             };

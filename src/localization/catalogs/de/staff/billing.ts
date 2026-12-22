@@ -31,7 +31,7 @@ export const billing: StaffTexts["billing"] = {
     cancel: "Rechnungen stornieren",
     cancelConsequence:
       "Sie müssen nicht mehr bezahlt werden. Was darauf schon gezahlt wurde, wird zu Guthaben. Das lässt sich nicht rückgängig machen.",
-    time: "Was geschieht mit der Zeit, für die sie ausgestellt sind?",
+    time: "Was geschieht mit den Zeiträumen?",
     timeHint: "Das betrifft nur Rechnungen für einen Zeitraum eines Dienstes oder einer Domain.",
     deferHint: "Die Rechnungen selbst bleiben, wie sie sind. Erinnerungen beginnen ab dem späteren Tag von vorn.",
     collectQuestion: "Treibt jetzt jemand anderes diese Forderungen ein?",
@@ -68,7 +68,7 @@ export const billing: StaffTexts["billing"] = {
     cancel: "Rechnung stornieren",
     cancelConsequence:
       "Sie muss nicht mehr bezahlt werden. Was darauf schon gezahlt wurde, wird zu Guthaben. Das lässt sich nicht rückgängig machen.",
-    time: "Was geschieht mit der Zeit, für die sie ausgestellt ist?",
+    time: "Was geschieht mit dem Zeitraum?",
     timeHint: "Sie gilt für einen Zeitraum eines Dienstes oder einer Domain.",
     rebilled: "Erneut berechnen",
     waivedTime: "Kostenlos überlassen",
