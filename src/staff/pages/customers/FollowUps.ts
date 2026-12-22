@@ -36,17 +36,18 @@ export const FollowUps = Html.component({
       const { campaigns, setup, titles } = texts;
       const own = campaigns.followUps;
       const { format } = words;
+      const add = { label: own.add, href: StaffRoute.NewFollowUp.href() };
       return Page(h, {
         props: { title: titles.FollowUps },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.NewFollowUp.href() }),
+            Heading(h, page.title(h.h1), add),
             h.p(own.intro),
             Loaded(h, words, h.queries.followUps, (followUps) =>
               Table(h, words, {
                 rows: followUps,
                 key: ({ id }) => id,
-                empty: own.none,
+                empty: { text: own.none, add: null },
                 columns: [
                   {
                     name: setup.name,

@@ -63,7 +63,7 @@ export const OwnTodos = Html.component({
           Table(h, words, {
             rows: Array.take(entries, few),
             key: ({ id }) => id,
-            empty: own.noTodos,
+            empty: { text: own.noTodos, add: null },
             columns: [
               {
                 name: names.what,
@@ -226,7 +226,7 @@ export const ServerUse = Html.component({
           Table(h, words, {
             rows: servers,
             key: ({ id }) => id,
-            empty: texts.overview.noServers,
+            empty: { text: texts.overview.noServers, add: null },
             columns: [
               {
                 name: texts.setup.name,

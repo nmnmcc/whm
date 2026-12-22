@@ -122,6 +122,7 @@ export const Addons = Html.component({
           Table(h, words, {
             rows: offers,
             key: (offer) => offer.id,
+            empty: { add: null },
             columns: [
               {
                 name: own.addon,
@@ -158,6 +159,7 @@ export const Addons = Html.component({
           Table(h, words, {
             rows: addons,
             key: (addon) => addon.id,
+            empty: { add: null },
             columns: [
               {
                 name: own.addon,

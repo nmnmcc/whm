@@ -136,7 +136,7 @@ export const DailyWork = Html.component({
             Table(h, words, {
               rows: summary.counts,
               key: ({ task }) => task,
-              empty: own.nothing,
+              empty: { text: own.nothing, add: null },
               columns: [
                 {
                   name: own.what,
@@ -172,7 +172,7 @@ export const DailyWork = Html.component({
             Table(h, words, {
               rows: entries.entries,
               key: ({ id }) => id,
-              empty: messages.common.nothing,
+              empty: { text: messages.common.nothing, add: null },
               columns: [
                 { name: own.what, cell: ({ task }) => vocabulary.dailyTask[task] },
                 { name: own.subject, cell: ({ subject }) => subject && linkTo(subject) },

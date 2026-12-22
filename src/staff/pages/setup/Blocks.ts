@@ -93,14 +93,15 @@ export const Blocks = Html.component({
         );
       };
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.Blocks.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: titles.Blocks },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.Blocks.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.p.class("faint").children(own.intro),
             Loaded(h, words, h.queries.blocks, (blocks) =>
               h.div.class("stack").children(
@@ -127,6 +128,7 @@ export const Blocks = Html.component({
                 Table(h, words, {
                   rows: blocks,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: own.network,

@@ -167,6 +167,7 @@ export const Customer = Html.component({
           Brief(h, words, others, {
             title: titles.CustomerNotes,
             all: { label: own.all.notes, href: StaffRoute.CustomerNotes.href({ params }) },
+            empty: { add: null },
             what: ({ author, createdAt, text }) =>
               h.div(
                 h.div.class("lines").children(Prose(h, text)),
@@ -182,6 +183,7 @@ export const Customer = Html.component({
           Brief(h, words, few(services), {
             title: titles.Services,
             all: { label: own.all.services, href: StaffRoute.Services.href({ search: ofCustomer }) },
+            empty: { add: null },
             what: (service) => ServiceLink(h, words, visit, service),
             state: ({ status }) => ServiceBadge(h, words, status),
           }),
@@ -190,6 +192,7 @@ export const Customer = Html.component({
           Brief(h, words, few(domains), {
             title: titles.Domains,
             all: { label: own.all.domains, href: StaffRoute.Domains.href({ search: ofCustomer }) },
+            empty: { add: null },
             what: ({ expiresOn, id, name }) =>
               h.div(
                 h.a.attr("href", StaffRoute.Domain.href({ params: { id } })).children(Breaking(h, format.host(name))),
@@ -202,6 +205,7 @@ export const Customer = Html.component({
           Brief(h, words, few(projects), {
             title: titles.Projects,
             all: { label: texts.projects.of.all, href: StaffRoute.Projects.href({ search: ofCustomer }) },
+            empty: { add: null },
             what: ({ id, title }) => h.a.attr("href", StaffRoute.Project.href({ params: { id } })).children(title),
             state: ({ status }) => ProjectBadge(h, words, status),
           }),
@@ -210,6 +214,7 @@ export const Customer = Html.component({
           Brief(h, words, few(quotes), {
             title: titles.Quotes,
             all: { label: own.all.quotes, href: StaffRoute.Quotes.href({ search: ofCustomer }) },
+            empty: { add: null },
             what: ({ id, number, subject }) =>
               h.div(h.a.attr("href", StaffRoute.Quote.href({ params: { id } })).children(subject), faint(number)),
             state: ({ stage }) => QuoteBadge(h, words, stage),
@@ -219,6 +224,7 @@ export const Customer = Html.component({
           Brief(h, words, few(billables), {
             title: titles.Billables,
             all: { label: own.all.billables, href: StaffRoute.Billables.href({ search: ofCustomer }) },
+            empty: { add: null },
             what: ({ description, id, plan }) =>
               h.div(
                 h.a.attr("href", StaffRoute.Billable.href({ params: { id } })).children(description),
@@ -238,6 +244,7 @@ export const Customer = Html.component({
             {
               title: titles.Invoices,
               all: { label: own.all.invoices, href: StaffRoute.Invoices.href({ search: ofCustomer }) },
+              empty: { add: null },
               what: (invoice) =>
                 h.div(
                   InvoiceLink(h, words, visit, invoice),
@@ -256,6 +263,7 @@ export const Customer = Html.component({
             {
               title: titles.Tickets,
               all: { label: own.all.tickets, href: StaffRoute.Tickets.href({ search: ofCustomer }) },
+              empty: { add: null },
               what: ({ id, lastReplyAt, subject }) =>
                 h.div(
                   h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
@@ -273,6 +281,7 @@ export const Customer = Html.component({
             {
               title: titles.Orders,
               all: { label: own.all.orders, href: StaffRoute.Orders.href({ search: ofCustomer }) },
+              empty: { add: null },
               what: (order) => h.div(OrderLink(h, visit, order), faint(format.day(order.placedOn))),
               state: ({ status }) => OrderBadge(h, words, status),
             },
@@ -282,6 +291,7 @@ export const Customer = Html.component({
           Brief(h, words, few(mails), {
             title: titles.CustomerMails,
             all: { label: own.all.mails, href: StaffRoute.CustomerMails.href({ params }) },
+            empty: { add: null },
             what: ({ createdAt, id, subject }) =>
               h.div(
                 h.a
@@ -295,6 +305,7 @@ export const Customer = Html.component({
           Brief(h, words, few(activities), {
             title: titles.Activities,
             all: { label: own.all.activities, href: StaffRoute.Activities.href({ search: ofCustomer }) },
+            empty: { add: null },
             what: ({ activity, actor, createdAt, name }) =>
               h.div(
                 activityText(h.reads, activity),

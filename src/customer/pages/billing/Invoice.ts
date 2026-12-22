@@ -176,6 +176,7 @@ export const Invoice = Html.component({
               Table(h, words, {
                 rows: lines,
                 key: (line) => line.id,
+                empty: { add: null },
                 columns: [
                   {
                     name: document.description,
@@ -198,6 +199,7 @@ export const Invoice = Html.component({
                   Table(h, words, {
                     rows: corrections,
                     key: (one) => one.id,
+                    empty: { add: null },
                     columns: [
                       {
                         name: document.description,
@@ -244,6 +246,7 @@ export const Invoice = Html.component({
                   Table(h, words, {
                     rows: payments,
                     key: (one) => one.id,
+                    empty: { add: null },
                     columns: [
                       { name: document.day, cell: (moved) => Day(h, words, moved.paidOn) },
                       { name: document.method, cell: (moved) => wayOf(moved, words.messages, words.naming) },

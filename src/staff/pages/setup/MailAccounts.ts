@@ -57,6 +57,7 @@ export const MailAccounts = Html.component({
                       Table(h, words, {
                         rows: accounts,
                         key: ({ id }) => id,
+                        empty: { add },
                         columns: [
                           {
                             name: own.address,

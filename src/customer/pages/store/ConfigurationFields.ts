@@ -133,11 +133,13 @@ const DomainFields = <M>(
       Availability(h, {
         props: { name, look },
         view: (found) =>
-          Loaded(h, words, found, (finds) =>
-            Finds(h, words, texts, finds, (one) =>
-              one.name === toAscii(name) || !canOrder(one)
-                ? null
-                : taking({ name: format.host(one.name) }, domain.take),
+          h.div(
+            Loaded(h, words, found, (finds) =>
+              Finds(h, words, texts, finds, (one) =>
+                one.name === toAscii(name) || !canOrder(one)
+                  ? null
+                  : taking({ name: format.host(one.name) }, domain.take),
+              ),
             ),
           ),
       }),

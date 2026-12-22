@@ -120,6 +120,7 @@ export const ExtensionCosts = Html.component({
                 Table(h, words, {
                   rows,
                   key: ({ extension }) => extension,
+                  empty: { add: null },
                   columns: [
                     {
                       name: own.extension,

@@ -1,5 +1,6 @@
 /** The payment methods that providers keep for the customer, and the ways to add, change and remove them. */
 import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -14,6 +15,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
 import { Head } from "#components/Record";
+import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
@@ -106,29 +108,37 @@ export const PayMethods = Html.component({
       const { texts, visit, words } = h.reads;
       const { common } = words.messages;
       const own = common.payMethods;
+      const { empty, intro, perInvoice } = texts.billing.payMethods;
       const { add, edit, kept } = h.props.route.search;
 
       return Page(h, {
         props: { title: texts.titles.PayMethods },
         view: (page) =>
           h.section.class("stack").children(
-            Loaded(h, words, h.queries.keepers, ({ canRemove, gateways: keepers }) =>
-              h.div.class("stack").children(
-                Head(h, {
-                  title: page.title(h.h1),
-                  about: texts.billing.payMethods.intro,
-                  actions: Array.map(keepers, (gateway, index) =>
-                    AddButton(h, {
-                      key: gateway,
-                      props: {
-                        subject: gateway,
-                        label: keepers.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
-                        look: index === 0 ? "primary" : "usual",
-                      },
-                      onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
-                    }),
-                  ),
+            Loaded(h, words, AsyncResult.all(h.queries), ({ keepers: { canRemove, gateways }, methods }) => {
+              const title = page.title(h.h1);
+              if (Array.isReadonlyArrayEmpty(gateways) && Array.isReadonlyArrayEmpty(methods)) {
+                const invoices = {
+                  label: texts.titles.Invoices,
+                  icon: "receipt_long",
+                  href: CustomerRoute.Invoices.href(),
+                };
+                return h.div.class("stack").children(title, Empty(h, { text: perInvoice, add: invoices }));
+              }
+              const adding = Array.map(gateways, (gateway, index) =>
+                AddButton(h, {
+                  key: gateway,
+                  props: {
+                    subject: gateway,
+                    label: gateways.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
+                    look: index === 0 ? "primary" : "usual",
+                  },
+                  onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
                 }),
+              );
+              const editing = Option.getOrNull(Array.findFirst(methods, ({ id }) => id === edit));
+              return h.div.class("stack").children(
+                Head(h, { title, about: intro, actions: Array.isReadonlyArrayEmpty(methods) ? [] : adding }),
                 kept === "pending" && h.p.class("notice").attr("role", "status").children(own.pending),
                 kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(own.failed),
                 Front(h, {
@@ -141,62 +151,57 @@ export const PayMethods = Html.component({
                         : ProviderForm(h, { key: element.clientSecret, props: { element, label: own.keep } }),
                   },
                 }),
-                Loaded(h, words, h.queries.methods, (methods) => {
-                  const editing = Option.getOrNull(Array.findFirst(methods, ({ id }) => id === edit));
-                  return h.div.class("stack").children(
-                    Front(h, {
-                      key: "edit",
-                      props: { title: editing === null ? null : own.edit, name: "edit" },
-                      slots: {
-                        form:
-                          editing === null
-                            ? null
-                            : EditForm(h, {
-                                key: editing.id,
-                                props: { subject: editing.id, initial: filled(editing), success: common.saved },
-                                onEmit: { Sent: () => Message.Saved() },
-                                view: (form) =>
-                                  PayMethodInputs(h, words, Fields.of(h, words, form), {
-                                    region: visit.reading.region,
-                                    back: CustomerRoute.PayMethods.href(),
-                                  }),
+                Front(h, {
+                  key: "edit",
+                  props: { title: editing === null ? null : own.edit, name: "edit" },
+                  slots: {
+                    form:
+                      editing === null
+                        ? null
+                        : EditForm(h, {
+                            key: editing.id,
+                            props: { subject: editing.id, initial: filled(editing), success: common.saved },
+                            onEmit: { Sent: () => Message.Saved() },
+                            view: (form) =>
+                              PayMethodInputs(h, words, Fields.of(h, words, form), {
+                                region: visit.reading.region,
+                                back: CustomerRoute.PayMethods.href(),
                               }),
-                      },
-                    }),
-                    PayMethodTable(h, words, methods, {
-                      empty: texts.billing.payMethods.empty,
-                      actions: ({ id, isDefault, label, name }) =>
-                        Menu(h, {
-                          key: id,
-                          props: {
-                            subject: id,
-                            label: name === "" ? label : name,
-                            entries: [
-                              ...(isDefault ? [] : [{ name: "prefer", label: own.prefer, icon: "star" }]),
-                              {
-                                label: common.edit,
-                                icon: "edit",
-                                href: CustomerRoute.PayMethods.href({ search: { edit: id } }),
-                              },
-                              ...(canRemove
-                                ? [
-                                    {
-                                      name: "remove",
-                                      label: common.remove,
-                                      icon: "delete",
-                                      isBad: true,
-                                      doubt: { question: own.question(label), consequence: own.consequence },
-                                    },
-                                  ]
-                                : []),
-                            ],
-                          },
-                        }),
-                    }),
-                  );
+                          }),
+                  },
                 }),
-              ),
-            ),
+                Array.isReadonlyArrayNonEmpty(methods)
+                  ? PayMethodTable(h, words, methods, ({ id, isDefault, label, name }) =>
+                      Menu(h, {
+                        key: id,
+                        props: {
+                          subject: id,
+                          label: name === "" ? label : name,
+                          entries: [
+                            ...(isDefault ? [] : [{ name: "prefer", label: own.prefer, icon: "star" }]),
+                            {
+                              label: common.edit,
+                              icon: "edit",
+                              href: CustomerRoute.PayMethods.href({ search: { edit: id } }),
+                            },
+                            ...(canRemove
+                              ? [
+                                  {
+                                    name: "remove",
+                                    label: common.remove,
+                                    icon: "delete",
+                                    isBad: true,
+                                    doubt: { question: own.question(label), consequence: own.consequence },
+                                  },
+                                ]
+                              : []),
+                          ],
+                        },
+                      }),
+                    )
+                  : h.div.class("empty").children(h.p(empty), h.div.class("row").children(...adding)),
+              );
+            }),
           ),
       });
     },

@@ -96,6 +96,7 @@ export const Status = Html.component({
                   Table(h, words, {
                     rows: servers,
                     key: ({ id }) => id,
+                    empty: { add: null },
                     columns: [
                       { name: own.server, cell: ({ name }) => name },
                       ...Array.map(asked, (check) => ({

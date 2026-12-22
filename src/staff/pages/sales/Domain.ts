@@ -222,7 +222,7 @@ export const Domain = Html.component({
             Table(h, words, {
               rows: proofs,
               key: ({ id: notice, mail }) => `${notice} ${mail.recipient}`,
-              empty: own.notices.none,
+              empty: { text: own.notices.none, add: null },
               columns: [
                 { name: own.notices.message, cell: ({ message }) => own.notices.about[message] },
                 { name: domains.expiresOn, cell: (notice) => Day(h, words, notice.expiresOn), needsName: true },

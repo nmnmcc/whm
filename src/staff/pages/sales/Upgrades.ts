@@ -52,6 +52,7 @@ export const Upgrades = Html.component({
                 Table(h, words, {
                   rows: upgrades.entries,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     { name: titles.Service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
                     { name: own.to, needsName: true, cell: ({ product }) => translate(product.name) },

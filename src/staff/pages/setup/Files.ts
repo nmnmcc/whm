@@ -12,7 +12,6 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
@@ -233,50 +232,49 @@ export const Files = Html.component({
                         },
                       }),
                   },
-                  stores.length === 0
-                    ? Empty(h, {
-                        icon: "cloud",
-                        text: own.none,
-                        add: { label: own.add, href: StaffRoute.Files.href({ search: { edit: "new" } }) },
-                      })
-                    : Table(h, words, {
-                        rows: stores,
-                        key: ({ id }) => id,
-                        columns: [
-                          {
-                            name: setup.name,
-                            cell: ({ id, name }) =>
-                              h.a.attr("href", StaffRoute.Files.href({ search: { edit: id } })).children(name),
-                          },
-                          { name: own.bucket, cell: placeOf },
-                          { name: own.endpoint, cell: ({ endpoint }) => endpoint.host },
-                          {
-                            name: own.files,
-                            isNumber: true,
-                            cell: ({ files: held }) => format.count(held).text,
-                          },
-                          {
-                            name: null,
-                            cell: ({ id, name }) =>
-                              Menu(h, {
-                                key: id,
-                                props: {
-                                  subject: id,
-                                  label: name,
-                                  entries: [
-                                    {
-                                      name: "remove",
-                                      label: messages.common.remove,
-                                      icon: "delete",
-                                      isBad: true,
-                                      doubt: { question: own.question(name), consequence: own.consequence },
-                                    },
-                                  ],
+                  Table(h, words, {
+                    rows: stores,
+                    key: ({ id }) => id,
+                    empty: {
+                      icon: "cloud",
+                      text: own.none,
+                      add: { label: own.add, href: StaffRoute.Files.href({ search: { edit: "new" } }) },
+                    },
+                    columns: [
+                      {
+                        name: setup.name,
+                        cell: ({ id, name }) =>
+                          h.a.attr("href", StaffRoute.Files.href({ search: { edit: id } })).children(name),
+                      },
+                      { name: own.bucket, cell: placeOf },
+                      { name: own.endpoint, cell: ({ endpoint }) => endpoint.host },
+                      {
+                        name: own.files,
+                        isNumber: true,
+                        cell: ({ files: held }) => format.count(held).text,
+                      },
+                      {
+                        name: null,
+                        cell: ({ id, name }) =>
+                          Menu(h, {
+                            key: id,
+                            props: {
+                              subject: id,
+                              label: name,
+                              entries: [
+                                {
+                                  name: "remove",
+                                  label: messages.common.remove,
+                                  icon: "delete",
+                                  isBad: true,
+                                  doubt: { question: own.question(name), consequence: own.consequence },
                                 },
-                              }),
-                          },
-                        ],
-                      }),
+                              ],
+                            },
+                          }),
+                      },
+                    ],
+                  }),
                 ),
               );
             }),

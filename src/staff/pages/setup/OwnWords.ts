@@ -116,6 +116,7 @@ export const OwnWords = Html.component({
                 Table(h, words, {
                   rows: found,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     {
                       name: own.usual,

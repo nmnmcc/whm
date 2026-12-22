@@ -162,7 +162,7 @@ const MailboxList = Html.component({
           Table(h, words, {
             rows: value,
             key: ({ address }) => address,
-            empty: own.noMailboxes,
+            empty: { text: own.noMailboxes, add: null },
             columns: [
               {
                 name: own.mailboxAddress,

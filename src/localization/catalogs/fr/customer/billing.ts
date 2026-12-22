@@ -70,6 +70,8 @@ export const billing: CustomerTexts["billing"] = {
   payMethods: {
     intro:
       "Le prestataire de paiement les conserve pour vous. Lorsqu’une facture arrive à échéance, celui qui est débité par défaut la règle.",
+    perInvoice:
+      "Vous choisissez comment payer pour chaque facture. Aucun moyen de paiement n’est conservé pour la suivante.",
     empty:
       "Aucun moyen de paiement n’est encore enregistré. Ajoutez-en un, ou payez une facture par carte ou par compte bancaire pour le conserver pour la prochaine fois.",
   },

@@ -39,7 +39,7 @@ export const StatementTable = <M>(
     Table(h, words, {
       rows,
       key: ({ index }) => `${index}`,
-      empty: own.empty,
+      empty: { text: own.empty, add: null },
       columns: [
         {
           name: messages.document.description,

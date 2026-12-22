@@ -158,6 +158,7 @@ export const Billable = Html.component({
               Table(h, words, {
                 rows: invoices,
                 key: (invoice) => invoice.id,
+                empty: { add: null },
                 columns: [
                   { name: titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
                   { name: document.invoicedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },

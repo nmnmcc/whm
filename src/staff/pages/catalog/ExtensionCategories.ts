@@ -81,11 +81,12 @@ export const ExtensionCategories = Html.component({
           fields.finish(common.save, address.href()),
         );
 
+      const add = { label: own.add, href: address.href({ search: { edit: "new" } }) };
       return Page(h, {
         props: { title: texts.titles.ExtensionCategories },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: own.add, href: address.href({ search: { edit: "new" } }) }),
+            Heading(h, page.title(h.h1), add),
             h.p(h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
             Loaded(h, words, h.queries.categories, (categories) =>
               h.div.class("stack").children(
@@ -112,6 +113,7 @@ export const ExtensionCategories = Html.component({
                 Table(h, words, {
                   rows: categories,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: own.name,

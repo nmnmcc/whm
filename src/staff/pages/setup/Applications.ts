@@ -137,14 +137,15 @@ export const Applications = Html.component({
             Button(h, { label: own.kept, color: "tonal", onPress: Message.Kept() }),
           );
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.Applications.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.Applications },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.Applications.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.p.class("faint").children(own.intro),
             h.p(
               `${own.discovery}: `,
@@ -176,7 +177,7 @@ export const Applications = Html.component({
                 Table(h, words, {
                   rows: applications,
                   key: ({ id }) => id,
-                  empty: own.none,
+                  empty: { text: own.none, add: null },
                   columns: [
                     {
                       name: own.name,

@@ -32,11 +32,12 @@ export const Products = Html.component({
       const { texts, visit, words } = h.reads;
       const { catalog: common, titles } = texts;
       const own = common.products;
+      const add = { label: titles.NewProduct, href: StaffRoute.NewProduct.href() };
       return Page(h, {
         props: { title: titles.Products },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Heading(h, page.title(h.h1), { label: titles.NewProduct, href: StaffRoute.NewProduct.href() }),
+            Heading(h, page.title(h.h1), add),
             Loaded(
               h,
               words,
@@ -57,7 +58,7 @@ export const Products = Html.component({
                             ),
                             ProductTable(h, words, texts, rows, {
                               seesServices: visit.sees("Services"),
-                              empty: own.empty,
+                              empty: { text: own.empty, add: null },
                             }),
                           );
                       }),

@@ -82,6 +82,8 @@ export const SiteView = Schema.Struct({
   signInWith: Schema.Array(OtherSignIn),
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: Schema.Boolean,
+  /** Whether some way to pay keeps payment methods of customers. */
+  keepsPayMethods: Schema.Boolean,
   /** Whether customers can pay several invoices at once. */
   jointPayments: Schema.Boolean,
   /** Whether staff keep projects, and whether customers see theirs. */

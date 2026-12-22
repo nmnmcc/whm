@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { endonyms } from "#domain/Language";
@@ -43,25 +42,23 @@ export const OwnTemplates = Html.component({
           h.section.class("stack stack-l").children(
             Heading(h, page.title(h.h1), add, own.intro),
             Loaded(h, words, h.queries.templates, (templates) =>
-              Array.isReadonlyArrayEmpty(templates)
-                ? Empty(h, { icon: "draft", text: own.empty, add })
-                : Table(h, words, {
-                    rows: templates,
-                    key: ({ id }) => id,
-                    columns: [
-                      {
-                        name: setup.name,
-                        cell: ({ id, name }) =>
-                          h.a.attr("href", StaffRoute.OwnTemplate.href({ params: { id } })).children(name),
-                      },
-                      { name: own.topic, cell: ({ topic }) => own.topics[topic] },
-                      {
-                        name: own.languages,
-                        cell: ({ drafts }) =>
-                          words.format.list(Array.map(Struct.keys(drafts), (each) => endonyms[each])),
-                      },
-                    ],
-                  }),
+              Table(h, words, {
+                rows: templates,
+                key: ({ id }) => id,
+                empty: { icon: "draft", text: own.empty, add },
+                columns: [
+                  {
+                    name: setup.name,
+                    cell: ({ id, name }) =>
+                      h.a.attr("href", StaffRoute.OwnTemplate.href({ params: { id } })).children(name),
+                  },
+                  { name: own.topic, cell: ({ topic }) => own.topics[topic] },
+                  {
+                    name: own.languages,
+                    cell: ({ drafts }) => words.format.list(Array.map(Struct.keys(drafts), (each) => endonyms[each])),
+                  },
+                ],
+              }),
             ),
             h.p(
               h.a

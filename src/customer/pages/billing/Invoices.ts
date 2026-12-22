@@ -73,7 +73,7 @@ export const Invoices = Html.component({
                 Table(h, words, {
                   rows: invoices.entries,
                   key: ({ id }) => id,
-                  empty: search.status === undefined ? own.empty : own.none,
+                  empty: { text: search.status === undefined ? own.empty : own.none, add: null },
                   columns: [
                     {
                       name: own.invoice,

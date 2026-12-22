@@ -79,7 +79,7 @@ export const HostedDomains = Html.component({
                 Table(h, words, {
                   rows: hosted.entries,
                   key: ({ serviceId }) => serviceId,
-                  empty: own.none,
+                  empty: { text: own.none, add: null },
                   columns: [
                     {
                       name: titles.Service,

@@ -228,6 +228,7 @@ export const Service = Html.component({
               Table(h, words, {
                 rows: addons,
                 key: (addon) => addon.id,
+                empty: { add: null },
                 columns: [
                   {
                     name: titles.Service,

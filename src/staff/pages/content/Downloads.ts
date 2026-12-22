@@ -53,11 +53,12 @@ export const Downloads = Html.component({
         Nobody: readers.nobody,
       };
 
+      const add = { label: texts.titles.NewDownload, href: StaffRoute.NewDownload.href() };
       return Page(h, {
         props: { title: texts.titles.Downloads },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: texts.titles.NewDownload, href: StaffRoute.NewDownload.href() }),
+            Heading(h, page.title(h.h1), add),
             Filter(
               h,
               FilterChoice({
@@ -72,6 +73,7 @@ export const Downloads = Html.component({
                 Table(h, words, {
                   rows: downloads.entries,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: announcements.title,

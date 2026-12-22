@@ -11,6 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { foreign } from "#components/Prose";
 import { RegistrantFields, registrantOf } from "#components/Registrant";
+import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Amount } from "#domain/Amount";
@@ -326,7 +327,10 @@ export const Checkout = Html.component({
 
       const content = () => {
         if (isOrdered || !isRead) return waiting;
-        if (countOf(contents) === 0) return h.p.class("empty").children(store.cart.empty);
+        if (countOf(contents) === 0) {
+          const add = { label: store.cart.toStore, icon: "storefront", href: CustomerRoute.Store.href() };
+          return Empty(h, { text: store.cart.empty, add });
+        }
         if (session === null) return entrance();
         return mayAccess(session, "orders") ? order(session) : h.p.class("notice").children(own.notAllowed);
       };

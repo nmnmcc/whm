@@ -182,6 +182,7 @@ export const Transaction = Html.component({
               Table(h, words, {
                 rows: invoices,
                 key: (invoice) => invoice.id,
+                empty: { add: null },
                 columns: [
                   { name: titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
                   { name: document.amount, isNumber: true, cell: (invoice) => money(invoice.amount) },
@@ -203,6 +204,7 @@ export const Transaction = Html.component({
               Table(h, words, {
                 rows: related,
                 key: (one) => one.id,
+                empty: { add: null },
                 columns: [
                   { name: document.day, cell: ({ paidOn }) => Day(h, words, paidOn) },
                   {

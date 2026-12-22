@@ -119,7 +119,7 @@ export const PriceList = <M>(
                 ),
         },
       ],
-      empty: domain.noExtensions,
+      empty: { text: domain.noExtensions, add: null },
     }),
   );
 };
@@ -156,6 +156,7 @@ export const Finds = <M, C extends View.Children<M>[number]>(
   Table(h, words, {
     rows: domains,
     key: ({ name }) => name,
+    empty: { add: null },
     columns: [
       {
         name: texts.domain.name,

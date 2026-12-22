@@ -3,7 +3,7 @@ import { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { arriving } from "#components/Loaded";
-import { Page } from "#components/Page";
+import { Missing } from "#components/Missing";
 import type { Wording } from "#components/Words";
 
 import { StaffRoute } from "./routes.ts";
@@ -351,7 +351,6 @@ export const pages = {
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
 export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
-  const { common } = words.messages;
   const key = StaffRoute.printPath(at);
   const fallback = arriving(h, words, StaffRoute.print(at));
   const of = <R extends StaffRoute>(route: R) => ({ key, props: { route }, fallback });
@@ -532,11 +531,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     DailyWork: (route) => pages.DailyWork(h, of(route)),
     IncomingMails: (route) => pages.IncomingMails(h, of(route)),
     Failures: (route) => pages.Failures(h, of(route)),
-    NotFound: () =>
-      Page(h, {
-        key,
-        props: { title: common.missingPage.title, isPrivate: true },
-        view: (page) => h.section.class("stack").children(page.title(h.h1), h.p(common.missingPage.text)),
-      }),
+    NotFound: () => Missing(h, { key }),
   });
 };

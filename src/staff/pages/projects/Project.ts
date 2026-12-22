@@ -156,6 +156,7 @@ export const Project = Html.component({
               Table(h, words, {
                 rows: linkedTickets,
                 key: (ticket) => ticket.id,
+                empty: { add: null },
                 columns: [
                   {
                     name: texts.titles.Ticket,
@@ -182,6 +183,7 @@ export const Project = Html.component({
               Table(h, words, {
                 rows: linkedInvoices,
                 key: (invoice) => invoice.id,
+                empty: { add: null },
                 columns: [
                   { name: texts.titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
                   {
