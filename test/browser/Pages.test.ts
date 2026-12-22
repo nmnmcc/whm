@@ -447,7 +447,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       const naming = (page: Page, addresses: ReadonlyArray<string>) =>
         Effect.filter(addresses, (address) =>
           Effect.gen(function* () {
-            yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
+            yield* asked(() => page.goto(address));
             return (yield* asked(() => page.locator(".notices").getByRole("link", { name: title }).count())) > 0;
           }),
         );
@@ -461,12 +461,14 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       assert.deepStrictEqual(yield* naming(yield* visit(hanako), pages), []);
 
       // The browser remembers what was closed, and another one does not know of it.
+      yield* asked(() => concerned.waitForLoadState("networkidle"));
       yield* asked(() => concerned.locator(".notices li").filter({ hasText: title }).getByRole("button").click());
       yield* asked(() => concerned.getByRole("link", { name: title }).waitFor({ state: "detached" }));
       assert.deepStrictEqual(yield* naming(concerned, theirs), []);
       const elsewhere = yield* visit(lena);
       assert.deepStrictEqual(yield* naming(elsewhere, pages), pages);
       // It leads to the entry itself, though the page has to ask for that first.
+      yield* asked(() => elsewhere.waitForLoadState("networkidle"));
       yield* asked(() => elsewhere.getByRole("link", { name: title }).click());
       yield* asked(() => elsewhere.locator(`[id="${id}"]:focus`).waitFor());
 
