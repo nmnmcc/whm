@@ -24,6 +24,11 @@ export const frame: CustomerTexts["frame"] = {
     text: "頁面正在維護，暫時關閉。請您稍後再來。",
     toOthers: "目前只有員工能看到此頁面。客戶頁面已關閉。",
   },
+  issues: {
+    since: (moment: string): string => `自 ${moment} 起`,
+    planned: (moment: string): string => `計畫自 ${moment} 起`,
+    close: (issue: string): string => `關閉通知：${issue}`,
+  },
   unverified: "請透過我們寄給您的連結確認您的電子郵件地址。",
   sendAgain: "重新傳送連結",
   sent: "連結已寄出。",

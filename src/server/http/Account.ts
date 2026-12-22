@@ -9,6 +9,7 @@ import * as Accounts from "../Accounts.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as Logins from "../Logins.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
+import * as Waiting from "../Waiting.ts";
 
 /** Does something for the customer whose account it is that someone is signed in to. */
 export const own = <A, E, R>(run: (id: CustomerId) => Effect.Effect<A, E, R>) =>
@@ -23,6 +24,7 @@ export const changeOwn = <A, E, R>(effect: Effect.Effect<A, E, R>) => own((id) =
 export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
   handlers.handleAll({
     get: () => readOwn(Accounts.view),
+    waiting: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Waiting.view(session))),
     edit: ({ payload }) => changeOwn(Accounts.changeProfile(payload)),
     chooseReceiving: ({ payload }) => changeOwn(Accounts.chooseReceiving(payload)),
     contacts: () => readOwn(Accounts.contactList),

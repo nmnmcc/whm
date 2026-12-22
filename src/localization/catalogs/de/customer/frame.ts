@@ -24,6 +24,11 @@ export const frame: CustomerTexts["frame"] = {
     text: "Diese Seiten sind wegen Wartung geschlossen. Bitte kommen Sie später wieder.",
     toOthers: "Diese Seite sieht im Moment nur Ihr Team. Die Seiten für die Kundschaft sind geschlossen.",
   },
+  issues: {
+    since: (moment: string): string => `Seit ${moment}`,
+    planned: (moment: string): string => `Geplant ab ${moment}`,
+    close: (issue: string): string => `Hinweis schließen: ${issue}`,
+  },
   unverified: "Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link, den wir Ihnen geschickt haben.",
   sendAgain: "Link erneut senden",
   sent: "Der Link ist unterwegs.",

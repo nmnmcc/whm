@@ -6,11 +6,10 @@ import { NavigationBar } from "@nmnmcc/material/NavigationBar";
 import { NavigationRail } from "@nmnmcc/material/NavigationRail";
 import { Ripple } from "@nmnmcc/material/Ripple";
 import { Array, Option, pipe, Schema } from "effect";
-import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, Head, Router, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
 import { AccountMenu } from "#components/AccountMenu";
-import * as Action from "#components/Action";
 import * as Address from "#components/Address";
 import { Brand, FabLink, Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
@@ -28,7 +27,8 @@ import { StaffRoute } from "#staff/routes";
 
 import * as Basket from "./Basket.ts";
 import { CartLink } from "./CartLink.ts";
-import { commands } from "./Client.ts";
+import { Confirmation, isUnconfirmed } from "./Confirmation.ts";
+import { CurrentIssues } from "./CurrentIssues.ts";
 import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { show } from "./Pages.ts";
@@ -36,20 +36,12 @@ import { CustomerRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 
-class AskForLink extends UiHttpApi.CommandService<AskForLink>()("customer/AskForLink", {
-  ...commands,
-  group: "self",
-  endpoint: "requestVerification",
-}) {}
-const SendAgain = Action.make("SendAgain", Schema.Null, { command: AskForLink, args: () => ({}) });
-
 const Message = UiSchema.TaggedEnum({
   ChangedRoute: { route: CustomerRoute },
   ToggledMenu: { isOpen: Schema.Boolean, isInFront: Schema.Boolean },
   ChoseMode: { mode: Mode },
   SignedOut: {},
   StoppedActing: {},
-  SentLink: {},
 });
 
 const Frame = Html.component({
@@ -65,12 +57,11 @@ const Frame = Html.component({
     /** The menu: folded up, beside the page, or in front of it where there is no room. */
     menu: Schema.Literals(["folded", "beside", "before"]),
     mode: Mode,
-    hasSentLink: Schema.Boolean,
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
 }).make({
-  init: ($) => ({ route: $.props.route, menu: "folded", mode: $.props.visit.reading.mode, hasSentLink: false }),
+  init: ($) => ({ route: $.props.route, menu: "folded", mode: $.props.visit.reading.mode }),
   update: {
     ChangedRoute: ($, { route }) => ({
       ...$.model,
@@ -89,12 +80,11 @@ const Frame = Html.component({
         session === null ? StaffRoute.Customers.href() : StaffRoute.Customer.href({ params: { id: session.id } });
       return $.run(Leave.make({ to }).pipe(Command.asNoop));
     },
-    SentLink: ($) => ({ ...$.model, hasSentLink: true }),
   },
   subscriptions: ({ model }) => [
     Router.subscription(CustomerRoute, model.route, (route) => Message.ChangedRoute({ route })),
   ],
-  view: (h, { hasSentLink, menu, mode, route }) => {
+  view: (h, { menu, mode, route }) => {
     const { texts, visit, words } = h.reads;
     const { closed, frame: own, person, session, site } = visit;
     const { common } = words.messages;
@@ -132,9 +122,12 @@ const Frame = Html.component({
     /** What the operator has above or below every page. */
     const around = (text: Found | null) =>
       text !== null && h.div.class("around").attr("lang", foreign(words, text)).children(Prose(h, text.text));
-    const above = h.div
-      .class("above")
-      .children(site.isClosed && h.p.class("notice notice-warn").children(frame.closed.toOthers), around(own.header));
+    const above = h.div.class("above").children(
+      site.isClosed && h.p.class("notice notice-warn").children(frame.closed.toOthers),
+      // The page about the network has all of it.
+      route._tag !== "Status" && CurrentIssues(h, { props: { closed: visit.closedIssues } }),
+      around(own.header),
+    );
     const foot = h.footer.class("foot").children(
       around(own.footer),
       Array.isReadonlyArrayNonEmpty(own.accounts) &&
@@ -166,24 +159,12 @@ const Frame = Html.component({
       ),
     );
 
-    /** Who has signed in, but has not confirmed their address yet. */
+    /** The first page has it among what else waits for them. */
     const unconfirmed =
-      person !== null &&
-      site.verification &&
-      !person.isVerified &&
+      isUnconfirmed(visit) &&
       route._tag !== "VerifyEmail" &&
-      h.div
-        .class("notice notice-warn")
-        .attr("role", "status")
-        .children(
-          Icon(h, "mark_email_unread"),
-          h.p(hasSentLink ? frame.sent : frame.unverified),
-          !hasSentLink &&
-            SendAgain(h, {
-              props: { subject: null, label: frame.sendAgain },
-              onEmit: { Done: () => Message.SentLink() },
-            }),
-        );
+      (route._tag !== "Home" || session === null) &&
+      Confirmation(h, { props: {} });
     const accountMenu = (
       links: ReadonlyArray<{ readonly label: string; readonly icon: string; readonly href: string }>,
     ) =>
@@ -365,6 +346,5 @@ export const App = Component.provide(Frame, [
   Basket.Basket,
   Basket.layer,
   Address.layer,
-  AskForLink.layer,
   TellPaid.layer,
 ]);

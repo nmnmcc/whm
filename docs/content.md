@@ -73,11 +73,14 @@ is a plain link to them then. No script of these networks is in your pages, and 
 ## Network status
 
 Under **Network issues** you tell what does not work and what you plan. Each entry says how far it is, when it began and when it will
-be over. As long as it is not resolved, it also stands on the first page. There is a feed for it as well, in which an entry is
-new again whenever its state has changed.
+be over. The page about the network has first what is wrong now, then what is planned, and then what is over. An entry that is
+**Scheduled** is over at its end. All others last until you say that they are resolved. There is a feed for it as well, in
+which an entry is new again whenever its state has changed.
 
-If an entry is about one **server**, the customers with an active or suspended service there see it in their account too: on the
-first page and on the page of the service.
+**Every page** tells of what is wrong now, and from seven days before of what is planned, with a link to the entry. Whoever has
+read it can close the notice, and does not see it again in that browser. Visitors are told of all entries. Customers are told only
+what concerns them: entries about a **server** on which they have an active or suspended service, and entries without a server.
+What is wrong with the server of a service also stands on the page of that service.
 
 Who sees the network status is a setting under **Setup → Help, news and network**: everyone, only whoever is signed in, or only
 staff. Programs that read feeds cannot sign in, so there is a feed only if everyone may see it. Customers hear in any

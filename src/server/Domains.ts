@@ -13,7 +13,7 @@ import {
   type StaffDomainView,
   TogetherAction,
 } from "#domain/Domains";
-import type { LateTerm } from "#domain/Extensions";
+import { LateStage, type LateTerm } from "#domain/Extensions";
 import type { CustomerId, DomainId, OrderId } from "#domain/Ids";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, isAble, type RegistrarName } from "#domain/Modules";
@@ -395,6 +395,14 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: Do
   });
 });
 
+/** What is lost before a day unless someone does something: it has expired, or it is not renewed. */
+const endingBefore = (day: CalendarDate.CalendarDate) => ({
+  OR: [
+    { status: { in: [...LateStage.literals] } },
+    { status: "active", autoRenew: false, expiresOn: { lt: day } } as const,
+  ],
+});
+
 const select = Effect.fnUntraced(function* ({
   before,
   customerId,
@@ -410,14 +418,7 @@ const select = Effect.fnUntraced(function* ({
       customerId: given(customerId),
       orderId: given(orderId),
       status: given(status),
-      OR: given(
-        endsBefore === undefined
-          ? undefined
-          : [
-              { status: { in: ["grace", "redemption"] } },
-              { status: "active", autoRenew: false, expiresOn: { lt: endsBefore } },
-            ],
-      ),
+      ...(endsBefore === undefined ? {} : endingBefore(endsBefore)),
       RAW: (domain) => given(matching(search, searchable.domain(domain))),
     },
     columns: {
@@ -459,6 +460,21 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>, allo
     );
     return { ...domain, recurring: due(recurringAmount, what), customer, together };
   });
+});
+
+/**
+ * The domains that the account loses before a day unless its customer does something, beginning with those that end
+ * first. Where a renewal is paid for, the rest is up to the registrar.
+ */
+export const ending = Effect.fn("Domains.ending")(function* (day: CalendarDate.CalendarDate) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read.query.domains.findMany({
+    where: { customerId: customer.id, ...endingBefore(day) },
+    columns: { id: true, name: true, status: true, expiresOn: true, nextDue: true },
+    orderBy: { expiresOn: "asc", id: "asc" },
+  });
+  return Array.filter(found, (domain) => !awaitsRenewal(domain));
 });
 
 /** The domains that match, the newest first. */

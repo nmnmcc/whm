@@ -1210,6 +1210,20 @@
   .notice ul {
     padding-inline-start: var(--gap-m);
   }
+  /* Several notices, each with something to do about it. */
+  .notices {
+    display: grid;
+    gap: var(--gap-s);
+    list-style: none;
+  }
+  .notices > .notice > div:first-of-type {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .late {
+    color: var(--md-sys-color-error);
+  }
   .notice-good {
     --ground: var(--color-good-container);
     --ink: var(--color-on-good-container);
@@ -2319,7 +2333,7 @@
   }
 
   /* What the operator has above and below every page. */
-  .above:not(:empty) {
+  .above:has(> :not(:empty)) {
     display: grid;
     gap: var(--gap-s);
     inline-size: 100%;

@@ -400,6 +400,13 @@ A payment in another currency than that of the account is not booked, unless wsc
 currency](#payments-in-another-currency). It is written down in **Reports → Module calls** as `booking`, as the money has
 moved all the same.
 
+### What waits for a customer
+
+The first page of customers begins with what waits for them, and first of all with the sum that they have to pay: how much of it is
+overdue and since when, and one button that leads to the invoice or, if there are several, to all of them together. Invoices for
+which a payment is under way are not in the sum. Below it are domains that end within 30 days and do not renew by themselves,
+tickets and quotes that wait for an answer, and a payment method that has expired. Contacts see of it what they may do.
+
 ### Several invoices at once
 
 Customers with more than one unpaid invoice find **Pay several at once** above their invoices. They choose which, and pay the

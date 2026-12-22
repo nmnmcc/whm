@@ -4,11 +4,11 @@
  * customer suffer from is told to them in any case.
  */
 import { eq } from "drizzle-orm";
-import { Array, Effect, pipe, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, pipe, Predicate, Result, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
-import type { NetworkIssueInput } from "#domain/Content";
-import type { NetworkIssueId } from "#domain/Ids";
+import { type NetworkIssueInput, phaseOf } from "#domain/Content";
+import type { CustomerId, NetworkIssueId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
 import type { Translated } from "#domain/Translated";
@@ -84,8 +84,10 @@ type Issue = typeof networkIssues.$inferSelect & { readonly server: { readonly p
 
 const issueView = Effect.fnUntraced(function* (language: Language) {
   const inLanguage = yield* reading(language);
+  const { now } = yield* Office;
   return ({ body, server, title, ...issue }: Issue) => ({
     ...Struct.omit(issue, ["serverId"]),
+    phase: phaseOf(issue, now),
     title: inLanguage(title),
     body: inLanguage(body),
     server: Predicate.isNull(server) || server.publicName === "" ? null : server.publicName,
@@ -120,19 +122,54 @@ export const serverList = Effect.fn("Network.serverList")(function* (reader: Rea
   );
 });
 
-/** What is wrong with the servers of the services of the account, or soon will be. */
-export const issuesOfServices = Effect.fn("Network.issuesOfServices")(function* (language: Language) {
-  const { customer } = yield* Account;
+/** What is wrong with the servers of the services of a customer, or will be. */
+const affecting = Effect.fnUntraced(function* (customerId: CustomerId, language: Language) {
   const { read } = yield* Database;
-  const own = { customerId: customer.id, status: { in: [...LiveServiceStatus.literals] } };
+  const own = { customerId, status: { in: [...LiveServiceStatus.literals] } };
   const found = yield* read.query.networkIssues.findMany({
     where: { status: { ne: "resolved" }, server: { services: own } },
     orderBy: { startsAt: "asc", id: "asc" },
     with: { server: { columns: { publicName: true }, with: { services: { where: own, columns: { id: true } } } } },
   });
   const viewOf = yield* issueView(language);
-  return Array.map(found, (issue) => ({
-    ...viewOf(issue),
-    services: Array.map(issue.server?.services ?? [], Struct.get("id")),
-  }));
+  return pipe(
+    found,
+    Array.map((issue) => ({ ...viewOf(issue), services: Array.map(issue.server?.services ?? [], Struct.get("id")) })),
+    Array.filter(({ phase }) => phase !== "over"),
+  );
+});
+
+/** What is wrong with the servers of the services of the account, or will be. */
+export const issuesOfServices = Effect.fn("Network.issuesOfServices")(function* (language: Language) {
+  const { customer } = yield* Account;
+  return yield* affecting(customer.id, language);
+});
+
+/** What concerns everyone who may know the state of the network: for customers what has no server, for visitors all. */
+const common = Effect.fnUntraced(function* ({ customer, language }: Reader) {
+  const { read } = yield* Database;
+  const found = yield* read.query.networkIssues.findMany({
+    where: { status: { ne: "resolved" }, ...(Predicate.isNull(customer) ? {} : { serverId: { isNull: true } }) },
+    with: withServer,
+  });
+  const viewOf = yield* issueView(language);
+  return Array.map(found, (issue) => ({ ...viewOf(issue), services: [] }));
+});
+
+/** How many days ahead every page tells of what is planned. */
+const daysAhead = 7;
+
+/** What every page tells a reader about the network, which is nothing if it is not for them. What began first comes first. */
+export const notices = Effect.fn("Network.notices")(function* (reader: Reader) {
+  const { now, settings } = yield* Office;
+  const { customer, language } = reader;
+  const own = Predicate.isNotNull(customer) && customer.seesServices ? yield* affecting(customer.id, language) : [];
+  const others = Result.isSuccess(admission(settings.networkReaders, reader)) ? yield* common(reader) : [];
+  const end = DateTime.add(now, { days: daysAhead });
+  return pipe(
+    [...own, ...others],
+    Array.filter(({ phase, startsAt }) => phase !== "over" && DateTime.isLessThan(startsAt, end)),
+    Array.map(Struct.pick(["id", "title", "kind", "phase", "startsAt", "services"])),
+    Array.sortWith(({ startsAt }) => startsAt, DateTime.Order),
+  );
 });

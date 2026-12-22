@@ -17,7 +17,7 @@ import { CustomerClient } from "#customer/Client";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
-import type { CustomerSession, StaffSession, UserSession } from "#domain/Access";
+import type { StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
@@ -42,7 +42,7 @@ import * as Backend from "./Backend.ts";
 import * as Look from "./Look.ts";
 import { othersOf } from "./Others.ts";
 import { alongside, policy } from "./Policy.ts";
-import { type Preferences, readingOf, remembering } from "./Reader.ts";
+import { closedIssuesOf, type Preferences, readingOf, remembering } from "./Reader.ts";
 
 interface Visit {
   readonly site: SiteView;
@@ -271,6 +271,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       return {
         person: Option.getOrNull(yield* Sessions.userOf(token)),
         session: Option.getOrNull(yield* Sessions.customerOf(token)),
+        closedIssues: closedIssuesOf(yield* HttpServerRequest.HttpServerRequest),
       };
     }),
     preferences: ({ person, session }) => session ?? person,
@@ -298,11 +299,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         ? Effect.map(Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf), Option.isNone)
         : Effect.succeed(false),
     folder: "customer",
-    render: (
-      seen: { readonly person: UserSession | null; readonly session: CustomerSession | null } & Visit,
-      settings,
-      isClosed,
-    ) =>
+    render: (seen: Pick<CustomerVisit, "closedIssues" | "person" | "session"> & Visit, settings, isClosed) =>
       Effect.gen(function* () {
         const { language } = seen.reading;
         const visit: CustomerVisit = {
