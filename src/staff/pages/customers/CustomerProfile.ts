@@ -76,10 +76,7 @@ export const CustomerProfile = Html.component({
           Facts(h, [
             [own.name, name],
             [own.company, company === "" ? common.notGiven : Breaking(h, company)],
-            [
-              entrance.signIn.email,
-              h.div.class("row").children(Breaking(h, email), opening("email", texts.customers.email.save)),
-            ],
+            [entrance.signIn.email, h.div.class("row").children(Breaking(h, email), opening("email", edit.email))],
             [own.phone, phone === null ? common.notGiven : h.span.class("whole").children(format.phone(phone))],
           ]),
         address: ({ address: place, postal }: Customer) =>

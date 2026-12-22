@@ -28,6 +28,8 @@ export const Copyable = Html.component({
     copied: Schema.optionalKey(Schema.String),
     /** What the button says, in the place of the text that is too long to be read. */
     label: Schema.optionalKey(Schema.String),
+    /** Whether it is a name or an address, which is cut where it finds no room. All others are read to their end. */
+    isName: Schema.optionalKey(Schema.Boolean),
     /** Where the text leads, if it is an address. */
     href: Schema.optionalKey(Schema.String),
   }),
@@ -43,13 +45,14 @@ export const Copyable = Html.component({
   },
   view: (h, { outcome }) => {
     const { copy, notCopied } = h.reads.words.messages.common;
-    const { href, label, text } = h.props;
+    const { href, isName = false, label, text } = h.props;
+    const shown = isName ? Breaking(h, text) : h.span(text);
     const icon = outcome === "copied" ? "check" : "content_copy";
     const onPress = Message.Pressed();
     return h.span
       .class("copyable")
       .children(
-        label === undefined && (href === undefined ? h.span(text) : h.a.attr("href", href).children(Breaking(h, text))),
+        label === undefined && (href === undefined ? shown : h.a.attr("href", href).children(shown)),
         label === undefined
           ? IconButton(h, { icon, ariaLabel: copy, size: "extraSmall", onPress })
           : Button(h, { label, icon, color: "outlined", onPress }),

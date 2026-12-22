@@ -1026,7 +1026,7 @@ layer(services, {
           yield* asked(() => page.getByText("Wants a call before anything").first().waitFor());
           const whose = page.locator("main .customer-line");
           yield* asked(() => whose.getByRole("link", { name: "Lena Schmidt" }).waitFor());
-          yield* asked(() => whose.getByText("active", { exact: true }).waitFor());
+          yield* asked(() => whose.getByText("Active", { exact: true }).waitFor());
         }),
       );
       assert.deepStrictEqual(problems, []);
@@ -1086,13 +1086,13 @@ layer(services, {
       yield* asked(() => page.goto(at(`/admin/customers/${id}/profile`), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator("main a[href*='edit=address']").click());
       const front = page.locator("[aria-modal=true]");
-      yield* asked(() => front.locator("[name='address.locality']").fill("Kyoto"));
+      yield* asked(() => front.locator("[name='address.lines']").fill("渋谷区神南1-1-1"));
       const [changed] = yield* Effect.all([sent(`/${id}`), asked(() => front.locator("button[type=submit]").click())], {
         concurrency: "unbounded",
       });
       assert.hasAllKeys(changed.postDataJSON(), ["address"]);
       yield* asked(() => page.waitForURL(`**/admin/customers/${id}/profile`));
-      yield* asked(() => page.locator("main").getByText("Kyoto").first().waitFor());
+      yield* asked(() => page.locator("main").getByText("渋谷区神南1-1-1").first().waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

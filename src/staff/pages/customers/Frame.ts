@@ -4,7 +4,6 @@ import type { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { Copyable } from "#components/Copyable";
 import type { Failure } from "#components/Failure";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -17,7 +16,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { queries } from "../../Client.ts";
 import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
-import { Marks } from "./Marks.ts";
+import { Marks, Ways } from "./Marks.ts";
 import { StickyNotes } from "./StickyNotes.ts";
 
 export class GetCustomer extends UiHttpApi.QueryService<GetCustomer>()("staff/GetCustomer", {
@@ -90,13 +89,7 @@ export const CustomerPage = <M, C extends View.Content<M, any>, Actions extends 
               state: h.div
                 .class("row")
                 .children(Marks(h, { texts, words }, found), found.group !== null && GroupTag(h, found.group)),
-              about: h.div
-                .class("row")
-                .children(
-                  Copyable(h, { props: { text: found.email, href: `mailto:${found.email}` } }),
-                  found.phone !== null &&
-                    h.a.class("whole").attr("href", `tel:${found.phone}`).children(words.format.phone(found.phone)),
-                ),
+              about: Ways(h, words, found),
               ...(actionsFor === undefined ? {} : { actions: [actionsFor(found)] }),
             }),
             h.nav

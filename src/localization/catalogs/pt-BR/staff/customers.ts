@@ -61,7 +61,6 @@ export const customers: StaffTexts["customers"] = {
     },
   },
   email: {
-    title: "Endereço para nossos e-mails",
     hint: "Tudo sobre esta conta é enviado para ele, e o endereço anterior recebe um aviso. Se o titular nunca acessou a conta, passará a entrar com o novo e receberá nele um novo convite.",
     save: "Alterar endereço",
     done: "O endereço foi alterado.",

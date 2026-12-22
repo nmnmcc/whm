@@ -15,7 +15,7 @@ import { CustomerName } from "#domain/Reference";
 import { CustomerLink } from "./Links.ts";
 import { AboutCustomer } from "./pages/customers/About.ts";
 import { GetCustomer } from "./pages/customers/Frame.ts";
-import { Marks } from "./pages/customers/Marks.ts";
+import { Marks, Ways } from "./pages/customers/Marks.ts";
 import { StickyNotes } from "./pages/customers/StickyNotes.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
@@ -76,7 +76,11 @@ export const CustomerLine = Html.component({
             slots: {
               content: h.div
                 .class("stack")
-                .children(CustomerLink(h, words, visit, customer), AboutCustomer(h, { props: { customer: found } })),
+                .children(
+                  CustomerLink(h, words, visit, customer),
+                  Ways(h, words, found),
+                  AboutCustomer(h, { props: { customer: found } }),
+                ),
               actions: [],
             },
             onEmit: {

@@ -3,6 +3,7 @@ import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Copyable } from "#components/Copyable";
 import { keptFactsWith } from "#components/CustomFields";
 import * as Revealed from "#components/Revealed";
 import { Badge, Breaking, Facts, Moment } from "#components/Show";
@@ -61,7 +62,10 @@ export const AboutCustomer = Html.component({
         [people.twoStep, owner.isTwoStep ? Badge(h, "good", people.on) : Badge(h, "quiet", people.off)],
         [labels.lastLogin, lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)],
         [labels.since, Moment(h, words, customer.createdAt)],
-        [labels.company, customer.company === "" ? null : Breaking(h, customer.company)],
+        [
+          labels.company,
+          customer.company === "" ? null : Copyable(h, { props: { text: customer.company, isName: true } }),
+        ],
         [
           labels.address,
           address === null
