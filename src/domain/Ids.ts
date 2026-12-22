@@ -1,289 +1,296 @@
 /** Identities of stored records: UUIDs of version 7, which sort by time. An ID of one kind does not pass for another. */
 import { Schema } from "effect";
 
-const id = Schema.String.check(Schema.isUUID(7));
+/** Made anew for each kind, as the description of the API tells them apart by that. */
+const id = () => Schema.String.check(Schema.isUUID(7));
 
-export const ActivityId = id.pipe(Schema.brand("ActivityId"));
+export const ActivityId = id().pipe(Schema.brand("ActivityId"));
 export type ActivityId = typeof ActivityId.Type;
 
-export const AdminId = id.pipe(Schema.brand("AdminId"));
+export const AdminId = id().pipe(Schema.brand("AdminId"));
 export type AdminId = typeof AdminId.Type;
 
-export const AffiliateId = id.pipe(Schema.brand("AffiliateId"));
+export const AffiliateId = id().pipe(Schema.brand("AffiliateId"));
 export type AffiliateId = typeof AffiliateId.Type;
 
-export const AnnouncementId = id.pipe(Schema.brand("AnnouncementId"));
+export const AnnouncementId = id().pipe(Schema.brand("AnnouncementId"));
 export type AnnouncementId = typeof AnnouncementId.Type;
 
-export const ApiKeyId = id.pipe(Schema.brand("ApiKeyId"));
+export const ApiKeyId = id().pipe(Schema.brand("ApiKeyId"));
 export type ApiKeyId = typeof ApiKeyId.Type;
 
-export const ArticleId = id.pipe(Schema.brand("ArticleId"));
+export const ArticleId = id().pipe(Schema.brand("ArticleId"));
 export type ArticleId = typeof ArticleId.Type;
 
-export const AttachmentId = id.pipe(Schema.brand("AttachmentId"));
+export const AttachmentId = id().pipe(Schema.brand("AttachmentId"));
 export type AttachmentId = typeof AttachmentId.Type;
 
-export const BlockId = id.pipe(Schema.brand("BlockId"));
+export const BlockId = id().pipe(Schema.brand("BlockId"));
 export type BlockId = typeof BlockId.Type;
 
-export const BoardNoteId = id.pipe(Schema.brand("BoardNoteId"));
+export const BoardNoteId = id().pipe(Schema.brand("BoardNoteId"));
 export type BoardNoteId = typeof BoardNoteId.Type;
 
-export const CalendarEventId = id.pipe(Schema.brand("CalendarEventId"));
+export const CalendarEventId = id().pipe(Schema.brand("CalendarEventId"));
 export type CalendarEventId = typeof CalendarEventId.Type;
 
-export const CampaignId = id.pipe(Schema.brand("CampaignId"));
+export const CampaignId = id().pipe(Schema.brand("CampaignId"));
 export type CampaignId = typeof CampaignId.Type;
 
-export const IdentityProviderId = id.pipe(Schema.brand("IdentityProviderId"));
+export const IdentityProviderId = id().pipe(Schema.brand("IdentityProviderId"));
 export type IdentityProviderId = typeof IdentityProviderId.Type;
-export const ApplicationId = id.pipe(Schema.brand("ApplicationId"));
+export const ApplicationId = id().pipe(Schema.brand("ApplicationId"));
 export type ApplicationId = typeof ApplicationId.Type;
 
-export const CancelRequestId = id.pipe(Schema.brand("CancelRequestId"));
+export const CancelRequestId = id().pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;
 
-export const CannedReplyId = id.pipe(Schema.brand("CannedReplyId"));
+export const CannedReplyId = id().pipe(Schema.brand("CannedReplyId"));
 export type CannedReplyId = typeof CannedReplyId.Type;
 
-export const CategoryId = id.pipe(Schema.brand("CategoryId"));
+export const CategoryId = id().pipe(Schema.brand("CategoryId"));
 export type CategoryId = typeof CategoryId.Type;
 
-export const CommissionId = id.pipe(Schema.brand("CommissionId"));
+export const CommissionId = id().pipe(Schema.brand("CommissionId"));
 export type CommissionId = typeof CommissionId.Type;
 
-export const ContactId = id.pipe(Schema.brand("ContactId"));
+export const ContactId = id().pipe(Schema.brand("ContactId"));
 export type ContactId = typeof ContactId.Type;
 
-export const CreditEntryId = id.pipe(Schema.brand("CreditEntryId"));
+export const CreditEntryId = id().pipe(Schema.brand("CreditEntryId"));
 export type CreditEntryId = typeof CreditEntryId.Type;
 
-export const CustomerFileId = id.pipe(Schema.brand("CustomerFileId"));
+export const CustomerFileId = id().pipe(Schema.brand("CustomerFileId"));
 export type CustomerFileId = typeof CustomerFileId.Type;
 
-export const CustomerGroupId = id.pipe(Schema.brand("CustomerGroupId"));
+export const CustomerGroupId = id().pipe(Schema.brand("CustomerGroupId"));
 export type CustomerGroupId = typeof CustomerGroupId.Type;
 
-export const CustomerId = id.pipe(Schema.brand("CustomerId"));
+export const CustomerId = id().pipe(Schema.brand("CustomerId"));
 export type CustomerId = typeof CustomerId.Type;
 
-export const DailyEntryId = id.pipe(Schema.brand("DailyEntryId"));
+export const DailyEntryId = id().pipe(Schema.brand("DailyEntryId"));
 export type DailyEntryId = typeof DailyEntryId.Type;
 
-export const HookDeliveryId = id.pipe(Schema.brand("HookDeliveryId"));
+export const HookDeliveryId = id().pipe(Schema.brand("HookDeliveryId"));
 export type HookDeliveryId = typeof HookDeliveryId.Type;
-export const CustomerNoteId = id.pipe(Schema.brand("CustomerNoteId"));
+export const CustomerNoteId = id().pipe(Schema.brand("CustomerNoteId"));
 export type CustomerNoteId = typeof CustomerNoteId.Type;
 
-export const DepartmentId = id.pipe(Schema.brand("DepartmentId"));
+export const DepartmentId = id().pipe(Schema.brand("DepartmentId"));
 export type DepartmentId = typeof DepartmentId.Type;
 
-export const FieldId = id.pipe(Schema.brand("FieldId"));
+export const FieldId = id().pipe(Schema.brand("FieldId"));
 export type FieldId = typeof FieldId.Type;
 
-export const DomainId = id.pipe(Schema.brand("DomainId"));
+export const DomainId = id().pipe(Schema.brand("DomainId"));
 export type DomainId = typeof DomainId.Type;
 
-export const DomainNoticeId = id.pipe(Schema.brand("DomainNoticeId"));
+export const DomainNoticeId = id().pipe(Schema.brand("DomainNoticeId"));
 export type DomainNoticeId = typeof DomainNoticeId.Type;
 
-export const DomainFindingId = id.pipe(Schema.brand("DomainFindingId"));
+export const DomainFindingId = id().pipe(Schema.brand("DomainFindingId"));
 export type DomainFindingId = typeof DomainFindingId.Type;
 
-export const DomainExtraId = id.pipe(Schema.brand("DomainExtraId"));
+export const DomainExtraId = id().pipe(Schema.brand("DomainExtraId"));
 export type DomainExtraId = typeof DomainExtraId.Type;
 
-export const DownloadId = id.pipe(Schema.brand("DownloadId"));
+export const DownloadId = id().pipe(Schema.brand("DownloadId"));
 export type DownloadId = typeof DownloadId.Type;
 
-export const EmailLogId = id.pipe(Schema.brand("EmailLogId"));
+export const EmailLogId = id().pipe(Schema.brand("EmailLogId"));
 export type EmailLogId = typeof EmailLogId.Type;
 
-export const ExportId = id.pipe(Schema.brand("ExportId"));
+export const ExportId = id().pipe(Schema.brand("ExportId"));
 export type ExportId = typeof ExportId.Type;
 
-export const FailureId = id.pipe(Schema.brand("FailureId"));
+export const FailureId = id().pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;
 
-export const FollowUpId = id.pipe(Schema.brand("FollowUpId"));
+export const FollowUpId = id().pipe(Schema.brand("FollowUpId"));
 export type FollowUpId = typeof FollowUpId.Type;
 
-export const HookId = id.pipe(Schema.brand("HookId"));
+export const HookId = id().pipe(Schema.brand("HookId"));
 export type HookId = typeof HookId.Type;
 
-export const IncomingMailId = id.pipe(Schema.brand("IncomingMailId"));
+export const IncomingMailId = id().pipe(Schema.brand("IncomingMailId"));
 export type IncomingMailId = typeof IncomingMailId.Type;
 
-export const InvoiceId = id.pipe(Schema.brand("InvoiceId"));
+export const InvoiceId = id().pipe(Schema.brand("InvoiceId"));
 export type InvoiceId = typeof InvoiceId.Type;
 
-export const CorrectionId = id.pipe(Schema.brand("CorrectionId"));
+export const CorrectionId = id().pipe(Schema.brand("CorrectionId"));
 export type CorrectionId = typeof CorrectionId.Type;
 
-export const DeliveryId = id.pipe(Schema.brand("DeliveryId"));
+export const DeliveryId = id().pipe(Schema.brand("DeliveryId"));
 export type DeliveryId = typeof DeliveryId.Type;
 
-export const DeliveryStepId = id.pipe(Schema.brand("DeliveryStepId"));
+export const DeliveryStepId = id().pipe(Schema.brand("DeliveryStepId"));
 export type DeliveryStepId = typeof DeliveryStepId.Type;
 
-export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
+export const InvoiceItemId = id().pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 
-export const MailAccountId = id.pipe(Schema.brand("MailAccountId"));
+export const MailAccountId = id().pipe(Schema.brand("MailAccountId"));
 export type MailAccountId = typeof MailAccountId.Type;
 
-export const MailFilterId = id.pipe(Schema.brand("MailFilterId"));
+export const MailFilterId = id().pipe(Schema.brand("MailFilterId"));
 export type MailFilterId = typeof MailFilterId.Type;
 
 /** A mail as it was ordered, for however many recipients. */
-export const JointPaymentId = id.pipe(Schema.brand("JointPaymentId"));
+export const JointPaymentId = id().pipe(Schema.brand("JointPaymentId"));
 export type JointPaymentId = typeof JointPaymentId.Type;
 
-export const MailId = id.pipe(Schema.brand("MailId"));
+export const MailId = id().pipe(Schema.brand("MailId"));
 export type MailId = typeof MailId.Type;
 
-export const ModuleLogId = id.pipe(Schema.brand("ModuleLogId"));
+export const MistakeId = id().pipe(Schema.brand("MistakeId"));
+export type MistakeId = typeof MistakeId.Type;
+
+export const ModuleLogId = id().pipe(Schema.brand("ModuleLogId"));
 export type ModuleLogId = typeof ModuleLogId.Type;
 
-export const NetworkIssueId = id.pipe(Schema.brand("NetworkIssueId"));
+export const NetworkIssueId = id().pipe(Schema.brand("NetworkIssueId"));
 export type NetworkIssueId = typeof NetworkIssueId.Type;
 
-export const OptionGroupId = id.pipe(Schema.brand("OptionGroupId"));
+export const OptionGroupId = id().pipe(Schema.brand("OptionGroupId"));
 export type OptionGroupId = typeof OptionGroupId.Type;
 
-export const OptionId = id.pipe(Schema.brand("OptionId"));
+export const OptionId = id().pipe(Schema.brand("OptionId"));
 export type OptionId = typeof OptionId.Type;
 
-export const OptionValueId = id.pipe(Schema.brand("OptionValueId"));
+export const OptionValueId = id().pipe(Schema.brand("OptionValueId"));
 export type OptionValueId = typeof OptionValueId.Type;
 
-export const OrderId = id.pipe(Schema.brand("OrderId"));
+export const OrderId = id().pipe(Schema.brand("OrderId"));
 export type OrderId = typeof OrderId.Type;
 
-export const OrderLabelId = id.pipe(Schema.brand("OrderLabelId"));
+export const OrderLabelId = id().pipe(Schema.brand("OrderLabelId"));
 export type OrderLabelId = typeof OrderLabelId.Type;
-export const OwnTicketStatusId = id.pipe(Schema.brand("OwnTicketStatusId"));
+export const OwnTicketStatusId = id().pipe(Schema.brand("OwnTicketStatusId"));
 export type OwnTicketStatusId = typeof OwnTicketStatusId.Type;
 
-export const DisputeId = id.pipe(Schema.brand("DisputeId"));
+export const DisputeId = id().pipe(Schema.brand("DisputeId"));
 export type DisputeId = typeof DisputeId.Type;
-export const OwnProjectStatusId = id.pipe(Schema.brand("OwnProjectStatusId"));
+export const OwnProjectStatusId = id().pipe(Schema.brand("OwnProjectStatusId"));
 export type OwnProjectStatusId = typeof OwnProjectStatusId.Type;
 
-export const ProjectId = id.pipe(Schema.brand("ProjectId"));
+export const ProjectId = id().pipe(Schema.brand("ProjectId"));
 export type ProjectId = typeof ProjectId.Type;
 
-export const ProjectTaskId = id.pipe(Schema.brand("ProjectTaskId"));
+export const ProjectTaskId = id().pipe(Schema.brand("ProjectTaskId"));
 export type ProjectTaskId = typeof ProjectTaskId.Type;
 
-export const TimeEntryId = id.pipe(Schema.brand("TimeEntryId"));
+export const TimeEntryId = id().pipe(Schema.brand("TimeEntryId"));
 export type TimeEntryId = typeof TimeEntryId.Type;
 
-export const ProjectFileId = id.pipe(Schema.brand("ProjectFileId"));
+export const ProjectFileId = id().pipe(Schema.brand("ProjectFileId"));
 export type ProjectFileId = typeof ProjectFileId.Type;
 
-export const ProjectMessageId = id.pipe(Schema.brand("ProjectMessageId"));
+export const ProjectMessageId = id().pipe(Schema.brand("ProjectMessageId"));
 export type ProjectMessageId = typeof ProjectMessageId.Type;
 
-export const TaskListId = id.pipe(Schema.brand("TaskListId"));
+export const TaskListId = id().pipe(Schema.brand("TaskListId"));
 export type TaskListId = typeof TaskListId.Type;
 
-export const PayMethodId = id.pipe(Schema.brand("PayMethodId"));
+export const PayMethodId = id().pipe(Schema.brand("PayMethodId"));
 export type PayMethodId = typeof PayMethodId.Type;
 
-export const PayoutId = id.pipe(Schema.brand("PayoutId"));
+export const PayoutId = id().pipe(Schema.brand("PayoutId"));
 export type PayoutId = typeof PayoutId.Type;
 
-export const PictureId = id.pipe(Schema.brand("PictureId"));
+export const PictureId = id().pipe(Schema.brand("PictureId"));
 export type PictureId = typeof PictureId.Type;
 
-export const PortraitId = id.pipe(Schema.brand("PortraitId"));
+export const PortraitId = id().pipe(Schema.brand("PortraitId"));
 export type PortraitId = typeof PortraitId.Type;
 
-export const PriceId = id.pipe(Schema.brand("PriceId"));
+export const PriceId = id().pipe(Schema.brand("PriceId"));
 export type PriceId = typeof PriceId.Type;
 
-export const ProductGroupId = id.pipe(Schema.brand("ProductGroupId"));
+export const ProductGroupId = id().pipe(Schema.brand("ProductGroupId"));
 export type ProductGroupId = typeof ProductGroupId.Type;
 
-export const ProductId = id.pipe(Schema.brand("ProductId"));
+export const ProductId = id().pipe(Schema.brand("ProductId"));
 export type ProductId = typeof ProductId.Type;
 
-export const PromotionId = id.pipe(Schema.brand("PromotionId"));
+export const PromotionId = id().pipe(Schema.brand("PromotionId"));
 export type PromotionId = typeof PromotionId.Type;
 
-export const BillableId = id.pipe(Schema.brand("BillableId"));
+export const BillableId = id().pipe(Schema.brand("BillableId"));
 export type BillableId = typeof BillableId.Type;
 
-export const QuoteId = id.pipe(Schema.brand("QuoteId"));
+export const QuoteId = id().pipe(Schema.brand("QuoteId"));
 export type QuoteId = typeof QuoteId.Type;
 
-export const QuoteItemId = id.pipe(Schema.brand("QuoteItemId"));
+export const QuoteItemId = id().pipe(Schema.brand("QuoteItemId"));
 export type QuoteItemId = typeof QuoteItemId.Type;
 
-export const ReferralId = id.pipe(Schema.brand("ReferralId"));
+export const ReferralId = id().pipe(Schema.brand("ReferralId"));
 export type ReferralId = typeof ReferralId.Type;
 
-export const RoleId = id.pipe(Schema.brand("RoleId"));
+export const RoleId = id().pipe(Schema.brand("RoleId"));
 export type RoleId = typeof RoleId.Type;
 
-export const ServerId = id.pipe(Schema.brand("ServerId"));
+export const ServerId = id().pipe(Schema.brand("ServerId"));
 export type ServerId = typeof ServerId.Type;
 
-export const ServiceId = id.pipe(Schema.brand("ServiceId"));
+export const ServiceId = id().pipe(Schema.brand("ServiceId"));
 export type ServiceId = typeof ServiceId.Type;
 
-export const TaxIdCheckId = id.pipe(Schema.brand("TaxIdCheckId"));
+export const TaxIdCheckId = id().pipe(Schema.brand("TaxIdCheckId"));
 export type TaxIdCheckId = typeof TaxIdCheckId.Type;
 
-export const TaxRuleId = id.pipe(Schema.brand("TaxRuleId"));
+export const TaxRuleId = id().pipe(Schema.brand("TaxRuleId"));
 export type TaxRuleId = typeof TaxRuleId.Type;
 
-export const FormerPasswordId = id.pipe(Schema.brand("FormerPasswordId"));
+export const FormerPasswordId = id().pipe(Schema.brand("FormerPasswordId"));
 export type FormerPasswordId = typeof FormerPasswordId.Type;
-export const PasskeyId = id.pipe(Schema.brand("PasskeyId"));
+export const PasskeyId = id().pipe(Schema.brand("PasskeyId"));
 export type PasskeyId = typeof PasskeyId.Type;
 
-export const TicketId = id.pipe(Schema.brand("TicketId"));
+export const TicketId = id().pipe(Schema.brand("TicketId"));
 export type TicketId = typeof TicketId.Type;
 
-export const TicketPlanId = id.pipe(Schema.brand("TicketPlanId"));
+export const TicketPlanId = id().pipe(Schema.brand("TicketPlanId"));
 export type TicketPlanId = typeof TicketPlanId.Type;
 
-export const TicketReplyId = id.pipe(Schema.brand("TicketReplyId"));
+export const TicketReplyId = id().pipe(Schema.brand("TicketReplyId"));
 export type TicketReplyId = typeof TicketReplyId.Type;
 
-export const ExtensionCategoryId = id.pipe(Schema.brand("ExtensionCategoryId"));
+export const ExtensionCategoryId = id().pipe(Schema.brand("ExtensionCategoryId"));
 export type ExtensionCategoryId = typeof ExtensionCategoryId.Type;
 
-export const TicketRuleId = id.pipe(Schema.brand("TicketRuleId"));
+export const TicketRuleId = id().pipe(Schema.brand("TicketRuleId"));
 export type TicketRuleId = typeof TicketRuleId.Type;
 
-export const TldPriceId = id.pipe(Schema.brand("TldPriceId"));
+export const TldPriceId = id().pipe(Schema.brand("TldPriceId"));
 export type TldPriceId = typeof TldPriceId.Type;
 
-export const TldFeeId = id.pipe(Schema.brand("TldFeeId"));
+export const TldFeeId = id().pipe(Schema.brand("TldFeeId"));
 export type TldFeeId = typeof TldFeeId.Type;
 
-export const TransactionId = id.pipe(Schema.brand("TransactionId"));
+export const TransactionId = id().pipe(Schema.brand("TransactionId"));
 export type TransactionId = typeof TransactionId.Type;
 
-export const UpgradeId = id.pipe(Schema.brand("UpgradeId"));
+export const UpgradeId = id().pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
 
-export const StoreId = id.pipe(Schema.brand("StoreId"));
+export const StoreId = id().pipe(Schema.brand("StoreId"));
 export type StoreId = typeof StoreId.Type;
-export const UserId = id.pipe(Schema.brand("UserId"));
+export const UserId = id().pipe(Schema.brand("UserId"));
 export type UserId = typeof UserId.Type;
 
-export const TemplateFileId = id.pipe(Schema.brand("TemplateFileId"));
+export const TemplateFileId = id().pipe(Schema.brand("TemplateFileId"));
 export type TemplateFileId = typeof TemplateFileId.Type;
 
-export const TemplateId = id.pipe(Schema.brand("TemplateId"));
+export const TemplateId = id().pipe(Schema.brand("TemplateId"));
 export type TemplateId = typeof TemplateId.Type;
 
-export const TodoId = id.pipe(Schema.brand("TodoId"));
+export const TraitId = id().pipe(Schema.brand("TraitId"));
+export type TraitId = typeof TraitId.Type;
+
+export const TodoId = id().pipe(Schema.brand("TodoId"));
 export type TodoId = typeof TodoId.Type;
 
 /** What a customer pays at once: an invoice, or several of them together. */

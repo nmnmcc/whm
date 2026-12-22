@@ -16,6 +16,7 @@ export const reports: StaffTexts["reports"] = {
     Mails: "寄出的每封郵件，以及是否送達。",
     IncomingMails: "收到的每封郵件，以及處理結果。",
     Failures: "失敗後等待處理的工作。",
+    Mistakes: "wsctl 本身出錯的地方，可依顯示給使用者的代碼尋找。",
   },
   find: "尋找報表",
   books: {

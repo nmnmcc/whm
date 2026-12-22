@@ -589,7 +589,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "モジュールの呼び出し記録の保存期間",
-      help: "パネル、レジストラ、決済サービスへの呼び出し、失敗した処理、送信した通知、日次処理の記録です。",
+      help: "パネル、レジストラ、決済サービスへの呼び出し、失敗した処理、wsctl のエラー、送信した通知、日次処理の記録です。",
     },
     deleteActivitiesAfter: {
       label: "操作履歴を削除するまでの期間",

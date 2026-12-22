@@ -24,13 +24,16 @@ const error = [Refused, NotFound];
 const campaign = { id: CampaignId };
 const followUp = { id: FollowUpId };
 
+/** Mails that go to many customers at once. */
 export class CampaignsApi extends HttpApiGroup.make("campaigns")
   .add(
+    /** The campaigns, the newest first. */
     HttpApiEndpoint.get("list", "/campaigns", {
       query: { before: Schema.optionalKey(CampaignId) },
       success: Page(CampaignEntry),
       error,
     }),
+    /** A campaign: its mail, who gets it, and how far it is. */
     HttpApiEndpoint.get("get", "/campaigns/:id", { params: campaign, success: CampaignView, error }),
     /** Whom a campaign is for, and what became of the mail to each. */
     HttpApiEndpoint.get("receipts", "/campaigns/:id/recipients", {
@@ -39,6 +42,7 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       success: Page(Receipt),
       error,
     }),
+    /** Writes a campaign. Nothing is sent before it is started. */
     HttpApiEndpoint.post("add", "/campaigns", { payload: CampaignInput, success: CampaignId, error }).annotate(
       NeedsOfStaff,
       "customers.change",
@@ -48,6 +52,7 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       NeedsOfStaff,
       "customers.change",
     ),
+    /** Writes another campaign like this one, which is a draft. */
     HttpApiEndpoint.post("copy", "/campaigns/:id/copy", { params: campaign, success: CampaignId, error }).annotate(
       NeedsOfStaff,
       "customers.change",
@@ -64,6 +69,7 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       payload: Schema.Struct({ step: CampaignStep }),
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
+    /** Deletes a campaign of which nothing is on its way: a draft, or one that was sent or cancelled. */
     HttpApiEndpoint.delete("remove", "/campaigns/:id", { params: campaign, error }).annotate(
       NeedsOfStaff,
       "customers.delete",
@@ -81,10 +87,14 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
   .middleware(StaffIdentity)
   .prefix("/staff") {}
 
+/** Mails that go out by themselves some days before or after something. */
 export class FollowUpsApi extends HttpApiGroup.make("followUps")
   .add(
+    /** The mails that are sent some days before or after something, such as a renewal or an order. */
     HttpApiEndpoint.get("list", "/follow-ups", { success: Schema.Array(FollowUpEntry), error }),
+    /** A mail that is sent some days before or after something, and to whom. */
     HttpApiEndpoint.get("get", "/follow-ups/:id", { params: followUp, success: FollowUpView, error }),
+    /** Adds a mail that is sent some days before or after something. */
     HttpApiEndpoint.post("add", "/follow-ups", { payload: FollowUpInput, success: FollowUpId, error }).annotate(
       NeedsOfStaff,
       "customers.change",
@@ -94,6 +104,7 @@ export class FollowUpsApi extends HttpApiGroup.make("followUps")
       NeedsOfStaff,
       "customers.change",
     ),
+    /** Deletes the mail, so that nobody gets it any more. */
     HttpApiEndpoint.delete("remove", "/follow-ups/:id", { params: followUp, error }).annotate(
       NeedsOfStaff,
       "customers.delete",

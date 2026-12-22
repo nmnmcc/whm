@@ -360,6 +360,8 @@ const groupFor = Effect.fnUntraced(function* (chosen: ProductGroupId | null, nam
     slug: yield* slugFor(name),
     headline: {},
     hidden: true,
+    traits: [],
+    recommendation: null,
   });
 });
 
@@ -376,7 +378,7 @@ const productFor = Effect.fnUntraced(function* (
   const fees = [{ currency: code, price, setupFee: Amount.zero }];
   const named = planNamed(module, plan);
   return yield* Products.add({
-    place: { groupId, slug: yield* Products.freeSlug(yield* slugFor(plan)) },
+    place: { groupId, slug: yield* Products.freeSlug(yield* slugFor(plan)), traits: {} },
     name: { [settings.language]: plan },
     description: {},
     kind: "hosting",

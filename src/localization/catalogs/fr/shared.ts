@@ -5,7 +5,7 @@ import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { credit, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
-import { rule } from "./rules.ts";
+import { denial, rule } from "./rules.ts";
 import { modules } from "./settings.ts";
 import { statement } from "./statement.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -14,6 +14,7 @@ export const shared: SharedMessages = {
   bankTransfer: modules.bankTransfer,
   common,
   credit,
+  denial,
   document,
   entrance,
   machine: {

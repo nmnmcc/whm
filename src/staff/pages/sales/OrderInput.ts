@@ -76,24 +76,15 @@ const readDomain = Schema.decodeOption(Wanted);
 const readReduction = Schema.decodeOption(SoldCart.fields.reduction);
 const isCart = Schema.is(SoldCart);
 
-/** A product that has no price yet: it needs a domain, or something else is not filled in. */
-interface OpenItem {
-  readonly item: WrittenItem;
-  readonly lacks: "domain" | "rest";
-}
-
-/** What of an order is filled in completely, as far as it can be ordered, and what is not. */
-export const soFar = (
-  { domains, products, reduction }: Written,
-  offered: ReadonlyArray<Pick<SellableProduct, "id" | "requireDomain">>,
-) => {
-  const needsDomain = ({ domain, productId }: WrittenItem) =>
+/** Whether something would be set up under a domain, and nobody has entered which one. It has a price all the same. */
+export const lacksDomain =
+  (offered: ReadonlyArray<Pick<SellableProduct, "id" | "requireDomain">>) =>
+  ({ domain, productId }: Pick<SoldProduct, "domain" | "productId">): boolean =>
     domain === null && Array.some(offered, ({ id, requireDomain }) => id === productId && requireDomain);
-  const [items, openItems] = Array.partition(products, (item): Result.Result<typeof Item.Type, OpenItem> =>
-    needsDomain(item)
-      ? Result.fail({ item, lacks: "domain" })
-      : Result.fromOption(readItem(item), () => ({ item, lacks: "rest" })),
-  );
+
+/** What of an order is filled in completely, as far as it can have a price, and what is not. */
+export const soFar = ({ domains, products, reduction }: Written) => {
+  const [items, openItems] = Array.partition(products, (item) => Result.fromOption(readItem(item), () => item));
   const [names, openNames] = Array.partition(domains, (domain) =>
     Result.fromOption(readDomain(domain), () => domain.name),
   );

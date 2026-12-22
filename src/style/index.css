@@ -371,19 +371,6 @@
       order: 1;
     }
   }
-  /* A side that only has figures needs little room. */
-  @media (width >= 840px) {
-    .beside-early {
-      grid-template-columns: minmax(0, 1fr) clamp(16rem, 36%, 22.5rem);
-    }
-    .beside-early > .stays {
-      position: sticky;
-      inset-block-start: var(--gap-l);
-    }
-  }
-  .form:has(> .beside) {
-    max-inline-size: 72rem;
-  }
   /* What one looks at while one goes through the other side. */
   @media (width >= 1200px) {
     .stays {
@@ -2901,6 +2888,128 @@
   @media (width < 600px) {
     .parts {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /*
+   * Plans beside each other. Each spans the same rows, so what they have stands in one line, however many lines a text
+   * takes in one of them. In a narrow window they are below each other.
+   */
+  .plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--gap-l);
+    max-inline-size: calc(var(--plans) * 26rem);
+  }
+  .plan {
+    display: grid;
+    grid-row: span calc(4 + var(--traits));
+    grid-template-rows: subgrid;
+    row-gap: var(--gap-m);
+    border: 2px solid transparent;
+  }
+  .plan-recommended {
+    border-color: var(--md-sys-color-primary);
+  }
+  .plan-price {
+    font: var(--title-large);
+  }
+  .plan > .traits {
+    display: grid;
+    grid-row: span var(--traits);
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .traits > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-m);
+    padding-block: var(--gap-s);
+    border-block-start: 1px solid var(--line);
+  }
+  .traits dt {
+    color: var(--faint);
+  }
+  .traits dd {
+    position: relative;
+    text-align: end;
+  }
+  /* A tick is as high as a line of text, so that all rows are alike. */
+  .traits .md-icon {
+    display: block;
+    --md-icon-size: 1.25rem;
+  }
+
+  /* A form, and beside it what it comes to, which stays in sight while one fills it in. */
+  .form-beside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-l);
+    align-items: start;
+  }
+  /* As wide as the fields below. */
+  .form-beside .traits {
+    max-inline-size: 35rem;
+  }
+  .sum,
+  .sum-bar {
+    display: grid;
+    gap: var(--gap-m);
+  }
+  .sum-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--gap-m);
+  }
+  .sum [aria-busy="true"] {
+    color: var(--faint);
+  }
+  @media (width >= 600px) {
+    .form-beside {
+      grid-template-columns: minmax(0, 1fr) clamp(14rem, 33%, 22.5rem);
+    }
+    .sum {
+      position: sticky;
+      inset-block-start: calc(var(--bar) + var(--gap-m));
+      max-block-size: calc(100dvh - var(--bar) - 2 * var(--gap-m));
+      overflow-y: auto;
+    }
+    .office-page:has(> .tabs) .sum {
+      inset-block-start: calc(var(--bar) + var(--tabs) + var(--gap-m));
+      max-block-size: calc(100dvh - var(--bar) - var(--tabs) - 2 * var(--gap-m));
+    }
+  }
+  /* In a narrow window only the sum and the button stay, at the lower edge. They have a place of their own in the end. */
+  @media (width < 600px) {
+    .sum {
+      display: contents;
+    }
+    .sum-lines {
+      padding: var(--gap-m);
+      border-radius: var(--md-sys-shape-corner-large);
+      background: var(--md-sys-color-surface-container-low);
+    }
+    .sum-bar {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 2;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      margin-inline: calc(-1 * var(--margin));
+      padding: 0.75rem var(--margin);
+      background: var(--md-sys-color-surface-container);
+    }
+    .sum-bar > .notice {
+      grid-column: 1 / -1;
+    }
+    .office:has(.office-bar) .sum-bar {
+      inset-block-end: 4rem;
+    }
+    html:has(.sum-bar) {
+      scroll-padding-block-end: 12rem;
     }
   }
 }

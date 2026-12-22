@@ -164,6 +164,7 @@ export const titles = {
   HostedDomains: "Hosted domains",
   Whois: "Look up a domain",
   Failures: "Failed work",
+  Mistakes: "Errors of wsctl",
   Calendar: "Calendar",
   Todos: "To-do",
   Board: "Board",

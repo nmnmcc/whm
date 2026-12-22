@@ -4,7 +4,7 @@ import { Array, String, Struct } from "effect";
 import { Amount } from "#domain/Amount";
 import { ProductId } from "#domain/Ids";
 import type { SellableProduct } from "#domain/Selling";
-import { soFar, usual, type Written } from "#staff/pages/sales/OrderInput";
+import { lacksDomain, soFar, usual, type Written } from "#staff/pages/sales/OrderInput";
 import { blankDomain } from "#staff/pages/sales/SoldFields";
 
 import { euro } from "../support/reader.ts";
@@ -28,7 +28,6 @@ const free = { offers: [], payType: "free" } as const;
 const machine = product("1", free);
 const hosting = product("2", { ...free, requireDomain: true });
 const unpriced = product("3");
-const products = [machine, hosting, unpriced];
 
 const nothing: Written = {
   products: [],
@@ -41,26 +40,23 @@ const nothing: Written = {
   isConfirmed: true,
   invoicing: "sent",
 };
-const read = (written: Partial<Written>) => soFar({ ...nothing, ...written }, products);
+const read = (written: Partial<Written>) => soFar({ ...nothing, ...written });
 
 describe("What an order comes to while it is written", () => {
   it("is nothing as long as nothing is chosen", () => {
     assert.deepStrictEqual(read({}), { cart: null, openItems: [], openNames: [], isReductionOpen: false });
   });
 
-  it("is known for what is filled in, and says of the rest what it lacks", () => {
-    const { cart, openItems } = read({ products: [usual(machine), usual(hosting), usual(unpriced)] });
+  it("is known for what is filled in, and says what is not", () => {
+    const { cart, openItems } = read({ products: [usual(machine), usual(unpriced)] });
     assert.deepStrictEqual(Array.map(cart?.products ?? [], Struct.get("productId")), [machine.id]);
-    assert.deepStrictEqual(
-      Array.map(openItems, ({ item, lacks }) => [item.productId, lacks]),
-      [
-        [hosting.id, "domain"],
-        [unpriced.id, "rest"],
-      ],
-    );
-    const whole = read({ products: [{ ...usual(hosting), domain: "ada.example" }] });
-    assert.lengthOf(whole.openItems, 0);
-    assert.strictEqual(whole.cart?.products[0]?.domain, "ada.example");
+    assert.deepStrictEqual(Array.map(openItems, Struct.get("productId")), [unpriced.id]);
+  });
+
+  it("is known before a product has the domain that it needs", () => {
+    const isUnnamed = lacksDomain([machine, hosting]);
+    const { cart } = read({ products: [usual(machine), usual(hosting), { ...usual(hosting), domain: "ada.example" }] });
+    assert.deepStrictEqual(Array.map(cart?.products ?? [], isUnnamed), [false, true, false]);
   });
 
   it("has a domain once, though it was entered twice, and none that is not a name yet", () => {

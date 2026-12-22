@@ -3,7 +3,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Cart } from "../Cart.ts";
 import { WantedDomain } from "../DomainIdeas.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
   CartQuote,
   FoundDomains,
@@ -19,19 +19,24 @@ import { DomainRecord } from "../Whois.ts";
 import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { slug: Slug };
 
 export class StoreApi extends HttpApiGroup.make("store")
   .add(
+    /** The front of the shop: the groups that have something for sale, with their products and prices. */
     HttpApiEndpoint.get("front", "/", { query: Look, success: Storefront, error }),
     /** One group, also if it is hidden from the front. */
     HttpApiEndpoint.get("section", "/groups/:slug", { params, query: Look, success: StoreSection, error }),
+    /** A product with its prices and everything that can be chosen. */
     HttpApiEndpoint.get("product", "/products/:slug", { params, query: Look, success: StoreProduct, error }),
+    /** The extensions of domains that can be ordered, with their prices. */
     HttpApiEndpoint.get("extensions", "/extensions", { query: Look, success: StoreExtensions, error }),
+    /** Whether a domain can be had, and the same name with other extensions, with what each costs. */
     HttpApiEndpoint.get("findDomains", "/domains", {
       query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
       success: FoundDomains,
-      error,
+      error: limited,
     })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "domainSearch"),
@@ -39,16 +44,16 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("suggestDomains", "/suggestions", {
       query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
       success: FoundDomains,
-      error,
+      error: limited,
     })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "domainSearch"),
     /** What the registry says of a name with an extension that is on sale, such as who has it. */
-    HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error })
+    HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "domainSearch"),
     /** What a cart costs. Nothing is ordered. */
-    HttpApiEndpoint.post("quote", "/quotes", { query: Look, payload: Cart, success: CartQuote, error }),
+    HttpApiEndpoint.post("quote", "/quotes", { query: Look, payload: Cart, success: CartQuote, error: limited }),
   )
   .middleware(VisitorAccess)
   .prefix("/store") {}

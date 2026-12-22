@@ -16,6 +16,7 @@ export const reports: StaffTexts["reports"] = {
     Mails: "Jede versendete E-Mail und ob sie angekommen ist.",
     IncomingMails: "Jede eingegangene E-Mail und was daraus geworden ist.",
     Failures: "Aufgaben, die fehlgeschlagen sind und auf jemanden warten.",
+    Mistakes: "Wo wsctl selbst einen Fehler gemacht hat, zu finden über den angezeigten Code.",
   },
   find: "Bericht suchen",
   books: {

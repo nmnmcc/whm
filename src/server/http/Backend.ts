@@ -1,16 +1,48 @@
 /** The API as one effect, which the server calls for requests from outside, and for the pages it renders. */
-import { Context, Deferred, Effect, Layer, Number, Ref, Scope } from "effect";
-import { Headers, HttpClient, HttpClientRequest, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Array, Context, Deferred, Effect, Function, Layer, Number, Ref, Scope } from "effect";
+import {
+  Headers,
+  HttpClient,
+  HttpClientRequest,
+  HttpRouter,
+  HttpServerError,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
+import { HttpApi } from "effect/http-api";
+
+import { Api as Contract } from "#domain/api/Api";
+import { openapiPath } from "#domain/api/StaffSide";
 
 import { Site } from "../Site.ts";
 import * as Api from "./Api.ts";
 import * as Gateways from "./Gateways.ts";
 import * as MailConsent from "./MailConsent.ts";
+import * as Protocol from "./Protocol.ts";
 
 /** What comes with each request. */
 type Requested = HttpServerRequest.HttpServerRequest | Scope.Scope;
 
-const api = HttpRouter.toHttpEffect(Layer.mergeAll(Api.layer, Gateways.layer, MailConsent.layer));
+/** What others than the pages and programs call has no part in the contract. */
+const besides = [...Gateways.routes, MailConsent.route];
+
+const contracted = Array.empty<Protocol.Known>();
+HttpApi.reflect(Contract, {
+  onGroup: Function.constVoid,
+  onEndpoint: ({ endpoint }) => void contracted.push(endpoint),
+});
+
+/** The description of the contract is no part of it either. */
+const stranger = Protocol.strangers([...contracted, ...besides, { method: "GET", path: openapiPath }]);
+
+const api = HttpRouter.toHttpEffect(Layer.merge(Api.layer, HttpRouter.addAll(besides))).pipe(
+  Effect.map(
+    Effect.catchIf(
+      (error) => HttpServerError.isHttpServerError(error) && error.reason._tag === "RouteNotFound",
+      () => stranger,
+    ),
+  ),
+);
 type Answer = Effect.Success<typeof api>;
 
 export class Backend extends Context.Service<

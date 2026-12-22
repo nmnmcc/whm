@@ -19,6 +19,7 @@ const oneFile = Schema.Struct({
 
 export class LookApi extends HttpApiGroup.make("look")
   .add(
+    /** The files that make the look of the pages, such as the logo and the typeface. */
     HttpApiEndpoint.get("files", "/look/files", {
       success: forEachFile(Schema.NullOr(Shown)),
       error,
@@ -28,6 +29,7 @@ export class LookApi extends HttpApiGroup.make("look")
       NeedsOfStaff,
       "settings.change",
     ),
+    /** Takes a file of the look away, such as the logo. */
     HttpApiEndpoint.delete("removeFile", "/look/files/:kind", { params: file, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
@@ -38,6 +40,7 @@ export class LookApi extends HttpApiGroup.make("look")
       success: Schema.Struct({ texts: Schema.Array(UsualText), count: Schema.Int }),
       error,
     }),
+    /** Says something on the pages in the words of the operator, in one language. */
     HttpApiEndpoint.put("saveText", "/look/texts", { payload: OwnTextInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",

@@ -222,8 +222,9 @@ layer(World.layer)("The database", (test) => {
       const unnoted = yield* client`
         SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND NOT EXISTS (
           SELECT FROM pg_trigger WHERE tgrelid = tablename::regclass AND tgfoid = 'note_change'::regproc
-        )`;
-      assert.deepStrictEqual(unnoted, [{ tablename: "changes" }]);
+        ) ORDER BY tablename`;
+      // No answer shows what these say.
+      assert.deepStrictEqual(unnoted, [{ tablename: "changes" }, { tablename: "kept_calls" }, { tablename: "tries" }]);
     }),
   );
 });

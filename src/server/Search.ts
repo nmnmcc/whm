@@ -8,6 +8,7 @@ import {
   CustomerId,
   DomainId,
   InvoiceId,
+  MistakeId,
   OrderId,
   PayMethodId,
   QuoteId,
@@ -25,7 +26,19 @@ import { ofCustomer, ofInvoice, ofName, ofOrder, ofProduct, serviceName } from "
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 
-const { contacts, customers, domains, invoices, orders, payMethods, quotes, services, tickets, transactions } = tables;
+const {
+  contacts,
+  customers,
+  domains,
+  invoices,
+  mistakes,
+  orders,
+  payMethods,
+  quotes,
+  services,
+  tickets,
+  transactions,
+} = tables;
 
 type Ids = ReadonlyArray<string>;
 type Hits<H extends Hit> = ReadonlyArray<readonly [id: string, hit: H]>;
@@ -193,6 +206,17 @@ export const places = {
       return Array.map(found, ({ id, ...card }) => [id, { _tag: "Card", ...card }]);
     }),
   }),
+  Mistake: place({
+    table: mistakes,
+    text: searchable.mistake(mistakes),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.mistakes.findMany({
+        where: { id: { in: Array.map(ids, (id) => MistakeId.make(id)) } },
+      });
+      return Array.map(found, (mistake) => [mistake.id, { _tag: "Mistake", ...mistake }]);
+    }),
+  }),
 };
 
 const Candidate = Schema.Struct({ kind: HitKind, id: Schema.String, closeness: Schema.Int });
@@ -216,8 +240,13 @@ const best = Effect.fnUntraced(function* (search: string, each: number, kinds: R
   return yield* Effect.orDie(Effect.forEach(rows, (row) => decode(row)));
 });
 
-/** The last four digits of a card are all that wsctl knows of its number. */
-const isCard = (search: string) => /^\d{4}$/.test(search);
+/** The kinds that are only looked for with what can be theirs, as numbers are in everything. */
+const forms: Partial<Readonly<Record<HitKind, RegExp>>> = {
+  /** The last four digits of a card are all that wsctl knows of its number. */
+  Card: /^\d{4}$/u,
+  /** A code, or the trace that begins with it. */
+  Mistake: /^[\da-f]{8}(?:[\da-f]{24})?$/iu,
+};
 
 export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search) {
   const { permissions } = yield* self;
@@ -225,7 +254,7 @@ export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search
   if (!isEnough(search)) return [];
   const kinds = Array.filter(
     HitKind.literals,
-    (kind) => grants(permissions, needsOfHit[kind]) && (kind !== "Card" || isCard(search)),
+    (kind) => grants(permissions, needsOfHit[kind]) && forms[kind]?.test(search) !== false,
   );
   if (Array.isReadonlyArrayEmpty(kinds)) return [];
   const candidates = yield* best(search, each, kinds);

@@ -36,7 +36,9 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
   .add(...registrarWork, setContacts, release, remove)
   .annotateEndpoints(NeedsOfStaff, "services.commands")
   .add(
+    /** The domains, the newest first. */
     HttpApiEndpoint.get("list", "/domains", { query: StaffDomainFilter, success: Page(StaffDomainEntry), error }),
+    /** A domain, and what can be done with it. */
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: StaffDomainView, error }),
     /** Changes the record, and nothing at the registrar. */
     HttpApiEndpoint.put("edit", "/domains/:id", { params, payload: DomainEdit, error }).annotate(

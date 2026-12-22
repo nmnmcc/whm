@@ -12,13 +12,16 @@ const params = { id: QuoteId };
 
 export class QuotesApi extends HttpApiGroup.make("quotes")
   .add(
+    /** The quotes for the account, the newest first. */
     HttpApiEndpoint.get("list", "/quotes", { query: QuoteFilter, success: Page(QuoteEntry), error }),
+    /** A quote. */
     HttpApiEndpoint.get("get", "/quotes/:id", { params, success: QuoteView, error }),
     /** Answers the invoice that is due now. */
     HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", { params, success: InvoiceId, error }).annotate(
       NeedsOfCustomer,
       "quotes",
     ),
+    /** Declines a quote. */
     HttpApiEndpoint.post("decline", "/quotes/:id/refusal", { params, error }).annotate(NeedsOfCustomer, "quotes"),
   )
   .annotate(AreaOfCustomer, "quotes")

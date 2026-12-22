@@ -89,7 +89,7 @@ import {
 import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
-import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
+import { ActivityFilter, FailureFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
 import { AccessPointName, AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
@@ -534,6 +534,7 @@ export const StaffRoute = Route.union({
   Health: Route.make("/admin/health"),
   FirstSteps: Route.make("/admin/first-steps"),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
+  Mistakes: Route.make("/admin/errors", { search: MistakeFilter.fields }),
   DailyWork: Route.make("/admin/daily-work", {
     search: {
       ...DailyFilter.fields,
@@ -588,7 +589,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   FollowUp: "customers",
   Orders: "orders",
   OrderLabels: "settings",
-  NewOrder: "orders",
+  NewOrder: "orders.change",
   Order: "orders",
   Services: "services",
   NewService: "services",
@@ -718,6 +719,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Export: "reports",
   Activities: "logs",
   ModuleCalls: "logs",
+  Mistakes: "logs",
   Mails: "logs",
   Calendar: "any",
   Todos: "any",

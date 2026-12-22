@@ -139,6 +139,7 @@ export const rule: Messages["rule"] = {
   gateway_disabled: "このお支払い方法は利用できません。",
   invitation_not_open: "この担当者には、承諾待ちの招待がありません。",
   in_use: "使用中のため削除できません。",
+  in_progress: "同じリクエストをすでに受け付けており、まだ処理中です。少し待ってからもう一度お試しください。",
   reference_missing: "ここで選ばれた項目の一部はすでに存在しません。ページを再読み込みして選び直してください。",
   invoice_covers_time:
     "この請求書はサービスまたはドメインの利用期間を対象としています。その期間を無償にするか、改めて請求するかを選択してください。",
@@ -172,8 +173,6 @@ export const rule: Messages["rule"] = {
   module_unreachable:
     "コントロールパネル、レジストラ、決済サービス、メールサーバーまたはストレージに接続できません。しばらくしてからもう一度お試しください。",
   hook_not_encrypted: "アドレスは https:// で始まる必要があります。",
-  network_blocked:
-    "お使いのネットワークからは、このサイトにアクセスできません。お心当たりのない場合は、お問い合わせください。",
   only_staff: "この操作は当社でのみ承ります。お問い合わせください。",
   number_given: "この番号、またはより大きい番号がすでに使われています。番号は増やすことしかできません。",
   option_value_not_offered: "選択されたオプションに利用できないものがあります。",
@@ -257,7 +256,6 @@ export const rule: Messages["rule"] = {
     "テンプレートで一覧が単独の値として使われています。各項目の文面を {{#lines}} と {{/lines}} のような 2 つのタグで囲んでください。",
   termination_before_suspension: "サービスは停止した後でなければ削除できません。",
   server_full: "このサービスを収容できるサーバーがありません。",
-  too_many_attempts: "試行回数が多すぎます。数分後にもう一度お試しください。",
   totp_already_on: "認証アプリはすでに設定されています。",
   totp_wrong: "コードが正しくないか、すでに使用されています。",
   upgrade_not_offered: "サービスをこのように変更することはできません。",
@@ -285,4 +283,25 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung には、振込先の銀行口座など、支払い方法の記載が必要です。",
   einvoice_seller_peppol: "Peppol で送信するには、売り手の Peppol ID が必要です。",
   einvoice_buyer_peppol: "Peppol で受信するには、アカウントの Peppol ID が必要です。",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "すでに存在しません。",
+  reused: "この Idempotency-Key は、すでに別のリクエストで使われています。リクエストごとに別のキーを使ってください。",
+  unauthorized: "サインインしていないか、サインインの期限が切れています。サインインしてください。",
+  forbidden: {
+    permission: "この操作を行う権限がありません。",
+    owner: "この操作を行えるのは、アカウントの所有者だけです。",
+    in_person: "この操作はご本人だけが行えます。プログラムや代理の方は行えません。",
+    second_step: "先にサインインの 2 段階目を設定してください。設定するまで、ほかの操作はできません。",
+    network: "このキーは、呼び出し元のネットワークでは使えません。",
+    blocked:
+      "お使いのネットワークからは、このサイトにアクセスできません。お心当たりのない場合は、お問い合わせください。",
+    other_site: "別のウェブサイトから送信されたため、操作は行われませんでした。",
+  },
+  tooMany: (time) => `試行回数が多すぎます。${time} 以降にもう一度お試しください。`,
+  unproven: "人による送信であることを確認できませんでした。もう一度お試しください。",
+  unconfirmed: "ご本人であることが確認されなかったため、操作は行われませんでした。",
+  broken: (code) =>
+    `こちらで問題が発生しました。しばらくしてからもう一度お試しください。お問い合わせの際は、コード ${code} をお伝えください。`,
 };

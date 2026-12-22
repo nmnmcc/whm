@@ -3,6 +3,7 @@ import { Array, Effect, Schema, Struct } from "effect";
 
 import type { Recurring } from "#domain/Cycle";
 import type { CustomerId, ProductId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { Assortment, Choosable, type Sale, SoldCart } from "#domain/Selling";
 import { CartQuote } from "#domain/Store";
 import { Writer } from "#server/database/Database";
@@ -114,6 +115,31 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       assert.lengthOf(yield* servicesOf(id), 2);
       const own = { ...World.cartProduct(plan), addons: [{ productId: secret, quantity: 1 }] };
       yield* refusal(World.order(id, { products: [own] }), "addon_not_offered");
+    }),
+  );
+
+  test.effect("is told in the language of whoever asks, while the invoice has that of the customer", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const agreed = sold(yield* World.addProduct({ prices: { monthly: 1000 } }), "monthly", {
+        fees: { price: 1000, setup: 500 },
+      });
+      const cart = yield* cartWith({ products: [agreed] });
+      const linesIn = (language: Language) =>
+        Effect.map(reading(id, Selling.quote(cart, language)), ({ products }) =>
+          Array.map(
+            Array.flatMap(products, ({ lines }) => lines),
+            ({ description }) => description,
+          ),
+        );
+      assert.include(yield* linesIn("de"), "Plan 1 – Einrichtungsgebühr");
+      assert.include(yield* linesIn("en"), "Plan 1 – setup fee");
+      yield* sell(id, { products: [agreed] });
+      const [invoice] = yield* World.unpaid(id);
+      assert.include(
+        Array.map(invoice?.items ?? [], ({ description }) => description),
+        "Plan 1 – setup fee",
+      );
     }),
   );
 

@@ -320,14 +320,10 @@ export const common: Common = {
   },
   failure: {
     title: "Algo deu errado",
-    missing: "Isto não existe mais.",
-    forbidden: "Você não tem permissão para fazer isto.",
     invalid: "Algo no formulário não está certo. Confira o que você digitou.",
-    tooMany: "Foram muitas tentativas de uma vez. Aguarde um momento.",
+    tooLarge: "O que você enviou é grande demais.",
     unreachable: "Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.",
     broken: "Algo deu errado do nosso lado. Tente de novo mais tarde.",
-    unproven: "Não foi possível confirmar que uma pessoa enviou isto. Tente de novo.",
-    unconfirmed: "Nada foi feito, porque você não confirmou que é você.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Preencha este campo.",

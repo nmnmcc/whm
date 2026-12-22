@@ -14,6 +14,9 @@ const note = { ...params, noteId: CustomerNoteId };
 
 export class CustomerNotesApi extends HttpApiGroup.make("customerNotes")
   .add(
+    /**
+     * The notes that staff write about a customer, those that stick first. The pages of the customer do not show them.
+     */
     HttpApiEndpoint.get("list", "/customers/:id/notes", { params, success: Schema.Array(NoteView), error }),
     /** Whoever sees something of a customer sees what sticks to it. */
     HttpApiEndpoint.get("sticky", "/customers/:id/sticky-notes", {
@@ -21,17 +24,20 @@ export class CustomerNotesApi extends HttpApiGroup.make("customerNotes")
       success: Schema.Array(NoteView),
       error,
     }).annotate(NeedsOfStaff, { oneOf: ["customers", "orders", "billing", "services", "support", "projects"] }),
+    /** Writes a note about a customer. */
     HttpApiEndpoint.post("add", "/customers/:id/notes", {
       params,
       payload: NoteInput,
       success: CustomerNoteId,
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
+    /** Changes a note about a customer. */
     HttpApiEndpoint.put("edit", "/customers/:id/notes/:noteId", { params: note, payload: NoteInput, error }).annotate(
       NeedsOfStaff,
       "customers.change",
     ),
     // Removing a note changes the account. It does not delete it.
+    /** Deletes a note about a customer. */
     HttpApiEndpoint.delete("remove", "/customers/:id/notes/:noteId", { params: note, error }).annotate(
       NeedsOfStaff,
       "customers.change",

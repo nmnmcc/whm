@@ -32,4 +32,4 @@ const returned = Effect.gen(function* () {
   );
 }).pipe(Effect.map((page) => HttpServerResponse.redirect(page, { status: 303 })));
 
-export const layer = HttpRouter.add("GET", consentPath, returned);
+export const route = HttpRouter.route("GET", consentPath, returned);

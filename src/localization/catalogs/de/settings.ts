@@ -610,7 +610,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren",
-      help: "Aufrufe von Panels, Registraren und Zahlungsanbietern, fehlgeschlagene Aufgaben, gesendete Benachrichtigungen und die Tage der täglichen Arbeiten.",
+      help: "Aufrufe von Panels, Registraren und Zahlungsanbietern, fehlgeschlagene Aufgaben, Fehler von wsctl, gesendete Benachrichtigungen und die Tage der täglichen Arbeiten.",
     },
     deleteActivitiesAfter: {
       label: "Aktivitätsprotokoll löschen nach",

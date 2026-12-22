@@ -6,7 +6,7 @@ import { type Cart, KeptDomain, CartProduct, languageFor, Quantity } from "#doma
 import { Cycle } from "#domain/Cycle";
 import { ProductId } from "#domain/Ids";
 import { Look, type StoreProduct } from "#domain/Store";
-import { HostName } from "#domain/Text";
+import type { HostName } from "#domain/Text";
 
 import { Item } from "../../Basket.ts";
 import type { Wanted } from "./Trial.ts";
@@ -101,8 +101,7 @@ export const wantedOf = (configuration: Configuration, { name: called, productId
   renewals: [],
 });
 
-/** Stand for what is not written yet. No price depends on them. */
-const anyDomain = HostName.make("example.com");
+/** Stands for the code of a transfer that is not written yet. No price depends on it. */
 const anyCode = "code";
 
 /** As much of a configuration as a price can be asked for while it is written. */
@@ -111,9 +110,8 @@ export const pricedOf = (written: Written, productId: CartProduct["productId"]):
     Schema.decodeOption(Configuration)({ ...written, domain: null }),
     Option.map((configuration) => {
       const domain = Option.getOrNull(Schema.decodeUnknownOption(Domain)(written.domain));
-      const host = written.domain === null ? null : (domain?.name ?? anyDomain);
       return {
-        products: [productOf(configuration, productId, host)],
+        products: [productOf(configuration, productId, domain?.name ?? null)],
         domains: Array.map(domainsOf(domain), (one) => ({ ...one, authCode: one.authCode ?? anyCode })),
         renewals: [],
         renewedServices: [],

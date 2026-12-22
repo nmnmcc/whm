@@ -1,0 +1,1 @@
+ALTER TABLE "tries" SET UNLOGGED;

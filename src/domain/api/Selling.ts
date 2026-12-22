@@ -23,13 +23,17 @@ export class SellingApi extends HttpApiGroup.make("selling")
       success: Assortment,
       error,
     }).annotate(NeedsOfStaff, sellers),
+    /** What can be chosen for a product when staff order it for a customer. */
     HttpApiEndpoint.get("choosable", "/customers/:id/assortment/:productId", {
       params: { ...params, productId: ProductId },
       query: { cycle: Cycle },
       success: Choosable,
       error,
     }).annotate(NeedsOfStaff, sellers),
-    /** What an order would cost, in the language of whoever asks. Its invoice is written in that of the customer. Nothing is ordered. */
+    /**
+     * What an order would cost, in the language of whoever asks. Its invoice is written in that of the customer. Nothing
+     * is ordered. A product that needs a domain has a price before it has one.
+     */
     HttpApiEndpoint.post("quote", "/customers/:id/order-quotes", {
       params,
       query: { language: Language },
@@ -37,6 +41,7 @@ export class SellingApi extends HttpApiGroup.make("selling")
       success: CartQuote,
       error,
     }).annotate(NeedsOfStaff, "orders.change"),
+    /** Orders something for a customer, as staff do on the phone. */
     HttpApiEndpoint.post("sell", "/customers/:id/orders", {
       params,
       payload: Sale,

@@ -135,6 +135,7 @@ export const rule: Messages["rule"] = {
   gateway_disabled: "此付款方式無法使用。",
   invitation_not_open: "此聯絡人沒有待接受的邀請。",
   in_use: "此項目仍在使用中，無法刪除。",
+  in_progress: "相同的請求先前已經收到，仍在處理中。請稍後再試。",
   reference_missing: "此處所選的某個項目已不存在，請重新載入頁面後再選擇。",
   invoice_covers_time: "此帳單對應某項服務或網域的一段期間。請選擇免除這段期間的費用，或重新開立帳單。",
   invoice_not_draft: "此操作僅適用於草稿。",
@@ -163,7 +164,6 @@ export const rule: Messages["rule"] = {
   hook_not_encrypted: "位址必須以 https:// 開頭。",
   module_unavailable: "控制面板、註冊商、郵件伺服器或儲存服務不支援此操作。",
   module_unreachable: "無法連線至控制面板、註冊商、付款平台、郵件伺服器或儲存服務，請稍後再試。",
-  network_blocked: "無法從您所在的網路存取本網站。如果您認為有誤，請聯絡我們。",
   only_staff: "此操作只能由我們為您辦理，請與我們聯絡。",
   number_given: "此編號或更大的編號已被使用。編號只能遞增。",
   option_value_not_offered: "所選的某個選項無法使用。",
@@ -236,7 +236,6 @@ export const rule: Messages["rule"] = {
     "範本把清單當作單一文字使用。請將每一項要顯示的內容放在兩個標籤之間，例如 {{#lines}} 和 {{/lines}}。",
   termination_before_suspension: "服務必須先暫停，之後才能刪除。",
   server_full: "沒有可容納此服務的伺服器。",
-  too_many_attempts: "嘗試次數過多，請幾分鐘後再試。",
   totp_already_on: "已設定驗證器。",
   totp_wrong: "驗證碼錯誤或已使用過。",
   upgrade_not_offered: "無法以此方式變更該服務。",
@@ -259,4 +258,23 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung 需要說明付款方式，例如收款的銀行帳戶。",
   einvoice_seller_peppol: "賣方需要 Peppol 識別碼才能透過 Peppol 傳送。",
   einvoice_buyer_peppol: "此帳戶需要 Peppol 識別碼才能透過 Peppol 接收。",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "內容已不存在。",
+  reused: "此 Idempotency-Key 已隨另一個請求使用過。請為每個請求使用各自的鍵。",
+  unauthorized: "您尚未登入，或登入已失效。請登入。",
+  forbidden: {
+    permission: "您沒有執行此操作的權限。",
+    owner: "只有帳戶的擁有者才能執行此操作。",
+    in_person: "此操作只能由本人執行，程式或代理人員均不能執行。",
+    second_step: "請先設定登入的第二步驗證。在此之前，您無法執行其他操作。",
+    network: "此金鑰不能在發出呼叫的網路中使用。",
+    blocked: "無法從您所在的網路存取本網站。如果您認為有誤，請聯絡我們。",
+    other_site: "此請求來自其他網站，操作未執行。",
+  },
+  tooMany: (time) => `嘗試次數過多，請在 ${time} 後再試。`,
+  unproven: "無法確認這是由真人送出的。請再試一次。",
+  unconfirmed: "由於您未確認是本人，操作未執行。",
+  broken: (code) => `我們這邊發生問題，請稍後再試。如需向我們詢問，請提供代碼 ${code}。`,
 };

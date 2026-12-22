@@ -479,7 +479,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "保留模块日志",
-      help: "对控制面板、注册商和支付平台的调用、失败的任务、已发送的通知以及每日任务的记录。",
+      help: "对控制面板、注册商和支付平台的调用、失败的任务、wsctl 的错误、已发送的通知以及每日任务的记录。",
     },
     deleteActivitiesAfter: { label: "活动日志删除期限", help: "至少 30 天。此前客户和员工的操作将无法再查询。" },
     deleteMailsAfter: { label: "已发邮件删除期限", help: "至少 30 天。员工的日志和客户的账户中都不再显示。" },

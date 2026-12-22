@@ -8,6 +8,10 @@ export const store: CustomerTexts["store"] = {
   nothing: "Rien n’est en vente ici pour le moment.",
   soldOut: "Épuisé",
   soldOutNow: "Ce produit est épuisé pour le moment.",
+  choose: (name) => `Choisir ${name}`,
+  recommended: "Recommandé",
+  included: "Inclus",
+  without: "Non inclus",
   pricesIn: "Prix en",
   price: {
     free: (_price: string): string => `gratuit`,

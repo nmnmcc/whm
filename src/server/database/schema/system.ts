@@ -28,6 +28,7 @@ import type {
   ExportId,
   FailureId,
   HookId,
+  MistakeId,
   PortraitId,
   RoleId,
   StoreId,
@@ -45,6 +46,7 @@ import type { Email, HostName } from "#domain/Text";
 import { type AfterAnswer, Counter, DocumentKind, StaffNotice } from "#domain/Vocabulary";
 
 import { address, bytes, day, id, instant, json, network } from "../columns.ts";
+import { searchable } from "../Search.ts";
 
 export const deliveryStatus = pgEnum("delivery_status", DeliveryStatus.literals);
 
@@ -78,6 +80,40 @@ export const leases = snakeCase.table("leases", {
   holder: uuid().notNull(),
   until: instant().notNull(),
 });
+
+/**
+ * How often strangers have tried what has a limit. A try is taken from those
+ * that they have, and comes back after a while. The table is not in the log
+ * of the database, as nobody misses it after a crash.
+ */
+export const tries = snakeCase.table("tries", {
+  /** A digest of who tried what, as that can have the address of a person. */
+  subject: bytes().primaryKey(),
+  /** When none is missing any more. */
+  backAt: instant().notNull(),
+});
+
+/**
+ * What came of the calls to which a program gave a key of its own, so that it
+ * can ask again without anything being done again. A call is noted with the
+ * first change that it makes.
+ */
+export const keptCalls = snakeCase.table(
+  "kept_calls",
+  {
+    /** A digest of the session or of the ID of the key that made the call. */
+    caller: bytes().notNull(),
+    key: text().notNull(),
+    /** A digest of what was asked for. */
+    fingerprint: bytes().notNull(),
+    /** The one of several calls at the same time that does it. */
+    holder: uuid().notNull(),
+    /** Sealed, as it can have a secret. There is none before the call ends, or if wsctl did not live to see that. */
+    answer: bytes(),
+    begunAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.caller, t.key] }), index().on(t.begunAt)],
+);
 
 const transactionId = customType<{ data: string }>({ dataType: () => "xid8" });
 
@@ -327,6 +363,27 @@ export const templateFiles = snakeCase.table(
     storeId: storeOf(),
   },
   (t) => [index().on(t.templateId), unique().on(t.storedAs), index().on(t.storeId)],
+);
+
+/**
+ * At what wsctl itself has failed, so that staff find what somebody tells them
+ * the code of. The cause is not here, as it can name anything.
+ */
+export const mistakes = snakeCase.table(
+  "mistakes",
+  {
+    id: id<MistakeId>(),
+    trace: text().notNull().unique(),
+    method: text().notNull(),
+    path: text().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.createdAt),
+    index("mistakes_searchable").using("gin", sql`${searchable.mistake(t)} gin_trgm_ops`),
+  ],
 );
 
 /** A job that was given up. Staff have it done again, or do without. */

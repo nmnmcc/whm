@@ -5,6 +5,7 @@ import {
   boolean,
   check,
   doublePrecision,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -36,6 +37,7 @@ import type {
   TldFeeId,
   TldPriceId,
   TemplateId,
+  TraitId,
 } from "#domain/Ids";
 import { hasSecretKeys, PanelName, type RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
@@ -47,7 +49,7 @@ import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { Filling, type Fingerprint } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
-import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
+import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import {
   ExtensionLabel,
   type Hue,
@@ -266,6 +268,8 @@ export const products = snakeCase.table(
   },
   (t) => [
     unique("products_slug_taken").on(t.slug),
+    // What belongs to a product as one of its section goes by both.
+    unique().on(t.id, t.groupId),
     index().on(t.groupId),
     check("products_place", sql`num_nonnulls(${t.groupId}, ${t.slug}) <> 1`),
     check("products_feature", sql`${t.feature} is null or (${t.module} is null and ${t.groupId} is null)`),
@@ -275,6 +279,57 @@ export const products = snakeCase.table(
     check("products_periods", sql`${t.periods} is null or (${t.periods} >= 1 and ${t.payType} = 'recurring')`),
     check("products_renew_ahead", sql`${t.renewAhead} is null or ${t.payType} = 'recurring'`),
     check("products_term_days", sql`${t.termDays} >= 1`),
+  ],
+);
+
+/** What the products of a section are compared by, such as their storage. */
+export const traits = snakeCase.table(
+  "traits",
+  {
+    id: id<TraitId>(),
+    groupId: uuid()
+      .$type<ProductGroupId>()
+      .notNull()
+      .references(() => productGroups.id, { onDelete: "cascade" }),
+    name: json(TranslatedLine).notNull(),
+    position: integer().notNull(),
+  },
+  (t) => [unique().on(t.id, t.groupId), index().on(t.groupId)],
+);
+
+/** What a product has of the traits of its section, and of no other one. */
+export const productTraits = snakeCase.table(
+  "product_traits",
+  {
+    productId: uuid().$type<ProductId>().notNull(),
+    traitId: uuid().$type<TraitId>().notNull(),
+    groupId: uuid().$type<ProductGroupId>().notNull(),
+    /** How much it has of it. Without a text it simply has it. */
+    value: json(MaybeLine).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.traitId] }),
+    index().on(t.traitId),
+    foreignKey({ columns: [t.productId, t.groupId], foreignColumns: [products.id, products.groupId] }).onDelete(
+      "cascade",
+    ),
+    foreignKey({ columns: [t.traitId, t.groupId], foreignColumns: [traits.id, traits.groupId] }).onDelete("cascade"),
+  ],
+);
+
+/** The product that a section recommends. There is one at most, and it stands in the section. */
+export const recommendations = snakeCase.table(
+  "recommendations",
+  {
+    groupId: uuid().$type<ProductGroupId>().primaryKey(),
+    productId: uuid().$type<ProductId>().notNull(),
+    /** What stands at it, if not the usual word. */
+    text: json(MaybeLine).notNull(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.productId, t.groupId], foreignColumns: [products.id, products.groupId] }).onDelete(
+      "cascade",
+    ),
   ],
 );
 

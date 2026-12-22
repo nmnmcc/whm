@@ -13,40 +13,55 @@ import {
   SignIn,
   SignInAnswer,
 } from "../Credentials.ts";
-import { NotFound, Refused, Unauthorized } from "../Errors.ts";
+import { NotFound, Refused, Unauthorized, TooMany } from "../Errors.ts";
 import { PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
 import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { realm: Realm };
 
 export class EntranceApi extends HttpApiGroup.make("entrance")
   .add(
-    HttpApiEndpoint.post("register", "/registration", { payload: Registration, error })
+    /** Makes an account for somebody new, and signs them in. */
+    HttpApiEndpoint.post("register", "/registration", { payload: Registration, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "registration"),
     /** Says what is still to be shown, if the password alone does not do. The same call then has that too. */
-    HttpApiEndpoint.post("signIn", "/sessions/:realm", { params, payload: SignIn, success: SignInAnswer, error })
+    HttpApiEndpoint.post("signIn", "/sessions/:realm", {
+      params,
+      payload: SignIn,
+      success: SignInAnswer,
+      error: limited,
+    })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "signIn"),
     /** Answers with what a browser needs to ask for a passkey. */
     HttpApiEndpoint.post("requestPasskey", "/sessions/:realm/passkey/request", {
       params,
       success: PasskeyRequest,
-      error,
+      error: limited,
     }),
-    HttpApiEndpoint.post("signInWithPasskey", "/sessions/:realm/passkey", { params, payload: PasskeyProof, error }),
+    /** Signs in with a passkey, which needs no password. */
+    HttpApiEndpoint.post("signInWithPasskey", "/sessions/:realm/passkey", {
+      params,
+      payload: PasskeyProof,
+      error: limited,
+    }),
     /** Has whoever is signed in show again that it is them, or says what they can show for that. */
     HttpApiEndpoint.post("confirm", "/sessions/:realm/confirmation", {
       params,
       payload: Confirmation,
       success: ConfirmationAnswer,
-      error: [...error, Unauthorized],
+      error: [...limited, Unauthorized],
     }),
+    /** Ends the session. */
     HttpApiEndpoint.delete("signOut", "/sessions/:realm", { params, error }),
-    HttpApiEndpoint.post("requestReset", "/sessions/:realm/password", { params, payload: ResetRequest, error })
+    /** Sends a link to choose a new password, if somebody has that address. The answer does not tell whether. */
+    HttpApiEndpoint.post("requestReset", "/sessions/:realm/password", { params, payload: ResetRequest, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "signIn"),
+    /** Chooses a new password with the link from a mail, and ends all sessions of that person. */
     HttpApiEndpoint.post("resetPassword", "/password", {
       payload: PasswordReset,
       success: Schema.Struct({ realm: Realm }),

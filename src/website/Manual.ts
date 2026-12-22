@@ -170,7 +170,7 @@ export const manual = (
               .attrs({ tabindex: "-1", "data-pagefind-body": "", "data-pagefind-weight": weights[page.part] })
               .children(
                 h.h1(page.title),
-                page.part === "guides" && h.p.class("manual-lead").children(page.description),
+                page.part !== "modules" && h.p.class("manual-lead").children(page.description),
                 inside?.before,
                 Prose(h, to, page, sections, files, paint, islands),
                 h.div.attr("data-pagefind-ignore", "").children(

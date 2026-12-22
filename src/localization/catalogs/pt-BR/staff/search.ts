@@ -18,5 +18,5 @@ export const search: StaffTexts["search"] = {
   nothing: "Nada foi encontrado.",
   all: "Mostrar todos os resultados",
   list: "Mostrar a lista completa",
-  what: "Clientes e contatos são encontrados por nome, empresa, e-mail, telefone ou número fiscal; serviços, por domínio, nome de usuário ou endereço IP; todo o resto, pelo número ou nome; pagamentos, pelo número no provedor de pagamento; e cartões salvos, pelos quatro últimos dígitos.",
+  what: "Clientes e contatos são encontrados por nome, empresa, e-mail, telefone ou número fiscal; serviços, por domínio, nome de usuário ou endereço IP; todo o resto, pelo número ou nome; pagamentos, pelo número no provedor de pagamento; e cartões salvos, pelos quatro últimos dígitos. Um erro do wsctl é encontrado pelo código que apareceu.",
 };

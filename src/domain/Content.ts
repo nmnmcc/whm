@@ -112,7 +112,8 @@ export interface Section extends Schema.Struct.Type<typeof section> {
   readonly sections: ReadonlyArray<Section>;
 }
 
-interface SectionEncoded extends Schema.Struct.Encoded<typeof section> {
+/** A section as it is sent. */
+export interface SectionEncoded extends Schema.Struct.Encoded<typeof section> {
   readonly sections: ReadonlyArray<SectionEncoded>;
 }
 

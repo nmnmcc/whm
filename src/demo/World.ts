@@ -30,6 +30,7 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
+import { RateLimiter } from "effect/persistence";
 
 import { Refused } from "#domain/Errors";
 import * as Captcha from "#server/Captcha";
@@ -215,7 +216,9 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.mails),
     Layer.provideMerge(Layer.merge(Elsewhere.layer, Internet.layer(Effect.succeed(Internet.sample)))),
     Layer.provideMerge(Program.core),
-    Layer.provideMerge(Layer.mergeAll(passwords, puzzles, leaks, openId, http, storage, copies, database)),
+    Layer.provideMerge(
+      Layer.mergeAll(passwords, puzzles, leaks, openId, http, storage, copies, database, RateLimiter.layerStoreMemory),
+    ),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(configuration(url)),
