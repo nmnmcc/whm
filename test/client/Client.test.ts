@@ -12,7 +12,7 @@ import { Backend } from "#server/http/Backend";
 import { operation } from "#server/Operation";
 import * as Staff from "#server/Staff";
 
-import { origin, patiently } from "../support/calls.ts";
+import { inVain, origin, patiently } from "../support/calls.ts";
 import { addAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
@@ -147,7 +147,7 @@ layer(services, { buildPerTest: true })("The client", (test) => {
             }),
           );
         };
-        return Effect.map(patiently(Effect.flip(wsctl.staffHosted.lookAgain().pipe(withFetch(fetch)))), ({ _tag }) => ({
+        return Effect.map(inVain(Effect.flip(wsctl.staffHosted.lookAgain().pipe(withFetch(fetch)))), ({ _tag }) => ({
           _tag,
           asked,
         }));

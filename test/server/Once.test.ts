@@ -2,6 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Deferred, Effect, Exit, Fiber, Layer, Redacted, type Schema, Scope, String } from "effect";
 import { HttpServer } from "effect/http";
 import { SqlClient } from "effect/sql";
+import { TestClock } from "effect/testing";
 
 import { catalogs } from "#localization/Catalogs";
 import * as Daily from "#server/Daily";
@@ -9,10 +10,11 @@ import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import { operation } from "#server/Operation";
+import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
 
-import { cookieOf, jsonOf, patiently, send } from "../support/calls.ts";
+import { cookieOf, inVain, jsonOf, patiently, send } from "../support/calls.ts";
 import * as TestDatabase from "../support/database.ts";
 import { addAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -145,7 +147,7 @@ layer(services, { buildPerTest: true })("A call with a key of its own", (test) =
       yield* add;
       const client = yield* SqlClient.SqlClient;
       yield* client`UPDATE kept_calls SET answer = NULL`;
-      const answer = yield* patiently(add);
+      const answer = yield* inVain(add);
       assert.strictEqual(answer.status, 409);
       assert.deepStrictEqual(yield* jsonOf(answer), {
         _tag: "Refused",
@@ -174,6 +176,42 @@ layer(services, { buildPerTest: true })("A call with a key of its own", (test) =
       const { errors } = yield* jsonOf(stranger);
       assert.deepNestedInclude({ errors }, { "errors[0].path": ["headers", "idempotency-key"] });
       assert.strictEqual(yield* customers, 0);
+    }),
+  );
+});
+
+/** The API on a machine that has much to do: it takes a second to put an answer away. */
+const busy = Backend.layer.pipe(
+  Layer.provide(
+    Layer.effect(
+      Vault,
+      Effect.map(Vault, (vault) =>
+        Vault.of({
+          ...vault,
+          seal: (purpose, secret) =>
+            Effect.andThen(
+              purpose === "call" ? TestClock.withLive(Effect.sleep("1 second")) : Effect.void,
+              vault.seal(purpose, secret),
+            ),
+        }),
+      ),
+    ),
+  ),
+  Layer.provide(HttpServer.layerServices),
+  Layer.provideMerge(World.layer),
+);
+
+layer(busy)("A call whose answer takes its time", (test) => {
+  test.effect("has the others with its key wait for it", () =>
+    Effect.gen(function* () {
+      const ask = yield* program;
+      const add = ask("/api/staff/customers", "kim", lee);
+      const answers = yield* patiently(Effect.all([add, add], { concurrency: "unbounded" }));
+      assert.deepStrictEqual(
+        Array.map(answers, ({ status }) => status),
+        [200, 200],
+      );
+      assert.strictEqual(yield* customers, 1);
     }),
   );
 });
