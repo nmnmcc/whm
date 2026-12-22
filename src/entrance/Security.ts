@@ -7,11 +7,12 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { QrCode } from "#components/QrCode";
-import { Facts, Moment } from "#components/Show";
-import { Table } from "#components/Table";
+import { KeptOnes, Settings } from "#components/Settings";
+import { Finish } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
-import { PasswordChange, SignInView, TotpActivation, TotpProposal } from "#domain/Credentials";
+import { PasswordChange, SignInPart, SignInView, TotpActivation, TotpProposal } from "#domain/Credentials";
 import { PasskeyId } from "#domain/Ids";
 import { PasskeyInput } from "#domain/Passkeys";
 import { RecoveryCodes } from "#domain/Password";
@@ -30,14 +31,25 @@ interface Calls<Change, Propose, Enable, Disable, Add, Remove, Renew> {
 
 const none = Redacted.make("");
 
-const hasSecondStep = ({ hasTotp, passkeys }: SignInView): boolean =>
-  hasTotp || Array.isReadonlyArrayNonEmpty(passkeys);
+const hasSecondStep = ({ passkeys, totpSince }: SignInView): boolean =>
+  totpSince !== null || Array.isReadonlyArrayNonEmpty(passkeys);
 
 /** Says at the top of the page that someone has to set up a second step, if they were sent there for that. */
 export const Demand = <M>(h: Html.H<M>, { messages: { entrance } }: Wording, signIn: SignInView) =>
   signIn.isDemanded && !hasSecondStep(signIn)
     ? h.p.class("notice notice-bad").children(entrance.security.demanded)
     : null;
+
+/** Where each part opens. */
+export const linksBy = (href: (part: SignInPart) => string): Readonly<Record<SignInPart, string>> => ({
+  password: href("password"),
+  totp: href("totp"),
+  passkeys: href("passkeys"),
+  codes: href("codes"),
+});
+
+/** Nothing is left to do in what is open in front of the page. */
+const Events = UiSchema.TaggedEnum({ Finished: {} });
 
 /** Makes it for one of the two sides, with its calls. */
 export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
@@ -70,8 +82,8 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
 
   const Message = UiSchema.TaggedEnum({
     Proposed: { proposal: TotpProposal },
-    Enabled: { codes: RecoveryCodes },
-    Told: { codes: RecoveryCodes },
+    /** Something is different now, and new codes may have come with it. */
+    Changed: { codes: RecoveryCodes },
     Kept: {},
   });
 
@@ -79,29 +91,69 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
     name: "Security",
     props: Schema.Struct({
       signIn: SignInView,
+      /** Which part is open. */
+      open: Schema.NullOr(SignInPart),
+      /** Where each of them opens, and where none does. */
+      links: Schema.Record(SignInPart, Schema.String),
+      back: Schema.String,
       /** Where someone goes on who was sent here to set up a second step before anything else. */
       onward: Schema.NullOr(Schema.String),
     }),
     /** The proposal and the codes are secrets, which keeps the whole model out of what the browser remembers. */
     model: Schema.Struct({ proposal: Schema.NullOr(TotpProposal), codes: RecoveryCodes }),
     message: Message,
+    events: Events,
     reads: { words: Words },
   }).make({
     init: () => ({ proposal: null, codes: [] }),
     update: {
       Proposed: ($, { proposal }) => ({ ...$.model, proposal }),
-      Enabled: (_, { codes }) => ({ proposal: null, codes }),
-      // Whoever adds one more thing gets no new codes, and those from before still stand there.
-      Told: ($, { codes }) => ({ ...$.model, codes: [...$.model.codes, ...codes] }),
-      Kept: ($) => ({ ...$.model, codes: [] }),
+      // Codes that were not kept yet stay where they are, and what is open with them.
+      Changed: ($, { codes: fresh }) => {
+        const codes = Array.isReadonlyArrayNonEmpty(fresh) ? fresh : $.model.codes;
+        const next = $.set({ proposal: null, codes });
+        return Array.isReadonlyArrayNonEmpty(codes) ? next : next.emit(Events.Finished());
+      },
+      Kept: ($) => {
+        const next = $.set({ ...$.model, codes: [] });
+        return $.props.open === null ? next : next.emit(Events.Finished());
+      },
     },
     view: (h, { codes: fresh, proposal }) => {
       const { words } = h.reads;
-      const { onward, signIn: own } = h.props;
-      const { entrance } = words.messages;
-      const { choose, security } = entrance;
+      const { back, links, onward, open, signIn: own } = h.props;
+      const { format, messages } = words;
+      const { choose, security, signIn: labels } = messages.entrance;
       const { codes, goOn, passkeys, password, ready, second, totp } = security;
       const isTwoStep = hasSecondStep(own);
+      const dayOf = (at: typeof own.totpSince & {}) => format.day(format.dayOf(at));
+
+      const told = () =>
+        h.div
+          .class("stack")
+          .children(
+            h.p(codes.freshHint),
+            h.ul(...Array.map(fresh, (code, index) => h.li.key(`${index}`).children(h.code(Redacted.value(code))))),
+            Button(h, { label: codes.kept, color: "filled", onPress: Message.Kept() }),
+          );
+
+      const changePassword = () =>
+        PasswordForm(h, {
+          props: {
+            success: own.hasPassword ? password.done : choose.done,
+            subject: null,
+            initial: { password: none },
+          },
+          onEmit: { Sent: () => Message.Changed({ codes: [] }) },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              fields.newPassword(fields.cell("password"), password.next),
+              // Who came in by another service may have none yet.
+              fields.finish(own.hasPassword ? password.save : choose.save, back),
+            );
+          },
+        });
 
       const enabling = ({ secret, uri }: typeof TotpProposal.Type) =>
         h.div.class("stack").children(
@@ -111,123 +163,158 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
           h.p(totp.confirm),
           EnableForm(h, {
             props: { success: null, subject: null, initial: { secret, code: none } },
-            onEmit: { Sent: ({ result }) => Message.Enabled({ codes: result }) },
+            onEmit: { Sent: ({ result }) => Message.Changed({ codes: result }) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                fields.code(fields.cell("code"), { label: entrance.signIn.code }),
-                fields.submit(totp.turnOn),
+                fields.code(fields.cell("code"), { label: labels.code }),
+                fields.finish(totp.turnOn, back),
               );
             },
           }),
         );
 
-      const told = () =>
-        h.section
-          .class("notice notice-good stack")
-          .children(
-            h.h2(codes.fresh),
-            h.p(codes.freshHint),
-            h.ul(...Array.map(fresh, (code, index) => h.li.key(`${index}`).children(h.code(Redacted.value(code))))),
-            Button(h, { label: codes.kept, color: "tonal", onPress: Message.Kept() }),
-          );
+      const changeTotp = () =>
+        own.totpSince !== null
+          ? h.div.class("stack").children(
+              h.p(totp.isOn(dayOf(own.totpSince))),
+              Finish(
+                h,
+                words,
+                back,
+                DisableButton(h, {
+                  props: {
+                    subject: null,
+                    label: totp.turnOff,
+                    look: "bad",
+                    doubt: { question: totp.question, consequence: totp.consequence },
+                  },
+                  onEmit: { Done: () => Message.Changed({ codes: [] }) },
+                }),
+              ),
+            )
+          : proposal === null
+            ? h.div.class("stack").children(
+                h.p(totp.intro),
+                Finish(
+                  h,
+                  words,
+                  back,
+                  ProposeButton(h, {
+                    props: { subject: null, label: totp.start, look: "primary" },
+                    onEmit: { Done: ({ result }) => Message.Proposed({ proposal: result }) },
+                  }),
+                ),
+              )
+            : enabling(proposal);
 
-      return h.div.class("stack-l stack").children(
-        h.div.attr("role", "status").children(Array.isReadonlyArrayNonEmpty(fresh) && told()),
-        onward !== null && isTwoStep && h.p(ready, " ", h.a.attrs({ href: onward, rel: "external" }).children(goOn)),
-        h.section.class("stack").children(
-          h.h2(password.title),
-          PasswordForm(h, {
-            props: {
-              success: own.hasPassword ? password.done : choose.done,
-              subject: null,
-              initial: { password: none },
-            },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.newPassword(fields.cell("password"), password.next),
-                // Who came in by another service may have none yet.
-                fields.submit(own.hasPassword ? password.save : choose.save),
-              );
-            },
-          }),
-        ),
-        h.section.class("stack").children(
-          h.h2(second.title),
-          h.p(isTwoStep ? second.isOn : second.isOff),
-          h.h3(totp.title),
-          h.p(own.hasTotp ? totp.isOn : totp.isOff),
-          own.hasTotp
-            ? DisableButton(h, {
-                props: {
-                  subject: null,
-                  label: totp.turnOff,
-                  look: "bad",
-                  doubt: { question: totp.question, consequence: totp.consequence },
-                },
-              })
-            : proposal === null
-              ? ProposeButton(h, {
-                  props: { subject: null, label: totp.start },
-                  onEmit: { Done: ({ result }) => Message.Proposed({ proposal: result }) },
-                })
-              : enabling(proposal),
-          h.h3(passkeys.title),
+      const changePasskeys = () =>
+        h.div.class("stack").children(
           h.p(passkeys.intro),
           Array.isReadonlyArrayNonEmpty(own.passkeys) &&
-            Table(h, words, {
-              rows: own.passkeys,
-              key: ({ id }) => id,
-              columns: [
-                { name: passkeys.name, cell: ({ name }) => name },
-                { name: passkeys.since, cell: ({ createdAt }) => Moment(h, words, createdAt), needsName: true },
-                {
-                  name: passkeys.used,
-                  cell: ({ lastUsedAt }) => (lastUsedAt === null ? passkeys.never : Moment(h, words, lastUsedAt)),
-                  needsName: true,
-                },
-                {
-                  name: null,
-                  cell: ({ id, name }) =>
-                    RemoveButton(h, {
-                      key: id,
-                      props: {
-                        subject: id,
-                        label: passkeys.remove,
-                        look: "plain",
-                        doubt: { question: passkeys.question(name), consequence: passkeys.consequence },
-                      },
-                    }),
-                },
-              ],
-            }),
+            KeptOnes(
+              h,
+              passkeys.title,
+              Array.map(own.passkeys, ({ createdAt, id, lastUsedAt, name }) => ({
+                key: id,
+                name,
+                icon: "passkey",
+                state: passkeys.about(dayOf(createdAt), lastUsedAt === null ? null : dayOf(lastUsedAt)),
+                action: RemoveButton(h, {
+                  props: {
+                    subject: id,
+                    label: passkeys.remove,
+                    look: "plain",
+                    doubt: { question: passkeys.question(name), consequence: passkeys.consequence },
+                  },
+                  onEmit: { Done: () => Message.Changed({ codes: [] }) },
+                }),
+              })),
+            ),
           PasskeyForm(h, {
             props: { success: passkeys.added, subject: null, initial: { name: "" } },
-            onEmit: { Sent: ({ result }) => Message.Told({ codes: result }) },
+            onEmit: { Sent: ({ result }) => Message.Changed({ codes: result }) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.text(fields.cell("name"), { label: passkeys.name, hint: passkeys.nameHint }),
-                fields.submit(passkeys.add),
+                fields.finish(passkeys.add, back),
               );
             },
           }),
-        ),
-        isTwoStep &&
-          h.section.class("stack").children(
-            h.h2(codes.title),
-            h.p(codes.intro),
-            Facts(h, [[codes.left, words.format.number(own.codesLeft)]]),
+        );
+
+      const changeCodes = () =>
+        h.div.class("stack").children(
+          h.p(codes.intro),
+          h.p(codes.left(format.number(own.codesLeft))),
+          Finish(
+            h,
+            words,
+            back,
             RenewButton(h, {
               props: {
                 subject: null,
                 label: codes.renew,
                 doubt: { question: codes.question, consequence: codes.consequence },
               },
-              onEmit: { Done: ({ result }) => Message.Told({ codes: result }) },
+              onEmit: { Done: ({ result }) => Message.Changed({ codes: result }) },
             }),
           ),
+        );
+
+      const parts = {
+        password: { title: password.title, form: changePassword },
+        totp: { title: totp.title, form: changeTotp },
+        passkeys: { title: passkeys.title, form: changePasskeys },
+        codes: { title: codes.title, form: changeCodes },
+      };
+      const hasFresh = Array.isReadonlyArrayNonEmpty(fresh);
+      const part = open === null || (open === "codes" && !isTwoStep) ? null : parts[open];
+
+      return h.div.class("stack").children(
+        // Whoever closes the window with codes that were not kept yet still finds them.
+        h.div
+          .attr("role", "status")
+          .children(
+            hasFresh &&
+              part === null &&
+              h.section.class("notice notice-good stack").children(h.h2(codes.fresh), told()),
+          ),
+        onward !== null && isTwoStep && h.p(ready, " ", h.a.attrs({ href: onward, rel: "external" }).children(goOn)),
+        Settings(h, words, { title: security.how, about: isTwoStep ? second.isOn : second.isOff }, [
+          {
+            name: password.title,
+            icon: "password",
+            state: own.hasPassword ? password.isSet : password.isMissing,
+            href: links.password,
+          },
+          {
+            name: totp.title,
+            icon: "phonelink_lock",
+            state: own.totpSince === null ? totp.isOff : totp.isOn(dayOf(own.totpSince)),
+            href: links.totp,
+          },
+          {
+            name: passkeys.title,
+            icon: "passkey",
+            state: Array.isReadonlyArrayNonEmpty(own.passkeys)
+              ? format.list(Array.map(own.passkeys, ({ name }) => name))
+              : passkeys.none,
+            href: links.passkeys,
+          },
+          isTwoStep && {
+            name: codes.title,
+            icon: "pin",
+            state: codes.left(format.number(own.codesLeft)),
+            href: links.codes,
+          },
+        ]),
+        Front(h, {
+          key: "sign-in",
+          props: { title: part === null ? null : hasFresh ? codes.fresh : part.title, name: "edit" },
+          slots: { form: part === null ? null : hasFresh ? told() : part.form() },
+        }),
       );
     },
   });

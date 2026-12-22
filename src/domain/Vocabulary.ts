@@ -31,6 +31,14 @@ export const ContactPermission = Schema.Literals([
 ]);
 export type ContactPermission = typeof ContactPermission.Type;
 
+/** The parts of an account by which its permissions stand together. */
+export const PermissionArea = Schema.Literals(["account", "billing", "holdings", "help"]);
+export type PermissionArea = typeof PermissionArea.Type;
+
+/** What somebody is let do who is invited: a set that many want, or what was chosen one by one. */
+export const PermissionSet = Schema.Literals(["everything", "billing", "look", "chosen"]);
+export type PermissionSet = typeof PermissionSet.Type;
+
 /** Whether a contact signs in, could follow an invitation or has missed it, or only gets copies of mails. */
 export const ContactState = Schema.Literals(["member", "invited", "missed", "copies"]);
 export type ContactState = typeof ContactState.Type;

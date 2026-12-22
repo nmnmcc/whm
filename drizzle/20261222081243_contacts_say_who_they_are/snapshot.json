@@ -1,0 +1,173 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "165c4a03-b5d9-435c-9bc2-a2ddcd2d40df",
+  "prevIds": [
+    "ee73df84-c4ca-46e6-8101-981c629271e9"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contacts",
+        "can_sign_in"
+      ],
+      "writes": [
+        "s|col|public.contacts.can_sign_in",
+        "n|col|public.contacts.can_sign_in",
+        "e|col|public.contacts.can_sign_in"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contacts",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.contacts.name.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.contacts.name"
+      ],
+      "sqlHash": "fe6dc385959c02a6"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contacts",
+        "permissions"
+      ],
+      "writes": [
+        "s|colprop|public.contacts.permissions.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.contacts.permissions"
+      ],
+      "sqlHash": "89394658ad0446b8"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "contacts"
+      ],
+      "writes": [
+        "s|ck|public.contacts.contacts_permissions",
+        "n|ck|public.contacts.contacts_permissions",
+        "e|ck|public.contacts.contacts_permissions",
+        "n|con|public.contacts.contacts_permissions"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.contacts.permissions"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "contacts"
+      ],
+      "writes": [
+        "s|ck|public.contacts.contacts_name",
+        "n|ck|public.contacts.contacts_name",
+        "e|ck|public.contacts.contacts_name",
+        "n|con|public.contacts.contacts_name"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.contacts.name",
+        "n|col|public.contacts.permissions",
+        "n|col|public.contacts.user_id",
+        "n|col|public.contacts.address"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "contacts"
+      ],
+      "writes": [
+        "s|ck|public.contacts.contacts_sign_in",
+        "n|ck|public.contacts.contacts_sign_in",
+        "e|ck|public.contacts.contacts_sign_in",
+        "n|con|public.contacts.contacts_sign_in"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.contacts.permissions",
+        "n|col|public.contacts.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contacts",
+        "name": "contacts_permissions",
+        "value": "jsonb_array_length(\"permissions\") > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contacts",
+        "name": "contacts_name",
+        "value": "\"name\" is not null or (\"permissions\" is not null and \"user_id\" is null and \"address\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"contacts\",\"can_sign_in\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"contacts\",\"name\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"contacts\",\"permissions\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"contacts\",\"contacts_sign_in\"]",
+      "set": {
+        "value": "\"permissions\" is not null or \"user_id\" is null"
+      }
+    }
+  ]
+}

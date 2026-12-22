@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Empty } from "#components/Show";
 import { OrderBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -82,6 +83,7 @@ export const OrderLabels = Html.component({
       const { common, vocabulary } = words.messages;
       const { labels: own } = texts.sales;
       const { hue, hues } = texts.customers.groups;
+      const add = { label: own.add, href: StaffRoute.OrderLabels.href({ search: { edit: "new" } }) };
 
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof OrderLabelInput.Encoded>) =>
         fields.form(
@@ -103,10 +105,7 @@ export const OrderLabels = Html.component({
         props: { title: texts.titles.OrderLabels },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.OrderLabels.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.p(own.intro),
             Loaded(h, words, h.queries.labels, (labels) =>
               h.div.class("stack").children(
@@ -130,37 +129,41 @@ export const OrderLabels = Html.component({
                       }),
                   },
                 }),
-                Table(h, words, {
-                  rows: labels,
-                  key: ({ id }) => id,
-                  columns: [
-                    {
-                      name: own.name,
-                      cell: (label) =>
-                        h.a
-                          .attr("href", StaffRoute.OrderLabels.href({ search: { edit: label.id } }))
-                          .children(LabelTag(h, label)),
-                    },
-                    { name: own.status, cell: ({ status }) => OrderBadge(h, words, status) },
-                    { name: own.position, isNumber: true, cell: ({ position }) => words.format.number(position) },
-                    {
-                      name: null,
-                      cell: ({ id, name }) =>
-                        h.div.class("row").children(
-                          h.a.attr("href", StaffRoute.Orders.href({ search: { labelId: id } })).children(own.orders),
-                          RemoveButton(h, {
-                            key: id,
-                            props: {
-                              subject: id,
-                              label: common.remove,
-                              look: "plain",
-                              doubt: { question: own.question(name), consequence: own.consequence },
-                            },
-                          }),
-                        ),
-                    },
-                  ],
-                }),
+                Array.isReadonlyArrayEmpty(labels)
+                  ? Empty(h, { icon: "label", text: own.none, add })
+                  : Table(h, words, {
+                      rows: labels,
+                      key: ({ id }) => id,
+                      columns: [
+                        {
+                          name: own.name,
+                          cell: (label) =>
+                            h.a
+                              .attr("href", StaffRoute.OrderLabels.href({ search: { edit: label.id } }))
+                              .children(LabelTag(h, label)),
+                        },
+                        { name: own.status, cell: ({ status }) => OrderBadge(h, words, status) },
+                        { name: own.position, isNumber: true, cell: ({ position }) => words.format.number(position) },
+                        {
+                          name: null,
+                          cell: ({ id, name }) =>
+                            h.div.class("row").children(
+                              h.a
+                                .attr("href", StaffRoute.Orders.href({ search: { labelId: id } }))
+                                .children(own.orders),
+                              RemoveButton(h, {
+                                key: id,
+                                props: {
+                                  subject: id,
+                                  label: common.remove,
+                                  look: "plain",
+                                  doubt: { question: own.question(name), consequence: own.consequence },
+                                },
+                              }),
+                            ),
+                        },
+                      ],
+                    }),
               ),
             ),
           ),

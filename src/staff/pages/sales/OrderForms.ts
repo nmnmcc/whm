@@ -1,15 +1,23 @@
-/** The forms about one order: how it is accepted or withdrawn, its own status, and who has brought it. */
-import { Array, Schema } from "effect";
+/** The forms in front of an order: how it is accepted or withdrawn, its own status, and who has brought it. */
+import { Array, Option, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { OrderId, OrderLabelId } from "#domain/Ids";
 import { RegistrarName } from "#domain/Modules";
-import { Acceptance, Attribution, Reimbursement, StaffOrderView, Withdrawal, WithdrawnStatus } from "#domain/Orders";
+import {
+  Acceptance,
+  Attribution,
+  Reimbursement,
+  StaffOrderView,
+  Withdrawal,
+  type WithdrawnStatus,
+} from "#domain/Orders";
 import type { ServicePlaces } from "#domain/Services";
 import { isLiveService } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
@@ -17,13 +25,14 @@ import { moduleName } from "#localization/Cells";
 import { commands } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { serviceTitle } from "../../Links.ts";
-import { StaffRoute } from "../../routes.ts";
+import { OrderForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListLabels } from "./Labels.ts";
+import { domainFate, serviceFate } from "./OrderParts.ts";
 import { ListPlaces } from "./ServiceForms.ts";
 
-class AcceptOrder extends UiHttpApi.CommandService<AcceptOrder>()("staff/AcceptOrder", {
+export class AcceptOrder extends UiHttpApi.CommandService<AcceptOrder>()("staff/AcceptOrder", {
   ...commands,
   group: "staffOrders",
   endpoint: "accept",
@@ -55,14 +64,14 @@ const AcceptForm = Form.about("AcceptForm", OrderId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-const Ending = Schema.Struct({
+const Withdrawing = Schema.Struct({
   ...Withdrawal.fields,
   /** What becomes of what was paid. */
   money: Schema.Literals(["keep", ...Reimbursement.fields.way.literals]),
 });
 
 const End: Form.Sender<
-  { readonly id: OrderId; readonly ending: typeof Ending.Type },
+  { readonly id: OrderId; readonly ending: typeof Withdrawing.Type },
   void,
   RefundOrder | WithdrawOrder
 > = {
@@ -74,7 +83,7 @@ const End: Form.Sender<
 };
 
 const WithdrawForm = Form.about("WithdrawForm", OrderId, {
-  input: Ending,
+  input: Withdrawing,
   command: End,
   args: (ending, id) => ({ id, ending }),
 });
@@ -91,14 +100,31 @@ const AffiliateForm = Form.about("AffiliateForm", OrderId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {} });
-const Events = UiSchema.TaggedEnum({ Finished: {} });
+/** How the work on an order ended. */
+export const Ending = Schema.Struct({
+  deed: Schema.Literals(["accepted", "cancelled", "fraud"]),
+  /** Whether nothing has begun with it that would go on, so that it can be taken back. */
+  isUndoable: Schema.Boolean,
+});
+
+const Message = UiSchema.TaggedEnum({ Ended: Ending.fields, Finished: {} });
+const Events = UiSchema.TaggedEnum({
+  Ended: Ending.fields,
+  /** Something about the order was changed, and it stays where it is. */
+  Finished: {},
+});
+
+/** What waits, by the ID that stands in the form. What does not wait any more has left it. */
+const known = <A extends { readonly id: string }>(all: ReadonlyArray<A>, wanted: string) =>
+  Option.toArray(Array.findFirst(all, ({ id }) => id === wanted));
 
 export const OrderForms = Html.component({
   name: "OrderForms",
   props: Schema.Struct({
     order: StaffOrderView,
-    form: Schema.Literals(["accept", "withdraw", "label", "affiliate"]),
+    form: OrderForm,
+    /** Where the order is without the form. */
+    back: Schema.String,
   }),
   model: Schema.Null,
   message: Message,
@@ -111,51 +137,72 @@ export const OrderForms = Html.component({
 })
   .make({
     init: () => null,
-    update: { Finished: ($) => $.emit(Events.Finished()) },
+    update: {
+      Ended: ($, ending) => $.emit(Events.Ended(ending)),
+      Finished: ($) => $.emit(Events.Finished()),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common, vocabulary } = words.messages;
+      const { common } = words.messages;
       const { sales, titles } = texts;
       const { domain, domains, order: own, service } = sales;
-      const { form: open, order } = h.props;
-      const { id, waiting } = order;
-      const back = StaffRoute.Order.href({ params: { id } });
+      const { back, form: open, order } = h.props;
+      const { email, id, waiting } = order;
       const onEmit = { Sent: () => Message.Finished() };
 
       const accepting = (places: ServicePlaces) =>
         AcceptForm(h, {
           props: {
             subject: id,
+            success: null,
             initial: {
-              services: Array.map(waiting.services, ({ isDue, serverId, username, ...each }) => ({
+              services: Array.map(waiting.services, ({ server, username, waitsFor, ...each }) => ({
                 id: each.id,
-                isSetUp: isDue,
+                isSetUp: waitsFor === "acceptance",
                 isWelcomed: true,
-                serverId,
+                serverId: server?.id ?? null,
                 username,
               })),
-              domains: Array.map(waiting.domains, ({ isDue, registrar, ...each }) => ({
+              domains: Array.map(waiting.domains, ({ registrar, waitsFor, ...each }) => ({
                 id: each.id,
-                isOrdered: isDue,
+                isOrdered: waitsFor === "acceptance",
                 registrar,
               })),
             },
           },
+          onEmit: {
+            Sent: ({ values }) =>
+              Message.Ended({
+                deed: "accepted",
+                isUndoable:
+                  !Array.some(values.services, Struct.get("isSetUp")) &&
+                  !Array.some(values.domains, Struct.get("isOrdered")),
+              }),
+          },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              (Array.isReadonlyArrayNonEmpty(waiting.services) || Array.isReadonlyArrayNonEmpty(waiting.domains)) &&
-                h.p(own.acceptHint),
-              ...Array.zipWith(Form.entriesOf(fields.cell("services")), waiting.services, (cell, each) =>
-                fields.group(
-                  cell.path,
-                  { label: serviceTitle(words, texts, each) },
-                  fields.checkbox(Form.at(cell, "isSetUp"), { label: service.create }),
-                  fields.checkbox(Form.at(cell, "isWelcomed"), { label: own.welcome }),
-                  // Without a panel there is nowhere that it could be.
-                  ...(each.panel === null
-                    ? []
-                    : [
+              h.p(own.acceptHint),
+              ...Array.flatMap(Form.entriesOf(fields.cell("services")), (cell) =>
+                Array.map(known(waiting.services, cell.value.id), (each) => {
+                  const { isSetUp, isWelcomed, serverId } = cell.value;
+                  const chosen = Array.findFirst(places.servers, (server) => server.id === serverId);
+                  const fate = serviceFate(h.reads, each, {
+                    isSetUp,
+                    email: isWelcomed ? email : null,
+                    server: Option.getOrElse(chosen, () => each.next)?.name ?? null,
+                  });
+                  return fields.group(
+                    cell.path,
+                    { label: serviceTitle(words, texts, each) },
+                    fields.checkbox(Form.at(cell, "isSetUp"), { label: service.create }),
+                    isSetUp && fields.checkbox(Form.at(cell, "isWelcomed"), { label: own.welcome }),
+                    h.p.attr("aria-live", "polite").children(fate),
+                    // Without a panel there is nowhere that it could be.
+                    each.panel !== null &&
+                      Unfold(
+                        h,
+                        own.account,
                         fields.optionalSelect(Form.at(cell, "serverId"), {
                           label: titles.Server,
                           none: own.anyServer,
@@ -170,60 +217,61 @@ export const OrderForms = Html.component({
                           hint: own.madeUp,
                           isStored: false,
                         }),
-                      ]),
+                      ),
+                  );
+                }),
+              ),
+              ...Array.flatMap(Form.entriesOf(fields.cell("domains")), (cell) =>
+                Array.map(known(waiting.domains, cell.value.id), (each) =>
+                  fields.group(
+                    cell.path,
+                    { label: words.format.host(each.name) },
+                    fields.checkbox(Form.at(cell, "isOrdered"), { label: domain[each.kind] }),
+                    h.p.attr("aria-live", "polite").children(domainFate(h.reads, each, cell.value)),
+                    fields.optionalSelect(Form.at(cell, "registrar"), {
+                      label: domains.registrar,
+                      none: domain.byHand,
+                      options: Array.map(RegistrarName.literals, (value) => ({
+                        value,
+                        label: moduleName(value, words.naming),
+                      })),
+                    }),
+                  ),
                 ),
               ),
-              ...Array.zipWith(Form.entriesOf(fields.cell("domains")), waiting.domains, (cell, { kind, name }) =>
-                fields.group(
-                  cell.path,
-                  { label: words.format.host(name) },
-                  fields.checkbox(Form.at(cell, "isOrdered"), { label: domain[kind] }),
-                  fields.optionalSelect(Form.at(cell, "registrar"), {
-                    label: domains.registrar,
-                    none: domain.byHand,
-                    options: Array.map(RegistrarName.literals, (value) => ({
-                      value,
-                      label: moduleName(value, words.naming),
-                    })),
-                  }),
-                ),
-              ),
-              fields.submit(own.accept),
+              fields.finish(own.accept, back),
             );
           },
         });
 
-      const withdrawing = () => {
-        const isPaid = order.invoice?.status === "paid";
-        return WithdrawForm(h, {
-          props: { subject: id, initial: { as: "cancelled", endsRunning: false, money: "keep" } },
-          onEmit,
+      const withdrawing = (as: WithdrawnStatus) =>
+        WithdrawForm(h, {
+          props: { subject: id, success: null, initial: { as, endsRunning: false, money: "keep" } },
+          onEmit: {
+            Sent: ({ values: { endsRunning, money } }) =>
+              Message.Ended({ deed: as, isUndoable: !endsRunning && money === "keep" }),
+          },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
               h.p(own.withdrawHint),
-              fields.select(fields.cell("as"), {
-                label: sales.state,
-                options: Array.map(WithdrawnStatus.literals, (value) => ({
-                  value,
-                  label: vocabulary.orderStatus[value],
-                })),
-              }),
               Array.some(order.services, ({ status }) => isLiveService(status)) &&
                 visit.may("services.commands") &&
                 fields.checkbox(fields.cell("endsRunning"), { label: own.endsRunning, hint: own.endsRunningHint }),
-              isPaid &&
+              order.invoice?.status === "paid" &&
                 visit.may("billing.refunds") &&
                 fields.select(fields.cell("money"), {
-                  label: own.money,
-                  hint: own.moneyHint,
-                  options: Array.map(Ending.fields.money.literals, (value) => ({ value, label: own.ways[value] })),
+                  label: own.money.label,
+                  hint: own.money.hint,
+                  options: Array.map(Withdrawing.fields.money.literals, (value) => ({
+                    value,
+                    label: own.money.ways[value],
+                  })),
                 }),
-              fields.finish(own.cancel, back),
+              fields.finish(as === "fraud" ? own.fraud : own.cancel, back),
             );
           },
         });
-      };
 
       const labelling = () =>
         Loaded(h, words, h.queries.labels, (labels) =>
@@ -267,14 +315,13 @@ export const OrderForms = Html.component({
           },
         });
 
-      return h.section.class("card stack").children(
-        ...{
-          accept: () => [h.h2(own.accept), Loaded(h, words, h.queries.places, accepting)] as const,
-          withdraw: () => [h.h2(own.cancel), withdrawing()] as const,
-          label: () => [h.h2(own.label), labelling()] as const,
-          affiliate: () => [h.h2(titles.Affiliate), attributing()] as const,
-        }[open](),
-      );
+      return {
+        accept: () => Loaded(h, words, h.queries.places, accepting),
+        cancel: () => withdrawing("cancelled"),
+        fraud: () => withdrawing("fraud"),
+        label: labelling,
+        affiliate: attributing,
+      }[open]();
     },
   })
   .pipe(

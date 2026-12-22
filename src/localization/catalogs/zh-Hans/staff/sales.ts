@@ -58,9 +58,9 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "添加产品",
+    addProductHint: "输入名称或分组的一部分，然后按 Enter 键添加。",
     addDomain: "添加域名",
     hidden: (name: string) => `${name}（已隐藏）`,
-    noPrice: (cycle: string) => `${cycle}（无价格）`,
     ownPrice: "使用其他价格",
     ownPriceHint: "每个周期单件的价格，包含其选项，未扣除客户组折扣。此时不再采用产品目录中的价格。",
     ownDomainPriceHint: "未扣除客户组折扣的价格。此时不再采用产品目录中的价格。",
@@ -81,10 +81,19 @@ export const sales: StaffTexts["sales"] = {
     },
     invoicingHint: "所订内容在首次续费之前视为已付款，并会立即开通。",
     sum: "费用",
-    incomplete: "填写完整后，此处会显示费用。",
+    incomplete: "填写任意一项后，此处会显示费用。",
+    missing: { domain: "缺少域名", rest: "尚未填写完整" },
+    written: (language: string) => `账单使用的语言：${language}。`,
     submit: "提交订单",
   },
   enter: {
+    groups: {
+      what: "内容",
+      where: "运行位置",
+      managed: "管理位置",
+      money: "金额",
+      dates: "日期",
+    },
     addon: "录入附加服务",
     service:
       "用于客户已有的内容（例如来自其他系统），或不属于您任何产品的内容。系统不会开通任何东西，也不会生成订单。如果它已在面板上运行，请按面板上的信息填写服务器和用户名。",
@@ -96,7 +105,7 @@ export const sales: StaffTexts["sales"] = {
     submit: "录入",
   },
   orders: {
-    search: "订单号",
+    search: "订单号、客户或域名",
     deeds: { accept: "接受", cancelled: "取消", fraud: "标记为欺诈", remove: "删除" },
     questions: {
       cancelled: "要取消所选订单吗？",
@@ -105,10 +114,22 @@ export const sales: StaffTexts["sales"] = {
     },
     withdrawHint: "尚未开通的内容和未付的账单会一起取消，已开通的内容继续运行。",
     removeHint: "只会删除已取消或标记为欺诈的订单，以及其中从未开通的内容。",
+    payment: "付款",
+    payments: { paid: "已付", unpaid: "未付", none: "无需付款" },
+    provider: "支付平台",
+    placedBy: "下单人",
+    placers: {
+      staff: (name: string) => `${name}（员工）`,
+      owner: (name: string) => name,
+      contact: (name: string) => `${name}（联系人）`,
+    },
+    allDone: "没有待处理的订单。",
+    back: "全部待处理订单",
   },
   /** Statuses of the operator. */
   labels: {
     intro: "自定义状态可以更准确地说明订单的进展，例如“等待资料”。每个状态都算作一种常规状态。",
+    none: "还没有自定义状态。",
     add: "新建状态",
     edit: "编辑状态",
     name: "名称",
@@ -121,8 +142,6 @@ export const sales: StaffTexts["sales"] = {
     consequence: "订单会保留，并保持其对应的常规状态。",
   },
   order: {
-    renewedServices: "续费的服务",
-    period: "周期",
     title: (number: string) => `订单 ${number}`,
     notes: "订单留言",
     accept: "接受订单",
@@ -133,9 +152,6 @@ export const sales: StaffTexts["sales"] = {
     withdrawHint: "尚未开通的内容和订单的未付账单都会取消，账单中已支付的部分会转为余额。",
     endsRunning: "删除其中已开通的服务",
     endsRunningHint: "服务器上的账户及其全部内容都会删除。不勾选时，服务会继续运行并照常计费。已注册的域名始终保留。",
-    money: "已支付的款项",
-    moneyHint: "仅涉及订单中现在终止的项目。未经支付平台支付的款项只能转为余额。",
-    ways: { keep: "保留", credit: "转为余额", provider: "通过支付平台退款" },
     reopen: "恢复为待处理",
     reopenQuestion: (number: string) => `要将订单 ${number} 恢复为待处理吗？`,
     reopenConsequence: "随订单终止的内容会重新等待开通，未付款的会再次开具账单。已开通的内容继续运行。",
@@ -147,14 +163,84 @@ export const sales: StaffTexts["sales"] = {
     affiliateHint: "所选伙伴会像客户通过其链接下单一样获得佣金，已付款的部分也计算在内。原来的伙伴会失去佣金。",
     cancel: "取消订单",
     fraud: "标记为欺诈",
-    fraudQuestion: (number: string) => `要将订单 ${number} 标记为欺诈吗？`,
-    consequence:
-      "其中尚未开通的内容和未付的账单都会取消，已支付的部分会转为余额。已开通的服务和域名会保留，需要逐个终止。此操作无法撤销。",
-    until: "续费至",
-    renewals: "续费的域名",
     kind: "类型",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
-    time: "期限",
+    money: {
+      label: "已支付的款项",
+      hint: "仅涉及订单中现在终止的项目。未经支付平台支付的款项只能转为余额。",
+      ways: { keep: "保留", credit: "转为余额", provider: "通过支付平台退款" },
+    },
+    about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed}：${order}`,
+    ways: {
+      title: "其他接受方式",
+      everything: "接受并立即全部开通",
+      choose: "选择要开通的项目",
+    },
+    told: {
+      accepted: (number: string) => `订单 ${number} 已接受。`,
+      cancelled: (number: string) => `订单 ${number} 已取消。`,
+      fraud: (number: string) => `订单 ${number} 已标记为欺诈。`,
+    },
+    next: "下一个订单",
+    previous: "上一个订单",
+    place: ({ at, of }: { readonly at: string; readonly of: string }) => `第 ${at} 个，共 ${of} 个`,
+    account: "服务器和登录信息",
+    items: "订购内容",
+    item: "项目",
+    tax: "税",
+    renewal: "续费",
+    until: (day: string) => `至 ${day}`,
+    promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code}（${taken}）`,
+    registry: {
+      available: "注册局显示可注册",
+      premium: "注册局显示可注册，按溢价收费",
+      taken: "注册局显示已被注册",
+      unknown: "注册局没有响应",
+    },
+    leading: {
+      here: "指向您的服务器",
+      elsewhere: "指向别处",
+      nowhere: "未指向任何地址",
+      unknown: "无法得知指向何处",
+    },
+    failed: "未成功的操作",
+    fate: {
+      title: "接受后会发生什么",
+      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
+        email === null
+          ? `在 ${server} 上创建账户，不发送欢迎邮件。`
+          : `在 ${server} 上创建账户，并将欢迎邮件发送至 ${email}。`,
+      activates: (email: string | null) =>
+        email === null
+          ? "服务会启用，不发送欢迎邮件。所需内容由人工开通。"
+          : `服务会启用，欢迎邮件会发送至 ${email}。所需内容由人工开通。`,
+      full: "没有服务器还有空位，在有空位之前无法开通。",
+      registers: (registrar: string) => `通过 ${registrar} 注册。`,
+      transfers: (registrar: string) => `通过 ${registrar} 开始转移。`,
+      byHand: "未设置注册商，由人工办理。",
+      awaitsPayment: "等待付款。",
+      awaitsStaff: "等待您开通。",
+    },
+    signals: {
+      title: "值得留意",
+      none: "没有异常。",
+      FirstOrder: "首个订单",
+      NewAccount: "账户注册不到一天",
+      FreeMailbox: (domain: string) => `${domain} 的免费邮箱`,
+      SameAddress: "一天之内来自同一 IP 地址",
+      EarlierFraud: "曾有订单被标记为欺诈",
+      FailedPayments: (count: Count) => plural(count, { other: `${count.text} 次付款失败` }),
+      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
+        `银行卡所属地：${card}，客户地址所在地：${customer}`,
+    },
+    visitor: {
+      title: "关于此地址",
+      orders: "来自此地址的订单",
+      block: "屏蔽此地址",
+      question: (network: string) => `要屏蔽 ${network} 吗？`,
+      consequence: "在您解除屏蔽之前，来自该地址的访问者看不到任何页面，也得不到 API 的任何响应。",
+      blocked: "该地址已屏蔽。",
+    },
   },
   services: {
     search: "域名或用户名",

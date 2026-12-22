@@ -397,6 +397,7 @@ export const Reported = Schema.fromJsonString(
         amount: Money,
         fee: Schema.NullOr(Money),
         kept: Schema.Null,
+        cardCountry: Schema.optionalKey(CountryCode),
       }),
       Schema.TaggedStruct("Pending", { payableId: PayableId, reference: Schema.String }),
       Schema.TaggedStruct("Failed", { payableId: PayableId, reference: Schema.String, reason: Schema.String }),

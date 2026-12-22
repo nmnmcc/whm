@@ -1,8 +1,9 @@
 /** What the payment processors have in common. */
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import { PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { CountryCode } from "#domain/Text";
 
 import type { Notification, Payable } from "../Gateway.ts";
 import { ModuleError, refused, unreachable } from "../ModuleError.ts";
@@ -32,6 +33,13 @@ export const notice =
     Schema.decodeEffect(Schema.fromJsonString(schema))(body).pipe(
       Effect.mapError(() => new ModuleError({ reason: "Unreachable", detail: "The notification makes no sense." })),
     );
+
+/** What a payment says of where its card is from, as the processor writes the country. Many know none. */
+export const cardFrom = (country: string | null | undefined): { readonly cardCountry?: CountryCode } =>
+  Option.match(Schema.decodeUnknownOption(CountryCode)(country), {
+    onNone: () => ({}),
+    onSome: (cardCountry) => ({ cardCountry }),
+  });
 
 /** Tells a refusal from a failure that will pass: a conflict with another request, too many of them, or an outage. */
 export const failure = (status: number, detail: string): Effect.Effect<never, ModuleError> =>

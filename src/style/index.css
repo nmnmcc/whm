@@ -375,8 +375,8 @@
   @media (width >= 1200px) {
     .stays {
       position: sticky;
-      inset-block-start: var(--gap-l);
-      max-block-size: calc(100dvh - 2 * var(--gap-l));
+      inset-block-start: calc(var(--bar) + var(--gap-l));
+      max-block-size: calc(100dvh - var(--bar) - 2 * var(--gap-l));
       overflow-y: auto;
     }
   }
@@ -410,26 +410,44 @@
   .pane-back {
     margin-block-end: var(--gap-s);
   }
-  @media (width < 1200px) {
-    .panes-open > .pane-list {
+  @media (width < 840px) {
+    .panes-early.panes-open > .pane-list {
       display: none;
     }
   }
-  @media (width >= 1200px) {
-    .panes {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .pane-entry {
-      position: sticky;
-      inset-block-start: var(--gap-l);
-      max-block-size: calc(100dvh - 2 * var(--gap-l));
-      overflow-y: auto;
-    }
-    .pane-none {
-      display: block;
-    }
-    .pane-back {
+  @media (width < 1200px) {
+    .panes-open:not(.panes-early) > .pane-list {
       display: none;
+    }
+  }
+  @media (width >= 840px) {
+    .panes-early {
+      grid-template-columns: clamp(17rem, 34%, 22.5rem) minmax(0, 1fr);
+
+      & > .pane-none {
+        display: block;
+      }
+      & > .pane-entry > .pane-back {
+        display: none;
+      }
+    }
+  }
+  @media (width >= 1200px) {
+    .panes:not(.panes-early) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      & > .pane-entry {
+        position: sticky;
+        inset-block-start: var(--gap-l);
+        max-block-size: calc(100dvh - 2 * var(--gap-l));
+        overflow-y: auto;
+      }
+      & > .pane-none {
+        display: block;
+      }
+      & > .pane-entry > .pane-back {
+        display: none;
+      }
     }
   }
   .log-day {
@@ -537,6 +555,9 @@
     border-radius: var(--md-sys-shape-corner-large);
     background: var(--md-sys-color-surface-container-low);
   }
+  .card .form-sheet > .group {
+    padding: 0;
+  }
   /* On a small window it would take more room than it spares. */
   @media (width < 600px) {
     .contents {
@@ -606,6 +627,10 @@
   textarea:is([rows="10"], [rows="12"], [rows="16"]) {
     min-block-size: 11lh;
   }
+  /* What is chosen may be an address without any place to break it. */
+  :is(.md-checkbox-field__label, .md-radio-field__label, .md-switch-field__label) {
+    overflow-wrap: anywhere;
+  }
   .check > p,
   .switched-needs {
     padding-inline-start: 3rem;
@@ -622,6 +647,10 @@
     padding-inline-end: var(--gap-s);
     border-radius: var(--md-sys-shape-corner-medium);
     background: var(--md-sys-color-surface-container);
+  }
+  /* The name of a field stands on its edge. */
+  .entry + .choice {
+    margin-block-start: var(--gap-s);
   }
   .entry-fields {
     display: grid;
@@ -743,6 +772,8 @@
   /* The label that will stand on the line waits unseen and enlarged, and would make a small page wider. */
   .md-text-field {
     overflow-x: clip;
+    /* Its outline lies above its label, but not above the bars that it scrolls below. */
+    isolation: isolate;
   }
   .choice-control {
     inline-size: 100%;
@@ -828,6 +859,10 @@
   .md-dialog__viewport:has(> .md-dialog--basic) {
     place-items: center;
     padding: var(--gap-l);
+  }
+  /* The mark of what has the focus is larger than the button, and leaves the title alone. */
+  .md-dialog__top-bar {
+    column-gap: var(--gap-s);
   }
   /* What it is about may take two lines above it on a small screen. */
   .md-dialog__top-bar .md-dialog__headline {
@@ -1430,6 +1465,19 @@
       outline-offset: -3px;
     }
   }
+  /* What stays in one line, with an ellipsis where it ends. Its column is as wide as it wants up to here. */
+  .cut {
+    display: block;
+    max-inline-size: 18rem;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* No other column needs the room if only the names of the rows have such a line. */
+  .list:not(:where(:has(td .cut))) .cut {
+    max-inline-size: 26rem;
+  }
   .list .number {
     overflow-wrap: normal;
     text-align: end;
@@ -1495,6 +1543,21 @@
     .list:not(.list-fixed) tbody td {
       color: var(--faint);
     }
+    /* A menu stands beside the name, whatever comes between the two in the table. */
+    .list:not(.list-fixed) tbody tr:has(> td > .more) > th {
+      flex: 1 0 calc(100% - 4rem);
+    }
+    .list:not(.list-fixed) tbody tr:has(> td > .more) > :not(th, :has(> .more)) {
+      order: 1;
+    }
+    /* A line that is cut asks for no room, and takes what there is. */
+    .list:not(.list-fixed) tbody td:has(> .cut) {
+      flex-basis: 100%;
+    }
+    .list:not(.list-fixed) .cut {
+      contain: inline-size;
+      max-inline-size: none;
+    }
     .list:not(.list-fixed) tbody td:empty {
       display: none;
     }
@@ -1523,6 +1586,10 @@
   }
   .records tbody tr:not([data-selectable]):hover {
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  }
+  /* The row that is open beside the list. */
+  .records tbody tr:has([aria-current]) {
+    background: var(--md-sys-color-secondary-container);
   }
   .records tbody tr:last-child > * {
     border-block-end: 0;
@@ -1587,6 +1654,10 @@
       display: flex;
       overflow-x: auto;
       border-block-end: 1px solid var(--line);
+    }
+    /* Nothing of it can be pressed, so nothing of it shows. */
+    .records thead:not(:has(button)) tr {
+      border: 0;
     }
     .records thead th {
       flex: none;
@@ -1660,6 +1731,42 @@
     }
   }
 
+  /* What is worth a look about something, a line for each. */
+  .signals {
+    display: grid;
+    gap: var(--gap-s);
+    list-style: none;
+
+    & > li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--gap-xs) var(--gap-m);
+    }
+  }
+  /* The keys of a page. Who has none does not need to know them. */
+  .keys {
+    display: none;
+    flex-wrap: wrap;
+    gap: var(--gap-xs) var(--gap-m);
+    color: var(--faint);
+    font: var(--body-small);
+  }
+  @media (width >= 840px) and (hover: hover) {
+    .keys {
+      display: flex;
+    }
+    .turning > .keys {
+      margin-inline-start: auto;
+    }
+  }
+  kbd {
+    padding: 0.0625rem 0.375rem;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    font: inherit;
+  }
+
   /* What can be done with those that are chosen. It lies at the lower edge, over the list to which it belongs. */
   .several:focus-visible {
     outline-offset: 3px;
@@ -1708,6 +1815,7 @@
     display: grid;
     grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
     gap: 0.75rem var(--gap-l);
+    align-items: baseline;
   }
   .facts dt {
     color: var(--faint);
@@ -2906,6 +3014,10 @@
       inset-block-start: calc(var(--bar) + var(--gap-m));
       max-block-size: calc(100dvh - var(--bar) - 2 * var(--gap-m));
       overflow-y: auto;
+    }
+    .office-page:has(> .tabs) .sum {
+      inset-block-start: calc(var(--bar) + var(--tabs) + var(--gap-m));
+      max-block-size: calc(100dvh - var(--bar) - var(--tabs) - 2 * var(--gap-m));
     }
   }
   /* In a narrow window only the sum and the button stay, at the lower edge. They have a place of their own in the end. */

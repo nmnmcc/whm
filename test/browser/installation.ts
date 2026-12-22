@@ -19,15 +19,13 @@ import { build, freePort, release } from "../support/program.ts";
  * A dispute about the first payment of the sample. Only a payment provider tells of one, which the sample has none of, so
  * it is written as wsctl would have written it.
  */
-const disputed = (name: string) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql`
-      INSERT INTO disputes (customer_id, transaction_id, gateway, reference, amount, reason, state, due_by)
-      SELECT customer_id, id, 'stripe', 'du_sample', amount, 'product_not_received', 'answer', now() + interval '7 days'
-      FROM transactions WHERE amount > 0 ORDER BY id LIMIT 1`;
-    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is known only here, and nothing else writes to it.
-  }).pipe(Effect.provide(TestDatabase.layerOf(name)));
+const disputed = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    INSERT INTO disputes (customer_id, transaction_id, gateway, reference, amount, reason, state, due_by)
+    SELECT customer_id, id, 'stripe', 'du_sample', amount, 'product_not_received', 'answer', now() + interval '7 days'
+    FROM transactions WHERE amount > 0 ORDER BY id LIMIT 1`;
+});
 
 const program = (
   directory: string,
@@ -48,16 +46,18 @@ const program = (
  * Has the installation ask nobody by itself, before it runs: no test reaches GitHub or the European Central Bank,
  * nor the servers and the hosted domains of the sample, whose names are only examples.
  */
-const quiet = (database: string) =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const sql = Context.get(yield* Layer.build(TestDatabase.layerOf(database)), SqlClient.SqlClient);
-      // The rules that are not in the row have their usual value.
-      yield* sql`insert into settings (key, value)
-        values ('settings', '{"askForReleases":false,"watchServers":false,"lookAtHostedDomains":false,"ratesDaily":false}')
-        on conflict (key) do update set value = settings.value || excluded.value`;
-    }),
-  );
+const quiet = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // The rules that are not in the row have their usual value.
+  yield* sql`insert into settings (key, value)
+    values ('settings', '{"askForReleases":false,"watchServers":false,"lookAtHostedDomains":false,"ratesDaily":false}')
+    on conflict (key) do update set value = settings.value || excluded.value`;
+});
+
+/** Does something with the database of the installation, which has its name only once it is made. */
+const within = Effect.fnUntraced(function* <A, E, R>(name: string, effect: Effect.Effect<A, E, R>) {
+  return yield* Effect.provideContext(effect, yield* Layer.build(TestDatabase.layerOf(name)));
+}, Effect.scoped);
 
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
@@ -113,12 +113,12 @@ export class Installation extends Context.Service<
           env,
         ),
       );
-      yield* quiet(name);
+      yield* within(name, quiet);
       yield* program(directory, ["serve"], env);
       const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
       yield* client.get(`${url}/healthz`).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));
-      const letters = yield* furnish(url);
-      yield* disputed(name);
+      const letters = yield* within(name, furnish(url));
+      yield* within(name, disputed);
       const encoder = new TextEncoder();
       yield* Effect.forEach(letters, (letter) =>
         finished(program(directory, ["receive"], env, { stdin: Stream.succeed(encoder.encode(letter)) })),

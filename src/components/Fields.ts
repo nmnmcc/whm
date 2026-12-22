@@ -1,5 +1,5 @@
 /** The fields of forms, with their labels and with what is wrong with them. */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
+import { Button } from "@nmnmcc/material/Button";
 import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Icon } from "@nmnmcc/material/Icon";
 import { IconButton } from "@nmnmcc/material/IconButton";
@@ -24,7 +24,7 @@ import { Choice, type Offer } from "./Choice.ts";
 import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
 import { Secret } from "./Secret.ts";
-import { Outcome, type Submission, Submit } from "./Submission.ts";
+import { Finish, Outcome, type Submission, Submit } from "./Submission.ts";
 import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
 import { type Ready, Writing } from "./Writing.ts";
@@ -477,23 +477,19 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
-  /** Any number of entries that have the same fields, in an order that can be changed. */
-  const entries = <A, C extends View.Content<M, any>>(
+  /** Any number of entries that have the same fields, and below them what adds one. */
+  const added = <A, C extends View.Content<M, any>, D extends View.Children<M>[number]>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     {
-      add,
-      blank,
       entry,
       isOrdered,
       ...options
     }: Labelled & {
-      /** What the button says that adds one. */
-      readonly add: string;
-      readonly blank: A;
       readonly entry: (cell: Form.Cell<A, Whole>) => C;
       /** Whether it matters which of them comes first. */
       readonly isOrdered?: boolean;
     },
+    adding: D,
   ) =>
     grouped(
       cell.path,
@@ -521,8 +517,22 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
               ),
           ),
       ),
-      h.div(changes(add, Form.added(cell, blank), "add")),
+      adding,
     );
+
+  /** Entries of which a button adds a blank one, in an order that can be changed. */
+  const entries = <A, C extends View.Content<M, any>>(
+    cell: Form.Cell<ReadonlyArray<A>, Whole>,
+    {
+      add,
+      blank,
+      ...options
+    }: Parameters<typeof added<A, C, null>>[1] & {
+      /** What the button says that adds one. */
+      readonly add: string;
+      readonly blank: A;
+    },
+  ) => added(cell, options, h.div(changes(add, Form.added(cell, blank), "add")));
 
   /** What nobody shall read over the shoulder. Whoever types it can have a look. */
   const hidden = (
@@ -748,9 +758,9 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
 
   /** The form with the choice that a control names. */
-  const choose = <A extends string>(
+  const choose = <A extends string | null>(
     cell: Form.Cell<A, Whole>,
-    options: Offered<A>["options"],
+    options: Offered<A & {}>["options"],
     picked: string | undefined,
   ): Whole =>
     pipe(
@@ -771,20 +781,35 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
 
   /** A choice of one among few, all of which are seen, as the fields below depend on it. */
-  const radios = <A extends string>(cell: Form.Cell<A, Whole>, { hint, label, options }: Offered<A>) =>
-    h.div.class("group").children(
+  const radios = <A extends string | null>(
+    cell: Form.Cell<A, Whole>,
+    {
+      hint,
+      isColumn = false,
+      label,
+      options,
+    }: Offered<A & {}> & {
+      /** They stand below each other, as befits names that are long. */
+      readonly isColumn?: boolean;
+    },
+  ) => {
+    const problem = said(form.problem(cell.path));
+    return h.div.class("group").children(
       h.p.class("group-label").attr("aria-hidden", "true").children(label),
       form.control(h, cell.path, (within, tell) =>
         RadioGroup(within, {
           label,
-          orientation: "horizontal",
+          orientation: isColumn ? "vertical" : "horizontal",
           items: options,
           value: cell.value,
+          error: problem !== undefined,
           onPick: (picked) => tell(choose(cell, options, picked)),
         }),
       ),
       hint !== undefined && h.p.class("group-hint").children(hint),
+      problem !== undefined && h.p.class("group-problem").attr("role", "alert").children(problem),
     );
+  };
 
   /** The same in one button, for two or three short names. */
   const segments = <A extends string>(cell: Form.Cell<A, Whole>, { hint, label, options }: Offered<A>) =>
@@ -853,15 +878,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     finish: (label: string, back: string) =>
       h.div
         .class("stack")
-        .children(
-          Outcome(h, words, form.submission),
-          h.div
-            .class("finish")
-            .children(
-              LinkButton(h, { label: common.cancel, href: back, color: "text" }),
-              Submit(h, label, form.submission),
-            ),
-        ),
+        .children(Outcome(h, words, form.submission), Finish(h, words, back, Submit(h, label, form.submission), label)),
     code,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,
@@ -874,6 +891,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     writing,
     lines,
     translated,
+    added,
     entries,
     day: (cell: Form.Cell<string, Whole>, options: Labelled) => day(cell, "", (next) => next, options),
     optionalDay: (cell: Form.Cell<string | null, Whole>, options: Labelled) =>

@@ -1,18 +1,19 @@
 /** The field in which staff choose a customer: they type a part of the name, and take one of those who match. */
 import { Array, Layer, Option, pipe, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { UiHttpApi } from "effect/ui";
+import { UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import type { Offer } from "#components/Choice";
+import { Choice, type Offer } from "#components/Choice";
 import * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
-import type { Wording } from "#components/Words";
+import { type Wording, Words } from "#components/Words";
 import type { CustomerCard } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "./Client.ts";
+import { Texts } from "./Texts.ts";
 
 class FindCustomers extends UiHttpApi.QueryService<FindCustomers>()("staff/FindCustomers", {
   ...queries,
@@ -70,6 +71,69 @@ const offerOf = ({ company, email, id, name }: CustomerCard): Offer => ({
   detail: pipe([company, email], Array.filter(String.isNonEmpty), Array.join(" · ")),
 });
 
+/** What the field offers: whoever was found for the text, or the one who is chosen as long as nobody types. */
+const offering = (
+  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  search: string,
+  {
+    card,
+    found,
+  }: {
+    readonly card: AsyncResult.AsyncResult<CustomerCard, unknown>;
+    readonly found: AsyncResult.AsyncResult<ReadonlyArray<CustomerCard>, unknown>;
+  },
+) => {
+  const own = texts.sales.customerField;
+  return {
+    found: Array.map(
+      search === ""
+        ? Option.toArray(AsyncResult.value(card))
+        : Option.getOrElse(AsyncResult.value(found), Array.empty<CustomerCard>),
+      offerOf,
+    ),
+    empty: search === "" ? own.hint : found.waiting ? words.messages.common.loading : own.nobody,
+  };
+};
+
+/** The field on its own, where a way begins with a customer. */
+export const WhichCustomer = Html.component({
+  name: "WhichCustomer",
+  props: Schema.Struct({}),
+  model: Schema.Struct({ search: Schema.String }),
+  message: UiSchema.TaggedEnum({ Typed: { text: Schema.String }, Picked: { value: Schema.String } }),
+  events: UiSchema.TaggedEnum({ Picked: { id: CustomerId } }),
+  reads: { words: Words, texts: Texts },
+}).make({
+  init: () => ({ search: "" }),
+  update: {
+    Typed: (_, { text }) => ({ search: String.trim(text) }),
+    Picked: ($, { value }) =>
+      Option.match(decode(value), { onNone: () => $.model, onSome: (id) => $.emit({ _tag: "Picked", id }) }),
+  },
+  view: (h, { search }) => {
+    const { texts } = h.reads;
+    return CustomerCards(h, {
+      props: { chosen: "", search },
+      view: (cards) => {
+        const { empty, found } = offering(h.reads, search, cards);
+        return Choice(h, {
+          props: {
+            label: texts.titles.Customer,
+            hint: texts.sales.customerField.hint,
+            options: found,
+            value: null,
+            empty,
+          },
+          onEmit: {
+            Typed: ({ text }) => ({ _tag: "Typed", text }),
+            Picked: ({ value }) => ({ _tag: "Picked", value }),
+          },
+        });
+      },
+    });
+  },
+});
+
 /** The field for a part of a form that holds the ID of a customer. */
 export const CustomerField = <M, Whole extends object>(
   h: Html.H<M>,
@@ -78,22 +142,15 @@ export const CustomerField = <M, Whole extends object>(
   cell: Form.Cell<string, Whole>,
   options: Fields.Labelled,
 ) => {
-  const own = texts.sales.customerField;
   const fields = Fields.of(h, words, form);
   const search = String.trim(fields.looking(cell));
   return CustomerCards(h, {
     props: { chosen: cell.value, search },
-    view: ({ card, found }) =>
+    view: (cards) =>
       fields.lookup(cell, {
-        hint: own.hint,
+        hint: texts.sales.customerField.hint,
         ...options,
-        found: Array.map(
-          search === ""
-            ? Option.toArray(AsyncResult.value(card))
-            : Option.getOrElse(AsyncResult.value(found), Array.empty<CustomerCard>),
-          offerOf,
-        ),
-        empty: search === "" ? own.hint : found.waiting ? words.messages.common.loading : own.nobody,
+        ...offering({ texts, words }, search, cards),
       }),
   });
 };

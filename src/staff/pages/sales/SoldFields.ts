@@ -1,7 +1,8 @@
 /** The fields for what staff sell: a product with what can be chosen for it, a domain, and a discount. */
-import { Array, Option, pipe, Record, Schema, Struct } from "effect";
+import { Array, Option, pipe, Record, Schema, String, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { makeComboboxFilter } from "effect/ui/kit";
 
 import { ChoiceField, settingsOf } from "#components/Choices";
 import { QuestionFields } from "#components/CustomFields";
@@ -81,28 +82,60 @@ const FeesFields = <M, Whole extends object>(
   ];
 };
 
-/** The cycles of a product, each with its price. One without can be sold at another price. */
-export const cyclesOf = (
+/** The cycles that a product can be sold in: those with a price in the catalogue, or any at another price. */
+const cyclesOf = (
   { format, messages: { common, vocabulary } }: Wording,
-  { sales }: StaffTexts,
-  { offers, payType }: SellableProduct,
+  { offers }: SellableProduct,
+  hasOwnPrice: boolean,
 ) =>
-  Array.map(payType === "recurring" ? Recurring.literals : [payType], (value) => ({
-    value,
-    label: pipe(
-      Array.findFirst(offers, ({ cycle }) => cycle === value),
-      Option.match({
-        onNone: () => sales.sell.noPrice(vocabulary.cycle[value]),
-        onSome: ({ price }) => common.change.priced(vocabulary.cycle[value], format.money(price)),
-      }),
-    ),
-  }));
+  hasOwnPrice
+    ? Array.map(Recurring.literals, (value) => ({ value, label: vocabulary.cycle[value] }))
+    : Array.map(offers, ({ cycle: value, price }) => ({
+        value,
+        label: common.change.priced(vocabulary.cycle[value], format.money(price)),
+      }));
 
 export const productName = ({ translate }: Wording, { sales }: StaffTexts, product: SellableProduct) => {
   const { group, isHidden, name } = product;
   const whole = group === null ? translate(name) : sales.named(translate(group), translate(name));
   return isHidden ? sales.sell.hidden(whole) : whole;
 };
+
+/** The field that adds a product: one types a part of its name or its group, and takes it. */
+export const AddProduct = <M, Whole extends object>(
+  { texts, words }: Scene,
+  fields: Fields.Fields<M, Whole>,
+  { path, set, value }: Form.Cell<ReadonlyArray<WrittenItem>, Whole>,
+  products: ReadonlyArray<SellableProduct>,
+) => {
+  const own = texts.sales.sell;
+  const adding: Form.Cell<string, Whole> = {
+    path: `${path}.add`,
+    value: "",
+    set: (id) =>
+      set([
+        ...value,
+        ...Array.map(
+          Array.filter(products, (each) => each.id === id),
+          usual,
+        ),
+      ]),
+  };
+  const { contains } = makeComboboxFilter(words.language);
+  const sought = Array.filter(String.split(/\s+/)(fields.looking(adding)), String.isNonEmpty);
+  return fields.lookup(adding, {
+    label: own.addProduct,
+    hint: own.addProductHint,
+    found: pipe(
+      products,
+      Array.map((each) => ({ value: each.id, label: productName(words, texts, each) })),
+      Array.filter(({ label }) => Array.every(sought, (part) => contains(label, part))),
+    ),
+    empty: words.messages.common.notFound,
+  });
+};
+
+const isOffered = ({ offers }: SellableProduct, wanted: Cycle) => Array.some(offers, ({ cycle }) => cycle === wanted);
 
 export const ProductFields = <M, Whole extends object>(
   h: Html.H<M>,
@@ -118,6 +151,7 @@ export const ProductFields = <M, Whole extends object>(
   const { cycle, extras, productId } = value;
   const product = Array.findFirst(products, (each) => each.id === productId);
   const settings = Form.at(item, "settings");
+  const fees = Form.at(item, "fees");
 
   const chosen = ({ addons, options }: Choosable) => {
     // Nothing is written as long as nobody has changed anything.
@@ -152,31 +186,29 @@ export const ProductFields = <M, Whole extends object>(
   };
 
   return h.div.class("stack").children(
-    fields.select(
-      {
-        path: `${item.path}.productId`,
-        value: productId,
-        set: (next) =>
-          item.set(
-            Option.match(
-              Array.findFirst(products, (each) => each.id === next),
-              { onNone: () => value, onSome: usual },
-            ),
-          ),
-      },
-      {
-        label: titles.Product,
-        options: Array.map(products, (each) => ({ value: each.id, label: productName(words, texts, each) })),
-      },
-    ),
     ...Option.match(product, {
       onNone: () => [],
       onSome: (found) => [
+        h.strong(productName(words, texts, found)),
         found.payType === "recurring" &&
-          fields.select(Form.at(item, "cycle"), { label: sales.service.cycle, options: cyclesOf(words, texts, found) }),
+          fields.select(Form.at(item, "cycle"), {
+            label: sales.service.cycle,
+            options: cyclesOf(words, found, fees.value !== null),
+          }),
         found.quantities !== "one" && fields.integer(Form.at(item, "quantity"), { label: document.quantity }),
-        fields.optionalText(Form.at(item, "domain"), { label: titles.Domain }),
-        ...(found.payType === "free" ? [] : FeesFields(scene, fields, Form.at(item, "fees"))),
+        fields.optionalText(Form.at(item, "domain"), { label: titles.Domain, isDemanded: found.requireDomain }),
+        ...(found.payType === "free"
+          ? []
+          : FeesFields(scene, fields, {
+              ...fees,
+              // Without another price it needs a cycle that the catalogue has one for.
+              set: (next) =>
+                item.set({
+                  ...value,
+                  fees: next,
+                  cycle: next === null && !isOffered(found, cycle) ? usual(found).cycle : cycle,
+                }),
+            })),
         ChosenProduct(h, {
           props: { id, productId: found.id, cycle },
           view: ({ choosable }) => Loaded(h, words, choosable, chosen),

@@ -25,6 +25,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { WorkAtPanel } from "./Panel.ts";
+import { RecordGroups } from "./RecordGroups.ts";
 import { ServiceFields } from "./ServiceFields.ts";
 
 export class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListPlaces", {
@@ -153,34 +154,35 @@ export const ServiceForms = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const { set, value } = form.whole;
-            return fields.form(
-              h.p(own.editHint),
-              fields.select(fields.cell("status"), {
-                label: sales.state,
-                options: Array.map(
-                  // Only what is paid again and again can be paid in full one day.
-                  Array.filter(
-                    ServiceStatus.literals,
-                    (status) => status !== "completed" || fields.cell("billing").value?._tag === "Recurring",
-                  ),
-                  (status) => ({ value: status, label: vocabulary.serviceStatus[status] }),
+            const shared = ServiceFields(
+              words,
+              texts,
+              fields,
+              { path: "", value, set: (next) => set({ ...value, ...next }) },
+              {
+                places,
+                currency: first.currency,
+                firstHint: own.firstHint,
+                isAddon: service.parent !== null,
+                mayLink: visit.may("services.passwords"),
+                stored: service,
+              },
+            );
+            const status = fields.select(fields.cell("status"), {
+              label: sales.state,
+              options: Array.map(
+                // Only what is paid again and again can be paid in full one day.
+                Array.filter(
+                  ServiceStatus.literals,
+                  (each) => each !== "completed" || fields.cell("billing").value?._tag === "Recurring",
                 ),
-              }),
-              ...ServiceFields(
-                words,
-                texts,
-                fields,
-                { path: "", value, set: (next) => set({ ...value, ...next }) },
-                {
-                  places,
-                  currency: first.currency,
-                  firstHint: own.firstHint,
-                  hasPassword: service.hasPassword,
-                  isAddon: service.parent !== null,
-                  mayLink: visit.may("services.passwords"),
-                  serverId: service.serverId,
-                },
+                (each) => ({ value: each, label: vocabulary.serviceStatus[each] }),
               ),
+            });
+            return fields.sheet(
+              h.p(own.editHint),
+              ...RecordGroups(fields, sales.enter.groups, { ...shared, what: [status, ...shared.what] }),
+              shared.notes,
               fields.finish(common.save, back),
             );
           },

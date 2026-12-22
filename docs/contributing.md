@@ -21,7 +21,7 @@ devenv up
 
 `devenv up` starts PostgreSQL, the mailbox, Vite, and wsctl, which starts anew when its source changes. In a second
 `devenv shell`, two more commands make an administrator and something to look at. The second one signs in as exactly this
-administrator:
+administrator, and needs the database besides, as nobody in the sample has a mailbox in which to confirm an address:
 
 ```bash
 WSCTL_ADMIN_PASSWORD='correct horse battery staple' pnpm wsctl install \
@@ -114,7 +114,8 @@ Start from a page that is like yours, such as `src/staff/pages/content/Announcem
 A list for staff whose rows have a page each is made by `src/staff/List.ts`, dense and with keys. What can be done with several
 rows goes into the bar of `src/staff/Several.ts` around it. If people are to put the list in order, its filter in
 `src/domain` takes the fields of an `ordering` from `src/domain/Page.ts`, and `src/server/database/Ordered.ts` reads the
-part that they ask for. The list of customers has all of it.
+part that they ask for. The list of customers has all of it. Whoever works through a list has the open entry
+beside it: `src/staff/Panes.ts` lays both out, and the list is told with `open` which row that is.
 
 The test of the pages finds it as soon as a link leads to it. It fails on errors in the console, on what is not accessible,
 on what does not fit a small screen, on text that is cut off, and on a star at a field that may be blank, or a field without one

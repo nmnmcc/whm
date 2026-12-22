@@ -295,7 +295,8 @@ only `checkout` is required. What it can do besides, it says by having it:
 | `answer`, `accept`, `balance`                | answers disputes, and tells what the provider holds                                                                                                                                                                   |
 
 What the provider tells is a list of events: `Paid`, `Pending`, `Failed`, `Refunded`, `RefundFailed`, `Disputed`, and
-those of kept payment methods. wsctl books them, each once, however often the provider tells them.
+those of kept payment methods. wsctl books them, each once, however often the provider tells them. Of a payment by
+card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is not that of the customer.
 
 The provider sends its notifications to `/api/gateways/<name>/notifications` and customers back to
 `/api/payables/<id>/return/<name>`, both below `WSCTL_URL`, which wsctl gives the provider with each payment. A return

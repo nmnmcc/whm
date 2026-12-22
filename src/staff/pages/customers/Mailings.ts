@@ -286,7 +286,10 @@ export const Mailings = Html.component({
                 hint: own.peopleHint,
                 options: Array.map(all, ({ addressee, email, name }) => ({
                   value: keyOf(addressee),
-                  label: Array.join([name, email, ...(addressee._tag === "Owner" ? [own.owner] : [])], " · "),
+                  label: Array.join(
+                    [...(name === null ? [] : [name]), email, ...(addressee._tag === "Owner" ? [own.owner] : [])],
+                    " · ",
+                  ),
                 })),
               },
             );

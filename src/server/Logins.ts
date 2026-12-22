@@ -31,6 +31,7 @@ export interface Login {
   readonly email: Email;
   readonly passwordHash: string | null;
   readonly totpSecret: Uint8Array | null;
+  readonly totpSince: DateTime.Utc | null;
   /** The names that their devices know their passkeys by. */
   readonly passkeys: ReadonlyArray<Uint8Array>;
   readonly verifiedAt: DateTime.Utc | null;
@@ -45,7 +46,14 @@ export const isTwoStep = ({
 }: Pick<Login, "totpSecret"> & { readonly passkeys: ReadonlyArray<unknown> }) =>
   Predicate.isNotNull(totpSecret) || Array.isReadonlyArrayNonEmpty(passkeys);
 
-const columns = { id: true, name: true, email: true, passwordHash: true, totpSecret: true } as const;
+const columns = {
+  id: true,
+  name: true,
+  email: true,
+  passwordHash: true,
+  totpSecret: true,
+  totpSince: true,
+} as const;
 const devices = { passkeys: { columns: { credential: true } } } as const;
 
 /** What tells whether the address of someone is theirs. */
@@ -118,10 +126,13 @@ export const byPerson = (person: Person) =>
 
 export const realmOf = ({ _tag }: Person): Realm => (_tag === "Admin" ? "staff" : "customer");
 
-interface Change {
-  readonly passwordHash?: string | undefined;
-  readonly totpSecret?: Uint8Array | null | undefined;
-}
+type Change =
+  | { readonly passwordHash: string | undefined }
+  | { readonly totpSecret: Uint8Array; readonly totpSince: DateTime.Utc }
+  | typeof withoutTotp;
+
+/** For who is not asked for the codes of an authenticator any more. */
+export const withoutTotp = { totpSecret: null, totpSince: null };
 
 /** Changes how someone signs in, unless their password has changed since it was checked. Answers whether it did. */
 export const change = Effect.fnUntraced(function* ({ passwordHash, person }: Login, values: Change) {

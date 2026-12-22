@@ -31,6 +31,11 @@ The owner decides for each contact what they may do, and can do all of it:
 | Mails of the account                 | Read what was sent                       |                                             |
 | Details of the account, and contacts | Change them                              | Give others no more than one has            |
 
+In **Contacts**, **Invite someone** needs an e-mail address and one choice: **Everything**, **Only invoices and payments**, **Only look
+at services, domains and projects**, or what the owner picks from the list above. Whoever is invited gets a link, chooses a
+password and says what they are called. **Add a contact** is for people who only get copies of mails, or whose address and tax
+number are needed as invoices are written to them. The list shows who has two-step sign-in and when each was last there.
+
 Copies of mails say what the pages say, so nobody hands out more of them than they could read themselves: with the permission for the
 invoices, the services or what else a mail is about, or with the one for the mails of the account. The password of a
 service is only in the copies of those who may use its control panel; others read dots in its place.

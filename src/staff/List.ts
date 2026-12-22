@@ -14,6 +14,7 @@ import type { Wording } from "#components/Words";
 import type { Sorting } from "#domain/Page";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { opening, opensBeside } from "./Panes.ts";
 import { Chosen, Chose } from "./Several.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -26,6 +27,8 @@ const Message = UiSchema.TaggedEnum({
   Toggled: {},
   Chose: { ids: Schema.Array(Schema.String) },
   Sorted: { order: Schema.String },
+  /** What a row is about is shown beside the list. */
+  Opened: { id: Schema.String },
 });
 type Message = typeof Message.Type;
 
@@ -65,6 +68,8 @@ const Rows = Html.component({
   name: "Rows",
   props: Schema.Struct({
     ids: Schema.Array(Schema.String),
+    /** The row that is open beside the list. Without that, nothing opens there. */
+    open: Schema.optionalKey(Schema.NullOr(Schema.String)),
     draw: Schema.declare((draw): draw is Draw => Predicate.isFunction(draw)),
   }),
   model: Schema.Struct({ at: Schema.NullOr(Schema.String) }),
@@ -74,7 +79,7 @@ const Rows = Html.component({
   .make({
     init: () => ({ at: null }),
     update: ($, message) => {
-      const { ids } = $.props;
+      const { ids, open } = $.props;
       const { chosen } = $.reads;
       const { at } = $.model;
       return Message.match(message, {
@@ -82,15 +87,19 @@ const Rows = Html.component({
         Moved: ({ to }) => {
           const last = ids.length - 1;
           const now = Option.getOrElse(
-            Array.findFirstIndex(ids, (id) => id === at),
+            Array.findFirstIndex(ids, (id) => id === (at ?? open)),
             () => -1,
           );
           const next = { first: 0, previous: Math.max(0, now - 1), next: Math.min(last, now + 1), last }[to];
           return Option.match(Array.get(ids, next), {
             onNone: () => $.model,
-            onSome: (id) => $.set($.model).run(HtmlCommand.focus(Row.at(id), () => Message.Settled())),
+            onSome: (id) => {
+              const moved = $.set($.model).run(HtmlCommand.focus(Row.at(id), () => Message.Settled()));
+              return open === undefined ? moved : moved.run(opening(id));
+            },
           });
         },
+        Opened: ({ id }) => $.run(opening(id)),
         Settled: () => $.model,
         Toggled: () =>
           chosen === null || at === null || !Array.contains(ids, at)
@@ -132,6 +141,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     href,
     label,
     name,
+    open,
     rows,
     sorting,
   }: {
@@ -140,8 +150,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly rows: ReadonlyArray<A>;
     /** What a row is called. */
     readonly name: (row: A) => string;
-    /** The page of a row. */
-    readonly href: (row: A) => string;
+    /** The page of a row, unless whoever looks may not open it. */
+    readonly href: (row: A) => string | null;
     /** The column of the names. */
     readonly first: Pick<Column<A, By>, "by" | "name">;
     /** What stands beside or below the name. */
@@ -151,6 +161,11 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly empty?: string;
     /** For a list that people can put in order. */
     readonly sorting?: Sorting<By>;
+    /**
+     * The row that is open beside the list, for one whose rows open there. It
+     * opens as the rows are gone through, and the page stays as it is.
+     */
+    readonly open?: string | null | undefined;
   },
 ) => {
   if (Array.isReadonlyArrayEmpty(rows)) return h.p.class("empty").children(empty ?? words.messages.common.nothing);
@@ -166,15 +181,19 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
           header: first.name,
           sortable: first.by !== undefined,
           value: name,
-          cell: (row) =>
-            Cell(within, { name: first.name }).children(
-              within.a
-                .ref(Row.at(row.id))
-                .attr("href", href(row))
-                .on("focus", () => Message.Reached({ id: row.id }))
-                .children(name(row)),
+          cell: (row) => {
+            const page = href(row);
+            return Cell(within, { name: first.name }).children(
+              page === null
+                ? name(row)
+                : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
+                    .ref(Row.at(row.id))
+                    .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
+                    .on("focus", () => Message.Reached({ id: row.id }))
+                    .children(name(row)),
               ...(about?.(within, row) ?? []),
-            ),
+            );
+          },
         },
         ...Array.map(columns, (column) => ({
           id: column.by ?? column.name,
@@ -211,5 +230,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
         ),
     });
   // Several lists may stand on a page, each with a name of its own.
-  return Rows(h, { key: label, props: { ids: Array.map(rows, Struct.get("id")), draw } });
+  return Rows(h, {
+    key: label,
+    props: { ids: Array.map(rows, Struct.get("id")), draw, ...(open === undefined ? {} : { open }) },
+  });
 };

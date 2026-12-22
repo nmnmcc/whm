@@ -3,7 +3,7 @@ import { Array, Config, Effect, Fiber, FileSystem, Option, Stream, String } from
 import { ChildProcess } from "effect/process";
 
 import { password } from "#demo/Browser";
-import { furnish, staffEmail } from "#demo/Sample";
+import { staffEmail } from "#demo/Sample";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { pinned, programCores } from "../Machine.ts";
@@ -63,6 +63,7 @@ const start = Effect.fn("Wsctl.start")(function* (cores) {
     };
     const wsctl = (args: ReadonlyArray<string>, more?: ChildProcess.CommandOptions) =>
       pinned(core, ["node", "src/main.ts", ...args], { ...options, ...more });
+    const furnish = pinned(core, ["node", "src/demo/furnish.ts", url], options);
     const serving = Effect.gen(function* () {
       const log = `${directory}/${port}.log`;
       const { all, exitCode, pid } = yield* Effect.orDie(wsctl(["serve"], { stdin: "ignore" }));
@@ -74,10 +75,10 @@ const start = Effect.fn("Wsctl.start")(function* (cores) {
       yield* Effect.raceFirst(answering(`${url}/healthz`), Fiber.join(ended));
       return { url, meter: Meter.ofProcess(pid) };
     });
-    return { wsctl, serving };
+    return { wsctl, furnish, serving };
   };
 
-  const { serving, wsctl } = program(0);
+  const { furnish, serving, wsctl } = program(0);
   yield* run(
     wsctl([
       "install",
@@ -90,10 +91,7 @@ const start = Effect.fn("Wsctl.start")(function* (cores) {
       `--email=${staffEmail}`,
     ]),
   );
-  yield* serving.pipe(
-    Effect.flatMap(({ url }) => Effect.orDie(furnish(url))),
-    Effect.scoped,
-  );
+  yield* Effect.scoped(Effect.andThen(serving, run(furnish)));
   yield* run(database.client(fs.stream(`${import.meta.dirname}/seed.sql`)));
 
   const processes = yield* Effect.forEach(programCores(cores), (core) => program(core).serving);

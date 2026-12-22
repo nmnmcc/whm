@@ -96,7 +96,7 @@ describe("A telephone number", () => {
   it.effect("is read so wherever somebody writes down a person", () =>
     Effect.gen(function* () {
       const password = Redacted.make("correct horse battery staple");
-      const contact = { ...hanako, canSignIn: false, permissions: [], copies: [] };
+      const contact = { ...hanako, permissions: null, copies: [] };
       const customer = {
         ...hanako,
         groupId: null,

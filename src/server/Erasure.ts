@@ -483,7 +483,6 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
     const isTheirs = isProven(owner);
     const rights = {
       userId: isTheirs ? owner.id : null,
-      canSignIn: true,
       permissions: ContactPermission.literals,
     };
     const contact =
