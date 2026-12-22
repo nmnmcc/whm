@@ -364,6 +364,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_ids: "Steuernummern erneut geprüft",
     usage: "Server nach dem Verbrauch ihrer Dienste gefragt",
     follow_up: "Folgemails verschickt",
+    affiliate_month: "Monatszahlen an Partner gesendet",
     delete: "Alte Einträge gelöscht",
     erase: "Inaktive Kundenkonten gelöscht",
     move: "Verschieben von Dateien fortgesetzt",

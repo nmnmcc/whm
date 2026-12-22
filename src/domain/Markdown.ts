@@ -38,6 +38,14 @@ const textsIn = (block: Markdown.Block): ReadonlyArray<string> =>
     ThematicBreak: () => [],
   });
 
+/** The beginning of a text in one line. */
+export const lineOf = (text: string, longest: number): string => {
+  const line = pipe(text, String.replaceAll(/\s+/g, " "), String.trim);
+  if (line.length <= longest) return line;
+  // A sign of two parts, such as an emoji, is not cut into them.
+  return `${pipe(line, String.slice(0, longest - 1), String.replace(/\p{Cs}$/u, ""), String.trimEnd)}…`;
+};
+
 /**
  * The beginning of a text in one line and without its marks, for where only a
  * part of it is shown.
@@ -52,16 +60,8 @@ const textsIn = (block: Markdown.Block): ReadonlyArray<string> =>
  * deepStrictEqual(beginningOf("# Mail\n\nUse **port 465** and your password.", 20), "Mail Use port 465 a…");
  * ```
  */
-export const beginningOf = (text: string, longest: number): string => {
-  const line = pipe(
-    read(text).blocks,
-    Array.flatMap(textsIn),
-    Array.join(" "),
-    String.replaceAll(/\s+/g, " "),
-    String.trim,
-  );
-  return line.length <= longest ? line : `${String.trimEnd(String.slice(0, longest - 1)(line))}…`;
-};
+export const beginningOf = (text: string, longest: number): string =>
+  lineOf(Array.join(Array.flatMap(read(text).blocks, textsIn), " "), longest);
 
 /** What marks are made of, and what makes a link of an address that stands there by itself. */
 const marks = /[\\`*_~[\]<>|#]|(?<=^\s*)[-+](?=\s)|(?<=^\s*\d+)[.)](?=\s)|(?<=https?|ftp|mailto):|(?<=www)\.|@/gim;

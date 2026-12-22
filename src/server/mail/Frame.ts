@@ -15,9 +15,12 @@ import { sourceOf } from "#style/Colors";
 
 import { shown } from "../look/Address.ts";
 import { escaped } from "../Markup.ts";
+import type { Row } from "./Facts.ts";
+import type { TableKind } from "./Layout.ts";
+import { previewMark } from "./Quoted.ts";
 
 /** How the mails of an operator look. */
-interface Look {
+export interface Look {
   readonly company: string;
   readonly home: string;
   readonly logo: Shown | null;
@@ -43,6 +46,8 @@ export const lookOf = (settings: Settings, url: URL): Look => {
 /** The parts of a mail from top to bottom. All but the subject are HTML, and any of them may be empty. */
 export interface Parts {
   readonly subject: string;
+  /** What a list of mails shows beside the subject, as text. */
+  readonly preview: string;
   /** Where people write their answer. */
   readonly border: string;
   readonly header: string;
@@ -73,6 +78,57 @@ const headOf = ({ company, darkLogo, home, logo }: Look): string =>
         darkLogo === null ? "" : imageOf(darkLogo, company, "night", "none")
       }</a></p>`;
 
+/** One that is there for its looks only, so that nothing reads it out as a table. */
+const table = (style: string, rows: string): string =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="${style}">\n${rows}\n</table>`;
+
+const lines = (text: string): string => String.replaceAll("\n", "<br>")(escaped(text));
+
+/**
+ * The page to which a mail leads, as a button of a finger's height, and its
+ * address for whoever rather copies it. Outlook only gives the cell around the
+ * link its colour and its size.
+ */
+export const button = (address: string, label: string, { light }: Look): string => {
+  const href = escaped(address);
+  const colours = `background: ${light.primary}; border-radius: 22px`;
+  return `${table(
+    "margin: 1.5em 0 0.75em",
+    `<tr><td class="button" bgcolor="${light.primary}" style="${colours}; mso-padding-alt: 12px 24px">` +
+      `<a class="button" href="${href}" style="display: inline-block; padding: 12px 24px; ${colours}; ` +
+      `color: ${light.onPrimary}; font-weight: bold; line-height: 20px; text-decoration: none">${escaped(label)}</a></td></tr>`,
+  )}
+<p class="faint" style="margin: 0 0 1.5em; color: ${light.onSurfaceVariant}; font-size: 0.8em"><a href="${href}">${href}</a></p>`;
+};
+
+/**
+ * Sums and days stand below each other at the end of their lines. What gets
+ * somebody in is below its name, so that also a long one stays in one line on
+ * a telephone, in signs that cannot be mixed up, and one press marks all of it.
+ */
+export const tableOf = (kind: TableKind, rows: ReadonlyArray<Row>, { light }: Look): string => {
+  const line = `border-bottom: 1px solid ${light.outlineVariant}`;
+  const weight = kind === "figures" ? "; font-weight: bold" : "";
+  const row = ({ label, value }: Row) =>
+    kind === "access"
+      ? `<tr><td class="faint" style="padding: 4px 0 0; color: ${light.onSurfaceVariant}; font-size: 0.85em">${lines(label)}</td></tr>` +
+        `<tr><td style="padding: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all">${lines(value)}</td></tr>`
+      : `<tr><td class="line" valign="top" style="padding: 8px 16px 8px 0; ${line}">${lines(label)}</td>` +
+        `<td class="line" align="right" valign="top" style="padding: 8px 0; ${line}; text-align: end; white-space: nowrap${weight}">${lines(value)}</td></tr>`;
+  const all = Array.join(Array.map(rows, row), "\n");
+  return kind === "access"
+    ? `<div class="box" style="margin: 1em 0; padding: 12px 16px; background: ${light.surfaceContainer}; border-radius: 12px">\n${table("", all)}\n</div>`
+    : table("width: 100%; margin: 1em 0; border-collapse: collapse", all);
+};
+
+/** So much that nothing of the mail itself gets into the list behind the preview. */
+const filling = String.repeat(100)("\u034f\u200c\u00a0");
+
+const previewed = (preview: string): string =>
+  preview === ""
+    ? ""
+    : `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">${previewMark}${escaped(preview)}${filling}</div>\n`;
+
 /** On a dark page. What a part says of itself comes first unless this is more important. */
 const atNight = (dark: ColorScheme): string =>
   `:root { color-scheme: light dark; supported-color-schemes: light dark }
@@ -80,12 +136,19 @@ const atNight = (dark: ColorScheme): string =>
   .page { background: ${dark.surfaceContainerLowest} !important; color: ${dark.onSurface} !important }
   .sheet { background: ${dark.surfaceContainerLow} !important; border-color: ${dark.primary} !important }
   .faint { color: ${dark.onSurfaceVariant} !important; border-color: ${dark.outlineVariant} !important }
+  .line { border-color: ${dark.outlineVariant} !important }
+  .box { background: ${dark.surfaceContainerHigh} !important }
   a { color: ${dark.primary} !important }
+  .button { background: ${dark.primary} !important; color: ${dark.onPrimary} !important }
   .day { display: none !important }
   .night { display: block !important }
 }`;
 
-export const framed = ({ border, content, footer, header, subject }: Parts, language: Language, look: Look): string => {
+export const framed = (
+  { border, content, footer, header, preview, subject }: Parts,
+  language: Language,
+  look: Look,
+): string => {
   const { dark, light } = look;
   const faint = `color: ${light.onSurfaceVariant}; font-size: 0.85em`;
   const line = `1px solid ${light.outlineVariant}`;
@@ -115,7 +178,7 @@ ${atNight(dark)}
 </style>
 </head>
 <body class="page" style="margin: 0; padding: 24px 12px; background: ${light.surfaceContainerLow}; color: ${light.onSurface}; font-family: sans-serif; font-size: 16px; line-height: 1.5">
-<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid ${light.primary}; overflow-wrap: anywhere">
+${previewed(preview)}<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid ${light.primary}; overflow-wrap: anywhere">
 ${body}
 </div>
 </body>

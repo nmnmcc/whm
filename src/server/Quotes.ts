@@ -228,6 +228,7 @@ const divided = <Line extends Pick<Tax.Line, "amount">>(lines: ReadonlyArray<Lin
 /** Raises what a quote of the account becomes: one invoice, or one for the deposit and one for the rest. */
 const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify }: QuoteAcceptance) {
   const writer = yield* Writer;
+  const { customer } = yield* Account;
   const { today } = yield* Office;
   const wording = yield* accountWording;
   const { format, messages } = wording;
@@ -245,6 +246,8 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify }: QuoteAccep
       notes: messages.invoice.quote(quote.number, quote.subject),
       announce: notify,
     });
+  // It comes before the invoices, of which it speaks.
+  if (notify) yield* mailCustomer(customer.id, { _tag: "QuoteAccepted", quoteId: quote.id });
   const deposit = depositOf(quote);
   const raiseBoth = Effect.fnUntraced(function* (terms: Deposit) {
     const { now, rest } = divided(lines, terms);

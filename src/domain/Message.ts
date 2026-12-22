@@ -7,6 +7,7 @@ import { Array, type Redacted, Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
+  AffiliateId,
   CancelRequestId,
   ContactId,
   CorrectionId,
@@ -89,8 +90,11 @@ export const Message = Schema.TaggedUnion({
   OrderConfirmation: { orderId: OrderId },
   InvoiceCreated: { invoiceId: InvoiceId },
   InvoiceReminder: { invoiceId: InvoiceId },
-  InvoiceOverdue: { invoiceId: InvoiceId },
+  /** How many of these there are about the invoice, with this one. */
+  InvoiceOverdue: { invoiceId: InvoiceId, notice: Schema.Int },
   InvoicePaid: { invoiceId: InvoiceId },
+  /** A payment was begun that takes some days, such as a bank debit. */
+  PaymentPending: { payableId: PayableId },
   PaymentFailed: { payableId: PayableId },
   /** An invoice was to be charged in a way of which nothing is kept. */
   ChargeImpossible: { payableId: PayableId },
@@ -129,7 +133,11 @@ export const Message = Schema.TaggedUnion({
   /** Nobody has got what someone wrote to a department. */
   MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
+  /** Says what was agreed on, and when which part of it is to be paid. */
+  QuoteAccepted: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
+  /** What came through the link of an affiliate in a month. */
+  AffiliateMonthly: { affiliateId: AffiliateId, span: Span },
   /** The statement of the account for some days. */
   Statement: { customerId: CustomerId, span: Span },
   /** An authority says that the tax number of the customer is not valid. */
@@ -236,6 +244,7 @@ export const kinds: Record<Purpose, MailKind> = {
   InvoiceReminder: "invoice",
   InvoiceOverdue: "invoice",
   InvoicePaid: "invoice",
+  PaymentPending: "invoice",
   PaymentFailed: "invoice",
   ChargeImpossible: "invoice",
   PayMethodEnding: "invoice",
@@ -264,7 +273,9 @@ export const kinds: Record<Purpose, MailKind> = {
   TicketOpinion: "support",
   MailRefused: "support",
   QuoteDelivered: "invoice",
+  QuoteAccepted: "invoice",
   CommissionPaid: "affiliate",
+  AffiliateMonthly: "affiliate",
   Statement: "invoice",
   TaxIdUnknown: "invoice",
   Customer: "general",

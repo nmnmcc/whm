@@ -49,13 +49,17 @@ export interface Named {
   readonly reference: string;
 }
 
-/** Waits for a payment of which a processor told that it takes some days. What it told before counts once. */
+/**
+ * Waits for a payment of which a processor told that it takes some days.
+ * What it told before counts once. Answers whether it is news.
+ */
 export const wait = Effect.fn("Holds.wait")(function* (id: InvoiceId, { gateway, reference }: Named) {
   const { today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   const isOver = invoice.status !== "unpaid" || (yield* Ledger.isKnown(gateway, reference));
-  if (isOver || Predicate.isNotNull(invoice.hold)) return;
+  if (isOver || Predicate.isNotNull(invoice.hold)) return false;
   yield* hold(invoice, { _tag: "Payment", gateway, reference, until: CalendarDate.addDays(today, usualWait) });
+  return true;
 });
 
 /**

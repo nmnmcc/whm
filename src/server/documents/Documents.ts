@@ -699,6 +699,7 @@ export const enclosures = Layer.effect(
           CreditNoteIssued: noteOf,
           DebitNoteIssued: noteOf,
           QuoteDelivered: ({ quoteId }) => one(quotePdf(quoteId)),
+          QuoteAccepted: ({ quoteId }) => one(quotePdf(quoteId)),
           Statement: ({ customerId, span }) => one(ofAccount(customerId)(statementPdf(span))),
         }),
         Match.orElse(() => Effect.succeed([])),

@@ -1,5 +1,5 @@
 /** Made-up facts, with which staff see what a template makes of them. */
-import { Array, DateTime, Effect } from "effect";
+import { DateTime, Effect, Redacted } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays } from "#domain/CalendarDate";
@@ -10,7 +10,7 @@ import { standard } from "../Currencies.ts";
 import { Office } from "../Operation.ts";
 import { signInPage } from "../Site.ts";
 import type { Wording } from "../Wording.ts";
-import type { FactsFor } from "./Letter.ts";
+import { type FactsFor, itemsOf } from "./Facts.ts";
 
 export const ticketNumber = "ABCD2345";
 
@@ -19,7 +19,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   const { now, settings, today } = yield* Office;
   const { code, decimals } = yield* standard;
   const { href: link } = yield* signInPage;
-  const { item, renewal, sample } = messages.mail;
+  const { renewal, sample } = messages.mail;
   const money = (whole: number) =>
     format.money({ amount: Amount.Amount.make(whole * 10 ** decimals), currency: { code, decimals } });
   const { product } = sample;
@@ -34,6 +34,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   ];
   return {
     amount: money(25),
+    awaitedUntil: format.day(addDays(today, 14)),
     balance,
     closing: money(-8),
     actor: sample.customer,
@@ -45,8 +46,11 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     details: `${messages.event.customer}: ${sample.customer}\n${messages.event.product}: ${product}`,
     domain,
     domains: [{ domain, expiresOn, link }],
+    daysLate: format.days(3),
+    deposit: money(8),
     dueBy: format.instantWithZone(DateTime.makeUnsafe(`${addDays(today, 7)}T12:00:00Z`)),
     dueOn,
+    earned: money(15),
     email: "reader@example.com",
     end: messages.vocabulary.cancelKind.end_of_period,
     endsOn: format.day(addDays(today, 30)),
@@ -58,20 +62,21 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],
     ip: "192.0.2.10",
-    items: Array.join(
-      Array.map(lines, ({ amount, description }) => item(description, amount)),
-      "\n",
-    ),
+    items: itemsOf(lines, messages),
     lines,
     link,
+    maturing: money(15),
     message: sample.message,
     nameservers: "ns1.example.net\nns2.example.net",
     network: "203.0.113.10/32",
     note: write(settings.creditNoteNumbers ?? settings.invoiceNumbers, 1025, today),
+    notice: format.number(1),
     opinion: link,
     order: "4820175536",
     owner: sample.customer,
-    password: "Example-Password-1",
+    password: Redacted.make("Example-Password-1"),
+    paidOut: money(25),
+    payable: money(10),
     payment: "pi_1024",
     period: format.span({ from: addDays(today, -30), until: today }),
     price: money(20),
@@ -80,14 +85,18 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     provider: "Stripe",
     quote: "Q-1024",
     reason: sample.reason,
+    referred: format.number(3),
     renewableUntil: format.day(addDays(today, 395)),
     renewal: renewal.automatic(money(12)),
+    rest: money(24),
+    restOn: format.day(addDays(today, 30)),
     rule: sample.rule,
     server: "server1.example.net",
     serviceFields: {},
     services: [{ product, domain, link }],
     status: sample.status,
     subject: sample.subject,
+    suspendOn: format.day(addDays(today, 18)),
     task: messages.vocabulary.task.create,
     taxId: "DE123456789",
     ticket: ticketNumber,

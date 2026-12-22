@@ -556,7 +556,8 @@ payment is under way** and the day until which they wait for it. In the meantime
 - what the invoice is for is neither suspended nor deleted, and
 - nobody can begin another payment for it. Staff can still enter what has arrived.
 
-If the provider says that it failed, the customer gets a mail and everything goes on at once. If it has not arrived on the
+When a provider tells of such a payment, the customer gets a mail that says so, and that nothing more is to be done. If the
+provider says that it failed, the customer gets a mail as well and everything goes on at once. If it has not arrived on the
 last day, everything goes on as well, and the log says so. A service that was suspended before runs again only when the money
 is there.
 
@@ -595,7 +596,8 @@ A service is suspended when
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
-lifted by staff. **Suspended services** under **Reports** lists what is suspended now, since when and why.
+lifted by staff. An overdue notice says how many days the invoice is late, which notice it is, and on which day the first
+service on it is suspended, if one will be. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
 **Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due
 date**. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
@@ -1174,7 +1176,8 @@ a product** fills in a line with the name, the description and the price of a pr
 nobody else. The quote goes out as a mail with the PDF.
 
 When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the recipient
-needs an account. Staff decide whether the customer gets a mail about it. With **Ask for a deposit**, it becomes two
+needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless staff accept the quote
+and choose that no mail goes out. With **Ask for a deposit**, it becomes two
 invoices: one for the share of the deposit, due at once, and one for the rest, due the given number of days later. Each line
 is divided between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a
 cent from those of the whole. The quote shows both amounts before it is accepted.
@@ -1187,7 +1190,8 @@ Then nobody can accept it, until it is sent again. One that was accepted cannot 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
 **Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
 allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
-themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for.
+themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
+each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
 
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the

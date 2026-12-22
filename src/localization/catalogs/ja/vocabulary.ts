@@ -343,6 +343,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_ids: "税番号の再確認",
     usage: "サーバーへのサービスの使用状況の問い合わせ",
     follow_up: "フォローアップメールの送信",
+    affiliate_month: "アフィリエイト月次報告の送信",
     delete: "古い記録の削除",
     erase: "利用のないアカウントの消去",
     move: "ファイル移動の再開",
