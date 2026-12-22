@@ -246,6 +246,14 @@ describe("What is quoted", () => {
     }
   });
 
+  it("is found at once in whatever a stranger sends", () => {
+    for (const line of [`${String.repeat(50_000)("-")}x`, `${String.repeat(50_000)(" ")}x`]) {
+      const before = performance.now();
+      assert.strictEqual(answer(line, border, "Hello"), String.trim(line));
+      assert.isBelow(performance.now() - before, 1000);
+    }
+  });
+
   it("is told apart from what somebody has written", () => {
     assert.strictEqual(answer("No border here", "> but a quotation"), "No border here\n> but a quotation");
     assert.strictEqual(answer("I asked them this:", "", border), "I asked them this:");
