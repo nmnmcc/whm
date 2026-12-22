@@ -22,6 +22,7 @@ pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/) describe e
 | `src/server/stores`              | Where files lie, on the machine, in buckets or on SFTP servers, and how they move              |
 | `src/server/http`                | The handlers of the API, and the rendering of pages                                            |
 | `src/customer`, `src/staff`      | The pages of the two sides                                                                     |
+| `src/cli`                        | What the commands of the program say, and how they end                                         |
 | `src/entrance`, `src/components` | Signing in for both sides, and parts of pages that both use                                    |
 | `src/demo`                       | The whole of wsctl in a browser, with a sample                                                 |
 | `src/website`                    | This site, made from the guides, the comments of the source and the contract of the API        |

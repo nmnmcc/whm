@@ -2,10 +2,12 @@
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Array, Config, Console, Effect, Layer, Option, Redacted, Schema, Stdio } from "effect";
-import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
+import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
+import * as Ending from "#cli/Ending";
+import { doctor, status } from "#cli/Examining";
 import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
 import { NewPassword } from "#domain/Password";
@@ -16,6 +18,7 @@ import * as Credentials from "#server/Credentials";
 import { Dumper } from "#server/database/Dumper";
 import * as Postgres from "#server/database/Postgres";
 import * as Thread from "#server/documents/Thread";
+import * as Ground from "#server/Ground";
 import * as Server from "#server/http/Server";
 import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
@@ -28,6 +31,7 @@ import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
+import * as Requirements from "#server/Requirements";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
@@ -48,9 +52,9 @@ const core = Program.core.pipe(
 );
 
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
-const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
+const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
   Layer.provideMerge(
-    Layer.mergeAll(Imap.layer, Smtp.layer, Thread.layer, Internet.layer, NodeDns.layer, Releases.layer),
+    Layer.mergeAll(Imap.layer, Smtp.outgoing, Thread.layer, Internet.layer, NodeDns.layer, Releases.layer),
   ),
   Layer.provideMerge(core),
 );
@@ -58,6 +62,9 @@ const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
 const serve = Command.make("serve", {}, () =>
   Layer.merge(Server.layer, Program.background).pipe(
     Layer.provide(outside),
+    // Nobody can have the same happen again to see where it was, as with the other commands.
+    Layer.tapCause((cause) => (Ending.isMistake(cause) ? Effect.logError("wsctl ends", cause) : Effect.void)),
+    (all) => Requirements.after([], all),
     Layer.provide(Observability.layer),
     Layer.launch,
   ),
@@ -65,7 +72,9 @@ const serve = Command.make("serve", {}, () =>
 
 const migrate = Command.make("migrate", {}, () => Postgres.migrations).pipe(
   Command.withDescription("Bring the database up to date, as is needed before each new version is served"),
-  Command.provide(Postgres.layerClient),
+  Command.provide(
+    Requirements.after(Requirements.beforeMigration, Layer.provideMerge(Program.queue, Postgres.layerClient)),
+  ),
 );
 
 /** Asks for what is not given as a flag, until it fits. */
@@ -143,7 +152,10 @@ const install = Command.make(
         isNew ? `Done. Sign in at ${addressIn({ url: url.href }, "/admin")}` : "There is an administrator already.",
       );
     }),
-).pipe(Command.withDescription("Set up a new installation, with its first administrator"), Command.provide(core));
+).pipe(
+  Command.withDescription("Set up a new installation, with its first administrator"),
+  Command.provide(Requirements.after(Requirements.beforeMigration, core)),
+);
 
 const recover = Command.make(
   "recover",
@@ -151,13 +163,13 @@ const recover = Command.make(
   ({ email }) =>
     operation(Credentials.recover(email)).pipe(
       Effect.flatMap((link) => Console.log(`Choose a new password within an hour: ${Redacted.value(link)}`)),
-      Effect.catchTag("NotFound", (cause) =>
-        Effect.fail(new CliError.UserError({ cause, userMessage: "No administrator has this address." })),
+      Effect.catchTag("NotFound", () =>
+        Effect.fail(new Ending.Ended({ code: Ending.codes.refused, says: "No administrator has this address." })),
       ),
     ),
 ).pipe(
   Command.withDescription("Let an administrator back in who has lost the password or the authenticator"),
-  Command.provide(Layer.mergeAll(core, Layer.succeed(Actor, system))),
+  Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system)))),
 );
 
 const receive = Command.make("receive", {}, () =>
@@ -173,8 +185,10 @@ const keygen = Command.make("keygen", {}, () =>
 
 Command.make("wsctl").pipe(
   Command.withDescription(packageJson.description),
-  Command.withSubcommands([serve, migrate, install, recover, receive, keygen]),
+  Command.withSubcommands([serve, migrate, install, doctor, status, recover, receive, keygen]),
+  Command.provide(Ending.traces),
   Command.run({ version: packageJson.version }),
-  Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  Ending.plainly,
+  Effect.provide(Layer.mergeAll(Ending.layer, NodeServices.layer, NodeCrypto.layer)),
   NodeRuntime.runMain,
 );

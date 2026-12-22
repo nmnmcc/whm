@@ -6,7 +6,7 @@
 import { createServer } from "node:http";
 
 import { NodeHttpServer } from "@effect/platform-node";
-import { ByteSize, Config, Effect, flow, Layer, Schema } from "effect";
+import { ByteSize, Config, Effect, flow, Layer } from "effect";
 import { HttpEffect, HttpIncomingMessage, HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
 
 import { Changes } from "../database/Changes.ts";
@@ -14,6 +14,7 @@ import { Database } from "../database/Database.ts";
 import { currencies } from "../database/schema/index.ts";
 import { begin, requests } from "../Measures.ts";
 import { Site } from "../Site.ts";
+import * as Variables from "../Variables.ts";
 import * as Answers from "./Answers.ts";
 import * as Assets from "./Assets.ts";
 import { Backend } from "./Backend.ts";
@@ -57,17 +58,11 @@ const guarded = HttpRouter.middleware(
 const largestBody = Layer.succeed(HttpIncomingMessage.MaxBodySize, ByteSize.mebibytes(2));
 
 const here = NodeHttpServer.layerConfig(createServer, {
-  host: Config.String("WSCTL_HOST").pipe(Config.withDefault("127.0.0.1")),
-  port: Config.Port("WSCTL_PORT").pipe(Config.withDefault(8080)),
+  host: Variables.host.config,
+  port: Variables.port.config,
   /** How long requests may take that are not answered when wsctl ends. */
   gracefulShutdownTimeout: Config.succeed("10 seconds"),
 });
-
-/**
- * `WSCTL_TRUSTED_PROXIES` lists the networks of the proxies before wsctl, such as
- * `10.0.0.0/8`. Only they are believed when they say for whom they ask.
- */
-const proxies = Config.Array(Schema.IpNetworkFromString, "WSCTL_TRUSTED_PROXIES").pipe(Config.withDefault([]));
 
 /** In bytes. What fits into a few packets arrives no sooner if it is smaller. */
 const worthCompressing = 4096;
@@ -93,7 +88,7 @@ const routes = Answers.below(Layer.merge(Answers.layer, others).pipe(Layer.provi
 );
 
 export const layer = Layer.unwrap(
-  Effect.map(proxies, (trustedProxies) =>
+  Effect.map(Variables.trustedProxies.config, (trustedProxies) =>
     HttpRouter.serve(routes, { middleware: flow(HttpMiddleware.xForwardedHeaders({ trustedProxies }), timed) }),
   ),
 ).pipe(

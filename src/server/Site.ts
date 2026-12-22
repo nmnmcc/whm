@@ -1,5 +1,5 @@
 /** Where people reach this installation, and the addresses that go out in mails and to payment processors. */
-import { Array, Config, Context, Effect, Layer, Option, Redacted, Schema, SchemaTransformation, String } from "effect";
+import { Context, Effect, Layer, Option, Redacted, String } from "effect";
 import { HttpApiClient } from "effect/http-api";
 
 import { PictureRoute } from "#components/Pictures";
@@ -34,37 +34,10 @@ import type { TicketNumber } from "#domain/Support";
 import type { Slug } from "#domain/Text";
 import { StaffRoute } from "#staff/routes";
 
-import packageJson from "../../package.json" with { type: "json" };
-
-/** Where the source of an unchanged wsctl is. */
-export const source = new URL(String.replace(/^git\+(.*)\.git$/, "$1")(packageJson.repository.url));
+import * as Variables from "./Variables.ts";
 
 /** The addresses of the API below that of the installation. */
 const addresses = HttpApiClient.urlBuilder(CustomerSide);
-
-const ownMachine = ["localhost", "127.0.0.1", "[::1]"];
-
-/** Passwords and cookies cross the network, so nobody may read along. */
-const Address = Schema.URLFromString.pipe(
-  Schema.check(
-    Schema.makeFilter(
-      ({ hostname, protocol }) =>
-        protocol === "https:" || (protocol === "http:" && Array.contains(ownMachine, hostname)) || "an https address",
-    ),
-    Schema.makeFilter(
-      ({ hash, pathname, search }) =>
-        (/^(?:\/[\w.~-]+)*\/?$/.test(pathname) && search === "" && hash === "") ||
-        "an address that ends with its path, which has only letters, digits, and the signs . _ ~ -",
-    ),
-  ),
-  // The path is a directory, in which everything else has its name.
-  Schema.decode(
-    SchemaTransformation.transform<URL, URL>({
-      decode: (url) => new URL(`${String.replace(/\/$/, "")(url.href)}/`),
-      encode: (url) => url,
-    }),
-  ),
-);
 
 /** From now on, the links to all pages begin with the path of the installation. */
 const lead = ({ pathname }: URL) =>
@@ -83,8 +56,8 @@ export class Site extends Context.Service<Site, { readonly url: URL; readonly so
     this,
     Effect.map(
       Effect.all({
-        url: Config.schema(Address, "WSCTL_URL"),
-        source: Config.URL("WSCTL_SOURCE_URL").pipe(Config.withDefault(source)),
+        url: Variables.url.config,
+        source: Variables.sourceUrl.config,
       }),
       Site.of,
     ).pipe(Effect.tap(({ url }) => lead(url))),

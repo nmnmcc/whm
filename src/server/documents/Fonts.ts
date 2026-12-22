@@ -4,7 +4,9 @@
  * the family those of every other script. An installation without the first two
  * does not start: a name that it cannot print may come with any registration.
  */
-import { Array, Config, Effect, FileSystem, Option, Order, Path, pipe, Schema, String } from "effect";
+import { Array, Effect, FileSystem, Option, Order, Path, pipe, Schema, String } from "effect";
+
+import * as Variables from "../Variables.ts";
 
 /** Where the fonts are. */
 export const Fonts = Schema.Struct({
@@ -37,7 +39,7 @@ const eastAsian = /^NotoSansCJK-Regular\.ttc$/;
 export const find = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const directory = yield* Config.String("WSCTL_FONTS").pipe(Config.withDefault("/usr/share/fonts"));
+  const directory = yield* Variables.fonts.config;
   const found = yield* Effect.orElseSucceed(fs.readDirectory(directory, { recursive: true }), () => []);
   const files = Array.map(Array.sort(found, Order.String), (file) => ({
     name: path.basename(file),

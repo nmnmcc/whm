@@ -10,7 +10,7 @@ and why, is in **Reports → Sent mails**. A mail that the server did not take i
 then is in **Reports → Failed work**.
 
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your mail
-server asks for. wsctl does not sign mails itself.
+server asks for. wsctl does not sign mails itself. **Reports → Health** says when a domain has no record for SPF or DMARC.
 
 Switch off **Send mails** in **Setup → Mails** to stop all of them, for example while you move your customers to wsctl.
 Until you switch it on again, mails are only written down in **Reports → Sent mails**, as **Held back**. They are not

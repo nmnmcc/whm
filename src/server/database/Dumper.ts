@@ -3,10 +3,11 @@
  * which `pg_restore` reads. The program has to be on the machine, of the
  * version of the server or a newer one.
  */
-import { Config, Context, Effect, FileSystem, Layer, Path, Redacted, type Scope, Stream } from "effect";
+import { Context, Effect, FileSystem, Layer, Path, Redacted, type Scope, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { type ModuleError, unreachable, unsupported } from "../modules/ModuleError.ts";
+import * as Variables from "../Variables.ts";
 
 export interface Dump {
   /** In bytes, as an archive has to say before what it holds. */
@@ -58,5 +59,5 @@ export class Dumper extends Context.Service<
       }),
     );
 
-  static readonly layer = Layer.unwrap(Effect.map(Config.Redacted("WSCTL_DATABASE_URL"), Dumper.layerOf));
+  static readonly layer = Layer.unwrap(Effect.map(Variables.databaseUrl.config, Dumper.layerOf));
 }

@@ -17,6 +17,11 @@ export const health: StaffTexts["health"] = {
       HookFailing: "Benachrichtigungen kommen an",
       TestMode: "Zahlungsanbieter und Registrare arbeiten im Echtbetrieb",
       BackupLate: "Sicherungen werden erstellt",
+      DiskFull: "Auf dem Datenträger ist Platz",
+      MailServerClosed: "wsctl hat Zugang zum Mailserver",
+      SenderUnproven: "Die Domains der Absender haben SPF und DMARC",
+      ProxyUnknown: "Der Webserver vor wsctl ist bekannt",
+      ClocksApart: "Die Uhren von wsctl und seiner Datenbank stimmen überein",
       OneStepOnly: "Wer vollen Zugriff hat, meldet sich in zwei Schritten an",
     },
     DailyWorkLate: {
@@ -58,8 +63,28 @@ export const health: StaffTexts["health"] = {
         one: `${admins.text} Administrationskonto hat vollen Zugriff und ist nur mit einem Passwort geschützt.`,
         other: `${admins.text} Administrationskonten haben vollen Zugriff und sind nur mit einem Passwort geschützt.`,
       }),
+    DiskFull: (free: string, size: string) =>
+      `Auf dem Datenträger mit den Dateien von wsctl sind nur noch ${free} von ${size} frei. Ist er voll, lassen sich keine Dateien mehr hochladen, und eine Datenbank auf demselben Datenträger bleibt stehen.`,
+    MailServerClosed: (server: string, detail: string) =>
+      `wsctl hat keinen Zugang zum Mailserver ${server} (${detail}). Bei jeder E-Mail wird der Versand etwa drei Stunden lang wiederholt. Bitten Sie die Person, die wsctl betreibt, WSCTL_SMTP_HOST und die zugehörigen Variablen zu prüfen.`,
+    SenderUnproven: (domain: string, records: string) =>
+      `Im DNS von ${domain}, von wo E-Mails kommen, fehlt ein Eintrag für ${records}. Andere Mailserver können diese E-Mails ablehnen oder als Spam einstufen.`,
+    ProxyUnknown:
+      "WSCTL_TRUSTED_PROXIES nennt den Webserver vor wsctl nicht. Alle Besuche scheinen von einer einzigen Adresse zu kommen, sodass wenige fehlgeschlagene Anmeldungen alle aussperren. Bitten Sie die Person, die wsctl betreibt, die Variable zu setzen.",
+    ClocksApart: (seconds: Count) =>
+      plural(seconds, {
+        one: `Die Uhren von wsctl und seiner Datenbank gehen um ${seconds.text} Sekunde auseinander. Eine davon geht falsch. Dadurch stimmen Anmeldecodes, Links und die Zeiten der Aufgaben nicht. Lassen Sie beide Server ihre Zeit aus dem Netz beziehen.`,
+        other: `Die Uhren von wsctl und seiner Datenbank gehen um ${seconds.text} Sekunden auseinander. Eine davon geht falsch. Dadurch stimmen Anmeldecodes, Links und die Zeiten der Aufgaben nicht. Lassen Sie beide Server ihre Zeit aus dem Netz beziehen.`,
+      }),
+    copy: "Als JSON kopieren",
+    download: "Herunterladen (JSON)",
     vitals: "Worauf wsctl läuft",
     engine: "Läuft mit",
+    commit: "Commit",
+    disk: "Frei auf dem Datenträger",
+    ofDisk: (free: string, size: string) => `${free} von ${size}`,
+    dailyWork: "Letzte tägliche Arbeiten",
+    noDailyWork: "Noch nicht erledigt",
     database: "Größe der Datenbank",
     attachments: "Anhänge",
     files: (files: Count, size: string) =>

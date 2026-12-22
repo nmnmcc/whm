@@ -36,6 +36,7 @@ import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
 import { relations } from "#server/database/relations";
+import { Footing } from "#server/Footing";
 import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
 import { Http } from "#server/modules/Http";
@@ -127,11 +128,12 @@ const storage = Layer.sync(Storage, () => {
   });
 });
 
-/** The demo has neither a server to send copies to, nor a database that `pg_dump` could read. It asks nobody for releases. */
+/** The demo has neither a server to send copies to, nor a database that `pg_dump` could read, nor a disk or clocks. It asks nobody for releases. */
 const copies = Layer.mergeAll(
   Layer.succeed(Sftp, Sftp.of({ place: () => nowhere, makeKey: () => unreached })),
   Layer.succeed(Dumper, Dumper.of({ dump: unsupported("The demo makes no copies.") })),
   Releases.none,
+  Footing.none,
 );
 
 export class World extends Context.Service<

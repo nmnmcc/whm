@@ -4,7 +4,7 @@ import { UiHttpApi } from "effect/ui";
 import type { Wording } from "#components/Words";
 import { Finding } from "#domain/Health";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { moduleName } from "#localization/Cells";
+import { findingText } from "#localization/Findings";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -15,58 +15,26 @@ export class GetHealth extends UiHttpApi.QueryService<GetHealth>()("staff/GetHea
   endpoint: "health",
 }) {}
 
-export const findingsIn = ({ health, modules }: StaffTexts, { format }: Wording) => {
-  const { health: own } = health;
-  return Finding.match({
-    DailyWorkLate: ({ endedAt }) => ({
-      text: endedAt === null ? own.DailyWorkLate.never : own.DailyWorkLate.since(format.instant(endedAt)),
-      tag: "DailyWork" as const,
-      href: StaffRoute.DailyWork.href(),
-    }),
-    JobsWaiting: ({ jobs, since }) => ({
-      text: own.JobsWaiting(format.count(jobs), format.instant(since)),
-      tag: "Failures" as const,
-      href: StaffRoute.Failures.href(),
-    }),
-    MailsOnlyLogged: () => ({
-      text: own.MailsOnlyLogged,
-      tag: "Mails" as const,
-      href: StaffRoute.Mails.href(),
-    }),
-    MailsNotSent: ({ mails }) => ({
-      text: own.MailsNotSent(format.count(mails)),
-      tag: "Mails" as const,
-      href: StaffRoute.Mails.href(),
-    }),
-    WorkFailed: ({ jobs }) => ({
-      text: own.WorkFailed(format.count(jobs)),
-      tag: "Failures" as const,
-      href: StaffRoute.Failures.href(),
-    }),
-    SystemSilent: ({ calls, module }) => ({
-      text: own.SystemSilent(moduleName(module, modules), format.count(calls)),
-      tag: "ModuleCalls" as const,
-      href: StaffRoute.ModuleCalls.href(),
-    }),
-    HookFailing: ({ id, name, since }) => ({
-      text: own.HookFailing(name, format.instant(since)),
-      tag: "Hook" as const,
-      href: StaffRoute.Hook.href({ params: { id } }),
-    }),
-    TestMode: ({ module }) => ({
-      text: own.TestMode(moduleName(module, modules)),
-      tag: "Gateways" as const,
-      href: StaffRoute.Gateways.href(),
-    }),
-    BackupLate: ({ madeAt }) => ({
-      text: madeAt === null ? own.BackupLate.never : own.BackupLate.since(format.instant(madeAt)),
-      tag: "Backups" as const,
-      href: StaffRoute.Backups.href(),
-    }),
-    OneStepOnly: ({ admins }) => ({
-      text: own.OneStepOnly(format.count(admins)),
-      tag: "Admins" as const,
-      href: StaffRoute.Admins.href(),
-    }),
-  });
+/** The page with more about a finding. There is none for what only the machine of wsctl can tell. */
+const placeOf = Finding.match({
+  DailyWorkLate: () => ({ tag: "DailyWork" as const, href: StaffRoute.DailyWork.href() }),
+  JobsWaiting: () => ({ tag: "Failures" as const, href: StaffRoute.Failures.href() }),
+  DiskFull: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
+  MailsOnlyLogged: () => ({ tag: "Mails" as const, href: StaffRoute.Mails.href() }),
+  MailServerClosed: () => null,
+  MailsNotSent: () => ({ tag: "Mails" as const, href: StaffRoute.Mails.href() }),
+  SenderUnproven: () => null,
+  WorkFailed: () => ({ tag: "Failures" as const, href: StaffRoute.Failures.href() }),
+  SystemSilent: () => ({ tag: "ModuleCalls" as const, href: StaffRoute.ModuleCalls.href() }),
+  HookFailing: ({ id }) => ({ tag: "Hook" as const, href: StaffRoute.Hook.href({ params: { id } }) }),
+  ProxyUnknown: () => null,
+  ClocksApart: () => null,
+  TestMode: () => ({ tag: "Gateways" as const, href: StaffRoute.Gateways.href() }),
+  BackupLate: () => ({ tag: "Backups" as const, href: StaffRoute.Backups.href() }),
+  OneStepOnly: () => ({ tag: "Admins" as const, href: StaffRoute.Admins.href() }),
+});
+
+export const findingsIn = (texts: StaffTexts, { format }: Wording) => {
+  const textOf = findingText(texts, format);
+  return (finding: Finding) => ({ text: textOf(finding), place: placeOf(finding) });
 };
