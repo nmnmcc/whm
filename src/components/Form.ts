@@ -83,6 +83,15 @@ export const moved = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, i
     ),
   );
 
+/** The same with something else at a path, whether or not it may stand there. */
+const placed = (whole: unknown, [key, ...within]: ReadonlyArray<string>, value: unknown): unknown => {
+  if (key === undefined) return value;
+  if (Array.isArray(whole)) {
+    return Array.map(whole, (entry, index) => (`${index}` === key ? placed(entry, within, value) : entry));
+  }
+  return Predicate.hasProperty(whole, key) ? { ...whole, [key]: placed(whole[key], within, value) } : whole;
+};
+
 /** How a value is written as text, and read again. */
 export interface Notation<A> {
   readonly show: (value: A) => string;
@@ -212,7 +221,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     },
   });
   const decode = Schema.decodeUnknownResult(input, { errors: "all", reportInput: true });
-  const problemsOf = (values: Whole): Problem.Problems =>
+  const problemsOf = (values: unknown): Problem.Problems =>
     Result.match(decode(values), { onFailure: ({ issue }) => Problem.ofIssue(issue), onSuccess: () => new Map() });
 
   return Html.component({
@@ -306,8 +315,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             Option.map(([, problem]) => problem),
             Option.getOrUndefined,
           ),
+        /** Whether someone has tried to send it as it is, so that it tells what is missing. */
+        wasTried: tried || submission._tag === "Failed",
         /** Whether a part may not be left blank. The schema knows, so no page has to say it. */
         isRequired: <B>(cell: Cell<B, Whole>, blank: B): boolean => problemsOf(cell.set(blank)).has(cell.path),
+        /** The same for a part whose type has no blank, such as a choice that is not made yet. */
+        refuses: (path: string, blank: unknown): boolean =>
+          problemsOf(placed(values, String.split(".")(path), blank)).has(path),
         /** A form that is sent before the script runs does not put what was filled in into an address. */
         root: p.part("form", (b) =>
           b.ref(Root).attrs({ method: "post", novalidate: "" }).on("submit", Message.Pressed()),

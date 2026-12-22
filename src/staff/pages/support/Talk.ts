@@ -17,6 +17,7 @@ import { Unlinked } from "#components/Prose";
 import { Head } from "#components/Record";
 import { Badge, Facts, Moment } from "#components/Show";
 import { TicketBadge } from "#components/Status";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
@@ -318,9 +319,7 @@ export const Talk = Html.component({
           }),
           h.section
             .class("card")
-            .children(
-              h.details(h.summary(own.history), h.ul.class("brief").children(...Array.map(ticket.events, happened))),
-            ),
+            .children(Unfold(h, own.history, h.ul.class("brief").children(...Array.map(ticket.events, happened)))),
         );
 
       return Page(h, {

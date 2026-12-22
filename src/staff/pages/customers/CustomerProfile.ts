@@ -13,6 +13,7 @@ import { Words } from "#components/Words";
 import { CustomerEdit, CustomerFacts } from "#domain/Accounts";
 import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
+import { reachable } from "#domain/Phone";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
@@ -43,7 +44,7 @@ class EditCustomer extends UiHttpApi.CommandService<EditCustomer>()("staff/EditC
 }) {}
 
 const EditForm = Form.about("EditForm", CustomerId, {
-  input: withQuestions(CustomerEdit.fields),
+  input: reachable(withQuestions(CustomerEdit.to.fields)),
   command: EditCustomer,
   args: (values, id) => ({ params: { id }, payload: withAnswers(values) }),
 });

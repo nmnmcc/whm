@@ -27,7 +27,6 @@ export const Succession = <M, Id extends string>(
     fields.optionalSelect(fields.cell("successor"), {
       label: texts.support.succession.successor,
       hint,
-      isExpected: true,
       options,
     }),
     fields.finish(words.messages.common.remove, back),

@@ -174,7 +174,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "密碼錯誤。",
   pay_method_removal_closed: "已儲存的付款方式只能由我們的員工刪除，請與我們聯絡。",
   gateway_not_chosen: "此帳單須以為其選定的方式付款。如需變更，請與我們聯絡。",
-  profile_incomplete: "缺少必要資訊。請填寫所有未標為「選填」的項目。",
+  profile_incomplete: "缺少必要資訊。請填寫所有標有星號的項目。",
   profile_locked: "其中部分資訊只能由我們的員工變更。請與我們聯絡。",
   password_short: "此密碼太短，不符合本系統的要求。請選擇更長的密碼。",
   password_leaked: "此密碼曾在其他地方外洩，攻擊者會最先嘗試。請選擇其他密碼。",

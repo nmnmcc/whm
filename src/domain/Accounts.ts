@@ -11,7 +11,7 @@ import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { NewPassword, Password } from "./Password.ts";
-import { Phone } from "./Phone.ts";
+import { Phone, reachable } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
 import { TaxIdState } from "./TaxId.ts";
@@ -42,7 +42,7 @@ const profile = {
 };
 
 /** What a customer says about themselves. */
-export const Profile = Schema.Struct(profile);
+export const Profile = reachable(Schema.Struct(profile));
 export type Profile = typeof Profile.Type;
 
 type Told = Pick<Profile, LockableField>;
@@ -58,26 +58,28 @@ export const isComplete = (told: Told, required: ReadonlyArray<ProfileField>): b
 const answers = { answers: Schema.optionalKey(Answers) };
 
 /** What customers change of what they say about themselves. */
-export const ProfileChange = Schema.Struct({ ...profile, ...answers });
+export const ProfileChange = reachable(Schema.Struct({ ...profile, ...answers }));
 export type ProfileChange = typeof ProfileChange.Type;
 
 /** What someone fills in to become a customer. */
-export const Registration = Schema.Struct({
-  ...profile,
-  ...answers,
-  email: Email,
-  password: NewPassword,
-  currency: CurrencyCode,
-  /** What they are about to order, which has to be something where an account comes with an order. */
-  cart: Schema.optionalKey(Cart),
-});
+export const Registration = reachable(
+  Schema.Struct({
+    ...profile,
+    ...answers,
+    email: Email,
+    password: NewPassword,
+    currency: CurrencyCode,
+    /** What they are about to order, which has to be something where an account comes with an order. */
+    cart: Schema.optionalKey(Cart),
+  }),
+);
 export type Registration = typeof Registration.Type;
 
 /**
  * An account that staff make. Whoever has the address owns it, and gets a link to
  * choose a password if they have none.
  */
-export const NewCustomer = Schema.Struct({ ...profile, ...answers, email: Email, currency: CurrencyCode });
+export const NewCustomer = reachable(Schema.Struct({ ...profile, ...answers, email: Email, currency: CurrencyCode }));
 export type NewCustomer = typeof NewCustomer.Type;
 
 /** What staff write down about a customer, apart from custom fields. */
@@ -108,7 +110,7 @@ export const CustomerFacts = Schema.Struct({
 });
 
 /** What staff change. */
-export const CustomerEdit = Schema.Struct({ ...CustomerFacts.fields, ...answers });
+export const CustomerEdit = reachable(Schema.Struct({ ...CustomerFacts.fields, ...answers }));
 export type CustomerEdit = typeof CustomerEdit.Type;
 
 /** The account as its customer sees it. */
@@ -215,7 +217,7 @@ export const CustomerFilter = Schema.Struct({
 });
 export type CustomerFilter = typeof CustomerFilter.Type;
 
-export const ContactInput = Schema.Struct({
+const contact = {
   name: Line,
   company: OptionalLine,
   email: Email,
@@ -228,11 +230,13 @@ export const ContactInput = Schema.Struct({
   permissions: Schema.Array(ContactPermission),
   /** The kinds of mail copied to the contact. */
   copies: Schema.Array(ContactMailKind),
-});
+};
+
+export const ContactInput = reachable(Schema.Struct(contact));
 export type ContactInput = typeof ContactInput.Type;
 
 export const ContactView = Schema.Struct({
-  ...ContactInput.fields,
+  ...contact,
   id: ContactId,
   state: ContactState,
   /** Whether invoices are written to the contact instead of the customer. */

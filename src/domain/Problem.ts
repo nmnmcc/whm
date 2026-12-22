@@ -57,7 +57,7 @@ const shapes = {
   one_day: "an end at most a day after the beginning",
   number_period: "{YEAR} if numbers begin anew, and {MONTH} if they do so each month",
   one_file: "a single file",
-  phone: "a telephone number that begins with + and the country calling code",
+  phone: "a telephone number as it is dialled in the country of the address, or with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
   publishable_key: "a publishable key, which begins with pk_",
   readable: "well-formed text",

@@ -130,7 +130,7 @@ the **Maximum size of files to download** in the settings. Files of accounts lie
 ## Changing what is there
 
 - **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.
-- **Give to another customer or contact**, in the menu of the ticket, is for mail from an address that wsctl does not
+- **Give to someone else**, in the menu of the ticket, is for mail from an address that wsctl does not
   know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it
   instead of their name.
 - **A message can be edited**, for example because there is a password in it. It is replaced in the ticket, and in the log of

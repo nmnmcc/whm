@@ -123,20 +123,17 @@ export const TicketRules = Html.component({
             {
               label: own.departments,
               hint: own.every,
-              isExpected: true,
               options: departmentsIn(words, offered.departments),
             },
           ),
           fields.checks(Form.at(when, "statuses"), {
             label: own.statuses,
             hint: own.everyOpen,
-            isExpected: true,
             options: statusesIn(words, offered.statuses),
           }),
           fields.checks(Form.at(when, "priorities"), {
             label: own.priorities,
             hint: own.every,
-            isExpected: true,
             options: priorities,
           }),
           h.h3(own.does),

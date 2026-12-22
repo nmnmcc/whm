@@ -17,6 +17,7 @@ export type CaptchaKind = typeof CaptchaKind.Type;
 /** The services that can stand in for the puzzle of wsctl. */
 export const CaptchaService = CaptchaKind.pick(["hcaptcha", "turnstile"]);
 export type CaptchaService = typeof CaptchaService.Type;
+export const isService = Schema.is(CaptchaService);
 
 /** Where people are asked. */
 export const CaptchaPlace = Schema.Literals([
@@ -46,7 +47,12 @@ export const CaptchaView = Schema.Struct({ ...captcha, hasSecret: Schema.Boolean
 export type CaptchaView = typeof CaptchaView.Type;
 
 /** As staff change it. Without a secret, the one there is stays. */
-export const CaptchaInput = Schema.Struct({ ...captcha, secret: Schema.optionalKey(Secret) });
+export const CaptchaInput = Schema.Struct({ ...captcha, secret: Schema.optionalKey(Secret) }).check(
+  Schema.makeFilter(
+    ({ kind, siteKey }) => !isService(kind) || siteKey !== "" || { path: ["siteKey"], issue: "a site key" },
+    { expected: "a site key for the service", problem: { _tag: "Missing" } },
+  ),
+);
 export type CaptchaInput = typeof CaptchaInput.Type;
 
 /** What the browser has to solve. */

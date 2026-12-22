@@ -12,10 +12,13 @@ import { Telling } from "#components/Frame";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
+import { gathered } from "#domain/Completed";
 import { Refused } from "#domain/Errors";
 import type { Currency } from "#domain/Money";
+import { expects } from "#domain/Problem";
 import type { SiteView } from "#domain/Site";
-import { CurrencyCode, Line } from "#domain/Text";
+import { CurrencyCode, Line, OptionalLine } from "#domain/Text";
+import { TranslatedBody, TranslatedLine } from "#domain/Translated";
 import { shared } from "#localization/catalogs/de/shared";
 
 const euro: Currency = { code: CurrencyCode.make("EUR"), decimals: 2 };
@@ -42,7 +45,7 @@ const site: SiteView = {
   registration: "open",
   requiredFields: [],
   signUpFields: [],
-  consent: { box: "unticked", text: {} },
+  consent: { isAsked: true, text: {} },
   affiliates: true,
   cancellation: true,
   afterOrder: "invoice",
@@ -167,6 +170,115 @@ const PortPage = Component.provide(
   [{ provider: Words, props: () => reader }, Rights],
 );
 
+/** One field of each kind that has to be filled in, and one that need not. */
+const Order = Schema.Struct({
+  size: Schema.Literals(["small", "large"]),
+  /** Somebody may have chosen nothing, as a text knows no list. */
+  region: OptionalLine,
+  extras: Schema.Array(Schema.Literals(["backup", "monitoring"])),
+  days: Schema.Array(Schema.Literals(["monday", "friday"])).check(Schema.isMinLength(1)),
+  startsAt: Schema.toType(Schema.DateTimeUtc),
+  endsAt: Schema.NullOr(Schema.toType(Schema.DateTimeUtc)),
+  isAgreed: Schema.Boolean.check(Schema.makeFilter((isAgreed) => isAgreed, expects("terms_accepted"))),
+  isUrgent: Schema.Boolean,
+  company: OptionalLine,
+  title: TranslatedLine,
+  body: TranslatedBody,
+  key: Schema.Redacted(Line),
+  /** Left out if wsctl makes one up. */
+  password: Schema.optionalKey(Schema.Redacted(Line)),
+});
+
+class PlaceOrder extends Command.Service<PlaceOrder>()("test/PlaceOrder", {
+  args: Order,
+  success: Schema.Void,
+  error: Failure,
+}) {}
+
+/** Whoever fills it in may not have typed the key yet. */
+const Begun = Schema.Struct({ ...Order.fields, key: Schema.optionalKey(Order.fields.key) });
+
+const OrderForm = Form.make("OrderForm", {
+  input: gathered(Begun, Order),
+  command: PlaceOrder,
+  args: (order) => order,
+});
+
+const OrderPage = Component.provide(
+  Html.component({
+    name: "OrderPage",
+    props: Schema.Struct({}),
+    model: Schema.Struct({}),
+    message: Schema.Never,
+    reads: { words: Words },
+  }).make({
+    init: () => ({}),
+    update: ($) => $.model,
+    view: (h) => {
+      const { words } = h.reads;
+      return Telling(h, words, () =>
+        h.main(
+          OrderForm(h, {
+            props: {
+              subject: null,
+              initial: {
+                size: "small",
+                region: "",
+                extras: [],
+                days: ["monday"],
+                startsAt: reader.openedAt,
+                endsAt: null,
+                isAgreed: true,
+                isUrgent: false,
+                company: "",
+                title: {},
+                body: { en: "We move you." },
+                key: Redacted.make("abc"),
+              },
+            },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.select(fields.cell("size"), {
+                  label: "Größe",
+                  options: [
+                    { value: "small", label: "Klein" },
+                    { value: "large", label: "Groß" },
+                  ],
+                }),
+                fields.select(fields.cell("region"), {
+                  label: "Region",
+                  options: [
+                    { value: "", label: "Beliebig" },
+                    { value: "north", label: "Nord" },
+                  ],
+                }),
+                fields.checks(fields.cell("extras"), {
+                  label: "Extras",
+                  options: [{ value: "backup", label: "Sicherung" }],
+                }),
+                fields.checks(fields.cell("days"), { label: "Tage", options: [{ value: "monday", label: "Montag" }] }),
+                fields.moment(fields.cell("startsAt"), { label: "Beginn" }),
+                fields.optionalMoment(fields.cell("endsAt"), { label: "Ende" }),
+                fields.checkbox(fields.cell("isAgreed"), { label: "Einverstanden" }),
+                fields.checkbox(fields.cell("isUrgent"), { label: "Eilig" }),
+                // The operator demands it, which no schema knows.
+                fields.text(fields.cell("company"), { label: "Firma", isDemanded: true }),
+                fields.translated(fields.cell("title"), { label: "Titel" }),
+                fields.translated(fields.cell("body"), { label: "Text", rows: 4, markdown: [] }),
+                fields.secret(fields.cell("key"), { label: "Schlüssel", isStored: false }),
+                fields.secret(fields.cell("password"), { label: "Passwort", isStored: false }),
+                fields.submit("Speichern"),
+              );
+            },
+          }),
+        ),
+      );
+    },
+  }),
+  [{ provider: Words, props: () => reader }, Rights],
+);
+
 /** Forms as the server sends them: one that is not filled in yet, and one with a secret. */
 const Both = Component.provide(
   Html.component({
@@ -218,6 +330,7 @@ const clients = Layer.mergeAll(
   ),
   ChoosePassword.toLayer(() => Effect.void),
   SetPort.toLayer(() => Effect.void),
+  PlaceOrder.toLayer(() => Effect.fail(new Refused({ rule: "profile_incomplete" }))),
 ).pipe(Layer.provideMerge(Fees.layer));
 
 const name = HtmlLocator.role("textbox", { name: "Name" });
@@ -251,6 +364,37 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.expect(name).toHaveAttribute("aria-invalid", false);
       const { sent } = yield* Fees;
       assert.deepStrictEqual(yield* Ref.get(sent), []);
+    }),
+  );
+
+  effect("has a star where nothing may be left blank, and nowhere else", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(OrderPage, {});
+      const form = play.expect(Locator.tag("form"));
+      const starred = (label: string) => form.toHaveText(new RegExp(`${label}\\*`));
+      const plain = (label: string) => form.toHaveText(new RegExp(`${label}(?!\\*)`));
+      yield* Effect.forEach(
+        ["Größe", "Tage", "Beginn", "Einverstanden", "Firma", "Titel", "Text", "Schlüssel"],
+        starred,
+      );
+      yield* Effect.forEach(["Region", "Extras", "Ende", "Eilig", "Passwort"], plain);
+    }),
+  );
+
+  effect("says at the field what the operator demands, once it was refused for that", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(OrderPage, {});
+      const company = HtmlLocator.role("textbox", { name: "Firma" });
+      const title = HtmlLocator.role("textbox", { name: "Titel" });
+      yield* play.expect(company).toHaveAttributes({ "aria-invalid": false, required: "" });
+      yield* play.click(save);
+      yield* play.expect(title).toHaveAttribute("aria-invalid", "true");
+      yield* play.type(title, "Umzug");
+      yield* play.expect(title).toHaveAttribute("aria-invalid", false);
+      yield* play.click(save);
+      yield* play.expect(company).toHaveAttribute("aria-invalid", "true");
+      yield* play.type(company, "Aoi");
+      yield* play.expect(company).toHaveAttribute("aria-invalid", false);
     }),
   );
 

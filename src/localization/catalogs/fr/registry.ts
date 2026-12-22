@@ -8,7 +8,6 @@ export const registry: RegistryWords = {
     organization: "Organisation",
     email: "Adresse e-mail",
     phone: "Téléphone",
-    phoneHint: "Avec + et l’indicatif du pays.",
   },
   part: {
     records: "Enregistrements DNS",

@@ -159,7 +159,6 @@ export const Composer = Html.component({
               fields.optionalSelect(fields.cell("status"), {
                 label: own.after,
                 none: isNote || Option.isNone(answered) ? own.unchanged : statusName(words, answered.value),
-                isExpected: true,
                 // A message does not make a ticket one that waits for staff.
                 options: statusesIn(
                   words,

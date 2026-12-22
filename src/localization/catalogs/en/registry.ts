@@ -8,7 +8,6 @@ export const registry = {
     organization: "Organisation",
     email: "E-mail address",
     phone: "Phone",
-    phoneHint: "With + and the country calling code.",
   },
   /** The pages about one part of a domain, as links to them say it, and as their titles do. */
   part: {

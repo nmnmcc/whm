@@ -10,6 +10,7 @@ import { LinkToken } from "./Credentials.ts";
 import { CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { NewPassword } from "./Password.ts";
+import { reachable } from "./Phone.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 
 /** What people say about themselves, apart from any account. */
@@ -30,7 +31,7 @@ export const Membership = Schema.Struct({
 export type Membership = typeof Membership.Type;
 
 /** What someone who is signed in already fills in for a further account. It begins with the address of theirs. */
-export const AccountOpening = Schema.Struct(Struct.omit(NewCustomer.fields, ["email"]));
+export const AccountOpening = reachable(Schema.Struct(Struct.omit(NewCustomer.to.fields, ["email"])));
 export type AccountOpening = typeof AccountOpening.Type;
 
 /** What whoever has the link of an invitation learns of it. */

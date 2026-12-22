@@ -98,7 +98,6 @@ export const Moving = Html.component({
                     fields.optionalSelect(fields.cell("contactId"), {
                       label: own.contact,
                       none: own.noContact,
-                      isExpected: true,
                       options: Array.map(contacts, ({ id, name }) => ({ value: id, label: name })),
                     }),
                 ),

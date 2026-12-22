@@ -97,7 +97,7 @@ export const support: StaffTexts["support"] = {
     allOfCustomer: "此客戶的所有工單",
     meanwhile: "自您開啟此頁面以來，工單有以下變化：",
     noticed: "我已知悉",
-    move: "轉給其他客戶或聯絡人",
+    move: "轉給其他人",
     bill: "向客戶計費",
     moveHint: "原提出者將無法再查看此工單。其已寫的訊息會保留，並標明其地址。",
     noContact: "帳戶本人",

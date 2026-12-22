@@ -59,7 +59,8 @@ const shape: Readonly<Record<Shape, string>> = {
   number_formats: "Two kinds of documents would get the same numbers. Give each its own format.",
   number_period:
     "Numbers that begin at 1 each year need {YEAR}, and those that do so each month also need {MONTH}. Otherwise a number would be given twice.",
-  phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
+  phone:
+    "Enter the number as it is dialled in the country of the address, or with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
   readable: "This contains characters that cannot be read.",
   return_address:
@@ -217,6 +218,11 @@ export const common = {
   street: "Street address",
   /** Where the city is part of it. */
   address: "Address",
+  /** Beside a part of an address that is still empty. Nobody can know that every address has it. */
+  usualPart: "Most addresses in this country have it.",
+  phoneHint: "As it is dialled in the country of the address, or with + and the country calling code.",
+  /** How a number without a calling code was understood. */
+  phoneRead: (number: string) => `Will be saved as ${number}.`,
   /** What people call the parts of an address, which depends on the country. */
   place: {
     area: "Area",

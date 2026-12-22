@@ -8,7 +8,6 @@ export const registry: RegistryWords = {
     organization: "組織名",
     email: "メールアドレス",
     phone: "電話番号",
-    phoneHint: "「+」と国番号から始めてご入力ください。",
   },
   part: {
     records: "DNS レコード",

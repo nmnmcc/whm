@@ -1,5 +1,5 @@
 /** The services with which customers sign in, and what each of them has to know of wsctl. */
-import { Array, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,6 +12,7 @@ import { Page } from "#components/Page";
 import { Badge } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { gathered } from "#domain/Completed";
 import { ProviderEdit, ProviderInput, type ProviderView } from "#domain/Identities";
 import { IdentityProviderId } from "#domain/Ids";
 import { ProviderKind } from "#domain/Vocabulary";
@@ -46,9 +47,7 @@ class RemoveProvider extends UiHttpApi.CommandService<RemoveProvider>()("staff/R
 type Values = typeof ProviderEdit.Encoded;
 
 const AddForm = Form.make("AddForm", {
-  input: ProviderEdit.pipe(
-    Schema.decodeTo(Schema.toType(ProviderInput), SchemaTransformation.passthrough({ strict: false })),
-  ),
+  input: gathered(ProviderEdit, ProviderInput),
   command: AddProvider,
   args: (payload) => ({ payload }),
 });
@@ -92,7 +91,7 @@ export const IdentityProviders = Html.component({
 
       const inputs = (form: Fields.Parts<Values>, isStored: boolean) => {
         const fields = Fields.of(h, words, form);
-        const { kind, secret } = form.whole.value;
+        const { kind } = form.whole.value;
         return fields.form(
           fields.select(fields.cell("kind"), {
             label: own.kind,
@@ -105,20 +104,11 @@ export const IdentityProviders = Html.component({
             fields.optionalText(fields.cell("issuer"), {
               label: own.issuer,
               hint: kind === "microsoft" ? own.directoryHint : own.issuerHint,
+              isDemanded: kind === "oidc",
               type: "url",
             }),
           fields.text(fields.cell("clientId"), { label: own.clientId }),
-          fields.secret(
-            {
-              path: "secret",
-              value: secret,
-              set: (typed) =>
-                typed === undefined
-                  ? Struct.omit(form.whole.value, ["secret"])
-                  : { ...form.whole.value, secret: typed },
-            },
-            { label: own.secret, isStored },
-          ),
+          fields.secret(fields.cell("secret"), { label: own.secret, isStored }),
           fields.checkbox(fields.cell("enabled"), { label: own.enabled, hint: own.enabledHint }),
           fields.finish(common.save, StaffRoute.IdentityProviders.href()),
         );

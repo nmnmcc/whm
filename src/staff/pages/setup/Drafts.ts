@@ -156,7 +156,7 @@ export const DraftFields = <M, Whole extends object>(
     .class("columns columns-l")
     .children(
       h.div.class("stack").children(
-        fields.drawn(draft, (within, tell, problemOf) =>
+        fields.drawn(draft, (within, tell, sayOf) =>
           MailSheet(within, {
             props: {
               draft: draft.value,
@@ -168,7 +168,7 @@ export const DraftFields = <M, Whole extends object>(
               })),
               language,
               path: draft.path,
-              problems: { subject: problemOf("subject"), body: problemOf("body") },
+              says: { subject: sayOf("subject"), body: sayOf("body") },
               labels: Struct.pick(own, ["subject", "text", "insert", "insertHint"]),
             },
             onEmit: { Changed: ({ draft: next }) => tell(draft.set(next)) },

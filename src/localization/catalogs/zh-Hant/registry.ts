@@ -8,7 +8,6 @@ export const registry: RegistryWords = {
     organization: "組織",
     email: "電子郵件地址",
     phone: "電話",
-    phoneHint: "請以 + 和國家／地區代碼開頭。",
   },
   part: {
     records: "DNS 記錄",

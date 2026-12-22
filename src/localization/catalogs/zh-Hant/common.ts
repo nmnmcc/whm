@@ -53,7 +53,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_format: "{NUMBER} 必須且只能出現一次。除此之外，大括號中只能使用 {YEAR}、{MONTH} 和 {DAY}。",
   number_formats: "兩種單據會得到相同的編號。請為每種單據設定不同的格式。",
   number_period: "每年從 1 重新開始的編號需要包含 {YEAR}，每月重新開始的還需要包含 {MONTH}，否則同一編號會出現兩次。",
-  phone: "請輸入以 + 和國際區號開頭的號碼，例如 +81 3 1234 5678。",
+  phone: "請輸入地址所在國家或地區的本地號碼，或以 + 和國際區號開頭的號碼，例如 +81 3 1234 5678。",
   promotion_code: "只能使用文字、數字、連字號和底線。",
   readable: "包含無法識別的字元。",
   return_address: "請輸入以 https:// 開頭的位址（在您自己的電腦上也可以用 http://localhost），且不含 #。",
@@ -203,6 +203,9 @@ export const common: Common = {
   country: "國家或地區",
   street: "街道地址",
   address: "地址",
+  usualPart: "該國家或地區的地址通常包含此項。",
+  phoneHint: "可填寫地址所在國家或地區的本地號碼，也可以 + 和國家／地區代碼開頭。",
+  phoneRead: (number) => `將儲存為 ${number}。`,
   place: {
     area: "地區",
     city: "城市",

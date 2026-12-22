@@ -187,7 +187,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "パスワードが正しくありません。",
   pay_method_removal_closed: "保存されたお支払い方法はスタッフだけが削除できます。お問い合わせください。",
   gateway_not_chosen: "この請求書は、指定された方法でお支払いいただきます。変更をご希望の場合はお問い合わせください。",
-  profile_incomplete: "必要な項目が入力されていません。「任意」と表示されていない項目をすべて入力してください。",
+  profile_incomplete: "必要な項目が入力されていません。「*」の付いた項目をすべて入力してください。",
   profile_locked: "一部の項目はスタッフだけが変更できます。お問い合わせください。",
   password_short: "このパスワードは短すぎます。より長いパスワードを選んでください。",
   password_leaked:

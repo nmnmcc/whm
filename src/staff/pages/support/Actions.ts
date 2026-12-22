@@ -54,7 +54,6 @@ const SettingFields = <M, Whole extends object>(
       {
         label: own.field,
         none: own.unchanged,
-        isExpected: true,
         options: Array.map(settable, ({ id, name }) => ({ value: id, label: words.translate(name) })),
       },
     ),
@@ -100,7 +99,6 @@ export const ActionFields = <M, Whole extends object>(
     fields.optionalSelect(Form.at(cell, "status"), {
       label: tickets.state,
       none,
-      isExpected: true,
       options: statusesIn(words, statuses),
     }),
     fields.optionalSelect(
@@ -109,18 +107,16 @@ export const ActionFields = <M, Whole extends object>(
         // Another department has other fields.
         set: (departmentId) => cell.set({ ...cell.value, departmentId, field: null }),
       },
-      { label: tickets.department, none, isExpected: true, options: departmentsIn(words, departments) },
+      { label: tickets.department, none, options: departmentsIn(words, departments) },
     ),
     fields.optionalSelect(Form.at(cell, "priority"), {
       label: texts.support.newTicket.priority,
       none,
-      isExpected: true,
       options: Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] })),
     }),
     fields.optionalSelect(Form.at(cell, "assigneeId"), {
       label: tickets.assignee,
       none,
-      isExpected: true,
       options: colleaguesIn(colleagues, null, tickets.me),
     }),
     fields.optionalSelect<"pinned" | "unpinned">(
@@ -132,7 +128,6 @@ export const ActionFields = <M, Whole extends object>(
       {
         label: own.pin,
         none,
-        isExpected: true,
         options: [
           { value: "pinned", label: own.pinned },
           { value: "unpinned", label: own.unpinned },

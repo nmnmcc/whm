@@ -361,9 +361,9 @@ export const settings: Messages["settings"] = {
       label: "顧客が自分で変更できない項目",
       help: "空欄は顧客が入力できます。入力後に変更できるのはスタッフだけです。",
     },
-    consentBox: {
-      label: "登録時のお知らせ・ご案内の確認",
-      help: "欧州連合などでは、あらかじめ選択されたチェックボックスは同意とみなされません。",
+    askForConsent: {
+      label: "登録時にお知らせ・ご案内の希望を確認する",
+      help: "チェックボックスを表示します。ご本人が選択した場合だけ、同意とみなされます。",
     },
     consentText: {
       label: "チェックボックスの文言",
@@ -406,7 +406,7 @@ export const settings: Messages["settings"] = {
       help: "無効にすると、メールを読めるだけではログインできなくなります。同僚による送信やコマンドラインでの発行は引き続き可能です。",
     },
     blockStaffAfter: {
-      label: "スタッフのログインを停止するまでの失敗回数",
+      label: "スタッフのログイン失敗の上限",
       help: "停止する時間と同じ長さの間に、1つのネットワークからこの回数失敗すると停止します。空欄の場合は停止しません。",
     },
     blockStaffFor: {
@@ -644,7 +644,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "請求書の電話番号",
-      help: "貴社のメールアドレスとともに XRechnung に必要です。",
+      help: "貴社のメールアドレスとともに XRechnung に必要です。「+」と国番号がない場合は、貴社の所在国で使う番号とみなします。",
     },
     bankAccount: {
       label: "銀行口座",

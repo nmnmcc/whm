@@ -112,8 +112,8 @@ export const setup = {
       identifiesHint:
         "Its code finds the name in document.currentScript.dataset.wsctlName and the e-mail address of the account in dataset.wsctlEmail. Never while staff act for a customer.",
     },
-    share: "A percentage",
-    fixed: "A fixed amount",
+    share: "Percentage",
+    fixed: "Amount",
     kind: "How much",
     rate: "Percentage",
     amount: "Amount",
@@ -201,8 +201,7 @@ export const setup = {
       days: (count: Count) => plural(count, { one: `day`, other: `days` }),
       times: (count: Count) => plural(count, { one: `time`, other: `times` }),
       hours: (count: Count) => plural(count, { one: `hour`, other: `hours` }),
-      afterLast: (count: Count) =>
-        plural(count, { one: `hour after the last message`, other: `hours after the last message` }),
+      silent: (count: Count) => plural(count, { one: `hour of silence`, other: `hours of silence` }),
       beforeExpiry: (count: Count) => plural(count, { one: `day before expiry`, other: `days before expiry` }),
       afterExpiry: (count: Count) => plural(count, { one: `day after expiry`, other: `days after expiry` }),
     },
@@ -781,11 +780,6 @@ export const setup = {
     inProfile: "In the profile",
     atOrder: "At the order",
     byStaff: "Filled in by staff",
-  },
-  consentBox: {
-    unticked: "A box to tick",
-    ticked: "A box that is ticked already",
-    absent: "Do not ask",
   },
   blocks: {
     intro:

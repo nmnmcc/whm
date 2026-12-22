@@ -98,7 +98,7 @@ export const support: StaffTexts["support"] = {
     allOfCustomer: "Toutes les demandes de ce client",
     meanwhile: "Depuis que vous avez ouvert cette page, la demande a évolué :",
     noticed: "J’en ai pris connaissance",
-    move: "Attribuer à un autre client ou contact",
+    move: "Réattribuer le ticket",
     bill: "Facturer le client",
     moveHint: "La personne qui avait la demande jusqu’ici n’y aura plus accès. Ses messages restent, avec son adresse.",
     noContact: "Le compte lui-même",

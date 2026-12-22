@@ -167,7 +167,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
           World.onAccount(
             id,
             Accounts.changeProfile({
-              ...Struct.pick(account, Struct.keys(Profile.fields)),
+              ...Struct.pick(account, Struct.keys(Profile.to.fields)),
               address: World.registrant.address,
               ...(answers === undefined ? {} : { answers }),
             }),
@@ -182,7 +182,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
       const another = {
         ...Struct.pick(
           yield* inquiry(ofAccount(id)(Accounts.staffView)),
-          Struct.keys(Struct.omit(NewCustomer.fields, ["answers"])),
+          Struct.keys(Struct.omit(NewCustomer.to.fields, ["answers"])),
         ),
         name: "Grace Hopper",
         email: Email.make("grace@example.net"),

@@ -67,7 +67,7 @@ export const save = Effect.fn("Settings.save")(function* (given: SettingsChange)
   const next = { ...now, ...(yield* placed(given)) };
   if (!warnsFirst(next)) return yield* refuse("termination_before_suspension");
   const after = yield* store(next);
-  const changed = Array.filter(Struct.keys(SettingsForm.fields), (key) => !Equal.equals(before[key], after[key]));
+  const changed = Array.filter(Struct.keys(SettingsForm.to.fields), (key) => !Equal.equals(before[key], after[key]));
   if (changed.length === 0) return undefined;
   const names = Array.map(changed, (key) => messages.settings.setting[key].label);
   if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;

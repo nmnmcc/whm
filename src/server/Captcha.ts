@@ -15,8 +15,8 @@ import {
   type CaptchaInput,
   CaptchaKind,
   CaptchaPlace,
-  CaptchaService,
   CaptchaWho,
+  isService,
   isSolved,
   type Puzzle,
 } from "#domain/Captcha";
@@ -79,15 +79,13 @@ export const admitted = Effect.map(stored, ({ kind }): Admitted => ({ hosts: hos
 
 export const view = Effect.map(stored, ({ sealed, ...shown }) => ({ ...shown, hasSecret: sealed !== null }));
 
-const isService = Schema.is(CaptchaService);
-
 export const save = Effect.fn("Captcha.save")(function* ({ secret, ...input }: CaptchaInput) {
   const writer = yield* Writer;
   const before = yield* stored;
   // The secret of one service is of no use with another.
   const kept = before.kind === input.kind ? before.sealed : null;
   const sealed = secret === undefined ? kept : yield* Vault.use((vault) => vault.seal("captcha", secret));
-  const isComplete = !isService(input.kind) || (input.siteKey !== "" && sealed !== null);
+  const isComplete = !isService(input.kind) || sealed !== null;
   yield* isComplete ? Effect.void : refuse("captcha_incomplete");
   const value = yield* Effect.orDie(Schema.encodeEffect(Stored)({ ...input, sealed }));
   yield* writer.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });

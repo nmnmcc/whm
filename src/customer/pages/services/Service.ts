@@ -8,6 +8,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { type CustomerNeed, mayAccess } from "#domain/Access";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -191,8 +192,9 @@ export const Service = Html.component({
               isLiveService(status) &&
                 cancellation === null &&
                 mayCancel &&
-                h.details(
-                  h.summary(cancel.title),
+                Unfold(
+                  h,
+                  cancel.title,
                   CancelForm(h, {
                     props: {
                       id,

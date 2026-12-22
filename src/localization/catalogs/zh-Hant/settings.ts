@@ -301,9 +301,9 @@ export const settings: Messages["settings"] = {
       label: "客戶不能自行變更的項目",
       help: "尚未填寫的項目仍可由客戶填寫，之後只有員工可以變更。",
     },
-    consentBox: {
-      label: "註冊時是否詢問接收最新消息與優惠",
-      help: "在歐盟等地區，預先勾選不構成同意。",
+    askForConsent: {
+      label: "註冊時詢問是否接收最新消息與優惠",
+      help: "顯示一個核取方塊。只有本人勾選才構成同意。",
     },
     consentText: {
       label: "核取方塊旁的文字",
@@ -554,7 +554,7 @@ export const settings: Messages["settings"] = {
     },
     invoicePhone: {
       label: "帳單聯絡電話",
-      help: "XRechnung 需要此項，以及貴公司的電子郵件地址。",
+      help: "XRechnung 需要此項，以及貴公司的電子郵件地址。號碼若沒有 + 和國家／地區代碼，則視為貴公司所在國家或地區的本地號碼。",
     },
     bankAccount: {
       label: "銀行帳戶",

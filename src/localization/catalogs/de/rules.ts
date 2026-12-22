@@ -211,7 +211,7 @@ export const rule: Messages["rule"] = {
   gateway_not_chosen:
     "Diese Rechnung wird auf die dafür gewählte Weise bezahlt. Bitte schreiben Sie uns, um das zu ändern.",
   profile_incomplete:
-    "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was nicht als optional gekennzeichnet ist.",
+    "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was mit einem Stern gekennzeichnet ist.",
   profile_locked: "Einiges davon kann nur unser Team ändern. Bitte wenden Sie sich an uns.",
   password_short: "Dieses Passwort ist für diese Installation zu kurz. Bitte wählen Sie ein längeres.",
   password_leaked:

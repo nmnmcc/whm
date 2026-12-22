@@ -114,8 +114,8 @@ export const setup: StaffTexts["setup"] = {
       identifiesHint:
         "O código encontra o nome em document.currentScript.dataset.wsctlName e o endereço de e-mail da conta em dataset.wsctlEmail. Nunca enquanto a equipe age por um cliente.",
     },
-    share: "Uma porcentagem",
-    fixed: "Um valor fixo",
+    share: "Porcentagem",
+    fixed: "Valor fixo",
     kind: "Quanto",
     rate: "Porcentagem",
     amount: "Valor",
@@ -216,12 +216,8 @@ export const setup: StaffTexts["setup"] = {
       days: (count: Count) => plural(count, { one: `dia`, many: `de dias`, other: `dias` }),
       times: (count: Count) => plural(count, { one: `vez`, many: `de vezes`, other: `vezes` }),
       hours: (count: Count) => plural(count, { one: `hora`, many: `de horas`, other: `horas` }),
-      afterLast: (count: Count) =>
-        plural(count, {
-          one: `hora após a última mensagem`,
-          many: `de horas após a última mensagem`,
-          other: `horas após a última mensagem`,
-        }),
+      silent: (count: Count) =>
+        plural(count, { one: `hora sem mensagens`, many: `de horas sem mensagens`, other: `horas sem mensagens` }),
       beforeExpiry: (count: Count) =>
         plural(count, {
           one: `dia antes da expiração`,
@@ -839,11 +835,6 @@ export const setup: StaffTexts["setup"] = {
     inProfile: "No perfil",
     atOrder: "No pedido",
     byStaff: "Preenchido pela equipe",
-  },
-  consentBox: {
-    unticked: "Uma caixa para marcar",
-    ticked: "Uma caixa já marcada",
-    absent: "Não perguntar",
   },
   blocks: {
     intro:

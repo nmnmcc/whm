@@ -84,11 +84,11 @@ export const PriceList = <M>(
             : termText(words, texts, currency, term),
       }),
     isNumber: true,
+    needsName: true,
   });
   return Table(h, words, {
     rows: extensions,
     key: ({ extension }) => extension,
-    isFixed: true,
     columns: [
       {
         name: domain.extension,
@@ -100,6 +100,7 @@ export const PriceList = <M>(
       column(domain.renew, "renew"),
       {
         name: domain.late.title,
+        needsName: true,
         cell: ({ late }) =>
           Array.isReadonlyArrayEmpty(late)
             ? domain.late.none
@@ -262,7 +263,7 @@ export const TermFields = <M, Whole extends object>(
                       fields.optionalText(authCode, {
                         label: domain.authCode,
                         hint: domain.authCodeHint,
-                        isExpected: true,
+                        isDemanded: true,
                       }),
                     isInternationalName &&
                       Option.isSome(host) &&

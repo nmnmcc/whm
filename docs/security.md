@@ -53,7 +53,8 @@ everything below those domains. It counts how often somebody has tried. It holds
 with, and for those who are invited and want to use another address than the one that was invited. Staff are not bound by it.
 
 In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
-themselves** once it is there, such as the name. They can still fill in what is empty. If the name, the company, the address
+themselves** once it is there, such as the name. They can still fill in what is empty. Everybody writes a telephone number as
+it is dialled in the country of their address, and wsctl keeps it with the country calling code. If the name, the company, the address
 or the tax number is locked, only staff choose [another payer](billing.md#who-pays) too. Staff can change everything, and can have
 a mail with the old and the new details whenever a customer changes them: each colleague chooses **Details that customers
 change** in **Your profile**.
@@ -61,9 +62,9 @@ change** in **Your profile**.
 ### News and offers
 
 Only those customers get [news and offers](mail.md#write-to-customers) who want them. When somebody makes an account,
-wsctl shows a box to tick, one that is ticked already, or does not ask. The words beside it are yours if you write some.
-A box that is ticked already is no consent in the European Union, among others. Customers change their mind in their
-account, or with the link at the end of every such mail.
+wsctl shows a box to tick, or does not ask. The words beside it are yours if you write some. The box is never ticked
+already, as that is no consent. Customers change their mind in their account, or with the link at the end of every such
+mail.
 
 The **Customer details** list since when they want them: when they said so, who did it, from which address, and in which of
 your words they were asked.

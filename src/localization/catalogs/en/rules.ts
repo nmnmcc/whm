@@ -187,7 +187,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "The password is wrong.",
   pay_method_removal_closed: "Only our team can remove a kept payment method. Please write to us.",
   gateway_not_chosen: "This invoice is paid in the way that was chosen for it. Please write to us to change that.",
-  profile_incomplete: "Something that we need is missing. Please fill in everything that is not marked as optional.",
+  profile_incomplete: "Something that we need is missing. Please fill in everything that is marked with a star.",
   profile_locked: "Only our team can change some of this. Please contact us.",
   password_short: "This password is too short for this installation. Please choose a longer one.",
   password_leaked:

@@ -147,7 +147,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
             id,
             Effect.gen(function* () {
               const account = yield* Accounts.view;
-              yield* Accounts.changeProfile({ ...Struct.pick(account, Struct.keys(Profile.fields)), ...values });
+              yield* Accounts.changeProfile({ ...Struct.pick(account, Struct.keys(Profile.to.fields)), ...values });
             }),
           ),
         );

@@ -23,7 +23,7 @@ import { ProductField } from "../../ProductField.ts";
 interface Reads {
   readonly texts: StaffTexts;
   readonly words: Wording;
-  readonly visit: Pick<StaffVisit, "site" | "taxWrittenLines">;
+  readonly visit: Pick<StaffVisit, "reading" | "site" | "taxWrittenLines">;
 }
 
 type Written = typeof QuoteInput.Encoded;
@@ -83,7 +83,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         {
           path: "hasAddress",
           value: address.value !== null,
-          set: (isKnown) => address.set(isKnown ? blankAddress(site.companyCountry) : null),
+          set: (isKnown) => address.set(isKnown ? blankAddress(visit.reading.region) : null),
         },
         { label: own.withAddress, hint: own.withAddressHint },
       ),

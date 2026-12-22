@@ -9,6 +9,7 @@ import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { withAnswers, withQuestions } from "#domain/CustomFields";
+import { reachable } from "#domain/Phone";
 import { AccountOpening } from "#domain/Users";
 
 import { commands } from "../../Client.ts";
@@ -24,7 +25,7 @@ class OpenAccount extends UiHttpApi.CommandService<OpenAccount>()("customer/Open
 }) {}
 
 const OpeningForm = Form.make("OpeningForm", {
-  input: withQuestions(AccountOpening.fields),
+  input: reachable(withQuestions(AccountOpening.to.fields)),
   command: OpenAccount,
   args: (values) => ({ payload: withAnswers(values) }),
 });
