@@ -605,7 +605,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "Endungen für Vorschläge",
-      help: "Eine pro Zeile. Ist das Feld leer, sind es die ersten vier im Verkauf.",
+      help: "Eine pro Zeile. Ist das Feld leer, sind es die ersten vier im Verkauf, bei denen wsctl sehen kann, was frei ist.",
     },
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren",

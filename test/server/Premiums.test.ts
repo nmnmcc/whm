@@ -32,7 +32,7 @@ const pricing: PremiumPricing = {
 const sell = World.setRules({ premiumDomains: pricing });
 
 const search = (wanted: string, visitor = guest) =>
-  Effect.tap(Store.findDomains({ wanted }, visitor), (found) =>
+  Effect.tap(Store.findDomains({ wanted: World.wish(wanted) }, visitor), (found) =>
     Schema.decodeEffect(Schema.toType(FoundDomains), { onExcessProperty: "error" })(found),
   );
 const priceOf = (visitor = guest) =>
@@ -54,7 +54,9 @@ const told = World.Outside.use(({ calls }) =>
 );
 /** The names of the suggestions for one. */
 const suggested = (text: string) =>
-  Effect.map(Store.suggestDomains({ wanted: text }, guest), ({ domains }) => Array.map(domains, Struct.get("name")));
+  Effect.map(Store.suggestDomains({ wanted: World.wish(text) }, guest), ({ domains }) =>
+    Array.map(domains, Struct.get("name")),
+  );
 const alsoSell = (extension: string, registrar: "namesilo" | "resellerclub" | null) =>
   operation(World.addExtension(extension, { registrar }));
 
@@ -245,12 +247,18 @@ layer(World.layer, { buildPerTest: true })("Other names for whoever looks for on
     }),
   );
 
-  test.effect("come from the registrar if it proposes some", () =>
+  test.effect("come from the registrar if it proposes some, and take turns with those of other extensions", () =>
     Effect.gen(function* () {
       yield* alsoSell(".org", "resellerclub");
       yield* alsoSell(".jp", null);
-      yield* World.setRules({ suggestedExtensions: [".org", ".jp"] });
-      assert.deepStrictEqual<unknown>(yield* suggested("cafe"), ["getcafe.org", "mycafe.org", "thecafe.org"]);
+      yield* World.setRules({ suggestedExtensions: [".org", ".jp"], suggestions: 5 });
+      assert.deepStrictEqual<unknown>(yield* suggested("Blue Cafe"), [
+        "getbluecafe.org",
+        "blue-cafe.jp",
+        "mybluecafe.org",
+        "bluecafeonline.jp",
+        "thebluecafe.org",
+      ]);
     }),
   );
 

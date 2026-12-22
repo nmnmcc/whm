@@ -608,7 +608,7 @@ export const settings: Messages["settings"] = {
     },
     suggestedExtensions: {
       label: "Extensões das sugestões",
-      help: "Uma por linha. Se ficar vazio, as quatro primeiras à venda.",
+      help: "Uma por linha. Se ficar vazio, as quatro primeiras à venda cuja disponibilidade o wsctl consegue verificar.",
     },
     keepModuleLogs: {
       label: "Manter o registro dos módulos por",

@@ -47,7 +47,7 @@ export const store: CustomerTexts["store"] = {
     nameHint: "例如 example.com，也可以使用中文等各种文字。",
     hostname: "主机名",
     hostnameHint: "您的服务器的名称，例如 server1.example.com。",
-    wanted: "您想要哪个名称？",
+    wanted: "域名，或几个关键词",
     found: "查询结果",
     states: {
       available: "可注册",
@@ -67,7 +67,8 @@ export const store: CustomerTexts["store"] = {
     take: "选择",
     premiumTerm: (price, renewal) => `首年 ${price}，之后每年 ${renewal}`,
     premiumHint: "溢价域名是注册局收取更高费用的域名，须逐年续费。",
-    ideas: "其他可注册的域名",
+    length: "长度",
+    upTo: (n: Count): string => `最多 ${n.text} 个字符`,
     ask: "联系我们",
     bring: "转入我们",
     extension: "域名后缀",

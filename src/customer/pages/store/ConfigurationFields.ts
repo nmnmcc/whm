@@ -8,8 +8,9 @@ import { Loaded } from "#components/Loaded";
 import type { Wording } from "#components/Words";
 import type { KeptDomain } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
+import { WantedDomain } from "#domain/DomainIdeas";
 import type { Currency } from "#domain/Money";
-import { type Look, type Offer, type StoreProduct, WantedDomain } from "#domain/Store";
+import type { Look, Offer, StoreProduct } from "#domain/Store";
 import { toAscii } from "#domain/Text";
 
 import { Availability } from "./Availability.ts";

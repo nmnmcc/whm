@@ -215,8 +215,10 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
       Effect.succeed(
         pipe(
           Array.flatMap(["get", "my", "the"], (before) =>
-            Array.map(extensions, (extension) => HostName.make(`${before}${words}${extension}`)),
+            Array.map(extensions, (extension) => `${before}${String.replaceAll(" ", "")(words)}${extension}`),
           ),
+          Array.map((name) => Schema.decodeOption(HostName)(name)),
+          Array.getSomes,
           Array.take(most),
         ),
       ),

@@ -630,10 +630,16 @@ if the price has changed, so that nobody pays less than you do.
 
 ## What the search shows
 
-Whoever looks for a name sees it with the extensions that you sell, twelve names at most. **Extensions that come first** are at
-the top. Below them are other names that are free, with words before or after what was typed. **Number of
-suggestions** and **Extensions for suggestions** say how many there are and how they end. Extensions without a registrar have
-none, as their registries would have to be asked about each.
+Visitors write a name or a few words. `tokyo ramen shop` becomes `tokyoramenshop` with the extensions that you sell, twelve
+names at most. **Extensions that come first** are at the top.
+
+Below them, in the same list, are other names that are free: the words with hyphens, without one of them, in the letters a to
+z, or with another word before or after them. **Number of suggestions** and **Extensions for suggestions** say how many
+there are and how they end. For an extension without a registrar, wsctl asks the registry, twenty names at most for each
+search. If the registry does not tell what is free, the extension has no suggestions.
+
+Two choices above the list narrow it down: to one extension, and to names up to some length. A name that was written with
+its extension is always in the list.
 
 Before an order is placed, wsctl asks the registrar once more whether its names are free. If the registrar does not
 answer, the order is taken all the same.

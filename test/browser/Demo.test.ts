@@ -1,7 +1,7 @@
 /** The demo, as a host for files serves it: the server with its database runs in the browser. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Effect, FileSystem, Layer } from "effect";
+import { Array, Effect, FileSystem, Layer, String } from "effect";
 
 import * as Demo from "#demo/Demo";
 import { Host } from "#website/Host";
@@ -71,6 +71,45 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       yield* asked(() => places.filter({ hasText: "Staff" }).click());
       yield* asked(() => office.getByRole("heading", { level: 1, name: "Overview" }).waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("finds a domain for a few words, and narrows down what it proposes", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const problems = listenTo(page);
+      const shop = page.frameLocator("iframe[title=Customer]");
+      const names = shop.locator("main table").first().locator("tbody th");
+      const found = (name: string) => names.getByText(name, { exact: true });
+      const listed = asked(() => names.allInnerTexts()).pipe(
+        Effect.map(Array.map((text) => Array.headNonEmpty(String.split(text, "\n")))),
+      );
+      const choose = Effect.fnUntraced(function* (chip: string, choice: string) {
+        yield* asked(() => shop.getByRole("button", { name: chip }).click());
+        yield* asked(() => shop.getByRole("menuitemradio", { name: choice, exact: true }).click());
+      });
+
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
+      yield* asked(() => shop.getByRole("link", { name: "Domains", exact: true }).click());
+      yield* asked(() => shop.getByRole("link", { name: "Find a domain" }).click());
+      yield* asked(() => shop.getByRole("textbox", { name: "A name, or a few words" }).fill("Tokyo Ramen Shop"));
+      yield* asked(() => shop.getByRole("button", { name: "Search", exact: true }).click());
+      yield* asked(() => found("tokyo-ramen-shop.com").waitFor());
+      const all = yield* listed;
+      assert.strictEqual(all[0], "tokyoramenshop.com");
+      assert.isAtLeast(all.length, 6);
+
+      yield* choose("Extension", ".org");
+      yield* asked(() => found("tokyoramenshop.com").waitFor({ state: "detached" }));
+      yield* asked(() => found("tokyoramen.org").waitFor());
+      assert.isTrue(Array.every(yield* listed, String.endsWith(".org")));
+      yield* choose("Length", "Up to 10 characters");
+      yield* asked(() => found("tokyoramenshop.org").waitFor({ state: "detached" }));
+      yield* asked(() => found("tokyoramen.org").waitFor());
+      assert.isTrue(Array.every(yield* listed, (name) => name.length <= "tokyoramen.org".length));
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

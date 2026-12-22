@@ -44,6 +44,7 @@ import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
 import { DisputeState } from "#domain/Disputes";
+import { WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { Job, taskOf } from "#domain/Job";
@@ -1077,6 +1078,9 @@ export const cartProduct = (productId: ProductId, cycle: Recurring = "monthly"):
   choices: [],
   addons: [],
 });
+
+/** What somebody looks for who writes this into the search for a domain. */
+export const wish = (text: string): WantedDomain => Option.getOrThrow(Schema.decodeOption(WantedDomain)(text));
 
 export const cartDomain = (name: string, values: Partial<CartDomain> = {}): CartDomain => ({
   name: HostName.make(name),
