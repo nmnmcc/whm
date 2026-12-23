@@ -360,6 +360,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `Allowed the application ${name}`,
   ApplicationWithdrawn: ({ name }) => `Withdrew what ${name} may learn`,
   ApplicationSecretRenewed: ({ name }) => `Gave ${name} a new secret`,
+  SigningKeyReplaced: () => "Replaced the key that signs for applications",
   PhonePinCompared: ({ isRight }) => (isRight ? "The right telephone PIN was said" : "A wrong telephone PIN was said"),
   EntryLinksAllowed: ({ on }) => (on ? "Allowed links that sign in" : "Refused links that sign in"),
   MailsSwitched: ({ on }) => (on ? "Let mails go out again" : "Stopped all mails"),

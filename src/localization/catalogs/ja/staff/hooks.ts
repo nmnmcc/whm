@@ -304,6 +304,7 @@ export const hooks: StaffTexts["hooks"] = {
     PromotionCodesMade: "プロモーションコードの一括作成",
     ExtensionsChanged: "複数のドメイン拡張子の一括変更",
     ApplicationSecretRenewed: "アプリケーションのシークレットの再作成",
+    SigningKeyReplaced: "アプリケーション向けの署名鍵の交換",
     EntryLinksAllowed: "アカウントへのログインリンクの許可・禁止",
     MailsSwitched: "メール送信の停止・再開",
     NumberAdvanced: "書類番号の繰り上げ",

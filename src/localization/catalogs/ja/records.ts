@@ -409,6 +409,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可しました`,
   ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消しました`,
   ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行しました`,
+  SigningKeyReplaced: () => "アプリケーション向けの署名鍵を交換しました",
   PhonePinCompared: ({ isRight }) =>
     isRight ? "正しい電話用 PIN が伝えられました" : "誤った電話用 PIN が伝えられました",
   EntryLinksAllowed: ({ on }) =>

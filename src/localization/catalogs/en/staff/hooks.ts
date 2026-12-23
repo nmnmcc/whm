@@ -303,6 +303,7 @@ export const hooks = {
     PromotionCodesMade: "Many promotion codes made at once",
     ExtensionsChanged: "Several extensions changed at once",
     ApplicationSecretRenewed: "New secret of an application made",
+    SigningKeyReplaced: "Key that signs for applications replaced",
     EntryLinksAllowed: "Links into accounts allowed or forbidden",
     MailsSwitched: "Mails stopped or let out again",
     NumberAdvanced: "Numbers of documents moved on",

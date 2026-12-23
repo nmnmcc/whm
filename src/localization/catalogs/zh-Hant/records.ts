@@ -400,6 +400,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `授權了應用程式 ${name}`,
   ApplicationWithdrawn: ({ name }) => `撤銷了對 ${name} 的授權`,
   ApplicationSecretRenewed: ({ name }) => `為 ${name} 重新產生了密鑰`,
+  SigningKeyReplaced: () => "更換了為應用程式簽章的密鑰",
   PhonePinCompared: ({ isRight }) => (isRight ? "報出的電話 PIN 碼正確" : "報出的電話 PIN 碼錯誤"),
   EntryLinksAllowed: ({ on }) => (on ? "允許了直接登入的連結" : "拒絕了直接登入的連結"),
   MailsSwitched: ({ on }) => (on ? "恢復了郵件寄送" : "停止了所有郵件"),

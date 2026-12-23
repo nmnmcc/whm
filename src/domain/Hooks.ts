@@ -275,6 +275,7 @@ export const needsOfEvent = {
   TaxRateChanged: "settings",
   ExchangeRatesTaken: "settings",
   ApplicationSecretRenewed: "settings",
+  SigningKeyReplaced: "settings",
   EntryLinksAllowed: "settings",
   MailsSwitched: "settings",
   NumberAdvanced: "settings",

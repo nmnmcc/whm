@@ -255,8 +255,13 @@ says who allowed or withdrew what. **New secret** gives an application a new sec
 
 Some things wsctl does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
 without a secret such as a page that runs only in the browser, no registration of applications by themselves, and no new
-question for the password when an application asks with `prompt=login` or `max_age`. The signing key is made when you add
-the first application, and is not replaced. Staff do not sign in to these applications as staff.
+question for the password when an application asks with `prompt=login` or `max_age`. Staff do not sign in to these
+applications as staff.
+
+wsctl changes the key with which it signs every 90 days, by itself. The new key stands beside the old one in `/oauth/keys` for a
+day before anything is signed with it, so applications notice nothing. If somebody else may have the key, such as with a stolen
+backup and `WSCTL_SECRET_KEY`, replace it at once with `POST /api/staff/applications/signing-key`: what the old one has signed is
+worth nothing any more, and whoever is signing in to an application at that moment may have to begin again.
 
 ### On the phone
 

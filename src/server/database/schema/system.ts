@@ -15,6 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
+import { Jwk } from "effect/jose";
 
 import { Arrangement } from "#domain/Arrangement";
 import { SftpTarget } from "#domain/Backups";
@@ -213,6 +214,16 @@ export const apiKeys = snakeCase.table(
   },
   (t) => [unique("api_keys_digest_taken").on(t.digest)],
 );
+
+/** The keys with which wsctl signs who somebody is, for other programs. Their age says which of them does so now. */
+export const signingKeys = snakeCase.table("signing_keys", {
+  /** By this name, programs know which key has signed. */
+  kid: text().primaryKey(),
+  publicKey: json(Jwk.PublicJwk).notNull(),
+  /** The private half, sealed for `signing`. */
+  sealed: bytes().notNull(),
+  createdAt: instant().notNull(),
+});
 
 /** Nobody makes an account with an address at such a domain or below it. */
 export const mailDomains = snakeCase.table("mail_domains", {

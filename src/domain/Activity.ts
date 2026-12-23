@@ -425,6 +425,8 @@ export const Activity = Schema.TaggedUnion({
   ApplicationAllowed: { name: Text },
   ApplicationWithdrawn: { name: Text },
   ApplicationSecretRenewed: { name: Text },
+  /** Staff put a new key into the place of all with which wsctl signs for other programs. */
+  SigningKeyReplaced: {},
   PhonePinMade: {},
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },

@@ -305,6 +305,7 @@ export const hooks: StaffTexts["hooks"] = {
     PromotionCodesMade: "Vários códigos promocionais criados de uma vez",
     ExtensionsChanged: "Várias extensões de domínio alteradas de uma vez",
     ApplicationSecretRenewed: "Novo segredo de um aplicativo gerado",
+    SigningKeyReplaced: "Chave que assina para os aplicativos substituída",
     EntryLinksAllowed: "Links de acesso às contas permitidos ou proibidos",
     MailsSwitched: "Envio de e-mails suspenso ou retomado",
     NumberAdvanced: "Numeração de documentos avançada",
