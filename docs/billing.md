@@ -873,6 +873,11 @@ when it came back.
 Authorize.net tells nothing of chargebacks, nor of bank payments that come
 back: when your bank takes a payment back, **Take out of the books** on the page of the payment books it out.
 
+The answer to a dispute begins with a draft from the records: what was sold, the name, the mail address and the address of the
+customer, since when, and until when, they had what the invoices are for, and the latest hundred things that they did in their
+account, each with its time and the address that it came from. Orders, tickets and sign-ins are among them. Read it before you send it,
+as the bank shows it to the customer.
+
 Who sees disputes, who answers them and who gives them up are three permissions of their own: **See disputed payments**,
 **Answer disputes with evidence** and **Give up disputes**.
 

@@ -9,6 +9,7 @@
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Struct } from "effect";
 
+import { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
 import type {
   DisputeEntry,
@@ -18,7 +19,7 @@ import type {
   DisputeView,
   Evidence,
 } from "#domain/Disputes";
-import type { DisputeId } from "#domain/Ids";
+import type { CustomerId, DisputeId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
@@ -32,7 +33,17 @@ import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import type { Event } from "./modules/Gateway.ts";
-import { Account, asked, auditAccount, first, inquiry, known, operation, withAccount } from "./Operation.ts";
+import {
+  Account,
+  asked,
+  auditAccount,
+  first,
+  inquiry,
+  known,
+  officeWording,
+  operation,
+  withAccount,
+} from "./Operation.ts";
 import { linesOf } from "./Places.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
 
@@ -204,7 +215,20 @@ const find = (id: DisputeId) =>
             with: {
               ...Ledger.withShares,
               allocations: {
-                with: { invoice: { ...ofInvoice, with: { items: { columns: { description: true } } } } },
+                with: {
+                  invoice: {
+                    ...ofInvoice,
+                    with: {
+                      items: {
+                        columns: { description: true },
+                        with: {
+                          service: { columns: { registeredOn: true, terminatedOn: true } },
+                          domain: { columns: { registeredOn: true, endedOn: true } },
+                        },
+                      },
+                    },
+                  },
+                },
                 orderBy: { invoiceId: "asc" },
               },
             },
@@ -214,22 +238,53 @@ const find = (id: DisputeId) =>
     ),
   );
 
+/**
+ * What the customer did in the account, with the time and the address from
+ * which they did it, the latest first and as much as a field of the evidence
+ * can hold.
+ */
+const accessBy = Effect.fnUntraced(function* (customerId: CustomerId) {
+  const { read } = yield* Database;
+  const { format, messages } = yield* officeWording;
+  const texts = messages.activity(format);
+  const found = yield* read.query.activities.findMany({
+    where: { customerId, actor: "customer", ip: { ne: "" } },
+    columns: { activity: true, createdAt: true, ip: true },
+    orderBy: { id: "desc" },
+    limit: 100,
+  });
+  return Array.reduce(found, "", (told, { activity, createdAt, ip }) => {
+    const line = `${DateTime.formatIso(createdAt)}, ${ip}, ${Activity.match(activity, texts)}\n`;
+    return told.length + line.length > 20_000 ? told : told + line;
+  });
+});
+
 /** A dispute with a first draft of its evidence from the records of the account, until staff write their own. */
 export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   const found = yield* find(id);
   const { customer, payment } = found;
   const { address, email, money: currency, name } = customer;
   const invoices = Array.map(payment.allocations, Struct.get("invoice"));
+  const items = Array.flatMap(invoices, Struct.get("items"));
+  const held = Array.flatMap(items, ({ domain, service }) => [
+    ...(service === null ? [] : [{ start: service.registeredOn, end: service.terminatedOn }]),
+    ...(domain === null ? [] : [{ start: domain.registeredOn, end: domain.endedOn }]),
+  ]);
+  const { format } = yield* officeWording;
   const opened = yield* Effect.option(Modules.formerGateway(found.gateway));
   const draft: Evidence = {
     ...empty,
-    productDescription: Array.join(
-      Array.flatMap(invoices, ({ items }) => Array.map(items, Struct.get("description"))),
-      "\n",
-    ),
+    productDescription: Array.join(Array.map(items, Struct.get("description")), "\n"),
     customerName: name,
     customerEmailAddress: email ?? "",
     billingAddress: address === null ? "" : Array.join(linesOf(address), "\n"),
+    serviceDate: Array.join(
+      Array.dedupe(
+        Array.map(held, ({ end, start }) => (end === null ? format.day(start) : format.period({ start, end }))),
+      ),
+      "\n",
+    ),
+    accessActivityLog: yield* accessBy(found.customerId),
   };
   return {
     ...entryOf(found),
