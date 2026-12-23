@@ -105,7 +105,7 @@ const isStill = `performance.now() - window.wsctlChanged > 300 && document.getAn
   animation.playState !== "running" || animation.timeline !== document.timeline
     || animation.effect?.getTiming().iterations === Infinity)`;
 
-const settled = Effect.fnUntraced(function* (page: Page) {
+export const settled = Effect.fnUntraced(function* (page: Page) {
   yield* asked(() => page.evaluate(watchChanges));
   // A page that never stops changing is looked at as it is after a while.
   yield* asked(() => page.evaluate(isStill)).pipe(

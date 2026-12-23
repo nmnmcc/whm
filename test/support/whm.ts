@@ -128,6 +128,12 @@ export class Whm extends Context.Service<Whm, { readonly hostname: string; reado
       return { hostname, port: address.port };
     }),
   ).pipe(
-    Layer.provide(NodeHttpServer.layer(() => createServer(selfSigned("localhost")), { port: 0, host: "127.0.0.1" })),
+    Layer.provide(
+      NodeHttpServer.layer(
+        // It never ends a connection that rests: who asks at that very moment would have no answer.
+        () => createServer({ ...selfSigned("localhost"), keepAliveTimeout: 0 }),
+        { port: 0, host: "127.0.0.1" },
+      ),
+    ),
   );
 }

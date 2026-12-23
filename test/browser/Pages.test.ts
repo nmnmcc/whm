@@ -51,6 +51,7 @@ import {
   narrow,
   obstacles,
   opened,
+  settled,
   signIn,
   untrueStars,
   visitor,
@@ -216,9 +217,8 @@ const firstOf = Effect.fn("firstOf")(function* (staff: BrowserContext, list: str
 const Entry = Schema.Struct({ url: Schema.String });
 
 /** A link with which a program of the operator lets the sample customer in. It works once. */
-const entryOf = Effect.fn("entryOf")(function* (browser: Browser, url: string) {
-  const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
-  yield* signIn(staff, url, "staff", staffEmail);
+const entryOf = Effect.fn("entryOf")(function* () {
+  const staff = yield* Office;
   const headers = { "sec-fetch-site": "same-origin" };
   // The operator has to let programs make them first.
   yield* asked(() => staff.request.put(at("/api/staff/settings/safeguards"), { headers, data: { entryLinks: true } }));
@@ -236,9 +236,8 @@ const entryOf = Effect.fn("entryOf")(function* (browser: Browser, url: string) {
 const Added = Schema.Struct({ clientId: Schema.String });
 
 /** The page on which a customer allows an application, which staff add first, to learn who they are. */
-const consentOf = Effect.fn("consentOf")(function* (browser: Browser, customer: BrowserContext, url: string) {
-  const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
-  yield* signIn(staff, url, "staff", staffEmail);
+const consentOf = Effect.fn("consentOf")(function* (customer: BrowserContext, url: string) {
+  const staff = yield* Office;
   const back = "https://forum.example/back";
   const added = yield* asked(() =>
     staff.request.post(at("/api/staff/applications"), {
@@ -331,7 +330,7 @@ layer(services, {
         yield* asked(() => page.goto(at("/store")));
         yield* fillCart(page);
         // Other applications send customers here, to ask them whether they may learn who they are.
-        const consent = yield* consentOf(browser, context, url);
+        const consent = yield* consentOf(context, url);
         const customers = yield* walk(context, CustomerRoute, [
           at("/cart"),
           at("/"),
@@ -341,7 +340,7 @@ layer(services, {
           at("/account/payment-methods"),
         ]);
         // A program of the operator lets them in too, but only to one account, and not to what is theirs alone.
-        const entry = yield* entryOf(browser, url);
+        const entry = yield* entryOf();
         const entered = yield* look(yield* visitor(browser, { baseURL: url, locale: "en" }), entry);
         assert.deepStrictEqual([...strangers.problems, ...customers.problems, ...entered.problems], []);
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["Enter", "NotFound"]);
@@ -507,7 +506,8 @@ layer(services, {
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       const total = page.locator("main .sum-total");
       const put = page.getByRole("button", { name: "Add to cart" });
-      const inSight = Effect.all([isInSight(page, total), isInSight(page, put)]);
+      // The scripts draw the page anew once they have started, and again as a price comes in.
+      const inSight = Effect.andThen(settled(page), Effect.all([isInSight(page, total), isInSight(page, put)]));
       yield* Effect.forEach([1280, 390], (width) =>
         Effect.gen(function* () {
           yield* asked(() => page.setViewportSize({ width, height: 900 }));
@@ -1046,6 +1046,24 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("keep a filter that is set to something with a long name on a small screen", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      yield* asked(() => page.setViewportSize(narrow));
+      yield* asked(() => page.goto(at("/admin/daily-work")));
+      // The walk through all pages comes here only when the entry that it happens to open has such a task.
+      // A run of all of the work, among which every task can be chosen.
+      yield* asked(() => page.locator('main a[href*="open="]').filter({ hasText: "Daily work" }).first().click());
+      yield* asked(() => page.waitForURL("**open=*"));
+      yield* asked(() => page.goto(`${page.url()}&task=exchange_rates`, { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("button", { name: /European Central Bank/u }).waitFor());
+      assert.isAtMost(yield* asked(() => page.evaluate(() => document.documentElement.scrollWidth)), narrow.width);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff act for a customer, and end it", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -1278,7 +1296,7 @@ layer(services, {
       const { url } = yield* Installation;
       const browser = yield* browsers;
       const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en" }));
-      const entry = yield* entryOf(browser, url);
+      const entry = yield* entryOf();
       yield* asked(() => page.goto(entry));
       yield* asked(() => page.waitForURL("**/invoices"));
       yield* asked(() => page.goto(at("/account?edit=entryLinks"), { waitUntil: "networkidle" }));
