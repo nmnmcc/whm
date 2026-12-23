@@ -51,7 +51,7 @@ import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, t
 import { Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import type { UsagePrices } from "#domain/Metering";
-import { type MachineAction, notificationsPath } from "#domain/Modules";
+import { type GatewayName, type MachineAction, notificationsPath } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { Kept, MoneyMoved } from "#domain/MoneyMoved";
 import type { Person } from "#domain/Person";
@@ -1391,13 +1391,11 @@ export const addAddon = (
     }),
   );
 
-export const addPayMethod = (customerId: CustomerId, token = "card") =>
+export const addPayMethod = (customerId: CustomerId, token = "card", at: GatewayName = "stripe") =>
   operation(
     Effect.flatMap(PaymentTokens.stored(Redacted.make(token)), (stored) =>
       Writer.use((writer) =>
-        writer
-          .insert(tables.payMethods)
-          .values({ customerId, gateway: "stripe", ...stored, label: "4242", isDefault: true }),
+        writer.insert(tables.payMethods).values({ customerId, gateway: at, ...stored, label: "4242", isDefault: true }),
       ),
     ),
   );

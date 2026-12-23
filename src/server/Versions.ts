@@ -128,10 +128,11 @@ const record = (values: typeof versions.$inferInsert) =>
   Effect.flatMap(Writer, (writer) => writer.insert(versions).values(values));
 
 /**
- * Makes the tables, or brings them up to date with a backup before: those of wsctl, and those of its plugins. Answers what
- * has happened, or nothing if there was nothing to come from or nothing to do.
+ * Makes the tables, or brings them up to date with a backup before: those of wsctl, and those of its plugins. Forgets what
+ * is kept of the modules that are named, whose plugins are gone. Answers what has happened, or nothing if there was nothing
+ * to come from or nothing to do.
  */
-export const upgrade = Effect.gen(function* () {
+export const upgrade = Effect.fn("Versions.upgrade")(function* (named: ReadonlyArray<string>) {
   const sql = yield* SqlClient.SqlClient;
   const { transaction } = yield* Database;
   const running = yield* own;
@@ -144,22 +145,23 @@ export const upgrade = Effect.gen(function* () {
     yield* sql`select pg_advisory_xact_lock(hashtext('wsctl'))`;
     const { applied, pending } = yield* Migrations.progress;
     if (applied === 0) {
-      yield* Migrations.run;
+      yield* Migrations.run(named);
       yield* transaction(record(running));
       return Option.none();
     }
-    if (Array.isReadonlyArrayEmpty(pending) && Option.exists(Array.head(yield* latest), isRunning))
-      return Option.none();
+    const isDone = Array.isReadonlyArrayEmpty([...pending, ...named]);
+    if (isDone && Option.exists(Array.head(yield* latest), isRunning)) return Option.none();
 
     yield* writersWait;
     const backup = yield* backUp;
-    yield* Migrations.run;
+    const forgotten = yield* Migrations.run(named);
     const [before] = yield* latest;
     const from = before === undefined ? null : cameFrom(before, running);
     yield* operation(
       Effect.gen(function* () {
         yield* record({ ...running, backup });
         yield* audit({ _tag: "VersionChanged", from, to, backup });
+        yield* Effect.forEach(forgotten, ({ kind, name }) => audit({ _tag: "RecordDeleted", record: kind, name }));
       }),
     ).pipe(Effect.provideService(Actor, system));
     yield* writersEnd;
@@ -171,7 +173,7 @@ export const upgrade = Effect.gen(function* () {
     Effect.catchCause((cause) => Effect.fail(new Unchanged({ to, cause }))),
     Effect.tap(Option.match({ onNone: () => Effect.void, onSome: () => prune })),
   );
-}).pipe(Effect.withSpan("Versions.upgrade"));
+});
 
 /** The last update: of which version it was, from which one, and what everything was like before it. */
 export const wayBack = Effect.gen(function* () {
