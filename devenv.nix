@@ -82,6 +82,12 @@ in
       { name = "wsctl"; }
       { name = "wsctl_test"; }
     ];
+    # What is in here can be made again, so nobody waits until it is on the disk. The tests make a database each.
+    settings = {
+      fsync = false;
+      full_page_writes = false;
+      synchronous_commit = false;
+    };
   };
 
   services.mailpit.enable = true;
