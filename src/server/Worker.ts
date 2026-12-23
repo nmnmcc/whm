@@ -20,6 +20,7 @@ import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
+import * as DomainWork from "./DomainWork.ts";
 import * as Failures from "./Failures.ts";
 import * as Courier from "./hooks/Courier.ts";
 import * as Hosted from "./Hosted.ts";
@@ -40,7 +41,6 @@ import * as Services from "./Services.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
-import * as Todos from "./Todos.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
 import * as Watching from "./Watching.ts";
@@ -186,7 +186,7 @@ const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
       if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return null;
       const id = yield* Failures.record(job, subject, trouble);
       if (job._tag === "Registrar" && isHandWork(job.work))
-        yield* Todos.leave(yield* findDomain(job.domainId), job.work);
+        yield* DomainWork.leave(yield* findDomain(job.domainId), job.work);
       return id;
     }),
   );

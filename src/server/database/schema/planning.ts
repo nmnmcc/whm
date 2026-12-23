@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { Schema } from "effect";
 
 import { type ClockTime, Repetition } from "#domain/Calendar";
 import type {
@@ -19,20 +20,19 @@ import type {
   BoardNoteId,
   CalendarEventId,
   CustomerNoteId,
-  DomainId,
   MentionId,
   ProjectMessageId,
   RoleId,
   TicketReplyId,
   TodoId,
 } from "#domain/Ids";
-import { HandWork, TodoStatus } from "#domain/Todos";
+import { Related } from "#domain/Matter";
+import { HandWork, TodoStatus, TodoStep } from "#domain/Todos";
 import type { Hue } from "#domain/Vocabulary";
 
-import { day, id, instant } from "../columns.ts";
+import { day, id, instant, json } from "../columns.ts";
 import { customerNotes } from "./customers.ts";
 import { projectMessages } from "./projects.ts";
-import { domains } from "./sales.ts";
 import { ticketReplies } from "./support.ts";
 import { admins, roles } from "./system.ts";
 
@@ -51,21 +51,23 @@ export const todos = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
     status: todoStatus().notNull().default("new"),
+    /** The record that it is about. It stays if that is deleted, as somebody still has to do it. */
+    about: json(Related),
     /** What wsctl cannot do about a domain. */
-    domainId: uuid()
-      .$type<DomainId>()
-      .references(() => domains.id, { onDelete: "cascade" }),
     work: handWork(),
+    /** Of what it consists. */
+    steps: json(Schema.Array(TodoStep)).notNull().default([]),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
-    check("todos_work_of_domain", sql`(${t.domainId} is null) = (${t.work} is null)`),
+    check("todos_work_of_domain", sql`${t.work} is null or coalesce(${t.about} ->> '_tag', '') = 'Domain'`),
     /** Nothing is written down twice as long as it is not done. */
     uniqueIndex("todos_one_open")
-      .on(t.domainId, t.work)
+      .on(sql`(${t.about} ->> 'id')`, t.work)
       .where(sql`${t.status} <> 'done'`),
+    index("todos_about").on(sql`(${t.about} ->> 'id')`),
     index().on(t.status, t.id),
     index("todos_open")
       .on(t.dueOn)

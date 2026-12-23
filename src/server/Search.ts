@@ -19,12 +19,14 @@ import {
   TicketId,
   TransactionId,
 } from "#domain/Ids";
+import { type Related, RelatedKind } from "#domain/Matter";
 import { grants } from "#domain/Permission";
 import { type Found, type Hit, HitKind, isEnough, needsOfHit, type Search } from "#domain/Search";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { closeness, matching, searchable } from "./database/Search.ts";
+import { asked } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
 import { ofCustomer, ofInvoice, ofName, ofOrder, ofProduct, serviceName } from "./Reference.ts";
 import { self } from "./Staff.ts";
@@ -278,6 +280,22 @@ export const shown = Effect.fn("Search.shown")(function* (kind: HitKind, ids: Id
           Struct.get("id"),
         );
   return HashMap.fromIterable<string, Hit>(yield* load(seen));
+});
+
+/** The same for records of any kind. */
+export const shownAll = Effect.fn("Search.shownAll")(function* (related: ReadonlyArray<Related>) {
+  const groups = Array.groupBy(related, ({ _tag }) => _tag);
+  const found = yield* Effect.forEach(
+    RelatedKind.literals,
+    (kind) => shown(kind, Array.dedupe(Array.map(groups[kind] ?? [], ({ id }) => id))),
+    { concurrency: 3 },
+  );
+  return Array.reduce(found, HashMap.empty<string, Hit>(), (all, some) => HashMap.union(all, some));
+});
+
+/** A record that the one who asks may see. It is not there for anybody else. */
+export const see = Effect.fn("Search.see")(function* ({ _tag, id }: Related) {
+  return yield* asked(Effect.map(shown(_tag, [id]), (found) => Option.getOrUndefined(HashMap.get(found, id))));
 });
 
 const Candidate = Schema.Struct({ kind: HitKind, id: Schema.String, closeness: Schema.Int });

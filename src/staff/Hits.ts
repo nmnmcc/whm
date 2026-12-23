@@ -134,6 +134,12 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
     }),
   });
 
+/** A link to a hit, by its name. */
+export const HitLink = <M>(h: Html.H<M>, words: Wording, hit: Hit) => {
+  const { href, name } = shown(words)(hit);
+  return h.a.attr("href", href).children(name);
+};
+
 /** The state of a hit, for those that have one. */
 export const HitBadge = <M>(h: Html.H<M>, words: Wording, hit: Hit) =>
   Hit.match(hit, {

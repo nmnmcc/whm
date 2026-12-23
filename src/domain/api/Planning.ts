@@ -7,7 +7,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { AdminId, BoardNoteId, CalendarEventId, RoleId, TodoId } from "../Ids.ts";
 import { BoardFilter, BoardNoteInput, BoardNoteView, Notebook } from "../Notes.ts";
 import { Page } from "../Page.ts";
-import { Colleague, TodoFilter, TodoInput, TodoProgress, TodoView } from "../Todos.ts";
+import { Colleague, NewTodo, TodoFilter, TodoInput, TodoProgress, TodoSteps, TodoView } from "../Todos.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -19,8 +19,10 @@ export class PlanningApi extends HttpApiGroup.make("planning")
   .add(
     /** What is to be done, by the day until which, or what is done, the latest first. */
     HttpApiEndpoint.get("todos", "/todos", { query: TodoFilter, success: Page(TodoView), error }),
-    /** Adds a to-do. */
-    HttpApiEndpoint.post("addTodo", "/todos", { payload: TodoInput, success: TodoId, error }).annotate(
+    /** One to-do. */
+    HttpApiEndpoint.get("todo", "/todos/:id", { params: todo, success: TodoView, error }),
+    /** Adds a to-do, which can be about a record. */
+    HttpApiEndpoint.post("addTodo", "/todos", { payload: NewTodo, success: TodoId, error }).annotate(
       NeedsOfStaff,
       "any",
     ),
@@ -31,6 +33,11 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     ),
     /** Says how far a to-do is, such as that it is done, and leaves the rest of it as it is. */
     HttpApiEndpoint.put("moveTodo", "/todos/:id/status", { params: todo, payload: TodoProgress, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /** Sets the steps of a to-do and which of them are done. One that was done already keeps the time of that. */
+    HttpApiEndpoint.put("setTodoSteps", "/todos/:id/steps", { params: todo, payload: TodoSteps, error }).annotate(
       NeedsOfStaff,
       "any",
     ),

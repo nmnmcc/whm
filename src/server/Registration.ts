@@ -38,6 +38,7 @@ import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
+import * as DomainWork from "./DomainWork.ts";
 import * as Failures from "./Failures.ts";
 import * as Findings from "./Findings.ts";
 import { mailCustomer, registrar as orderWork } from "./Jobs.ts";
@@ -50,7 +51,6 @@ import * as Premiums from "./Premiums.ts";
 import { allow, consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import { Vault } from "./security/Vault.ts";
-import * as Todos from "./Todos.ts";
 import * as Whois from "./Whois.ts";
 
 /** What the registrar is told of a new domain. */
@@ -335,7 +335,7 @@ export const run = Effect.fnUntraced(function* (subject: Subject, job: DomainJob
 export const leave = Effect.fnUntraced(function* (subject: Subject, work: HandWork) {
   const domain = yield* domainAt(subject);
   yield* inState(work)(domain);
-  yield* operation(Todos.leave(domain, work));
+  yield* operation(DomainWork.leave(domain, work));
 });
 
 /** What the registrar knows of a domain at this moment, which whoever has it may always know. */

@@ -19,7 +19,7 @@ import type { StaffTicketEntry } from "#domain/Support";
 import { TodoStatus, type TodoView } from "#domain/Todos";
 
 import { commands, queries } from "../../Client.ts";
-import { DomainLink } from "../../Links.ts";
+import { HitLink } from "../../Hits.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -160,7 +160,7 @@ export const ForYou = Html.component({
             priority === "high" && Badge(h, "bad", texts.support.tickets.high),
           );
 
-      const todo = ({ domain, dueOn, id, status, title }: TodoView) =>
+      const todo = ({ about: record, dueOn, id, status, title }: TodoView) =>
         h.li
           .key(id)
           .children(
@@ -170,7 +170,7 @@ export const ForYou = Html.component({
                 box({ _tag: "Todo", id, status }, title),
                 h.div(
                   h.a.attr("href", StaffRoute.Todos.href({ search: { edit: id } })).children(title),
-                  domain !== null && h.div.class("small").children(DomainLink(h, words, visit, domain)),
+                  record !== null && h.div.class("small").children(HitLink(h, words, record)),
                 ),
               ),
             dueOn !== null &&

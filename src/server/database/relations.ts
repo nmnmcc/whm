@@ -33,7 +33,6 @@ export const relations = defineRelations(schema, (r) => ({
   },
   todos: {
     assignee: r.one.admins({ from: r.todos.assigneeId, to: r.admins.id }),
-    domain: r.one.domains({ from: r.todos.domainId, to: r.domains.id }),
   },
   boardNotes: {
     author: r.one.admins({ from: r.boardNotes.authorId, to: r.admins.id }),

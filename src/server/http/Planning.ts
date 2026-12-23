@@ -10,9 +10,11 @@ import * as Todos from "../Todos.ts";
 export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
   handlers.handleAll({
     todos: ({ query }) => inquiry(Todos.list(query)),
+    todo: ({ params }) => inquiry(Todos.view(params.id)),
     addTodo: ({ payload }) => operation(Todos.add(payload)),
     editTodo: ({ params, payload }) => operation(Todos.edit(params.id, payload)),
     moveTodo: ({ params, payload }) => operation(Todos.move(params.id, payload.status)),
+    setTodoSteps: ({ params, payload }) => operation(Todos.setSteps(params.id, payload.steps)),
     removeTodo: ({ params }) => operation(Todos.remove(params.id)),
     calendar: ({ query }) => inquiry(Calendar.days(query)),
     event: ({ params }) => inquiry(Calendar.event(params.id)),

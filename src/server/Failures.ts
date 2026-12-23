@@ -15,11 +15,11 @@ import type { Trouble } from "#domain/Trouble";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given, naming } from "./database/Search.ts";
+import * as DomainWork from "./DomainWork.ts";
 import { Jobs, mailStaff } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import { inLog } from "./Logs.ts";
 import { asked, audit, first } from "./Operation.ts";
-import * as Todos from "./Todos.ts";
 
 const { domains, failures, invoices, services } = tables;
 
@@ -145,6 +145,6 @@ export const retryAll = Effect.gen(function* () {
 /** Does without a job that was given up. */
 export const dismiss = Effect.fn("Failures.dismiss")(function* (id: FailureId) {
   const { matter, task, subject } = yield* take(id);
-  if (matter?._tag === "Domain" && isHandWork(task)) yield* Todos.finish(matter.id, [task]);
+  if (matter?._tag === "Domain" && isHandWork(task)) yield* DomainWork.finish(matter.id, [task]);
   yield* audit({ _tag: "JobDismissed", task, subject, matter });
 });
