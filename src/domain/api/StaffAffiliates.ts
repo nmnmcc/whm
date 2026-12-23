@@ -5,6 +5,7 @@ import {
   AffiliateEntry,
   AffiliateFilter,
   AffiliateTerms,
+  NewAffiliate,
   CommissionFilter,
   PayoutEntry,
   PayoutFilter,
@@ -25,6 +26,11 @@ export class StaffAffiliatesApi extends HttpApiGroup.make("staffAffiliates")
   .add(
     /** The affiliates, the newest first. */
     HttpApiEndpoint.get("list", "/affiliates", { query: AffiliateFilter, success: Page(AffiliateEntry), error }),
+    /** Makes a customer an affiliate, as they can do by themselves, so that staff can say who brought an order. */
+    HttpApiEndpoint.post("enrol", "/affiliates", { payload: NewAffiliate, success: AffiliateId, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     /** An affiliate: what they get, and what they have earned. */
     HttpApiEndpoint.get("get", "/affiliates/:id", { params, success: StaffAffiliateView, error }),
     /** Agrees with an affiliate on what they get, which is the same for every product. */

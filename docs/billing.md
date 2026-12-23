@@ -1357,7 +1357,7 @@ the changed quote before they can accept it, so nobody accepts what they have no
 
 ## Affiliates
 
-With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
+With **Affiliate program** on, customers can get a link of their own, or staff make them affiliates through the [API](api.md). When someone orders through it, they earn a
 **Commission**: a share of the price without taxes or a fixed amount, for the first payment of each service, or for renewals too
 if you allow it. What you agree with an affiliate on their page holds for all that they bring. For all others, a product can have
 a commission of its own or none, as there is less left of a certificate than of a server. The [API](api.md) sets it, and the

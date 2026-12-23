@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { Positive } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Charge } from "./Charge.ts";
-import { AffiliateId, CommissionId, PayoutId } from "./Ids.ts";
+import { AffiliateId, CommissionId, CustomerId, PayoutId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 import { Line, OptionalLine } from "./Text.ts";
@@ -113,6 +113,9 @@ export const StaffAffiliateView = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
 });
 export type StaffAffiliateView = typeof StaffAffiliateView.Type;
+
+/** The customer who becomes an affiliate. */
+export const NewAffiliate = Schema.Struct({ customerId: CustomerId });
 
 export const AffiliateFilter = Schema.Struct({
   /** Part of a code or of the name of a customer. */

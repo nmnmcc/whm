@@ -58,11 +58,17 @@ export const join = Effect.fn("Affiliates.join")(function* () {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   if (!settings.affiliates) return yield* Ledger.refuse("affiliates_disabled");
-  yield* writer.insert(tables.affiliates).values({
-    customerId: customer.id,
-    code: yield* Tokens.text(10, Tokens.lettersAndDigits),
-  });
-  return yield* auditAccount({ _tag: "AffiliateJoined" });
+  const code = yield* Tokens.text(10, Tokens.lettersAndDigits);
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(tables.affiliates)
+        .values({ customerId: customer.id, code })
+        .returning({ id: tables.affiliates.id }),
+    ),
+  );
+  yield* auditAccount({ _tag: "AffiliateJoined" });
+  return id;
 });
 
 /** The affiliate whose link led to an order, unless whoever orders owns that account as well. */
