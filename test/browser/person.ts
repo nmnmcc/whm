@@ -5,6 +5,7 @@ import {
   type Browser,
   type BrowserContext,
   type BrowserContextOptions,
+  type BrowserType,
   chromium,
   type Locator,
   type Page,
@@ -17,10 +18,13 @@ import { proofFor } from "../support/proof.ts";
 
 export const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
 
-export const browsers = Effect.acquireRelease(
-  asked(() => chromium.launch()),
-  (browser) => asked(() => browser.close()),
-);
+export const running = (browser: BrowserType) =>
+  Effect.acquireRelease(
+    asked(() => browser.launch()),
+    (started) => asked(() => started.close()),
+  );
+
+export const browsers = running(chromium);
 
 export const visitor = (browser: Browser, options: BrowserContextOptions) =>
   Effect.acquireRelease(
@@ -63,12 +67,17 @@ export const signIn = (context: BrowserContext, url: string, realm: Realm, email
 const puzzle = 428;
 const isPuzzle = String.includes(`status of ${puzzle}`);
 
+/** Firefox forgets a site after a while on which nobody clicks, as a test that only goes from address to address. */
+const isForgetful = String.includes("classified as a bounce tracker");
+
 /** What a page does wrong from now on. */
 export const listenTo = (page: Page): ReadonlyArray<string> => {
   const heard = Array.empty<string>();
   page.on("pageerror", (error) => heard.push(`${error}`));
   page.on("console", (message) => {
-    if (Array.contains(["error", "warning"], message.type()) && !isPuzzle(message.text())) heard.push(message.text());
+    const text = message.text();
+    const isWrong = Array.contains(["error", "warning"], message.type()) && !isPuzzle(text) && !isForgetful(text);
+    if (isWrong) heard.push(text);
   });
   page.on("response", (response) => {
     const status = response.status();

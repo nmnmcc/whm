@@ -3,7 +3,7 @@
  * it.
  */
 import { NodeServices } from "@effect/platform-node";
-import { Cause, Config, Context, Effect, FileSystem, Layer, Redacted, Schedule, Stream } from "effect";
+import { Cause, Config, Context, Effect, FileSystem, Layer, Redacted, Schedule, type Scope, Stream } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
@@ -89,6 +89,8 @@ export class Installation extends Context.Service<
     readonly url: string;
     /** Has the program make a link for an administrator to choose a password, as an operator does on the machine. */
     readonly recover: (email: string) => Effect.Effect<string>;
+    /** Has the program run once more beside itself, at this port and for whoever comes to it by another address. */
+    readonly serveAlso: (url: string, port: number) => Effect.Effect<void, never, Scope.Scope>;
   }
 >()("wsctl/test/Installation") {
   static readonly layer = Layer.effect(
@@ -104,13 +106,13 @@ export class Installation extends Context.Service<
       const name = yield* TestDatabase.empty;
       const database = new URL(yield* Config.String("WSCTL_TEST_DATABASE_URL"));
       database.pathname = name;
-      const port = `${yield* freePort}`;
+      const port = yield* freePort;
       const files = yield* FileSystem.FileSystem;
       const url = `http://localhost:${port}${path}`;
       const env = {
         WSCTL_DATABASE_URL: database.href,
         WSCTL_URL: url,
-        WSCTL_PORT: port,
+        WSCTL_PORT: `${port}`,
         WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped(),
         WSCTL_ADMIN_PASSWORD: password,
         // Its mails go to its log, whichever mail server runs beside the tests.
@@ -119,6 +121,14 @@ export class Installation extends Context.Service<
       // What somebody has built for themselves stays as it is.
       const directory = yield* release(packageJson.version);
       yield* build(directory);
+      const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
+      const serve = (address: string, at: number) =>
+        Effect.gen(function* () {
+          yield* spawner.spawn(program(directory, ["serve"], { ...env, WSCTL_URL: address, WSCTL_PORT: `${at}` }));
+          yield* client
+            .get(`http://localhost:${at}${path}/healthz`)
+            .pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));
+        }).pipe(Effect.orDie);
       yield* finished(
         program(
           directory,
@@ -135,9 +145,7 @@ export class Installation extends Context.Service<
         ),
       );
       yield* within(name, quiet);
-      yield* program(directory, ["serve"], env);
-      const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
-      yield* client.get(`${url}/healthz`).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));
+      yield* serve(url, port);
       const letters = yield* within(name, furnish(url));
       yield* within(name, disputed);
       const office = yield* open(url);
@@ -155,7 +163,7 @@ export class Installation extends Context.Service<
             ChildProcess.make("node", ["src/main.ts", "recover", email], { cwd: directory, env, extendEnv: true }),
           ),
         );
-      return Installation.of({ url, recover });
+      return Installation.of({ url, recover, serveAlso: serve });
     }),
   ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying, Whm.layer]));
 }

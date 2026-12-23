@@ -152,4 +152,4 @@ does not hold up requests. Mails are rendered when they are sent and not when th
 Most tests run against a real PostgreSQL. `test/support/world.ts` makes a small company with a panel, a registrar and a
 payment provider that are played in memory, and a clock that stands still. Each driver is tested against answers that the
 test plays. `test/browser` installs wsctl and follows every link in a real browser, as a visitor, a customer and an
-administrator.
+administrator, and looks at some of the pages in Firefox and WebKit as well.

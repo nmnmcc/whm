@@ -8,8 +8,8 @@ let
   playwrightBrowsers = pkgs.playwright-driver.selectBrowsers {
     withChromium = true;
     withChromiumHeadlessShell = true;
-    withFirefox = false;
-    withWebkit = false;
+    withFirefox = true;
+    withWebkit = true;
     withFfmpeg = false;
   };
   fonts = pkgs.symlinkJoin {
@@ -93,6 +93,9 @@ in
     PLAYWRIGHT_VERSION = pkgs.playwright-driver.version;
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
     PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+    # WebKit draws nothing without EGL, whose driver no other system than NixOS has where Nix looks for it. This one needs
+    # no graphics card.
+    __EGL_VENDOR_LIBRARY_FILENAMES = "${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json";
 
     WSCTL_DATABASE_URL = "postgres:///wsctl?host=${config.env.PGHOST}";
     WSCTL_TEST_DATABASE_URL = "postgres:///wsctl_test?host=${config.env.PGHOST}";

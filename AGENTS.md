@@ -71,7 +71,8 @@ Start from a page that is like yours:
 `customer/pages/account/{Mails,Mail,Account,Contacts}.ts`, `staff/pages/content/Announcements.ts`.
 
 `test/browser/Pages.test.ts` follows every link as a visitor, a customer and an administrator, and fails on errors in the
-console, on what is not accessible, and on pages that do not fit a small screen or that no link leads to.
+console, on what is not accessible, and on pages that do not fit a small screen or that no link leads to. `Browsers.test.ts` looks at some of
+them in Firefox and in WebKit, which is what Safari is made of.
 
 ## The website
 

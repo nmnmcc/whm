@@ -30,8 +30,8 @@ WSCTL_ADMIN_PASSWORD='correct horse battery staple' pnpm wsctl install \
 node src/demo/furnish.ts http://localhost:8080
 ```
 
-Without Nix you need what [Installation](installation.md#what-you-need) lists, a Chromium that fits the version of
-Playwright, and a second, empty database in `WSCTL_TEST_DATABASE_URL`.
+Without Nix you need what [Installation](installation.md#what-you-need) lists, the Chromium, Firefox and WebKit that belong to the
+version of Playwright, and a second, empty database in `WSCTL_TEST_DATABASE_URL`.
 
 ## Check a change
 
