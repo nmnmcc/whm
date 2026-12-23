@@ -124,6 +124,9 @@ wsctl sends traces, metrics and logs to a collector of [OpenTelemetry](https://o
 `WSCTL_ADMIN_PASSWORD` gives `wsctl install` the password of the first administrator, so that it does not ask. Nothing
 else reads it.
 
+`WSCTL_IMPORT_IDENTIFIER`, `WSCTL_IMPORT_SECRET` and `WSCTL_IMPORT_ACCESS_KEY` let `wsctl import whmcs` into [the system that it
+reads](moving-in.md#from-a-whmcs). Nothing else reads them.
+
 ## The secret key
 
 `WSCTL_SECRET_KEY` seals, with AES-256-GCM, what wsctl has to be able to read again:

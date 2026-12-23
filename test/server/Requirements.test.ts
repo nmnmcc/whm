@@ -57,8 +57,9 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
           Array.map(Array.fromIterable(String.matchAll(/WSCTL_[A-Z]+(?:_[A-Z]+)*/g)(text)), ([name]) => name),
         ),
       );
-      // Only the first administrator needs this one, for one command.
-      assert.sameMembers(Array.dedupe(Array.flatten(named)), [...known, "WSCTL_ADMIN_PASSWORD"]);
+      // Each of these is for one command, which only whoever moves in needs.
+      const once = ["ADMIN_PASSWORD", "IMPORT_IDENTIFIER", "IMPORT_SECRET", "IMPORT_ACCESS_KEY"];
+      assert.sameMembers(Array.dedupe(Array.flatten(named)), [...known, ...Array.map(once, (name) => `WSCTL_${name}`)]);
     }),
   );
 

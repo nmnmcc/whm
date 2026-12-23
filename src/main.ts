@@ -8,6 +8,7 @@ import { Base64 } from "effect/encoding";
 
 import * as Ending from "#cli/Ending";
 import { doctor, status } from "#cli/Examining";
+import * as Importing from "#cli/Importing";
 import { migrate, rollback } from "#cli/Updating";
 import { work } from "#cli/Working";
 import { Installation } from "#domain/Installation";
@@ -262,6 +263,19 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
   ]),
 );
 
+const installed = Requirements.after(Requirements.withoutPages, atWork);
+
+/** Reading another system and writing a sample need no installation. */
+const importing = Command.make("import").pipe(
+  Command.withDescription("Take over the customers of another system, with all that belongs to them"),
+  Command.withSubcommands([
+    Command.provide(Importing.whmcs, Layer.provide(Undici.layer, Reach.layer)),
+    Importing.sample,
+    Command.provide(Importing.tried, installed),
+    Command.provide(Importing.run, installed),
+  ]),
+);
+
 const keygen = Command.make("keygen", {}, () =>
   SecureRandom.SecureRandom.use((random) => random.randomBytes(32)).pipe(
     Effect.flatMap((key) => Console.log(Base64.encode(key))),
@@ -277,7 +291,8 @@ Command.make("wsctl").pipe(
     install,
     doctor,
     status,
-    work.pipe(Command.provide(Requirements.after(Requirements.withoutPages, atWork))),
+    Command.provide(work, installed),
+    importing,
     recover,
     receive,
     plugins,
