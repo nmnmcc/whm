@@ -73,12 +73,8 @@ const seenBy = (reader: Reader) =>
 const show = (file: Attachments.Upload) =>
   Attachments.withFiles([file], (files) => operation(Effect.forEach(files, Pictures.add)), "pictures");
 
-const suspend = (id: ServiceId) =>
-  operation(
-    Writer.use((writer) =>
-      writer.update(tables.services).set({ status: "suspended" }).where(eq(tables.services.id, id)),
-    ),
-  );
+const mark = (id: ServiceId, status: "completed" | "suspended") =>
+  operation(Writer.use((writer) => writer.update(tables.services).set({ status }).where(eq(tables.services.id, id))));
 
 layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
   test.effect("gives each file to those that it is for", () =>
@@ -140,7 +136,10 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       // As long as it is there, a product that has files is not gone.
       assert.strictEqual(yield* answerOf(operation(Products.remove(addonId))), "in_use");
 
-      yield* suspend(service.id);
+      yield* mark(service.id, "completed");
+      assert.deepStrictEqual(yield* seenBy(customer(owner)), ["With product"], "it runs, and is paid in full");
+
+      yield* mark(service.id, "suspended");
       assert.deepStrictEqual(yield* seenBy(customer(owner)), []);
       assert.deepStrictEqual(yield* ofService(customer(owner)), []);
       assert.strictEqual(yield* find(own, customer(owner)), "NotFound");
