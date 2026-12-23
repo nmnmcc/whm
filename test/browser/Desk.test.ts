@@ -1,6 +1,6 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Order, String } from "effect";
+import { Array, Effect, Order, Schedule, String } from "effect";
 
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 
@@ -305,6 +305,46 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let staff remind a customer of all that is overdue, and say before what comes of it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      const list = page.locator(".records");
+      const customers = list.locator("tbody tr.group");
+      const bar = page.getByRole("group", { name: "Selection" });
+      const inFront = page.locator("dialog[open]");
+
+      yield* asked(() => page.goto(at("/admin/invoices?status=overdue&group=customer"), { waitUntil: "networkidle" }));
+      yield* asked(() => customers.first().waitFor());
+      const below = yield* asked(() => list.locator("tbody").first().locator("tr:not(.group)").count());
+      assert.isAbove(below, 0);
+      yield* asked(() => customers.first().getByRole("checkbox").click());
+      yield* asked(() => bar.getByText(`${below} selected`, { exact: true }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => bar.getByRole("link", { name: "Send reminder" }).click());
+      const effects = inFront.locator(".consequences li");
+      yield* asked(() => effects.first().getByText("Mails").waitFor());
+      assert.strictEqual(yield* asked(() => effects.first().locator(".number").innerText()), "1");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => inFront.getByRole("button", { name: "Send 1 mail" }).click());
+      yield* asked(() => bar.waitFor({ state: "detached" }));
+      // The mail goes out a moment later.
+      const sent = list.locator("tbody").first().getByText("Reminder").first();
+      yield* asked(() => page.reload({ waitUntil: "networkidle" })).pipe(
+        Effect.andThen(asked(() => sent.isVisible())),
+        Effect.repeat({ until: (isThere) => isThere, schedule: Schedule.spaced("500 millis"), times: 20 }),
+      );
+      yield* asked(() => sent.waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are called as in the menu, and have those that share their place below that", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
@@ -329,7 +369,7 @@ layer(services, {
       const page = yield* opened(yield* Office);
       yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
-      const rows = page.locator(".records tbody tr");
+      const rows = page.locator(".records tbody tr:not(.group)");
       const parts = page.getByRole("navigation", { name: "Parts of the list" }).getByRole("link");
       const bar = page.getByRole("group", { name: "Selection" });
       const inFront = page.locator("dialog[open]");
@@ -362,7 +402,9 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/invoices?status=unpaid"), { waitUntil: "networkidle" }));
       yield* asked(() => rows.locator("th a").first().focus());
       yield* asked(() => page.keyboard.press("x"));
-      yield* asked(() => bar.getByRole("link", { name: "Extend due date" }).focus());
+      yield* asked(() => bar.getByRole("button", { name: "More" }).focus());
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => entryIn(page, "Extend due date").focus());
       yield* asked(() => page.keyboard.press("Enter"));
       yield* asked(() => inFront.locator("input:focus").waitFor());
       yield* asked(() => page.keyboard.press("Enter"));

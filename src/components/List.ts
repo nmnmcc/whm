@@ -49,6 +49,17 @@ export interface Column<A, By> {
   readonly isSaid?: (row: A) => boolean;
 }
 
+/** What some rows belong to, such as the customer of some invoices. */
+export interface Group {
+  readonly id: string;
+  readonly name: string;
+  readonly href: string;
+  /** What there is to know of it. */
+  readonly facts: ReadonlyArray<string>;
+  /** What the last column comes to in its rows, and in those that are not shown. */
+  readonly sum: string;
+}
+
 type Draw = (h: H, chosen: ReadonlyArray<string> | null) => View.Content<Message, Scope.Scope>;
 
 const Row = Html.ref("Row", "a");
@@ -143,6 +154,13 @@ const Title = <By extends string>(
   );
 };
 
+/** The rows of each group, in the order in which they are. */
+const blocksOf = <A>(rows: Array.NonEmptyReadonlyArray<A>, group: (row: A) => Group) =>
+  Array.map(
+    Array.groupWith(rows, (one, other) => group(one).id === group(other).id),
+    (members) => ({ id: group(members[0]).id, group: group(members[0]), rows: members }),
+  );
+
 /** Rows that have a page each. It stands within `Several`, which has what is chosen of them. */
 export const List = <M, A extends { readonly id: string }, By extends string>(
   h: Html.H<M>,
@@ -152,6 +170,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     columns: possible,
     empty,
     first,
+    group,
     href,
     label,
     name,
@@ -159,6 +178,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     rows,
     sorting,
     total = [],
+    totalName,
   }: {
     /** What the list is of, for screen readers. */
     readonly label: string;
@@ -169,6 +189,10 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly href: (row: A) => string | null;
     /** The column of the names. */
     readonly first: Pick<Column<A, By>, "by" | "name">;
+    /**
+     * What a row belongs to. Rows of the same stand after each other and below that, and are chosen with it at once.
+     */
+    readonly group?: (row: A) => Group;
     /** What stands beside or below the name. */
     readonly about?: (h: H, row: A) => ReadonlyArray<Shown>;
     /** The last of them, an amount or a state, stands beside the name of its row on a narrow screen. */
@@ -184,12 +208,40 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly open?: string | null | undefined;
     /** What the amounts in the last column come to in the whole list, of which these rows are a part. */
     readonly total?: ReadonlyArray<Money>;
+    /** What the last row is called, if not the total. */
+    readonly totalName?: string;
   },
 ) => {
-  if (Array.isReadonlyArrayEmpty(rows)) return Empty(h, { text: empty ?? words.messages.common.nothing });
+  if (!Array.isReadonlyArrayNonEmpty(rows)) return Empty(h, { text: empty ?? words.messages.common.nothing });
   const { several } = words.messages.common;
   const ids = Array.map(rows, Struct.get("id"));
   const columns = Array.filter(possible, (column) => column !== false);
+  const blocks = group === undefined ? [{ id: "all", group, rows }] : blocksOf(rows, group);
+  const headOf = (within: H, chosen: ReadonlyArray<string> | null, own: Group, members: ReadonlyArray<string>) => {
+    const isWhole = chosen !== null && Array.every(members, (id) => Array.contains(chosen, id));
+    return within.tr
+      .key(own.id)
+      .class("group", isWhole && "row-chosen")
+      .children(
+        chosen !== null &&
+          within.td.class("tick").children(
+            BareCheck(within, {
+              label: several.choose(own.name),
+              isChecked: isWhole,
+              isPartly: !isWhole && Array.some(members, (id) => Array.contains(chosen, id)),
+              onToggle: (isChecked) =>
+                Message.Chose({ ids: isChecked ? Array.union(chosen, members) : Array.difference(chosen, members) }),
+            }),
+          ),
+        within.th
+          .attrs({ scope: "rowgroup", colspan: `${columns.length}` })
+          .children(
+            within.a.attr("href", own.href).children(own.name),
+            ...Array.map(own.facts, (fact) => within.span.key(fact).class("group-fact").children(fact)),
+          ),
+        within.td.class("number", "cell-beside").children(own.sum),
+      );
+  };
   const draw: Draw = (within, chosen) =>
     within.table
       .class("list")
@@ -210,51 +262,56 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
             ...Array.map(columns, (column) => Title(within, column, sorting)),
           ),
         ),
-        within.tbody(
-          ...Array.map(rows, (row) => {
-            const page = href(row);
-            const isChosen = chosen !== null && Array.contains(chosen, row.id);
-            return within.tr
-              .key(row.id)
-              .class(isChosen && "row-chosen", row.id === open && "row-open")
-              .children(
-                chosen !== null &&
-                  within.td.class("tick").children(
-                    BareCheck(within, {
-                      label: several.choose(name(row)),
-                      isChecked: isChosen,
-                      onToggle: (isChecked) =>
-                        Message.Chose({
-                          ids: isChecked ? [...chosen, row.id] : Array.filter(chosen, (id) => id !== row.id),
-                        }),
-                    }),
+        ...Array.map(blocks, (block) =>
+          within.tbody.key(block.id).children(
+            ...(block.group === undefined
+              ? []
+              : [headOf(within, chosen, block.group, Array.map(block.rows, Struct.get("id")))]),
+            ...Array.map(block.rows, (row) => {
+              const page = href(row);
+              const isChosen = chosen !== null && Array.contains(chosen, row.id);
+              return within.tr
+                .key(row.id)
+                .class(isChosen && "row-chosen", row.id === open && "row-open")
+                .children(
+                  chosen !== null &&
+                    within.td.class("tick").children(
+                      BareCheck(within, {
+                        label: several.choose(name(row)),
+                        isChecked: isChosen,
+                        onToggle: (isChecked) =>
+                          Message.Chose({
+                            ids: isChecked ? [...chosen, row.id] : Array.filter(chosen, (id) => id !== row.id),
+                          }),
+                      }),
+                    ),
+                  within.th.attr("scope", "row").children(
+                    page === null
+                      ? name(row)
+                      : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
+                          .ref(Row.at(row.id))
+                          .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
+                          .on("focus", () => Message.Reached({ id: row.id }))
+                          .children(name(row)),
+                    ...(about?.(within, row) ?? []),
                   ),
-                within.th.attr("scope", "row").children(
-                  page === null
-                    ? name(row)
-                    : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
-                        .ref(Row.at(row.id))
-                        .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
-                        .on("focus", () => Message.Reached({ id: row.id }))
-                        .children(name(row)),
-                  ...(about?.(within, row) ?? []),
-                ),
-                ...Array.map(columns, ({ cell, isNumber = false, isSaid, name: column }, index) =>
-                  within.td
-                    .key(column)
-                    .class(
-                      isNumber && "number",
-                      index === columns.length - 1 && "cell-beside",
-                      isSaid?.(row) === true && "cell-said",
-                    )
-                    .attr("data-name", column)
-                    .children(cell(within, row)),
-                ),
-              );
-          }),
+                  ...Array.map(columns, ({ cell, isNumber = false, isSaid, name: column }, index) =>
+                    within.td
+                      .key(column)
+                      .class(
+                        isNumber && "number",
+                        index === columns.length - 1 && "cell-beside",
+                        isSaid?.(row) === true && "cell-said",
+                      )
+                      .attr("data-name", column)
+                      .children(cell(within, row)),
+                  ),
+                );
+            }),
+          ),
         ),
         Array.isReadonlyArrayNonEmpty(total) &&
-          Totals(within, words, columns.length + (chosen === null ? 1 : 2), total),
+          Totals(within, words, columns.length + (chosen === null ? 1 : 2), total, totalName),
       );
   // Several lists may stand on a page, each with a name of its own.
   return Rows(h, { key: label, props: { ids, draw, ...(open === undefined ? {} : { open }) } });

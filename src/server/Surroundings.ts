@@ -1,5 +1,5 @@
 /** What every page shows of the installation. */
-import { Array, Effect } from "effect";
+import { Array, Effect, Struct } from "effect";
 
 import type { StaffSession } from "#domain/Access";
 import { offeredFormats } from "#domain/Electronic";
@@ -80,9 +80,8 @@ export const siteView = (settings: Settings, modules: NamedModules) =>
 export const forStaff = (session: StaffSession) =>
   Effect.gen(function* () {
     const { settings } = yield* Office;
-    const { taxWrittenLines } = settings;
     return {
-      taxWrittenLines,
+      ...Struct.pick(settings, ["mailsCarryDocuments", "taxWrittenLines"]),
       session,
       site: yield* siteView(settings, yield* Modules.named),
     } satisfies typeof Surroundings.Type;

@@ -1,6 +1,13 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const frame: StaffTexts["frame"] = {
+  consequences: {
+    title: "影響",
+    mails: "郵件",
+    suspension: (service: string) => `暫停 ${service}`,
+    never: "不暫停",
+    more: (count: string) => `還有 ${count} 項`,
+  },
   related: "相關",
   areas: {
     overview: "工作台",

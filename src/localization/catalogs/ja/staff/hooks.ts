@@ -199,6 +199,7 @@ export const hooks: StaffTexts["hooks"] = {
     MoneyReturned: "返金",
     MoneyStruck: "入出金記録の取り消し",
     TransactionEdited: "入金の編集",
+    PaymentReminded: "スタッフによる支払いの依頼",
     InvoicesGathered: "複数の請求書の一括支払いへのまとめ",
     StatementSent: "取引明細書の送付",
     DueDayMoved: "サービスのお支払い期限の変更",

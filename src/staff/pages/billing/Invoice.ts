@@ -15,6 +15,7 @@ import { Timeline } from "#components/Timeline";
 import { offering, told } from "#components/Toasts";
 import { undone } from "#components/Undo";
 import { Words } from "#components/Words";
+import { Hold, waitsUntil } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
 import type { StaffInvoiceView } from "#domain/Invoices";
 import { Outcome, RefundOutcome } from "#domain/Payments";
@@ -348,7 +349,13 @@ export const Invoice = Html.component({
                   notices: [
                     isWaiting && h.p.class("notice notice-warn").attr("role", "status").children(own.waiting),
                     hold !== null &&
-                      h.p.class("notice").children(hold._tag === "Payment" ? own.awaitHint : own.collectHint),
+                      h.p.class("notice").children(
+                        Hold.match(hold, {
+                          Payment: () => own.awaitHint,
+                          Promise: ({ until }) => own.promiseHint(format.day(until)),
+                          Collections: () => own.collectHint,
+                        }),
+                      ),
                   ],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
@@ -371,7 +378,7 @@ export const Invoice = Html.component({
                       : Timeline(h, words, status === "unpaid" ? vocabulary.invoiceStatus.unpaid : null, [
                           [document.invoicedOn, issuedOn],
                           [document.dueOn, dueOn],
-                          [own.awaited, hold?._tag === "Payment" ? hold.until : null],
+                          [own.awaited, waitsUntil(hold)],
                           [document.paidOn, invoice.paidOn],
                         ]),
                   aside: [

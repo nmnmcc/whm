@@ -9,7 +9,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 
 import { type Browser, open, password, signIn } from "#demo/Browser";
-import { furnish, placeHosting, staffEmail } from "#demo/Sample";
+import { furnish, joao, placeHosting, staffEmail } from "#demo/Sample";
 import { HostName } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -27,6 +27,15 @@ const disputed = Effect.gen(function* () {
     INSERT INTO disputes (customer_id, transaction_id, gateway, reference, amount, reason, state, due_by)
     SELECT customer_id, id, 'stripe', 'du_sample', amount, 'product_not_received', 'answer', now() + interval '7 days'
     FROM transactions WHERE amount > 0 ORDER BY id LIMIT 1`;
+});
+
+/** The sample begins today, so nobody in it is late. One customer is here, since the day before yesterday. */
+const late = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    UPDATE invoices SET due_on = current_date - 2
+    WHERE id = (SELECT invoices.id FROM invoices JOIN customers ON customers.id = customer_id
+      WHERE invoices.status = 'unpaid' AND email = ${joao} ORDER BY invoices.id LIMIT 1)`;
 });
 
 const program = (
@@ -147,7 +156,7 @@ export class Installation extends Context.Service<
       yield* within(name, quiet);
       yield* serve(url, port);
       const letters = yield* within(name, furnish(url));
-      yield* within(name, disputed);
+      yield* within(name, Effect.andThen(disputed, late));
       const office = yield* open(url);
       yield* signIn(office, "staff", staffEmail);
       yield* answered(office, yield* Whm);

@@ -208,6 +208,7 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyStruck: ({ amount, reference }) => `从账目中撤销交易 ${reference} 的 ${format.money(amount)}`,
   TransactionEdited: ({ reference }) => `编辑交易 ${reference}`,
   InvoicesGathered: ({ amount, invoices }) => `将 ${invoices} 合并为一笔 ${format.money(amount)} 的付款`,
+  PaymentReminded: ({ amount, invoices }) => `已提醒付款 ${invoices}：待付 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   StatementSent: ({ span }) => `发送 ${format.span(span)} 的对账单`,

@@ -610,17 +610,38 @@ charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
-| What                        | With which invoices     | What happens                                                         |
-| --------------------------- | ----------------------- | -------------------------------------------------------------------- |
-| **Send again**              | unpaid or paid          | Each customer gets the mail about the invoice, or the receipt, again |
-| **Extend due date**         | unpaid                  | All get the same later day                                           |
-| **Await payment**           | unpaid                  | All wait until the same day                                          |
-| **Hand over to collection** | unpaid and not on hold  | As [below](#debts-that-somebody-else-collects)                       |
-| **Cancel invoices**         | drafts or unpaid        | With one reason for all of them                                      |
-| **Merge invoices**          | unpaid, of one customer | As [with others](#copies-parts-and-one-for-several)                  |
-| **Open as PDF**             | all that have a number  | One file with all of them                                            |
+| What                        | With which invoices       | What happens                                                         |
+| --------------------------- | ------------------------- | -------------------------------------------------------------------- |
+| **Send reminder**           | unpaid, not in collection | As [below](#reminders-of-your-own)                                   |
+| **Send again**              | unpaid or paid            | Each customer gets the mail about the invoice, or the receipt, again |
+| **Extend due date**         | unpaid                    | All get the same later day                                           |
+| **Await payment**           | unpaid                    | All wait until the same day                                          |
+| **Hand over to collection** | unpaid and not on hold    | As [below](#debts-that-somebody-else-collects)                       |
+| **Cancel invoices**         | drafts or unpaid          | With one reason for all of them                                      |
+| **Merge invoices**          | unpaid, of one customer   | As [with others](#copies-parts-and-one-for-several)                  |
+| **Open as PDF**             | all that have a number    | One file with all of them                                            |
 
 An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
+
+### Reminders of your own
+
+**Overdue** lists the invoices below their customers: whoever has been late for longest comes first, with their address, how they
+pay and what they owe. The filter **Group by** takes the customers away. Tick a customer to choose everything that is shown of
+them, up to the 20 invoices that have been due for longest, and press **Send reminder**.
+
+A customer gets one mail about all of their invoices that you have chosen, whatever the automatic reminders do. With **Payment
+link** it leads to one page where all of them are paid at once, and with **Invoices as PDF** they go along as files, which is
+ticked at first if other mails have them too. If the customer has named a day on which they pay, enter it as **Agreed payment date**. Until that day has passed
+
+- they get no reminders, are not charged and pay no late fee,
+- what the invoices are for is neither suspended nor deleted, and
+- they can pay at any time, unlike while a payment is [under way](#payments-that-take-some-days).
+
+If the money is not there by then, everything goes on the next day, and the log says so.
+
+Before you send it, the form shows the **Effects**: how many mails go out, and which services are suspended on another day than
+before. wsctl finds them out by doing all of it and taking it back again, so they are what will happen, as long as nothing else
+changes meanwhile. An invoice that is paid, on its way or in collection cannot be reminded of.
 
 ### Debts that somebody else collects
 

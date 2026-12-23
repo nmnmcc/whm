@@ -159,7 +159,7 @@ export const vocabulary: Messages["vocabulary"] = {
     restore: "Paiement rétabli",
   },
   standing: { billed: "Facturé", withdrawn: "Retiré", waived: "Offert" },
-  hold: { Payment: "Paiement en cours", Collections: "En recouvrement" },
+  hold: { Payment: "Paiement en cours", Promise: "Paiement promis", Collections: "En recouvrement" },
   disputeState: { answer: "À répondre", waits: "En attente", won: "Gagné", lost: "Perdu" },
   restart: { never: "En continu", yearly: "À partir de 1 chaque année", monthly: "À partir de 1 chaque mois" },
   quoteStage: {

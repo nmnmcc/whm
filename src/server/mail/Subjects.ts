@@ -621,6 +621,28 @@ const abouts = {
       }),
     };
   }),
+  PaymentReminder: Effect.fnUntraced(function* ({ invoices: ids, payableId }) {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    const invoices = yield* read.query.invoices.findMany({
+      where: { id: { in: [...ids] }, status: "unpaid" },
+      with: withMoney,
+      orderBy: { dueOn: "asc", id: "asc" },
+    });
+    if (!Array.isReadonlyArrayNonEmpty(invoices)) return yield* new NotFound();
+    const [{ customer, dueOn, hold }] = invoices;
+    const link = payableId === null ? "" : (yield* Payables.pageOf(payableId)).href;
+    return {
+      facts: ({ format }) => ({
+        invoice: format.list(Array.map(invoices, nameOf)),
+        balance: format.money(money(Payables.balanceOf(invoices), customer.money)),
+        dueOn: format.day(dueOn),
+        daysLate: dueOn < today ? format.days(daysUntil(dueOn, today)) : "",
+        awaitedUntil: hold?._tag === "Promise" ? format.day(hold.until) : "",
+        link,
+      }),
+    };
+  }),
   PaymentRequested: aboutPayable,
   PaymentRefunded: aboutReturn,
   PaymentCredited: aboutReturn,

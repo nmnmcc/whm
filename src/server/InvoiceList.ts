@@ -1,19 +1,37 @@
 /** The invoices of all customers, in the order that staff ask for, and what they come to. */
-import { and, eq, exists, gte, ilike, inArray, isNotNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, HashMap, Number, Option, Result, Schema, String, Struct } from "effect";
+import {
+  and,
+  eq,
+  exists,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  lt,
+  lte,
+  or,
+  type SQL,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
+import { Array, Effect, HashMap, Number, Option, Schema, String, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import {
   InvoiceOrder,
   InvoiceShelf,
   type InvoiceSums,
   type InvoiceSumsFilter,
+  type StaffInvoiceEntry,
   type StaffInvoiceFilter,
 } from "#domain/Invoices";
+import { convert } from "#domain/Money";
 import { size } from "#domain/Page";
 
 import * as Ahead from "./Ahead.ts";
 import { entryOf } from "./Billing.ts";
+import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
@@ -22,10 +40,11 @@ import { Office } from "./Operation.ts";
 
 const { allocations, currencies, customerGroups, customers, invoices, transactions } = tables;
 
-const open = sql`(${invoices.payable} - ${invoices.paid} - ${invoices.credit})`;
+/** What is still to be paid for an invoice. */
+export const open = sql`(${invoices.payable} - ${invoices.paid} - ${invoices.credit})`;
 
 /** Which invoices are in each part of the list. */
-const shelves = (today: CalendarDate): Readonly<Record<InvoiceShelf, SQL | undefined>> => {
+export const shelves = (today: CalendarDate): Readonly<Record<InvoiceShelf, SQL | undefined>> => {
   const isUnpaid = eq(invoices.status, "unpaid");
   return {
     unpaid: isUnpaid,
@@ -54,7 +73,7 @@ const being = (status: InvoiceSumsFilter["status"], today: CalendarDate): SQL | 
   status === undefined ? undefined : isShelf(status) ? shelves(today)[status] : eq(invoices.status, status);
 
 /** The condition that a filter makes, but for the status. */
-const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
+export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
   const { read } = yield* Database;
   const { today } = yield* Office;
   const { currency, customerId, gateway, issuedFrom, issuedUntil, lateBy, search } = filter;
@@ -97,46 +116,57 @@ const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
   );
 });
 
+/** Amounts of several currencies are compared by what they are worth in the one of the operator. */
+export const worth = (value: SQL) => sql`${value} / 10 ^ ${currencies.decimals} / ${currencies.rate}`;
+
+/** A day as a number, by which a list can be put in order. */
+export const dayNumber = (day: SQLWrapper) => sql`${day} - date '2000-01-01'`;
+
+/** What a line of a list says of invoices, each with its place in the order of the list. */
+export const lines = (place: SQL<string>) =>
+  Effect.map(Database, ({ read }) =>
+    read
+      .select({
+        ...Struct.pick(invoices, ["id", "number", "status", "hold", "issuedOn", "dueOn", "isFinal"]),
+        ...Struct.pick(invoices, ["total", "payable", "paid", "credit"]),
+        customerId: customers.id,
+        name: customers.name,
+        group: { name: customerGroups.name, hue: customerGroups.hue },
+        money: { code: currencies.code, decimals: currencies.decimals },
+        place,
+      })
+      .from(invoices)
+      .innerJoin(customers, eq(customers.id, invoices.customerId))
+      .innerJoin(currencies, eq(currencies.code, customers.currency))
+      .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId)),
+  );
+type Line = Omit<Effect.Success<Effect.Success<ReturnType<typeof lines>>>[number], "place">;
+
+/** The lines as staff read them, with what is ahead of those that are unpaid. */
+export const written = Effect.fnUntraced(function* (found: ReadonlyArray<Line>) {
+  const ahead = yield* Ahead.of(Array.map(found, Struct.get("id")));
+  return Array.map(found, ({ customerId, group, money, name, ...invoice }): StaffInvoiceEntry => ({
+    ...entryOf({ ...invoice, customer: { id: customerId, name, group, money } }),
+    ...Option.getOrElse(HashMap.get(ahead, invoice.id), () => ({ way: null, next: null })),
+  }));
+});
+
 /** The invoices that match, in the order that staff ask for. */
 export const list = Effect.fn("InvoiceList.list")(function* (filter: StaffInvoiceFilter) {
-  const { read } = yield* Database;
   const { today } = yield* Office;
-  // Amounts of several currencies are compared by what they are worth in the one of the operator.
-  const worth = (value: SQL) => sql`${value} / 10 ^ ${currencies.decimals} / ${currencies.rate}`;
-  const days = (day: typeof invoices.dueOn) => sql`${day} - date '2000-01-01'`;
   const order = ordered(InvoiceOrder, filter, invoices.id, {
     number: null,
-    issuedOn: days(invoices.issuedOn),
-    dueOn: days(invoices.dueOn),
+    issuedOn: dayNumber(invoices.issuedOn),
+    dueOn: dayNumber(invoices.dueOn),
     total: worth(sql`${invoices.total}`),
     balance: worth(sql`case when ${invoices.status} = 'unpaid' then ${open} else 0 end`),
   });
-  const found = yield* read
-    .select({
-      ...Struct.pick(invoices, ["id", "number", "status", "hold", "issuedOn", "dueOn", "isFinal"]),
-      ...Struct.pick(invoices, ["total", "payable", "paid", "credit"]),
-      customerId: customers.id,
-      name: customers.name,
-      group: { name: customerGroups.name, hue: customerGroups.hue },
-      money: { code: currencies.code, decimals: currencies.decimals },
-      place: order.place,
-    })
-    .from(invoices)
-    .innerJoin(customers, eq(customers.id, invoices.customerId))
-    .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
+  const found = yield* (yield* lines(order.place))
     .where(and(order.where, yield* meant(filter), being(filter.status, today)))
     .orderBy(...order.orderBy)
     .limit(size + 1);
   const { entries, next } = order.partOf(found);
-  const ahead = yield* Ahead.of(Array.map(entries, Struct.get("id")));
-  return {
-    entries: Array.map(entries, ({ customerId, group, money, name, ...invoice }) => ({
-      ...entryOf({ ...invoice, customer: { id: customerId, name, group, money } }),
-      ...Option.getOrElse(HashMap.get(ahead, invoice.id), () => ({ way: null, next: null })),
-    })),
-    next,
-  };
+  return { entries: yield* written(entries), next };
 });
 
 /** How many invoices are in each part of the list, and what is owed for those that match. */
@@ -147,6 +177,7 @@ export const sums = Effect.fn("InvoiceList.sums")(function* (filter: InvoiceSums
   const found = yield* read
     .select({
       currency: { code: currencies.code, decimals: currencies.decimals },
+      rate: currencies.rate,
       all: sql<number>`count(*)::int`,
       unpaid: counted(shelf.unpaid),
       overdue: counted(shelf.overdue),
@@ -162,6 +193,8 @@ export const sums = Effect.fn("InvoiceList.sums")(function* (filter: InvoiceSums
     .where(yield* meant(filter))
     .groupBy(currencies.code)
     .orderBy(currencies.code);
+  const own = yield* Currencies.standard;
+  const owed = Array.filter(found, (each) => each.owed !== 0);
   const added = (part: InvoiceShelf | "all") => Number.sumAll(Array.map(found, Struct.get(part)));
   return {
     counts: {
@@ -171,8 +204,12 @@ export const sums = Effect.fn("InvoiceList.sums")(function* (filter: InvoiceSums
       held: added("held"),
       draft: added("draft"),
     },
-    owed: Array.filterMap(found, ({ currency, owed }) =>
-      owed === 0 ? Result.failVoid : Result.succeed({ amount: owed, currency }),
-    ),
+    owed: Array.map(owed, ({ currency, owed: sum }) => ({ amount: sum, currency })),
+    worth: {
+      amount: Amount.sumAll(
+        Array.map(owed, ({ currency, owed: sum, rate }) => convert(sum, { ...currency, rate }, own)),
+      ),
+      currency: Struct.pick(own, ["code", "decimals"]),
+    },
   } satisfies InvoiceSums;
 });

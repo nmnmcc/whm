@@ -199,6 +199,7 @@ export const hooks: StaffTexts["hooks"] = {
     MoneyReturned: "已退回款項",
     MoneyStruck: "已撤銷款項紀錄",
     TransactionEdited: "已修改付款",
+    PaymentReminded: "員工已傳送付款提醒",
     InvoicesGathered: "多張帳單合併為一筆付款",
     StatementSent: "已寄送對帳單",
     DueDayMoved: "服務的到期日已變更",

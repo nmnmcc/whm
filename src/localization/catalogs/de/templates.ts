@@ -22,6 +22,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     PaymentFailed: "Automatische Zahlung fehlgeschlagen",
     ChargeImpossible: "Nichts zum Abbuchen hinterlegt",
     PayMethodEnding: "Karte läuft ab",
+    PaymentReminder: "Erinnerung, die Mitarbeitende senden",
     PaymentRequested: "Mehrere Rechnungen gemeinsam bezahlen",
     PaymentRefunded: "Zahlung erstattet",
     PaymentCredited: "Zahlung in Guthaben umgewandelt",
@@ -87,7 +88,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   },
   variable: {
     amount: "Der ausgezahlte, erstattete, in Guthaben umgewandelte oder angefochtene Betrag",
-    awaitedUntil: "Der Tag, bis zu dem auf eine laufende Zahlung gewartet wird",
+    awaitedUntil: "Der Tag, bis zu dem auf eine laufende oder zugesagte Zahlung gewartet wird",
     at: "Wann es geschah",
     balance: "Was von der Rechnung noch zu zahlen ist",
     change: "Was an der Anmeldung geändert wurde",
