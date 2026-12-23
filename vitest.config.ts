@@ -4,6 +4,7 @@ const shared = {
   sequence: { concurrent: false },
   // Small machines take their time. Only what hangs shall fail for it.
   testTimeout: 60_000,
+  hookTimeout: 60_000,
 };
 
 export default defineConfig({
