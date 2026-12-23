@@ -116,8 +116,9 @@ cd our-bank
 pnpm test
 ```
 
-`--gateway` gives one that brings a payment provider, and `--authority` one that brings a tax authority. Each speaks to
-an API that is made up, and its test plays that API. Change both to those of the other system. `pnpm check` checks the types. Then name the folder in `WSCTL_PLUGINS`, and `wsctl plugins` says whether it loads.
+`--gateway` gives one that brings a payment provider, `--authority` a tax authority, `--panel` a panel or a hypervisor,
+and `--registrar` a registrar. Each speaks to an API that is made up, and its test plays that API. Change both to those
+of the other system. `pnpm check` checks the types. Then name the folder in `WSCTL_PLUGINS`, and `wsctl plugins` says whether it loads.
 
 The folder links to the checkout of wsctl that wrote it, and to the packages in there, so nothing is downloaded. The
 checkout needs what wsctl is [developed](contributing.md) with. The peers in its `package.json` name the versions that it
