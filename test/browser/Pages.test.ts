@@ -1378,12 +1378,22 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "New key" }).click());
       yield* asked(() => page.waitForURL("**/keys/new"));
       yield* asked(() => page.getByLabel("What is it for?").fill("Website"));
-      const areas = page.getByRole("radiogroup", { name: "Billing" });
-      assert.isTrue(yield* asked(() => areas.getByRole("radio", { name: "Nothing" }).isChecked()));
-      yield* asked(() => page.getByRole("radio", { name: "Read only" }).click());
-      assert.isTrue(yield* asked(() => areas.getByRole("radio", { name: "See" }).isChecked()));
       // All of it is in view as long as nobody opens what goes beyond.
       assert.strictEqual(yield* asked(() => page.evaluate(() => document.documentElement.scrollHeight)), wide.height);
+      const readOnly = page.getByRole("radio", { name: "Read only" });
+      const billing = page.getByRole("radiogroup", { name: "Billing" });
+      const level = (name: string) => billing.getByRole("radio", { name });
+      assert.isTrue(yield* asked(() => level("Nothing").isChecked()));
+      yield* asked(() => readOnly.click());
+      assert.isTrue(yield* asked(() => level("See").isChecked()));
+      yield* asked(() => page.locator("summary", { hasText: "Billing" }).click());
+      yield* asked(() => page.getByLabel("Refund payments").check());
+      yield* asked(() => level("Change").click());
+      // What goes further is said where it is closed, too, and is gone with the change.
+      yield* asked(() => page.locator("summary", { hasText: "Refund payments" }).waitFor());
+      assert.isFalse(yield* asked(() => readOnly.isChecked()));
+      yield* asked(() => level("See").click());
+      assert.isTrue(yield* asked(() => readOnly.isChecked()));
       yield* asked(() => page.getByRole("button", { name: "Create the key" }).click());
 
       const command = page.locator("code", { hasText: "curl" }).locator(".copyable > span").first();

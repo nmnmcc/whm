@@ -734,7 +734,7 @@
   .permission > .unfold {
     display: contents;
   }
-  .permission > .unfold > summary {
+  .permission > .unfold[open] > summary {
     margin: 0;
   }
   .permission > .unfold::details-content {
@@ -760,7 +760,7 @@
   .permission-beyond {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-    padding-block-end: var(--gap-s);
+    padding-block: var(--gap-xs) var(--gap-s);
   }
   @media (width < 600px) {
     .permission {
