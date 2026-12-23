@@ -4,6 +4,7 @@ import { Array, Effect, Fiber, Layer, Option, Predicate, Redacted, type Schema, 
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { TestClock, TestConsole } from "effect/testing";
 
+import { staffCookie } from "#domain/api/Access";
 import { Database } from "#server/database/Database";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
@@ -85,7 +86,8 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
         Array.map(answers, ({ status }) => status),
         [204, 409],
       );
-      const cookie = only(Array.flatMap(answers, ({ headers }) => headers.getSetCookie()));
+      const cookies = Array.flatMap(answers, ({ headers }) => headers.getSetCookie());
+      const cookie = only(Array.filter(cookies, String.startsWith(`${staffCookie.key}=`)));
       const [session] = String.split(";")(cookie);
       assert.strictEqual((yield* page("/admin/first-steps", session)).status, 200);
       const { settings } = yield* inquiry(Office);
