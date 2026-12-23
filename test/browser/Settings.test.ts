@@ -21,7 +21,8 @@ layer(services, {
         return yield* Schema.decodeUnknownEffect(SettingsForm)(yield* asked(() => response.json()));
       });
       const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
-      const seen = (text: string) => asked(() => page.getByText(text, { exact: true }).waitFor());
+      // What a version is about stands in the list, and at the version itself.
+      const seen = (text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
 
       yield* asked(() => page.goto(at("/admin/settings/services"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByLabel("Length of new passwords").fill("24"));
