@@ -12,6 +12,7 @@ import * as Rate from "#domain/Rate";
 import { Age, type ColumnName, type ReportName } from "#domain/Reports";
 import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
+import { isOwnCredit } from "./Books.ts";
 import * as tables from "./database/schema/index.ts";
 import { within } from "./database/Search.ts";
 import type { Relieved } from "./Taxes.ts";
@@ -108,6 +109,7 @@ const worth = (amount: SQL) => sql`${amount} / (10::float8 ^ ${currencies.decima
 
 /**
  * The payments of the period, and what was paid back, as negative amounts.
+ * Those that an earlier system has booked are in its reports.
  * What takes a payment out of the books makes less of what came in, and is
  * none that went back.
  */
@@ -120,7 +122,7 @@ const movements = (question: Question) =>
       case when ${transactions.strikeOf} is null then 1 else -1 end as count
     from ${transactions}
     join ${customers} on ${customers.id} = ${transactions.customerId}
-    where ${transactions.paidOn} between ${question.from} and ${question.until}
+    where not ${transactions.isPast} and ${transactions.paidOn} between ${question.from} and ${question.until}
   )`;
 
 const flows = {
@@ -135,6 +137,7 @@ const flows = {
  * The lines of what was paid in the period. What a debit note added or a
  * credit note took back counts on its own day, but not before the invoice was
  * paid. So what was reported for a month stays true whatever comes later.
+ * What an earlier system has settled is in its reports, but not what corrects it here.
  */
 const entries = (question: Question) => {
   const on = sql`greatest(${invoices.paidOn}, ${corrections.issuedOn})`;
@@ -146,7 +149,7 @@ const entries = (question: Question) => {
     from ${invoiceItems}
     join ${invoices} on ${invoices.id} = ${invoiceItems.invoiceId}
     left join ${corrections} on ${corrections.id} = ${invoiceItems.correctionId}
-    where ${isMeant}
+    where ${isMeant} and (${invoices.past} is distinct from 'settled' or ${corrections.id} is not null)
     union all
     select ${invoiceItems.id}, ${invoiceItems.invoiceId}, ${corrections.id},
       -${creditedItems.amount}, ${invoiceItems.taxable}, ${month}
@@ -433,11 +436,11 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         facts (month, currency, net, net_before, joined, joined_before, placed, placed_before) as (
           select ${paidMonth}, ${customers.currency}, ${transactions.amount} - ${transactions.fee}, 0, 0, 0, 0, 0
           from ${transactions} ${theirs(transactions)}
-          where ${transactions.paidOn} between ${question.from} and ${question.until}
+          where not ${transactions.isPast} and ${transactions.paidOn} between ${question.from} and ${question.until}
           union all
           select ${later(paidMonth)}, ${customers.currency}, 0, ${transactions.amount} - ${transactions.fee}, 0, 0, 0, 0
           from ${transactions} ${theirs(transactions)}
-          where ${transactions.paidOn} between ${before.from} and ${before.until}
+          where not ${transactions.isPast} and ${transactions.paidOn} between ${before.from} and ${before.until}
           union all
           select ${monthOf(customers.createdAt, question)}, ${customers.currency}, 0, 0, 1, 0, 0, 0
           from ${customers} where ${within(customers.createdAt, question)}
@@ -731,10 +734,11 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         where ${activities.activity} ->> '_tag' = 'OrderAccepted' and ${within(activities.createdAt, question)}
         union all
         select ${invoices.issuedOn}, 'issued' from ${invoices}
-        where ${invoices.status} <> 'draft' and ${invoices.issuedOn} between ${question.from} and ${question.until}
+        where ${invoices.status} <> 'draft' and ${invoices.past} is null
+          and ${invoices.issuedOn} between ${question.from} and ${question.until}
         union all
         select ${invoices.paidOn}, 'paid' from ${invoices}
-        where ${invoices.paidOn} between ${question.from} and ${question.until}
+        where ${invoices.past} is distinct from 'settled' and ${invoices.paidOn} between ${question.from} and ${question.until}
         union all
         select ${dayOf(tickets.createdAt, question)}, 'opened' from ${tickets} where ${within(tickets.createdAt, question)}
         union all
@@ -810,7 +814,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     from: sql`from ${creditEntries}
       join ${customers} on ${customers.id} = ${creditEntries.customerId}
       join ${currencies} on ${currencies.code} = ${customers.currency}
-      where ${creditEntries.amount} > 0 and ${within(creditEntries.createdAt, question)}
+      where ${creditEntries.amount} > 0 and ${isOwnCredit} and ${within(creditEntries.createdAt, question)}
       order by ${creditEntries.createdAt}, ${creditEntries.id}`,
   }),
   hosted_domains: (question) => ({

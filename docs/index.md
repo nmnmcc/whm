@@ -29,6 +29,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | [Custom fields](fields.md)        | What you ask of customers, with products and in tickets, checked, and used in mails, campaigns, invoices and at panels                                                                                                                                                                                |
 | [Mail](mail.md)                   | Mails by hand, campaigns to customers chosen by conditions, and mails some days before or after something                                                                                                                                                                                             |
 | People                            | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                                                                                                                      |
+| [Moving in](moving-in.md)         | Customers, services, domains, invoices of the past, payments, tickets and passwords of another system, from CSV files or from the API of a WHMCS                                                                                                                                                      |
 | Languages                         | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                                                                                                                          |
 | [API](api.md)                     | What staff can do on the pages, a program can do over HTTP                                                                                                                                                                                                                                            |
 | [Notifications](notifications.md) | Signed web hooks, Slack, Discord, Microsoft Teams, Telegram and mail, for what you choose under your conditions                                                                                                                                                                                       |
@@ -37,11 +38,10 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 If you come from another billing system, look here first.
 
-- **There is no importer from other billing systems.** wsctl takes over the accounts of the panels that
-  [list them](integrations.md#panels), with their customers by e-mail address, but no customers, services or invoices
-  from WHMCS or any other system. Services that run already can be entered
-  [one by one](first-steps.md#customers-you-already-have), by hand or [through the API](api.md). Invoices of the past
-  cannot.
+- **It brings what you have from CSV files or from the API of a WHMCS, and not all of it.** Customers, services, domains, invoices of
+  the past, payments, tickets and passwords [come along](moving-in.md). Products, prices, payment methods, custom fields and
+  files do not. Reading a WHMCS was never tried with a real one, there is no page for an import yet, and no other system
+  is read by itself.
 - **Plugins bring what wsctl speaks to, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
   access point that is missing can be [added](plugins.md) without a change of wsctl, and a plugin can act on what happens.
   It cannot add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the

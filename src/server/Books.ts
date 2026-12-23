@@ -11,6 +11,10 @@
  * is nobody's. Credit that moves between the customer and an invoice changes
  * nothing of what they owe, as their credit is part of that. Drafts and
  * proformas are in no books.
+ *
+ * What was taken over from an earlier system is in the books of its time. A
+ * customer reads it in their statement, and the books of the operator here
+ * begin after it.
  */
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema, Stream } from "effect";
@@ -34,6 +38,15 @@ export type Whose = CustomerId | null;
 
 const whoseAre = (column: AnyColumn, whose: Whose) => (whose === null ? sql`true` : sql`${column} = ${whose}`);
 
+/**
+ * The invoices that are read. What an earlier system has cancelled or paid back is in no statement, as the notes that
+ * took it back are only there.
+ */
+const invoicesRead = (whose: Whose) =>
+  whose === null
+    ? sql`${invoices.past} is null`
+    : sql`(${invoices.past} is distinct from 'settled' or ${invoices.status} = 'paid')`;
+
 /** Of some lines, what buys credit, and what is sold without taxes. */
 const linesOf = (amount: AnyColumn) => sql`
   coalesce(sum(${amount}) filter (where ${invoiceItems.kind} = 'funds'), 0) as funds,
@@ -53,7 +66,7 @@ export const documents = (whose: Whose) => sql`documents as (
     select ${linesOf(invoiceItems.amount)} from ${invoiceItems}
     where ${invoiceItems.invoiceId} = ${invoices.id} and ${invoiceItems.correctionId} is null
   ) as lines
-  where ${invoices.isFinal} and ${whoseAre(invoices.customerId, whose)}
+  where ${invoices.isFinal} and ${invoicesRead(whose)} and ${whoseAre(invoices.customerId, whose)}
   union all
   select ${corrections.id}, ${invoices.id}, ${invoices.customerId}, 'Debited', ${invoices.number}, ${corrections.number},
     ${corrections.issuedOn}, ${corrections.total}, ${corrections.tax1}, ${corrections.tax2}, lines.funds, lines.untaxed
@@ -105,13 +118,16 @@ export const movements = (whose: Whose) => sql`movements as (
     from ${allocations} join ${invoices} on ${invoices.id} = ${allocations.invoiceId}
     where ${allocations.transactionId} = ${transactions.id}
   ) as shares
-  where ${whoseAre(transactions.customerId, whose)}
+  where ${whose === null ? sql`not ${transactions.isPast}` : whoseAre(transactions.customerId, whose)}
 )`;
 
 /** Credit given or taken for no invoice and no money. */
 export const grants = (whose: Whose) =>
   sql`${creditEntries.invoiceId} is null and ${creditEntries.transactionId} is null
     and ${whoseAre(creditEntries.customerId, whose)}`;
+
+/** Whether credit was given or used here, and not in another system before. */
+export const isOwnCredit = sql`${creditEntries.reason} ->> '_tag' <> 'Imported'`;
 
 /** The day of a moment, as the operator counts days. */
 export const dayIn = (moment: AnyColumn, zone: string) => sql`(${moment} at time zone ${zone})::date`;

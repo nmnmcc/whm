@@ -287,7 +287,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
         : [{ label: document.paidOn, value: format.day(paidOn) }]),
     ],
     subject: "",
-    introduction: "",
+    introduction: isFinal && Predicate.isNotNull(invoice.past) ? document.past : "",
     items: {
       columns: [
         { title: document.description, kind: "text" },
@@ -300,7 +300,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
         {
           ...Struct.pick(invoice, ["subtotal", "total"]),
           currency,
-          taxes: Tax.charges(policy, items, wording.translate),
+          taxes: Tax.charges(policy, items, wording.translate, invoice),
           taxInclusive: policy.inclusive,
         },
         wording,

@@ -230,6 +230,7 @@ export const report: Messages["report"] = {
     dueOn: "お支払い期限",
     paidOn: "お支払い日",
     proforma: "仮請求書",
+    past: "以前のシステムのもの",
     adjusted: "返還請求書と追加請求書",
     subtotal: "小計",
     taxes: "税額",

@@ -93,6 +93,7 @@ import {
   type Hue,
   InvoiceItemKind,
   InvoiceStatus,
+  PastStanding,
   OrderStatus,
   QuoteStage,
   ServiceStatus,
@@ -114,6 +115,7 @@ export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
 export const extraStatus = pgEnum("extra_status", ExtraStatus.literals);
 export const invoiceItemKind = pgEnum("invoice_item_kind", InvoiceItemKind.literals);
 export const standing = pgEnum("standing", Standing.literals);
+export const pastStanding = pgEnum("past_standing", PastStanding.literals);
 export const invoiceStatus = pgEnum("invoice_status", InvoiceStatus.literals);
 export const leading = pgEnum("leading", Leading.literals);
 export const certificateState = pgEnum("certificate_state", CertificateState.literals);
@@ -279,6 +281,8 @@ export const invoices = snakeCase.table(
     overdueNotices: integer().notNull().default(0),
     chargesTried: integer().notNull().default(0),
     lateFeeAdded: boolean().notNull().default(false),
+    /** Set if another system has issued it. It is in the books of that one, and here for whoever asks for it. */
+    past: pastStanding(),
     /** What it says as EN 16931 describes it, for those who receive electronic invoices. Made when it is issued. */
     electronic: json(Description),
     createdAt: instant()
@@ -1000,6 +1004,8 @@ export const transactions = snakeCase.table(
     rate: doublePrecision(),
     /** Where the card is from that paid, if the processor tells it. */
     cardCountry: text().$type<CountryCode>(),
+    /** Whether another system has booked it. */
+    isPast: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -1011,10 +1017,10 @@ export const transactions = snakeCase.table(
       sql`(${t.takenAmount} is null) = (${t.takenCurrency} is null) and (${t.takenAmount} is null) = (${t.rate} is null)
         and (${t.takenAmount} is null or sign(${t.takenAmount}) = sign(${t.amount}) and ${t.rate} > 0)`,
     ),
-    // Whoever has noted something wrong can note it again under the same name.
-    uniqueIndex("transactions_reference_taken")
-      .on(t.gateway, t.reference)
-      .where(sql`${t.strikeOf} is null and ${t.restoreOf} is null and (${t.adminId} is null or not ${t.isStruck})`),
+    // Whoever has noted something wrong can note it again under the same name. Other systems may call several alike.
+    uniqueIndex("transactions_reference_taken").on(t.gateway, t.reference)
+      .where(sql`${t.strikeOf} is null and ${t.restoreOf} is null and not ${t.isPast}
+        and (${t.adminId} is null or not ${t.isStruck})`),
     index().on(t.customerId, t.id),
     index().on(t.refundOf),
     index().on(t.strikeOf),

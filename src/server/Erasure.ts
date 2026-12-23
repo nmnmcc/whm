@@ -149,6 +149,8 @@ const books = [
   tables.billables,
   tables.creditEntries,
   tables.invoices,
+  // They keep an import from bringing back what was erased.
+  tables.origins,
   tables.taxIdChecks,
   tables.transactions,
 ];
@@ -347,8 +349,18 @@ const loneUsers = Effect.fnUntraced(function* (ids: ReadonlyArray<UserId>) {
  */
 const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
   const writer = yield* Writer;
-  const { affiliates, allocations, billables, creditEntries, invoiceItems, invoices, payouts, referrals, taxIdChecks } =
-    tables;
+  const {
+    affiliates,
+    allocations,
+    billables,
+    creditEntries,
+    invoiceItems,
+    invoices,
+    origins,
+    payouts,
+    referrals,
+    taxIdChecks,
+  } = tables;
   const drafts = yield* deleteOwned(
     invoices,
     customerId,
@@ -372,6 +384,8 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
     .update(affiliates)
     .set({ code: sql`${affiliates.id}::text`, visitors: 0 })
     .where(eq(affiliates.customerId, customerId));
+  // What a record said there can be guessed from it.
+  yield* writer.update(origins).set({ digest: "" }).where(eq(origins.customerId, customerId));
   yield* deleteOwned(
     taxIdChecks,
     customerId,
