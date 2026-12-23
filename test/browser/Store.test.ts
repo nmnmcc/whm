@@ -48,7 +48,7 @@ layer(services, {
 
       yield* asked(() => page.reload());
       yield* asked(() => page.locator("main .status").getByText("Paid", { exact: true }).waitFor());
-      yield* asked(() => page.goto(at("/services")));
+      yield* asked(() => page.goto(at("/products")));
       yield* asked(() => page.getByText("flow.example").waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -182,7 +182,7 @@ layer(services, {
           yield* asked(() => total.getByText("€15.40").waitFor());
           assert.deepStrictEqual(yield* inSight, [true, true]);
 
-          yield* asked(() => page.getByRole("radio", { name: /per year/u }).check());
+          yield* asked(() => page.getByRole("radio", { name: /\/ year/u }).check());
           yield* asked(() => total.getByText("€55.00").waitFor());
           assert.deepStrictEqual(yield* inSight, [true, true]);
 

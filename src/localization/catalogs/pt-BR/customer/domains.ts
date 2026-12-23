@@ -5,19 +5,9 @@ const plural = pluralOf("pt-BR");
 
 export const domains: CustomerTexts["domains"] = {
   list: {
-    domain: "Domínio",
     status: "Situação",
     expires: "Registrado até",
-    renewal: "Renovação",
-    automatic: "Automática",
-    ends: "Termina",
-    price: "Preço",
     find: "Buscar domínio",
-    empty: "Nenhum domínio",
-    all: "Marcar todos",
-    renew: "Renovar",
-    renewed: "No carrinho",
-    unrenewable: (names: string) => `Não renováveis hoje: ${names}`,
   },
   years: (n: Count) => plural(n, { one: `${n.text} ano`, many: `${n.text} anos`, other: `${n.text} anos` }),
   domain: {

@@ -585,7 +585,7 @@ A registrar is entered in **Settings → Registrars**, and chosen for each exten
 Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do.
 
 Customers tick several domains in their list to lock or unlock them, to switch their automatic renewal on or off, to give them
-other name servers or another registrant, or to put their renewals into the cart. Each is changed as if it were alone, one
+other name servers or another registrant, or to renew them together. Each is changed as if it were alone, one
 registrar question after the other, and the page says which were not changed and why. Up to a hundred are ticked at once, and
 staff do the same over the API.
 

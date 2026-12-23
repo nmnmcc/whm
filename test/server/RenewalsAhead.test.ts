@@ -192,7 +192,7 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       const other = yield* World.running(id, product, {
         products: [{ ...World.cartProduct(product), addons: [{ productId: addon, quantity: 2 }] }],
       });
-      const found = yield* inquiry(ofAccount(id)(Renewals.offers({ service: other.id })));
+      const found = yield* inquiry(ofAccount(id)(Renewals.offers({ services: [other.id] })));
       assert.deepStrictEqual(
         Array.map(found, ({ quantity, service: offered }) => [
           offered.id === other.id,

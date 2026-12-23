@@ -8,6 +8,7 @@ import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Cart } from "#domain/Cart";
 import { DomainEntry } from "#domain/Domains";
 import { Refused } from "#domain/Errors";
+import { HoldingsRefusals } from "#domain/Holdings";
 import type { CustomerId } from "#domain/Ids";
 import { Placed, Placement } from "#domain/Orders";
 import { Page } from "#domain/Page";
@@ -63,6 +64,14 @@ const customer = (id: CustomerId) =>
     operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), Sessions.begin)),
     (token) => `${customerCookie.key}=${Redacted.value(token)}`,
   );
+
+/** Somebody who may do only some things in the account. */
+const contact = Effect.fnUntraced(function* (id: CustomerId, permissions: ReadonlyArray<ContactPermission>) {
+  const email = Email.make(`kim${permissions.length}@example.org`);
+  const { userId } = yield* addMember(id, { name: "Kim", email, permissions: [...permissions] });
+  const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }));
+  return `${customerCookie.key}=${Redacted.value(token)}`;
+});
 
 const staff = Effect.gen(function* () {
   const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }));
@@ -132,6 +141,8 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         "/upgrades",
         `/domains/${domain.id}`,
         `/domains/${domain.id}/information`,
+        "/account/products?part=website",
+        "/account/products/summary",
       ];
       const { addon, server } = yield* inquiry(
         Database.use(({ read: { query } }) =>
@@ -217,25 +228,18 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
     Effect.gen(function* () {
       const { cookie, domain, service } = yield* served;
       const { customerId } = yield* World.serviceNow(service.id);
-      const contactWith = (permissions: ReadonlyArray<ContactPermission>) =>
-        Effect.gen(function* () {
-          const email = Email.make(`kim${permissions.length}@example.org`);
-          const { userId } = yield* addMember(customerId, { name: "Kim", email, permissions: [...permissions] });
-          const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }));
-          return `${customerCookie.key}=${Redacted.value(token)}`;
-        });
       const path = `/services/${service.id}`;
       World.isWith(yield* read(ServiceView)(path, cookie), { registration: { id: domain.id, autoRenew: true } });
       const both = { kind: "end_of_period", reason: "", stopDomain: true };
       assert.strictEqual(
-        yield* statusOf(`${path}/cancellation`, yield* contactWith(["services.change"]), "POST", both),
+        yield* statusOf(`${path}/cancellation`, yield* contact(customerId, ["services.change"]), "POST", both),
         404,
       );
       World.isWith(yield* read(ServiceView)(path, cookie), {
         cancellation: null,
         registration: { id: domain.id, autoRenew: true },
       });
-      const other = yield* contactWith(["services.change", "domains.change"]);
+      const other = yield* contact(customerId, ["services.change", "domains.change"]);
       assert.strictEqual(yield* statusOf(`${path}/cancellation`, other, "POST", both), 204);
       World.isWith(yield* read(ServiceView)(path, cookie), {
         cancellation: "end_of_period",
@@ -244,6 +248,39 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       World.isWith(yield* World.domainNow(domain.id), { autoRenew: false, status: "active" });
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("CancellationReceived"), 1);
+    }),
+  );
+
+  test.effect("switches whether several products renew themselves, each as if it were alone", () =>
+    Effect.gen(function* () {
+      const { cookie, domain, service } = yield* served;
+      const { customerId } = yield* World.serviceNow(service.id);
+      const path = "/account/renewals/automatic";
+      const both = { services: [service.id], domains: [domain.id] };
+      const isAutomatic = Effect.gen(function* () {
+        const { cancellation } = yield* read(ServiceView)(`/services/${service.id}`, cookie);
+        const { autoRenew } = yield* World.domainNow(domain.id);
+        return { service: cancellation === null, domain: autoRenew };
+      });
+      const off = { ...both, isAutomatic: false };
+      const refusals = read(HoldingsRefusals);
+
+      const kim = yield* contact(customerId, ["services", "domains.change"]);
+      assert.strictEqual(yield* statusOf(path, kim, "PUT", off), 403);
+      const stranger = yield* customer((yield* World.addCustomer("Mallory")).id);
+      assert.deepStrictEqual(yield* refusals(path, stranger, "PUT", off), { services: [], domains: [] });
+      assert.deepStrictEqual(yield* isAutomatic, { service: true, domain: true });
+
+      assert.deepStrictEqual(yield* refusals(path, cookie, "PUT", off), { services: [], domains: [] });
+      assert.deepStrictEqual(yield* isAutomatic, { service: false, domain: false });
+
+      yield* World.setRules({ cancellation: false });
+      const { domains, services: kept } = yield* refusals(path, cookie, "PUT", { ...both, isAutomatic: true });
+      assert.deepStrictEqual(
+        [domains, Array.map(kept, ({ id, rule }) => [id, rule])],
+        [[], [[service.id, "cancellation_not_offered"]]],
+      );
+      assert.deepStrictEqual(yield* isAutomatic, { service: false, domain: true });
     }),
   );
 

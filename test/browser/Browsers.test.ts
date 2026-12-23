@@ -23,7 +23,7 @@ const sides = [
     login: "/login",
     email: lena,
     first: "/",
-    pages: ["/services", "/store/web-hosting", "/tickets/new", "/account/security", "/account/contacts?edit=invite"],
+    pages: ["/products", "/store/web-hosting", "/tickets/new", "/account/security", "/account/contacts?edit=invite"],
   },
   {
     side: "staff",

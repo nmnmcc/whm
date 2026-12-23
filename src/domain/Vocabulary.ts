@@ -217,6 +217,7 @@ export const OpenDomainStatus = DomainStatus.pick([
   ...ComingDomainStatus.literals,
   ...LiveDomainStatus.literals,
 ]);
+export const isOpenDomain = Schema.is(OpenDomainStatus);
 
 /** What a domain can have beside its name, each for a price of its own. Their names are those of the abilities of registrars. */
 export const DomainExtra = Schema.Literals(["idProtection", "records", "forwards"]);

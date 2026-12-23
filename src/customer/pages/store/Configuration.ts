@@ -86,7 +86,6 @@ export const wantedOf = (configuration: Configuration, { name: called, productId
     },
   ],
   domains: domainsOf(configuration.domain),
-  renewals: [],
 });
 
 /** Stands for the code of a transfer that is not written yet. No price depends on it. */

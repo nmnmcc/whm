@@ -72,8 +72,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     Effect.gen(function* () {
       for (const viewport of [wide, phone]) {
         const { page, problems } = yield* arriving(lena, { viewport });
-        yield* go(page, "/services");
-        yield* asked(() => page.getByRole("link", { name: "Starter" }).click());
+        yield* go(page, "/sites");
+        yield* asked(() => page.getByRole("link", { name: "toechter.example", exact: true }).click());
         const entrance = page.getByRole("button", { name: "Control panel" });
         yield* asked(() => entrance.waitFor());
         assert.isTrue(yield* isInSight(page, entrance));
@@ -141,8 +141,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     Effect.gen(function* () {
       const { page, problems } = yield* arriving(lena);
       const inFront = page.getByRole("dialog");
-      yield* go(page, "/services");
-      yield* asked(() => page.getByRole("link", { name: "Starter" }).click());
+      yield* go(page, "/sites");
+      yield* asked(() => page.getByRole("link", { name: "toechter.example", exact: true }).click());
       yield* follow(page, "New mailbox");
       yield* asked(() => inFront.getByRole("textbox", { name: "Name before @toechter.example" }).fill("orders"));
       yield* asked(() => inFront.getByRole("textbox", { name: /^Password/u }).fill(password));
@@ -177,20 +177,42 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     }).pipe(Effect.scoped),
   );
 
-  it.effect("renew a domain with three clicks from its page, for longer if they choose so in the cart", () =>
-    Effect.gen(function* () {
-      const { page, problems } = yield* arriving(lena, { viewport: phone });
-      yield* go(page, "/domains");
-      yield* follow(page, "schmidt-und-toechter.org");
-      yield* press(page, "Renew");
-      yield* asked(() => page.waitForURL("**/cart"));
-      yield* asked(() => page.getByRole("combobox", { name: "Term" }).selectOption("2"));
-      yield* asked(() => page.locator("main").getByText("2 years").first().waitFor({ state: "attached" }));
-      yield* follow(page, "Checkout");
-      yield* press(page, "Order and pay");
-      yield* asked(() => page.waitForURL(/\/(orders|invoices)\//));
-      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
-    }).pipe(Effect.scoped),
+  it.effect(
+    "work on several products at once: they stop what renews itself, and pay for some together, one for longer",
+    () =>
+      Effect.gen(function* () {
+        const { page, problems } = yield* arriving(lena, { viewport: phone });
+        const inFront = page.getByRole("dialog");
+        const box = (name: string) => page.getByRole("checkbox", { name: `Select ${name}` });
+        yield* go(page, "/products");
+        const automatic = page
+          .locator("main .list tr", { hasText: "schmidt-und-toechter.org" })
+          .locator("[data-name=Auto]");
+        yield* asked(() => automatic.waitFor());
+        assert.strictEqual(yield* asked(() => automatic.innerText()), "On");
+        yield* asked(() => box("schmidt-und-toechter.org").click());
+        yield* press(page, "Turn off auto-renewal");
+        yield* asked(() =>
+          page.getByRole("alertdialog").getByRole("button", { name: "Turn off auto-renewal" }).click(),
+        );
+        yield* asked(() => automatic.getByText("Off", { exact: true }).waitFor());
+        assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
+
+        yield* asked(() => box("schmidt-und-toechter.org").click());
+        yield* asked(() => box("toechter.example").first().click());
+        yield* follow(page, "Renew");
+        const pay = inFront.getByRole("button", { name: /^Pay /u });
+        yield* asked(() => pay.waitFor());
+        const before = yield* asked(() => pay.innerText());
+        yield* asked(() =>
+          inFront.getByRole("combobox", { name: "Term: schmidt-und-toechter.org" }).selectOption({ label: "2 years" }),
+        );
+        yield* asked(() => inFront.getByRole("button", { name: before }).waitFor({ state: "detached" }));
+        assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
+        yield* asked(() => pay.click());
+        yield* asked(() => page.waitForURL("**/invoices/*"));
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
   );
 
   it.effect("who have nothing yet find on each list how to get something", () =>
@@ -250,8 +272,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
   it.effect("are led on from a page that is missing, and are not told what others have", () =>
     Effect.gen(function* () {
       const { page: own } = yield* arriving(lena);
-      yield* go(own, "/services");
-      yield* asked(() => own.getByRole("link", { name: "Starter" }).click());
+      yield* go(own, "/sites");
+      yield* asked(() => own.getByRole("link", { name: "toechter.example", exact: true }).click());
       yield* asked(() => own.waitForURL("**/services/*"));
       const theirs = pathOf(own);
 

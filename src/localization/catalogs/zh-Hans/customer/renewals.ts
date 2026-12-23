@@ -15,9 +15,11 @@ export const renewals: CustomerTexts["renewals"] = {
   total: "合计",
   form: {
     title: (name: string) => `续费 ${name}`,
+    several: (count: string) => `续费 ${count} 项产品`,
     until: "付至",
     otherWay: "其他付款方式",
     tooEarly: "今天无法续费",
+    invoiced: "账单未付",
     renewed: (name: string) => `已续费 ${name}`,
     invoice: "账单",
   },

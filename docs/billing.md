@@ -456,6 +456,17 @@ and what is paid for next. As soon as an invoice is overdue, the unpaid invoices
 due and the day on which a service is suspended for it. Orders that are pending and quotes that can be accepted are listed as
 long as there are any. Contacts see of it what they may see.
 
+### The list of products
+
+**Products** has everything that a customer has and had: websites, other services and domains. A website is a service with a
+domain whose product is **Web hosting** or **Reseller hosting**. Each has its plan with its add-ons, how much space it uses, until when it is
+paid, whether it renews itself and what it costs. What has ended stays, with the day on which it did. The list can be narrowed
+down by plan, status and renewal, searched, and kept as a CSV file.
+
+Several that are ticked are renewed together with one invoice and one payment, or have their automatic renewal switched on or
+off. Whatever cannot be changed stays ticked, with the reason. Domains that are ticked have
+[more settings](integrations.md#registrars) that are changed together.
+
 ### All renewals of a customer
 
 The page **Renewals** has every service with its add-ons and every domain that is paid for again and again: until when it is
@@ -800,7 +811,8 @@ A domain is renewed by itself, for the years and at the price that were agreed. 
 it expires, or some days before with **Due date of domain renewals**: the invoice comes that much earlier too, so that a
 late payment still leaves time. Customers can also renew it whenever they like: **Renew** on their page **Renewals** opens a
 form with as many years as its extension has a price for, and pays with a payment method that is kept or in another way.
-**Renew** on the page of a domain puts its shortest renewal into the cart, where they can choose more years.
+**Renew** on the page of a domain opens the same form, and so does **Renew** in [their list](#the-list-of-products) for
+several at once.
 
 - It costs what the price list says **today**, for the group of the customer. What each later renewal costs stays as agreed.
 - The [extras](#extras-of-domains) of the domain are renewed with it, and so is the fee if it

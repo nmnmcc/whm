@@ -3,6 +3,7 @@ import { Array, Effect, HashSet, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { isRecurring, Recurring } from "#domain/Cycle";
+import type { ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import type { OwnServiceEntry, ServiceEntry, ServiceFilter } from "#domain/Services";
 import { OpenServiceStatus } from "#domain/Vocabulary";
@@ -15,19 +16,24 @@ import { ofPayer, ofProduct, payerFrom } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
 
-const find = Effect.fnUntraced(function* ({ before, search, status }: ServiceFilter) {
+interface Wanted extends ServiceFilter {
+  /** Only these, whichever part of the list they are in. */
+  readonly ids?: ReadonlyArray<ServiceId>;
+}
+
+const find = Effect.fnUntraced(function* ({ before, ids, search, status }: Wanted) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   return yield* read.query.services.findMany({
     where: {
-      id: after(before),
+      id: ids === undefined ? after(before) : { in: [...ids] },
       customerId: customer.id,
       // An add-on is shown with the service that it is for.
       parentId: { isNull: true },
       status: given(status),
       RAW: (service) => given(matching(search, searchable.service(service))),
     },
-    columns: { ...Services.ofEntry.columns, customerId: true, productId: true, serverId: true },
+    columns: { ...Services.ofEntry.columns, customerId: true, productId: true, serverId: true, firstAmount: true },
     with: {
       product: { columns: { ...ofProduct.columns, taxable: true, kind: true } },
       customer: ofPayer,
@@ -59,8 +65,14 @@ const pricesOf = (services: ReadonlyArray<ServiceEntry>): OwnServiceEntry["price
     return [{ cycle, price: { amount, currency } }];
   });
 
-const isHosting = ({ domain, product }: Pick<Found, "domain" | "product">): boolean =>
-  Predicate.isNotNull(domain) && (product?.kind === "hosting" || product?.kind === "reseller");
+/** Whether a service is a website for its customer: hosting that has a domain. */
+export const isWebsite = ({
+  domain,
+  product,
+}: {
+  readonly domain: Found["domain"];
+  readonly product: Pick<NonNullable<Found["product"]>, "kind"> | null;
+}): boolean => Predicate.isNotNull(domain) && (product?.kind === "hosting" || product?.kind === "reseller");
 
 /** The certificate of the website, if the domain that was looked at is still its own. */
 const certificateOf = ({ domain, look }: Pick<Found, "domain" | "look">): OwnServiceEntry["certificate"] => {
@@ -72,27 +84,34 @@ const certificateOf = ({ domain, look }: Pick<Found, "domain" | "look">): OwnSer
 const spaceOf = ({ usageDays: [last] }: Pick<Found, "usageDays">): OwnServiceEntry["space"] =>
   last === undefined ? null : { day: last.day, usedMegabytes: last.amount, limitMegabytes: last.quota };
 
+const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
+  const taxation = yield* Taxes.now;
+  const opened = yield* Provisioning.openTo(found);
+  return Array.map(found, (service): OwnServiceEntry => {
+    const { money, ...paying } = payerFrom(service.customer, taxation);
+    const own = Services.entryOf(service, paying);
+    const addons = Array.map(service.addons, (addon) => Services.entryOf(addon, paying));
+    return {
+      ...own,
+      isWebsite: isWebsite(service),
+      addons: Array.map(addons, Struct.get("product")),
+      prices: pricesOf(Array.filter([own, ...addons], ({ cycle }) => isRecurring(cycle))),
+      paidOnce: service.cycle === "onetime" ? money(service.firstAmount) : null,
+      space: spaceOf(service),
+      certificate: certificateOf(service),
+      cancellation: service.cancelRequests[0]?.kind ?? null,
+      signsIn: HashSet.has(opened, service.id),
+    };
+  });
+});
+
 /** The services of the account, the newest first. */
 export const list = Effect.fn("OwnServices.list")(function* (filter: ServiceFilter) {
-  const taxation = yield* Taxes.now;
   const { entries, isLast } = pageOf(yield* find(filter));
-  const opened = yield* Provisioning.openTo(entries);
-  return {
-    entries: Array.map(entries, (service): OwnServiceEntry => {
-      const paying = payerFrom(service.customer, taxation);
-      const own = Services.entryOf(service, paying);
-      const addons = Array.map(service.addons, (addon) => Services.entryOf(addon, paying));
-      return {
-        ...own,
-        isWebsite: isHosting(service),
-        addons: Array.map(addons, Struct.get("product")),
-        prices: pricesOf(Array.filter([own, ...addons], ({ cycle }) => isRecurring(cycle))),
-        space: spaceOf(service),
-        certificate: certificateOf(service),
-        cancellation: service.cancelRequests[0]?.kind ?? null,
-        signsIn: HashSet.has(opened, service.id),
-      };
-    }),
-    isLast,
-  };
+  return { entries: yield* entriesOf(entries), isLast };
+});
+
+/** Some services of the account, not more than fit into a part of a list. */
+export const those = Effect.fn("OwnServices.those")(function* (ids: ReadonlyArray<ServiceId>) {
+  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* entriesOf(yield* find({ ids }));
 });

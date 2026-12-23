@@ -221,16 +221,16 @@ const pickedOf = <M, A extends string>({ onPick, options }: Pick<Chosen<M, A>, "
     Option.getOrUndefined,
   );
 
-/** One of several, in the list that the device has for that. */
-export const Select = <M, A extends string>(
+const Listed = <M, A extends string>(
   h: Html.H<M>,
   { autocomplete, name, options, value, ...rest }: Chosen<M, A>,
+  spoken?: string,
 ) => {
   const { onPick, ...about } = rest;
   return Box(
     h,
     h.select
-      .attrs({ ...saying(about), name, autocomplete })
+      .attrs({ ...saying(about), name, autocomplete, "aria-label": spoken })
       .value(value ?? "")
       .on("change", (change) => pickedOf({ onPick, options }, change.value))
       .children(
@@ -246,6 +246,12 @@ export const Select = <M, A extends string>(
     Icon(h, "down"),
   );
 };
+
+/** One of several, in the list that the device has for that. Its label stands beside it. */
+export const Select = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>) => Listed(h, chosen);
+
+/** The same in the row of a table, where only those who do not see the table are told what it is. */
+export const BareSelect = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>) => Listed(h, chosen, chosen.label);
 
 export const SelectField = <M, A extends string>(h: Html.H<M>, words: Texts, chosen: Chosen<M, A>) =>
   Field(h, words, chosen, Select(h, chosen));

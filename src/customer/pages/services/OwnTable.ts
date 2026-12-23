@@ -11,25 +11,19 @@ import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { counted } from "#localization/Counted";
 
 import { CustomerRoute } from "../../routes.ts";
+import { Prices, spaceIn } from "../products/Cells.ts";
 import { OpenPanel } from "./Access.ts";
 
 export const OwnTable = <M>(
   h: Html.H<M>,
   words: Wording,
-  { home: own, services, store }: CustomerTexts,
+  texts: CustomerTexts,
   entries: ReadonlyArray<OwnServiceEntry>,
   empty: Nothing,
 ) => {
+  const { home: own, services } = texts;
   const { format, translate } = words;
   const product = ({ product: name, quantity }: OwnServiceEntry) => counted(words, translate(name), quantity);
-  const bytesOf = (megabytes: number) => format.fileSize(megabytes * 2 ** 20);
-
-  const space = ({ space: used }: OwnServiceEntry) =>
-    used === null
-      ? null
-      : used.limitMegabytes === null
-        ? bytesOf(used.usedMegabytes)
-        : services.panel.of(bytesOf(used.usedMegabytes), bytesOf(used.limitMegabytes));
 
   const certificate = ({ certificate: shown }: OwnServiceEntry) =>
     shown === null
@@ -55,7 +49,7 @@ export const OwnTable = <M>(
         cell: (entry) =>
           format.list([...(entry.domain === null ? [] : [product(entry)]), ...Array.map(entry.addons, translate)]),
       },
-      { name: own.space, cell: space },
+      { name: own.space, cell: ({ space }) => spaceIn(words, texts, space) },
       { name: own.certificate, cell: certificate },
       {
         name: own.renewal,
@@ -65,13 +59,7 @@ export const OwnTable = <M>(
       { name: services.list.status, cell: ({ status }) => ServiceBadge(h, words, status) },
       {
         name: services.list.price,
-        cell: ({ cycle, prices }) =>
-          h.div(
-            ...Array.map(prices, ({ cycle: each, price }) =>
-              h.div.key(each).children(store.price[each](format.money(price))),
-            ),
-            Array.isReadonlyArrayEmpty(prices) && cycle !== "free" && words.messages.vocabulary.cycle[cycle],
-          ),
+        cell: (entry) => Prices(h, words, texts, entry),
         isNumber: true,
       },
       {
