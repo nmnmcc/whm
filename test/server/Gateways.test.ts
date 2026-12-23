@@ -12,6 +12,7 @@ import { customerCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
 import { InvoiceId } from "#domain/Ids";
 import { CurrencyCode } from "#domain/Text";
+import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -286,9 +287,28 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
 
   test.effect("leads to the invoice also when it was taken too often", () =>
     Effect.gen(function* () {
-      const { id } = yield* invoiced;
+      const { customerId, id } = yield* invoiced;
       yield* Effect.replicateEffect(back(id), 30, { discard: true });
       assert.deepStrictEqual(yield* back(id, "?session=one"), page(id, "?payment=pending"));
+      // That takes nothing from how often the customer may begin to pay.
+      assert.strictEqual((yield* Payments.checkout({ customerId, id }, "stripe", computer))._tag, "Redirect");
+    }),
+  );
+
+  test.effect("is asked about for whoever looks at a code, but not for each code and not too often", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const lines = [{ kind: "manual", description: "Work", amount: Amount.make(500), taxable: false }] as const;
+      const second = yield* World.onAccount(customerId, Invoices.raise({ lines, due: World.begin }));
+      const asked = yield* Ref.make<ReadonlyArray<string>>([]);
+      const scan = (subject: InvoiceId) => Payments.scanned({ customerId, id: subject }, "stripe");
+      yield* Effect.replicateEffect(back(id), 31, { discard: true });
+      yield* Effect.forEach([id, second.id, id], scan).pipe(
+        World.stripeWith({
+          returned: ({ payableId }) => Effect.as(Ref.update(asked, Array.append(payableId)), []),
+        }),
+      );
+      assert.deepStrictEqual(yield* Ref.get(asked), [id]);
     }),
   );
 

@@ -689,20 +689,14 @@ export const forwarding = Effect.fn("Payments.forwarding")(function* (note: stri
   );
 });
 
-/**
- * Finishes a payment when someone comes back from the processor, whoever it
- * is: it counts only what the processor says. Answers why it is not paid, if
- * it is not.
- */
-export const returned = Effect.fn("Payments.returned")(function* (
-  id: PayableId,
+/** Asks a processor what became of a payment, and books it. Answers why it is not paid, if it is not. */
+const finish = Effect.fnUntraced(function* (
+  subject: Subject,
   gateway: GatewayName,
   parameters: Readonly<Record<string, string>>,
 ) {
-  const customerId = yield* Payables.ownerOf(id);
-  yield* allow(customerId);
   const opened = yield* Modules.formerGateway(gateway);
-  const payable = yield* beginning({ customerId, id }, gateway).pipe(
+  const payable = yield* beginning(subject, gateway).pipe(
     Effect.asSome,
     Effect.catchTag("Refused", () => Effect.succeedNone),
   );
@@ -710,24 +704,39 @@ export const returned = Effect.fn("Payments.returned")(function* (
   if (opened.returned === undefined) return "pending";
   const events = yield* opened
     .returned(payable.value, parameters)
-    .pipe(Modules.logged(gateway, "return", payable.value.number, customerId));
+    .pipe(Modules.logged(gateway, "return", payable.value.number, subject.customerId));
   if (yield* book(gateway, events)) return null;
   const unpaid: Unpaid = Array.some(events, ({ _tag }) => _tag === "Failed") ? "failed" : "pending";
   return unpaid;
 });
 
 /**
- * Whether what a customer pays by a code is paid. While they look at the code,
- * the provider is asked about it at most every ten seconds; its notification
- * is usually there first.
+ * Finishes a payment when someone comes back from the processor, whoever it
+ * is: it counts only what the processor says. Coming back takes nothing from
+ * how often the customer may begin to pay.
  */
-export const scanned = Effect.fn("Payments.scanned")(function* ({ customerId, id }: Subject, gateway: GatewayName) {
-  if (yield* Limits.isFirst(["scan", id], "10 seconds")) {
-    yield* returned(id, gateway, {}).pipe(
-      Effect.catchTags({ ModuleError: () => Effect.void, Refused: () => Effect.void, TooMany: () => Effect.void }),
+export const returned = Effect.fn("Payments.returned")(function* (
+  id: PayableId,
+  gateway: GatewayName,
+  parameters: Readonly<Record<string, string>>,
+) {
+  const customerId = yield* Payables.ownerOf(id);
+  yield* Limits.allow(["back", customerId], tries);
+  return yield* finish({ customerId, id }, gateway, parameters);
+});
+
+/**
+ * Whether what a customer pays by a code is paid. While they look at codes,
+ * the provider is asked about them at most every ten seconds; its
+ * notification is usually there first.
+ */
+export const scanned = Effect.fn("Payments.scanned")(function* (subject: Subject, gateway: GatewayName) {
+  if (yield* Limits.isFirst(["scan", subject.customerId], "10 seconds")) {
+    yield* finish(subject, gateway, {}).pipe(
+      Effect.catchTags({ ModuleError: () => Effect.void, Refused: () => Effect.void }),
     );
   }
-  const invoices = yield* inquiry(Payables.invoicesOf(id, customerId));
+  const invoices = yield* inquiry(Payables.invoicesOf(subject.id, subject.customerId));
   return { isPaid: !Array.some(invoices, ({ status }) => status === "unpaid") };
 });
 
