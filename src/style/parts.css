@@ -127,6 +127,10 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   justify-content: space-between;
   gap: var(--gap-m) var(--gap-l);
 }
+/* The pages that share its place have a line of their own. */
+.head > .views {
+  flex: 1 0 100%;
+}
 .head-text {
   display: grid;
   flex: 1 1 20rem;
@@ -805,33 +809,12 @@ div.empty {
 @container list (width < 40rem) {
   .list:not(.list-fixed) {
     &,
-    & :is(thead, tbody, tfoot) {
+    & :is(tbody, tfoot) {
       display: block;
     }
-    & thead {
-      font-size: 0.875rem;
-
-      & tr {
-        display: flex;
-        gap: 1rem;
-        padding-inline: 1rem;
-        overflow-x: auto;
-        background: var(--head);
-      }
-      & :is(th, td) {
-        position: static;
-        flex: none;
-        inline-size: auto;
-        padding-block: 0.5rem;
-        padding-inline: 0;
-      }
-      & :is(th, td):not(:has(button, input)) {
-        display: none;
-      }
-      /* It stands alone there, so it says what it is for. */
-      &:not(:has(button)) .check::after {
-        content: attr(title);
-      }
+    /* The name of a column stands before each cell, and what its head does stands in the filter. */
+    & :is(thead, .cell-said) {
+      display: none;
     }
     & :is(tbody, tfoot) tr {
       display: grid;
@@ -919,6 +902,9 @@ div.empty {
 
 /* What narrows a list down. */
 .filter {
+  container: filter / inline-size;
+}
+.filter-fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: 0.75rem;
@@ -932,7 +918,8 @@ div.empty {
     block-size: 3rem;
   }
 }
-.filter-more {
+/* A table has the order in the heads of its columns, and a box for all rows. */
+:is(.filter-more, .filter-order, .chosen-all) {
   display: none;
 }
 .filter-end {
@@ -940,8 +927,9 @@ div.empty {
   align-items: center;
   block-size: 3rem;
 }
-@media (width < 600px) {
-  .filter {
+/* As narrow as this, the list below has turned into blocks. It is wider by the space at both edges. */
+@container filter (width < 38rem) {
+  .filter-fields {
     grid-template-columns: minmax(0, 1fr) auto;
 
     & > .filter-text {
@@ -953,6 +941,9 @@ div.empty {
     }
     & > .filter-more {
       display: block;
+    }
+    & > .filter-order {
+      display: flex;
     }
     & > :is(.field:not(.filter-text), .filter-end) {
       grid-column: 1 / -1;
@@ -968,6 +959,7 @@ div.empty {
   outline-offset: 3px;
 }
 .chosen {
+  container: chosen / inline-size;
   position: sticky;
   inset-block-end: 0;
   z-index: 2;
@@ -1004,6 +996,11 @@ div.empty {
     color: inherit;
     text-decoration: underline 1px;
     text-underline-offset: 0.25em;
+  }
+}
+@container chosen (width < 38rem) {
+  .chosen-all {
+    display: block;
   }
 }
 :root:has(.chosen) {

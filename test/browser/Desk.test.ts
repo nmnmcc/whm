@@ -229,6 +229,67 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("show an entry of a list as a block on a small screen, which says everything once", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(narrow));
+      const problems = listenTo(page);
+      const list = page.locator(".records");
+      const rows = list.locator("tbody tr");
+      const bar = page.getByRole("group", { name: "Selection" });
+      const numbers = asked(() => rows.locator("th a").allInnerTexts());
+
+      yield* asked(() => page.goto(at("/admin/invoices"), { waitUntil: "networkidle" }));
+      assert.isFalse(yield* asked(() => list.locator("thead").isVisible()));
+      const texts = yield* asked(() => rows.allInnerTexts());
+      assert.isAbove(texts.length, 2);
+      for (const text of texts) {
+        const amounts = Array.filter(String.split(text, /\s*\n\s*/u), (line) => /^[A-Z]{0,2}[€$¥]/u.test(line));
+        assert.deepStrictEqual(amounts, Array.dedupe(amounts), text);
+      }
+
+      // What the heads of the columns do on a wide one is found elsewhere.
+      const newest = yield* numbers;
+      yield* asked(() => page.getByRole("button", { name: "Filters", exact: true }).click());
+      yield* asked(() => page.getByRole("combobox", { name: "Sort by" }).selectOption("Invoice, ascending"));
+      yield* asked(() => page.waitForURL("**/admin/invoices?order=number"));
+      yield* asked(() =>
+        rows
+          .locator("th")
+          .first()
+          .getByText(newest.at(-1) ?? "", { exact: true })
+          .waitFor(),
+      );
+      assert.deepStrictEqual(yield* numbers, Array.reverse(newest));
+      yield* asked(() => rows.getByRole("checkbox").first().click());
+      yield* asked(() => bar.getByRole("button", { name: "Select all" }).click());
+      yield* asked(() => bar.getByText(`${texts.length} selected`, { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => bar.getByRole("button", { name: "Select all" }).count()), 0);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are called as in the menu, and have those that share their place below that", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      const heading = page.getByRole("heading", { level: 1 });
+      const beside = page.locator("main .views").first();
+      const current = beside.locator("[aria-current]");
+      assert.strictEqual(yield* asked(() => heading.innerText()), "To do");
+      assert.strictEqual(yield* asked(() => current.innerText()), "Overview");
+      const [title, tabs] = yield* Effect.all([boxOf(heading), boxOf(beside)]);
+      assert.isAtLeast(tabs.y, title.y + title.height);
+
+      yield* asked(() => beside.getByRole("link", { name: "To-do list" }).click());
+      yield* asked(() => current.getByText("To-do list", { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => heading.innerText()), "To do");
+      assert.match(yield* asked(() => page.title()), /^To-do list · /u);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff see what is owed, and settle it by hand", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

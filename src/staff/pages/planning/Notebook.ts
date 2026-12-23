@@ -7,6 +7,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { Notebook as Written } from "#domain/Notes";
 
@@ -58,7 +59,7 @@ export const Notebook = Html.component({
         props: { title: texts.titles.Notebook },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            Head(h, { title: page.title(h.h1) }),
             h.props.route.search.of === undefined
               ? Loaded(h, words, h.queries.own, (initial) =>
                   WriteForm(h, {

@@ -7,6 +7,7 @@ import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { Health as State } from "#domain/Health";
@@ -45,7 +46,7 @@ export const Health = Html.component({
         props: { title: titles.Health },
         view: (page) =>
           h.section.class("stack-l stack").children(
-            page.title(h.h1),
+            Head(h, { title: page.title(h.h1) }),
             NewRelease(h, { props: {} }),
             Loaded(h, words, h.queries.health, (health) => {
               const { findings, fine, program, vitals } = health;

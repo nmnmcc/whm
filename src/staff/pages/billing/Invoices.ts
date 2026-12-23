@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Filter, FilterChoice, FilterDay, FilterSpan, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterDay, FilterOrder, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
@@ -118,6 +118,7 @@ export const Invoices = Html.component({
             ),
         );
 
+      const sorting = InvoiceOrder.sorting(h.props.route.search);
       const nameOf = ({ number }: StaffInvoiceEntry) => number ?? own.draft;
 
       return Page(h, {
@@ -190,6 +191,13 @@ export const Invoices = Html.component({
                 value: filter.hold,
                 options: Array.map(HoldKind.literals, (value) => ({ value, label: vocabulary.hold[value] })),
               }),
+              FilterOrder(sorting, {
+                number: titles.Invoice,
+                issuedOn: document.invoicedOn,
+                dueOn: document.dueOn,
+                total: document.total,
+                balance: document.balance,
+              }),
             ),
             Selection(h, texts, [filter.customerId], StaffRoute.Invoices.href()),
             Loaded(h, words, h.queries.invoices, ({ entries, next }) =>
@@ -211,7 +219,7 @@ export const Invoices = Html.component({
                     rows: entries,
                     name: nameOf,
                     href: ({ id }) => StaffRoute.Invoice.href({ params: { id } }),
-                    sorting: InvoiceOrder.sorting(h.props.route.search),
+                    sorting,
                     empty: Array.isReadonlyArrayEmpty(Struct.keys(Struct.omit(filter, ["order"])))
                       ? common.nothing
                       : common.notFound,
@@ -240,6 +248,7 @@ export const Invoices = Html.component({
                         by: "total",
                         isNumber: true,
                         cell: (_row, { total }) => format.money(total),
+                        isSaid: ({ balance, total }) => balance.amount === total.amount,
                       },
                       {
                         name: document.balance,

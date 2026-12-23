@@ -8,6 +8,7 @@ import { Copyable } from "#components/Copyable";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PictureRoute } from "#components/Pictures";
+import { Head } from "#components/Record";
 import { Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -48,7 +49,7 @@ export const Pictures = Html.component({
         props: { title: texts.titles.Pictures },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            Head(h, { title: page.title(h.h1) }),
             h.div.class("card").children(PictureForm(h, { props: { isMain: true } })),
             Loaded(h, words, h.queries.pictures, (pictures) =>
               h.div.class("stack").children(

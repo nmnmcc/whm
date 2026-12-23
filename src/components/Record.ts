@@ -3,10 +3,12 @@ import { Array } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Siblings } from "./Place.ts";
+
 /** What is not given has a type of its own, or it would need anything there is. */
 type Content<M> = View.Children<M>[number];
 
-/** The top of the page. It has one button that stands out at most, and the menu has what is not needed every day. */
+/** The top of the page, with the ways to those that share its place. It has one button that stands out at most, and the menu has what is not needed every day. */
 export const Head = <
   M,
   Title extends Content<M>,
@@ -39,6 +41,7 @@ export const Head = <
           about !== undefined && h.div.class("head-about").children(about),
         ),
       actions !== undefined && h.div.class("head-actions").children(...actions),
+      Siblings(h, {}),
     );
 
 /** A part of the page with its name above it, and what leads on from it at the end of that line. */

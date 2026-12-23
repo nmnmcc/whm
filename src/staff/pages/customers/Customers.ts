@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
-import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Status, Day, Pager } from "#components/Show";
@@ -59,6 +59,7 @@ export const Customers = Html.component({
       const { customer: about, fields, list, totals } = texts.customers;
       const { search } = h.props.route;
       const { before, ...filter } = search;
+      const sorting = CustomerOrder.sorting(search);
       const isFiltered = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filter, ["order"])));
       return Page(h, {
         props: { title: texts.titles.Customers },
@@ -117,6 +118,12 @@ export const Customers = Html.component({
                           words.format.order,
                         ),
                       }),
+                    FilterOrder(sorting, {
+                      name: fields.name,
+                      lastSignIn: fields.lastLogin,
+                      since: fields.since,
+                      owed: fields.unpaid,
+                    }),
                   ),
                 ),
                 Loaded(h, words, h.queries.customers, ({ entries, next }) =>
@@ -153,7 +160,7 @@ export const Customers = Html.component({
                         rows: entries,
                         name: ({ name }) => name,
                         href: ({ id }) => StaffRoute.Customer.href({ params: { id } }),
-                        sorting: CustomerOrder.sorting(search),
+                        sorting,
                         empty: isFiltered ? common.notFound : common.nothing,
                         first: { name: fields.name, by: "name" },
                         about: (row, { company, email }) => [
