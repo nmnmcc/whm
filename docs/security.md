@@ -489,6 +489,10 @@ If a customer asks for their data or for its deletion, you have to know this:
   deleted before 30 days, so that a slip costs no log in the next night. Calls to other systems are deleted after **Keep the module
   log for**, and the log of the mails that came in after **Keep received mails for**.
 
+- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG and WebP lose that when they
+  are attached to a ticket, a project or a mail, or used in a text, and look as before to the last pixel. HEIC, the format of
+  many iPhones, is stored as it comes, and so is every file that staff put up for download or keep with an account.
+
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.
 
 ### Erasing a customer
