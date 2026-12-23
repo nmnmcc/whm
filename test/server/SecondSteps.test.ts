@@ -1,11 +1,12 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Base64Url } from "effect/encoding";
 import { TestClock } from "effect/testing";
 
 import type { Realm } from "#domain/Access";
 import type { Confirmation, SignIn } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
-import type { PasskeyProof, PasskeyRequest } from "#domain/Passkeys";
+import { PasskeyCreated, PasskeyProof, type PasskeyRequest } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
 import { Email } from "#domain/Text";
 import type { SignInChange } from "#domain/Vocabulary";
@@ -87,6 +88,16 @@ const adding = (person: Person, device: Device.Device, changes: object = {}) =>
     const created = device.create(offer, changes);
     return yield* operation(SecondSteps.addPasskey(person, { name: "Laptop", created }));
   });
+
+/** What `toJSON` of a credential has besides what is needed. */
+const written = ({ id, response }: { readonly id: string; readonly response: object }, more: object) => ({
+  id,
+  rawId: id,
+  type: "public-key",
+  authenticatorAttachment: "platform",
+  clientExtensionResults: {},
+  response: { ...response, ...more },
+});
 
 const passkeyOf = (person: Person) =>
   Effect.flatMap(inquiry(Credentials.view(person)), ({ passkeys }) => known(Effect.succeed(passkeys[0])));
@@ -193,6 +204,41 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
     }),
   );
 
+  test.effect("tells a browser which passkeys there are, and whether the device has to know who holds it", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      yield* adding(person, Device.make("laptop"));
+      const laptop = [{ type: "public-key", id: Base64Url.encode("laptop") }];
+      const offer = yield* inquiry(SecondSteps.proposePasskey(person));
+      assert.deepStrictEqual(offer.excludeCredentials, laptop);
+      assert.deepStrictEqual(offer.user, { id: Base64Url.encode(person.id), name: ada, displayName: "Ada Lovelace" });
+      const besides = yield* requested();
+      assert.deepStrictEqual(besides.allowCredentials, laptop);
+      assert.strictEqual(besides.userVerification, "preferred");
+      const instead = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+      assert.deepStrictEqual(instead.allowCredentials, []);
+      assert.strictEqual(instead.userVerification, "required");
+    }),
+  );
+
+  test.effect("takes a passkey with all that a browser writes of it", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      const device = Device.make("laptop");
+      const offer = yield* inquiry(SecondSteps.proposePasskey(person));
+      const created = yield* Schema.encodeEffect(PasskeyCreated)(device.create(offer)).pipe(
+        Effect.map((passkey) => written(passkey, { transports: ["internal"], attestationObject: "AA" })),
+        Effect.flatMap(Schema.decodeUnknownEffect(PasskeyCreated)),
+      );
+      assert.lengthOf(yield* operation(SecondSteps.addPasskey(person, { name: "Laptop", created })), 10);
+      const proof = yield* Schema.encodeEffect(PasskeyProof)(device.show(yield* requested())).pipe(
+        Effect.map((passkey) => written(passkey, { userHandle: "AA" })),
+        Effect.flatMap(Schema.decodeUnknownEffect(PasskeyProof)),
+      );
+      assert.strictEqual(yield* withPasskey(proof), "done");
+    }),
+  );
+
   test.effect("is not taken away by a link, which shows nothing of an address then until they are in", () =>
     Effect.gen(function* () {
       const person = yield* register();
@@ -240,14 +286,17 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
 
       const showing = (request: PasskeyRequest, changes: object = {}) => withPasskey(device.show(request, changes));
       assert.strictEqual(yield* showing(yield* requested(), { origin: "https://evil.com" }), "passkey_refused");
-      assert.strictEqual(yield* showing({ ...(yield* requested()), host: "evil.com" }), "passkey_refused");
+      assert.strictEqual(yield* showing({ ...(yield* requested()), rpId: "evil.com" }), "passkey_refused");
       // What was asked of somebody else, of whoever comes along, or for a new passkey.
       assert.strictEqual(yield* showing(yield* requested({ email: charles })), "passkey_refused");
       const anyone = yield* Credentials.requestPasskey("customer").pipe(fromHere);
       assert.strictEqual(yield* showing(anyone), "passkey_refused");
       const offer = yield* inquiry(SecondSteps.proposePasskey(person));
       assert.strictEqual(yield* showing({ ...anyone, challenge: offer.challenge }), "passkey_refused");
-      assert.strictEqual(yield* showing({ ...anyone, challenge: new Uint8Array(60) }), "passkey_refused");
+      assert.strictEqual(
+        yield* showing({ ...anyone, challenge: Base64Url.encode(new Uint8Array(60)) }),
+        "passkey_refused",
+      );
       // The passkey of one person does not help who knows the password of another.
       assert.strictEqual(yield* withPasskey(own.show(yield* requested())), "passkey_refused");
 

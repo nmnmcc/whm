@@ -1,8 +1,9 @@
 /**
  * Passkeys, with which people sign in without a password or show that it is
  * really them who know it. A device keeps the secret half of a pair of keys,
- * and wsctl only the public one. This is what the two sides tell each other, in
- * the terms of the standard (WebAuthn).
+ * and wsctl only the public one. This is what the two sides tell each other, as
+ * the standard (WebAuthn) writes it in JSON, so that browsers read it by
+ * themselves. Of what a browser has to say, only what wsctl needs is here.
  */
 import { Schema } from "effect";
 
@@ -16,43 +17,58 @@ const Bytes = Schema.String.check(Schema.isMaxLength(5000)).pipe(Schema.decodeTo
 export const PasskeyAlgorithm = Schema.Literals([-8, -7, -257]);
 export type PasskeyAlgorithm = typeof PasskeyAlgorithm.Type;
 
+const type = Schema.Literal("public-key");
+
+/** Passkeys by the names that their devices know them by, in Base64 for addresses. */
+const Named = Schema.mutable(Schema.Array(Schema.Struct({ type, id: Schema.String })));
+
 /** What a browser needs to have a device make a passkey. */
 export const PasskeyOffer = Schema.Struct({
-  challenge: Bytes,
+  /** Bytes in Base64 for addresses, which the device signs. */
+  challenge: Schema.String,
   /** For which site it is good. */
-  host: Schema.String,
-  company: Schema.String,
-  user: Schema.Struct({ handle: Bytes, email: Schema.String, name: Schema.String }),
+  rp: Schema.Struct({ id: Schema.String, name: Schema.String }),
+  user: Schema.Struct({ id: Schema.String, name: Schema.String, displayName: Schema.String }),
+  pubKeyCredParams: Schema.mutable(Schema.Array(Schema.Struct({ type, alg: PasskeyAlgorithm }))),
   /** Those that someone has already, so that no device makes a second one. */
-  existing: Schema.Array(Bytes),
+  excludeCredentials: Named,
+  /** Best is one that signs in alone, but a simple key is a good second step too. */
+  authenticatorSelection: Schema.Struct({
+    residentKey: Schema.Literal("preferred"),
+    userVerification: Schema.Literal("preferred"),
+  }),
+  /** Everyone may use the make that they like. */
+  attestation: Schema.Literal("none"),
 });
 export type PasskeyOffer = typeof PasskeyOffer.Type;
 
 /** A passkey that was just made. */
 export const PasskeyCreated = Schema.Struct({
-  credential: Bytes,
-  clientData: Bytes,
-  authenticatorData: Bytes,
-  publicKey: Bytes,
-  algorithm: PasskeyAlgorithm,
+  id: Bytes,
+  response: Schema.Struct({
+    clientDataJSON: Bytes,
+    authenticatorData: Bytes,
+    publicKey: Bytes,
+    publicKeyAlgorithm: PasskeyAlgorithm,
+  }),
 });
 export type PasskeyCreated = typeof PasskeyCreated.Type;
 
 /** What a browser needs to ask for a passkey. */
 export const PasskeyRequest = Schema.Struct({
-  challenge: Bytes,
-  host: Schema.String,
+  challenge: Schema.String,
+  rpId: Schema.String,
   /** Which ones will do. Without any, the device says whose it is. */
-  allowed: Schema.Array(Bytes),
+  allowCredentials: Named,
+  /** Without a password, the device has to make sure by itself who holds it. */
+  userVerification: Schema.Literals(["preferred", "required"]),
 });
 export type PasskeyRequest = typeof PasskeyRequest.Type;
 
 /** What a device has signed to show that it has the passkey. */
 export const PasskeyProof = Schema.Struct({
-  credential: Bytes,
-  clientData: Bytes,
-  authenticatorData: Bytes,
-  signature: Bytes,
+  id: Bytes,
+  response: Schema.Struct({ clientDataJSON: Bytes, authenticatorData: Bytes, signature: Bytes }),
 });
 export type PasskeyProof = typeof PasskeyProof.Type;
 

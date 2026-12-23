@@ -20,7 +20,7 @@ import { ConfirmationAnswer } from "#domain/Credentials";
 import { PasskeyRequest } from "#domain/Passkeys";
 import { Password, SecondCode } from "#domain/Password";
 
-import { showBesides } from "./Passkeys.ts";
+import { showPasskey } from "./Passkeys.ts";
 
 /** Nothing on the page changes by it. Without anything to show, the server says what it takes. */
 class Show extends UiHttpApi.CommandService<Show>()("entrance/Show", {
@@ -39,7 +39,7 @@ class ShowPasskey extends Command.Service<ShowPasskey>()("entrance/ShowPasskeyAg
       const { entrance } = yield* SharedClient;
       return ({ realm, request }) =>
         Effect.gen(function* () {
-          const passkey = yield* showBesides(request);
+          const passkey = yield* showPasskey(request);
           return yield* entrance.confirm({ params: { realm }, payload: { passkey } });
         }).pipe(HttpApiClientError.wrap);
     }),

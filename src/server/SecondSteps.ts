@@ -11,7 +11,13 @@ import { Base64Url } from "effect/encoding";
 import type { Realm } from "#domain/Access";
 import type { SignIn, TotpActivation } from "#domain/Credentials";
 import type { PasskeyId } from "#domain/Ids";
-import type { NewPasskey, PasskeyOffer, PasskeyProof, PasskeyRequest } from "#domain/Passkeys";
+import {
+  type NewPasskey,
+  PasskeyAlgorithm,
+  type PasskeyOffer,
+  type PasskeyProof,
+  type PasskeyRequest,
+} from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
 import type { SignInChange } from "#domain/Vocabulary";
@@ -155,8 +161,11 @@ const challengeFor = Effect.fnUntraced(function* (use: Use, subject: string) {
   const until = DateTime.addDuration(yield* DateTime.now, patience);
   const nonce = yield* Tokens.text(16, Tokens.lettersAndDigits);
   const text = yield* Effect.orDie(Schema.encodeEffect(Challenge)({ use, subject, until, nonce }));
-  return yield* vault.seal("passkey", Redacted.make(text));
+  return Base64Url.encode(yield* vault.seal("passkey", Redacted.make(text)));
 });
+
+const named = (credentials: ReadonlyArray<Uint8Array>) =>
+  Array.map(credentials, (id) => ({ type: "public-key" as const, id: Base64Url.encode(id) }));
 
 /** Whether a challenge is one of wsctl's, for this and not too old. */
 const isExpected = Effect.fnUntraced(function* (challenge: Uint8Array, use: Use, subject: string) {
@@ -181,10 +190,12 @@ export const proposePasskey = Effect.fn("SecondSteps.proposePasskey")(function* 
   const { settings } = yield* Office;
   const offer: PasskeyOffer = {
     challenge: yield* challengeFor("add", person.id),
-    host: url.hostname,
-    company: settings.companyName,
-    user: { handle: new TextEncoder().encode(person.id), email, name },
-    existing,
+    rp: { id: url.hostname, name: settings.companyName },
+    user: { id: Base64Url.encode(person.id), name: email, displayName: name },
+    pubKeyCredParams: Array.map(PasskeyAlgorithm.literals, (alg) => ({ type: "public-key", alg })),
+    excludeCredentials: named(existing),
+    authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
+    attestation: "none",
   };
   return offer;
 });
@@ -202,7 +213,8 @@ export const addPasskey = Effect.fn("SecondSteps.addPasskey")(function* (
   const writer = yield* Writer;
   const login = yield* Logins.byPerson(person);
   yield* burnChallenge(person, challenge);
-  const { algorithm, credential, publicKey } = created;
+  const { id: credential, response } = created;
+  const { publicKey, publicKeyAlgorithm: algorithm } = response;
   yield* writer
     .insert(passkeys)
     .values({ ...Logins.subjectOf(person), name, algorithm, credential, publicKey, counter });
@@ -229,7 +241,12 @@ export const removePasskey = Effect.fn("SecondSteps.removePasskey")(function* (p
 /** Asks for any passkey of somebody who signs in on a side. */
 export const requestPasskey = Effect.fn("SecondSteps.requestPasskey")(function* (realm: Realm) {
   const { url } = yield* Site;
-  const request: PasskeyRequest = { challenge: yield* challengeFor("enter", realm), host: url.hostname, allowed: [] };
+  const request: PasskeyRequest = {
+    challenge: yield* challengeFor("enter", realm),
+    rpId: url.hostname,
+    allowCredentials: [],
+    userVerification: "required",
+  };
   return request;
 });
 
@@ -237,7 +254,7 @@ export const requestPasskey = Effect.fn("SecondSteps.requestPasskey")(function* 
 const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, subjectFor: (person: Person) => string) {
   const { read } = yield* Database;
   const site = yield* Site;
-  const passkey = yield* first(read.select().from(passkeys).where(eq(passkeys.credential, proof.credential)));
+  const passkey = yield* first(read.select().from(passkeys).where(eq(passkeys.credential, proof.id)));
   if (passkey === undefined) return Option.none();
   const { adminId: admin, id, userId: user } = passkey;
   const login = Predicate.isNotNull(admin)
@@ -331,7 +348,12 @@ export const check = Effect.fn("SecondSteps.check")(function* (
   const { url } = yield* Site;
   const request: PasskeyRequest | null = Array.isReadonlyArrayEmpty(allowed)
     ? null
-    : { challenge: yield* challengeFor("prove", person.id), host: url.hostname, allowed };
+    : {
+        challenge: yield* challengeFor("prove", person.id),
+        rpId: url.hostname,
+        allowCredentials: named(allowed),
+        userVerification: "preferred",
+      };
   return { _tag: "SecondStep", hasAuthenticator: Predicate.isNotNull(totpSecret), passkey: request } as const;
 });
 

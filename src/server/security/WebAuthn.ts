@@ -92,12 +92,12 @@ export interface Place {
 const heard = Effect.fnUntraced(function* (
   { url }: Place,
   type: (typeof ClientData.Type)["type"],
-  { authenticatorData, clientData }: Pick<PasskeyProof, "authenticatorData" | "clientData">,
+  { authenticatorData, clientDataJSON }: Pick<PasskeyProof["response"], "authenticatorData" | "clientDataJSON">,
 ) {
   const digest = yield* Digest.Digest;
   const host = yield* Effect.orDie(digest.digest(Digest.sha256, new TextEncoder().encode(url.hostname)));
   return Option.gen(function* () {
-    const client = yield* decodeClientData(new TextDecoder().decode(clientData));
+    const client = yield* decodeClientData(new TextDecoder().decode(clientDataJSON));
     const device = yield* deviceDataOf(authenticatorData);
     const isOurs =
       client.type === type &&
@@ -110,14 +110,13 @@ const heard = Effect.fnUntraced(function* (
 });
 
 /** What is kept of a passkey that was just made, and the challenge that it answers. */
-export const created = Effect.fn("WebAuthn.created")(function* (place: Place, passkey: PasskeyCreated) {
-  const { algorithm, credential, publicKey } = passkey;
-  const said = yield* heard(place, "webauthn.create", passkey);
-  const key = yield* readKey(algorithm, publicKey);
+export const created = Effect.fn("WebAuthn.created")(function* (place: Place, { id, response }: PasskeyCreated) {
+  const said = yield* heard(place, "webauthn.create", response);
+  const key = yield* readKey(response.publicKeyAlgorithm, response.publicKey);
   return Option.gen(function* () {
     const { challenge, device } = yield* said;
     yield* key;
-    const isNamed = Predicate.isNotNull(device.credential) && sameBytes(device.credential, credential);
+    const isNamed = Predicate.isNotNull(device.credential) && sameBytes(device.credential, id);
     return isNamed ? { challenge, counter: device.counter } : yield* Option.none();
   });
 });
@@ -136,10 +135,10 @@ export interface Known {
 export const shown = Effect.fn("WebAuthn.shown")(function* (
   place: Place,
   { algorithm, counter, publicKey }: Known,
-  proof: PasskeyProof,
+  { response }: PasskeyProof,
 ) {
-  const { authenticatorData, clientData, signature } = proof;
-  const said = yield* heard(place, "webauthn.get", proof);
+  const { authenticatorData, clientDataJSON, signature } = response;
+  const said = yield* heard(place, "webauthn.get", response);
   const key = yield* readKey(algorithm, publicKey);
   if (Option.isNone(said) || Option.isNone(key)) return Option.none();
   const { challenge, device } = said.value;
@@ -147,7 +146,7 @@ export const shown = Effect.fn("WebAuthn.shown")(function* (
   const signatures = yield* Signature.Signature;
   const signed = Uint8Array.from([
     ...authenticatorData,
-    ...(yield* Effect.orDie(digest.digest(Digest.sha256, clientData))),
+    ...(yield* Effect.orDie(digest.digest(Digest.sha256, clientDataJSON))),
   ]);
   const isSigned = yield* Effect.orDie(
     signatures.verify(key.value, algorithm === -7 ? plainSignature(signature) : signature, signed),
