@@ -4,10 +4,12 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
+import { Several } from "#components/Several";
 import { Status, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -17,10 +19,8 @@ import { gatewayChoices, wayOf } from "#localization/Cells";
 import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
-import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
-import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -139,9 +139,8 @@ export const Transactions = Html.component({
                 Several(
                   h,
                   words,
-                  texts,
                   { rows: transactions.entries, name: ({ reference }) => reference, actions: false },
-                  List(h, words, texts, {
+                  List(h, words, {
                     label: titles.Transactions,
                     rows: transactions.entries,
                     name: ({ paidOn }) => format.day(paidOn),

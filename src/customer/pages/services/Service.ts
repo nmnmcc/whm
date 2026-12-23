@@ -30,7 +30,6 @@ import { Addons } from "./Addons.ts";
 import { CancelForm } from "./CancelForm.ts";
 import { GetService } from "./GetService.ts";
 import { Panel } from "./Panel.ts";
-import { RenewalOffers } from "./RenewalOffers.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
 import { ServiceLook } from "./ServiceLook.ts";
@@ -120,6 +119,7 @@ export const Service = Html.component({
         const isOpen = isRunning && cancellation === null && productId !== null;
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
         const canChange = isOpen && isActive && may("services.change");
+        const canRenew = isOpen && isActive && may("orders") && site.renewAhead;
         const canCancel = isLiveService(status) && cancellation === null && mayCancel;
         const title = domain === null ? name : format.host(domain);
         const hasPanel = isRunning && server !== null;
@@ -141,12 +141,17 @@ export const Service = Html.component({
                         label: upgrade.link,
                         href: CustomerRoute.ServiceUpgrade.href({ params: { id } }),
                       }),
-                    canCancel &&
+                    (canCancel || canRenew) &&
                       ServiceMenu(h, {
                         props: {
                           subject: id,
                           entries: [
-                            {
+                            canRenew && {
+                              label: texts.domains.list.renew,
+                              icon: "renew",
+                              href: CustomerRoute.Renewals.href({ search: { service: id } }),
+                            },
+                            canCancel && {
                               label: cancel.title,
                               icon: "close",
                               isBad: true,
@@ -244,7 +249,6 @@ export const Service = Html.component({
                       isAdding: form === "mailbox",
                     },
                   }),
-                isOpen && isActive && may("orders") && site.renewAhead && RenewalOffers(h, { props: { service: id } }),
                 isActive && ServiceFiles(h, { props: { id } }),
                 parent === null && Addons(h, { props: { id, addons, canAdd: isOpen && may("orders") } }),
               ),

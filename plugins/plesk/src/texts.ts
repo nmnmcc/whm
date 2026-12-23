@@ -23,7 +23,7 @@ export const texts = Plugin.texts({
       ip: { label: "IP address", hint: "Empty: IP address of the server" },
       reseller: {
         label: "Reseller account",
-        hint: "Customers can create and manage customers of their own. The service plan is then a reseller plan, and the IP address stays empty.",
+        hint: "Requires a reseller plan",
       },
     },
   }),
@@ -39,7 +39,7 @@ export const texts = Plugin.texts({
       ip: { label: "IP 地址", hint: "留空：服务器的 IP 地址" },
       reseller: {
         label: "代理商账户",
-        hint: "客户可以创建并管理自己的客户。此时服务方案须为代理商方案，IP 地址留空。",
+        hint: "需要经销商方案",
       },
     },
   }),
@@ -55,7 +55,7 @@ export const texts = Plugin.texts({
       ip: { label: "IP 位址", hint: "留空：伺服器的 IP 位址" },
       reseller: {
         label: "經銷商帳戶",
-        hint: "客戶可以建立並管理自己的客戶。此時服務方案須為經銷商方案，IP 位址留空。",
+        hint: "需要經銷商方案",
       },
     },
   }),
@@ -74,7 +74,7 @@ export const texts = Plugin.texts({
       ip: { label: "IP アドレス", hint: "空欄：サーバーの IP アドレス" },
       reseller: {
         label: "リセラーアカウント",
-        hint: "顧客が自分の顧客を作成し、管理できるようになります。この場合、サービスプランにはリセラープランを指定し、IP アドレスは空欄のままにします。",
+        hint: "リセラープランが必要",
       },
     },
   }),
@@ -93,7 +93,7 @@ export const texts = Plugin.texts({
       ip: { label: "IP-Adresse", hint: "Leer: IP-Adresse des Servers" },
       reseller: {
         label: "Reseller-Konto",
-        hint: "Das Konto kann eigene Kunden anlegen und verwalten. Der Serviceplan ist dann ein Reseller-Plan, und die IP-Adresse bleibt leer.",
+        hint: "Setzt einen Reseller-Plan voraus",
       },
     },
   }),
@@ -112,7 +112,7 @@ export const texts = Plugin.texts({
       ip: { label: "Adresse IP", hint: "Vide : adresse IP du serveur" },
       reseller: {
         label: "Compte revendeur",
-        hint: "Les clients peuvent créer et gérer leurs propres clients. Le plan de service est alors un plan revendeur, et l’adresse IP reste vide.",
+        hint: "Nécessite un plan revendeur",
       },
     },
   }),
@@ -131,7 +131,7 @@ export const texts = Plugin.texts({
       ip: { label: "Endereço IP", hint: "Vazio: endereço IP do servidor" },
       reseller: {
         label: "Conta de revenda",
-        hint: "Os clientes podem criar e administrar os próprios clientes. O plano de serviço passa a ser um plano de revenda, e o endereço IP fica em branco.",
+        hint: "Requer um plano de revenda",
       },
     },
   }),

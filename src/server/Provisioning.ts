@@ -11,6 +11,7 @@ import { and, asc, count, eq, inArray } from "drizzle-orm";
 import {
   Array,
   Effect,
+  HashSet,
   Number,
   Option,
   Order,
@@ -50,7 +51,7 @@ import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
-import { logged, panelInUse } from "./Modules.ts";
+import { type Concern, logged, panelInUse } from "./Modules.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
 import {
@@ -170,7 +171,7 @@ const heldOf = ({ domain, id, moduleData, username }: Services.Service): Panel.H
  * A service with its panel. A service without a module or a server is at no
  * panel: there is nothing to do for it, or staff do it.
  */
-const panelOf = Effect.fnUntraced(function* (service: Services.Service) {
+const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Service, "productId" | "serverId">>(service: S) {
   const { read } = yield* Database;
   const { module, moduleSettings } = (yield* Services.productOf(service)) ?? { module: null, moduleSettings: {} };
   const server = Predicate.isNull(service.serverId)
@@ -286,6 +287,9 @@ const errandOf = Effect.fnUntraced(function* <A>(
 
 const isHandAction = Schema.is(HandAction);
 
+/** A call for a service, as the log says what it is about. */
+const about = (customerId: CustomerId, id: ServiceId): Concern => ({ customerId, matters: [{ _tag: "Service", id }] });
+
 const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action<A, E1, R1, E2, R2>) =>
   Effect.gen(function* () {
     const { begin, name, otherwise, record } = action;
@@ -303,7 +307,14 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
         ? otherwise
         : yield* errand
             .ask(place.panel)
-            .pipe(logged(place.module, errand.action, `${account.username} (${account.domain ?? id})`, customerId));
+            .pipe(
+              logged(
+                place.module,
+                errand.action,
+                `${account.username} (${account.domain ?? id})`,
+                about(customerId, id),
+              ),
+            );
     // Another customer may have taken it over in the meantime.
     yield* operation(
       Services.withOwnerOf(id)(
@@ -811,7 +822,7 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
       account,
       Array.map(made, ({ link }) => link),
     )
-    .pipe(logged(place.module, "links", account.username, service.customerId));
+    .pipe(logged(place.module, "links", account.username, about(service.customerId, id)));
   yield* operation(PanelLinks.keep(id, made));
 });
 
@@ -820,7 +831,9 @@ export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subjec
   const { module, panel, service } = yield* running(subject);
   if (panel.addMailbox === undefined || service.domain === null) return yield* refuse("module_unavailable");
   const address = `${mailbox.name}@${service.domain}`;
-  yield* panel.addMailbox(heldOf(service), mailbox).pipe(logged(module, "mailbox", address, subject.customerId));
+  yield* panel
+    .addMailbox(heldOf(service), mailbox)
+    .pipe(logged(module, "mailbox", address, about(subject.customerId, subject.id)));
   return yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
@@ -836,7 +849,7 @@ export const mailboxes = Effect.fn("Provisioning.mailboxes")(function* (subject:
   if (panel.mailboxes === undefined) return yield* refuse("module_unavailable");
   return yield* panel
     .mailboxes(heldOf(service))
-    .pipe(logged(module, "mailboxes", service.username, subject.customerId));
+    .pipe(logged(module, "mailboxes", service.username, about(subject.customerId, subject.id)));
 });
 
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
@@ -877,6 +890,23 @@ export const abilities = Effect.fn("Provisioning.abilities")(function* (subject:
   );
 });
 
+/** Which of some services have a panel that someone can be signed in to. Those of one plan at one server are alike. */
+export const openTo = Effect.fn("Provisioning.openTo")(function* (
+  services: ReadonlyArray<Pick<Services.Service, "id" | "productId" | "serverId" | "status">>,
+) {
+  const alike = Array.groupBy(
+    Array.filter(services, ({ status }) => isRunningService(status)),
+    ({ productId, serverId }): string => `${productId} ${serverId}`,
+  );
+  const opened = yield* Effect.forEach(Record.values(alike), (group) =>
+    panelOf(group[0]).pipe(
+      Effect.map(({ place }) => (place?.panel.login === undefined ? [] : group)),
+      Effect.catchTag("ModuleError", () => Effect.succeed([])),
+    ),
+  );
+  return HashSet.fromIterable(Array.map(Array.flatten(opened), Struct.get("id")));
+});
+
 /** Does to a machine what its module offers, such as restarting it. */
 export const act = Effect.fn("Provisioning.act")(function* (subject: Subject, action: MachineAction) {
   const { panel } = yield* running(subject);
@@ -904,7 +934,7 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   }
   const url = yield* panel
     .login(heldOf(service), to)
-    .pipe(logged(module, "login", service.username, subject.customerId));
+    .pipe(logged(module, "login", service.username, about(subject.customerId, subject.id)));
   yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
@@ -919,7 +949,9 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
 export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
   const { module, panel, service } = yield* running(subject);
   if (panel.usage === undefined) return yield* refuse("module_unavailable");
-  return yield* panel.usage(heldOf(service)).pipe(logged(module, "usage", service.username, subject.customerId));
+  return yield* panel
+    .usage(heldOf(service))
+    .pipe(logged(module, "usage", service.username, about(subject.customerId, subject.id)));
 });
 
 /** A server with its driver. */
@@ -937,8 +969,10 @@ export const enter = Effect.fn("Provisioning.enter")(function* (id: ServerId) {
   const { module, name } = yield* inquiry(
     Database.use(({ read }) => known(read.query.servers.findFirst({ where: { id } }))),
   );
-  const url = yield* driver.signIn(server, columns(yield* Actor).ip).pipe(logged(module, "login", name, null));
-  yield* operation(audit({ _tag: "ServerEntered", name }));
+  const url = yield* driver
+    .signIn(server, columns(yield* Actor).ip)
+    .pipe(logged(module, "login", name, { customerId: null, matters: [{ _tag: "Server", id }] }));
+  yield* operation(audit({ _tag: "ServerEntered", name, serverId: id }));
   return url;
 });
 

@@ -11,16 +11,15 @@ class Presses extends Context.Service<Presses, PubSub.PubSub<string>>()("wsctl/c
   static readonly layer = Layer.effect(this, PubSub.unbounded<string>());
 }
 
-/** Somebody has pressed the button. */
+/** Somebody has pressed the button, which goes away with what was told, so that nothing is taken back twice. */
 export class Undo extends Command.Service<Undo>()("Undo", { args: { id: Schema.String } }) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      Presses,
-      (presses) =>
-        ({ id }) =>
-          Effect.asVoid(PubSub.publish(presses, id)),
-    ),
-  ).pipe(Layer.provideMerge(Presses.layer), Layer.merge(Toaster.layer));
+    Effect.gen(function* () {
+      const presses = yield* Presses;
+      const { close } = yield* Toaster;
+      return ({ id }) => Effect.andThen(close(id), PubSub.publish(presses, id)).pipe(Effect.asVoid);
+    }),
+  ).pipe(Layer.provideMerge(Layer.merge(Presses.layer, Toaster.layer)));
 }
 
 /** Tells what was done, and offers to take it back. */

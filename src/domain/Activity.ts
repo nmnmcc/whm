@@ -10,13 +10,15 @@ import { DataPart } from "./CustomerData.ts";
 import { SomeTasks } from "./DailyWork.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
-import { CustomerId, DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
+import { CustomerId, DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServerId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
+import { Matter } from "./Matter.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
+import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
 import { Term } from "./Terms.ts";
@@ -29,6 +31,7 @@ import {
   DomainExtra,
   PlanState,
   ProjectField,
+  QueueKind,
   ServerCheck,
   TicketField,
 } from "./Vocabulary.ts";
@@ -128,6 +131,7 @@ export const RecordKind = Schema.Literals([
   "taxRule",
   "template",
   "ticketRule",
+  "ticketView",
   "ticketStatus",
   "tld",
   "todo",
@@ -142,6 +146,7 @@ const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
 const Ticket = { ticketId: TicketId, ticket: Text };
 const Project = { projectId: ProjectId, project: Text };
+const Server = { serverId: ServerId, name: Text };
 /** A task of a project, by its title. `task` names the work of a job. */
 const OfTask = { ...Project, projectTask: Text };
 
@@ -160,6 +165,9 @@ export const ProjectChange = Schema.Struct({
   to: Schema.NullOr(Text),
 });
 export type ProjectChange = typeof ProjectChange.Type;
+
+/** Something that waits for the staff, by what they know it by. */
+const work = { kind: QueueKind, about: Schema.NullOr(Matter), subject: Text };
 
 export const Activity = Schema.TaggedUnion({
   /** A draft has no number yet. */
@@ -414,8 +422,10 @@ export const Activity = Schema.TaggedUnion({
   RecoveryCodeUsed: {},
   /** Staff let someone in who has lost everything that they could show besides the password. */
   SecondStepsRemoved: {},
-  SignedIn: {},
-  SignInFailed: {},
+  SignedIn: { device: Device },
+  SignInFailed: { device: Device },
+  /** Somebody was signed out elsewhere, by themselves or by a colleague. */
+  SessionsEnded: { name: Text, sessions: Schema.Int },
   /** Someone can come into the account with a link, for some minutes. */
   EntryLinkMade: { name: Text },
   /** An account at another service with which they sign in. */
@@ -425,6 +435,8 @@ export const Activity = Schema.TaggedUnion({
   ApplicationAllowed: { name: Text },
   ApplicationWithdrawn: { name: Text },
   ApplicationSecretRenewed: { name: Text },
+  /** Staff put a new key into the place of all with which wsctl signs for other programs. */
+  SigningKeyReplaced: {},
   PhonePinMade: {},
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },
@@ -440,13 +452,17 @@ export const Activity = Schema.TaggedUnion({
 
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
+  /** Something that waits for the staff was given to an administrator, or taken from one. */
+  WorkAssigned: { ...work, from: Schema.NullOr(Text), to: Schema.NullOr(Text) },
+  /** It was decided until when something that waits has to be done, or left to itself again. */
+  WorkScheduled: { ...work, dueOn: Schema.NullOr(CalendarDate) },
   RecordSaved: { record: RecordKind, name: Text },
   /** A server no longer takes connections where wsctl looks at it every minute. */
-  ServerSilent: { name: Text, checks: Schema.NonEmptyArray(ServerCheck) },
+  ServerSilent: { ...Server, checks: Schema.NonEmptyArray(ServerCheck) },
   /** A server takes connections again where it did not. */
-  ServerAnswering: { name: Text, checks: Schema.NonEmptyArray(ServerCheck) },
+  ServerAnswering: { ...Server, checks: Schema.NonEmptyArray(ServerCheck) },
   /** Staff were signed in to the panel of a server. */
-  ServerEntered: { name: Text },
+  ServerEntered: Server,
   /** Staff trust a certificate of a server that is not valid, and wsctl takes no other there. */
   CertificateTrusted: { name: Text, fingerprint: Text },
   /** The text is the one of wsctl for which the operator has words, or had some. */
@@ -466,8 +482,8 @@ export const Activity = Schema.TaggedUnion({
   /** The rates of a central bank were taken, and the prices in other currencies made from them if they follow them. */
   ExchangeRatesTaken: { day: CalendarDate, pricesFollowed: Schema.Boolean },
   /** What staff did about a job that was given up. */
-  JobRetried: { task: Task, subject: Text },
-  JobDismissed: { task: Task, subject: Text },
+  JobRetried: { task: Task, subject: Text, matter: Schema.NullOr(Matter) },
+  JobDismissed: { task: Task, subject: Text, matter: Schema.NullOr(Matter) },
   /** An administrator tried whether a hook gets through. */
   HookTested: { hook: Text },
   /** Someone wanted it at once, only some tasks of it or, with `null`, all. */

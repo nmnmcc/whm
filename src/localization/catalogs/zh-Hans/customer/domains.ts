@@ -42,13 +42,9 @@ export const domains: CustomerTexts["domains"] = {
     consequence: "到期后网站与邮件停止，域名可被他人注册",
   },
   renewals: {
-    now: "续费",
     term: "期限",
-    none: "没有可续费的域名",
     until: (day) => `至 ${day}`,
-    from: (day) => `${day}起`,
     withFee: (fee) => `含过期费用 ${fee}`,
-    more: "最先到期",
   },
   extras: {
     title: "附加服务",

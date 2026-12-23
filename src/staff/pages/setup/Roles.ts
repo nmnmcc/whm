@@ -1,188 +1,153 @@
-/** What administrators may do, by their roles. Nobody can give away more than they have. */
-import { Array, Option, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+/** What each role may do, side by side. A role has a page of its own, where that is changed. */
+import { Array, Option, pipe, Schema, String } from "effect";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { Editing, Heading } from "#components/Editing";
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
-import { Front } from "#components/Front";
+import { Heading } from "#components/Editing";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
-import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Table } from "#components/Table";
+import { PatchAddress } from "#components/Searching";
+import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
-import { RoleId } from "#domain/Ids";
-import { covers } from "#domain/Permission";
-import { RoleInput } from "#domain/Staff";
+import { grants, Permission, PermissionArea } from "#domain/Permission";
+import type { RoleView } from "#domain/Staff";
 
-import { commands } from "../../Client.ts";
-import { PermissionList, permissionFields } from "../../Permissions.ts";
+import { amountOf, type AreaRights, areasOf, heldOf, nameOf, steps } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { ListRoles } from "./Parts.ts";
-import { arrangedFor, ArrangeForm, ArrangeRole, arranging } from "./RolePage.ts";
 
-const group = "admins";
+/** A row is about an area, or about one of the permissions that go beyond its steps. */
+type Row = { readonly rights: AreaRights; readonly single: Permission | null };
 
-class AddRole extends UiHttpApi.CommandService<AddRole>()("staff/AddRole", {
-  ...commands,
-  group,
-  endpoint: "addRole",
-}) {}
-class EditRole extends UiHttpApi.CommandService<EditRole>()("staff/EditRole", {
-  ...commands,
-  group,
-  endpoint: "editRole",
-}) {}
-class RemoveRole extends UiHttpApi.CommandService<RemoveRole>()("staff/RemoveRole", {
-  ...commands,
-  group,
-  endpoint: "removeRole",
-}) {}
-
-const AddForm = Form.make("AddForm", { input: RoleInput, command: AddRole, args: (payload) => ({ payload }) });
-const EditForm = Form.about("EditForm", RoleId, {
-  input: RoleInput,
-  command: EditRole,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-type Values = typeof RoleInput.Encoded;
-
-const RemoveButton = Action.make("RemoveButton", RoleId, {
-  command: RemoveRole,
-  needs: "admins.delete",
-  args: (id) => ({ params: { id } }),
-});
-
-const { Roles: address } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Saved: {} });
+const rows: ReadonlyArray<Row> = pipe(
+  areasOf(Array.filter(Permission.literals, (each) => each !== "all")),
+  Array.flatMap((rights): ReadonlyArray<Row> => [
+    { rights, single: null },
+    // Each report would have a row, and their number says enough.
+    ...(rights.area === "reports" ? [] : Array.map(rights.single, (single) => ({ rights, single }))),
+  ]),
+);
 
 export const Roles = Html.component({
   name: "Roles",
   props: Schema.Struct({ route: StaffRoute.subset(["Roles"]) }),
   model: Schema.Null,
-  message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
   queries: { roles: { query: ListRoles, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
-      const { catalog, setup, titles } = texts;
+      const { texts, words } = h.reads;
+      const { permissions, setup, titles } = texts;
       const own = setup.roles;
       const { common } = words.messages;
-      const mine = visit.session?.permissions ?? [];
+      const { area, role: only, search = "" } = h.props.route.search;
+      const { areas, off, on, verbs } = permissions;
 
-      const inputs = (form: Fields.Parts<Values>) => {
-        const fields = Fields.of(h, words, form);
-        return fields.form(
-          fields.text(fields.cell("name"), { label: setup.name }),
-          permissionFields(h, words, fields, texts, fields.cell("permissions"), {
-            label: own.permissions,
-            may: visit.may,
-            everything: visit.may("all") ? texts.permissions.everything : null,
-          }),
-          fields.finish(common.save, StaffRoute.Roles.href()),
+      const named = ({ rights, single }: Row) => (single === null ? areas[rights.area] : nameOf(texts, single));
+      const sought = String.toLowerCase(String.trim(search));
+      const shown = Array.filter(
+        rows,
+        (row) =>
+          (area === undefined || row.rights.area === area) &&
+          (String.includes(sought)(String.toLowerCase(named(row))) ||
+            // What belongs to an area is found by its name as well.
+            String.includes(sought)(String.toLowerCase(areas[row.rights.area]))),
+      );
+
+      const reached = ({ permissions: held }: RoleView, { rights, single }: Row) => {
+        if (single !== null) {
+          return grants(held, single)
+            ? h.span.attrs({ role: "img", "aria-label": on }).children(Icon(h, "check"))
+            : h.span.class("faint").attrs({ role: "img", "aria-label": off }).children("–");
+        }
+        const there = Array.filter(steps, (step) => Array.isReadonlyArrayNonEmpty(rights[step]));
+        const taken = Array.filter(there, (step) => Array.isReadonlyArrayNonEmpty(heldOf(held, rights[step])));
+        const furthest = Option.getOrElse(Array.last(taken), () => "none" as const);
+        return h.span.class("steps", furthest === "none" && "faint").children(
+          h.span
+            .class("steps-squares")
+            .attr("aria-hidden", "true")
+            .children(
+              ...Array.map(there, (step) => h.span.key(step).class(Array.contains(taken, step) && "is-reached")),
+            ),
+          rights.area === "reports" && furthest !== "none"
+            ? amountOf(words, heldOf(held, rights.look).length, rights.look.length)
+            : verbs[furthest],
         );
       };
 
-      const add = { label: own.add, href: StaffRoute.Roles.href({ search: { edit: "new" } }) };
       return Page(h, {
         props: { title: titles.Roles },
         view: (page) =>
-          h.section.class("stack").children(
-            Heading(h, page.title(h.h1), add),
+          h.section.class("stack stack-l").children(
+            Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.NewRole.href(), isSide: true }),
             Loaded(h, words, h.queries.roles, (roles) => {
-              const arranged = Option.getOrUndefined(
-                Array.findFirst(roles, ({ id }) => id === h.props.route.search.arrange),
-              );
-              return h.div.class("stack").children(
-                Editing(h, h.props.route.search.edit, roles, {
-                  adding: {
-                    title: own.add,
-                    form: () =>
-                      AddForm(h, {
-                        props: { subject: null, initial: { name: "", permissions: [] } },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: inputs,
-                      }),
-                  },
-                  changing: {
-                    title: own.edit,
-                    form: ({ id, name, permissions }) =>
-                      covers(mine, permissions)
-                        ? EditForm(h, {
-                            props: { subject: id, initial: { name, permissions } },
-                            onEmit: { Sent: () => Message.Saved() },
-                            view: inputs,
-                          })
-                        : h.p.class("notice").children(setup.beyondYou),
-                  },
-                }),
-                Front(h, {
-                  props: { title: arranged === undefined ? null : own.arrangement(arranged.name), name: "arrange" },
-                  slots: {
-                    form: h.div.key(arranged?.id ?? "none").children(
-                      arranged !== undefined &&
-                        ArrangeForm(h, {
-                          props: { subject: arranged.id, initial: arrangedFor(arranged) },
-                          onEmit: { Sent: () => Message.Saved() },
-                          view: (form) => arranging(h, h.reads, form),
-                        }),
-                    ),
-                  },
-                }),
-                Table(h, words, {
-                  rows: roles,
-                  key: ({ id }) => id,
-                  empty: { add },
-                  columns: [
-                    {
-                      name: setup.name,
-                      cell: ({ id, name }) =>
-                        h.a.attr("href", StaffRoute.Roles.href({ search: { edit: id } })).children(name),
-                    },
-                    {
-                      name: own.permissions,
-                      cell: ({ permissions }) => PermissionList(h, words, texts, permissions),
-                    },
-                    {
-                      name: null,
-                      cell: ({ id, name, permissions }) =>
-                        h.div.class("row").children(
-                          Opening(h, {
-                            key: id,
-                            props: {
-                              label: own.arrange,
-                              href: StaffRoute.Roles.href({ search: { arrange: id } }),
-                              look: "text",
-                              needs: "admins.change",
-                            },
-                          }),
-                          covers(mine, permissions) &&
-                            RemoveButton(h, {
-                              key: id,
-                              props: {
-                                subject: id,
-                                label: common.remove,
-                                look: "text",
-                                doubt: { question: catalog.question(name), consequence: catalog.consequence },
-                              },
-                            }),
+              const compared = Array.filter(roles, ({ id }) => only === undefined || id === only);
+              return h.div.class("stack stack-l").children(
+                Filter(
+                  h,
+                  FilterText({ label: permissions.name, name: "search", value: h.props.route.search.search }),
+                  FilterChoice({
+                    label: own.role,
+                    name: "role",
+                    value: only,
+                    options: Array.map(roles, ({ id, name }) => ({ value: id, label: name })),
+                  }),
+                  FilterChoice({
+                    label: permissions.area,
+                    name: "area",
+                    value: area,
+                    options: Array.map(PermissionArea.literals, (value) => ({ value, label: areas[value] })),
+                  }),
+                ),
+                Array.isReadonlyArrayEmpty(shown)
+                  ? Empty(h, { text: common.nothing })
+                  : h.div.class("scroll").children(
+                      h.table.class("list list-fixed matrix").children(
+                        h.thead(
+                          h.tr(
+                            h.th.attr("scope", "col").children(permissions.name),
+                            ...Array.map(compared, ({ admins, id, name }) =>
+                              h.th
+                                .key(id)
+                                .attr("scope", "col")
+                                .children(
+                                  h.div
+                                    .class("faint small")
+                                    .children(
+                                      Array.isReadonlyArrayEmpty(admins)
+                                        ? "–"
+                                        : words.format.list(Array.map(admins, (admin) => admin.name)),
+                                    ),
+                                  h.a.attr("href", StaffRoute.Role.href({ params: { id } })).children(name),
+                                ),
+                            ),
+                          ),
                         ),
-                    },
-                  ],
-                }),
+                        h.tbody(
+                          ...Array.map(shown, (row) =>
+                            h.tr
+                              .key(row.single ?? row.rights.area)
+                              .class(row.single !== null && "matrix-single")
+                              .children(
+                                h.th.attr("scope", "row").children(named(row)),
+                                ...Array.map(compared, (role) => h.td.key(role.id).children(reached(role, row))),
+                              ),
+                          ),
+                        ),
+                      ),
+                    ),
               );
             }),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListRoles.layer, AddRole.layer, EditRole.layer, RemoveRole.layer, ArrangeRole.layer]));
+  .pipe(Component.provide([ListRoles.layer, PatchAddress.layer]));

@@ -1,4 +1,8 @@
 /** What customers owe and own: invoices, credit, payment methods, quotes and commissions. */
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 export const billing = {
   invoices: {
     invoice: "Invoice",
@@ -6,6 +10,17 @@ export const billing = {
     pay: "Pay",
     empty: "No invoices",
     together: "Pay several",
+  },
+  owed: {
+    title: "Unpaid invoices",
+    empty: "No unpaid invoices",
+    number: "Number",
+    contents: "Contents",
+    due: "Due",
+    charge: "Automatic charge",
+    suspension: "Suspension",
+    late: (days: Count): string =>
+      plural(days, { one: `Overdue by ${days.text} day`, other: `Overdue by ${days.text} days` }),
   },
   invoice: {
     title: (number: string) => `Invoice ${number}`,

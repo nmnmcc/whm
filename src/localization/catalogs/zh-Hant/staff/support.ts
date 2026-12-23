@@ -158,6 +158,8 @@ export const support: StaffTexts["support"] = {
   },
   actions: {
     unchanged: "維持不變",
+    inTurn: "輪流",
+    fewestOpen: "未完成工單最少者",
     pin: "清單中的位置",
     pinned: "置頂",
     unpinned: "不置頂",
@@ -170,6 +172,7 @@ export const support: StaffTexts["support"] = {
     add: "新增規則",
     edit: "編輯規則",
     name: "名稱",
+    enabled: "啟用",
     when: "條件",
     silent: "無人留言的時間",
     minutes: "分鐘",

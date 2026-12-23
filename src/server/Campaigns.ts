@@ -3,7 +3,7 @@
  * when it begins, and looked at again when their turn comes: whoever has
  * closed the account or wants no news any more does not get it.
  */
-import { and, count, eq, exists, inArray, isNotNull, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, exists, gte, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Struct } from "effect";
 
 import {
@@ -22,6 +22,7 @@ import {
 import type { CampaignId, CustomerId, MailId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
+import type { Halt } from "#domain/Trouble";
 import { OpenCustomerStatus } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
@@ -29,11 +30,12 @@ import { ofCustomers } from "./Conditions.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after } from "./database/Search.ts";
-import { mailKept } from "./Jobs.ts";
+import { mailKept, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
-import { asked, audit, first, known, Office, operation } from "./Operation.ts";
+import { asked, audit, first, known, Office, onItsOwn, operation } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
+import { troubleOf } from "./Trouble.ts";
 
 const { campaignRecipients: recipients, campaigns, customers, emailLogs } = tables;
 
@@ -56,7 +58,15 @@ export const reach = Effect.fn("Campaigns.reach")(function* (asking: typeof Reac
   return { customers: Option.match(Array.head(found), { onNone: () => 0, onSome: Struct.get("customers") }) };
 });
 
-const entry = { id: true, name: true, status: true, startsAt: true, endedAt: true, recipients: true } as const;
+const entry = {
+  id: true,
+  name: true,
+  status: true,
+  startsAt: true,
+  endedAt: true,
+  recipients: true,
+  halt: true,
+} as const;
 
 export const list = Effect.fn("Campaigns.list")(function* (before?: CampaignId) {
   const { read } = yield* Database;
@@ -192,7 +202,9 @@ export const edit = Effect.fn("Campaigns.edit")(function* (id: CampaignId, input
 export const copy = Effect.fn("Campaigns.copy")(function* (id: CampaignId) {
   const { read } = yield* Database;
   const campaign = yield* asked(read.query.campaigns.findFirst({ where: { id } }));
-  return yield* add(Struct.pick(campaign, ["name", "conditions", "draft", "isMarketing", "portion", "minutes"]));
+  return yield* add(
+    Struct.pick(campaign, ["name", "conditions", "draft", "isMarketing", "portion", "minutes", "failureLimit"]),
+  );
 });
 
 export const remove = Effect.fn("Campaigns.remove")(function* (id: CampaignId) {
@@ -215,9 +227,11 @@ const moved = Effect.fnUntraced(function* (
   yield* writer
     .update(campaigns)
     .set({
+      halt: null,
       ...values,
       status: to,
       nextAt: to === "sending" ? now : null,
+      goesOnSince: to === "sending" ? now : null,
       endedAt: to === "sent" || to === "cancelled" ? now : null,
     })
     .where(eq(campaigns.id, id));
@@ -239,7 +253,7 @@ const mailTo = (
   });
 
 /** Orders the mails of the next portion, and ends the campaign after the last one. */
-const proceed = Effect.fnUntraced(function* (campaign: Campaign) {
+const order = Effect.fnUntraced(function* (campaign: Campaign) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const { id, isMarketing, minutes, portion } = campaign;
@@ -273,6 +287,61 @@ const proceed = Effect.fnUntraced(function* (campaign: Campaign) {
   yield* writer.update(campaigns).set({ nextAt }).where(eq(campaigns.id, id));
 });
 
+/** So many mails have to have arrived or not before they say how a campaign does. */
+const enoughToTell = 10;
+
+/** What stands against going on: that too many of the mails since the campaign began or went on have not arrived. */
+const failuresOf = Effect.fnUntraced(function* ({ failureLimit, goesOnSince, id }: Campaign) {
+  if (failureLimit === null || goesOnSince === null) return Option.none();
+  const writer = yield* Writer;
+  const state = yield* stateOf;
+  const became = writer.$with("became").as(
+    writer
+      .select({ mailId: recipients.mailId, state: state.as("state") })
+      .from(recipients)
+      .where(and(eq(recipients.campaignId, id), gte(recipients.orderedAt, goesOnSince))),
+  );
+  const isFailed = inArray(became.state, ["failed", "returned"]);
+  const counted = yield* known(
+    first(
+      writer
+        .with(became)
+        .select({ of: count(), failed: sql`count(*) filter (where ${isFailed})`.mapWith(Number) })
+        .from(became)
+        .where(inArray(became.state, ["failed", "returned", "sent"])),
+    ),
+  );
+  if (counted.of < enoughToTell || counted.failed * 100 < failureLimit * counted.of) return Option.none();
+  const last = yield* known(
+    first(
+      writer
+        .with(became)
+        .select({ detail: sql<string>`coalesce(${emailLogs.error}, ${emailLogs.returned})` })
+        .from(became)
+        .innerJoin(emailLogs, eq(emailLogs.mailId, became.mailId))
+        .where(and(isFailed, or(isNotNull(emailLogs.error), isNotNull(emailLogs.returned))))
+        .orderBy(desc(emailLogs.id))
+        .limit(1),
+    ),
+  );
+  return Option.some<Halt>({ _tag: "Failures", ...counted, ...last });
+});
+
+/** Stops a campaign that somebody has to look at, and tells the staff. One that has not begun is a draft again. */
+const halted = Effect.fnUntraced(function* (campaign: Pick<Campaign, "id" | "name" | "status">, halt: Halt) {
+  yield* campaign.status === "scheduled"
+    ? moved(campaign, "draft", { startsAt: null, halt })
+    : moved(campaign, "paused", { halt });
+  yield* mailStaff({ _tag: "StaffCampaignHalted", campaignId: campaign.id, halt });
+});
+
+const proceed = Effect.fnUntraced(function* (campaign: Campaign) {
+  yield* Option.match(yield* failuresOf(campaign), {
+    onNone: () => order(campaign),
+    onSome: (halt) => halted(campaign, halt),
+  });
+});
+
 /** Settles whom a campaign is for, and sends the first portion. */
 const begin = Effect.fnUntraced(function* (campaign: Campaign) {
   const writer = yield* Writer;
@@ -291,7 +360,7 @@ const begin = Effect.fnUntraced(function* (campaign: Campaign) {
     .set({ recipients: sql`(${number})` })
     .where(eq(campaigns.id, id));
   yield* moved(campaign, "sending", { startsAt: now });
-  yield* proceed(campaign);
+  yield* order(campaign);
 });
 
 /** Begins now, or at a time that is still to come. */
@@ -332,24 +401,31 @@ export const advance = Effect.gen(function* () {
   const isDue = sql`(${campaigns.status} = 'scheduled' and ${lte(campaigns.startsAt, now)})
     or (${campaigns.status} = 'sending' and ${lte(campaigns.nextAt, now)})`;
   const due = yield* Effect.orDie(read.select({ id: campaigns.id }).from(campaigns).where(isDue));
+  /** Does something with a campaign that is still due, unless another process has it. */
+  const withDue = (id: CampaignId, act: (campaign: Campaign) => ReturnType<typeof proceed>) =>
+    operation(
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        const rows = yield* writer
+          .select()
+          .from(campaigns)
+          .where(and(eq(campaigns.id, id), isDue))
+          .for("update", { skipLocked: true });
+        yield* Effect.forEach(rows, act, { discard: true });
+      }),
+    );
   yield* Effect.forEach(
     due,
     ({ id }) =>
-      operation(
-        Effect.gen(function* () {
-          const writer = yield* Writer;
-          const rows = yield* writer
-            .select()
-            .from(campaigns)
-            .where(and(eq(campaigns.id, id), isDue))
-            .for("update", { skipLocked: true });
-          yield* Effect.forEach(rows, (one) => (one.status === "scheduled" ? begin(one) : proceed(one)), {
-            discard: true,
-          });
-        }),
-      ).pipe(
-        // The others do not wait for one that cannot go on.
-        Effect.catchCause((cause) => Effect.logError("A campaign did not go on", cause)),
+      withDue(id, (campaign) => (campaign.status === "scheduled" ? begin(campaign) : proceed(campaign))).pipe(
+        Effect.catchCause((cause) =>
+          Effect.andThen(
+            Effect.logError("A campaign did not go on", cause),
+            withDue(id, (campaign) => halted(campaign, { _tag: "Trouble", trouble: troubleOf(cause) })),
+          ),
+        ),
+        // The others do not wait for one that cannot even be stopped. It is tried again.
+        (effect) => onItsOwn(effect, "A campaign could not be stopped"),
       ),
     { discard: true },
   );

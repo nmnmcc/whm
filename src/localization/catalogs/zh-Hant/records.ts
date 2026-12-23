@@ -9,6 +9,9 @@ import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "未知裝置") : `${system} 上的 ${browser}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 帳單 ${number}`,
   keeping: (company) => `${company} – 付款方式`,
@@ -143,6 +146,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "稅務規則",
   template: "郵件範本",
   ticketRule: "工單規則",
+  ticketView: "工單清單",
   ticketStatus: "工單狀態",
   tld: "網域後綴",
   todo: "待辦事項",
@@ -392,8 +396,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "產生新的復原碼",
   RecoveryCodeUsed: () => "使用復原碼",
   SecondStepsRemoved: () => "取消兩步驟驗證",
-  SignedIn: () => "登入",
-  SignInFailed: () => "登入失敗",
+  SignedIn: ({ device: from }) => `登入：${device(from)}`,
+  SignInFailed: ({ device: from }) => `登入失敗：${device(from)}`,
+  SessionsEnded: ({ name, sessions }) => `已讓 ${name} 在 ${format.number(sessions)} 處登出`,
   EntryLinkMade: ({ name }) => `為 ${name} 建立登入連結`,
   PhonePinMade: () => "產生電話 PIN 碼",
   IdentityConnected: ({ name }) => `連結 ${name} 帳戶`,
@@ -401,6 +406,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `授權應用程式 ${name}`,
   ApplicationWithdrawn: ({ name }) => `撤銷對 ${name} 的授權`,
   ApplicationSecretRenewed: ({ name }) => `重新產生 ${name} 的密鑰`,
+  SigningKeyReplaced: () => "更換應用程式簽章密鑰",
   PhonePinCompared: ({ isRight }) => (isRight ? "電話 PIN 碼正確" : "電話 PIN 碼錯誤"),
   EntryLinksAllowed: ({ on }) => (on ? "允許登入連結" : "不再允許登入連結"),
   MailsSwitched: ({ on }) => (on ? "恢復郵件寄送" : "停止郵件寄送"),
@@ -426,6 +432,15 @@ export const activity: Messages["activity"] = (format) => ({
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
+  WorkAssigned: ({ from, kind, subject, to }) => {
+    const work = `${vocabulary.queueKind[kind]}（${subject}）`;
+    if (to === null) return from === null ? `取消了工作的負責人：${work}` : `取消由 ${from} 負責的工作：${work}`;
+    return from === null ? `將工作指派給 ${to}：${work}` : `將工作從 ${from} 轉交給 ${to}：${work}`;
+  },
+  WorkScheduled: ({ dueOn, kind, subject }) =>
+    dueOn === null
+      ? `取消了工作的截止日期：${vocabulary.queueKind[kind]}（${subject}）`
+      : `將工作的截止日期設為 ${format.day(dueOn)}：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放棄失敗的工作：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "手動啟動每日工作" : `手動啟動部分每日工作：${dailyTasks(format, tasks)}`,

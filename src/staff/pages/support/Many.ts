@@ -4,13 +4,13 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as More from "#components/More";
+import * as Several from "#components/Several";
 import { Words } from "#components/Words";
 import { TicketId } from "#domain/Ids";
 import { Refusals } from "#domain/Several";
 import { StaffTicketEntry, type TicketsHandling } from "#domain/Support";
 
 import { commands } from "../../Client.ts";
-import * as Several from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 

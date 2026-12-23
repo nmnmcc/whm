@@ -13,6 +13,7 @@ import { MailKind } from "./Vocabulary.ts";
 export const Variable = Schema.Literals([
   "actor",
   "amount",
+  "at",
   "awaitedUntil",
   "balance",
   "change",
@@ -26,6 +27,7 @@ export const Variable = Schema.Literals([
   "deposit",
   "description",
   "details",
+  "device",
   "domain",
   "domains",
   "dueBy",
@@ -57,6 +59,7 @@ export const Variable = Schema.Literals([
   "notice",
   "opinion",
   "order",
+  "origin",
   "owner",
   "paidOut",
   "password",
@@ -183,6 +186,7 @@ const ofMessages = {
   AccountInvitation: ["customer", "link"],
   EmailChanged: ["email"],
   SignInChanged: ["change"],
+  NewSignIn: ["at", "device", "origin", "link"],
   AddressChanged: ["email"],
   OwnerChanged: ["customer", "owner"],
   OrderConfirmation: ["order", "items", "lines", "total", "link"],
@@ -234,6 +238,8 @@ const ofMessages = {
   StaffCancellation: ["customer", "product", "domain", "end", "reason", "link"],
   StaffQuoteAnswered: ["quote", "subject", "customer", "event", "total", "link"],
   StaffProfileChanged: ["customer", "changes", "link"],
+  StaffReplyDue: ["dueBy", "ticket", "customer", "subject", "message", "link"],
+  StaffAnswerUnsent: ["reason", "ticket", "customer", "subject", "message", "link"],
   StaffTicketRule: ["rule", "ticket", "customer", "subject", "message", "link"],
   StaffTicketNews: ["actor", "event", "ticket", "subject", "message", "link"],
   StaffMention: ["actor", "ticket", "subject", "message", "link"],
@@ -249,6 +255,7 @@ const ofMessages = {
   StaffRefundFailed: ["customer", "event", "link"],
   StaffDelivery: ["customer", "event", "reason", "link"],
   StaffMailReturned: ["email", "subject", "customer", "reason", "link"],
+  StaffCampaignHalted: ["event", "reason", "link"],
   StaffServer: ["event", "link"],
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
@@ -260,7 +267,7 @@ export type TemplateName = typeof TemplateName.Type;
 const isMessage = Schema.is(TemplateName);
 
 /** The messages that tell people if somebody else gets in as them. */
-const warnings: ReadonlyArray<TemplateName> = ["EmailChanged", "OwnerChanged", "SignInChanged"];
+const warnings: ReadonlyArray<TemplateName> = ["EmailChanged", "NewSignIn", "OwnerChanged", "SignInChanged"];
 
 /**
  * What administrators need to change how a message is sent. Whoever writes the words around a link that lets people in
@@ -293,6 +300,7 @@ const actions = {
   VerifyEmail: "confirm_address",
   ResetPassword: "choose_password",
   Invitation: "choose_password",
+  NewSignIn: "see_sign_ins",
   AccountInvitation: "accept_invitation",
   OrderConfirmation: "see_invoice",
   InvoiceCreated: "see_invoice",
@@ -345,6 +353,8 @@ const actions = {
   StaffCancellation: "see_service",
   StaffQuoteAnswered: "see_quote",
   StaffProfileChanged: "see_customer",
+  StaffReplyDue: "see_ticket",
+  StaffAnswerUnsent: "see_ticket",
   StaffTicketRule: "see_ticket",
   StaffTicketNews: "see_ticket",
   StaffMention: "see_ticket",
@@ -360,6 +370,7 @@ const actions = {
   StaffRefundFailed: "see_payment",
   StaffDelivery: "see_invoice",
   StaffMailReturned: "see_mail",
+  StaffCampaignHalted: "see_campaign",
   StaffServer: "see_servers",
   StaffVisitorBlocked: "see_blocks",
   StaffDomains: "see_differences",

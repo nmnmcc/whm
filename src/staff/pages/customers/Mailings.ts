@@ -16,7 +16,7 @@ import { Words } from "#components/Words";
 import type { Addressee as Someone } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { type Audience, type Belongings, Mailing, Meant, topicOf } from "#domain/Mailings";
-import { Matter, Topic } from "#domain/Message";
+import { About, Topic } from "#domain/Message";
 import { type Beginning, OwnTemplateInput, TemplateName } from "#domain/Templates";
 import { find } from "#domain/Translated";
 
@@ -98,7 +98,7 @@ const Beginnings = Html.component({
 /** The people and the files of the account that a mail is about, as soon as that is chosen. */
 const Belonging = Html.component({
   name: "Belonging",
-  props: Schema.Struct({ about: Schema.Option(Matter) }),
+  props: Schema.Struct({ about: Schema.Option(About) }),
   model: Schema.Null,
   message: Schema.Never,
   queries: {
@@ -255,7 +255,7 @@ export const Mailings = Html.component({
           };
 
           const { value: values } = form.whole;
-          const matter = Schema.decodeUnknownOption(Matter)(values.audience);
+          const matter = Schema.decodeUnknownOption(About)(values.audience);
           const ofAccount = (key: "people" | "files", draw: (found: Belongings) => ReturnType<typeof fields.checks>) =>
             Belonging(h, {
               key,

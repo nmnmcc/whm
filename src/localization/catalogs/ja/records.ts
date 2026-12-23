@@ -9,6 +9,9 @@ import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "不明な端末") : `${system} の ${browser}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 請求書 ${number}`,
   keeping: (company) => `${company} – お支払い方法`,
@@ -143,6 +146,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "税規則",
   template: "メールテンプレート",
   ticketRule: "お問い合わせのルール",
+  ticketView: "お問い合わせ一覧",
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
   todo: "タスク",
@@ -400,8 +404,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "リカバリーコードを再作成",
   RecoveryCodeUsed: () => "リカバリーコードを使用",
   SecondStepsRemoved: () => "2 段階認証を解除",
-  SignedIn: () => "ログイン",
-  SignInFailed: () => "ログインに失敗",
+  SignedIn: ({ device: from }) => `ログイン：${device(from)}`,
+  SignInFailed: ({ device: from }) => `ログインに失敗：${device(from)}`,
+  SessionsEnded: ({ name, sessions }) => `${name} を ${format.number(sessions)} か所でログアウト`,
   EntryLinkMade: ({ name }) => `${name} のログインリンクを作成`,
   PhonePinMade: () => "電話用 PIN を作成",
   IdentityConnected: ({ name }) => `${name} のアカウントを連携`,
@@ -409,6 +414,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可`,
   ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消し`,
   ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行`,
+  SigningKeyReplaced: () => "アプリケーション向けの署名鍵を交換",
   PhonePinCompared: ({ isRight }) => (isRight ? "電話用 PIN が一致" : "電話用 PIN が不一致"),
   EntryLinksAllowed: ({ on }) => (on ? "ログインリンクを許可" : "ログインリンクの許可を取り消し"),
   MailsSwitched: ({ on }) => (on ? "メールの送信を再開" : "メールの送信を停止"),
@@ -435,6 +441,15 @@ export const activity: Messages["activity"] = (format) => ({
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
+  WorkAssigned: ({ from, kind, subject, to }) => {
+    const work = `${vocabulary.queueKind[kind]}（${subject}）`;
+    if (to === null) return from === null ? `作業の担当を解除：${work}` : `作業を ${from} の担当から解除：${work}`;
+    return from === null ? `作業を ${to} に割り当て：${work}` : `作業を ${from} から ${to} に引き継ぎ：${work}`;
+  },
+  WorkScheduled: ({ dueOn, kind, subject }) =>
+    dueOn === null
+      ? `作業の期日を解除：${vocabulary.queueKind[kind]}（${subject}）`
+      : `作業の期日を ${format.day(dueOn)} に設定：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "日次処理を手動で開始" : `日次処理の一部を手動で開始：${dailyTasks(format, tasks)}`,

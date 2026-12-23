@@ -20,6 +20,7 @@ import type {
   UpgradeId,
 } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
+import { chargeDays, following } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
 import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
@@ -434,6 +435,15 @@ export const settled = {
 
 /** The lines that somebody has to pay. */
 export const unpaid = { standing: "billed" as const, invoice: { status: "unpaid" as const } };
+
+/** The day on which an invoice is charged next by itself, if something is kept to charge. */
+export const nextCharge = (
+  { chargesTried, dueOn, hold, owed }: Pick<Ledger.Invoice, "chargesTried" | "dueOn" | "hold" | "owed">,
+  { settings, today }: Pick<Office["Service"], "settings" | "today">,
+): CalendarDate.CalendarDate | null => {
+  const day = following(chargeDays(dueOn, settings), chargesTried);
+  return day === null || !owed || Predicate.isNotNull(hold) ? null : CalendarDate.max(today, day);
+};
 
 /** What can be renewed. */
 export type Renewable = { readonly serviceId: ServiceId } | { readonly domainId: DomainId };

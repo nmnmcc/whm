@@ -71,7 +71,7 @@ const { Service: address } = Router.navigable(CustomerRoute);
 const Opened = UiSchema.TaggedEnum({ SignedIn: { url: Schema.URL } });
 
 /** Signs in to the first page of the panel, or directly to a part of it. */
-const OpenPanel = Html.component({
+export const OpenPanel = Html.component({
   name: "OpenPanel",
   props: Schema.Struct({ id: ServiceId, to: Schema.NullOr(Shortcut), label: Schema.String, look: Look }),
   model: Schema.Null,

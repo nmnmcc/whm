@@ -12,6 +12,7 @@ import { customerCookie } from "#domain/api/Access";
 import * as Applications from "../Applications.ts";
 import { office } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
+import * as SigningKeys from "../SigningKeys.ts";
 import { wordingFor } from "../Wording.ts";
 import { readingOf } from "./Reader.ts";
 
@@ -84,7 +85,7 @@ const { paths } = Applications;
 
 export const layer = Layer.mergeAll(
   HttpRouter.add("GET", `/${paths.discovery}`, Effect.map(Applications.discovery, open)),
-  HttpRouter.add("GET", `/${paths.keys}`, Effect.map(Applications.keySet, open)),
+  HttpRouter.add("GET", `/${paths.keys}`, Effect.map(SigningKeys.published, open)),
   HttpRouter.add("GET", `/${paths.authorize}`, authorize),
   HttpRouter.add("POST", `/${paths.authorize}`, authorize),
   HttpRouter.add("POST", `/${paths.token}`, token),

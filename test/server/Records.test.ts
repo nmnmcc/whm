@@ -11,6 +11,7 @@ import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as OwnServices from "#server/OwnServices";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
 
@@ -68,7 +69,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       const ada = yield* furnished("Ada", "ada.com");
       const bob = yield* furnished("Bob", "bob.com");
 
-      assert.deepStrictEqual(idsOf(yield* reading(ada.id, Services.list({}))), [ada.service.id]);
+      assert.deepStrictEqual(idsOf(yield* reading(ada.id, OwnServices.list({}))), [ada.service.id]);
       assert.deepStrictEqual(idsOf(yield* reading(ada.id, Domains.list({}))), [ada.domain.id]);
       assert.deepStrictEqual(idsOf(yield* reading(ada.id, Orders.list({}))), [ada.order.id]);
 

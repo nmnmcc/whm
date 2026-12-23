@@ -201,6 +201,23 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
     }),
   );
 
+  it.effect("lets staff in from everywhere again", () =>
+    Effect.gen(function* () {
+      const env = yield* installed;
+      yield* meddle(
+        env,
+        (sql) => sql`insert into settings (key, value) values ('settings', '{"staffNetworks": ["192.0.2.0/24"]}')
+          on conflict (key) do update set value = excluded.value returning key`,
+      );
+      const { code, err } = yield* run(["unlock"], env);
+      assert.deepStrictEqual({ code, err }, { code: 0, err: "" });
+      const [{ networks }] = yield* Schema.decodeUnknownEffect(
+        Schema.Tuple([Schema.Struct({ networks: Schema.Array(Schema.String) })]),
+      )(yield* meddle(env, (sql) => sql`select value -> 'staffNetworks' as networks from settings`));
+      assert.deepStrictEqual(networks, []);
+    }),
+  );
+
   it.effect("does a task of the daily work, or only tells what there is to do", () =>
     Effect.gen(function* () {
       const env = yield* installed;

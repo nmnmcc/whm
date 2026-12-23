@@ -1,10 +1,11 @@
 /** One question to everything that the staff may see. */
 import { Schema, Struct } from "effect";
 
-import { ContactId, DomainId, QuoteId, TicketId, TransactionId } from "./Ids.ts";
+import { ContactId, DomainId, ProjectId, QuoteId, ServerId, TicketId, TransactionId } from "./Ids.ts";
 import { MistakeEntry } from "./Logs.ts";
 import { Money } from "./Money.ts";
 import type { Permission } from "./Permission.ts";
+import { ProjectStatus } from "./Projects.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
 import { HostName } from "./Text.ts";
@@ -34,6 +35,14 @@ export const Hit = Schema.TaggedUnion({
     status: TicketStatus,
     requester: Schema.String,
   },
+  Project: {
+    id: ProjectId,
+    title: Schema.String,
+    status: ProjectStatus,
+    /** Work that began for nobody yet has none. */
+    customer: Schema.NullOr(CustomerName),
+  },
+  Server: { id: ServerId, name: Schema.String, hostname: HostName },
   Payment: {
     id: TransactionId,
     reference: Schema.String,
@@ -59,6 +68,8 @@ export const needsOfHit: Readonly<Record<HitKind, Permission>> = {
   Order: "orders",
   Quote: "billing",
   Ticket: "support",
+  Project: "projects",
+  Server: "settings",
   Payment: "billing",
   Card: "billing",
   Mistake: "logs",

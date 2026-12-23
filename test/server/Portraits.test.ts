@@ -30,7 +30,7 @@ layer(World.layer, { buildPerTest: true })("Pictures of staff", (test) => {
       });
       const token = yield* operation(Sessions.begin({ _tag: "Admin", id }));
       const pictureOf = Effect.map(
-        Sessions.staffOf(token),
+        Sessions.staffOf(token, ""),
         Option.flatMap(({ picture }) => Option.fromNullOr(picture)),
       );
       assert.isTrue(Option.isNone(yield* pictureOf));

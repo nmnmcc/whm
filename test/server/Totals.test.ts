@@ -92,6 +92,7 @@ layer(World.layer, { buildPerTest: true })("The totals of an account", (test) =>
             copies: [],
             language: "en" as const,
             subject: "Help",
+            source: "web" as const,
             lastReplyAt: opened,
             createdAt: opened,
           };

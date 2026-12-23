@@ -1,5 +1,5 @@
 /** What a rule or a plan does with a ticket: the fields to choose it, and how it is told. */
-import { Array, Option, pipe } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { keptText, QuestionField } from "#components/CustomFields";
@@ -77,6 +77,21 @@ const SettingFields = <M, Whole extends object>(
   );
 };
 
+const isSharing = Schema.is(Schema.Literals(["InTurn", "FewestOpen"]));
+
+/** To whom a ticket is given, as one choice among all. */
+const takerOf = (assignment: typeof TicketAction.Encoded.assignment) =>
+  assignment === null ? null : assignment._tag === "Person" ? assignment.adminId : assignment._tag;
+
+const takersIn = ({ texts }: Told, colleagues: Choices["colleagues"]) => {
+  const { actions: own, tickets } = texts.support;
+  return [
+    ...colleaguesIn(colleagues, null, tickets.me),
+    { value: "InTurn", label: own.inTurn },
+    { value: "FewestOpen", label: own.fewestOpen },
+  ];
+};
+
 export const ActionFields = <M, Whole extends object>(
   h: Html.H<M>,
   told: Told,
@@ -93,6 +108,7 @@ export const ActionFields = <M, Whole extends object>(
   const none = own.unchanged;
   const note = Form.at(cell, "note");
   const answer = Form.at(cell, "answer");
+  const assignment = Form.at(cell, "assignment");
   const pinned = Form.at(cell, "pinned");
   const settable = settableIn(departments, cell.value.departmentId ?? before);
   return h.div.class("stack").children(
@@ -114,11 +130,17 @@ export const ActionFields = <M, Whole extends object>(
       none,
       options: Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] })),
     }),
-    fields.optionalSelect(Form.at(cell, "assigneeId"), {
-      label: tickets.assignee,
-      none,
-      options: colleaguesIn(colleagues, null, tickets.me),
-    }),
+    fields.optionalSelect<string>(
+      {
+        path: assignment.path,
+        value: takerOf(assignment.value),
+        set: (taker) =>
+          assignment.set(
+            taker === null ? null : isSharing(taker) ? { _tag: taker } : { _tag: "Person", adminId: taker },
+          ),
+      },
+      { label: tickets.assignee, none, options: takersIn(told, colleagues) },
+    ),
     fields.optionalSelect<"pinned" | "unpinned">(
       {
         path: pinned.path,
@@ -176,7 +198,7 @@ const settingText = (
 export const Doings = <M>(
   h: Html.H<M>,
   told: Told,
-  { answer, assigneeId, departmentId, field, note, pinned, priority, status }: TicketAction,
+  { answer, assignment, departmentId, field, note, pinned, priority, status, tags }: TicketAction,
   { colleagues, departments, statuses }: Choices,
 ) => {
   const { texts, words } = told;
@@ -186,7 +208,8 @@ export const Doings = <M>(
     [tickets.state, labelOf(statusesIn(words, statuses), status)],
     [tickets.department, labelOf(departmentsIn(words, departments), departmentId)],
     [newTicket.priority, priority === null ? null : words.messages.vocabulary.priority[priority]],
-    [tickets.assignee, labelOf(colleaguesIn(colleagues, null, tickets.me), assigneeId)],
+    [tickets.assignee, labelOf<string>(takersIn(told, colleagues), takerOf(assignment))],
+    [tickets.tag, Array.isReadonlyArrayNonEmpty(tags) ? words.format.list(tags) : null],
     [own.pin, pinned === null ? null : pinned ? own.pinned : own.unpinned],
     [setting?.[0] ?? own.field, setting?.[1] ?? null],
     [own.note, beginningOf(note, 80)],

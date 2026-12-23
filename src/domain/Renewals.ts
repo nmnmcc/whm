@@ -5,7 +5,8 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Period, Recurring } from "./Cycle.ts";
 import { BillableId, DomainId, ServiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
-import { ServiceName } from "./Reference.ts";
+import { KeptMethod } from "./Payments.ts";
+import { DomainName, InvoiceName, ServiceName } from "./Reference.ts";
 import { HostName } from "./Text.ts";
 
 const next = {
@@ -54,6 +55,55 @@ export const earliest: DaysAhead = longest;
 /** A service that its customer can renew now, with the period that would be paid for. */
 export const RenewalOffer = Schema.Struct({ service: ServiceName, quantity: Schema.Int, price: Money, period: Period });
 export type RenewalOffer = typeof RenewalOffer.Type;
+
+/** What is paid for again and again: a service with the add-ons that are due together with it, or a domain. */
+export const Renewing = Schema.TaggedUnion({
+  Service: {
+    ...ServiceName.fields,
+    quantity: Schema.Int,
+    addons: Schema.Array(ServiceName),
+    cycle: Recurring,
+  },
+  Domain: { ...DomainName.fields, years: Schema.Int },
+});
+export type Renewing = typeof Renewing.Type;
+
+/** What is due for something on a day, with the taxes. */
+export const Installment = Schema.Struct({ day: CalendarDate, price: Money });
+export type Installment = typeof Installment.Type;
+
+export const OutlookEntry = Schema.Struct({
+  what: Renewing,
+  /** The first day that is not paid for. What does not renew itself ends on it. */
+  day: CalendarDate,
+  /** What is to be paid for one period from that day on, with the taxes. */
+  price: Money,
+  /** Whether it renews itself. */
+  isAutomatic: Schema.Boolean,
+  /** Whether its customer can change that. */
+  isChangeable: Schema.Boolean,
+  /** The payment method that is charged for it. Nothing if the customer pays by hand. */
+  method: Schema.NullOr(KeptMethod),
+  /** The invoice for that day, if it waits for its payment. */
+  invoice: Schema.NullOr(InvoiceName),
+  /** Whether it can be paid for now, before it is invoiced. */
+  isAhead: Schema.Boolean,
+  /** What is due for it until the end of the eleventh month from now, with what is late. */
+  payments: Schema.Array(Installment),
+});
+export type OutlookEntry = typeof OutlookEntry.Type;
+
+/** What the account pays for again, what is due first before the rest. */
+export const Outlook = Schema.Struct({ entries: Schema.Array(OutlookEntry), count: Schema.Int });
+export type Outlook = typeof Outlook.Type;
+
+export const OutlookFilter = Schema.Struct({
+  /** Only so many of the first are told. The count is that of all. */
+  first: Schema.optionalKey(
+    Schema.FiniteFromString.check(Schema.isInt(), Schema.isBetween({ minimum: 1, maximum: 50 })),
+  ),
+});
+export type OutlookFilter = typeof OutlookFilter.Type;
 
 /** Asks about one service with its add-ons, or about all. */
 export const RenewalFilter = Schema.Struct({ service: Schema.optionalKey(ServiceId) });

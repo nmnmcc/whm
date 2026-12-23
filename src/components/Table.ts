@@ -14,6 +14,8 @@ export interface Column<A, C> {
   readonly cell: (row: A) => C;
   /** Numbers stand at the end, so that their digits are below each other. */
   readonly isNumber?: boolean;
+  /** A few words that stay in one line, such as a state. What is longer beside them gives way. */
+  readonly isShort?: boolean;
 }
 
 type Cell<M> = View.Children<M>[number];
@@ -28,6 +30,7 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   { messages: { common } }: Wording,
   {
     columns,
+    current,
     empty,
     isFixed = false,
     key,
@@ -36,6 +39,8 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   }: Rows<A> & {
     readonly key: (row: A) => string;
     readonly columns: { readonly [Index in keyof Cells]: Column<A, Cells[Index]> };
+    /** The key of the row that the page tells more about. */
+    readonly current?: string | undefined;
     /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
     readonly isFixed?: boolean;
     /** What stands below the last column, which has amounts. */
@@ -43,8 +48,8 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
-  // On a narrow screen it stands beside the name of its row. What can be done with the row stands below.
-  const last = Option.getOrUndefined(Array.findLastIndex(all, ({ name }) => name !== null));
+  // On a narrow screen it stands beside the name of its row: what can be done with it, or else what it comes to.
+  const last = all.length - 1;
   return empty !== undefined && Array.isReadonlyArrayEmpty(rows)
     ? Empty(h, { ...empty, text: empty.text ?? common.nothing })
     : h.div.class("scroll").children(
@@ -64,16 +69,23 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
           ),
           h.tbody(
             ...Array.map(rows, (row) =>
-              h.tr.key(key(row)).children(
-                ...Array.map(all, (column, index) =>
-                  (index === 0 ? h.th.attr("scope", "row") : h.td)
-                    .key(`${index}`)
-                    .class(column.isNumber && "number", index > 0 && index === last && "cell-beside")
-                    // A narrow window has no head. There the name of the column stands before the cell.
-                    .attr("data-name", column.name ?? undefined)
-                    .children(column.cell(row)),
+              h.tr
+                .key(key(row))
+                .attr("aria-current", key(row) === current ? "true" : undefined)
+                .children(
+                  ...Array.map(all, (column, index) =>
+                    (index === 0 ? h.th.attr("scope", "row") : h.td)
+                      .key(`${index}`)
+                      .class(
+                        column.isNumber && "number",
+                        column.isShort && "short",
+                        index > 0 && index === last && "cell-beside",
+                      )
+                      // A narrow window has no head. There the name of the column stands before the cell.
+                      .attr("data-name", column.name ?? undefined)
+                      .children(column.cell(row)),
+                  ),
                 ),
-              ),
             ),
           ),
           Array.isReadonlyArrayNonEmpty(sums) &&

@@ -46,10 +46,10 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import { type DailyOrder, type DailyTask, inOrder } from "#domain/DailyWork";
 import type { DailyRunId } from "#domain/Ids";
-import type { Trouble } from "#domain/Job";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
 import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
+import type { Trouble } from "#domain/Trouble";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
@@ -98,6 +98,7 @@ import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
 import * as Users from "./Users.ts";
 import * as Withdrawals from "./Withdrawals.ts";
+import * as Workbench from "./Workbench.ts";
 
 /** The time that is being worked on, under which it is written down what is done. */
 class Run extends Context.Service<
@@ -926,7 +927,8 @@ const outdated = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, settings, today } = yield* Office;
   const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
-  const { accessTokens, authorizationCodes, blocks, changes, dailyRuns, failures, hookDeliveries } = tables;
+  const { accessTokens, assignments, authorizationCodes, blocks, changes, dailyRuns, failures, hookDeliveries } =
+    tables;
   const {
     domainFindings: findings,
     incomingMails,
@@ -936,6 +938,8 @@ const outdated = Effect.gen(function* () {
     moduleLogs,
     premiumNames,
     sessions,
+    ticketDrafts,
+    ticketVisits,
     tokens,
     tries,
   } = tables;
@@ -960,6 +964,10 @@ const outdated = Effect.gen(function* () {
     [mistakes, lt(mistakes.createdAt, old)],
     [keptCalls, lt(keptCalls.begunAt, sql`now() - interval '1 day'`)],
     [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
+    [assignments, yield* Workbench.settled],
+    [ticketVisits, lt(ticketVisits.seenAt, ago(1))],
+    // What nobody has gone on with for so long nobody will send.
+    [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
     [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],
   ];
   const missed: ReadonlyArray<Rows> = [

@@ -93,7 +93,7 @@ export const Domains = Html.component({
               title: page.title(h.h1),
               actions: [
                 mayOrder && LinkButton(h, { ...find, look: "main" }),
-                mayOrder && LinkButton(h, { label: texts.titles.Renewals, href: CustomerRoute.Renewals.href() }),
+                LinkButton(h, { label: texts.titles.Renewals, href: CustomerRoute.Renewals.href() }),
               ],
             }),
             Filter(

@@ -35,6 +35,7 @@ import { show } from "./Pages.ts";
 import { neededName } from "./Permissions.ts";
 import { needsOf, StaffRoute, usualOn } from "./routes.ts";
 import { FindEverything, SearchField } from "./Search.ts";
+import { SetupColumn } from "./SetupColumn.ts";
 import { caps, KeyList, leadingFor } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
@@ -237,6 +238,8 @@ const Frame = Html.component({
       );
     const failures = countOf([{ tag: "Failures" }]);
     const isOpenToThem = Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag);
+    /** The first page of the setup has all its places already. */
+    const hasColumn = here?.area === "setup" && route._tag !== "Setup";
 
     const office = () =>
       h.div.class("office").children(
@@ -340,8 +343,9 @@ const Frame = Html.component({
                   Ways(h, {
                     props: waysOn,
                     view: () =>
-                      main.children(
+                      main.class(hasColumn && "content-setup").children(
                         Path(h, words, Navigation.above(texts, here, route)),
+                        hasColumn && SetupColumn(h, { props: { route } }),
                         isOpenToThem
                           ? show(h, words, route)
                           : Page(h, {

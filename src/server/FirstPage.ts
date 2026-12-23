@@ -24,10 +24,10 @@ import * as Currencies from "./Currencies.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { within } from "./database/Search.ts";
 import { asked, first, Office } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
 import { ofName } from "./Reference.ts";
-import { within } from "./ReportQueries.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 

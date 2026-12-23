@@ -44,13 +44,9 @@ export const domains: CustomerTexts["domains"] = {
     consequence: "Sites e e-mails param no vencimento; o nome fica livre",
   },
   renewals: {
-    now: "Renovar",
     term: "Prazo",
-    none: "Nenhum domínio a renovar",
     until: (day) => `Até ${day}`,
-    from: (day) => `A partir de ${day}`,
     withFee: (fee) => `Inclui taxa de ${fee} por vencimento`,
-    more: "Primeiros a vencer",
   },
   extras: {
     title: "Adicionais",

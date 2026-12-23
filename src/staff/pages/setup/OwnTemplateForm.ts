@@ -47,12 +47,12 @@ export const TextFields = <M>(
     fields,
     form,
     language,
-    onSelect,
+    open,
   }: {
     readonly form: Fields.Parts<Values>;
     readonly fields: Fields.Fields<M, Values>;
     readonly language: Language;
-    readonly onSelect: (language: Language) => M;
+    readonly open: Parameters<typeof LanguageTabs<M, []>>[2]["open"];
   },
 ) => {
   const own = texts.setup.ownTemplates;
@@ -75,7 +75,7 @@ export const TextFields = <M>(
           (each) => each !== language && form.problem(`${drafts.path}.${each}`) !== undefined,
         ),
         wrongLabel: texts.catalog.options.incomplete,
-        onSelect,
+        open,
       },
       h.div.children(
         DraftFields(

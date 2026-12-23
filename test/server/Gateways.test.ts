@@ -16,10 +16,10 @@ import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Failures from "#server/Failures";
 import { Backend } from "#server/http/Backend";
 import * as Invoices from "#server/Invoices";
 import { maxAttempts } from "#server/Jobs";
-import * as Logs from "#server/Logs";
 import { ModuleError } from "#server/modules/ModuleError";
 import { known, operation } from "#server/Operation";
 import * as Payables from "#server/Payables";
@@ -177,7 +177,7 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
       assert.deepInclude(hold, { _tag: "Payment", gateway: "stripe", reference: "payment-1" });
 
       // Trying again changes nothing before the cause is gone, and does no harm after it.
-      const again = Effect.andThen(operation(Logs.retryAll), World.work);
+      const again = Effect.andThen(operation(Failures.retryAll), World.work);
       yield* again;
       assert.deepStrictEqual(yield* written, [["book", "Stripe payment-1", "payment_currency_wrong"]]);
       yield* operation(

@@ -53,15 +53,20 @@ interface Change {
   readonly isAnswering: boolean;
 }
 
-const tell = Effect.fnUntraced(function* (name: string, changes: ReadonlyArray<Change>, isAnswering: boolean) {
+const tell = Effect.fnUntraced(function* (
+  server: Pick<Watched, "id" | "name">,
+  changes: ReadonlyArray<Change>,
+  isAnswering: boolean,
+) {
   const checks = Array.map(changes, ({ check }) => check);
   if (!Array.isReadonlyArrayNonEmpty(checks)) return;
-  yield* audit({ _tag: isAnswering ? "ServerAnswering" : "ServerSilent", name, checks });
-  yield* mailStaff({ _tag: "StaffServer", name, checks, isAnswering });
+  const told = { serverId: server.id, name: server.name, checks };
+  yield* audit({ _tag: isAnswering ? "ServerAnswering" : "ServerSilent", ...told });
+  yield* mailStaff({ _tag: "StaffServer", ...told, isAnswering });
 });
 
 /** Notes what has changed, and tells the staff of it. That a server answers which nobody has asked before is no news. */
-const noteChanges = Effect.fnUntraced(function* ({ id, name }: Watched, changes: ReadonlyArray<Change>) {
+const noteChanges = Effect.fnUntraced(function* (server: Watched, changes: ReadonlyArray<Change>) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   // Another process may have found the same a moment ago, or somebody no longer wants to know it.
@@ -71,7 +76,7 @@ const noteChanges = Effect.fnUntraced(function* ({ id, name }: Watched, changes:
       .set({ isAnswering, since: now })
       .where(
         and(
-          eq(serverChecks.serverId, id),
+          eq(serverChecks.serverId, server.id),
           eq(serverChecks.check, check),
           sql`${serverChecks.isAnswering} is distinct from ${isAnswering}`,
         ),
@@ -80,12 +85,12 @@ const noteChanges = Effect.fnUntraced(function* ({ id, name }: Watched, changes:
       .pipe(Effect.map(Array.isReadonlyArrayNonEmpty)),
   );
   yield* tell(
-    name,
+    server,
     Array.filter(noted, ({ isAnswering }) => !isAnswering),
     false,
   );
   yield* tell(
-    name,
+    server,
     Array.filter(noted, ({ before, isAnswering }) => isAnswering && before !== null),
     true,
   );

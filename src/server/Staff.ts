@@ -4,19 +4,19 @@
  * permissions than they have themselves.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Predicate, type Redacted } from "effect";
+import { Array, DateTime, Duration, Effect, Predicate, type Redacted, Struct } from "effect";
 import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
-import type { Arrangement } from "#domain/Arrangement";
 import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
-import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
+import type { AdminId, ApiKeyId, DepartmentId, RoleId, SessionId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
 import { common, covers, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { type AdminInput, type ApiKeyInput, keyStateAt, type OwnProfile, type RoleInput } from "#domain/Staff";
 
 import { Actor, type ActorKind } from "./Actor.ts";
+import * as Blocks from "./Blocks.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -26,6 +26,7 @@ import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { staffColumns } from "./Sessions.ts";
+import * as Sessions from "./Sessions.ts";
 
 const { adminDepartments, admins, apiKeys, roles } = tables;
 
@@ -88,14 +89,6 @@ export const editRole = Effect.fn("Staff.editRole")(function* (id: RoleId, input
   yield* roleSaved(input.name);
 });
 
-/** Arranges the first page of those who have a role, unless they do it themselves. */
-export const arrangeRole = Effect.fn("Staff.arrangeRole")(function* (id: RoleId, overview: Arrangement) {
-  const writer = yield* Writer;
-  const { name } = yield* roleOf(id);
-  yield* writer.update(roles).set({ overview }).where(eq(roles.id, id));
-  yield* roleSaved(name);
-});
-
 export const removeRole = Effect.fn("Staff.removeRole")(function* (id: RoleId) {
   const writer = yield* Writer;
   const { name } = yield* roleOf(id);
@@ -103,7 +96,29 @@ export const removeRole = Effect.fn("Staff.removeRole")(function* (id: RoleId) {
   yield* audit({ _tag: "RecordDeleted", record: "role", name });
 });
 
-export const roleList = Database.use(({ read }) => read.query.roles.findMany({ orderBy: { name: "asc" } }));
+const roleViews = Effect.fnUntraced(function* (id?: RoleId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.roles.findMany({
+    where: id === undefined ? {} : { id },
+    orderBy: { name: "asc" },
+    with: {
+      admins: {
+        columns: { id: true, name: true },
+        orderBy: { name: "asc" },
+        with: { keys: { columns: { id: true } } },
+      },
+    },
+  });
+  return Array.map(found, ({ admins: having, ...role }) => ({
+    ...role,
+    admins: Array.map(having, Struct.pick(["id", "name"])),
+    keys: Array.length(Array.flatMap(having, ({ keys }) => keys)),
+  }));
+});
+
+export const roleList = roleViews();
+
+export const roleBy = Effect.fn("Staff.roleBy")((id: RoleId) => asked(first(roleViews(id))));
 
 const adminSaved = (name: string) => audit({ _tag: "RecordSaved", record: "admin", name });
 
@@ -150,6 +165,24 @@ export const sendReset = Effect.fn("Staff.sendReset")(function* (id: AdminId) {
   const { disabled } = yield* managed(id);
   if (disabled) return yield* refuse("account_closed");
   return yield* Credentials.sendReset(personOf(id));
+});
+
+/** Everywhere that a colleague is signed in. */
+export const sessions = Effect.fn("Staff.sessions")(function* (id: AdminId, here: Redacted.Redacted | null) {
+  yield* managed(id);
+  return yield* Sessions.list(personOf(id), here);
+});
+
+/** Signs a colleague out in one place. */
+export const endSession = Effect.fn("Staff.endSession")(function* (id: AdminId, sessionId: SessionId) {
+  yield* managed(id);
+  yield* Sessions.endOne(personOf(id), sessionId);
+});
+
+/** Signs a colleague out everywhere. */
+export const endSessions = Effect.fn("Staff.endSessions")(function* (id: AdminId, here: Redacted.Redacted | null) {
+  yield* managed(id);
+  yield* Sessions.endOthers(personOf(id), here);
 });
 
 /** Lets a colleague sign in with the password alone who has lost what they show besides. */
@@ -263,7 +296,8 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
   ).pipe(Effect.orDie);
   if (found === undefined) return yield* new Unauthorized();
   if (keyStateAt(now, found.expiresAt) === "expired") return yield* new Unauthorized({ why: "expired" });
-  if (!mayComeFrom(found.networks, ip)) return yield* new Forbidden({ why: "network" });
+  const isInPlace = mayComeFrom(found.networks, ip) && (yield* Blocks.isStaffPlace(ip));
+  if (!isInPlace) return yield* new Forbidden({ why: "network" });
   // It is enough to know the minute, so that not every request writes.
   const minuteAgo = DateTime.subtractDuration(now, Duration.minutes(1));
   if (Predicate.isNull(found.lastUsedAt) || DateTime.isLessThan(found.lastUsedAt, minuteAgo)) {

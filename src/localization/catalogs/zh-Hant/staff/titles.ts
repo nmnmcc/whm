@@ -153,6 +153,8 @@ export const titles: StaffTexts["titles"] = {
   OwnTemplate: "自訂範本",
   Admins: "管理員",
   Roles: "角色",
+  NewRole: "新增角色",
+  Role: "角色",
   ApiKeys: "API 金鑰",
   Reports: "報表",
   Report: "報表",

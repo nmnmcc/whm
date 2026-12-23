@@ -55,11 +55,19 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
     }),
   );
 
+  test.effect("has nothing for whoever may see none of its kinds", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.onAccount(id, auditAccount({ _tag: "ProfileChanged" }));
+      assert.deepStrictEqual((yield* inquiry(Logs.activities({}, []))).entries, []);
+    }),
+  );
+
   test.effect("of other systems can be reduced to one of them and to what failed", () =>
     Effect.gen(function* () {
-      yield* Effect.void.pipe(Modules.logged("stripe", "charge", "1", null));
-      yield* Effect.exit(refused("No.").pipe(Modules.logged("stripe", "refund", "2", null)));
-      yield* Effect.void.pipe(Modules.logged("cpanel", "create", "3", null));
+      yield* Effect.void.pipe(Modules.logged("stripe", "charge", "1", Modules.nothing));
+      yield* Effect.exit(refused("No.").pipe(Modules.logged("stripe", "refund", "2", Modules.nothing)));
+      yield* Effect.void.pipe(Modules.logged("cpanel", "create", "3", Modules.nothing));
       assert.deepStrictEqual(yield* requests({}), ["3", "2", "1"]);
       assert.deepStrictEqual(yield* requests({ module: "stripe" }), ["2", "1"]);
       assert.deepStrictEqual(yield* requests({ only: "failed" }), ["2"]);
@@ -86,7 +94,7 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       assert(stored !== undefined);
       const serialized = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(stored);
       assert.notInclude(serialized, "one-time-secret");
-      yield* operation(Logs.retry(stored.id));
+      yield* operation(Failures.retry(stored.id));
       assert.deepStrictEqual(
         Array.map(yield* Ref.get(waiting), (each) => each.job),
         [job],
@@ -129,14 +137,14 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
           }),
         ),
       );
-      const { entries } = yield* inquiry(Logs.failures({}));
+      const { entries } = yield* inquiry(Failures.list({}));
       const [failure] = entries;
       assert(failure !== undefined);
       World.isWith(failure, { task: "mail", subject: "EmailChanged" });
       const shown = yield* Schema.encodeEffect(Schema.fromJsonString(FailureEntry))(failure);
       assert.notInclude(shown, "secret-link");
 
-      yield* operation(Logs.retry(failure.id)).pipe(asAdmin(admin));
+      yield* operation(Failures.retry(failure.id)).pipe(asAdmin(admin));
       assert.deepStrictEqual(
         Array.map(yield* Ref.get(waiting), (each) => each.job),
         [job],
@@ -160,8 +168,8 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       const vault = yield* Vault;
       const withoutOpen = Vault.of({ ...vault, open: noOpen, tryOpen: noOpen });
 
-      yield* operation(Logs.dismiss(first.id)).pipe(asAdmin(admin), Effect.provideService(Vault, withoutOpen));
-      const { entries } = yield* inquiry(Logs.failures({})).pipe(Effect.provideService(Vault, withoutOpen));
+      yield* operation(Failures.dismiss(first.id)).pipe(asAdmin(admin), Effect.provideService(Vault, withoutOpen));
+      const { entries } = yield* inquiry(Failures.list({})).pipe(Effect.provideService(Vault, withoutOpen));
       assert.lengthOf(entries, 1);
       World.isWith(entries[0], { id: second.id, task: "taxRates", matter: null });
     }),
@@ -193,19 +201,19 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
           );
         }),
       );
-      const { entries } = yield* inquiry(Logs.failures({}));
+      const { entries } = yield* inquiry(Failures.list({}));
       assert.deepStrictEqual(Array.map(entries, Struct.get("matter")), [
         null,
         { _tag: "Customer", id },
         { _tag: "Invoice", id: invoiceId },
       ]);
 
-      yield* operation(Logs.retryAll).pipe(asAdmin(yield* addAdmin("Grete")));
+      yield* operation(Failures.retryAll).pipe(asAdmin(yield* addAdmin("Grete")));
       assert.deepStrictEqual(
         Array.map(yield* Ref.get(waiting), (each) => each.job),
         jobs,
       );
-      assert.isEmpty((yield* inquiry(Logs.failures({}))).entries);
+      assert.isEmpty((yield* inquiry(Failures.list({}))).entries);
     }),
   );
 

@@ -477,13 +477,12 @@ const file = Effect.fnUntraced(function* (
       Support.begin(
         { guestName: name, guestEmail: from, language: languageFor(languages, settings.language) },
         { author: "guest", sender: null },
-        question,
+        { ...question, copies },
         files,
-        copies,
       ),
     onSome: (who) =>
       withAccount(who.customerId)(
-        Support.begin(who, { author: "customer", contactId: who.contactId }, question, files, copies),
+        Support.begin(who, { author: "customer", contactId: who.contactId }, { ...question, copies }, files),
       ),
   });
   return { outcome: "opened", ticketId: opened.id, replyId: opened.replyId } satisfies Incoming.Verdict;

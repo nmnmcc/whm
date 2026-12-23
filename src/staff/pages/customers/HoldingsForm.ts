@@ -9,6 +9,7 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { WayField } from "#components/PayMethods";
 import { PatchAddress } from "#components/Searching";
+import { Chosen, Worked } from "#components/Several";
 import { type Wording, Words } from "#components/Words";
 import { Recurring } from "#domain/Cycle";
 import { HoldingsOrder, HoldingsRefusals, type HoldingsWork, needOfWork } from "#domain/Holdings";
@@ -22,7 +23,6 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
-import { Chosen, Worked } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 

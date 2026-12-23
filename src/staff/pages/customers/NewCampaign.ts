@@ -54,6 +54,7 @@ export const NewCampaign = Html.component({
                     isMarketing: false,
                     portion: 50,
                     minutes: 5,
+                    failureLimit: 10,
                   },
                 },
                 onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },

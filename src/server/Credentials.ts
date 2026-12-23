@@ -47,9 +47,9 @@ export const view = (person: Person) =>
 
 /** Refuses strangers who may not sign in from where they are. */
 const refuseBlocked = Effect.fnUntraced(function* (realm: Realm, ip: string) {
-  return realm === "staff" && (yield* Blocks.isKeptOut(ip, "signing in"))
-    ? yield* refuse("sign_in_blocked")
-    : undefined;
+  if (realm === "customer") return undefined;
+  if (!(yield* Blocks.isStaffPlace(ip))) return yield* refuse("sign_in_elsewhere");
+  return (yield* Blocks.isKeptOut(ip, "signing in")) ? yield* refuse("sign_in_blocked") : undefined;
 });
 
 const guesses: Limits.Limit = { limit: 10, window: "15 minutes" };

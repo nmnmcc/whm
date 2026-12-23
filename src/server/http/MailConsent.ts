@@ -11,6 +11,7 @@ import { Actor } from "../Actor.ts";
 import * as MailAccounts from "../MailAccounts.ts";
 import * as Sessions from "../Sessions.ts";
 import { mailAccountPage, mailAccountsPage } from "../Site.ts";
+import { address } from "./Access.ts";
 
 /**
  * Keeps what the administrator has brought along, and sends them to the page
@@ -18,13 +19,12 @@ import { mailAccountPage, mailAccountsPage } from "../Site.ts";
  * to the list, or is asked to sign in.
  */
 const returned = Effect.gen(function* () {
-  const { remoteAddress } = yield* HttpServerRequest.HttpServerRequest;
+  const ip = yield* address;
   const parameters = Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
-  const session = yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie));
+  const session = yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie), ip);
   const admin = Option.filter(session, ({ permissions }) => grants(permissions, "all"));
   if (Option.isNone(admin)) return yield* mailAccountsPage;
   const { id } = admin.value;
-  const ip = Option.getOrElse(remoteAddress, () => "");
   return yield* MailAccounts.consented(parameters, id).pipe(
     Effect.provideService(Actor, { _tag: "Admin", id, ip, program: null }),
     Effect.flatMap(mailAccountPage),

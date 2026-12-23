@@ -466,18 +466,6 @@ export const list = Effect.fn("Quotes.list")(function* (filter: QuoteFilter) {
   return pageOf<QuoteEntry>(Array.map(found, Struct.omit(["recipient", "sum"])));
 });
 
-/** The quotes that the account can still accept, beginning with those that end first. */
-export const undecided = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const { today } = yield* Office;
-  return yield* read.query.quotes.findMany({
-    where: { customerId: customer.id, stage: "delivered", validUntil: { gte: today } },
-    columns: { id: true, subject: true, validUntil: true },
-    orderBy: { validUntil: "asc", id: "asc" },
-  });
-}).pipe(Effect.withSpan("Quotes.undecided"));
-
 /**
  * A quote with what it costs, and how to speak to its reader. The taxes of
  * one that was accepted are those of its invoice, and else those of today.

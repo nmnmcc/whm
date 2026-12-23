@@ -11,8 +11,8 @@ export const texts = Plugin.texts({
       [name]: {
         label: "Acme",
         about: "Version 1 and later",
-        access: { key: { label: "API token", hint: "Where to find it at Acme, and what it has to be allowed." } },
-        settings: { plan: { label: "Plan", hint: "The name of a plan that you have made at Acme." } },
+        access: { key: { label: "API token", hint: "Account › API tokens" } },
+        settings: { plan: { label: "Plan" } },
       },
     },
   },

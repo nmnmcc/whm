@@ -185,7 +185,7 @@ export const NewTicket = Html.component({
                       label: own.message,
                       rows: 8,
                       isOwn: true,
-                      ready: [cannedIn(texts, canned), placeholdersIn(words, texts, placeholders)],
+                      ready: [cannedIn(texts, canned, [words.house]), placeholdersIn(words, texts, placeholders)],
                       enclosures: fields.cell("enclosures"),
                     }),
                     ...QuestionFields(

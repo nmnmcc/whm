@@ -1,19 +1,15 @@
 /** The way that the mails of wsctl take, whether they get away on it, and the switch that stops them all. */
 import { Schema } from "effect";
-import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
-import { Switch } from "#components/Control";
-import { explain, Failure } from "#components/Failure";
 import { Icon } from "#components/Icon";
 import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Rights } from "#components/Rights";
-import { told } from "#components/Toasts";
-import { undoable, undone } from "#components/Undo";
+import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { MailWay } from "#domain/MailAccounts";
 
@@ -42,86 +38,21 @@ class TestMails extends UiHttpApi.CommandService<TestMails>()("staff/TestMails",
 
 const TestButton = Action.make("TestButton", Schema.Null, { command: TestMails, args: () => ({}) });
 
-const Message = UiSchema.TaggedEnum({
-  Switched: { on: Schema.Boolean },
-  Done: { on: Schema.Boolean, isBack: Schema.Boolean },
-  Failed: { failure: Failure },
-  TookBack: {},
-  /** How it stands has come from the server anew. */
-  Loaded: {},
-});
-
-/** Stops all mails or lets them go out. It acts at once, and can be taken back. */
-const MailSwitch = Html.component({
-  name: "MailSwitch",
-  props: Schema.Struct({ on: Schema.Boolean }),
-  model: Schema.Struct({
-    /** What was switched, until the server has it. */
-    wished: Schema.NullOr(Schema.Boolean),
-    underway: Schema.Int,
-  }),
-  message: Message,
-  reads: { words: Words, texts: Texts, rights: Rights },
-})
-  .make({
-    init: () => ({ wished: null, underway: 0 }),
-    onPropsChange: ({ on }, before) => (on === before.on ? undefined : Message.Loaded()),
-    update: ($, message) => {
-      const { model } = $;
-      const { texts, words } = $.reads;
-      const { sending } = texts.setup;
-      const turn = (on: boolean, isBack: boolean) =>
-        $.set({ wished: on, underway: model.underway + 1 }).run(
-          SwitchMails.make({ payload: { on } }).pipe(
-            Command.match({
-              onSuccess: () => Message.Done({ on, isBack }),
-              onFailure: (failure) => Message.Failed({ failure }),
-            }),
-          ),
-        );
-      const underway = model.underway - 1;
-      return Message.match(message, {
-        Switched: ({ on }) => turn(on, false),
-        Done: ({ isBack, on }) =>
-          $.set({ ...model, underway }).send(
-            ToastProvider,
-            isBack
-              ? told(words.messages.common.undone)
-              : undoable(words, "mails", on ? sending.resumed : sending.stopped),
-          ),
-        Failed: ({ failure }) => $.set({ wished: null, underway }).send(ToastProvider, told(explain(failure, words))),
-        TookBack: () => turn(!(model.wished ?? $.props.on), true),
-        Loaded: () => (model.underway === 0 ? { ...model, wished: null } : model),
-      });
-    },
-    subscriptions: () => [undone("mails", () => Message.TookBack())],
-    view: (h, { wished }) => {
-      const { rights, texts } = h.reads;
-      const { sending } = texts.setup;
-      return Switch(h, {
-        label: sending.label,
-        about: sending.hint,
-        isChecked: wished ?? h.props.on,
-        // Whoever may not change it sees how it stands all the same.
-        isOff: !rights.may("settings.change"),
-        onToggle: (on) => Message.Switched({ on }),
-      });
-    },
-  })
-  .pipe(Component.provide(SwitchMails.layer));
+/** Stops all mails or lets them go out. */
+const MailSwitch = Toggle.make("MailSwitch", Schema.Null, (_, on) => SwitchMails.make({ payload: { on } }));
 
 export const MailSending = Html.component({
   name: "MailSending",
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit, rights: Rights },
   queries: { sending: { query: GetMailSending, args: () => ({}) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { rights, texts, visit, words } = h.reads;
       const { health, setup } = texts;
       const { sending: own, mailAccounts } = setup;
       return h.section.class("card stack").children(
@@ -167,7 +98,17 @@ export const MailSending = Html.component({
                     },
                   ]),
             ]),
-            MailSwitch(h, { props: { on } }),
+            MailSwitch(h, {
+              props: {
+                subject: null,
+                id: "mails",
+                isOn: on,
+                isOff: !rights.may("settings.change"),
+                label: own.label,
+                about: own.hint,
+                told: { on: own.resumed, off: own.stopped },
+              },
+            }),
             h.div.class("row").children(
               way._tag !== "Nowhere" &&
                 TestButton(h, { props: { subject: null, label: own.test, success: own.tested } }),
@@ -188,4 +129,4 @@ export const MailSending = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetMailSending.layer, TestMails.layer]));
+  .pipe(Component.provide([GetMailSending.layer, SwitchMails.layer, TestMails.layer]));

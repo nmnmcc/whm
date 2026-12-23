@@ -1,0 +1,243 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b3ef8e83-e3ae-4a23-a466-29ea6ed9b2f1",
+  "prevIds": [
+    "7ebbf188-264e-4fc1-a569-da1a12563b8e",
+    "5395cf67-b062-4164-afad-3388a2f6eff8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "canned_reply_uses"
+      ],
+      "writes": [
+        "s|tbl|public.canned_reply_uses",
+        "n|tbl|public.canned_reply_uses",
+        "e|tbl|public.canned_reply_uses",
+        "n|rel|public.canned_reply_uses",
+        "n|type|public.canned_reply_uses",
+        "n|rel|public.canned_reply_uses_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "canned_replies",
+        "message"
+      ],
+      "writes": [
+        "s|colprop|public.canned_replies.message.type",
+        "s|colprop|public.canned_replies.message.default"
+      ],
+      "reads": [
+        "n|tbl|public.canned_replies",
+        "n|sch|public",
+        "n|col|public.canned_replies.message"
+      ],
+      "sqlHash": "0b27351efa2c4366"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "canned_reply_uses",
+        "canned_reply_uses_reply_id_index"
+      ],
+      "writes": [
+        "s|idx|public.canned_reply_uses_reply_id_index",
+        "n|idx|public.canned_reply_uses_reply_id_index",
+        "e|idx|public.canned_reply_uses_reply_id_index",
+        "n|rel|public.canned_reply_uses_reply_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.canned_reply_uses",
+        "n|sch|public",
+        "n|col|public.canned_reply_uses.reply_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "canned_reply_uses"
+      ],
+      "writes": [
+        "s|fk|public.canned_reply_uses.canned_reply_uses_canned_reply_id_canned_replies_id_fkey",
+        "n|fk|public.canned_reply_uses.canned_reply_uses_canned_reply_id_canned_replies_id_fkey",
+        "e|fk|public.canned_reply_uses.canned_reply_uses_canned_reply_id_canned_replies_id_fkey",
+        "n|con|public.canned_reply_uses.canned_reply_uses_canned_reply_id_canned_replies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.canned_reply_uses",
+        "n|sch|public",
+        "n|tbl|public.canned_replies",
+        "n|sch|public",
+        "n|col|public.canned_reply_uses.canned_reply_id",
+        "n|col|public.canned_replies.id",
+        "e|uniqueness|public.canned_replies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "canned_reply_uses"
+      ],
+      "writes": [
+        "s|fk|public.canned_reply_uses.canned_reply_uses_reply_id_ticket_replies_id_fkey",
+        "n|fk|public.canned_reply_uses.canned_reply_uses_reply_id_ticket_replies_id_fkey",
+        "e|fk|public.canned_reply_uses.canned_reply_uses_reply_id_ticket_replies_id_fkey",
+        "n|con|public.canned_reply_uses.canned_reply_uses_reply_id_ticket_replies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.canned_reply_uses",
+        "n|sch|public",
+        "n|tbl|public.ticket_replies",
+        "n|sch|public",
+        "n|col|public.canned_reply_uses.reply_id",
+        "n|col|public.ticket_replies.id",
+        "e|uniqueness|public.ticket_replies.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "canned_reply_uses",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_reply_uses",
+        "name": "canned_reply_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_reply_uses",
+        "name": "reply_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_reply_uses",
+        "name": "canned_reply_uses_reply_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "reply_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_reply_uses",
+        "name": "canned_reply_uses_canned_reply_id_canned_replies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "canned_reply_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "canned_replies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_reply_uses",
+        "name": "canned_reply_uses_reply_id_ticket_replies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reply_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ticket_replies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_reply_uses",
+        "name": "canned_reply_uses_pkey",
+        "columns": [
+          "canned_reply_id",
+          "reply_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"canned_replies\",\"message\"]",
+      "set": {
+        "type": "jsonb"
+      }
+    }
+  ]
+}

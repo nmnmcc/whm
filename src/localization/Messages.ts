@@ -29,6 +29,7 @@ import type { Limit, MachineAction } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { DeliveryState } from "#domain/Peppol";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
+import type { Device } from "#domain/Sessions";
 import type { RuleName, Section } from "#domain/Settings";
 import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
@@ -75,6 +76,7 @@ import type {
   SignInChange,
   Setup,
   ProjectField,
+  QueueKind,
   ProjectMeaning,
   ProjectPart,
   TicketField,
@@ -285,6 +287,7 @@ export interface Vocabulary {
   readonly orderStatus: Names<OrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;
   readonly cancelKind: Names<CancelKind>;
+  readonly queueKind: Names<QueueKind>;
   readonly domainKind: Names<DomainKind>;
   readonly campaignStatus: Names<CampaignStatus>;
   readonly domainStatus: Names<DomainStatus>;
@@ -361,6 +364,8 @@ export interface MailWords {
   readonly findings: Names<"more" | "open" | "taken">;
   /** Why work failed because of a defect, without its possibly secret cause. */
   readonly fault: string;
+  /** How many of so many mails did not arrive. */
+  readonly undelivered: (failed: string, of: string) => string;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   readonly signInChange: Names<SignInChange>;
@@ -443,6 +448,8 @@ export interface Messages {
     readonly section: Names<Section>;
     readonly setting: Readonly<Record<RuleName, Explained>>;
     /** The files that make the look. */
+    /** What the log calls the hours of the staff and the times within which they answer. */
+    readonly replyTimes: string;
     readonly lookFile: Readonly<Record<LookFileKind, Required<Explained>>>;
   };
   readonly modules: ModuleWords;
@@ -450,6 +457,8 @@ export interface Messages {
   readonly credit: (format: Format) => Cases<CreditReason>;
   /** What the log says. */
   readonly activity: (format: Format) => Cases<Activity>;
+  /** With what somebody came. */
+  readonly device: (device: Device) => string;
   /** What those are told besides who have hooks lead to a channel or a mail address. */
   readonly event: {
     readonly customer: string;

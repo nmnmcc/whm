@@ -51,9 +51,9 @@ import {
 import { Printer } from "#server/documents/Printer";
 import * as Thread from "#server/documents/Thread";
 import { ubl } from "#server/documents/Ubl";
+import * as Failures from "#server/Failures";
 import * as Hooks from "#server/hooks/Hooks";
 import * as Invoices from "#server/Invoices";
-import * as Logs from "#server/Logs";
 import { Enclosures } from "#server/mail/Enclosures";
 import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -587,7 +587,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       const [step] = yield* inquiry(Peppol.deliveriesOf(id));
       World.isWith(step?.steps[0], { state: "failed", detail: "Receiver unknown" });
 
-      yield* operation(Logs.retry(given.id));
+      yield* operation(Failures.retry(given.id));
       yield* World.work;
       assert.deepStrictEqual(yield* deliveriesOf(id), [
         ["invoice", "transit", ["transit", "failed", "transit", "waiting"]],
@@ -610,7 +610,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       yield* World.Outside.use(({ trouble }) =>
         Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Document UBL is not valid" })),
       );
-      yield* operation(Logs.retry(yield* known(Effect.succeed(waiting?.id))));
+      yield* operation(Failures.retry(yield* known(Effect.succeed(waiting?.id))));
       yield* World.work;
       const [delivery] = yield* inquiry(Peppol.deliveriesOf(id));
       World.isWith(delivery, { state: "failed" });

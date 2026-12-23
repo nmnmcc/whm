@@ -24,9 +24,10 @@ import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
-import { AccountNames, isGuarded, Renewed, type Settings as Rules, usualSeries } from "#domain/Settings";
+import { AccountNames, isGuarded, Renewed, type Section, type Settings as Rules, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
 import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
@@ -89,6 +90,23 @@ const blank: Readonly<Record<Off["_tag"], Off>> = {
   Fixed: { _tag: "Fixed", amount: noNumber },
 };
 
+type Unit = keyof StaffTexts["setup"]["settings"]["units"];
+type From = keyof StaffTexts["setup"]["settings"]["from"];
+
+/** The sections with what is written and drawn. The others are lists of numbers, choices and switches. */
+const written: ReadonlyArray<Section> = [
+  "company",
+  "look",
+  "front",
+  "frame",
+  "web",
+  "documents",
+  "maintenance",
+  "mails",
+  "books",
+  "einvoicing",
+];
+
 /** A section with more groups than these says first which ones it has. */
 const few = 3;
 
@@ -127,9 +145,15 @@ export const Settings = Html.component({
       const { section } = h.props.route.params;
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
 
+      const isWritten = Array.contains(written, section);
+      const unitOf = (unit: Unit, value: number) => own.units[unit](words.format.count(value));
+
       /** The rules of the section, those that belong together in a group. */
-      const groupsOf = (form: Fields.Parts<Values>, currency: Currency) => {
-        const fields = Fields.of(h, words, form);
+      const groupsOf = (
+        form: Fields.Parts<Values>,
+        fields: Fields.Fields<typeof Message.Type, Values>,
+        currency: Currency,
+      ) => {
         const { cell } = fields;
         const said = saying(texts);
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
@@ -139,14 +163,18 @@ export const Settings = Html.component({
             .key(name);
         const { affiliates, companyAddress, companyEmail, companyName, projects, renewAhead, taxes, untaxedCategory } =
           form.whole.value;
-        const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
 
-        /** A number of days or hours, with what they are counted from behind it. */
+        /** A number of days or hours, and from when they are counted. */
         const counted = (
           counts: Form.Cell<number, Values>,
-          unit: keyof typeof own.units,
-          options: Fields.Labelled = { label: own.when },
-        ) => fields.integer(counts, { ...options, unit: unitOf(unit, counts.value) });
+          unit: Unit,
+          { from, label = own.when, hint }: Partial<Fields.Labelled> & { readonly from?: From } = {},
+        ) =>
+          fields.integer(counts, {
+            label,
+            hint: from === undefined ? hint : own.from[from],
+            unit: unitOf(unit, counts.value),
+          });
 
         /** The same for what can be switched off. */
         const possibly = (
@@ -164,8 +192,12 @@ export const Settings = Html.component({
             | "suspendAfter"
             | "terminateAfter",
           start: number,
-          unit: keyof typeof own.units,
-        ) => fields.switched(cell(name), { ...said(name), start }, (counts) => counted(counts, unit));
+          unit: Unit,
+          from?: From,
+        ) =>
+          fields.switched(cell(name), { ...said(name), start }, (counts) =>
+            counted(counts, unit, from === undefined ? {} : { from }),
+          );
 
         /** A fee or a commission. */
         const charge = (cells: Form.Cell<Off, Values>) =>
@@ -260,7 +292,7 @@ export const Settings = Html.component({
             ),
             group(
               "issue",
-              counted(cell("invoiceDaysBefore"), "beforeDue", said("invoiceDaysBefore")),
+              counted(cell("invoiceDaysBefore"), "days", { ...said("invoiceDaysBefore"), from: "beforeDue" }),
               fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
               // Most operators invoice every cycle alike. Days of their own are seen.
               Unfold(
@@ -272,7 +304,8 @@ export const Settings = Html.component({
                     return fields.optionalInteger(days, {
                       label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
                       none: own.asAbove,
-                      unit: unitOf("beforeDue", days.value ?? noNumber),
+                      unit: unitOf("days", days.value ?? noNumber),
+                      hint: own.from.beforeDue,
                     });
                   }),
                 ),
@@ -283,20 +316,20 @@ export const Settings = Html.component({
             ),
             group(
               "collect",
-              possibly("remindDaysBefore", 7, "beforeDue"),
-              possibly("remindQuotes", 3, "beforeLast"),
+              possibly("remindDaysBefore", 7, "days", "beforeDue"),
+              possibly("remindQuotes", 3, "days", "beforeLast"),
               fields.checkbox(cell("renewAhead"), said("renewAhead")),
               renewAhead &&
                 DaysAheadFields(words, fields, cell("renewAheadDays"), {
                   ...said("renewAheadDays"),
-                  unit: (days) => unitOf("beforeDue", days),
+                  unit: (days) => unitOf("days", days),
                 }),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
               fields.checkbox(cell("gatewayChoice"), said("gatewayChoice")),
             ),
             group(
               "kept",
-              counted(cell("chargeDaysBefore"), "beforeDue", said("chargeDaysBefore")),
+              counted(cell("chargeDaysBefore"), "days", { ...said("chargeDaysBefore"), from: "beforeDue" }),
               fields.switched(cell("chargeAgain"), { ...said("chargeAgain"), start: { every: 3, times: 3 } }, (again) =>
                 h.div
                   .class("stack")
@@ -317,7 +350,7 @@ export const Settings = Html.component({
                 ...said("overdueNoticeDays"),
                 none: setup.never,
                 // It stands behind several numbers.
-                unit: unitOf("afterDue", noNumber),
+                unit: unitOf("days", noNumber),
               }),
               fields.switched(
                 cell("lateFee"),
@@ -331,10 +364,10 @@ export const Settings = Html.component({
                         label: own.lateFeeMinimum,
                         hint: own.lateFeeMinimumHint,
                       }),
-                    counted(Form.at(fee, "after"), "afterDue"),
+                    counted(Form.at(fee, "after"), "days", { from: "afterDue" }),
                   ),
               ),
-              possibly("cancelInvoicesAfter", 30, "afterDue"),
+              possibly("cancelInvoicesAfter", 30, "days", "afterDue"),
             ),
             group(
               "credit",
@@ -355,7 +388,7 @@ export const Settings = Html.component({
               }),
               fields.checkbox(cell("mailFirstInvoice"), said("mailFirstInvoice")),
               counted(cell("firstInvoiceDays"), "days", said("firstInvoiceDays")),
-              possibly("cancelOrdersAfter", 14, "afterDue"),
+              possibly("cancelOrdersAfter", 14, "days", "afterDue"),
               fields.optionalSelect(cell("handWork"), {
                 ...said("handWork"),
                 options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
@@ -372,9 +405,9 @@ export const Settings = Html.component({
             ),
             group(
               "unpaid",
-              possibly("suspendAfter", 3, "afterDue"),
+              possibly("suspendAfter", 3, "days", "afterDue"),
               fields.checkbox(cell("unsuspendWhenPaid"), said("unsuspendWhenPaid")),
-              possibly("terminateAfter", 30, "afterDue"),
+              possibly("terminateAfter", 30, "days", "afterDue"),
             ),
             group(
               "customers",
@@ -415,14 +448,14 @@ export const Settings = Html.component({
               fields.integers(cell("domainNoticesBefore"), {
                 ...said("domainNoticesBefore"),
                 none: setup.never,
-                unit: unitOf("beforeExpiry", noNumber),
+                unit: unitOf("days", noNumber),
               }),
               fields.integers(cell("domainNoticesAfter"), {
                 ...said("domainNoticesAfter"),
                 none: setup.never,
-                unit: unitOf("afterExpiry", noNumber),
+                unit: unitOf("days", noNumber),
               }),
-              counted(cell("domainsDueBefore"), "beforeExpiry", said("domainsDueBefore")),
+              counted(cell("domainsDueBefore"), "days", { ...said("domainsDueBefore"), from: "beforeExpiry" }),
               fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
             ),
             group(
@@ -544,6 +577,11 @@ export const Settings = Html.component({
               fields.checkbox(cell("entryLinks"), said("entryLinks")),
               fields.checkbox(cell("phonePin"), said("phonePin")),
               fields.checkbox(cell("staffReset"), said("staffReset")),
+              fields.lines(cell("staffNetworks"), said("staffNetworks")),
+              fields.integer(cell("staffIdleMinutes"), said("staffIdleMinutes")),
+              fields.integer(cell("staffSessionHours"), said("staffSessionHours")),
+              fields.integer(cell("customerIdleHours"), said("customerIdleHours")),
+              fields.integer(cell("customerSessionDays"), said("customerSessionDays")),
             ),
             group(
               "passwords",
@@ -608,7 +646,7 @@ export const Settings = Html.component({
           support: () => [
             group(
               "tickets",
-              possibly("closeTicketsAfter", 72, "silent"),
+              possibly("closeTicketsAfter", 72, "hours", "silent"),
               fields.text(cell("ticketNumbers"), said("ticketNumbers")),
               fields.checkbox(cell("keepPlaceInQueue"), said("keepPlaceInQueue")),
               fields.checkbox(cell("latestMessageFirst"), said("latestMessageFirst")),
@@ -712,7 +750,7 @@ export const Settings = Html.component({
               possibly("deleteMailsAfter", 365, "days"),
               possibly("deleteAttachmentsAfter", 365, "days"),
               possibly("deleteTicketsAfter", 365, "days"),
-              possibly("eraseAccountsAfter", 120, "afterPaid"),
+              possibly("eraseAccountsAfter", 120, "months", "afterPaid"),
               fields.checkbox(cell("eraseLoneUsers"), said("eraseLoneUsers")),
             ),
           ],
@@ -838,9 +876,9 @@ export const Settings = Html.component({
                       key: section,
                       props: { subject: { section }, initial: filled(now) },
                       view: (form) => {
-                        const fields = Fields.of(h, words, form);
+                        const fields = Fields.of(h, words, form, isWritten ? "pairs" : "rows");
                         const aside = besides(form.whole.value, now, currency);
-                        const parts = groupsOf(form, currency);
+                        const parts = groupsOf(form, fields, currency);
                         const groups = groupsAmong(Struct.keys(own.groups), parts);
                         return h.div.class("stack").children(
                           groups.length > few &&
@@ -856,7 +894,7 @@ export const Settings = Html.component({
                                 ),
                               ),
                           h.div
-                            .class(aside === null ? "" : "beside")
+                            .class(aside === null ? "" : isWritten ? "beside" : "stack")
                             .children(fields.sheet(...parts, fields.save()), aside),
                         );
                       },

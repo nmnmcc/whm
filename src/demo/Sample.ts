@@ -7,7 +7,7 @@ import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema } from
 import { SqlClient } from "effect/sql";
 
 import { ContactInput, GroupInput, Registration } from "#domain/Accounts";
-import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
+import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
 import { CalendarEventInput } from "#domain/Calendar";
@@ -56,6 +56,7 @@ import {
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
 import { OwnTemplateInput } from "#domain/Templates";
+import { TicketRuleInput } from "#domain/TicketRules";
 import { TodoInput } from "#domain/Todos";
 import type { ExtensionLabel } from "#domain/Vocabulary";
 
@@ -1064,7 +1065,11 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
     payload: yield* given(CannedReplyInput, {
       category: "Websites",
       name: "Ask for the address",
-      message: "Could you tell us the address of the page that does not work?",
+      message: {
+        en: "Could you tell us the address of the page that does not work?",
+        de: "Könnten Sie uns die Adresse der Seite nennen, die nicht funktioniert?",
+        ja: "表示されないページのアドレスを教えていただけますか。",
+      },
     }),
   });
   return yield* desk.addDepartment({
@@ -1137,6 +1142,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
       isMarketing: false,
       portion: 50,
       minutes: 5,
+      failureLimit: 10,
     }),
   });
 });
@@ -1171,10 +1177,12 @@ const helper = Effect.fn("Sample.helper")(function* (
   const support = yield* Effect.orDie(
     Effect.fromOption(Array.findFirst(yield* admins.roles(), ({ name }) => name === "Support")),
   );
-  yield* admins.arrangeRole({
+  yield* admins.editRole({
     params: { id: support.id },
     payload: {
-      parts: [
+      name: support.name,
+      permissions: support.permissions,
+      overview: [
         { part: "you", look: "open" },
         { part: "board", look: "open" },
         { part: "waiting", look: "open" },
@@ -1415,7 +1423,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.desk.addRule({
     payload: yield* given(TicketRuleInput, {
       name: "Nobody has answered for four hours",
-      when: { departmentIds: [], statuses: ["open", "customer_reply"], priorities: [], silentMinutes: 240 },
+      enabled: true,
+      conditions: {
+        needs: "all",
+        of: [
+          { _tag: "Meaning", isNot: false, meanings: ["waiting"] },
+          { _tag: "Silence", isNot: false, minutes: 240, inWorkTime: false },
+        ],
+      },
       does: { ...noAction, priority: "high", note: "This one has waited **too long**." },
       tells: { adminIds: [], department: true },
     }),

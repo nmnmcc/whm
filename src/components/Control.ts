@@ -313,6 +313,13 @@ export const BareCheck = <M>(h: Html.H<M>, { label, ...ticked }: Ticked<M>) =>
 export const Switch = <M>(h: Html.H<M>, switched: Ticked<M>) =>
   h.label.class("check check-switch").children(...LineText(h, switched), ticking(h, switched).attr("role", "switch"));
 
+/** The same whose name is only heard, such as one in a row that says what it is. */
+export const BareSwitch = <M>(h: Html.H<M>, { label, ...switched }: Ticked<M>) =>
+  h.label
+    .class("check check-switch check-bare")
+    .attr("title", label)
+    .children(ticking(h, switched).attrs({ role: "switch", "aria-label": label }));
+
 /** One of few, all of which are seen, below each other. */
 export const Radios = <M, A extends string>(
   h: Html.H<M>,
@@ -370,11 +377,14 @@ export const Segments = <M, A extends string>(
 export const SearchInput = <M>(
   h: Html.H<M>,
   {
+    input = h.input,
     label,
     name = "search",
     onUpdate,
     value,
   }: {
+    /** The field, where something else puts the focus into it. */
+    readonly input?: Html.H<M>["input"];
     readonly label: string;
     readonly name?: string;
     readonly value: string;
@@ -382,7 +392,7 @@ export const SearchInput = <M>(
   },
 ) =>
   h.label.class("box").children(
-    h.input
+    input
       .attrs({ type: "search", name, placeholder: label, "aria-label": label, autocomplete: "off" })
       .value(value)
       .on("input", (typing) => onUpdate(typing.value)),

@@ -19,6 +19,48 @@ const ended = {
 export const setup: StaffTexts["setup"] = {
   hub: {
     find: "Buscar configurações",
+    broken: (count: Count) =>
+      plural(count, {
+        one: `${count.text} conexão com falha`,
+        many: `${count.text} de conexões com falha`,
+        other: `${count.text} conexões com falha`,
+      }),
+    now: {
+      mail: (read: string, sending: string) => `Recebimento ${read}, envio ${sending}`,
+      parts: (count: Count) =>
+        plural(count, { one: `${count.text} parte`, many: `${count.text} de partes`, other: `${count.text} partes` }),
+      entries: (count: Count) =>
+        plural(count, { one: `${count.text} item`, many: `${count.text} de itens`, other: `${count.text} itens` }),
+      changed: (count: Count) =>
+        plural(count, {
+          one: `${count.text} alterado`,
+          many: `${count.text} alterados`,
+          other: `${count.text} alterados`,
+        }),
+      around: (before: string, after: string) => `−${before} a +${after} dias`,
+      notices: (days: string) => `${days} dias`,
+      open: "Aberto",
+      closed: "Fechado",
+      listed: "Listado em buscadores",
+      unlisted: "Não listado em buscadores",
+      untaxed: "Sem impostos",
+      included: "Preços com impostos",
+      added: "Preços sem impostos",
+      required: "Acesso em duas etapas obrigatório para a equipe",
+      optional: "Acesso em duas etapas opcional para a equipe",
+      plugins: (on: string, all: string) => `${on} de ${all} ativados`,
+      closes: (count: Count) =>
+        plural(count, {
+          one: `Fechamento após ${count.text} hora`,
+          many: `Fechamento após ${count.text} de horas`,
+          other: `Fechamento após ${count.text} horas`,
+        }),
+      stays: "Sem fechamento automático",
+      sending: "Envio ativado",
+      notSending: "Envio desativado",
+      attachments: (days: string) => `Anexos ${days}`,
+      kept: "Sem exclusão",
+    },
     groups: {
       connections: "Conexões",
       company: "Empresa",
@@ -150,43 +192,19 @@ export const setup: StaffTexts["setup"] = {
       random: "Oito caracteres aleatórios",
     },
     units: {
-      beforeDue: (count: Count) =>
-        plural(count, {
-          one: `dia antes do vencimento`,
-          many: `de dias antes do vencimento`,
-          other: `dias antes do vencimento`,
-        }),
-      afterDue: (count: Count) =>
-        plural(count, {
-          one: `dia após o vencimento`,
-          many: `de dias após o vencimento`,
-          other: `dias após o vencimento`,
-        }),
       days: (count: Count) => plural(count, { one: `dia`, many: `de dias`, other: `dias` }),
       times: (count: Count) => plural(count, { one: `vez`, many: `de vezes`, other: `vezes` }),
       hours: (count: Count) => plural(count, { one: `hora`, many: `de horas`, other: `horas` }),
-      silent: (count: Count) =>
-        plural(count, { one: `hora sem mensagens`, many: `de horas sem mensagens`, other: `horas sem mensagens` }),
-      beforeLast: (count: Count) =>
-        plural(count, { one: `dia antes do último`, many: `de dias antes do último`, other: `dias antes do último` }),
-      beforeExpiry: (count: Count) =>
-        plural(count, {
-          one: `dia antes da expiração`,
-          many: `de dias antes da expiração`,
-          other: `dias antes da expiração`,
-        }),
-      afterExpiry: (count: Count) =>
-        plural(count, {
-          one: `dia após a expiração`,
-          many: `de dias após a expiração`,
-          other: `dias após a expiração`,
-        }),
-      afterPaid: (count: Count) =>
-        plural(count, {
-          one: `mês após o último pagamento`,
-          many: `de meses após o último pagamento`,
-          other: `meses após o último pagamento`,
-        }),
+      months: (count: Count) => plural(count, { one: `mês`, many: `de meses`, other: `meses` }),
+    },
+    from: {
+      beforeDue: "Antes do vencimento",
+      afterDue: "Após o vencimento",
+      silent: "Sem mensagens novas",
+      beforeLast: "Antes do último dia",
+      beforeExpiry: "Antes da expiração",
+      afterExpiry: "Após a expiração",
+      afterPaid: "Após o último pagamento",
     },
     megabytes: "MB",
     untaxed: {
@@ -592,8 +610,15 @@ export const setup: StaffTexts["setup"] = {
     empty: "Nenhuma regra de impostos",
   },
   plugins: {
+    type: "Tipo",
+    from: "Origem",
+    version: "Versão",
+    packed: "Pacote",
+    brings: "Conteúdo",
+    hears: "Eventos",
+    failedAt: "Última falha",
+    failures: "Falhas em 30 dias",
     source: { bundled: "Incluído", npm: "npm", directory: "Diretório" },
-    version: (version: string) => `Versão ${version}`,
     on: "Ativado",
     off: "Desativado",
     kind: {
@@ -603,11 +628,8 @@ export const setup: StaffTexts["setup"] = {
       panel: "Painel",
       registrar: "Registrador",
       accessPoint: "Ponto de acesso",
+      listener: "Reação a eventos",
     },
-    hears: (events) => `Eventos: ${events}`,
-    failed: (time: string) => `Chamada falhou em ${time}`,
-    switchOff: "Desativar",
-    switchOn: "Ativar",
     offQuestion: (name: string) => `Desativar ${name}`,
     offConsequence: (brought) =>
       Array.join([...Array.map(brought, (one) => ended[one]), "configurações e registros permanecem"], "; "),
@@ -761,6 +783,7 @@ export const setup: StaffTexts["setup"] = {
       actor: "Feito por",
       amount: "Valor",
       awaitedUntil: "Aguardado até",
+      at: "Horário",
       balance: "Falta pagar",
       change: "Alteração",
       changes: "Alterações",
@@ -772,6 +795,7 @@ export const setup: StaffTexts["setup"] = {
       deposit: "Entrada",
       description: "Descrição",
       details: "Detalhes",
+      device: "Navegador e sistema",
       domain: "Domínio",
       domains: "Domínios",
       dueBy: "Responder até",
@@ -802,6 +826,7 @@ export const setup: StaffTexts["setup"] = {
       notice: "Número do aviso",
       opinion: "Pergunta sobre o atendimento",
       order: "Número do pedido",
+      origin: "Endereço de rede",
       owner: "Novo titular",
       paidOut: "Comissão paga",
       password: "Senha",
@@ -889,10 +914,10 @@ export const setup: StaffTexts["setup"] = {
   },
   roles: {
     add: "Nova função",
-    edit: "Editar função",
     permissions: "Permissões",
-    arrange: "Organizar a visão geral",
-    arrangement: (name) => `Visão geral de ${name}`,
+    role: "Função",
+    staff: "Equipe",
+    keys: "Chaves de API",
   },
   keys: {
     admin: "Titular",

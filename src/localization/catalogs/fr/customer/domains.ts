@@ -44,13 +44,9 @@ export const domains: CustomerTexts["domains"] = {
     consequence: "Sites et e-mails s’arrêtent à l’échéance ; le nom redevient libre",
   },
   renewals: {
-    now: "Renouveler",
     term: "Durée",
-    none: "Aucun nom de domaine à renouveler",
     until: (day) => `Jusqu’au ${day}`,
-    from: (day) => `À partir du ${day}`,
     withFee: (fee) => `Dont ${fee} de frais après expiration`,
-    more: "Premières échéances",
   },
   extras: {
     title: "Options supplémentaires",

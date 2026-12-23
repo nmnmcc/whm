@@ -1,0 +1,180 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7d12d207-e23a-4f11-a088-cf3744b66422",
+  "prevIds": [
+    "fd040c80-f28a-4fba-9d99-d43acc0d1b68"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "campaigns",
+        "failure_limit"
+      ],
+      "writes": [
+        "s|col|public.campaigns.failure_limit",
+        "n|col|public.campaigns.failure_limit",
+        "e|col|public.campaigns.failure_limit"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "campaigns",
+        "goes_on_since"
+      ],
+      "writes": [
+        "s|col|public.campaigns.goes_on_since",
+        "n|col|public.campaigns.goes_on_since",
+        "e|col|public.campaigns.goes_on_since"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "campaigns",
+        "halt"
+      ],
+      "writes": [
+        "s|col|public.campaigns.halt",
+        "n|col|public.campaigns.halt",
+        "e|col|public.campaigns.halt"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "campaigns"
+      ],
+      "writes": [
+        "s|ck|public.campaigns.campaigns_halt",
+        "n|ck|public.campaigns.campaigns_halt",
+        "e|ck|public.campaigns.campaigns_halt",
+        "n|con|public.campaigns.campaigns_halt"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public",
+        "n|col|public.campaigns.halt",
+        "n|col|public.campaigns.status",
+        "n|col|public.campaigns.draft"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "campaigns"
+      ],
+      "writes": [
+        "s|ck|public.campaigns.campaigns_times"
+      ],
+      "reads": [
+        "n|tbl|public.campaigns",
+        "n|sch|public",
+        "n|col|public.campaigns.starts_at",
+        "n|col|public.campaigns.status",
+        "n|col|public.campaigns.draft",
+        "n|col|public.campaigns.next_at",
+        "n|col|public.campaigns.goes_on_since",
+        "n|col|public.campaigns.ended_at",
+        "e|col|public.campaigns.starts_at",
+        "e|col|public.campaigns.status",
+        "e|col|public.campaigns.draft",
+        "e|col|public.campaigns.next_at",
+        "e|col|public.campaigns.ended_at"
+      ],
+      "sqlHash": "85e1d6df2d31df19"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "campaigns",
+        "name": "failure_limit",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "campaigns",
+        "name": "goes_on_since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "campaigns",
+        "name": "halt",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "campaigns",
+        "name": "campaigns_halt",
+        "value": "\"halt\" is null or \"status\" in ('draft', 'paused')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"campaigns\",\"campaigns_times\"]",
+      "set": {
+        "value": "(\"starts_at\" is null) = (\"status\" = 'draft') and (\"next_at\" is null) = (\"status\" <> 'sending')\n        and (\"goes_on_since\" is null) = (\"status\" <> 'sending')\n        and (\"ended_at\" is null) = (\"status\" not in ('sent', 'cancelled'))"
+      }
+    }
+  ]
+}

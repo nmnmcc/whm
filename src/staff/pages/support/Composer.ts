@@ -160,7 +160,7 @@ export const Composer = Html.component({
                     isOwn: true,
                     lang: isNote ? undefined : language,
                     ready: [
-                      cannedIn(texts, canned),
+                      cannedIn(texts, canned, [language, words.house]),
                       quotesIn(
                         words,
                         replies,

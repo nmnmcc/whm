@@ -18,7 +18,7 @@ import * as TaxIds from "../TaxIds.ts";
 import * as Totals from "../Totals.ts";
 import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
-import { keep } from "./Entrance.ts";
+import { arriving, keep } from "./Entrance.ts";
 import { send } from "./Reports.ts";
 
 interface Request {
@@ -66,7 +66,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     act: (request) =>
       Effect.gen(function* () {
         const { session } = yield* CurrentStaff;
-        yield* keep("customer", yield* change(Sessions.act(session))(request));
+        yield* keep("customer", yield* arriving(change(Sessions.act(session))(request)));
       }),
     makeEntryLink: (request) => change(EntryLinks.make(request.payload))(request),
     consents: ({ params }) => inquiry(Logs.consents(params.id)),

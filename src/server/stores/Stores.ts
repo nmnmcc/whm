@@ -55,21 +55,32 @@ export interface Kept {
   readonly storeId: StoreId | null;
 }
 
-const { attachments, customerFiles, downloads, fileHomes, pictures, portraits, projectFiles, stores, templateFiles } =
-  tables;
+const {
+  attachments,
+  customerFiles,
+  downloads,
+  fileHomes,
+  pictures,
+  portraits,
+  projectFiles,
+  sendingFiles,
+  stores,
+  templateFiles,
+} = tables;
 
 /** The tables whose rows are files of a kind. Projects keep theirs as the desk does. The files of the look are in the settings. */
 type Recorded = Exclude<FileKind, "look">;
 type Table =
   | typeof attachments
   | typeof projectFiles
+  | typeof sendingFiles
   | typeof templateFiles
   | typeof downloads
   | typeof pictures
   | typeof customerFiles
   | typeof portraits;
 const records: { readonly [kind in Recorded]: ReadonlyArray<Table> } = {
-  attachments: [attachments, projectFiles],
+  attachments: [attachments, sendingFiles, projectFiles],
   mails: [templateFiles],
   downloads: [downloads],
   pictures: [pictures],
@@ -196,6 +207,9 @@ const counted = Effect.gen(function* () {
   const look = Array.map(lookFilesOf(settings), ([, { storeId }]): Counted => ({ kind: "look", storeId, files: 1 }));
   return [...Array.flatten(rows), ...look];
 });
+
+/** How many files there are of all kinds. */
+export const total = Effect.map(counted, (rows) => Number.sumAll(Array.map(rows, Struct.get("files"))));
 
 export const view = Effect.gen(function* () {
   const { read } = yield* Database;

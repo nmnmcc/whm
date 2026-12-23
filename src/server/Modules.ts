@@ -10,6 +10,7 @@ import { Array, Effect, Option, Record, Redacted, Result, Schema, String, Struct
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { Matter } from "#domain/Matter";
 import {
   type AccessPointName,
   type AccountKind,
@@ -371,6 +372,17 @@ export const registrarsInUse = Effect.flatMap(Registry, ({ registrar: modules })
   offeredOf("registrar", modules.values()),
 ).pipe(Effect.withSpan("Modules.registrarsInUse"));
 
+/** The modules of every kind at which the operator has an account that is in use. */
+export const inUse = Effect.gen(function* () {
+  const { accessPoint, authority: authorities } = yield* Registry;
+  return {
+    gateways: yield* offeredGateways,
+    registrars: yield* registrarsInUse,
+    authorities: yield* offeredOf("authority", authorities.values()),
+    accessPoints: yield* offeredOf("accessPoint", accessPoint.values()),
+  };
+}).pipe(Effect.withSpan("Modules.inUse"));
+
 /** A registrar that is in use. */
 export const registrar = Effect.fn("Modules.registrar")(function* (name: RegistrarName) {
   const module = yield* registrarOf(name);
@@ -498,22 +510,36 @@ export const nameOf = (module: string) =>
     ),
   );
 
+/** What a call is about: whose account, and which records. By it they find what was asked for them. */
+export interface Concern {
+  readonly customerId: CustomerId | null;
+  readonly matters: ReadonlyArray<Matter>;
+}
+
+/** What a call is about that is for nobody, such as one for the rates of a day. */
+export const nothing: Concern = { customerId: null, matters: [] };
+
+interface Call {
+  readonly module: string;
+  readonly action: string;
+  readonly request: string;
+  readonly response: string;
+  readonly failed: boolean;
+}
+
 /** Writes into the log what a module was asked to do, or has told. */
-export const log = (entry: Omit<typeof tables.moduleLogs.$inferInsert, "createdAt" | "id">) =>
+export const log = ({ customerId, matters }: Concern, call: Call) =>
   Database.use(({ transaction }) =>
-    transaction(Writer.use((writer) => writer.insert(tables.moduleLogs).values(entry))),
+    transaction(Writer.use((writer) => writer.insert(tables.moduleLogs).values({ ...call, customerId, matters }))),
   );
 
-/**
- * Keeps in the log what a module was asked to do and how that went, with the
- * account it was about, if it was about one.
- */
+/** Keeps in the log what a module was asked to do and how that went, with what it was about. */
 export const logged =
-  (module: string, action: string, request: string, customerId: CustomerId | null) =>
+  (module: string, action: string, request: string, concern: Concern) =>
   <A, R>(call: Effect.Effect<A, ModuleError, R>) =>
     call.pipe(
       Effect.tapError(({ reason, detail }) =>
-        log({ module, action, request, customerId, response: `${reason}: ${detail}`, failed: true }),
+        log(concern, { module, action, request, response: `${reason}: ${detail}`, failed: true }),
       ),
-      Effect.tap(() => log({ module, action, request, customerId, response: "", failed: false })),
+      Effect.tap(() => log(concern, { module, action, request, response: "", failed: false })),
     );

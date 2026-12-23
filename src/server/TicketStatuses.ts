@@ -1,6 +1,6 @@
 /** The statuses that tickets can have: those that wsctl gives by itself, and those that the operator adds. */
 import { eq } from "drizzle-orm";
-import { Array, Effect } from "effect";
+import { Effect } from "effect";
 
 import type { OwnTicketStatusId } from "#domain/Ids";
 import type { TicketStatusEdit, TicketStatusId, TicketStatusInput, TicketStatusView } from "#domain/TicketStatus";
@@ -8,10 +8,10 @@ import { statusName } from "#localization/Statuses";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import * as Named from "./hooks/Named.ts";
+import * as Named from "./Named.ts";
 import { asked, audit, first, known, officeWording } from "./Operation.ts";
 
-const { ticketPlans, ticketRules, ticketRuleStatuses, ticketStatuses, tickets } = tables;
+const { ticketPlans, ticketRules, ticketStatuses, tickets } = tables;
 
 /** All of them, in the order of the operator. */
 export const list = Database.use(({ read }) =>
@@ -52,17 +52,7 @@ export const remove = Effect.fn("TicketStatuses.remove")(function* (
     yield* writer.update(tickets).set(instead).where(eq(tickets.status, id));
     yield* writer.update(ticketPlans).set(instead).where(eq(ticketPlans.status, id));
     yield* writer.update(ticketRules).set(instead).where(eq(ticketRules.status, id));
-    const about = yield* writer
-      .delete(ticketRuleStatuses)
-      .where(eq(ticketRuleStatuses.status, id))
-      .returning({ ruleId: ticketRuleStatuses.ruleId });
-    if (Array.isReadonlyArrayNonEmpty(about)) {
-      yield* writer
-        .insert(ticketRuleStatuses)
-        .values(Array.map(about, ({ ruleId }) => ({ ruleId, ...instead })))
-        .onConflictDoNothing();
-    }
-    yield* Named.replace("ticketStatuses", id, successor);
+    yield* Named.replace(id, successor);
   }
   const gone = yield* asked(first(writer.delete(ticketStatuses).where(eq(ticketStatuses.id, id)).returning()));
   yield* audit({ _tag: "RecordDeleted", record: "ticketStatus", name: statusName(yield* officeWording, gone) });

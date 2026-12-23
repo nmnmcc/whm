@@ -3,9 +3,9 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { StaffSession } from "../Access.ts";
-import { Arranged } from "../Arrangement.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { AdminId, ApiKeyId, PortraitId, RoleId } from "../Ids.ts";
+import { AdminId, ApiKeyId, PortraitId, RoleId, SessionId } from "../Ids.ts";
+import { SessionView } from "../Sessions.ts";
 import { Surroundings } from "../Site.ts";
 import {
   AdminInput,
@@ -92,8 +92,26 @@ export class AdminsApi extends HttpApiGroup.make("admins")
     HttpApiEndpoint.post("removeSecondSteps", "/admins/:id/second-steps/removal", { params: admin, error })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
+    /** Everywhere that an administrator is signed in, the place used last first. */
+    HttpApiEndpoint.get("sessions", "/admins/:id/sessions", {
+      params: admin,
+      success: Schema.Array(SessionView),
+      error,
+    }).annotate(NeedsOfStaff, "admins.change"),
+    /** Signs an administrator out everywhere. Whoever does that to themselves stays where they are. */
+    HttpApiEndpoint.delete("endSessions", "/admins/:id/sessions", { params: admin, error }).annotate(
+      NeedsOfStaff,
+      "admins.change",
+    ),
+    /** Signs an administrator out in one place. */
+    HttpApiEndpoint.delete("endSession", "/admins/:id/sessions/:sessionId", {
+      params: { ...admin, sessionId: SessionId },
+      error,
+    }).annotate(NeedsOfStaff, "admins.change"),
     /** The roles, and what each may do. */
     HttpApiEndpoint.get("roles", "/roles", { success: Schema.Array(RoleView), error }),
+    /** One of the roles. */
+    HttpApiEndpoint.get("role", "/roles/:id", { params: role, success: RoleView, error }),
     /** Adds a role. */
     HttpApiEndpoint.post("addRole", "/roles", { payload: RoleInput, success: RoleId, error })
       .annotate(NeedsOfStaff, "admins.change")
@@ -102,11 +120,6 @@ export class AdminsApi extends HttpApiGroup.make("admins")
     HttpApiEndpoint.put("editRole", "/roles/:id", { params: role, payload: RoleInput, error })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
-    /** Arranges the first page for everyone who has a role and has not arranged their own. */
-    HttpApiEndpoint.put("arrangeRole", "/roles/:id/arrangement", { params: role, payload: Arranged, error }).annotate(
-      NeedsOfStaff,
-      "admins.change",
-    ),
     /** Deletes a role that nobody has. */
     HttpApiEndpoint.delete("removeRole", "/roles/:id", { params: role, error })
       .annotate(NeedsOfStaff, "admins.delete")

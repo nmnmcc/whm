@@ -249,8 +249,8 @@ was, and the page says which one and why. All others are done.
 ### Renewals ahead of time
 
 With **Early renewal by customers**, which is off at first, customers can pay for the next period of a service before they get
-the invoice for it. They put the renewal into their cart, alone or with anything else. It costs what the next invoice would
-cost, and the next due date moves by one period as soon as it is paid.
+the invoice for it, with **Renew** on their page **Renewals**. It costs what the next invoice would cost, and the next due date
+moves by one period as soon as it is paid.
 
 How early that is possible depends on the cycle. At first it is one full period before the next due date, and less if
 you say so. With 0 a cycle cannot be renewed early. A product or an add-on can have **Own limits for early renewals**.
@@ -449,13 +449,22 @@ A payment in another currency than that of the account is not booked, unless wsc
 currency](#payments-in-another-currency). As the money has moved all the same, it is [kept for the staff to
 decide](integrations.md#payment-providers).
 
-### What waits for a customer
+### The first page of customers
 
-The first page of customers begins with what waits for them, and first of all with the sum that they have to pay: how much of it is
-overdue and since when, and one button that leads to the invoice or, if there are several, to all of them together. Invoices for
-which a payment is under way are not in the sum. Below it are domains that end within 30 days and do not renew by themselves,
-tickets and quotes that wait for an answer, a payment method that has expired, and an e-mail address that is not confirmed yet.
-Contacts see of it what they may do.
+Customers begin with an overview of four short lists: their websites and services, their unpaid invoices, their open tickets,
+and what is paid for next. As soon as an invoice is overdue, the unpaid invoices come first, with the days since they were
+due and the day on which a service is suspended for it. Orders that are pending and quotes that can be accepted are listed as
+long as there are any. Contacts see of it what they may see.
+
+### All renewals of a customer
+
+The page **Renewals** has every service with its add-ons and every domain that is paid for again and again: until when it is
+paid, by which [kept payment method](#kept-payment-methods), and what the next period costs with the taxes. Below it is what each of the next
+twelve months will cost, with what is overdue in the first of them. It can be kept as a CSV file.
+
+**Auto-renewal** is a switch for each of them, and what it did can be undone right away. For a domain it says whether the domain is
+renewed. For a service, off asks for its end after the time that is paid, and on withdraws that. So it can be switched for
+services only with **Cancellation by customers**.
 
 ### Several invoices at once
 
@@ -768,10 +777,9 @@ renewal then.
 
 A domain is renewed by itself, for the years and at the price that were agreed. Its renewal is due on the day on which
 it expires, or some days before with **Due date of domain renewals**: the invoice comes that much earlier too, so that a
-late payment still leaves time. Customers can also renew it whenever they like: **Renew** on the page of a domain puts
-its shortest renewal into the cart, where they can choose more years, and the page **Renew domains** among their domains
-lists what they have, those that expire first before the others, and each can be put in the cart for as many years as
-its extension has a price for.
+late payment still leaves time. Customers can also renew it whenever they like: **Renew** on their page **Renewals** opens a
+form with as many years as its extension has a price for, and pays with a payment method that is kept or in another way.
+**Renew** on the page of a domain puts its shortest renewal into the cart, where they can choose more years.
 
 - It costs what the price list says **today**, for the group of the customer. What each later renewal costs stays as agreed.
 - The [extras](#extras-of-domains) of the domain are renewed with it, and so is the fee if it
@@ -1181,7 +1189,8 @@ is invoiced for the service and its add-ons, and a credit note takes back what i
 for the rest of the time.
 
 The customer gets a mail that says when the service ends. If the domain of the service is with you too and renews
-itself, the form offers to stop that as well. Until the end comes, staff can press **Withdraw cancellation**.
+itself, the form offers to stop that as well. Until the end comes, staff can press **Withdraw cancellation**, and customers
+can switch **Auto-renewal** on again on [their page of renewals](#all-renewals-of-a-customer).
 
 When the time comes, the account is deleted at the panel with everything in it.
 
@@ -1259,7 +1268,7 @@ was filled in for both stays as it is there, and one that was filled in only for
 
 Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
 they may still have the name of the account that is gone. It needs the permission to **Delete** customers and, as people get into
-an account by it, the one to **Decide who can sign in and who gets mails**.
+an account by it, the one to **Sign-in and contacts**.
 
 ## Customer groups
 

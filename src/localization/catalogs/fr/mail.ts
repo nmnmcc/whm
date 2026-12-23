@@ -65,6 +65,14 @@ export const mail: Messages["mail"] = {
         "Si vous n’êtes pas à l’origine de ce changement, choisissez immédiatement un nouveau mot de passe et contactez-nous : quelqu’un d’autre peut peut-être se connecter en votre nom.",
       ),
     },
+    NewSignIn: {
+      subject: "Nouvelle connexion chez {{company}}",
+      body: letter(
+        "Quelqu’un s’est connecté en votre nom chez {{company}} avec un navigateur que vous n’y aviez pas encore utilisé.",
+        "Date : {{at}}\nAppareil : {{device}}\nAdresse réseau : {{origin}}",
+        "S’il s’agit de vous, vous n’avez rien à faire. Sinon, choisissez immédiatement un nouveau mot de passe et déconnectez-vous partout ailleurs :\n{{link}}",
+      ),
+    },
     AddressChanged: {
       subject: "Votre adresse e-mail a été modifiée",
       body: letter(
@@ -455,6 +463,24 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffReplyDue: {
+      subject: "Réponse attendue pour le {{dueBy}} : {{subject}}",
+      body: paragraphs(
+        "La demande {{ticket}} attend une réponse au plus tard le {{dueBy}}. Le message auquel répondre, de {{customer}} :",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffAnswerUnsent: {
+      subject: "Non envoyée : réponse à {{subject}}",
+      body: paragraphs(
+        "Votre réponse à la demande {{ticket}} de {{customer}} n’a pas été envoyée. Elle y est conservée comme brouillon.",
+        "Motif : {{reason}}",
+        "Le dernier message de la demande :",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "Du nouveau : {{subject}}",
       body: paragraphs(
@@ -575,6 +601,14 @@ export const mail: Messages["mail"] = {
         "Personne ne lit sans doute ce qui est envoyé à cette adresse. Les autres e-mails qui en reviennent ne vous sont pas signalés pendant un mois. L’e-mail se trouve ici :\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "Campagne arrêtée : {{event}}",
+      body: paragraphs(
+        "La campagne « {{event}} » ne se poursuit pas.",
+        "Motif : {{reason}}",
+        "Une fois le problème réglé, vous pouvez la lancer ou la reprendre ici :\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Trop de connexions échouées avec {{email}}",
       body: paragraphs(
@@ -615,11 +649,13 @@ export const mail: Messages["mail"] = {
     see_quote: "Voir le devis",
     see_service: "Voir le service",
     see_mail: "Voir l’e-mail",
+    see_campaign: "Ouvrir la campagne",
     see_servers: "Voir les serveurs",
     see_statement: "Voir le relevé",
     see_ticket: "Ouvrir la demande",
     see_todo: "Ouvrir la tâche",
     sign_in: "Se connecter",
+    see_sign_ins: "Voir les connexions",
   },
   greeting: (name) => (name === null ? "Bonjour," : `Bonjour ${name},`),
   signature: (company) => `Cordialement,\n${company}`,
@@ -643,6 +679,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what} : ${before} → ${after}`,
   findings: { taken: "Repris :", open: "En attente de votre décision :", more: "La page en montre d’autres." },
   fault: "Erreur dans wsctl ; détails dans le journal du programme",
+  undelivered: (failed, of) => `${failed} e-mails sur ${of} non remis`,
   renewal: {
     automatic: (price) => `Il sera renouvelé dès que le renouvellement sera payé. Le renouvellement coûte ${price}.`,
     paid: "Le renouvellement est payé et sera effectué. Vous n’avez rien à faire.",
