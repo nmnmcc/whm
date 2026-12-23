@@ -12,6 +12,9 @@ import { vocabulary } from "./vocabulary.ts";
 
 const plural = pluralOf("en");
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "Unknown device") : `${browser} on ${system}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Invoice ${number} – ${company}`,
   keeping: (company) => `Payment method for ${company}`,
@@ -353,8 +356,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Created new recovery codes",
   RecoveryCodeUsed: () => "Used a recovery code",
   SecondStepsRemoved: () => "Removed two-step sign-in",
-  SignedIn: () => "Signed in",
-  SignInFailed: () => "Failed to sign in",
+  SignedIn: ({ device: from }) => `Signed in: ${device(from)}`,
+  SignInFailed: ({ device: from }) => `Failed to sign in: ${device(from)}`,
+  SessionsEnded: ({ name, sessions }) =>
+    `Signed ${name} out in ${plural(format.count(sessions), { one: `${format.number(sessions)} place`, other: `${format.number(sessions)} places` })}`,
   EntryLinkMade: ({ name }) => `Created a sign-in link for ${name}`,
   PhonePinMade: () => "Created a telephone PIN",
   IdentityConnected: ({ name }) => `Connected an account at ${name}`,

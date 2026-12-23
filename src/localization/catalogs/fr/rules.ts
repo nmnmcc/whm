@@ -239,6 +239,8 @@ export const rule: Messages["rule"] = {
   service_not_active: "Service non actif",
   service_not_in_state: "Impossible dans l’état du service",
   sign_in_blocked: "Trop d’échecs depuis ce réseau ; connexion bloquée pour le moment",
+  sign_in_elsewhere: "Connexion de l’équipe possible seulement depuis certains réseaux",
+  staff_networks_without_own: "Adresse actuelle dans aucun de ces réseaux",
   template_unreadable: "Modèle avec une balise non ouverte ou non fermée",
   mail_templates_name_taken: "Nom déjà utilisé par un autre modèle",
   template_variable_unknown: "Variable non disponible dans ce message",

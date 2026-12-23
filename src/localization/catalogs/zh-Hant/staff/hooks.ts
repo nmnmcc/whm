@@ -159,6 +159,7 @@ export const hooks: StaffTexts["hooks"] = {
     CampaignMoved: "郵件活動開始、暫停或結束",
     MessageSent: "已向客戶寄送訊息",
     SignedIn: "已登入",
+    SessionsEnded: "在其他位置登出",
     SignInFailed: "登入失敗",
     ActingBegun: "員工開始代客戶操作",
     PasswordChanged: "已變更密碼",

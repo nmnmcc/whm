@@ -62,6 +62,14 @@ export const mail: Messages["mail"] = {
         "如果这不是您本人的操作，可能有他人能够以您的名义登录。请立即设置新密码，并与我们联系。",
       ),
     },
+    NewSignIn: {
+      subject: "{{company}} 有新的登录",
+      body: letter(
+        "有人使用您此前未在 {{company}} 用过的浏览器，以您的名义登录。",
+        "时间：{{at}}\n设备：{{device}}\n网络地址：{{origin}}",
+        "如果是您本人，则无需任何操作。如果不是，请立即设置新密码，并在其他所有位置退出登录：\n{{link}}",
+      ),
+    },
     AddressChanged: {
       subject: "您的电子邮箱已更改",
       body: letter(
@@ -598,6 +606,7 @@ export const mail: Messages["mail"] = {
     see_ticket: "打开工单",
     see_todo: "打开待办事项",
     sign_in: "登录",
+    see_sign_ins: "查看登录情况",
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,

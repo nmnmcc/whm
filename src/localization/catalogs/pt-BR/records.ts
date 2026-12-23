@@ -13,6 +13,9 @@ import { vocabulary } from "./vocabulary.ts";
 const plural = pluralOf("pt-BR");
 const years = (n: Count) => plural(n, { one: `${n.text} ano`, many: `${n.text} de anos`, other: `${n.text} anos` });
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "Dispositivo desconhecido") : `${browser} no ${system}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Fatura ${number} – ${company}`,
   keeping: (company) => `Forma de pagamento para ${company}`,
@@ -424,8 +427,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Novos códigos de recuperação criados",
   RecoveryCodeUsed: () => "Código de recuperação usado",
   SecondStepsRemoved: () => "Acesso em duas etapas removido",
-  SignedIn: () => "Acesso à conta",
-  SignInFailed: () => "Falha no acesso à conta",
+  SignedIn: ({ device: from }) => `Acesso à conta: ${device(from)}`,
+  SignInFailed: ({ device: from }) => `Falha no acesso à conta: ${device(from)}`,
+  SessionsEnded: ({ name, sessions }) =>
+    `Saída de ${name} em ${plural(format.count(sessions), { one: `${format.number(sessions)} lugar`, many: `${format.number(sessions)} de lugares`, other: `${format.number(sessions)} lugares` })}`,
   EntryLinkMade: ({ name }) => `Link de acesso para ${name} criado`,
   PhonePinMade: () => "PIN de telefone criado",
   IdentityConnected: ({ name }) => `Conta de ${name} vinculada`,

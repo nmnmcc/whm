@@ -9,6 +9,9 @@ import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "未知设备") : `${system} 上的 ${browser}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 账单 ${number}`,
   keeping: (company) => `${company} – 付款方式`,
@@ -393,8 +396,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "生成新的恢复码",
   RecoveryCodeUsed: () => "使用恢复码",
   SecondStepsRemoved: () => "取消两步验证",
-  SignedIn: () => "登录",
-  SignInFailed: () => "登录失败",
+  SignedIn: ({ device: from }) => `登录：${device(from)}`,
+  SignInFailed: ({ device: from }) => `登录失败：${device(from)}`,
+  SessionsEnded: ({ name, sessions }) => `已让 ${name} 在 ${format.number(sessions)} 处退出登录`,
   EntryLinkMade: ({ name }) => `为 ${name} 创建登录链接`,
   PhonePinMade: () => "生成电话 PIN 码",
   IdentityConnected: ({ name }) => `关联 ${name} 账户`,

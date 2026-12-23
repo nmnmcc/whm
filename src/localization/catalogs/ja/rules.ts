@@ -235,6 +235,8 @@ export const rule: Messages["rule"] = {
   service_not_active: "サービスは有効ではありません",
   service_not_in_state: "サービスの現在の状態では操作できません",
   sign_in_blocked: "このネットワークからの失敗が多すぎるため、ログインを一時的に停止しています",
+  sign_in_elsewhere: "スタッフのログインは特定のネットワークからのみ可能",
+  staff_networks_without_own: "現在使用中のアドレスがどのネットワークにも含まれていません",
   template_unreadable: "テンプレートに、開始または終了のないタグがあります",
   mail_templates_name_taken: "この名前は別のテンプレートで使われています",
   template_variable_unknown: "このメールでは使えない変数があります",

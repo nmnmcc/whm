@@ -158,6 +158,7 @@ export const hooks = {
     CampaignMoved: "Campaign begun, paused or ended",
     MessageSent: "Message sent to customers",
     SignedIn: "Signed in",
+    SessionsEnded: "Signed out elsewhere",
     SignInFailed: "Failed attempt to sign in",
     ActingBegun: "Staff began to act for a customer",
     PasswordChanged: "Password changed",

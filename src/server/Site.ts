@@ -4,6 +4,7 @@ import { HttpApiClient } from "effect/http-api";
 
 import { PictureRoute } from "#components/Pictures";
 import { CustomerRoute } from "#customer/routes";
+import type { Realm } from "#domain/Access";
 import { CustomerSide } from "#domain/api/CustomerSide";
 import type { Event } from "#domain/Hooks";
 import type {
@@ -108,6 +109,10 @@ export const payMethodsPage = (side: Side, id: CustomerId) =>
 
 /** Where customers sign in. */
 export const signInPage = link(() => CustomerRoute.SignIn.href());
+
+/** Where somebody sees how and where they are signed in. */
+export const securityPage = (realm: Realm) =>
+  link(() => (realm === "staff" ? StaffRoute : CustomerRoute).Security.href());
 
 export const servicePage = (id: ServiceId) => link(() => CustomerRoute.Service.href({ params: { id } }));
 export const domainPage = (id: DomainId) => link(() => CustomerRoute.Domain.href({ params: { id } }));

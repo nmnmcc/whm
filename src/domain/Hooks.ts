@@ -235,6 +235,7 @@ export const needsOfEvent = {
   CampaignMoved: "customers",
 
   SignedIn: "logs",
+  SessionsEnded: "logs",
   SignInFailed: "logs",
   ActingBegun: "logs",
   PasswordChanged: "logs",

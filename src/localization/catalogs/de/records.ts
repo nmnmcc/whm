@@ -13,6 +13,9 @@ import { vocabulary } from "./vocabulary.ts";
 const plural = pluralOf("de");
 const years = (n: Count) => plural(n, { one: `${n.text} Jahr`, other: `${n.text} Jahre` });
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "Unbekanntes Gerät") : `${browser} unter ${system}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Rechnung ${number} – ${company}`,
   keeping: (company) => `Zahlungsmittel für ${company}`,
@@ -432,8 +435,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Neue Wiederherstellungscodes erzeugt",
   RecoveryCodeUsed: () => "Wiederherstellungscode verwendet",
   SecondStepsRemoved: () => "Anmeldung in zwei Schritten aufgehoben",
-  SignedIn: () => "Angemeldet",
-  SignInFailed: () => "Anmeldung fehlgeschlagen",
+  SignedIn: ({ device: from }) => `Angemeldet: ${device(from)}`,
+  SignInFailed: ({ device: from }) => `Anmeldung fehlgeschlagen: ${device(from)}`,
+  SessionsEnded: ({ name, sessions }) =>
+    `${name} an ${plural(format.count(sessions), { one: `${format.number(sessions)} Ort`, other: `${format.number(sessions)} Orten` })} abgemeldet`,
   EntryLinkMade: ({ name }) => `Anmeldelink für ${name} erstellt`,
   PhonePinMade: () => "Telefon-PIN erstellt",
   IdentityConnected: ({ name }) => `Konto bei ${name} verbunden`,

@@ -235,6 +235,8 @@ export const rule: Messages["rule"] = {
   service_not_active: "服務未處於有效狀態",
   service_not_in_state: "服務目前狀態不允許此操作",
   sign_in_blocked: "此網路失敗次數過多；登入暫時遭封鎖",
+  sign_in_elsewhere: "員工只能從特定網路登入",
+  staff_networks_without_own: "目前使用的位址不在這些網路中",
   template_unreadable: "範本中有未開啟或未關閉的標籤",
   mail_templates_name_taken: "名稱已被其他範本使用",
   template_variable_unknown: "此郵件沒有該變數",

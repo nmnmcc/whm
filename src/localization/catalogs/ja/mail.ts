@@ -65,6 +65,14 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合は、第三者がお客様の名前でログインできるおそれがあります。至急、新しいパスワードを設定し、当社までご連絡ください。",
       ),
     },
+    NewSignIn: {
+      subject: "{{company}} への新しいログイン",
+      body: letter(
+        "これまで {{company}} で使われたことのないブラウザーから、お客様の名前でログインがありました。",
+        "日時：{{at}}\n端末：{{device}}\nネットワークアドレス：{{origin}}",
+        "ご本人によるログインの場合、お手続きは必要ありません。お心当たりがない場合は、至急、新しいパスワードを設定し、ほかのすべての場所でログアウトしてください。\n{{link}}",
+      ),
+    },
     AddressChanged: {
       subject: "メールアドレスが変更されました",
       body: letter(
@@ -647,6 +655,7 @@ export const mail: Messages["mail"] = {
     see_ticket: "お問い合わせを開く",
     see_todo: "タスクを開く",
     sign_in: "ログイン",
+    see_sign_ins: "ログイン状況を確認する",
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,

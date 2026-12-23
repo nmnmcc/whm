@@ -1,7 +1,8 @@
 /**
  * Who is signed in. A session is known by a random token, which the browser
  * keeps in a cookie and of which only the digest is stored. It ends by itself
- * when it has not been used for a while, and after a fixed time in any case.
+ * when it has not been used for a while, and after some time in any case. The
+ * operator says how long that is.
  *
  * A session of a person says which account they have chosen, and nothing about
  * what they may do there. That is looked up each time, so that whoever is let
@@ -10,22 +11,29 @@
  * An administrator who acts for a customer has a session of that customer
  * besides their own. It names the administrator, and so does the log.
  */
-import { and, asc, eq, gt, isNotNull, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
+import { and, asc, desc, eq, getTableColumns, gt, isNotNull, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
+import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
 import { Base64 } from "effect/encoding";
 
-import type { CustomerSession, StaffSession, UserSession } from "#domain/Access";
-import type { CustomerId, PortraitId, UserId } from "#domain/Ids";
+import { type CustomerSession, Realm, type StaffSession, type UserSession } from "#domain/Access";
+import type { CustomerId, PortraitId, SessionId, UserId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
+import type { SessionView } from "#domain/Sessions";
+import type { Settings } from "#domain/Settings";
 import type { Membership } from "#domain/Users";
 import { ContactPermission } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import { Arrival } from "./Arrivals.ts";
+import * as Blocks from "./Blocks.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import * as Logins from "./Logins.ts";
 import { Account, asked, auditAccount, auditPerson, first, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
@@ -37,11 +45,21 @@ type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "keyId
 /** For how long it is not written down that a session is still used. */
 const untold = Duration.minutes(5);
 
+type Lifetimes = Pick<Settings, "customerIdleHours" | "customerSessionDays" | "staffIdleMinutes" | "staffSessionHours">;
+
 /** How long a session lasts without being used, and at all. */
-const lifetimeOf = ({ adminId }: Seat) =>
-  Predicate.isNullish(adminId)
-    ? { unused: Duration.days(14), total: Duration.days(90) }
-    : { unused: Duration.hours(12), total: Duration.days(7) };
+export const lifetimeOf = (realm: Realm, settings: Lifetimes) =>
+  realm === "staff"
+    ? { unused: Duration.minutes(settings.staffIdleMinutes), total: Duration.hours(settings.staffSessionHours) }
+    : { unused: Duration.hours(settings.customerIdleHours), total: Duration.days(settings.customerSessionDays) };
+
+const realmOf = ({ adminId }: Seat): Realm => (Predicate.isNullish(adminId) ? "customer" : "staff");
+
+/** When a session ends if it is not used after a moment. */
+const endOf = (realm: Realm, settings: Lifetimes, createdAt: DateTime.Utc, seenAt: DateTime.Utc) => {
+  const { total, unused } = lifetimeOf(realm, settings);
+  return DateTime.min(DateTime.addDuration(seenAt, unused), DateTime.addDuration(createdAt, total));
+};
 
 /** Whether a session has not come to its end. One that a program began has none after that of the key. */
 const lasts = (now: DateTime.Utc) =>
@@ -52,12 +70,15 @@ const lasts = (now: DateTime.Utc) =>
 
 const start = Effect.fnUntraced(function* (seat: Seat, isShown: boolean) {
   const writer = yield* Writer;
-  const { now } = yield* Office;
+  const { now, settings } = yield* Office;
   const confirmedAt = isShown ? now : null;
   const { ip } = columns(yield* Actor);
+  const { device } = yield* Arrival;
   const { digest, token } = yield* Tokens.make;
-  const expiresAt = DateTime.addDuration(now, lifetimeOf(seat).unused);
-  yield* writer.insert(sessions).values({ ...seat, digest, ip, createdAt: now, seenAt: now, confirmedAt, expiresAt });
+  const expiresAt = endOf(realmOf(seat), settings, now, now);
+  yield* writer
+    .insert(sessions)
+    .values({ ...seat, digest, ip, device, createdAt: now, seenAt: now, confirmedAt, expiresAt });
   return token;
 });
 
@@ -93,6 +114,18 @@ const come = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId
     .where(and(eq(contacts.customerId, customerId), eq(contacts.userId, userId)));
 });
 
+/**
+ * Tells somebody that they, or somebody in their place, signed in with a
+ * browser that they have not used before. The first time is no news.
+ */
+const tellIfNew = Effect.fnUntraced(function* (person: Person, lastLoginAt: DateTime.Utc | null | undefined) {
+  const { before, device } = yield* Arrival;
+  if (Predicate.isNullish(lastLoginAt) || Array.contains(before, person.id)) return;
+  const { now: at } = yield* Office;
+  const { ip } = columns(yield* Actor);
+  yield* mail({ _tag: "Person", person }, { _tag: "NewSignIn", realm: Logins.realmOf(person), at, device, ip });
+});
+
 const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId | null, isShown: boolean) {
   const writer = yield* Writer;
   const { now: lastLoginAt } = yield* Office;
@@ -100,7 +133,8 @@ const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: Cust
   const person: Person = { _tag: "User", id: userId };
   yield* writer.update(users).set({ lastLoginAt, lastLoginIp }).where(eq(users.id, userId));
   if (Predicate.isNotNull(customerId)) yield* come(userId, customerId);
-  yield* auditPerson(person, { _tag: "SignedIn" }, customerId).pipe(asThemselves(person, lastLoginIp));
+  const { device } = yield* Arrival;
+  yield* auditPerson(person, { _tag: "SignedIn", device }, customerId).pipe(asThemselves(person, lastLoginIp));
   return yield* start({ userId, customerId }, isShown);
 });
 
@@ -109,16 +143,25 @@ const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: Cust
  * it at once. Answers the token of the session.
  */
 export const begin = Effect.fn("Sessions.begin")(function* (person: Person) {
+  const writer = yield* Writer;
   if (person._tag === "User") {
+    const before = yield* first(
+      writer.select({ lastLoginAt: users.lastLoginAt }).from(users).where(eq(users.id, person.id)),
+    );
+    yield* tellIfNew(person, before?.lastLoginAt);
     const [only, ...others] = yield* memberships(person.id);
     const isAlone = only !== undefined && Array.isReadonlyArrayEmpty(others);
     return yield* signInUser(person.id, isAlone ? only.id : null, true);
   }
-  const writer = yield* Writer;
   const { now: lastLoginAt } = yield* Office;
   const { ip } = columns(yield* Actor);
+  const { device } = yield* Arrival;
+  const before = yield* first(
+    writer.select({ lastLoginAt: admins.lastLoginAt }).from(admins).where(eq(admins.id, person.id)),
+  );
+  yield* tellIfNew(person, before?.lastLoginAt);
   yield* writer.update(admins).set({ lastLoginAt }).where(eq(admins.id, person.id));
-  yield* auditPerson(person, { _tag: "SignedIn" }).pipe(asThemselves(person, ip));
+  yield* auditPerson(person, { _tag: "SignedIn", device }).pipe(asThemselves(person, ip));
   return yield* start({ adminId: person.id }, true);
 });
 
@@ -207,31 +250,87 @@ export const confirm = Effect.fn("Sessions.confirm")(function* (token: Redacted.
     .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
 });
 
-/** Signs someone out everywhere, except where they are now. */
+/** Signs someone out everywhere, except where they are now. Answers in how many places. */
 export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, here?: Redacted.Redacted) {
   const writer = yield* Writer;
   const kept = here === undefined ? undefined : ne(sessions.digest, yield* Tokens.digestOf(here));
-  yield* writer.delete(sessions).where(and(isOf(person), kept));
+  const ended = yield* writer
+    .delete(sessions)
+    .where(and(isOf(person), kept))
+    .returning({ id: sessions.id });
+  return ended.length;
 });
 
-/** Signs out. Who stops being an administrator also stops acting for customers. */
-export const end = Effect.fn("Sessions.end")(function* (token: Redacted.Redacted) {
+/** Ends a session, if there is one. Who stops being an administrator also stops acting for customers. */
+const close = Effect.fnUntraced(function* (which: SQL | undefined) {
   const writer = yield* Writer;
-  const ended = yield* first(
-    writer
-      .delete(sessions)
-      .where(eq(sessions.digest, yield* Tokens.digestOf(token)))
-      .returning(),
-  );
-  if (ended === undefined || Predicate.isNull(ended.adminId) || Predicate.isNotNull(ended.customerId)) return;
+  const ended = yield* first(writer.delete(sessions).where(which).returning());
+  if (ended === undefined || Predicate.isNull(ended.adminId) || Predicate.isNotNull(ended.customerId)) return ended;
   yield* writer.delete(sessions).where(and(eq(sessions.adminId, ended.adminId), isNotNull(sessions.customerId)));
+  return ended;
+});
+
+/** Signs out. */
+export const end = Effect.fn("Sessions.end")(function* (token: Redacted.Redacted) {
+  yield* close(eq(sessions.digest, yield* Tokens.digestOf(token)));
+});
+
+/** Everywhere that somebody is signed in, the place used last first. Whoever asks may be in one of them. */
+export const list = Effect.fn("Sessions.list")(function* (person: Person, here: Redacted.Redacted | null) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const digest = yield* Tokens.digestOf(here ?? Redacted.make(""));
+  const found = yield* read
+    .select({
+      ...Struct.pick(getTableColumns(sessions), ["createdAt", "device", "expiresAt", "id", "ip", "seenAt"]),
+      account: { id: customers.id, name: customers.name },
+      isHere: sql<boolean>`${eq(sessions.digest, digest)}`,
+    })
+    .from(sessions)
+    .leftJoin(customers, eq(customers.id, sessions.customerId))
+    .where(and(isOf(person), lasts(now)))
+    .orderBy(desc(sessions.seenAt), desc(sessions.id));
+  return found satisfies ReadonlyArray<SessionView>;
+});
+
+const noteEnds = Effect.fnUntraced(function* (person: Person, ended: number) {
+  const { name } = yield* Logins.byPerson(person);
+  yield* auditPerson(person, { _tag: "SessionsEnded", name, sessions: ended });
+});
+
+/** Signs somebody out in one place. */
+export const endOne = Effect.fn("Sessions.endOne")(function* (person: Person, id: SessionId) {
+  yield* asked(close(and(eq(sessions.id, id), isOf(person))));
+  yield* noteEnds(person, 1);
+});
+
+/** Signs somebody out everywhere, except where they ask for it themselves. */
+export const endOthers = Effect.fn("Sessions.endOthers")(function* (person: Person, here: Redacted.Redacted | null) {
+  const ended = yield* endAll(person, here ?? undefined);
+  if (ended > 0) yield* noteEnds(person, ended);
+});
+
+const after = (moment: PgColumn, duration: Duration.Duration) =>
+  sql`${moment} + make_interval(secs => ${Duration.toSeconds(duration)})`;
+
+/** Has the sessions that there are end as early as they would if they had begun under the rules as they are now. */
+export const shorten = Effect.fn("Sessions.shorten")(function* (settings: Lifetimes) {
+  const writer = yield* Writer;
+  yield* Effect.forEach(Realm.literals, (realm) => {
+    const { total, unused } = lifetimeOf(realm, settings);
+    const ends = [sessions.expiresAt, after(sessions.seenAt, unused), after(sessions.createdAt, total)];
+    return writer
+      .update(sessions)
+      .set({ expiresAt: sql`least(${sql.join(ends, sql`, `)})` })
+      .where((realm === "staff" ? isNotNull : isNull)(sessions.adminId));
+  });
 });
 
 /** Notes that a session is used, every few minutes and not with every request, and gives it more time. */
 const prolong = Effect.fnUntraced(function* (session: Session, now: DateTime.Utc) {
-  const { total, unused } = lifetimeOf(session);
   if (DateTime.isGreaterThan(DateTime.addDuration(session.seenAt, untold), now)) return;
-  const expiresAt = DateTime.min(DateTime.addDuration(now, unused), DateTime.addDuration(session.createdAt, total));
+  const { settings } = yield* office;
+  const expiresAt = endOf(realmOf(session), settings, session.createdAt, now);
   const { transaction } = yield* Database;
   yield* transaction(
     Writer.use((writer) =>
@@ -382,14 +481,21 @@ const rememberedStaff = remembering<Option.Option<StaffSession>>();
 const rememberedUsers = remembering<Option.Option<UserSession>>();
 const rememberedCustomers = remembering<Option.Option<CustomerSession>>();
 
-/** The administrator whose session has the token. */
-export const staffOf = (token: Redacted.Redacted) =>
-  Effect.flatMap(Tokens.digestOf(token), (digest) => rememberedStaff(Base64.encode(digest), findStaff(digest)));
+/** The administrator whose session has the token, if they are where staff may be. */
+export const staffOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
+  if (!(yield* Blocks.isStaffPlace(ip))) return Option.none<StaffSession>();
+  const digest = yield* Tokens.digestOf(token);
+  return yield* rememberedStaff(Base64.encode(digest), findStaff(digest));
+});
 
 /** The person whose session has the token, whether or not they have chosen an account. */
 export const userOf = (token: Redacted.Redacted) =>
   Effect.flatMap(Tokens.digestOf(token), (digest) => rememberedUsers(Base64.encode(digest), findUser(digest)));
 
-/** The account in which whoever has the token works, and who that is. */
-export const customerOf = (token: Redacted.Redacted) =>
-  Effect.flatMap(Tokens.digestOf(token), (digest) => rememberedCustomers(Base64.encode(digest), findCustomer(digest)));
+/** The account in which whoever has the token works, and who that is. An administrator is where staff may be. */
+export const customerOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
+  const digest = yield* Tokens.digestOf(token);
+  const found = yield* rememberedCustomers(Base64.encode(digest), findCustomer(digest));
+  const isAway = Option.exists(found, ({ as }) => as._tag === "Staff") && !(yield* Blocks.isStaffPlace(ip));
+  return isAway ? Option.none<CustomerSession>() : found;
+});

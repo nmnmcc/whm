@@ -43,6 +43,7 @@ import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Reach } from "#server/security/Reach";
+import * as Settings from "#server/Settings";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
@@ -198,6 +199,15 @@ const recover = Command.make(
   Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system)))),
 );
 
+const unlock = Command.make("unlock", {}, () =>
+  operation(Settings.save({ staffNetworks: [] })).pipe(
+    Effect.andThen(Console.log("Staff and their programs get in from every network again.")),
+  ),
+).pipe(
+  Command.withDescription("Let staff in from every network again, if none is left from which they get in"),
+  Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system)))),
+);
+
 const receive = Command.make("receive", {}, () =>
   // oxlint-disable-next-line effecttsgo/strict-effect-provide -- A mail server has to be told as well that this failed.
   Stdio.Stdio.use(({ stdin }) => Inbound.receive(stdin).pipe(Effect.provide(core), Inbound.forMailServers)),
@@ -302,6 +312,7 @@ Command.make("wsctl").pipe(
     Command.provide(work, installed),
     importing,
     recover,
+    unlock,
     receive,
     plugins,
     keygen,

@@ -31,6 +31,7 @@ import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
 
+import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
 import { closedIn, frameOf } from "../Front.ts";
 import { escaped } from "../Markup.ts";
@@ -41,8 +42,10 @@ import * as Payments from "../Payments.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import { siteView } from "../Surroundings.ts";
+import { address } from "./Access.ts";
 import { Assets } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
+import * as Blocking from "./Blocking.ts";
 import * as Look from "./Look.ts";
 import { othersOf } from "./Others.ts";
 import { type Admitted, alongside, nobody, policy } from "./Policy.ts";
@@ -324,10 +327,11 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     clients: Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer, Confirmer.layer),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(customerCookie);
+      const ip = yield* address;
       return {
         person: Option.getOrNull(yield* Sessions.userOf(token)),
-        session: Option.getOrNull(yield* Sessions.customerOf(token)),
-        isStaff: Option.isSome(yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie))),
+        session: Option.getOrNull(yield* Sessions.customerOf(token, ip)),
+        isStaff: Option.isSome(yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie), ip)),
         closedIssues: closedIssuesOf(yield* HttpServerRequest.HttpServerRequest),
       };
     }),
@@ -389,10 +393,10 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
     clients: Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer, Confirmer.layer),
-    viewer: HttpApiBuilder.securityDecode(staffCookie).pipe(
-      Effect.flatMap(Sessions.staffOf),
-      Effect.map((found) => ({ session: Option.getOrNull(found) })),
-    ),
+    viewer: Effect.gen(function* () {
+      const token = yield* HttpApiBuilder.securityDecode(staffCookie);
+      return { session: Option.getOrNull(yield* Sessions.staffOf(token, yield* address)) };
+    }),
     preferences: ({ session }) => session,
     detour: ({ session }, route: Staff.StaffRoute, here) =>
       session === null
@@ -434,7 +438,11 @@ export const layer = HttpRouter.use((router) =>
     yield* Effect.forEach(Customer.secret, (name) =>
       router.add("GET", CustomerRoute.routes[name].path, forCustomers, { redactedParams: ["token"] }),
     );
-    const forStaff = yield* staff;
+    const shown = yield* staff;
+    const forStaff = Effect.gen(function* () {
+      const isThere = yield* Blocks.isStaffPlace(yield* address);
+      return yield* isThere ? shown : Blocking.refusal(yield* HttpServerRequest.HttpServerRequest);
+    });
     yield* router.add("GET", "/admin", forStaff);
     yield* router.add("GET", "/admin/*", forStaff);
     yield* router.add("GET", StaffRoute.routes.Installation.path, forStaff, { redactedParams: ["token"] });

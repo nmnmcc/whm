@@ -137,6 +137,11 @@ export const settings: Messages["settings"] = {
     blockStaffAfter: { label: "Falhas de acesso da equipe antes de uma pausa" },
     blockStaffFor: { label: "Duração da pausa (minutos)" },
     trustedNetworks: { label: "Redes que nunca são bloqueadas", help: "Uma por linha, por exemplo 198.51.100.0/24" },
+    staffNetworks: { label: "Redes de onde a equipe tem acesso", help: "Uma por linha; vazio para qualquer lugar" },
+    staffIdleMinutes: { label: "Saída da equipe por inatividade (minutos)" },
+    staffSessionHours: { label: "Saída da equipe em qualquer caso (horas)" },
+    customerIdleHours: { label: "Saída de clientes por inatividade (horas)" },
+    customerSessionDays: { label: "Saída de clientes em qualquer caso (dias)" },
 
     projects: { label: "Projetos" },
     projectRate: { label: "Valor por hora" },

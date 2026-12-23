@@ -12,6 +12,7 @@ import type { BlockId } from "#domain/Ids";
 import { isWithin, networkOfVisitor } from "#domain/Network";
 
 import { Actor, columns } from "./Actor.ts";
+import { Arrival } from "./Arrivals.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -48,6 +49,13 @@ export const isKeptOut = Effect.fn("Blocks.isKeptOut")(function* (ip: string, fr
   );
   return isWithin(found, ip) && !isWithin(settings.trustedNetworks, ip);
 });
+
+/** Whether staff and their programs get in from where they are. If no network is named, they do from anywhere. */
+export const isStaffPlace = (ip: string) =>
+  Effect.map(
+    office,
+    ({ settings: { staffNetworks } }) => Array.isReadonlyArrayEmpty(staffNetworks) || isWithin(staffNetworks, ip),
+  );
 
 /** Nobody shuts themselves out, as they could not take it back. */
 const refuseOwn = Effect.fnUntraced(function* (network: IpNetwork.IpNetwork) {
@@ -118,7 +126,7 @@ const failuresFrom = Effect.fnUntraced(function* (network: IpNetwork.IpNetwork, 
 
 /** Writes down that somebody has failed to sign in, and what follows from that for where they come from. */
 export const noteFailure = Effect.fn("Blocks.noteFailure")(function* ({ email, person }: Login) {
-  yield* auditPerson(person, { _tag: "SignInFailed" });
+  yield* auditPerson(person, { _tag: "SignInFailed", device: (yield* Arrival).device });
   if (person._tag === "User") return;
   const { now, settings } = yield* Office;
   const { ip } = columns(yield* Actor);

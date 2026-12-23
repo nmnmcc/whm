@@ -37,6 +37,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   return {
     amount: money(25),
     awaitedUntil: format.day(addDays(today, 14)),
+    at: format.instantWithZone(now),
     balance,
     closing: money(-8),
     actor: sample.customer,
@@ -46,6 +47,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     cycle: messages.vocabulary.cycle.monthly,
     day: format.day(today),
     details: `${messages.event.customer}: ${sample.customer}\n${messages.event.product}: ${product}`,
+    device: messages.device({ browser: "Firefox", system: "Windows" }),
     domain,
     domains: [{ domain, expiresOn, link }],
     daysLate: format.days(3),
@@ -78,6 +80,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     notice: format.number(1),
     opinion: link,
     order: "4820175536",
+    origin: "203.0.113.10",
     owner: sample.customer,
     password: Redacted.make("Example-Password-1"),
     paidOut: money(25),

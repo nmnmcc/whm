@@ -30,6 +30,7 @@ import { Forbidden } from "#domain/Errors";
 import type { AdminId, UserId } from "#domain/Ids";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
+import { SessionView } from "#domain/Sessions";
 import { ApiKeyInput } from "#domain/Staff";
 import { Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
@@ -212,8 +213,12 @@ describe("The contract", () => {
     // What takes access away opens nothing, and neither does how the first page of a role is arranged, nor what tells only
     // whether something heard is right.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
+      "admins.endSessions",
+      "admins.endSession",
       "admins.arrangeRole",
       "customers.removeContact",
+      "users.endSessions",
+      "users.endSession",
       "users.comparePhonePin",
       "backups.makeCopy",
     ]);
@@ -331,11 +336,11 @@ const services = Layer.effectDiscard(makeAdmin("everything", ["all"])).pipe(
 
 const isLetIn = (status: number) => status !== 401 && status !== 403;
 
-const signIn = (secret: string) =>
+const signIn = (secret: string, more: Readonly<Record<string, string>> = {}) =>
   proven((headers) =>
     send("/api/sessions/staff", {
       method: "POST",
-      headers,
+      headers: { ...headers, ...more },
       body: { email: " Grace@Example.com", password: secret, code: null },
     }),
   );
@@ -948,10 +953,23 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual((yield* signIn("wrong")).status, 409);
       const { headers, status } = yield* signIn(Redacted.value(password));
       assert.strictEqual(status, 200);
-      const [cookie, ...attributes] = String.split("; ")(headers.get("set-cookie") ?? "");
+      const [session = "", keepsake = ""] = headers.getSetCookie();
+      const [cookie, ...attributes] = String.split("; ")(session);
       assert.sameMembers(attributes, ["Max-Age=604800", "Path=/", "HttpOnly", "Secure", "SameSite=Lax"]);
+      // Whoever comes back with the same browser is known by its note, which lets nobody in.
+      const [note] = String.split("; ")(keepsake);
+      assert.match(note, /^__Host-wsctl-known=/);
+      assert.strictEqual(yield* statusWith("/api/staff/self", note), 401);
       const now = statusWith("/api/staff/self", cookie);
       assert.strictEqual(yield* now, 200);
+      yield* signIn(Redacted.value(password), { cookie: note, "user-agent": "Firefox/146.0" });
+      assert.strictEqual(yield* World.mailsOf("NewSignIn"), 0);
+      const places = yield* send("/api/staff/self/sign-in/sessions", { headers: { cookie } });
+      const seen = yield* bodyOf(places, Schema.Array(Schema.toCodecJson(SessionView)));
+      assert.deepStrictEqual(Array.map(seen, Struct.pick(["device", "isHere"])), [
+        { device: { browser: "Firefox", system: null }, isHere: false },
+        { device: { browser: null, system: null }, isHere: true },
+      ]);
       yield* send("/api/sessions/staff", { method: "DELETE", headers: { cookie } });
       assert.strictEqual(yield* now, 401);
     }),

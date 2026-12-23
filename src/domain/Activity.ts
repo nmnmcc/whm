@@ -18,6 +18,7 @@ import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
+import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
 import { Term } from "./Terms.ts";
@@ -421,8 +422,10 @@ export const Activity = Schema.TaggedUnion({
   RecoveryCodeUsed: {},
   /** Staff let someone in who has lost everything that they could show besides the password. */
   SecondStepsRemoved: {},
-  SignedIn: {},
-  SignInFailed: {},
+  SignedIn: { device: Device },
+  SignInFailed: { device: Device },
+  /** Somebody was signed out elsewhere, by themselves or by a colleague. */
+  SessionsEnded: { name: Text, sessions: Schema.Int },
   /** Someone can come into the account with a link, for some minutes. */
   EntryLinkMade: { name: Text },
   /** An account at another service with which they sign in. */

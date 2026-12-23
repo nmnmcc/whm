@@ -29,6 +29,7 @@ import type { Limit, MachineAction } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { DeliveryState } from "#domain/Peppol";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
+import type { Device } from "#domain/Sessions";
 import type { RuleName, Section } from "#domain/Settings";
 import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
@@ -456,6 +457,8 @@ export interface Messages {
   readonly credit: (format: Format) => Cases<CreditReason>;
   /** What the log says. */
   readonly activity: (format: Format) => Cases<Activity>;
+  /** With what somebody came. */
+  readonly device: (device: Device) => string;
   /** What those are told besides who have hooks lead to a channel or a mail address. */
   readonly event: {
     readonly customer: string;

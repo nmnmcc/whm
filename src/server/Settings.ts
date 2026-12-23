@@ -2,8 +2,10 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Equal, Schema, Struct } from "effect";
 
+import { isWithin } from "#domain/Network";
 import { type SafeguardsChange, type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
 
+import { Actor, columns } from "./Actor.ts";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -18,6 +20,7 @@ import {
 } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import { verifyArea, verifyRegistrant } from "./Places.ts";
+import * as Sessions from "./Sessions.ts";
 
 const encode = Schema.encodeEffect(KeptSettings);
 
@@ -65,6 +68,14 @@ const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...
   };
 });
 
+/** The rules that say how long people stay signed in. */
+const lifetimes: ReadonlyArray<string> = [
+  "customerIdleHours",
+  "customerSessionDays",
+  "staffIdleMinutes",
+  "staffSessionHours",
+];
+
 /** Saves some of the rules, or all. The log names those that are others than before. */
 export const save = Effect.fn("Settings.save")(function* (given: Change) {
   const { format, messages } = yield* officeWording;
@@ -75,6 +86,11 @@ export const save = Effect.fn("Settings.save")(function* (given: Change) {
   const after = yield* store(next);
   const changed = Array.filter(Struct.keys(SettingsForm.to.fields), (key) => !Equal.equals(before[key], after[key]));
   if (changed.length === 0) return undefined;
+  // Whoever is not there could not take it back.
+  const { ip } = columns(yield* Actor);
+  const isAway = Array.isReadonlyArrayNonEmpty(next.staffNetworks) && !isWithin(next.staffNetworks, ip);
+  if (Array.contains(changed, "staffNetworks") && isAway) return yield* refuse("staff_networks_without_own");
+  if (Array.some(changed, (key) => Array.contains(lifetimes, key))) yield* Sessions.shorten(next);
   const names = Array.map(changed, (key) => messages.settings.setting[key].label);
   if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;
   return yield* audit({ _tag: "RecordSaved", record: "settings", name: format.list(names) });

@@ -686,6 +686,9 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 This removes two-step sign-in from the administrator with that address and prints a link to choose a new password, which
 works for an hour. Other administrators can be helped on the pages, in **Settings → Administrators**.
 
+If staff get in [only from certain networks](security.md#how-long-and-where), and none of them is left, `unlock` in place of
+`recover ada@example.com` lets them in from everywhere again.
+
 ## When something is wrong
 
 | What you see                                          | Where to look                                                                                                                 |

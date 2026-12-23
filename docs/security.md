@@ -178,15 +178,38 @@ came in by a [link from a portal](api.md#lead-someone-in-from-a-portal) has show
 Passkeys belong to the host name in `WSCTL_URL`. If you move wsctl to another, they do not work there, and people need
 their password, an authenticator or a recovery code.
 
-**Sessions** end by themselves:
+### How long, and where
 
-|           | Without being used | In any case after |
-| --------- | ------------------ | ----------------- |
-| Staff     | 12 hours           | 7 days            |
-| Customers | 14 days            | 90 days           |
+**Sessions** end by themselves. **Settings → Sign-in and security** says when, and what you shorten there counts at once,
+also for those who are signed in already. Before you change it, it is
+
+|           | Without being used | In any case after | What you can choose                           |
+| --------- | ------------------ | ----------------- | --------------------------------------------- |
+| Staff     | 12 hours           | 7 days            | from 15 minutes on, up to 30 days in any case |
+| Customers | 14 days            | 90 days           | from 1 hour on, up to a year in any case      |
 
 The browser keeps a random token in a cookie that scripts cannot read and that is only sent over HTTPS. The database has only
 a digest of it. Whoever changes their password is signed out everywhere else.
+
+After a laptop is stolen, nobody has to wait for that. The [API](api.md) lists everywhere that somebody is signed in, with the
+browser, the system, the network address, when it began and when it was last used, and ends one of them or all others:
+
+| Who                                       | Where                              |
+| ----------------------------------------- | ---------------------------------- |
+| Customers for themselves                  | `/api/sign-in/sessions`            |
+| Staff for themselves                      | `/api/staff/self/sign-in/sessions` |
+| Those who may change administrators       | `/api/staff/admins/{id}/sessions`  |
+| Those who may change how customers get in | `/api/staff/users/{id}/sessions`   |
+
+Whoever signs in with a browser that they have **not used before** gets a mail that names the time, the browser and the
+network address. The first time is no news, and neither is a link from a portal. A browser keeps in a cookie of its own
+who has signed in with it, for 400 days. The cookie is sealed, and lets nobody in. Whoever deletes it gets one more mail.
+
+**Networks from which staff get in** are for whoever wants the side of staff to answer only in the office or in a
+VPN. From anywhere else nobody signs in as staff, no session of
+staff and no API key works, and the pages of staff say only that they are not available there. Customers do not notice. Your own
+address has to be in the list when you save it. If your networks change and nobody gets in any more, the
+[command line](operating.md#locked-out) helps.
 
 **Links** in mails work once: for an hour to reset a password, for a day to confirm an address, for seven days to accept an
 invitation.

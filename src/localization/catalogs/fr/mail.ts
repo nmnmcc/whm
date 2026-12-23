@@ -65,6 +65,14 @@ export const mail: Messages["mail"] = {
         "Si vous n’êtes pas à l’origine de ce changement, choisissez immédiatement un nouveau mot de passe et contactez-nous : quelqu’un d’autre peut peut-être se connecter en votre nom.",
       ),
     },
+    NewSignIn: {
+      subject: "Nouvelle connexion chez {{company}}",
+      body: letter(
+        "Quelqu’un s’est connecté en votre nom chez {{company}} avec un navigateur que vous n’y aviez pas encore utilisé.",
+        "Date : {{at}}\nAppareil : {{device}}\nAdresse réseau : {{origin}}",
+        "S’il s’agit de vous, vous n’avez rien à faire. Sinon, choisissez immédiatement un nouveau mot de passe et déconnectez-vous partout ailleurs :\n{{link}}",
+      ),
+    },
     AddressChanged: {
       subject: "Votre adresse e-mail a été modifiée",
       body: letter(
@@ -647,6 +655,7 @@ export const mail: Messages["mail"] = {
     see_ticket: "Ouvrir la demande",
     see_todo: "Ouvrir la tâche",
     sign_in: "Se connecter",
+    see_sign_ins: "Voir les connexions",
   },
   greeting: (name) => (name === null ? "Bonjour," : `Bonjour ${name},`),
   signature: (company) => `Cordialement,\n${company}`,

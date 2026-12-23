@@ -31,6 +31,7 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Confirm the e-mail address, Reset the password                            | As the names say                                                                                                             |
 | Address for signing in changed                                            | As the name says. It goes to the old address                                                                                 |
 | Sign-in changed                                                           | A password or a second step was changed, or a recovery code used                                                             |
+| Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                              |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                             |
 | Order confirmation                                                        | An order was placed                                                                                                          |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                      |

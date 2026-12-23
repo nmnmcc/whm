@@ -164,6 +164,7 @@ export const hooks: StaffTexts["hooks"] = {
     CampaignMoved: "Kampagne begonnen, angehalten oder beendet",
     MessageSent: "Nachricht an die Kundschaft gesendet",
     SignedIn: "Anmeldung",
+    SessionsEnded: "Abmeldung an anderen Orten",
     SignInFailed: "Fehlgeschlagene Anmeldung",
     ActingBegun: "Team handelt im Namen eines Kundenkontos",
     PasswordChanged: "Passwort geändert",

@@ -13,6 +13,7 @@ import { MailKind } from "./Vocabulary.ts";
 export const Variable = Schema.Literals([
   "actor",
   "amount",
+  "at",
   "awaitedUntil",
   "balance",
   "change",
@@ -26,6 +27,7 @@ export const Variable = Schema.Literals([
   "deposit",
   "description",
   "details",
+  "device",
   "domain",
   "domains",
   "dueBy",
@@ -57,6 +59,7 @@ export const Variable = Schema.Literals([
   "notice",
   "opinion",
   "order",
+  "origin",
   "owner",
   "paidOut",
   "password",
@@ -183,6 +186,7 @@ const ofMessages = {
   AccountInvitation: ["customer", "link"],
   EmailChanged: ["email"],
   SignInChanged: ["change"],
+  NewSignIn: ["at", "device", "origin", "link"],
   AddressChanged: ["email"],
   OwnerChanged: ["customer", "owner"],
   OrderConfirmation: ["order", "items", "lines", "total", "link"],
@@ -263,7 +267,7 @@ export type TemplateName = typeof TemplateName.Type;
 const isMessage = Schema.is(TemplateName);
 
 /** The messages that tell people if somebody else gets in as them. */
-const warnings: ReadonlyArray<TemplateName> = ["EmailChanged", "OwnerChanged", "SignInChanged"];
+const warnings: ReadonlyArray<TemplateName> = ["EmailChanged", "NewSignIn", "OwnerChanged", "SignInChanged"];
 
 /**
  * What administrators need to change how a message is sent. Whoever writes the words around a link that lets people in
@@ -296,6 +300,7 @@ const actions = {
   VerifyEmail: "confirm_address",
   ResetPassword: "choose_password",
   Invitation: "choose_password",
+  NewSignIn: "see_sign_ins",
   AccountInvitation: "accept_invitation",
   OrderConfirmation: "see_invoice",
   InvoiceCreated: "see_invoice",

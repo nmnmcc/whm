@@ -4,6 +4,7 @@
  */
 import { Array, type Redacted, Schema, Struct } from "effect";
 
+import { Realm } from "./Access.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
@@ -45,6 +46,7 @@ import { matters } from "./Matter.ts";
 import { Warning } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { DeliveryState } from "./Peppol.ts";
+import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
@@ -94,6 +96,8 @@ export const Message = Schema.TaggedUnion({
   EmailChanged: { email: Schema.String },
   /** Goes to the one whose sign-in was changed. */
   SignInChanged: { change: SignInChange },
+  /** Somebody signed in with a browser that they have not used before. */
+  NewSignIn: { realm: Realm, at: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Goes to where everything about an account was sent before. */
   AddressChanged: { email: Schema.String },
   /** Goes to both the former owner of an account and the new one. */
@@ -282,6 +286,7 @@ export const kinds: Record<Purpose, MailKind> = {
   AccountInvitation: "general",
   EmailChanged: "general",
   SignInChanged: "general",
+  NewSignIn: "general",
   AddressChanged: "general",
   OwnerChanged: "general",
   OrderConfirmation: "product",

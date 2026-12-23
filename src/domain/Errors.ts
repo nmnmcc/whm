@@ -250,6 +250,8 @@ export const ProgramRule = Schema.Literals([
   "service_not_in_state",
   "server_full",
   "sign_in_blocked",
+  "sign_in_elsewhere",
+  "staff_networks_without_own",
   "template_unreadable",
   "template_variable_unknown",
   "field_answer",

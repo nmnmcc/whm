@@ -8,6 +8,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   primaryKey,
   snakeCase,
@@ -35,11 +36,12 @@ import type {
   CustomerId,
   CustomerNoteId,
   EmailLogId,
-  MailId,
   FormerPasswordId,
   IdentityProviderId,
+  MailId,
   PasskeyId,
   PayMethodId,
+  SessionId,
   TaxIdCheckId,
   TicketReplyId,
   UserId,
@@ -51,6 +53,7 @@ import type { AuthorityName, GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Month } from "#domain/Payments";
 import type { Phone } from "#domain/Phone";
+import type { Device } from "#domain/Sessions";
 import type { CurrencyCode, Email, Slug } from "#domain/Text";
 import {
   AccountMailKind,
@@ -562,6 +565,12 @@ export const sessions = snakeCase.table(
   "sessions",
   {
     digest: bytes().primaryKey(),
+    /** By this one it is named to people. The digest is told to nobody. */
+    id: uuid()
+      .$type<SessionId>()
+      .notNull()
+      .default(sql`uuidv7()`)
+      .unique(),
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "cascade" }),
@@ -576,6 +585,7 @@ export const sessions = snakeCase.table(
       .$type<ApiKeyId>()
       .references(() => apiKeys.id, { onDelete: "cascade" }),
     ip: text().notNull(),
+    device: jsonb().$type<Device>().notNull(),
     createdAt: instant().notNull(),
     /** When it was last used, to a few minutes. */
     seenAt: instant().notNull(),

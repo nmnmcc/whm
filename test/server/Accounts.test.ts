@@ -64,7 +64,7 @@ const answer = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect
     onSuccess: () => "done",
   });
 
-const isSignedIn = (token: Redacted.Redacted) => Effect.map(Sessions.customerOf(token), Option.isSome);
+const isSignedIn = (token: Redacted.Redacted) => Effect.map(Sessions.customerOf(token, ""), Option.isSome);
 
 const customer = Database.use(({ read }) => Effect.flatMap(known(read.query.customers.findFirst()), present));
 const person = Database.use(({ read }) => known(read.query.users.findFirst()));
@@ -85,7 +85,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
   test.effect("register, sign out and sign in again", () =>
     Effect.gen(function* () {
       const token = yield* register();
-      const session = yield* Sessions.customerOf(token);
+      const session = yield* Sessions.customerOf(token, "");
       World.isWith(Option.getOrUndefined(session), {
         name: "Ada Lovelace",
         as: { _tag: "Owner", id: (yield* customer).ownerId, name: "Ada Lovelace" },
@@ -466,7 +466,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       assert.strictEqual(root.role.name, "フルアクセス");
       assert.isTrue(Option.isNone(yield* install));
       const token = yield* World.entered("staff", { email: root.email, password, code: null }).pipe(fromHere);
-      World.isWith(Option.getOrUndefined(yield* Sessions.staffOf(token)), { name: "Root", permissions: ["all"] });
+      World.isWith(Option.getOrUndefined(yield* Sessions.staffOf(token, "")), { name: "Root", permissions: ["all"] });
       // Being an administrator does not make anybody a customer.
       assert.isFalse(yield* isSignedIn(token));
       assert.strictEqual(yield* answer(signIn({ email: root.email })), "credentials_wrong");
@@ -549,7 +549,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
         World.isWith(yield* Effect.flip(Staff.ofKey(key, elsewhere)), { why: "network" });
       }
       yield* operation(Staff.edit(agent.id, { ...agent.input, disabled: true }));
-      assert.isTrue(Option.isNone(yield* Sessions.staffOf(token)));
+      assert.isTrue(Option.isNone(yield* Sessions.staffOf(token, "")));
       World.isWith(yield* Effect.flip(Staff.ofKey(key, "192.0.2.9")), { why: "unknown" });
       assert.strictEqual(yield* answer(agent.signIn), "account_closed");
     }),
@@ -593,12 +593,12 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const own = yield* agent.signIn;
       const begin = World.onAccount(customerId, Sessions.act(agent)).pipe(acting(agent.id));
       const token = yield* begin;
-      const session = yield* Sessions.customerOf(token);
+      const session = yield* Sessions.customerOf(token, "");
       World.isWith(Option.getOrUndefined(session), {
         id: customerId,
         as: { _tag: "Staff", id: agent.id, name: "Agent" },
       });
-      assert.isTrue(Option.isNone(yield* Sessions.staffOf(token)));
+      assert.isTrue(Option.isNone(yield* Sessions.staffOf(token, "")));
       yield* operation(Sessions.end(own));
       assert.isFalse(yield* isSignedIn(token));
 

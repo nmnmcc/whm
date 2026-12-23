@@ -13,6 +13,9 @@ import { vocabulary } from "./vocabulary.ts";
 const plural = pluralOf("fr");
 const years = (n: Count) => plural(n, { one: `${n.text} an`, many: `${n.text} d’années`, other: `${n.text} ans` });
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "Appareil inconnu") : `${browser} sous ${system}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Facture ${number} – ${company}`,
   keeping: (company) => `Moyen de paiement pour ${company}`,
@@ -435,8 +438,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Création de nouveaux codes de récupération",
   RecoveryCodeUsed: () => "Utilisation d’un code de récupération",
   SecondStepsRemoved: () => "Retrait de la connexion en deux étapes",
-  SignedIn: () => "Connexion",
-  SignInFailed: () => "Échec de la connexion",
+  SignedIn: ({ device: from }) => `Connexion : ${device(from)}`,
+  SignInFailed: ({ device: from }) => `Échec de la connexion : ${device(from)}`,
+  SessionsEnded: ({ name, sessions }) =>
+    `Déconnexion de ${name} à ${plural(format.count(sessions), { one: `${format.number(sessions)} endroit`, many: `${format.number(sessions)} d’endroits`, other: `${format.number(sessions)} endroits` })}`,
   EntryLinkMade: ({ name }) => `Création d’un lien de connexion pour ${name}`,
   PhonePinMade: () => "Création d’un code téléphonique",
   IdentityConnected: ({ name }) => `Association d’un compte ${name}`,

@@ -159,6 +159,7 @@ export const hooks: StaffTexts["hooks"] = {
     CampaignMoved: "Campagne commencée, suspendue ou terminée",
     MessageSent: "Message envoyé aux clients",
     SignedIn: "Connexion",
+    SessionsEnded: "Déconnexion à d’autres endroits",
     SignInFailed: "Échec d’une connexion",
     ActingBegun: "L’équipe intervient au nom d’un client",
     PasswordChanged: "Mot de passe changé",

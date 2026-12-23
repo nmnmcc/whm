@@ -62,6 +62,14 @@ export const mail: Messages["mail"] = {
         "Se não foi você, escolha imediatamente uma nova senha e entre em contato conosco, pois outra pessoa pode conseguir entrar em seu nome.",
       ),
     },
+    NewSignIn: {
+      subject: "Novo acesso à {{company}}",
+      body: letter(
+        "Alguém entrou em seu nome na {{company}} com um navegador que você ainda não tinha usado lá.",
+        "Horário: {{at}}\nDispositivo: {{device}}\nEndereço de rede: {{origin}}",
+        "Se foi você, não é preciso fazer nada. Se não foi, escolha imediatamente uma nova senha e saia de todos os outros lugares:\n{{link}}",
+      ),
+    },
     AddressChanged: {
       subject: "Seu endereço de e-mail foi alterado",
       body: letter(
@@ -633,6 +641,7 @@ export const mail: Messages["mail"] = {
     see_ticket: "Abrir chamado",
     see_todo: "Abrir tarefa",
     sign_in: "Entrar",
+    see_sign_ins: "Ver seus acessos",
   },
   greeting: (name) => (name === null ? "Olá!" : `Olá, ${name}!`),
   signature: (company) => `Atenciosamente,\n${company}`,

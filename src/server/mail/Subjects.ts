@@ -557,6 +557,17 @@ const abouts = {
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   SignInChanged: ({ change }) =>
     Effect.succeed({ facts: ({ messages }) => ({ change: messages.mail.signInChange[change] }) }),
+  NewSignIn: Effect.fnUntraced(function* ({ at, device, ip, realm }) {
+    const { href: link } = yield* Site.securityPage(realm);
+    return {
+      facts: ({ format, messages }) => ({
+        at: format.instantWithZone(at),
+        device: messages.device(device),
+        origin: ip,
+        link,
+      }),
+    };
+  }),
   AddressChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   OwnerChanged: Effect.fnUntraced(function* ({ customerId: id }) {
     const { read } = yield* Database;

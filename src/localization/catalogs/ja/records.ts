@@ -9,6 +9,9 @@ import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "不明な端末") : `${system} の ${browser}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 請求書 ${number}`,
   keeping: (company) => `${company} – お支払い方法`,
@@ -401,8 +404,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "リカバリーコードを再作成",
   RecoveryCodeUsed: () => "リカバリーコードを使用",
   SecondStepsRemoved: () => "2 段階認証を解除",
-  SignedIn: () => "ログイン",
-  SignInFailed: () => "ログインに失敗",
+  SignedIn: ({ device: from }) => `ログイン：${device(from)}`,
+  SignInFailed: ({ device: from }) => `ログインに失敗：${device(from)}`,
+  SessionsEnded: ({ name, sessions }) => `${name} を ${format.number(sessions)} か所でログアウト`,
   EntryLinkMade: ({ name }) => `${name} のログインリンクを作成`,
   PhonePinMade: () => "電話用 PIN を作成",
   IdentityConnected: ({ name }) => `${name} のアカウントを連携`,
