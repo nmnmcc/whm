@@ -1,4 +1,11 @@
-/* The manual: its pages in the drawer, the text, and the headings of a page at its other side. */
+/*
+ * The manual: its pages in the drawer, the text, and the headings of a page at its other side. It looks as wsctl itself
+ * does. What no page of it uses is left out of the file that visitors get (`Style.ts`).
+ */
+@import "../style/index.css";
+@import "./frame.css";
+@import "./bars.css";
+
 @layer pages {
   /* The search is in the bar, and as large before its script as after. */
   .search-place {
@@ -9,13 +16,6 @@
   @media (width >= 600px) {
     .search-place {
       inline-size: clamp(12rem, 26vw, 24rem);
-    }
-  }
-
-  /* The sign stands for the name where the bar has no room for both. */
-  @media (width < 420px) {
-    .site-manual .top-brand > span {
-      display: none;
     }
   }
 
@@ -55,7 +55,7 @@
     border-color: var(--ink);
     font-weight: 700;
   }
-  .site-manual summary {
+  .site summary {
     display: flex;
     align-items: center;
     gap: var(--gap-s);
@@ -63,16 +63,16 @@
     cursor: pointer;
     list-style: none;
   }
-  .site-manual summary::-webkit-details-marker {
+  .site summary::-webkit-details-marker {
     display: none;
   }
-  .site-manual summary:hover {
+  .site summary:hover {
     background: var(--field);
   }
-  .site-manual summary > .icon:last-child {
+  .site summary > .icon:last-child {
     margin-inline-start: auto;
   }
-  .site-manual details[open] > summary > .icon:last-child {
+  .site details[open] > summary > .icon:last-child {
     rotate: 180deg;
   }
   .pages summary {
@@ -315,22 +315,22 @@
 
   /* With room for it, the drawer stays beside the text. */
   @media (width >= 1000px) {
-    .site-manual {
+    .site {
       display: grid;
       grid-template: auto minmax(0, 1fr) auto / 18rem minmax(0, 1fr);
     }
-    .site-manual > .top {
+    .site > .top {
       grid-column: 1 / -1;
     }
-    .site-manual .top-menu,
-    .site-manual .drawer-ways {
+    .site .top-menu,
+    .site .drawer-ways {
       display: none;
     }
-    .site-manual .drawer-ways + .pages {
+    .site .drawer-ways + .pages {
       margin: 0;
       border: 0;
     }
-    .site-manual > .drawer {
+    .site > .drawer {
       position: sticky;
       inset-block: var(--bar) auto;
       display: block;
@@ -339,7 +339,7 @@
       padding-inline-start: calc(var(--margin) - var(--gap-m));
       translate: none;
     }
-    .site-manual > .bottom {
+    .site > .bottom {
       grid-column: 2;
     }
   }

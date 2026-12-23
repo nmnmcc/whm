@@ -40,4 +40,25 @@
   .bars .ours td > span {
     background: var(--red);
   }
+
+  /* They grow with the page as it is scrolled, and for nobody who wants it still. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .bars td > span {
+        transform-origin: left;
+        animation: growing linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 100%;
+      }
+      .bars td > span:dir(rtl) {
+        transform-origin: right;
+      }
+    }
+  }
+}
+
+@keyframes growing {
+  from {
+    scale: 0 1;
+  }
 }

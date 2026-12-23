@@ -21,6 +21,9 @@ const values = (attribute: RegExp, html: string): ReadonlyArray<string> =>
     ),
   );
 
+/** Where a page leads, what it is made of, and the picture that stands for it elsewhere. */
+const links = / (?:href|src|property="og:image" content)="([^"]*)"/g;
+
 const source = `${repository}/blob/main/`;
 
 export const check = Effect.fn("Links.check")(function* (directory: string) {
@@ -52,12 +55,12 @@ export const check = Effect.fn("Links.check")(function* (directory: string) {
     );
   };
 
-  const links = yield* Effect.filter(
+  const dead = yield* Effect.filter(
     Array.flatMap(HashMap.toEntries(texts), ([page, html]) =>
-      Array.map(values(/ (?:href|src)="([^"]*)"/g, html), (link) => ({ page, link })),
+      Array.map(values(links, html), (link) => ({ page, link })),
     ),
     ({ link, page }) => Effect.map(isThere(page, link), (isAlive) => !isAlive),
     { concurrency: 16 },
   );
-  yield* Effect.when(Effect.fail(new DeadLinks({ links })), Effect.succeed(Array.isArrayNonEmpty(links)));
+  yield* Effect.when(Effect.fail(new DeadLinks({ links: dead })), Effect.succeed(Array.isArrayNonEmpty(dead)));
 });
