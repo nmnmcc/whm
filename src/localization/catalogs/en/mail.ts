@@ -498,6 +498,21 @@ export const mail: Messages["mail"] = {
         "The dispute is here:\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "Dispute decided: {{amount}} of {{customer}}",
+      body: paragraphs(
+        "The dispute of {{customer}} about {{amount}} of payment {{payment}} through {{provider}} is decided.",
+        "{{event}}",
+        "The dispute is here:\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "Refund failed: {{customer}}",
+      body: paragraphs(
+        "{{customer}} did not get a refund: {{event}}",
+        "What was booked for it stays until you settle it. The payment is here:\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "E-invoice for {{customer}}: {{event}}",
       body: paragraphs(
@@ -541,6 +556,7 @@ export const mail: Messages["mail"] = {
     see_invoice: "View invoice",
     see_notes: "View notes",
     see_order: "Open order",
+    see_payment: "Open payment",
     see_pay_methods: "View payment methods",
     see_project: "View project",
     see_quote: "View quote",

@@ -174,6 +174,13 @@ export const vocabulary: Messages["vocabulary"] = {
   standing: { billed: "Cobrado", withdrawn: "Retirado", waived: "Isento" },
   hold: { Payment: "Pagamento em andamento", Collections: "Em cobrança externa" },
   disputeState: { answer: "A responder", waits: "Aguardando", won: "Ganha", lost: "Perdida" },
+  disputeOutcome: {
+    won: "A disputa foi ganha. O dinheiro fica com você.",
+    takenBack:
+      "A disputa foi perdida. O pagamento saiu dos livros, e as faturas que ele pagou devem ser pagas novamente.",
+    refunded: "A disputa foi perdida. O provedor de pagamento devolve o dinheiro, o que é registrado como reembolso.",
+    left: "A disputa foi perdida, mas o pagamento continua nos livros: uma parte já foi devolvida, o cliente recuperou só uma parte ou o crédito que veio dele já foi gasto. Decida no pagamento o que fazer com ele.",
+  },
   restart: { never: "Contar sem recomeçar", yearly: "Recomeçar em 1 a cada ano", monthly: "Recomeçar em 1 a cada mês" },
   quoteStage: {
     draft: "Rascunho",

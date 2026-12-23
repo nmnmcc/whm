@@ -158,6 +158,13 @@ export const vocabulary: Messages["vocabulary"] = {
   standing: { billed: "請求中", withdrawn: "取下げ", waived: "無償" },
   hold: { Payment: "入金待ち", Collections: "回収委託中" },
   disputeState: { answer: "回答待ち", waits: "審査中", won: "勝訴", lost: "敗訴" },
+  disputeOutcome: {
+    won: "異議申し立てに勝訴しました。代金はそのまま受け取れます。",
+    takenBack:
+      "異議申し立ては敗訴しました。支払いは帳簿から外れ、この支払いで支払われた請求書は再度お支払いが必要です。",
+    refunded: "異議申し立ては敗訴しました。決済サービスが返金し、返金として記帳されます。",
+    left: "異議申し立ては敗訴しましたが、一部が返金済みである、顧客が一部のみを取り戻した、または支払いによる残高が使用済みであるため、支払いは帳簿に残っています。支払いの画面で扱いを決めてください。",
+  },
   restart: { never: "ずっと通し番号", yearly: "毎年 1 から開始", monthly: "毎月 1 から開始" },
   quoteStage: {
     draft: "下書き",

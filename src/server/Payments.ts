@@ -50,7 +50,7 @@ import * as Disputes from "./Disputes.ts";
 import * as Failures from "./Failures.ts";
 import * as Holds from "./Holds.ts";
 import * as Jobs from "./Jobs.ts";
-import { mailCustomer } from "./Jobs.ts";
+import { mailCustomer, mailStaff } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -331,15 +331,20 @@ const refundFailed = Effect.fnUntraced(function* (
             )
             .limit(1),
         );
-        if (Array.isReadonlyArrayEmpty(told)) {
-          yield* auditAccount({
-            _tag: "RefundFailed",
-            gateway,
-            payment: found.reference ?? payment,
-            refund: reference,
-            reason,
-          });
-        }
+        if (Array.isReadonlyArrayNonEmpty(told)) return;
+        yield* auditAccount({
+          _tag: "RefundFailed",
+          gateway,
+          payment: found.reference ?? payment,
+          refund: reference,
+          reason,
+        });
+        yield* mailStaff({
+          _tag: "StaffRefundFailed",
+          transactionId: found.id,
+          refund: reference,
+          reason,
+        });
       }),
     ),
   );

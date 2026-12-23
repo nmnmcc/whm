@@ -501,6 +501,21 @@ export const mail: Messages["mail"] = {
         "Le litige se trouve ici :\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "Litige tranché : {{amount}} de {{customer}}",
+      body: paragraphs(
+        "Le litige de {{customer}} sur {{amount}} du paiement {{payment}} via {{provider}} est tranché.",
+        "{{event}}",
+        "Le litige se trouve ici :\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "Remboursement en échec : {{customer}}",
+      body: paragraphs(
+        "{{customer}} n’a pas reçu un remboursement : {{event}}",
+        "Ce qui a été comptabilisé reste en l’état jusqu’à ce que vous le régliez. Le paiement se trouve ici :\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "Facture électronique pour {{customer}} : {{event}}",
       body: paragraphs(
@@ -544,6 +559,7 @@ export const mail: Messages["mail"] = {
     see_invoice: "Voir la facture",
     see_notes: "Voir les notes",
     see_order: "Ouvrir la commande",
+    see_payment: "Ouvrir le paiement",
     see_pay_methods: "Voir les moyens de paiement",
     see_project: "Voir le projet",
     see_quote: "Voir le devis",

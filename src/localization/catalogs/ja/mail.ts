@@ -501,6 +501,21 @@ export const mail: Messages["mail"] = {
         "異議申し立てはこちらです。\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "異議申し立ての結果：{{customer}} の {{amount}}",
+      body: paragraphs(
+        "{{provider}} での支払い {{payment}} のうち {{amount}} に対する {{customer}} の異議申し立ての結果が出ました。",
+        "{{event}}",
+        "異議申し立てはこちらです。\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "返金の失敗：{{customer}}",
+      body: paragraphs(
+        "{{customer}} への返金が届きませんでした。{{event}}",
+        "記帳済みの内容は、対応されるまでそのまま残ります。支払いはこちらです。\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "{{customer}} の電子請求書：{{event}}",
       body: paragraphs(
@@ -544,6 +559,7 @@ export const mail: Messages["mail"] = {
     see_invoice: "請求書を表示",
     see_notes: "メモを表示",
     see_order: "注文を開く",
+    see_payment: "支払いを開く",
     see_pay_methods: "お支払い方法を表示",
     see_project: "プロジェクトを表示",
     see_quote: "見積書を表示",

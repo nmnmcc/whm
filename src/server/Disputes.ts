@@ -10,7 +10,14 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Struct } from "effect";
 
 import type * as Amount from "#domain/Amount";
-import type { DisputeEntry, DisputeFilter, DisputeView, Evidence } from "#domain/Disputes";
+import type {
+  DisputeEntry,
+  DisputeFilter,
+  DisputeOutcome,
+  DisputeState,
+  DisputeView,
+  Evidence,
+} from "#domain/Disputes";
 import type { DisputeId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
@@ -45,6 +52,14 @@ const takeBack = Effect.fnUntraced(function* (dispute: Dispute, fee: Amount.Amou
 });
 
 const withStrike = { strike: { columns: { isStruck: true } } } as const;
+
+/** What a dispute that is over means for its payment, which has nothing left once it is struck or paid back. */
+const outcomeOf = (state: DisputeState, payment: Parameters<typeof Ledger.leftOf>[0]): DisputeOutcome | null => {
+  if (state === "won") return "won";
+  if (state !== "lost") return null;
+  if (payment.isStruck) return "takenBack";
+  return Ledger.leftOf(payment).total === 0 ? "refunded" : "left";
+};
 
 /** Whether the payment has left the books because the dispute was lost, and is not back since. */
 const isTakenBack = ({ strike }: { readonly strike: { readonly isStruck: boolean } | null }) =>
@@ -91,15 +106,27 @@ const note = Effect.fnUntraced(function* (
   const { reference } = event;
   if (before === undefined) {
     yield* auditAccount({ _tag: "DisputeOpened", reference, payment: event.payment, amount: event.amount });
-    yield* mailStaff({ _tag: "StaffDispute", disputeId: dispute.id });
-  }
-  if (before !== undefined && before.state !== event.state) {
+  } else if (before.state !== event.state) {
     yield* auditAccount({ _tag: "DisputeChanged", reference, state: event.state });
   }
   if (event.state === "lost" && event.takesBack && canTakeBack && !wasTakenBack) {
     yield* takeBack(dispute, yield* Ledger.feeIn(event.fee, reference, inBooks));
   }
   if (event.state === "won" && wasTakenBack) yield* Ledger.restore(payment);
+
+  if (before?.state === event.state) return;
+  const outcome = outcomeOf(event.state, yield* Ledger.movementOf(transactionId));
+  if (outcome !== null) {
+    // What the provider pays back, it tells by itself, before or after this.
+    const isPaidBack = outcome === "left" && !event.takesBack;
+    yield* mailStaff({
+      _tag: "StaffDisputeDecided",
+      disputeId: dispute.id,
+      outcome: isPaidBack ? "refunded" : outcome,
+    });
+  } else if (before === undefined) {
+    yield* mailStaff({ _tag: "StaffDispute", disputeId: dispute.id });
+  }
 });
 
 /** Notes what a provider told of a dispute at a time. One about a payment that the books do not have is not found. */
@@ -173,8 +200,8 @@ const find = (id: DisputeId) =>
           customer: { ...ofCustomer, columns: { ...ofCustomer.columns, email: true, address: true } },
           ...withStrike,
           payment: {
-            columns: { id: true, reference: true, amount: true, isStruck: true },
             with: {
+              ...Ledger.withShares,
               allocations: {
                 with: { invoice: { ...ofInvoice, with: { items: { columns: { description: true } } } } },
                 orderBy: { invoiceId: "asc" },
@@ -205,13 +232,13 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   };
   return {
     ...entryOf(found),
-    payment: { ...Struct.pick(payment, ["id", "reference", "isStruck"]), amount: { amount: payment.amount, currency } },
+    payment: { ...Struct.pick(payment, ["id", "reference"]), amount: { amount: payment.amount, currency } },
     invoices: Array.map(invoices, (invoice) => Struct.pick(invoice, ["id", "number", "status"])),
     evidence: found.evidence ?? draft,
     submittedAt: found.submittedAt,
     isAnsweredHere: Option.exists(opened, (gateway) => gateway.answer !== undefined),
     link: Option.getOrNull(Option.flatMapNullishOr(opened, (gateway) => gateway.disputesPage?.href)),
-    isTakenBack: isTakenBack(found),
+    outcome: outcomeOf(found.state, payment),
   } satisfies DisputeView;
 });
 

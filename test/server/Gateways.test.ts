@@ -227,6 +227,8 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
         Array.filter(Array.map(activities, Struct.get("activity")), ({ _tag }) => _tag === "RefundFailed"),
         [{ _tag: "RefundFailed", gateway: "stripe", payment: "payment-1", refund: "refund-1", reason: failed.reason }],
       );
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("StaffRefundFailed"), 1);
     }),
   );
 

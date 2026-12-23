@@ -63,6 +63,8 @@ sent later. The links to reset a password are held back as well. Only the test s
 | To staff: named in a note                                                 | A colleague has named them with an `@`                                                                                       |
 | To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                                                                                 |
 | To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
+| To staff: decided dispute                                                 | A dispute is won or lost. The mail says what that means for the payment                                                      |
+| To staff: failed refund                                                   | A provider tells that a refund it took has failed, such as one to a closed account                                           |
 | To staff: e-invoice delivered or failed                                   | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not              |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,

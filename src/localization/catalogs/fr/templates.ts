@@ -70,6 +70,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffSummary: "À l’équipe : résumé des tâches quotidiennes",
     StaffEvent: "Aux adresses choisies : événement",
     StaffDispute: "À l’équipe : paiement contesté",
+    StaffDisputeDecided: "À l’équipe : litige tranché",
+    StaffRefundFailed: "À l’équipe : remboursement en échec",
     StaffDelivery: "À l’équipe : facture électronique remise ou en échec",
     StaffVisitorBlocked: "À l’équipe : trop de connexions échouées",
   },

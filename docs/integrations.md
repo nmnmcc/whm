@@ -716,8 +716,8 @@ The invoice that was paid waits meanwhile. Nobody is reminded of it, or charged 
 
 A provider that takes only some currencies says which in its form once it is set up, and can be switched on only once one
 of them is among yours. Customers see it for an invoice in another currency only if its way of payment converts to one that it takes.
-When a provider tells later that a refund failed, the history of the account says so once, with the provider's reason.
-What was booked for the refund stays, and staff settle it.
+When a provider tells later that a refund failed, the history of the account says so once, with the provider's reason, and
+the staff get a mail. What was booked for the refund stays, and staff settle it.
 
 ### Stripe
 

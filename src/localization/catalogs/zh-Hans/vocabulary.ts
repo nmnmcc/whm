@@ -158,6 +158,12 @@ export const vocabulary: Messages["vocabulary"] = {
   standing: { billed: "已计费", withdrawn: "已撤回", waived: "已免除" },
   hold: { Payment: "付款处理中", Collections: "已委托催收" },
   disputeState: { answer: "待答复", waits: "等待中", won: "已胜诉", lost: "已败诉" },
+  disputeOutcome: {
+    won: "争议已胜诉，款项归您所有。",
+    takenBack: "争议已败诉。付款已从账簿中移除，它所支付的账单需要重新付款。",
+    refunded: "争议已败诉。支付平台会退回款项，并记为退款。",
+    left: "争议已败诉，但由于部分款项此前已退还、客户只收回了一部分，或由此产生的余额已被使用，付款仍在账簿中。请在付款页面决定如何处理。",
+  },
   restart: { never: "一直累计", yearly: "每年从 1 开始", monthly: "每月从 1 开始" },
   quoteStage: {
     draft: "草稿",

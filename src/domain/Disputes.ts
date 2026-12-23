@@ -18,6 +18,14 @@ import { Notes } from "./Text.ts";
 export const DisputeState = Schema.Literals(["answer", "waits", "won", "lost"]);
 export type DisputeState = typeof DisputeState.Type;
 
+/**
+ * What a dispute that is over means for the payment: it is in the books, it
+ * was taken out of them, the provider gives it back as a refund, or staff
+ * decide, as only a part of it can be taken back.
+ */
+export const DisputeOutcome = Schema.Literals(["won", "takenBack", "refunded", "left"]);
+export type DisputeOutcome = typeof DisputeOutcome.Type;
+
 const text = (most: number) => Notes.check(Schema.isMaxLength(most));
 
 /** What the operator shows the bank. Each is text that the provider passes on as it is. */
@@ -62,7 +70,7 @@ export type DisputeEntry = typeof DisputeEntry.Type;
 /** A dispute with the payment that it is about. */
 export const DisputeView = Schema.Struct({
   ...DisputeEntry.fields,
-  payment: Schema.Struct({ id: TransactionId, reference: Schema.String, amount: Money, isStruck: Schema.Boolean }),
+  payment: Schema.Struct({ id: TransactionId, reference: Schema.String, amount: Money }),
   invoices: Schema.Array(InvoiceName),
   /** What was written for the bank so far, or a draft from the records of the account. */
   evidence: Evidence,
@@ -71,8 +79,8 @@ export const DisputeView = Schema.Struct({
   isAnsweredHere: Schema.Boolean,
   /** Where staff answer it at the provider, if they do so there. */
   link: Schema.NullOr(Schema.String),
-  /** Whether the payment left the books when the dispute was lost. If not, staff decide what becomes of it. */
-  isTakenBack: Schema.Boolean,
+  /** What it means for the payment, once it is over. */
+  outcome: Schema.NullOr(DisputeOutcome),
 });
 export type DisputeView = typeof DisputeView.Type;
 

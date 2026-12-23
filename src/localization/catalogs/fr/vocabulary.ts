@@ -175,6 +175,14 @@ export const vocabulary: Messages["vocabulary"] = {
   standing: { billed: "Facturé", withdrawn: "Retiré", waived: "Offert" },
   hold: { Payment: "Paiement en cours", Collections: "En recouvrement" },
   disputeState: { answer: "À répondre", waits: "En attente", won: "Gagné", lost: "Perdu" },
+  disputeOutcome: {
+    won: "Le litige est gagné. L’argent vous reste acquis.",
+    takenBack:
+      "Le litige est perdu. Le paiement est sorti des comptes, et les factures qu’il a réglées sont de nouveau à payer.",
+    refunded:
+      "Le litige est perdu. Le prestataire de paiement rend l’argent, ce qui est comptabilisé comme un remboursement.",
+    left: "Le litige est perdu, mais le paiement figure encore dans les comptes : une partie a déjà été rendue, le client n’en a repris qu’une partie, ou le crédit qui en est issu est dépensé. Décidez sur le paiement de ce qu’il en advient.",
+  },
   restart: { never: "Compter sans fin", yearly: "Repartir de 1 chaque année", monthly: "Repartir de 1 chaque mois" },
   quoteStage: {
     draft: "Brouillon",

@@ -94,7 +94,7 @@ export const Dispute = Html.component({
       const back = StaffRoute.Dispute.href({ params });
 
       return LoadedPage(h, words, h.queries.dispute, (dispute) => {
-        const { amount, customer, evidence, gateway, id, invoices, payment, reference, state } = dispute;
+        const { amount, customer, evidence, gateway, id, invoices, outcome, payment, reference, state } = dispute;
         const canAnswer = dispute.isAnsweredHere && state === "answer" && dispute.submittedAt === null;
         const mayAnswer = canAnswer && visit.may("billing.disputes.answer");
         const mayAccept = dispute.isAnsweredHere && state === "answer" && visit.may("billing.disputes.close");
@@ -140,10 +140,8 @@ export const Dispute = Html.component({
             [own.opened, Moment(h, words, dispute.createdAt)],
             [own.submitted, dispute.submittedAt === null ? null : Moment(h, words, dispute.submittedAt)],
           ]),
-          state === "lost" &&
-            h.p
-              .class(dispute.isTakenBack || payment.isStruck ? "faint" : "notice")
-              .children(dispute.isTakenBack || payment.isStruck ? own.takenBack : own.notTakenBack),
+          outcome !== null &&
+            h.p.class(outcome === "left" ? "notice" : "faint").children(vocabulary.disputeOutcome[outcome]),
           h.div.class("row").children(
             mayAnswer &&
               LinkButton(h, {

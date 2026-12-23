@@ -686,6 +686,39 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("about money that went back or did not say how it stands and lead there", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Books", [], { notices: ["failures", "disputes"] });
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice } = yield* bill(customerId);
+      const amount = World.dollars(1000);
+      yield* World.tell(
+        { _tag: "Paid", payableId: invoice.id, reference: "pi_1", amount, fee: null, kept: null },
+        { _tag: "Refunded", payment: "pi_1", reference: "re_1", amount: World.dollars(400) },
+        { _tag: "RefundFailed", payment: "pi_1", reference: "re_1", reason: "The account is closed." },
+        {
+          _tag: "Disputed",
+          payment: "pi_1",
+          reference: "du_1",
+          amount: World.dollars(600),
+          reason: "fraudulent",
+          state: "lost",
+          dueBy: null,
+          fee: null,
+          takesBack: true,
+        },
+      );
+      yield* World.work;
+      const texts = Array.map(yield* Post.letters, ({ text }) => text);
+      const refund = Array.filter(texts, String.includes("The account is closed."));
+      assert.lengthOf(refund, 1);
+      assert.match(refund[0] ?? "", /\/admin\/transactions\//);
+      const dispute = Array.filter(texts, String.includes("The dispute is lost. The payment has left the books"));
+      assert.lengthOf(dispute, 1);
+      assert.match(dispute[0] ?? "", /\/admin\/disputes\//);
+    }),
+  );
+
   test.effect("about a new service have its password, and the log does not", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

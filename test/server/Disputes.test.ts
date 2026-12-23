@@ -91,8 +91,41 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
           { state: "lost", strikeId: null },
         ],
       );
-      const { isTakenBack } = yield* inquiry(Disputes.view((yield* disputeOf(customerId)).id));
-      assert.isFalse(isTakenBack);
+      World.isWith(yield* inquiry(Disputes.view((yield* disputeOf(customerId)).id)), { outcome: "left" });
+    }),
+  );
+
+  test.effect("tell staff once how they ended, and what that means for the payment", () =>
+    Effect.gen(function* () {
+      const { mails } = yield* World.Outside;
+      const { customerId, invoiceId } = yield* paid;
+      const told = Effect.gen(function* () {
+        yield* World.work;
+        const all = yield* Ref.getAndSet(mails, []);
+        return Array.flatMap(all, (mail) =>
+          mail._tag === "StaffDispute" ? ["open"] : mail._tag === "StaffDisputeDecided" ? [mail.outcome] : [],
+        );
+      });
+      yield* Ref.set(mails, []);
+      yield* World.tell(disputed());
+      assert.deepStrictEqual(yield* told, ["open"]);
+      yield* World.tell(disputed({ state: "lost" }), disputed({ state: "lost" }));
+      assert.deepStrictEqual(yield* told, ["takenBack"]);
+      yield* World.tell(disputed({ state: "won" }));
+      assert.deepStrictEqual(yield* told, ["won"]);
+
+      // One that is lost at once cannot be answered, so nobody is asked to.
+      yield* World.tell(disputed({ reference: "du_2", state: "lost", amount: World.dollars(400) }));
+      assert.deepStrictEqual(yield* told, ["left"]);
+      yield* World.tell(disputed({ reference: "du_3", state: "lost", takesBack: false }));
+      yield* World.tell({ _tag: "Refunded", payment: "pi_1", reference: "re_1", amount: World.dollars(1000) });
+      assert.deepStrictEqual(yield* told, ["refunded"]);
+      World.isWith(yield* World.invoiceNow(invoiceId), { status: "refunded" });
+      const all = yield* Database.use(({ read }) =>
+        read.query.disputes.findMany({ where: { customerId }, orderBy: { id: "asc" } }),
+      );
+      const views = yield* Effect.forEach(all, ({ id }) => inquiry(Disputes.view(id)));
+      assert.deepStrictEqual(Array.map(views, Struct.get("outcome")), ["won", "refunded", "refunded"]);
     }),
   );
 
@@ -118,7 +151,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
 
       yield* World.setDay("2025-01-20");
       yield* World.tell(lost);
-      World.isWith(yield* viewNow, { isTakenBack: true });
+      World.isWith(yield* viewNow, { outcome: "takenBack" });
       assert.strictEqual(yield* nextDue, "2025-01-15");
       assert.deepStrictEqual(yield* counted, [0, 0, 0, 150]);
 
@@ -129,7 +162,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
 
       yield* World.tell(payment(invoiceId), won);
       yield* World.tell(won);
-      World.isWith(yield* viewNow, { isTakenBack: false, state: "won" });
+      World.isWith(yield* viewNow, { outcome: "won", state: "won" });
       World.isWith(yield* World.invoiceNow(invoiceId), { paid: 1000, status: "paid", paidOn: "2025-01-21" });
       assert.strictEqual(yield* nextDue, "2025-02-15");
       assert.deepStrictEqual(yield* counted, [1000, 0, 1000, 150]);
@@ -200,7 +233,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       yield* World.tell(disputed({ state: "lost" }));
       const { id, state } = yield* disputeOf(customerId);
       assert.strictEqual(state, "lost");
-      World.isWith(yield* inquiry(Disputes.view(id)), { isTakenBack: false });
+      World.isWith(yield* inquiry(Disputes.view(id)), { outcome: "left" });
       assert.strictEqual(yield* World.creditOf(customerId), 300);
       assert.deepStrictEqual(yield* invoiceState(invoice.id), { paid: 0, status: "paid" });
     }),

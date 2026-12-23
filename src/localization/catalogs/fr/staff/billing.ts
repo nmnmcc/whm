@@ -391,9 +391,6 @@ export const billing: StaffTexts["billing"] = {
     accept: "Abandonner",
     acceptQuestion: (amount: string) => `Abandonner le litige de ${amount} ?`,
     acceptConsequence: "Le client garde l’argent et le paiement sort des comptes. Cette action est irréversible.",
-    takenBack: "Le paiement est sorti des comptes. Les factures qu’il a réglées sont de nouveau à payer.",
-    notTakenBack:
-      "Le litige est perdu, mais le paiement figure encore dans les comptes : une partie a déjà été rendue, le client n’en a repris qu’une partie, ou le crédit qui en est issu est dépensé. Décidez sur le paiement de ce qu’il en advient.",
     evidenceTitle: "Preuves",
     evidence: {
       productDescription: {

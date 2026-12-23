@@ -389,9 +389,6 @@ export const billing: StaffTexts["billing"] = {
     acceptQuestion: (amount: string) => `Den Streitfall über ${amount} aufgeben?`,
     acceptConsequence:
       "Die Kundschaft behält das Geld, und die Zahlung wird aus den Büchern genommen. Das lässt sich nicht rückgängig machen.",
-    takenBack: "Die Zahlung ist aus den Büchern genommen. Die damit bezahlten Rechnungen sind erneut zu bezahlen.",
-    notTakenBack:
-      "Der Streitfall ist verloren, aber die Zahlung steht noch in den Büchern: Ein Teil ist schon zurückgegangen, die Kundschaft hat nur einen Teil zurückgeholt, oder das Guthaben daraus ist ausgegeben. Entscheiden Sie bei der Zahlung, was daraus wird.",
     evidenceTitle: "Nachweise",
     evidence: {
       productDescription: {
