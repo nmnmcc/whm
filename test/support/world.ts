@@ -1199,7 +1199,9 @@ export const stripeWith =
     );
 
 export const invoiceNow = (id: InvoiceId) =>
-  Database.use(({ read }) => known(read.query.invoices.findFirst({ where: { id }, with: { items: true } })));
+  Database.use(({ read }) =>
+    known(read.query.invoices.findFirst({ where: { id }, with: { items: { orderBy: { id: "asc" } } } })),
+  );
 
 export const serviceNow = (id: ServiceId) =>
   Database.use(({ read }) => known(read.query.services.findFirst({ where: { id } })));
@@ -1217,7 +1219,7 @@ export const unpaid = (customerId: CustomerId) =>
   Database.use(({ read }) =>
     read.query.invoices.findMany({
       where: { customerId, status: "unpaid" },
-      with: { items: true },
+      with: { items: { orderBy: { id: "asc" } } },
       orderBy: { id: "asc" },
     }),
   );
