@@ -245,6 +245,7 @@ export const ProgramRule = Schema.Literals([
   "template_variable_unknown",
   "field_answer",
   "field_kind_kept",
+  "field_pattern_unreadable",
   "field_unknown",
   "field_not_settable",
   "field_setting_department",

@@ -15,7 +15,8 @@ import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
 import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
-import { questionOf, withAnswers, withQuestions } from "#domain/CustomFields";
+import { questionOf } from "#domain/CustomFields";
+import { withAnswers, withQuestions } from "#domain/Questions";
 import { askedBy, GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
 

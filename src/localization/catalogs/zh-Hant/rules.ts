@@ -232,6 +232,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "範本使用了此郵件不支援的變數。",
   field_answer: "有欄位未按要求填寫。",
   field_kind_kept: "此欄位已儲存了值，因此不能變更其類型。請改為新增欄位。",
+  field_pattern_unreadable: "無法解析此模式。模式須為 RE2 語法的正規表示式，不支援反向參照、環視和多達數百次的重複。",
   field_unknown: "填寫了此處未要求的欄位。",
   field_not_settable: "只能設定工單屆時所在部門的欄位，且不能設定密碼。",
   field_setting_department: "只有當規則只針對一個部門，或會將工單移至某個部門時，才能設定欄位。",

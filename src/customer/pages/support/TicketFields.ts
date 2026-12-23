@@ -8,7 +8,8 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { FilledField, questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
+import { FilledField, questionsOf } from "#domain/CustomFields";
+import { withAnswers, withQuestions } from "#domain/Questions";
 import { TicketFieldsInput } from "#domain/Support";
 
 import { commands } from "../../Client.ts";

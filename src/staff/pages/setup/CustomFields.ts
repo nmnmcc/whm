@@ -15,6 +15,7 @@ import { Table } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
 import { FieldInput, type FieldView, longest } from "#domain/CustomFields";
 import { DepartmentId, FieldId, ProductId } from "#domain/Ids";
+import { SoundField } from "#domain/Questions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -272,12 +273,12 @@ class RemoveProductField extends UiHttpApi.CommandService<RemoveProductField>()(
 }) {}
 
 const AddCustomerForm = Form.make("AddCustomerFieldForm", {
-  input: FieldInput,
+  input: SoundField,
   command: AddCustomerField,
   args: (payload) => ({ payload }),
 });
 const EditCustomerForm = Form.about("EditCustomerFieldForm", FieldId, {
-  input: FieldInput,
+  input: SoundField,
   command: EditCustomerField,
   args: (payload, field) => ({ params: { field }, payload }),
 });
@@ -289,12 +290,12 @@ const RemoveCustomerButton = Action.make("RemoveCustomerFieldButton", FieldId, {
 
 const OfDepartment = Schema.Struct({ id: DepartmentId, field: FieldId });
 const AddDepartmentForm = Form.about("AddDepartmentFieldForm", DepartmentId, {
-  input: FieldInput,
+  input: SoundField,
   command: AddDepartmentField,
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const EditDepartmentForm = Form.about("EditDepartmentFieldForm", OfDepartment, {
-  input: FieldInput,
+  input: SoundField,
   command: EditDepartmentField,
   args: (payload, params) => ({ params, payload }),
 });
@@ -306,12 +307,12 @@ const RemoveDepartmentButton = Action.make("RemoveDepartmentFieldButton", OfDepa
 
 const OfProduct = Schema.Struct({ id: ProductId, field: FieldId });
 const AddProductForm = Form.about("AddProductFieldForm", ProductId, {
-  input: FieldInput,
+  input: SoundField,
   command: AddProductField,
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const EditProductForm = Form.about("EditProductFieldForm", OfProduct, {
-  input: FieldInput,
+  input: SoundField,
   command: EditProductField,
   args: (payload, params) => ({ params, payload }),
 });

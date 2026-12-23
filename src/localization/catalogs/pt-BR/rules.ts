@@ -256,6 +256,8 @@ export const rule: Messages["rule"] = {
   field_answer: "Um campo não está preenchido como deveria.",
   field_kind_kept:
     "Há valores salvos para este campo, por isso o tipo dele não pode mudar. Adicione um novo campo em vez disso.",
+  field_pattern_unreadable:
+    "Não foi possível ler o padrão. Ele deve ser uma expressão regular na sintaxe do RE2, sem referências anteriores, sem lookarounds e sem centenas de repetições.",
   field_unknown: "Foi preenchido um campo que não é pedido aqui.",
   field_not_settable:
     "Só é possível definir um campo do departamento em que o chamado estará então, e nunca uma senha.",

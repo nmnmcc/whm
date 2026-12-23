@@ -8,10 +8,11 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
-import { answersOf, Questions, questionsOf } from "#domain/CustomFields";
+import { answersOf, questionsOf } from "#domain/CustomFields";
 import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
 import { Handover } from "#domain/Holdings";
 import { DomainId } from "#domain/Ids";
+import { Questions } from "#domain/Questions";
 
 import { commands } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";

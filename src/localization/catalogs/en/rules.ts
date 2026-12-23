@@ -250,6 +250,8 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "The template uses a variable that this message does not have.",
   field_answer: "A field is not filled in as it has to be.",
   field_kind_kept: "Values are kept for this field, so its kind cannot change. Add a new field instead.",
+  field_pattern_unreadable:
+    "The pattern cannot be read. It has to be a regular expression in the syntax of RE2, which has no back-references and no look-around, without hundreds of repetitions.",
   field_unknown: "A field was filled in that is not asked here.",
   field_not_settable: "Only a field of the department that the ticket is in by then can be set, and no password.",
   field_setting_department: "A rule sets a field only if it is about one department, or moves the tickets to one.",

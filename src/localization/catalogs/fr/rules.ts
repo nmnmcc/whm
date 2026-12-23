@@ -275,6 +275,8 @@ export const rule: Messages["rule"] = {
   field_answer: "Un champ n’est pas rempli comme il le faut.",
   field_kind_kept:
     "Des valeurs sont enregistrées pour ce champ : son type ne peut donc pas changer. Ajoutez plutôt un nouveau champ.",
+  field_pattern_unreadable:
+    "Le motif est illisible. Il doit s’agir d’une expression régulière dans la syntaxe de RE2, sans références arrière, sans assertions avant ou arrière et sans répétitions par centaines.",
   field_unknown: "Un champ a été rempli alors qu’il n’est pas demandé ici.",
   field_not_settable:
     "Seul un champ du service d’assistance où se trouvera alors la demande peut être défini, et jamais un mot de passe.",

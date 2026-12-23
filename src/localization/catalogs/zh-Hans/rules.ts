@@ -232,6 +232,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "模板使用了此邮件不支持的变量。",
   field_answer: "有字段未按要求填写。",
   field_kind_kept: "此字段已保存了值，因此不能更改其类型。请改为添加新字段。",
+  field_pattern_unreadable: "无法解析该模式。模式须为 RE2 语法的正则表达式，不支持反向引用、环视和多达数百次的重复。",
   field_unknown: "填写了此处未要求的字段。",
   field_not_settable: "只能设置工单届时所在部门的字段，且不能设置密码。",
   field_setting_department: "只有当规则只针对一个部门，或会将工单移至某个部门时，才能设置字段。",

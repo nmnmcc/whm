@@ -282,6 +282,8 @@ export const rule: Messages["rule"] = {
   field_answer: "Ein Feld ist nicht so ausgefüllt, wie es sein muss.",
   field_kind_kept:
     "Für dieses Feld sind Werte gespeichert, daher kann sich seine Art nicht ändern. Legen Sie stattdessen ein neues Feld an.",
+  field_pattern_unreadable:
+    "Das Muster ist nicht lesbar. Nötig ist ein regulärer Ausdruck in der Syntax von RE2, also ohne Rückverweise und Lookarounds, und ohne Hunderte von Wiederholungen.",
   field_unknown: "Es wurde ein Feld ausgefüllt, nach dem hier nicht gefragt wird.",
   field_not_settable: "Gesetzt werden kann nur ein Feld der Abteilung, in der die Anfrage dann ist, und kein Passwort.",
   field_setting_department:

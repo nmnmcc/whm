@@ -250,6 +250,8 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "このメールでは使用できない変数がテンプレートに含まれています。",
   field_answer: "正しく入力されていない項目があります。",
   field_kind_kept: "この項目には値が保存されているため、種類を変更できません。代わりに新しい項目を追加してください。",
+  field_pattern_unreadable:
+    "パターンを解釈できません。RE2 の構文の正規表現が必要です。後方参照、先読み・後読み、数百回に及ぶ繰り返しは使えません。",
   field_unknown: "ここでは求められていない項目が入力されています。",
   field_not_settable: "設定できるのは、その時点でお問い合わせが属する部署の項目だけです。パスワードは設定できません。",
   field_setting_department:
