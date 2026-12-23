@@ -219,6 +219,7 @@ export const activity: Messages["activity"] = (format) => ({
   TransactionEdited: ({ reference }) => `Zahlungsvorgang ${reference} bearbeitet`,
   InvoicesGathered: ({ amount, invoices }) =>
     `${invoices} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
+  PaymentReminded: ({ amount, invoices }) => `An ${invoices} erinnert: ${format.money(amount)} offen`,
   PaymentMissing: ({ invoice: number }) => `Erwartete Zahlung für Rechnung ${number} nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   StatementSent: ({ span }) => `Kontoauszug für ${format.span(span)} gesendet`,

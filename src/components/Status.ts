@@ -63,7 +63,11 @@ export const DeliveryBadge = badge<DeliveryState>((names) => names.deliveryState
   failed: "bad",
 });
 
-export const HoldBadge = badge<HoldKind>((names) => names.hold, { Payment: "quiet", Collections: "bad" });
+export const HoldBadge = badge<HoldKind>((names) => names.hold, {
+  Payment: "quiet",
+  Promise: "quiet",
+  Collections: "bad",
+});
 
 export const QuoteBadge = badge<QuoteStage>((names) => names.quoteStage, {
   draft: "quiet",

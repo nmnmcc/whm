@@ -19,7 +19,7 @@ import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { zero } from "#domain/Amount";
 import { Syntax } from "#domain/Electronic";
-import { isPaying } from "#domain/Hold";
+import { isPaying, waitsUntil } from "#domain/Hold";
 import { CustomerId, InvoiceId, PayMethodId } from "#domain/Ids";
 import { StaffInvoiceView } from "#domain/Invoices";
 import { Outcome } from "#domain/Payments";
@@ -265,7 +265,7 @@ export const InvoiceActions = Html.component({
       const deferring = opening("defer", own.defer, "schedule", collect);
       const releasing: More.Entry = {
         name: "release",
-        label: isPaying(hold) ? own.awaitNoMore : own.collectNoMore,
+        label: waitsUntil(hold) === null ? own.collectNoMore : own.awaitNoMore,
         icon: "undo",
         group: collect,
       };

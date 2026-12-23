@@ -155,6 +155,19 @@ export const mail: Messages["mail"] = {
         "カード会社から新しいカードが届いている場合は、こちらで追加するか、新しい有効期限を入力してください。\n{{link}}",
       ),
     },
+    PaymentReminder: {
+      subject: "お支払いのお願い：{{invoice}}",
+      body: letter(
+        "次の請求書に未払いの金額がございます：{{invoice}}",
+        details(["お支払い残額：", "balance"], ["お支払い期限：", "dueOn"], ["超過日数：", "daysLate"]),
+        given(
+          "awaitedUntil",
+          "お約束のとおり、{{awaitedUntil}} までお支払いをお待ちします。それまではサービスを停止せず、お支払いのお知らせもお送りしません。",
+        ),
+        given("link", "お支払いはこちらからお願いします。\n{{link}}"),
+        paidMeanwhile,
+      ),
+    },
     PaymentRequested: {
       subject: "まとめてのお支払いのご案内：{{invoice}}",
       body: letter(

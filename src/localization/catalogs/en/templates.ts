@@ -22,6 +22,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     PaymentFailed: "Automatic payment failed",
     ChargeImpossible: "Nothing kept to charge",
     PayMethodEnding: "Card ends",
+    PaymentReminder: "Reminder that staff send",
     PaymentRequested: "Several invoices to be paid at once",
     PaymentRefunded: "Payment refunded",
     PaymentCredited: "Payment turned into credit",
@@ -87,7 +88,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   },
   variable: {
     amount: "The amount that was paid out, paid back, turned into credit or disputed",
-    awaitedUntil: "The day until which a payment that is under way is waited for",
+    awaitedUntil: "The day until which a payment is waited for that is under way or promised",
     at: "When it happened",
     balance: "What is still to be paid of the invoice",
     change: "What was changed about the sign-in",

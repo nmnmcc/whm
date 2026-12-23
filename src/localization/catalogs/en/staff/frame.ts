@@ -1,5 +1,12 @@
 /** What stands around every page. */
 export const frame = {
+  consequences: {
+    title: "Effects",
+    mails: "Mails",
+    suspension: (service: string) => `Suspension of ${service}`,
+    never: "Not suspended",
+    more: (count: string) => `${count} more`,
+  },
   /** What else belongs to the thing that a page is about. */
   related: "Related",
   areas: {

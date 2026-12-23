@@ -199,6 +199,7 @@ export const hooks = {
     MoneyReturned: "Money returned",
     MoneyStruck: "Entry of money struck out",
     TransactionEdited: "Payment edited",
+    PaymentReminded: "Reminder sent by staff",
     InvoicesGathered: "Several invoices gathered for one payment",
     StatementSent: "Statement of account sent",
     DueDayMoved: "Due date of a service moved",

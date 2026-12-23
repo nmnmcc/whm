@@ -9,6 +9,7 @@ import * as Balances from "../Balances.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import { changing } from "../database/Changes.ts";
+import * as Debtors from "../Debtors.ts";
 import * as Disputes from "../Disputes.ts";
 import * as Holds from "../Holds.ts";
 import * as InvoiceList from "../InvoiceList.ts";
@@ -115,6 +116,9 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     holdInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Holds.put(params.id, payload))),
     releaseInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Holds.release(params.id))),
     resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
+    debtors: ({ query }) => inquiry(Debtors.list(query)),
+    remind: ({ payload: { invoices, ...reminder } }) => Debtors.send(invoices, reminder),
+    foreseeReminders: ({ payload: { invoices, ...reminder } }) => Debtors.foresee(invoices, reminder),
     resendSeveral: ({ payload }) => Billing.onEach(payload.invoices, Billing.resend),
     deferSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Invoices.defer(id, payload.due)),
     holdSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Holds.put(id, payload.hold)),

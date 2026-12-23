@@ -5,10 +5,9 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
+import { Close, Front } from "#components/Front";
 import type { IconName } from "#components/Icon";
 import * as More from "#components/More";
-import { PatchAddress } from "#components/Searching";
 import * as Several from "#components/Several";
 import { Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
@@ -22,6 +21,7 @@ import { addresses, commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Reminders } from "./Reminders.ts";
 import { TimeField } from "./TimeField.ts";
 
 class Resend extends UiHttpApi.CommandService<Resend>()("staff/ResendInvoices", {
@@ -90,6 +90,9 @@ const CancelForm = Form.about("CancelInvoicesForm", Invoices, {
 const Refused = { refused: Refusals(Schema.String) };
 const Message = UiSchema.TaggedEnum({ Done: Refused, Sent: Refused });
 
+/** Nobody is reminded of what they are paying, or of what somebody else asks them for. */
+const canRemind = (hold: StaffInvoiceEntry["hold"]) => hold === null || hold === "Promise";
+
 /** The likeliest of what can be done with them are buttons, and a menu has the rest. What fits only some is not offered. */
 export const InvoicesActions = Html.component({
   name: "InvoicesActions",
@@ -106,10 +109,7 @@ export const InvoicesActions = Html.component({
     update: {
       Done: ($, { refused }) => $.send(Several.Chosen, Several.Worked({ refused })),
       Sent: ($, { refused }) =>
-        $.run(PatchAddress.make({ patch: { form: undefined }, isStep: false }).pipe(Command.asNoop)).send(
-          Several.Chosen,
-          Several.Worked({ refused }),
-        ),
+        $.run(Close.make({ name: "form" }).pipe(Command.asNoop)).send(Several.Chosen, Several.Worked({ refused })),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -126,8 +126,9 @@ export const InvoicesActions = Html.component({
       const areFree = areOwed && Array.every(chosen, ({ hold }) => hold === null);
       const areOfOne = chosen.length > 1 && Array.every(chosen, ({ customer }) => customer.id === customerId);
 
-      const titles = { defer: own.defer, await: own.await, cancel: many.cancel };
+      const titles = { remind: texts.billing.reminder.title, defer: own.defer, await: own.await, cancel: many.cancel };
       const isPossible = {
+        remind: mayChange && Array.every(chosen, ({ hold, status }) => status === "unpaid" && canRemind(hold)),
         defer: mayChange && areOwed,
         await: mayChange && areOwed,
         cancel: mayChange && areIn("draft", "unpaid"),
@@ -142,6 +143,7 @@ export const InvoicesActions = Html.component({
           href: StaffRoute.Invoices.href({ search: { ...route.search, form } }),
         };
       const entries: ReadonlyArray<More.Entry | false> = [
+        opening("remind", "mail"),
         areIn("paid", "unpaid") && { name: "resend", label: own.resend, icon: "send" },
         opening("defer", "schedule"),
         Array.every(chosen, ({ number }) => number !== null) && {
@@ -178,6 +180,7 @@ export const InvoicesActions = Html.component({
       };
       const back = StaffRoute.Invoices.href({ search: Struct.omit(route.search, ["form"]) });
       const form = {
+        remind: () => Reminders(h, { props: { chosen, back }, onEmit: { Sent: Message.Sent } }),
         defer: () =>
           DeferForm(h, {
             props: { subject, initial: { due: addDays(today, usualDays) }, success: null },
@@ -236,4 +239,4 @@ export const InvoicesActions = Html.component({
       );
     },
   })
-  .pipe(Component.provide([Resend.layer, Hold.layer, Defer.layer, Cancel.layer, Merge.layer, PatchAddress.layer]));
+  .pipe(Component.provide([Resend.layer, Hold.layer, Defer.layer, Cancel.layer, Merge.layer, Close.layer]));

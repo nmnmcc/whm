@@ -209,6 +209,7 @@ export const Activity = Schema.TaggedUnion({
   TransactionEdited: { reference: Text },
   /** Several invoices can be paid at once. */
   InvoicesGathered: { invoices: Text, amount: Money },
+  PaymentReminded: { invoices: Text, amount: Money },
   /** Somebody went on to pay at a provider, which tells later what came of it. */
   PaymentBegun: { ...Invoice, gateway: Text, amount: Money },
   /** What was tried at a provider did not go through, as it says itself. */

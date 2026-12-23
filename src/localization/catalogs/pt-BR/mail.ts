@@ -152,6 +152,19 @@ export const mail: Messages["mail"] = {
         "Se o seu banco enviou um cartão novo, adicione-o ou informe a nova data de validade aqui:\n{{link}}",
       ),
     },
+    PaymentReminder: {
+      subject: "Lembrete de pagamento: {{invoice}}",
+      body: letter(
+        "Ainda há um valor a pagar nestas faturas: {{invoice}}.",
+        details(["Valor a pagar: ", "balance"], ["Vencimento: ", "dueOn"], ["Atraso: ", "daysLate"]),
+        given(
+          "awaitedUntil",
+          "Conforme combinado, aguardamos o seu pagamento até {{awaitedUntil}}. Até lá, nada será suspenso e você não receberá outros lembretes.",
+        ),
+        given("link", "Você pode pagar aqui:\n{{link}}"),
+        paidMeanwhile,
+      ),
+    },
     PaymentRequested: {
       subject: "Pagar em conjunto: {{invoice}}",
       body: letter(

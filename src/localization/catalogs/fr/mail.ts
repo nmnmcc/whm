@@ -155,6 +155,19 @@ export const mail: Messages["mail"] = {
         "Si votre banque vous a envoyé une nouvelle carte, veuillez l’ajouter ou saisir sa nouvelle date d’expiration ici :\n{{link}}",
       ),
     },
+    PaymentReminder: {
+      subject: "Rappel de paiement : {{invoice}}",
+      body: letter(
+        "Il reste un montant à régler pour ces factures : {{invoice}}.",
+        details(["Reste à payer : ", "balance"], ["Échéance : ", "dueOn"], ["Retard : ", "daysLate"]),
+        given(
+          "awaitedUntil",
+          "Comme convenu, nous attendons votre paiement jusqu’au {{awaitedUntil}}. D’ici là, rien ne sera suspendu et vous ne recevrez pas d’autre rappel.",
+        ),
+        given("link", "Vous pouvez payer ici :\n{{link}}"),
+        paidMeanwhile,
+      ),
+    },
     PaymentRequested: {
       subject: "Payer ensemble : {{invoice}}",
       body: letter(
