@@ -139,6 +139,11 @@ export const common: Common = {
   clear: "清除",
   clearAll: "清除篩選",
   filter: "篩選",
+  order: {
+    label: "排序",
+    ascending: (name) => `${name}（遞增）`,
+    descending: (name) => `${name}（遞減）`,
+  },
   otherLanguages: "其他語言",
   pages: "清單分頁",
   newest: "最新",

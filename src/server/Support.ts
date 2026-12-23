@@ -243,6 +243,19 @@ const add = Effect.fnUntraced(function* (
 export const update = (id: TicketId, values: Partial<typeof tickets.$inferInsert>) =>
   Writer.use((writer) => writer.update(tickets).set(values).where(eq(tickets.id, id)));
 
+/** When the last of some messages was written, and since when whoever asked has waited. The newest one comes first. */
+export const waiting = (
+  said: Array.NonEmptyReadonlyArray<Pick<typeof ticketReplies.$inferSelect, "author" | "createdAt">>,
+) => {
+  const { createdAt: lastReplyAt } = Array.headNonEmpty(said);
+  const unanswered = Array.takeWhile(said, ({ author }) => author !== "staff");
+  const queuedAt = Option.match(Array.last(unanswered), {
+    onNone: () => lastReplyAt,
+    onSome: ({ createdAt }) => createdAt,
+  });
+  return { lastReplyAt, queuedAt };
+};
+
 /**
  * Takes from the messages of a ticket when the last one was written, and since
  * when whoever asked has waited. At least one has to be there that both sides see.
@@ -255,13 +268,7 @@ export const settle = Effect.fnUntraced(function* (id: TicketId) {
     .where(and(eq(ticketReplies.ticketId, id), isShared))
     .orderBy(desc(ticketReplies.id));
   if (!Array.isArrayNonEmpty(said)) return yield* refuse("ticket_without_message");
-  const { createdAt: lastReplyAt } = Array.headNonEmpty(said);
-  const unanswered = Array.takeWhile(said, ({ author }) => author !== "staff");
-  const queuedAt = Option.match(Array.last(unanswered), {
-    onNone: () => lastReplyAt,
-    onSome: ({ createdAt }) => createdAt,
-  });
-  return yield* update(id, { lastReplyAt, queuedAt });
+  return yield* update(id, waiting(said));
 });
 
 type Name = { readonly number: TicketNumber } | { readonly id: TicketId };
@@ -332,7 +339,7 @@ type Question = Pick<TicketInput, "departmentId" | "message" | "subject"> &
   Partial<Pick<TicketInput, "answers" | "priority" | "serviceId">>;
 
 /** A number as the operator wants them. One that a ticket has or had is passed over, as the pattern may have been another one. */
-const newNumber = Effect.gen(function* () {
+export const newNumber = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
   const [year, month = "", day = ""] = String.split(today, "-");

@@ -1,6 +1,6 @@
 /** The numbers of documents. Each kind counts for itself, without gaps. */
 import { eq, inArray } from "drizzle-orm";
-import { Array, Effect, Predicate, Result, Schema } from "effect";
+import { Array, Effect, Option, Predicate, Result, Schema } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import { Refused } from "#domain/Errors";
@@ -98,4 +98,20 @@ export const advance = Effect.fn("Numbers.advance")(function* (
     .set({ last: next - 1, lastOn: due.day })
     .where(eq(counters.name, document));
   return yield* audit({ _tag: "NumberAdvanced", document, number: Numbering.write(series, next, due.day) });
+});
+
+/**
+ * Lets the numbers go on behind those that another system has given, where a sequence here would come to one of them.
+ * Answers with those that go on from elsewhere now.
+ */
+export const follow = Effect.fn("Numbers.follow")(function* (written: ReadonlyArray<string>) {
+  const { settings, today } = yield* Office;
+  const followed = yield* Effect.filter(yield* list(), ({ document, next }) => {
+    const series = seriesOf(settings)[document];
+    const last = Array.reduce(written, 0, (highest, each) =>
+      Math.max(highest, series === null ? 0 : Option.getOrElse(Numbering.read(series, each, today), () => 0)),
+    );
+    return last < next ? Effect.succeed(false) : Effect.as(advance(document, { next: last + 1 }), true);
+  });
+  return Array.filter(yield* list(), ({ document }) => Array.some(followed, (each) => each.document === document));
 });

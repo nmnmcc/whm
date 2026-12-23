@@ -4,7 +4,7 @@
  * begin with the newest entry. One that people put in order themselves says by
  * what, and then the place where a part begins names that order too.
  */
-import { Array, Schema, SchemaTransformation, Struct } from "effect";
+import { Schema, SchemaTransformation, Struct } from "effect";
 
 /** How many entries a part has. */
 export const size = 50;
@@ -47,6 +47,10 @@ export interface Sorting<By> {
   readonly pressed: (by: By) => string;
 }
 
+/** An order as an address has it. */
+export const inAddress = <By extends string>({ by, isDescending }: Sorting<By>["now"]): string =>
+  `${isDescending ? "-" : ""}${by}`;
+
 /**
  * By what the entries of a list can be put in order. In an address `owed` begins
  * with those who owe least, and `-owed` with those who owe most.
@@ -60,14 +64,12 @@ export const ordering = <const Traits extends { readonly [Name in keyof Traits]:
   readonly usual: { readonly by: keyof Traits & string; readonly isDescending: boolean };
 }) => {
   const By = Schema.Literals(Struct.keys(traits));
-  const signed = ({ by, isDescending }: { readonly by: keyof Traits & string; readonly isDescending: boolean }) =>
-    [isDescending ? "-" : "", by] as const;
   const Order = Schema.TemplateLiteralParser([Schema.Literals(["", "-"]), By]).pipe(
     Schema.decodeTo(
       Schema.Struct({ by: By, isDescending: Schema.Boolean }),
       SchemaTransformation.transform({
         decode: ([sign, by]) => ({ by, isDescending: sign === "-" }),
-        encode: signed,
+        encode: ({ by, isDescending }) => [isDescending ? "-" : "", by] as const,
       }),
     ),
   );
@@ -97,8 +99,7 @@ export const ordering = <const Traits extends { readonly [Name in keyof Traits]:
       const now = of(asked);
       return {
         now,
-        pressed: (by) =>
-          Array.join(signed({ by, isDescending: by === now.by ? !now.isDescending : traits[by] !== "text" }), ""),
+        pressed: (by) => inAddress({ by, isDescending: by === now.by ? !now.isDescending : traits[by] !== "text" }),
       };
     },
     /** A part of the list, with the place after which the next one begins, if there is more. */

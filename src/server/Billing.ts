@@ -280,7 +280,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     ]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
     lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount", "fields"])),
-    taxes: Tax.charges(Corrections.policyOf(invoice), items, translate),
+    taxes: Tax.charges(Corrections.policyOf(invoice), items, translate, invoice),
     corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
       ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
       einvoice: electronic?.format ?? null,

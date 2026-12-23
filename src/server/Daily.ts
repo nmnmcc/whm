@@ -49,6 +49,7 @@ import type { DailyRunId } from "#domain/Ids";
 import type { Trouble } from "#domain/Job";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
+import type { Settings } from "#domain/Settings";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
@@ -377,6 +378,20 @@ const missingPayments = part({
   act: ({ customerId, id }) => withAccount(customerId)(Holds.lapse(id)),
 });
 
+/** The days on which its customer is reminded of an invoice, counted from when it is due. */
+const reminderDays = ({ overdueNoticeDays, remindDaysBefore }: Settings): ReadonlyArray<number> => [
+  ...(remindDaysBefore === null ? [] : [-remindDaysBefore]),
+  ...overdueNoticeDays,
+];
+
+/** What is set down of an invoice that another system has reminded of until today, so that nothing is said twice. */
+export const reminded = (settings: Settings, dueOn: CalendarDate.CalendarDate, today: CalendarDate.CalendarDate) => ({
+  remindersSent: daysReached(dueOn, today, reminderDays(settings)),
+  overdueNotices: daysReached(dueOn, today, settings.overdueNoticeDays),
+  chargesTried: daysReached(dueOn, today, Invoices.chargeDays(settings)),
+  lateFeeAdded: settings.lateFee !== null && daysReached(dueOn, today, [settings.lateFee.after]) > 0,
+});
+
 /**
  * Charges an invoice on its days with what is kept for its way to pay. If
  * nothing is kept for a way in which something could be, the customer learns
@@ -473,13 +488,12 @@ const reminders = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
-    const before = settings.remindDaysBefore;
-    const offsets = [...(Predicate.isNull(before) ? [] : [-before]), ...settings.overdueNoticeDays];
+    const offsets = reminderDays(settings);
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
       where: {
         ...pursued,
-        dueOn: { lte: CalendarDate.addDays(today, before ?? 0) },
+        dueOn: { lte: CalendarDate.addDays(today, settings.remindDaysBefore ?? 0) },
         OR: [{ dueOn: { gte: today } }, { customer: { noticeExempt: false } }],
       },
     });

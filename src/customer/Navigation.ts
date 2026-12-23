@@ -2,8 +2,8 @@
 import { Array, Option, pipe, Record, String } from "effect";
 
 import type { IconName } from "#components/Icon";
-import { above, type WaysOn, wordsIn } from "#components/Missing";
-import type { Place as Whereabouts } from "#components/Place";
+import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing";
+import type { Step } from "#components/Place";
 import { type CustomerNeed, type CustomerSession, mayAccess } from "#domain/Access";
 import type { MenuPage } from "#domain/Front";
 import type { CustomerVisit, SiteView } from "#domain/Site";
@@ -152,27 +152,23 @@ export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: Cu
   });
 };
 
-/** What stands above a page that has no place in the menu itself. */
-export const placeOf = (
+/** The pages above one that has no place in the menu itself. */
+export const above = (
   { frame, titles }: CustomerTexts,
   places: ReadonlyArray<Place>,
   { _tag }: CustomerRoute,
-): Whereabouts => {
+): ReadonlyArray<Step> => {
   const here = Option.getOrNull(Array.findFirst(places, ({ isCurrent }) => isCurrent));
   const page = here === null ? null : Option.getOrNull(Array.findFirst(here.pages, ({ isCurrent }) => isCurrent));
   return here === null || page === null || page.tag === _tag
-    ? { above: [], beside: [], name: "" }
-    : {
-        above: Array.dedupeWith(
-          [
-            { label: frame.areas[here.area], href: here.href },
-            { label: titles[page.tag], href: page.href() },
-          ],
-          (one, other) => one.label === other.label,
-        ),
-        beside: [],
-        name: titles[page.tag],
-      };
+    ? []
+    : Array.dedupeWith(
+        [
+          { label: frame.areas[here.area], href: here.href },
+          { label: titles[page.tag], href: page.href() },
+        ],
+        (one, other) => one.label === other.label,
+      );
 };
 
 /** The pages about the account itself. */
@@ -205,7 +201,7 @@ export const waysOn = (
 ): WaysOn => {
   const { frame, titles } = texts;
   const path = CustomerRoute.printPath(route);
-  const near = above(
+  const near = nearestAbove(
     [...Array.flatten(Record.values(pages)), ...Record.collect(open, (tag, page) => ({ tag, ...page, needs: null }))],
     path,
   );

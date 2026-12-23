@@ -10,7 +10,7 @@ import { Html, HtmlCommand } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
-import { IconButton, Look } from "#components/Button";
+import { Button, IconButton, Look } from "#components/Button";
 import { Doubt } from "#components/Doubt";
 import { explain } from "#components/Failure";
 import type { Sender } from "#components/Form";
@@ -89,6 +89,7 @@ const Scope = Html.component({
       ),
     ),
     clear: p.part("button", (b) => b.on("click", Message.Cleared())),
+    all: p.part("button", (b) => b.on("click", Message.Chose({ ids: Array.map(p.props.shown, Struct.get("id")) }))),
   }),
 });
 
@@ -122,7 +123,7 @@ export const Several = <
       shown: Array.map(rows, (row) => ({ id: row.id, name: name(row) })),
       isOpen: actions !== false && Array.isReadonlyArrayNonEmpty(rows),
     },
-    view: ({ chosen, clear, refused, root }) => {
+    view: ({ all, chosen, clear, refused, root }) => {
       const isOpen = Array.isReadonlyArrayNonEmpty(chosen);
       return root(h.div.class("several")).children(
         ...children,
@@ -148,12 +149,18 @@ export const Several = <
                     ),
                   ),
                 ),
-            isOpen && clear(IconButton(h, { icon: "close", label: own.none })).key("clear"),
             // It is always there, as only what changes in it is read out.
             h.p
               .key("count")
               .attr("role", "status")
               .children(isOpen && own.count(words.format.number(chosen.length))),
+            // On a small screen the list has no head with a box for all.
+            isOpen &&
+              chosen.length < rows.length &&
+              h.div
+                .key("all")
+                .class("chosen-all")
+                .children(all(Button(h, { label: own.all }))),
             isOpen &&
               h.div
                 .key("actions")
@@ -161,6 +168,7 @@ export const Several = <
                 .children(
                   ...(actions === false ? [] : actions(Array.filter(rows, ({ id }) => Array.contains(chosen, id)))),
                 ),
+            isOpen && clear(IconButton(h, { icon: "close", label: own.none })).key("clear"),
           ),
       );
     },

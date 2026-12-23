@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Day, Pager } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
@@ -49,7 +50,7 @@ export const Domains = Html.component({
         props: { title: titles.Domains },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            Head(h, { title: page.title(h.h1) }),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: search.search }),

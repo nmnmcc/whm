@@ -116,6 +116,9 @@ export type FollowUpId = typeof FollowUpId.Type;
 export const HookId = id().pipe(Schema.brand("HookId"));
 export type HookId = typeof HookId.Type;
 
+export const ImportId = id().pipe(Schema.brand("ImportId"));
+export type ImportId = typeof ImportId.Type;
+
 export const IncomingMailId = id().pipe(Schema.brand("IncomingMailId"));
 export type IncomingMailId = typeof IncomingMailId.Type;
 

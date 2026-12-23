@@ -32,7 +32,7 @@ import { type Span, type SpanFilter, spanOf } from "#domain/Spans";
 import * as TaxId from "#domain/TaxId";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 
-import { dayIn, documents, grants, movements } from "./Books.ts";
+import { dayIn, documents, grants, isOwnCredit, movements } from "./Books.ts";
 import { encode } from "./Csv.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -134,7 +134,8 @@ const bookings = Effect.fnUntraced(function* ({ from, until }: Span) {
         from ${creditEntries}
         left join ${invoices} on ${invoices.id} = ${creditEntries.invoiceId}
         -- What became credit of money is booked with the money.
-        where ${creditEntries.invoiceId} is not null or ${grants(null)}
+        where (${creditEntries.invoiceId} is not null or ${grants(null)})
+          and ${isOwnCredit}
       ) as booked
       join ${customers} on ${customers.id} = booked.customer_id
       join ${currencies} on ${currencies.code} = ${customers.currency}

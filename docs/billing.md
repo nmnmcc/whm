@@ -56,6 +56,8 @@ Invoices**, under **Numbers**:
 - With **Count with the invoices**, credit notes or debit notes take the next invoice number.
 - To go on from a higher number, such as after another system, choose it on **Settings → Numbers of documents**. Numbers
   never go down. The database refuses a number that was given before.
+- An invoice that [came from another system](moving-in.md#invoices-of-the-past) keeps its number from there. If that has the format
+  of your numbers, they go on behind it.
 
 ### Custom fields on invoices
 
@@ -913,6 +915,7 @@ It is written from the same entries as the invoices, the payments and the credit
   payment provider took back after a [dispute](#disputes-and-payments-taken-back), on the day on which it did. A bank
   debit that is still under way is on the statement only once it has arrived.
 
+Invoices and payments that [came from another system](moving-in.md#invoices-of-the-past) are on it as well, on their days there.
 Days are those of your time zone.
 
 ### Totals of a customer
@@ -1329,7 +1332,8 @@ Reports show each currency by itself.
 
 Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note
 counts on its own day, and only if its invoice was paid. So the numbers of a month that is over stay as they were reported,
-and a refund lowers those of the month in which it was given.
+and a refund lowers those of the month in which it was given. What [came from another
+system](moving-in.md#invoices-of-the-past) is in none of them.
 
 Some reports look ahead or compare:
 

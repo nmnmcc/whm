@@ -188,6 +188,12 @@ export interface DocumentWords {
   readonly gross: string;
   /** The tax that the states of the European Union charge, as invoices name it. */
   readonly valueAddedTax: string;
+  /** A tax of which only is known that it is one. */
+  readonly anyTax: string;
+  /** Stands on an invoice that the operator issued before they had wsctl. */
+  readonly past: string;
+  /** What such an invoice was for, if nothing else is known of it. */
+  readonly pastLine: string;
   /** A tax that the prices contain. */
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
   /** Several of the same. */

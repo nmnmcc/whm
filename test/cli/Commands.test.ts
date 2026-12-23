@@ -2,19 +2,21 @@
 import { NodeServices } from "@effect/platform-node";
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Schema, String, Struct } from "effect";
+import { Array, Effect, FileSystem, Layer, Path, Schema, String, Struct } from "effect";
 
 import { DailyForecast, DailySummary } from "#domain/DailyWork";
 import { Examination, Status } from "#domain/Health";
+import { ImportReport } from "#domain/Imports";
 import * as Variables from "#server/Variables";
 
 import * as TestDatabase from "../support/database.ts";
-import { complete, freePort, installed, meddle, run } from "../support/program.ts";
+import { complete, freePort, installed, installedBy, meddle, run } from "../support/program.ts";
 
 const examined = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Examination)));
 const told = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Status)));
 
 const foreseen = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(DailyForecast)));
+const taken = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(ImportReport)));
 const summed = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(DailySummary)));
 
 /** As if a new version had come whose last migration was not applied yet. */
@@ -238,6 +240,65 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.match(busy.err, /^Already in progress$/m);
       assert.strictEqual(busy.code, 65);
       assert.strictEqual((yield* run(["work", "remindd"], env)).code, 64);
+    }),
+  );
+
+  it.effect("takes over what another system has from a folder, and says what is refused", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const { join, resolve } = yield* Path.Path;
+      const home = yield* files.makeTempDirectoryScoped();
+      const [folder, report] = [join(home, "moving"), join(home, "tried")];
+
+      // Writing a sample needs no installation.
+      assert.strictEqual((yield* run(["import", "sample", folder], {})).code, 0);
+      const again = yield* run(["import", "sample", folder], {});
+      assert.match(again.err, /is there already\. Choose another folder\.$/m);
+      assert.strictEqual(again.code, 65);
+
+      const early = yield* run(["import", "try", folder], yield* installed);
+      assert.match(early.err, /^wsctl is not set up yet\. `wsctl install` does it\.$/m);
+      assert.strictEqual(early.code, 78);
+
+      const env = yield* installedBy(resolve("."));
+      const tried = yield* run(["import", "try", folder, "--report", report], env);
+      assert.include(tried.out, "✗ services.csv:2 product: There is no “Starter” here.");
+      assert.include(tried.out, "Nothing was taken over, as something is refused.");
+      assert.strictEqual(tried.code, 1, tried.err);
+      assert.include(yield* files.readFileString(join(report, "refused", "services.csv")), "problem");
+      const { mode } = yield* files.stat(join(report, "report.csv"));
+      assert.strictEqual(mode & 0o777, 0o600);
+
+      const customers = join(home, "customers");
+      yield* files.makeDirectory(customers);
+      yield* Effect.forEach(["customers.csv", "contacts.csv", "import.json"], (name) =>
+        files.copyFile(join(folder, name), join(customers, name)),
+      );
+      const done = yield* run(["import", "run", customers], env);
+      assert.include(done.out, "Everything was taken over from old-system.");
+      assert.strictEqual(done.code, 0, done.err);
+      const twice = yield* run(["import", "run", customers, "--json"], env);
+      assert.strictEqual(twice.code, 0, twice.err);
+      const { counts, isDone } = yield* taken(twice.out);
+      assert.isFalse(isDone);
+      assert.deepStrictEqual(
+        Array.flatMap(counts, ({ added, kind, known }) => (added + known === 0 ? [] : [[kind, added, known]])),
+        [
+          ["customers", 0, 1],
+          ["contacts", 0, 1],
+        ],
+      );
+    }),
+  );
+
+  it.effect("asks another system for its records only over TLS, and with a secret that nobody sees", () =>
+    Effect.gen(function* () {
+      const plain = yield* run(["import", "whmcs", "moving", "--address=http://billing.example.com"], {});
+      assert.include(plain.err, "an address that begins with https://");
+      assert.strictEqual(plain.code, 64);
+      const silent = yield* run(["import", "whmcs", "moving", "--address=https://billing.example.com"], {});
+      assert.match(silent.err, /^Set WSCTL_IMPORT_IDENTIFIER and WSCTL_IMPORT_SECRET to /);
+      assert.strictEqual(silent.code, 78);
     }),
   );
 

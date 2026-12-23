@@ -146,6 +146,11 @@ export const common: Common = {
   clear: "Effacer",
   clearAll: "Effacer les filtres",
   filter: "Filtres",
+  order: {
+    label: "Tri",
+    ascending: (name) => `${name}, ordre croissant`,
+    descending: (name) => `${name}, ordre décroissant`,
+  },
   otherLanguages: "Autres langues",
   pages: "Pages de cette liste",
   newest: "Les plus récents",

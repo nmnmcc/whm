@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Day, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -42,7 +43,7 @@ export const CancelRequests = Html.component({
         props: { title: titles.CancelRequests },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.requests, (requests) =>
               h.div.class("stack").children(
                 Table(h, words, {
