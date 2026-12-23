@@ -234,6 +234,7 @@ const ofMessages = {
   StaffEvent: ["event", "details", "link"],
   StaffDispute: ["customer", "amount", "payment", "provider", "reason", "dueBy", "link"],
   StaffDelivery: ["customer", "event", "reason", "link"],
+  StaffServer: ["event", "link"],
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
@@ -337,6 +338,7 @@ const actions = {
   StaffEvent: "open",
   StaffDispute: "see_dispute",
   StaffDelivery: "see_invoice",
+  StaffServer: "see_servers",
   StaffVisitorBlocked: "see_blocks",
   StaffDomains: "see_differences",
 } as const satisfies Record<Leading, string>;

@@ -71,6 +71,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffEvent: "指定したアドレス宛：イベントの通知",
     StaffDispute: "スタッフ宛：異議が申し立てられた支払い",
     StaffDelivery: "スタッフ宛：電子請求書の配信結果",
+    StaffServer: "スタッフ宛：サーバーの応答停止と再開",
     StaffVisitorBlocked: "スタッフ宛：ログイン失敗の多発",
   },
   variable: {

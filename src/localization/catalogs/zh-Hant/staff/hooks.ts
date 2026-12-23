@@ -193,6 +193,8 @@ export const hooks: StaffTexts["hooks"] = {
     ExchangeRatesTaken: "已採用中央銀行的匯率",
     RecordSaved: "已儲存員工管理的內容，例如產品或角色",
     RecordDeleted: "已刪除員工管理的內容",
+    ServerSilent: "伺服器不再回應",
+    ServerAnswering: "伺服器已恢復回應",
     ServerEntered: "已登入伺服器的控制面板",
     CertificateTrusted: "已信任伺服器的憑證",
     RecordsArranged: "已調整清單順序",

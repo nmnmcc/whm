@@ -361,6 +361,7 @@ export const StaffNotice = Schema.Literals([
   "cancellations",
   "customers",
   "failures",
+  "servers",
   "todos",
   "summary",
   "security",

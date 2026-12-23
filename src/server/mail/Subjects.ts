@@ -994,6 +994,11 @@ const abouts = {
       },
     };
   }),
+  StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name }) {
+    const { href: link } = yield* Site.staffServersPage;
+    const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ name, checks });
+    return { facts: ({ format, messages }) => ({ event: Activity.match(activity, messages.activity(format)), link }) };
+  }),
   StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {
     const { href: link } = yield* Site.staffBlocksPage;
     return { facts: ({ format }) => ({ network, email, until: format.instantWithZone(until), link }) };

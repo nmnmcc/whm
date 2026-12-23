@@ -1,7 +1,8 @@
 /** Whether wsctl is well, and whether it is ready for customers. */
 import { Array, pipe, Schema, Struct } from "effect";
 
-import { HookId } from "./Ids.ts";
+import { HookId, ServerId } from "./Ids.ts";
+import { ServerCheck } from "./Vocabulary.ts";
 
 /** What a domain has in its DNS by which mail servers tell its own mails from forged ones. */
 export const SenderProof = Schema.Literals(["SPF", "DMARC"]);
@@ -9,6 +10,13 @@ export type SenderProof = typeof SenderProof.Type;
 
 /** Something that the staff should look at. */
 export const Finding = Schema.TaggedUnion({
+  /** A server that does not take connections where wsctl looks at it every minute, and since when. */
+  ServerSilent: {
+    id: ServerId,
+    name: Schema.String,
+    checks: Schema.NonEmptyArray(ServerCheck),
+    since: Schema.DateTimeUtc,
+  },
   /** The daily work has not ended when it should have. */
   DailyWorkLate: { endedAt: Schema.NullOr(Schema.DateTimeUtc) },
   /** Jobs are not begun with, as if nobody were there to do them. */

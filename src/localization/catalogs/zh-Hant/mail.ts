@@ -464,6 +464,10 @@ export const mail: Messages["mail"] = {
         "帳單詳情：\n{{link}}",
       ),
     },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs("{{event}}", "wsctl 每分鐘都會從其所在的機器嘗試連線到該伺服器。最新結果請見：\n{{link}}"),
+    },
     StaffVisitorBlocked: {
       subject: "以 {{email}} 登入失敗次數過多",
       body: paragraphs(
@@ -502,6 +506,7 @@ export const mail: Messages["mail"] = {
     see_project: "查看專案",
     see_quote: "查看報價單",
     see_service: "查看服務",
+    see_servers: "查看伺服器",
     see_statement: "查看對帳單",
     see_ticket: "開啟工單",
     see_todo: "開啟待辦事項",

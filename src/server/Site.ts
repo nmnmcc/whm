@@ -181,6 +181,7 @@ export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 export const staffDisputePage = (id: DisputeId) => link(() => StaffRoute.Dispute.href({ params: { id } }));
 export const staffInvoicePage = (id: InvoiceId) => link(() => StaffRoute.Invoice.href({ params: { id } }));
+export const staffServersPage = link(() => StaffRoute.Servers.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
 const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;

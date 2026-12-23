@@ -1,12 +1,26 @@
 /** What is not well with an installation, in words. The pages of the staff and the command line say the same. */
+import { Array } from "effect";
+
 import { Finding } from "#domain/Health";
 
 import type { StaffTexts } from "./catalogs/en/staff/index.ts";
 import { moduleName, type Naming } from "./Cells.ts";
 import type { Format } from "./Format.ts";
+import type { Messages } from "./Messages.ts";
 
-export const findingText = ({ health: { health: own } }: Pick<StaffTexts, "health">, format: Format, naming: Naming) =>
+export const findingText = (
+  { health: { health: own } }: Pick<StaffTexts, "health">,
+  { vocabulary }: Pick<Messages, "vocabulary">,
+  format: Format,
+  naming: Naming,
+) =>
   Finding.match({
+    ServerSilent: ({ checks, name, since }) =>
+      own.ServerSilent(
+        name,
+        format.list(Array.map(checks, (check) => vocabulary.serverCheck[check])),
+        format.instant(since),
+      ),
     DailyWorkLate: ({ endedAt }) =>
       endedAt === null ? own.DailyWorkLate.never : own.DailyWorkLate.since(format.instant(endedAt)),
     JobsWaiting: ({ jobs, since }) => own.JobsWaiting(format.count(jobs), format.instant(since)),

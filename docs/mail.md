@@ -62,6 +62,7 @@ sent later. The links to reset a password are held back as well. Only the test s
 | To staff: news in a watched ticket                                        | Something has happened to a [ticket that they watch](support.md#watching-a-ticket)                                           |
 | To staff: named in a note                                                 | A colleague has named them with an `@`                                                                                       |
 | To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                                                                                 |
+| To staff: server no longer available, or available again                  | wsctl [looks at the server every minute](content.md#how-the-servers-are)                                                     |
 | To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
 | To staff: e-invoice delivered or failed                                   | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not              |
 
@@ -76,8 +77,8 @@ staff write to somebody by hand goes in any case. Mails about domains still go t
 them, as a domain can be lost if nobody reads them.
 
 **Staff** choose in their profile what they get mails about: messages in tickets, new orders, cancellations and changed
-details of customers, failed tasks, work on domains that is left to them, a summary of the daily work, differences at
-registrars, and [too many failed sign-ins](security.md#blocked-networks). Everybody reads
+details of customers, failed tasks, servers that no longer answer, work on domains that is left to them, a summary of the daily work, differences
+at registrars, and [too many failed sign-ins](security.md#blocked-networks). Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.
 
 - A message in a ticket goes to all who work for its department, and to whoever works for all departments. Once someone has the

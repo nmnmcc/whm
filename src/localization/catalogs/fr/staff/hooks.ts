@@ -201,6 +201,8 @@ export const hooks: StaffTexts["hooks"] = {
     ExchangeRatesTaken: "Taux de change repris d’une banque centrale",
     RecordSaved: "Élément géré par l’équipe enregistré, comme un produit ou un rôle",
     RecordDeleted: "Élément géré par l’équipe supprimé",
+    ServerSilent: "Un serveur n’est plus disponible",
+    ServerAnswering: "Un serveur est de nouveau disponible",
     ServerEntered: "Connexion au panneau d’un serveur",
     CertificateTrusted: "Certificat d’un serveur approuvé",
     RecordsArranged: "Ordre d’une liste modifié",

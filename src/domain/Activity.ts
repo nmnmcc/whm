@@ -29,6 +29,7 @@ import {
   DomainExtra,
   PlanState,
   ProjectField,
+  ServerCheck,
   TicketField,
 } from "./Vocabulary.ts";
 
@@ -427,6 +428,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
   RecordSaved: { record: RecordKind, name: Text },
+  /** A server no longer takes connections where wsctl looks at it every minute. */
+  ServerSilent: { name: Text, checks: Schema.NonEmptyArray(ServerCheck) },
+  /** A server takes connections again where it did not. */
+  ServerAnswering: { name: Text, checks: Schema.NonEmptyArray(ServerCheck) },
   /** Staff were signed in to the panel of a server. */
   ServerEntered: { name: Text },
   /** Staff trust a certificate of a server that is not valid, and wsctl takes no other there. */

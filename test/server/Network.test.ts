@@ -8,6 +8,8 @@ import type { ServerEdit, Vitals } from "#domain/Servers";
 import { Database, Writer } from "#server/database/Database";
 import { services } from "#server/database/schema/index";
 import * as Feeds from "#server/Feeds";
+import * as Health from "#server/Health";
+import * as Logs from "#server/Logs";
 import { unreachable } from "#server/modules/ModuleError";
 import { Probe } from "#server/modules/Probe";
 import * as Network from "#server/Network";
@@ -16,6 +18,7 @@ import type { Reader } from "#server/Readers";
 import * as Servers from "#server/Servers";
 import * as Watching from "#server/Watching";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const reader = (id: CustomerId | null = null): Reader => ({
@@ -248,6 +251,52 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       assert.deepStrictEqual(yield* answersOf(id), [["web", true]]);
       yield* change(id, { publicName: "" });
       assert.deepStrictEqual(yield* inquiry(Network.serverList(reader())), []);
+    }),
+  );
+
+  test.effect("is told to the staff once when a server falls silent, and once when it answers again", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Ada");
+      const { id } = yield* onlyServer;
+      const { look, silent } = yield* outside;
+      yield* change(id, { name: "web1", checks: ["web", "mail", "ftp"] });
+      const activities = Effect.map(inquiry(Logs.activities({})), ({ entries }) =>
+        Array.map(entries, ({ activity }) => activity),
+      );
+      const { length } = yield* activities;
+      const news = Effect.map(activities, (all) => Array.reverse(Array.dropRight(all, length)));
+      const silences = Effect.map(inquiry(Health.state), ({ findings }) =>
+        Array.filter(findings, ({ _tag }) => _tag === "ServerSilent"),
+      );
+      // That a new server answers is no news.
+      yield* look;
+      assert.deepStrictEqual(yield* news, []);
+      assert.include((yield* inquiry(Health.state)).fine, "ServerSilent");
+
+      MutableHashMap.set(silent, 443, true);
+      MutableHashMap.set(silent, 21, true);
+      const since = yield* DateTime.now;
+      yield* look;
+      yield* TestClock.adjust("5 minutes");
+      yield* look;
+      const fell = { _tag: "ServerSilent", name: "web1", checks: ["web", "ftp"] } as const;
+      assert.deepStrictEqual(yield* news, [fell]);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("StaffServer"), 1);
+      assert.deepStrictEqual(yield* silences, [{ ...fell, id, since }]);
+
+      MutableHashMap.remove(silent, 21);
+      yield* look;
+      const rose = { _tag: "ServerAnswering", name: "web1", checks: ["ftp"] } as const;
+      assert.deepStrictEqual(yield* news, [fell, rose]);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("StaffServer"), 2);
+      assert.deepStrictEqual(yield* silences, [{ ...fell, checks: ["web"], id, since }]);
+
+      // Nobody knows how a server is that is not looked at.
+      yield* World.setRules({ watchServers: false });
+      assert.deepStrictEqual(yield* silences, []);
+      assert.notInclude((yield* inquiry(Health.state)).fine, "ServerSilent");
     }),
   );
 

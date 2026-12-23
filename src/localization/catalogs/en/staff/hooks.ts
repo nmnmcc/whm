@@ -197,6 +197,8 @@ export const hooks = {
     ExchangeRatesTaken: "Exchange rates taken from a central bank",
     RecordSaved: "Something saved that staff keep, such as a product or a role",
     RecordDeleted: "Something deleted that staff keep",
+    ServerSilent: "A server is no longer available",
+    ServerAnswering: "A server is available again",
     ServerEntered: "Signed in to the panel of a server",
     CertificateTrusted: "Certificate of a server trusted",
     RecordsArranged: "Order of a list changed",

@@ -496,6 +496,13 @@ export const mail: Messages["mail"] = {
         "A fatura está aqui:\n{{link}}",
       ),
     },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "A cada minuto, o wsctl tenta se conectar ao servidor a partir da máquina em que roda. O último resultado está aqui:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Tentativas demais de acesso como {{email}}",
       body: paragraphs(
@@ -534,6 +541,7 @@ export const mail: Messages["mail"] = {
     see_project: "Ver projeto",
     see_quote: "Ver orçamento",
     see_service: "Ver serviço",
+    see_servers: "Ver servidores",
     see_statement: "Ver extrato",
     see_ticket: "Abrir chamado",
     see_todo: "Abrir tarefa",

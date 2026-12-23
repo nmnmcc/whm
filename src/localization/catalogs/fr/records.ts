@@ -3,6 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { ServerCheck } from "#domain/Vocabulary";
 
 import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
@@ -145,6 +146,10 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
   list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
+
+/** Where a server is asked whether it works. */
+const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
+  list(Array.map(checks, (check) => vocabulary.serverCheck[check]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Création d’un brouillon de facture de ${format.money(total)}`,
@@ -428,6 +433,8 @@ export const activity: Messages["activity"] = (format) => ({
     `Connexion à l’espace de l’équipe bloquée un moment depuis ${network} après trop d’échecs`,
   ActingBegun: () => "Début d’une intervention au nom du client",
   RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
+  ServerSilent: ({ checks, name }) => `Le serveur « ${name} » n’est plus disponible : ${asked(format, checks)}`,
+  ServerAnswering: ({ checks, name }) => `Le serveur « ${name} » est de nouveau disponible : ${asked(format, checks)}`,
   ServerEntered: ({ name }) => `Connexion au panneau du serveur « ${name} »`,
   CertificateTrusted: ({ fingerprint, name }) => `Certificat ${fingerprint} du serveur « ${name} » approuvé`,
   RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,

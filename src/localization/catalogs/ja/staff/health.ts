@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "wsctl が確認する項目はすべて正常です。",
     fine: "正常な項目",
     check: {
+      ServerSilent: "サーバーが応答している",
       DailyWorkLate: "日次処理が実行されている",
       JobsWaiting: "処理が時間どおりに進んでいる",
       MailsOnlyLogged: "メールサーバーが設定されている",
@@ -25,6 +26,8 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "wsctl とデータベースの時計が合っている",
       OneStepOnly: "フルアクセスの管理者が 2 段階認証を使っている",
     },
+    ServerSilent: (name: string, checks: string, moment: string) =>
+      `サーバー「${name}」は ${moment} から応答していません（${checks}）。`,
     DailyWorkLate: {
       never:
         "日次処理が一度も実行されていません。実行されるまで、請求、督促、停止は行われません。wsctl は常に動いていますか？",

@@ -3,6 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { ServerCheck } from "#domain/Vocabulary";
 
 import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
@@ -76,6 +77,10 @@ export const credit: Messages["credit"] = () => ({
 
 const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
   list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
+
+/** Where a server is asked whether it works. */
+const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
+  list(Array.map(checks, (check) => vocabulary.serverCheck[check]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Wrote the draft of an invoice for ${format.money(total)}`,
@@ -345,6 +350,8 @@ export const activity: Messages["activity"] = (format) => ({
     `Nobody can sign in as staff from ${network} for a while after too many failed attempts`,
   ActingBegun: () => "Began to act for the customer",
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
+  ServerSilent: ({ checks, name }) => `Server ${name} is no longer available: ${asked(format, checks)}`,
+  ServerAnswering: ({ checks, name }) => `Server ${name} is available again: ${asked(format, checks)}`,
   ServerEntered: ({ name }) => `Signed in to the panel of server ${name}`,
   CertificateTrusted: ({ fingerprint, name }) => `Trusted the certificate ${fingerprint} of server ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,

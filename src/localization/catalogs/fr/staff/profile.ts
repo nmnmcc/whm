@@ -28,6 +28,7 @@ export const profile: StaffTexts["profile"] = {
       summary: "Résumé des tâches quotidiennes",
       customers: "Informations modifiées par les clients",
       failures: "Tâches en échec",
+      servers: "Serveurs qui ne sont plus disponibles, ou le sont de nouveau",
       disputes: "Paiements contestés",
       einvoices: "Factures électroniques remises par Peppol ou en échec",
       security: "Trop de connexions échouées de l’équipe",

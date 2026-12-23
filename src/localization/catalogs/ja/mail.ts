@@ -510,6 +510,13 @@ export const mail: Messages["mail"] = {
         "請求書はこちらです。\n{{link}}",
       ),
     },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "wsctl は、稼働しているマシンからサーバーへの接続を 1 分ごとに試みています。最新の結果はこちらです。\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "{{email}} でのログイン失敗が続いています",
       body: paragraphs(
@@ -548,6 +555,7 @@ export const mail: Messages["mail"] = {
     see_project: "プロジェクトを表示",
     see_quote: "見積書を表示",
     see_service: "サービスを表示",
+    see_servers: "サーバーを表示",
     see_statement: "取引明細を表示",
     see_ticket: "お問い合わせを開く",
     see_todo: "タスクを開く",

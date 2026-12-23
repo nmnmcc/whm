@@ -3,6 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { ServerCheck } from "#domain/Vocabulary";
 
 import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
@@ -141,6 +142,10 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
   list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
+
+/** Where a server is asked whether it works. */
+const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
+  list(Array.map(checks, (check) => vocabulary.serverCheck[check]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `建立帳單草稿，金額 ${format.money(total)}`,
@@ -384,6 +389,8 @@ export const activity: Messages["activity"] = (format) => ({
   VisitorBlocked: ({ network }) => `失敗次數過多，暫時禁止從 ${network} 登入員工後台`,
   ActingBegun: () => "開始代客戶操作",
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,
+  ServerSilent: ({ checks, name }) => `伺服器 ${name} 不再回應：${asked(format, checks)}`,
+  ServerAnswering: ({ checks, name }) => `伺服器 ${name} 已恢復回應：${asked(format, checks)}`,
   ServerEntered: ({ name }) => `登入伺服器 ${name} 的控制面板`,
   CertificateTrusted: ({ fingerprint, name }) => `已信任伺服器 ${name} 的憑證 ${fingerprint}`,
   RecordDeleted: ({ record, name }) => `刪除${records[record]} ${name}`,

@@ -3,6 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { ServerCheck } from "#domain/Vocabulary";
 
 import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
@@ -145,6 +146,10 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
   list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
+
+/** Where a server is asked whether it works. */
+const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
+  list(Array.map(checks, (check) => vocabulary.serverCheck[check]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Rascunho de fatura de ${format.money(total)} criado`,
@@ -416,6 +421,8 @@ export const activity: Messages["activity"] = (format) => ({
     `Acesso da equipe bloqueado por um tempo a partir de ${network} após tentativas demais sem sucesso`,
   ActingBegun: () => "Início de ações em nome do cliente",
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
+  ServerSilent: ({ checks, name }) => `O servidor “${name}” não está mais disponível: ${asked(format, checks)}`,
+  ServerAnswering: ({ checks, name }) => `O servidor “${name}” está disponível de novo: ${asked(format, checks)}`,
   ServerEntered: ({ name }) => `Login no painel do servidor “${name}”`,
   CertificateTrusted: ({ fingerprint, name }) =>
     `Certificado ${fingerprint} do servidor “${name}” marcado como confiável`,

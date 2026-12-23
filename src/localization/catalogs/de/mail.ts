@@ -508,6 +508,13 @@ export const mail: Messages["mail"] = {
         "Hier finden Sie die Rechnung:\n{{link}}",
       ),
     },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "wsctl versucht jede Minute von seinem eigenen Rechner aus, den Server zu erreichen. Das letzte Ergebnis finden Sie hier:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Zu viele Fehlversuche bei der Anmeldung als {{email}}",
       body: paragraphs(
@@ -546,6 +553,7 @@ export const mail: Messages["mail"] = {
     see_project: "Projekt ansehen",
     see_quote: "Angebot ansehen",
     see_service: "Dienst ansehen",
+    see_servers: "Server ansehen",
     see_statement: "Kontoauszug ansehen",
     see_ticket: "Anfrage öffnen",
     see_todo: "Aufgabe öffnen",

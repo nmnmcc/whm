@@ -69,6 +69,27 @@ const silent = Effect.gen(function* () {
   return Array.filter(found, ({ isLast }) => isLast);
 });
 
+/** The servers that do not take connections where they are looked at, or nothing if no server is. */
+const silentServers = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  if (!settings.watchServers) return null;
+  const watched = yield* read.query.servers.findMany({
+    where: { answers: { isAnswering: { isNotNull: true } } },
+    columns: { id: true, name: true },
+    with: { answers: { where: { isAnswering: false }, orderBy: { check: "asc" } } },
+    orderBy: { name: "asc" },
+  });
+  if (Array.isReadonlyArrayEmpty(watched)) return null;
+  return Array.flatMap(watched, ({ answers, id, name }) => {
+    const failing = Array.map(answers, ({ check }) => check);
+    const moments = Array.flatMap(answers, ({ since }) => Array.fromNullishOr(since));
+    return Array.isReadonlyArrayNonEmpty(failing) && Array.isReadonlyArrayNonEmpty(moments)
+      ? [{ _tag: "ServerSilent" as const, id, name, checks: failing, since: Array.min(moments, DateTime.Order) }]
+      : [];
+  });
+});
+
 const domainOf = (address: Email): string => Array.lastNonEmpty(String.split(address, "@"));
 
 /** The mail server of the environment, if mails go there, and what the domains lack that mails come from. */
@@ -128,6 +149,7 @@ const looked = Effect.gen(function* () {
   const lead = Math.round(Math.abs(yield* footing.clockLead));
   const { senders, server } = yield* post;
   const found: Looked = {
+    ServerSilent: yield* silentServers,
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     JobsWaiting: late === null ? [] : [{ _tag: "JobsWaiting", ...late }],
     DiskFull: disk === null ? null : disk.free < disk.size * leastFree ? [{ _tag: "DiskFull", ...disk }] : [],

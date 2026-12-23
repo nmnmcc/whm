@@ -252,6 +252,8 @@ export const needsOfEvent = {
   VisitorBlocked: "logs",
   RecordSaved: "logs",
   RecordDeleted: "logs",
+  ServerSilent: "settings",
+  ServerAnswering: "settings",
   ServerEntered: "logs",
   CertificateTrusted: "logs",
   RecordsArranged: "logs",

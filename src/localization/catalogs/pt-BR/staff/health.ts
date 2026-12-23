@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "Tudo o que o wsctl verifica está em ordem.",
     fine: "O que está em ordem",
     check: {
+      ServerSilent: "Os servidores estão disponíveis",
       DailyWorkLate: "As tarefas diárias são executadas",
       JobsWaiting: "As tarefas são feitas a tempo",
       MailsOnlyLogged: "Um servidor de e-mail está configurado",
@@ -25,6 +26,8 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "Os relógios do wsctl e do banco de dados coincidem",
       OneStepOnly: "Quem tem acesso total usa o acesso em duas etapas",
     },
+    ServerSilent: (name: string, checks: string, moment: string) =>
+      `O wsctl não consegue se conectar ao servidor “${name}” desde ${moment}: ${checks}.`,
     DailyWorkLate: {
       never:
         "As tarefas diárias nunca foram executadas. Até lá, nada é faturado, lembrado ou suspenso. O wsctl está sempre em execução?",

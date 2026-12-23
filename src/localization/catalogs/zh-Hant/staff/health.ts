@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "wsctl 檢查的所有項目均正常。",
     fine: "正常的項目",
     check: {
+      ServerSilent: "伺服器回應正常",
       DailyWorkLate: "每日工作正常執行",
       JobsWaiting: "工作按時處理",
       MailsOnlyLogged: "已設定郵件伺服器",
@@ -25,6 +26,8 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "wsctl 與資料庫的時鐘一致",
       OneStepOnly: "擁有完整存取權限的人使用兩步驟驗證",
     },
+    ServerSilent: (name: string, checks: string, moment: string) =>
+      `伺服器 ${name} 自 ${moment} 起沒有回應：${checks}。`,
     DailyWorkLate: {
       never: "每日工作從未執行過。在此之前，不會開立帳單、傳送提醒或暫停服務。wsctl 是否一直在執行？",
       since: (moment: string) =>
