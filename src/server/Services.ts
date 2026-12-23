@@ -19,7 +19,6 @@ import {
   Item,
   type ServiceEdit,
   type ServiceEntry,
-  type ServiceFilter,
   type ServicePlaces,
   type ServiceView,
   type StaffServiceEntry,
@@ -408,13 +407,23 @@ export const requestCancellation = Effect.fn("Services.requestCancellation")(fun
   return yield* auditAccount({ _tag: "CancellationRequested", ...(yield* reference(service)), kind });
 });
 
-/** Lets a service whose cancellation was requested go on. */
+/** Lets a service whose cancellation was requested go on, because staff or its customer want that. */
 export const dismissCancellation = Effect.fn("Services.dismissCancellation")(function* (id: ServiceId) {
   const writer = yield* Writer;
+  const actor = yield* Actor;
+  const { settings } = yield* Office;
+  if (actor._tag === "User" && !settings.cancellation) return yield* refuse("cancellation_not_offered");
   const service = yield* serviceOf(id);
   const { cancelRequests } = tables;
-  yield* writer.delete(cancelRequests).where(and(eq(cancelRequests.serviceId, id), eq(cancelRequests.done, false)));
-  yield* auditAccount({ _tag: "CancellationDismissed", ...(yield* reference(service)) });
+  yield* asked(
+    first(
+      writer
+        .delete(cancelRequests)
+        .where(and(eq(cancelRequests.serviceId, id), eq(cancelRequests.done, false)))
+        .returning({ id: cancelRequests.id }),
+    ),
+  );
+  return yield* auditAccount({ _tag: "CancellationDismissed", ...(yield* reference(service)) });
 });
 
 /** Decides what the use of a service may cost in a month. */
@@ -595,7 +604,7 @@ export const password = Effect.fn("Services.password")(function* (id: ServiceId)
 });
 
 /** What the lists tell of a service. */
-const ofEntry = {
+export const ofEntry = {
   columns: {
     ...ofService.columns,
     parentId: true,
@@ -621,22 +630,18 @@ const nextPayment = (service: Dates & Pick<Service, "status">) => {
   return isBilledService(status) && !isPaidInFull(service) && !isOver ? nextDue : null;
 };
 
-const entryOf = (service: Listed, { due }: Pick<ReturnType<typeof payerFrom>, "due">): ServiceEntry => ({
+export const entryOf = (service: Listed, { due }: Pick<ReturnType<typeof payerFrom>, "due">): ServiceEntry => ({
   ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]),
   ...serviceName(service),
   recurring: due(service.recurringAmount, itemTaxable(service)),
   nextDue: nextPayment(service),
 });
 
-const select = Effect.fnUntraced(function* (
-  filter: StaffServiceFilter,
-  where: { readonly parentId?: { readonly isNull: true } } = {},
-) {
+const select = Effect.fnUntraced(function* (filter: StaffServiceFilter) {
   const { read } = yield* Database;
   const { before, customerId, orderId, productId, search, serverId, status } = filter;
   return yield* read.query.services.findMany({
     where: {
-      ...where,
       id: after(before),
       customerId: given(customerId),
       orderId: given(orderId),
@@ -668,16 +673,6 @@ const staffEntryOf =
 /** The services that match, the newest first. */
 export const staffList = Effect.fn("Services.staffList")(function* (filter: StaffServiceFilter) {
   return pageOf(Array.map(yield* select(filter), staffEntryOf(yield* Taxes.now)));
-});
-
-/** The services of the account, the newest first. Add-ons are shown with the service that they are for. */
-export const list = Effect.fn("Services.list")(function* (filter: ServiceFilter) {
-  const { customer } = yield* Account;
-  const found = yield* select({ ...filter, customerId: customer.id }, { parentId: { isNull: true } });
-  const entryIn = staffEntryOf(yield* Taxes.now);
-  return pageOf(
-    Array.map(found, (service) => Struct.omit(entryIn(service), ["customer", "gateway", "spareUntil", "username"])),
-  );
 });
 
 /** What was chosen, in the words of the catalogue. */

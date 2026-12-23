@@ -115,6 +115,8 @@ export const common: Common = {
   saved: "Salvo",
   undo: "Desfazer",
   undone: "Desfeito",
+  effects: "Efeitos",
+  about: (what, name) => `${what}: ${name}`,
   unsaved: (changes: Count): string =>
     plural(changes, {
       one: `${changes.text} alteração`,

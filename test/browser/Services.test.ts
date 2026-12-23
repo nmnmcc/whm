@@ -85,6 +85,58 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     }).pipe(Effect.scoped),
   );
 
+  it.effect("see on their first page what they have, what they owe, what they asked and what is paid for next", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      const main = page.locator("main");
+      for (const viewport of [wide, phone]) {
+        yield* asked(() => page.setViewportSize(viewport));
+        yield* go(page, "/");
+        yield* asked(() => page.locator("body:not(:has(.loading)) main h2").first().waitFor());
+        const parts = yield* asked(() => main.getByRole("heading", { level: 2 }).allInnerTexts());
+        assert.deepStrictEqual(Array.take(parts, 4), [
+          "Websites and services",
+          "Unpaid invoices",
+          "Tickets",
+          "Renewals",
+        ]);
+        yield* asked(() => main.getByRole("link", { name: "toechter.example" }).first().waitFor());
+        yield* asked(() => main.getByRole("button", { name: "Control panel" }).waitFor());
+        assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
+      }
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("switch whether something renews itself, take that back once, and renew it before it is due", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena, { viewport: phone });
+      yield* go(page, "/renewals");
+      const renewing = page.getByRole("switch", { name: "Auto-renewal: schmidt-und-toechter.org" });
+      const undo = page.getByRole("button", { name: "Undo" });
+      const isOn = () => asked(() => renewing.isChecked());
+      yield* asked(() => renewing.waitFor());
+      assert.isTrue(yield* isOn());
+      yield* asked(() => renewing.click());
+      yield* asked(() => undo.click());
+      yield* asked(() => page.getByText("Undone", { exact: true }).waitFor());
+      assert.isTrue(yield* isOn());
+      // It goes long before it would go by itself.
+      yield* asked(() => undo.waitFor({ state: "detached", timeout: 3000 }));
+
+      yield* asked(() => page.reload());
+      yield* asked(() => renewing.waitFor());
+      assert.isTrue(yield* isOn(), "the server has it too");
+      const inFront = page.getByRole("dialog");
+      yield* asked(() => page.getByRole("link", { name: "Renew: toechter.example" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: /^Pay /u }).waitFor());
+      assert.strictEqual(yield* asked(() => inFront.getByRole("radio").count()), 1, "its add-on goes with it");
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
+      yield* asked(() => inFront.getByRole("button", { name: /^Pay /u }).click());
+      yield* asked(() => page.waitForURL("**/invoices/*"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("make a mailbox and end a service in front of its page", () =>
     Effect.gen(function* () {
       const { page, problems } = yield* arriving(lena);
@@ -171,6 +223,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
         }),
       });
       const { page, problems } = yield* arriving(email);
+      yield* go(page, "/");
+      yield* asked(() => page.locator("body:not(:has(.loading)) main .empty").first().waitFor());
+      const parts = yield* asked(() => page.locator("main .empty").count());
+      assert.strictEqual(parts, 4, "every part of the first page keeps its place");
+      assert.strictEqual(yield* asked(() => page.locator(outstanding).count()), 1);
       const leads = Effect.forEach(["/services", "/domains", "/tickets", "/cart", "/checkout"], (address) =>
         Effect.gen(function* () {
           yield* go(page, address);

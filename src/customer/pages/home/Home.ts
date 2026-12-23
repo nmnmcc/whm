@@ -1,4 +1,4 @@
-/** Where everyone begins: visitors with what there is, and customers with what needs them now. */
+/** Where everyone begins: customers with what they have, and visitors with what there is. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
@@ -10,12 +10,9 @@ import { Page } from "#components/Page";
 import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Head } from "#components/Record";
 import { Moment } from "#components/Show";
-import { OwnTicketBadge, ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { StartView } from "#domain/Front";
 import { leastOf } from "#domain/Store";
-import type { ContactPermission } from "#domain/Vocabulary";
 
 import * as About from "../../About.ts";
 import { queries } from "../../Client.ts";
@@ -25,18 +22,8 @@ import { Visit } from "../../Visit.ts";
 import { ListExtensions, lookOf, ShowFront } from "../store/Queries.ts";
 import { SearchForm } from "../store/SearchForm.ts";
 import { priceOf } from "../store/Shelf.ts";
-import { Waiting } from "./Waiting.ts";
+import { Overview } from "./Overview.ts";
 
-class ListRunning extends UiHttpApi.QueryService<ListRunning>()("customer/home/ListRunning", {
-  ...queries,
-  group: "services",
-  endpoint: "list",
-}) {}
-class ListRequests extends UiHttpApi.QueryService<ListRequests>()("customer/home/ListRequests", {
-  ...queries,
-  group: "tickets",
-  endpoint: "list",
-}) {}
 class ShowStart extends UiHttpApi.QueryService<ShowStart>()("customer/home/ShowStart", {
   ...queries,
   group: "content",
@@ -48,10 +35,6 @@ class ListNews extends UiHttpApi.QueryService<ListNews>()("customer/home/ListNew
   endpoint: "announcements",
 }) {}
 
-/** Asks only if the reader may know it, or whoever may less would get a page full of refusals. */
-const permitted = <A>(session: CustomerSession | null, needed: ContactPermission, args: A): A | undefined =>
-  session !== null && mayAccess(session, needed) ? args : undefined;
-
 export const Home = Html.component({
   name: "Home",
   props: Schema.Struct({ route: CustomerRoute.subset(["Home"]) }),
@@ -59,15 +42,11 @@ export const Home = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    services: {
-      query: ListRunning,
-      args: ({ reads: { visit } }) => permitted(visit.session, "services", { query: {} }),
+    news: {
+      query: ListNews,
+      args: ({ reads: { visit } }) =>
+        visit.session === null ? { query: { language: visit.reading.language } } : undefined,
     },
-    tickets: {
-      query: ListRequests,
-      args: ({ reads: { visit } }) => permitted(visit.session, "support", { query: {} }),
-    },
-    news: { query: ListNews, args: ({ reads }) => ({ query: { language: reads.visit.reading.language } }) },
     start: {
       query: ShowStart,
       args: ({ reads: { visit } }) =>
@@ -91,46 +70,9 @@ export const Home = Html.component({
       const { home: own, store, titles } = texts;
       const { format } = words;
       const { session, site } = visit;
+      if (session !== null) return Overview(h, { props: {} });
       const written = Option.getOrNull(AsyncResult.value(h.queries.start));
-      const { extensions, front, news, services, tickets } = h.queries;
-      const may = (needed: ContactPermission): boolean => session !== null && mayAccess(session, needed);
-      // Visitors may write as well, but not everyone whom a customer lets in.
-      const mayWrite = session === null || may("support");
-
-      const forCustomers = () =>
-        h.div.class("columns columns-l").children(
-          may("services") &&
-            Brief(h, words, services, {
-              title: titles.Services,
-              all: { label: own.allServices, href: CustomerRoute.Services.href() },
-              empty: {
-                text: texts.services.list.empty,
-                add: may("orders") ? { label: texts.services.list.order, href: CustomerRoute.Store.href() } : null,
-              },
-              what: ({ domain, id, product }) =>
-                h.div(
-                  h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(words.translate(product)),
-                  domain !== null && h.div.class("small faint").children(format.host(domain)),
-                ),
-              state: ({ status }) => ServiceBadge(h, words, status),
-            }),
-          may("support") &&
-            Brief(h, words, tickets, {
-              title: titles.Tickets,
-              all: { label: own.allTickets, href: CustomerRoute.Tickets.href() },
-              empty: {
-                text: texts.support.tickets.empty,
-                add: { label: titles.NewTicket, href: CustomerRoute.NewTicket.href() },
-              },
-              what: ({ lastReplyAt, number, subject }) =>
-                h.div(
-                  h.a.attr("href", CustomerRoute.Ticket.href({ params: { number } })).children(subject),
-                  h.div.class("small faint").children(Moment(h, words, lastReplyAt)),
-                ),
-              state: ({ status }) => OwnTicketBadge(h, words, status),
-            }),
-        );
-
+      const { extensions, front, news } = h.queries;
       const latest = () =>
         Brief(h, words, news, {
           title: titles.News,
@@ -155,7 +97,7 @@ export const Home = Html.component({
               .class("row")
               .children(
                 LinkButton(h, { label: titles.Help, href: CustomerRoute.Help.href() }),
-                mayWrite && LinkButton(h, { label: titles.NewTicket, href: CustomerRoute.NewTicket.href() }),
+                LinkButton(h, { label: titles.NewTicket, href: CustomerRoute.NewTicket.href() }),
               ),
           );
 
@@ -231,46 +173,19 @@ export const Home = Html.component({
       const text = written?.text ?? null;
       return Page(h, {
         props: {
-          title: session === null ? (headline?.text ?? site.companyName) : titles.Home,
-          ...(session === null
-            ? {
-                description: text === null ? own.about(site.companyName) : beginningOf(text.text),
-                about: About.company(site, visit.frame),
-              }
-            : { isPrivate: true }),
+          title: headline?.text ?? site.companyName,
+          description: text === null ? own.about(site.companyName) : beginningOf(text.text),
+          about: About.company(site, visit.frame),
         },
         view: (page) =>
-          h.section.class("stack stack-l").children(
-            Head(h, {
-              title: page.title(h.h1),
-              actions: [
-                may("orders") &&
-                  LinkButton(h, {
-                    label: texts.services.list.order,
-                    icon: "add",
-                    href: CustomerRoute.Store.href(),
-                  }),
-              ],
-            }),
-            text !== null && h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text)),
-            ...(session === null
-              ? [written !== null && forVisitors(written)]
-              : [
-                  Waiting(h, { props: {} }),
-                  forCustomers(),
-                  h.div.class("columns columns-l").children(latest(), help()),
-                ]),
-          ),
+          h.section
+            .class("stack stack-l")
+            .children(
+              Head(h, { title: page.title(h.h1) }),
+              text !== null && h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text)),
+              written !== null && forVisitors(written),
+            ),
       });
     },
   })
-  .pipe(
-    Component.provide([
-      ListRunning.layer,
-      ListRequests.layer,
-      ShowStart.layer,
-      ListNews.layer,
-      ShowFront.layer,
-      ListExtensions.layer,
-    ]),
-  );
+  .pipe(Component.provide([ShowStart.layer, ListNews.layer, ShowFront.layer, ListExtensions.layer]));

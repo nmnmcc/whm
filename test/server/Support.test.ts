@@ -542,6 +542,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       assert.deepStrictEqual(yield* subjects({ turn: "yours" }), ["Mailbox"]);
       assert.deepStrictEqual(yield* subjects({ turn: "open" }), ["Domain"]);
       assert.deepStrictEqual(yield* subjects({ turn: "closed" }), ["Invoice"]);
+      assert.deepStrictEqual(yield* subjects({ turn: "pending" }), ["Mailbox", "Domain"]);
 
       // One word may be in the subject and another in an answer.
       const expected = {

@@ -653,6 +653,11 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0 var(--gap-m);
+
+  .brief + & {
+    padding-block-start: var(--gap-m);
+    border-block-start: 1px solid var(--edge);
+  }
 }
 .sum [aria-busy="true"] {
   color: var(--dim);

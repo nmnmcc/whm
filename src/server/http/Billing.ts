@@ -34,6 +34,7 @@ const outcome = (isBooked: boolean) => ({ isBooked });
 export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
   handlers.handleAll({
     invoices: ({ query }) => readOwn(Billing.list(query)),
+    owed: () => readOwn(Billing.owed),
     invoice: ({ params }) => readOwn(Billing.view(params.id)),
     corrections: ({ query }) => readOwn(Billing.corrections(query)),
     gatherInvoices: ({ payload }) => changeOwn(Payables.gatherOwn(payload)),

@@ -435,6 +435,28 @@ export const settled = {
 /** The lines that somebody has to pay. */
 export const unpaid = { standing: "billed" as const, invoice: { status: "unpaid" as const } };
 
+/** The days on which an invoice is charged, counted from when it is due. Processors count declined tries. */
+export const chargeDays = ({
+  chargeAgain,
+  chargeDaysBefore,
+}: Pick<Settings, "chargeAgain" | "chargeDaysBefore">): ReadonlyArray<number> => [
+  -chargeDaysBefore,
+  ...(chargeAgain === null
+    ? []
+    : Array.makeBy(chargeAgain.times, (index) => (index + 1) * chargeAgain.every - chargeDaysBefore)),
+];
+
+/** The day on which an invoice is charged next by itself, if something is kept to charge. */
+export const nextCharge = (
+  { chargesTried, dueOn, hold, owed }: Pick<Ledger.Invoice, "chargesTried" | "dueOn" | "hold" | "owed">,
+  { settings, today }: Pick<Office["Service"], "settings" | "today">,
+): CalendarDate.CalendarDate | null => {
+  const offset = chargeDays(settings)[chargesTried];
+  return offset === undefined || !owed || Predicate.isNotNull(hold)
+    ? null
+    : CalendarDate.max(today, CalendarDate.addDays(dueOn, offset));
+};
+
 /** What can be renewed. */
 export type Renewable = { readonly serviceId: ServiceId } | { readonly domainId: DomainId };
 

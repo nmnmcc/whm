@@ -258,6 +258,8 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   align-items: baseline;
   gap: 0.375rem;
   overflow-wrap: break-word;
+  /* Also where words have no spaces between them, a line ends after a word. */
+  word-break: keep-all;
   text-align: start;
 
   & > .icon {
@@ -417,6 +419,17 @@ div.empty {
   gap: var(--gap-m);
   justify-items: start;
 }
+/* One of several parts of a page says in a line that it has nothing, unless something can be begun there. */
+:is(h2, .row-apart) + .empty:not(:has(a, button)) {
+  padding: 0;
+  background: none;
+
+  & > p {
+    color: var(--dim);
+    font: inherit;
+    letter-spacing: normal;
+  }
+}
 @media (width < 600px) {
   .empty > p,
   p.empty {
@@ -530,6 +543,21 @@ div.empty {
 }
 .lines-bad {
   color: var(--bad-strong);
+}
+/* What follows from something, each in one line with what belongs to it at the end. */
+.effects {
+  display: grid;
+  gap: 0.75rem;
+
+  & > li {
+    display: flex;
+    align-items: start;
+    gap: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+}
+.effects-name {
+  flex: 1;
 }
 .brief > li {
   justify-content: space-between;
@@ -685,6 +713,18 @@ div.empty {
   & tbody tr {
     position: relative;
   }
+  /* What has two lines stands beside the middle of what has one. */
+  & tbody :is(th, td) {
+    vertical-align: middle;
+  }
+  /* That there is nothing is seen, and not taken for something that is missing. */
+  & tbody td[data-name]:empty::after {
+    content: "–" / "";
+  }
+  /* What can be done with a row ends where the row does. */
+  & tbody .cell-beside:not([data-name]) {
+    text-align: end;
+  }
   & tbody tr + tr {
     border-block-start: 1px solid var(--line);
   }
@@ -721,6 +761,16 @@ div.empty {
       outline-offset: -3px;
     }
   }
+  /* A row that is chosen is pressed anywhere. */
+  & tbody .check-row {
+    position: static;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
   & tfoot {
     & tr:not(.total) :is(th, td) {
       padding-block: 0.375rem;
@@ -742,7 +792,6 @@ div.empty {
     vertical-align: middle;
   }
   & .tick {
-    vertical-align: top;
     inline-size: 3.25rem;
     padding-inline-end: 0;
 
@@ -860,7 +909,7 @@ div.empty {
       text-align: start;
       white-space: normal;
     }
-    & tbody td:empty {
+    & tbody td:not([data-name]):empty {
       display: none;
     }
     & tbody th {
@@ -1423,6 +1472,11 @@ summary {
   & > figcaption {
     font-weight: 700;
   }
+}
+/* Below a title it only says what is counted. */
+:is(h2, .row-apart) + .chart > figcaption {
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
 }
 .chart-name {
   color: var(--dim);

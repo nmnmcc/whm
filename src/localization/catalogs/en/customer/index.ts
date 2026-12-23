@@ -7,6 +7,7 @@ import { entrance } from "./entrance.ts";
 import { frame } from "./frame.ts";
 import { home } from "./home.ts";
 import { projects } from "./projects.ts";
+import { renewals } from "./renewals.ts";
 import { services } from "./services.ts";
 import { store } from "./store.ts";
 import { support } from "./support.ts";
@@ -23,6 +24,7 @@ export const texts = {
   entrance,
   home,
   projects,
+  renewals,
   services,
   store,
   support,

@@ -1,0 +1,268 @@
+/** Where a customer begins: what they have, what they owe, what they asked, and what is paid for next. */
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Component, UiHttpApi } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import { LinkButton } from "#components/Button";
+import { Loaded } from "#components/Loaded";
+import { Page } from "#components/Page";
+import { Head, Part } from "#components/Record";
+import { Day, Moment } from "#components/Show";
+import { OrderBadge, OwnTicketBadge } from "#components/Status";
+import { Table } from "#components/Table";
+import { Words } from "#components/Words";
+import { type CustomerSession, mayAccess } from "#domain/Access";
+import type { ContactPermission } from "#domain/Vocabulary";
+
+import { queries } from "../../Client.ts";
+import { purchasesName } from "../../Purchases.ts";
+import { CustomerRoute } from "../../routes.ts";
+import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { areLate, GetOwed, OwedBrief, OwedTable } from "../billing/Owed.ts";
+import { GetOutlook } from "../renewals/Queries.ts";
+import { RenewalTable } from "../renewals/RenewalTable.ts";
+import { OwnTable } from "../services/OwnTable.ts";
+
+class ListOwn extends UiHttpApi.QueryService<ListOwn>()("customer/home/ListOwn", {
+  ...queries,
+  group: "services",
+  endpoint: "list",
+}) {}
+class ListTickets extends UiHttpApi.QueryService<ListTickets>()("customer/home/ListTickets", {
+  ...queries,
+  group: "tickets",
+  endpoint: "list",
+}) {}
+class ListOrders extends UiHttpApi.QueryService<ListOrders>()("customer/home/ListOrders", {
+  ...queries,
+  group: "orders",
+  endpoint: "list",
+}) {}
+class ListQuotes extends UiHttpApi.QueryService<ListQuotes>()("customer/home/ListQuotes", {
+  ...queries,
+  group: "quotes",
+  endpoint: "list",
+}) {}
+
+/** So many of each are shown here. The rest is in the list of its own. */
+const most = 5;
+
+/** Asks only if the reader may know it, or whoever may less would get a page full of refusals. */
+const permitted = <A>(session: CustomerSession | null, needed: ContactPermission, args: A): A | undefined =>
+  session !== null && mayAccess(session, needed) ? args : undefined;
+
+export const Overview = Html.component({
+  name: "Overview",
+  props: Schema.Struct({}),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    services: {
+      query: ListOwn,
+      args: ({ reads: { visit } }) => permitted(visit.session, "services", { query: {} }),
+    },
+    owed: { query: GetOwed, args: ({ reads: { visit } }) => permitted(visit.session, "billing", {}) },
+    tickets: {
+      query: ListTickets,
+      args: ({ reads: { visit } }) => permitted(visit.session, "support", { query: { turn: "pending" } as const }),
+    },
+    outlook: { query: GetOutlook, args: () => ({ query: { first: most } }) },
+    orders: {
+      query: ListOrders,
+      args: ({ reads: { visit } }) => permitted(visit.session, "orders", { query: { status: "pending" } as const }),
+    },
+    quotes: {
+      query: ListQuotes,
+      args: ({ reads: { visit } }) => permitted(visit.session, "quotes", { query: { stage: "delivered" } as const }),
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { document } = words.messages;
+      const { home: own, titles } = texts;
+      const { session } = visit;
+      const { orders, outlook, owed, quotes, services, tickets } = h.queries;
+      if (session === null) return h.div.attr("hidden", "");
+      const may = (needed: ContactPermission): boolean => mayAccess(session, needed);
+
+      const isLate = Option.exists(AsyncResult.value(owed), ({ invoices }) => areLate(words, invoices));
+      // Whoever has nothing yet has one way to begin, which then stands where the first thing will.
+      const isNew = Option.exists(AsyncResult.value(services), ({ entries }) => Array.isReadonlyArrayEmpty(entries));
+      const all = (href: string, title: string) =>
+        isNew
+          ? null
+          : h.a
+              .attrs({ href, "aria-label": words.messages.common.about(own.allOffers, title) })
+              .children(own.allOffers);
+
+      const ownServices = () => {
+        const title = Option.exists(AsyncResult.value(services), ({ entries }) =>
+          Array.some(entries, ({ isWebsite }) => !isWebsite),
+        )
+          ? own.websitesAndServices
+          : own.websites;
+        return Part(
+          h,
+          { title, more: all(CustomerRoute.Services.href(), title) },
+          Loaded(h, words, services, ({ entries }) =>
+            OwnTable(h, words, texts, Array.take(entries, most), {
+              text: own.noWebsites,
+              add: may("orders")
+                ? { label: texts.services.list.order, href: CustomerRoute.Store.href(), look: "main" }
+                : null,
+            }),
+          ),
+        );
+      };
+
+      const unpaid = () => {
+        const { title } = texts.billing.owed;
+        return Part(
+          h,
+          { title, more: all(CustomerRoute.Invoices.href(), title) },
+          Loaded(h, words, owed, ({ invoices }) =>
+            isLate ? OwedTable(h, words, texts, invoices) : OwedBrief(h, words, texts, invoices),
+          ),
+        );
+      };
+
+      const asked = () =>
+        Part(
+          h,
+          {
+            title: titles.Tickets,
+            more: h.a.attr("href", CustomerRoute.NewTicket.href()).children(titles.NewTicket),
+          },
+          Loaded(h, words, tickets, ({ entries }) =>
+            Table(h, words, {
+              rows: Array.take(entries, most),
+              key: ({ id }) => id,
+              empty: { text: own.noTickets, add: null },
+              columns: [
+                {
+                  name: texts.support.tickets.subject,
+                  cell: ({ number, subject }) =>
+                    h.a.attr("href", CustomerRoute.Ticket.href({ params: { number } })).children(subject),
+                },
+                { name: texts.support.tickets.lastReply, cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt) },
+                { name: texts.support.tickets.state, cell: ({ status }) => OwnTicketBadge(h, words, status) },
+              ],
+            }),
+          ),
+        );
+
+      const renewals = () =>
+        Part(
+          h,
+          { title: titles.Renewals, more: all(CustomerRoute.Renewals.href(), titles.Renewals) },
+          Loaded(h, words, outlook, ({ entries }) =>
+            RenewalTable(h, words, texts, session, entries, { text: texts.renewals.empty, add: null }),
+          ),
+        );
+
+      const pending = Option.match(AsyncResult.value(orders), {
+        onNone: () => null,
+        onSome: ({ entries }) =>
+          Array.isReadonlyArrayNonEmpty(entries)
+            ? Part(
+                h,
+                { title: titles.Orders, more: all(CustomerRoute.Orders.href(), titles.Orders) },
+                Table(h, words, {
+                  rows: Array.take(entries, most),
+                  key: ({ id }) => id,
+                  empty: { add: null },
+                  columns: [
+                    {
+                      name: texts.billing.owed.number,
+                      cell: ({ id, number }) =>
+                        h.a
+                          .class("number")
+                          .attr("href", CustomerRoute.Order.href({ params: { id } }))
+                          .children(number),
+                    },
+                    { name: texts.billing.owed.contents, cell: ({ about }) => purchasesName(words, about) },
+                    { name: document.day, cell: ({ placedOn }) => Day(h, words, placedOn) },
+                    { name: texts.services.list.status, cell: ({ status }) => OrderBadge(h, words, status) },
+                    { name: document.total, cell: ({ total }) => words.format.money(total), isNumber: true },
+                  ],
+                }),
+              )
+            : null,
+      });
+
+      const offered = Option.match(AsyncResult.value(quotes), {
+        onNone: () => null,
+        onSome: ({ entries }) => {
+          const open = Array.filter(entries, ({ isExpired }) => !isExpired);
+          return Array.isReadonlyArrayNonEmpty(open)
+            ? Part(
+                h,
+                { title: titles.Quotes, more: all(CustomerRoute.Quotes.href(), titles.Quotes) },
+                Table(h, words, {
+                  rows: Array.take(open, most),
+                  key: ({ id }) => id,
+                  empty: { add: null },
+                  columns: [
+                    {
+                      name: texts.billing.owed.number,
+                      cell: ({ id, number }) =>
+                        h.a
+                          .class("number")
+                          .attr("href", CustomerRoute.Quote.href({ params: { id } }))
+                          .children(number),
+                    },
+                    { name: texts.billing.owed.contents, cell: ({ subject }) => subject },
+                    { name: document.validUntil, cell: ({ validUntil }) => Day(h, words, validUntil) },
+                  ],
+                }),
+              )
+            : null;
+        },
+      });
+
+      const beside = isLate
+        ? [pending, may("support") && asked()]
+        : [may("billing") && unpaid(), may("support") && asked()];
+      return Page(h, {
+        props: { title: own.title, isPrivate: true },
+        view: (page) =>
+          h.section.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                may("orders") &&
+                  !isNew &&
+                  LinkButton(h, {
+                    label: texts.services.list.order,
+                    icon: "add",
+                    href: CustomerRoute.Store.href(),
+                  }),
+              ],
+            }),
+            // What is late comes first and has the whole width.
+            isLate && unpaid(),
+            may("services") && ownServices(),
+            h.div.class("columns columns-l").children(...beside),
+            renewals(),
+            h.div.class("columns columns-l").children(!isLate && pending, offered),
+          ),
+      });
+    },
+  })
+  .pipe(
+    Component.provide([
+      ListOwn.layer,
+      GetOwed.layer,
+      ListTickets.layer,
+      GetOutlook.layer,
+      ListOrders.layer,
+      ListQuotes.layer,
+    ]),
+  );

@@ -86,13 +86,6 @@ export const services: CustomerTexts["services"] = {
     addon: "追加オプション",
     available: "追加できるもの",
   },
-  renewals: {
-    title: "更新",
-    empty: "更新できるものはありません",
-    period: "次の期間",
-    all: "すべてカートに入れる",
-    put: (name: string) => `カートに入れる：${name}`,
-  },
   cancel: {
     title: "サービスを解約",
     kind: "終了日",

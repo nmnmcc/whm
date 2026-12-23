@@ -113,6 +113,8 @@ export const common: Common = {
   saved: "保存しました",
   undo: "元に戻す",
   undone: "元に戻しました",
+  effects: "影響",
+  about: (what, name) => `${what}：${name}`,
   unsaved: (changes: Count): string => `${changes.text} 件の変更`,
   discarding: {
     question: "変更を破棄",

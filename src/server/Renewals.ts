@@ -53,7 +53,7 @@ import { termsOf } from "./Terms.ts";
 import * as Upgrades from "./Upgrades.ts";
 
 /** The periods that begin up to a day. There is more than one if the daily work has not run for long. */
-const periodsUntil = (
+export const periodsUntil = (
   last: CalendarDate.CalendarDate,
   start: CalendarDate.CalendarDate,
   next: (start: CalendarDate.CalendarDate) => Option.Option<CalendarDate.CalendarDate>,
@@ -80,13 +80,13 @@ export const horizon = Effect.map(
 );
 
 /** The last day on which a period can begin that is billed, before any of some days on which billing stops. */
-const lastStart = (limits: ReadonlyArray<CalendarDate.CalendarDate | null>, last: CalendarDate.CalendarDate) =>
+export const lastStart = (limits: ReadonlyArray<CalendarDate.CalendarDate | null>, last: CalendarDate.CalendarDate) =>
   Array.reduce(Array.filter(limits, Predicate.isNotNull), last, (soonest, day) =>
     CalendarDate.min(soonest, CalendarDate.addDays(day, -1)),
   );
 
 /** Something that is paid for again and again, as far as its periods follow from it. */
-interface Repeated {
+export interface Repeated {
   readonly what: Invoices.Renewable;
   readonly kind: Kind;
   /** The first day that nobody was invoiced for yet. */
@@ -97,7 +97,7 @@ interface Repeated {
 }
 
 /** A service is billed until it has run its periods, or until its last day. */
-const repeated = Effect.fnUntraced(function* (service: Services.Service) {
+export const repeated = Effect.fnUntraced(function* (service: Services.Service) {
   const { anchorDay, completesOn, cycle, id, nextInvoice } = service;
   if (!Cycle.isRecurring(cycle)) return Option.none<Repeated>();
   return Option.some<Repeated>({
@@ -109,7 +109,7 @@ const repeated = Effect.fnUntraced(function* (service: Services.Service) {
   });
 });
 
-const repeatedDomain = ({ id, nextInvoice, years }: Domains.Domain): Repeated => ({
+export const repeatedDomain = ({ id, nextInvoice, years }: Domains.Domain): Repeated => ({
   what: { domainId: id },
   kind: "domains",
   start: nextInvoice,
@@ -166,7 +166,7 @@ interface Renewal {
 }
 
 /** Prices periods of a service that follow each other. */
-const pricedPeriods = Effect.fnUntraced(function* (
+export const pricedPeriods = Effect.fnUntraced(function* (
   service: Services.Service,
   buyer: Pricing.Buyer,
   periods: ReadonlyArray<Cycle.Period>,
@@ -227,7 +227,7 @@ const lateLine = Effect.fnUntraced(function* (
 });
 
 /** The extras of a domain with the time that they are billed for already, perhaps apart from their domain. */
-const withBilled = (which: "any" | "paid") => ({
+export const withBilled = (which: "any" | "paid") => ({
   extras: {
     ...Domains.withExtras.extras,
     with: {
@@ -241,7 +241,7 @@ const withBilled = (which: "any" | "paid") => ({
   },
 });
 
-interface Billed extends Domains.Domain {
+export interface Billed extends Domains.Domain {
   readonly extras: ReadonlyArray<Domains.Extra & { readonly lines: Parameters<typeof Invoices.paidThrough>[1] }>;
 }
 
@@ -264,7 +264,7 @@ const feeNow = (domain: Domains.Domain, extension: Pricing.OfferedExtension) =>
       );
 
 /** What a renewal of a domain costs: its years, its extras during them, and a fee if it has expired. */
-const domainLines = Effect.fnUntraced(function* (
+export const domainLines = Effect.fnUntraced(function* (
   domain: Billed,
   extension: Pricing.OfferedExtension,
   buyer: Pricing.Buyer,
@@ -310,7 +310,7 @@ const domainLines = Effect.fnUntraced(function* (
 });
 
 /** The extensions of some domains, found at once. */
-const extensionsOf = Effect.fnUntraced(function* (domains: ReadonlyArray<Domains.Domain>, buyer: Pricing.Buyer) {
+export const extensionsOf = Effect.fnUntraced(function* (domains: ReadonlyArray<Domains.Domain>, buyer: Pricing.Buyer) {
   const found = yield* Pricing.findExtensions(buyer, Array.map(domains, Struct.get("extension")));
   return ({ extension }: Domains.Domain) =>
     known(Effect.succeed(Option.getOrUndefined(Array.findFirst(found, ({ tld }) => tld === extension))));
@@ -324,7 +324,7 @@ const mostYears = 10;
  * price, or from when on. There are none if it is too late, or if nobody has
  * ever said what it costs.
  */
-const offersFor = Effect.fnUntraced(function* (
+export const offersFor = Effect.fnUntraced(function* (
   domain: Domains.Domain,
   extension: Pricing.OfferedExtension,
   { terms }: Pricing.Buyer,
@@ -526,7 +526,7 @@ const openPeriods = Effect.fnUntraced(function* (service: Services.Service, last
  * is invoiced, with its price. The date up to which it is paid for moves when
  * the money is there.
  */
-const ahead = Effect.fnUntraced(function* (service: Services.Service, buyer: Pricing.Buyer) {
+export const ahead = Effect.fnUntraced(function* (service: Services.Service, buyer: Pricing.Buyer) {
   const { settings, today } = yield* Office;
   const { cycle, nextInvoice, status } = service;
   yield* Services.requireChangeable(service);

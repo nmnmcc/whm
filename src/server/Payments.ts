@@ -29,6 +29,7 @@ import {
   type Element,
   type Keepers,
   type Keeping as KeepingView,
+  type KeptMethod,
   kindOf,
   type KeptOutcome,
   type PayMethodEdit,
@@ -862,6 +863,26 @@ export const methodsOf = Effect.fn("Payments.methodsOf")(function* (customerId: 
 /** The payment methods of the account. */
 export const methods = Effect.flatMap(Account, ({ customer }) => methodsOf(customer.id));
 
+/**
+ * The ways whose kept payment methods can be charged for what is paid in a
+ * way. One that was switched off is as if none was chosen, and nothing kept
+ * with it can be charged.
+ */
+const chargedFor = (usable: ReadonlyArray<GatewayName>, gateway: GatewayName | null) =>
+  gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
+
+/** Tells what is charged by itself for what the account pays in a way, if it is charged and something is kept. */
+export const charged = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const usable = yield* available;
+  const kept = customer.chargeExempt ? [] : yield* methods;
+  return (gateway: GatewayName | null): KeptMethod | null =>
+    Array.findFirst(kept, (method) => Array.contains(chargedFor(usable, gateway), method.gateway)).pipe(
+      Option.map(Struct.pick(["id", "label", "name", "expires"])),
+      Option.getOrNull,
+    );
+}).pipe(Effect.withSpan("Payments.charged"));
+
 type Method = typeof tables.payMethods.$inferSelect;
 
 const methodOf = (customerId: CustomerId, id?: PayMethodId) =>
@@ -927,10 +948,8 @@ const declined = <E, R>(
 export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
   const { read } = yield* Database;
   const usable = yield* available;
-  // A way that was switched off is as if none was chosen, and nothing kept with it can be charged.
-  const ways = gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
   return yield* read.query.payMethods.findFirst({
-    where: { customerId, gateway: { in: [...ways] } },
+    where: { customerId, gateway: { in: [...chargedFor(usable, gateway)] } },
     orderBy: { isDefault: "desc", id: "desc" },
   });
 });

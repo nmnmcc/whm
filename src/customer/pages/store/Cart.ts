@@ -16,7 +16,7 @@ import { type Cart as CartOrdered, KeptDomain } from "#domain/Cart";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
-import { Basket, Change, changing, countOf, type Item, type Renewal, type RenewedService } from "../../Basket.ts";
+import { Basket, Change, changing, countOf, type Item, type Renewal } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -212,29 +212,6 @@ export const Cart = Html.component({
           );
       };
 
-      const renewedService = ({ id, name }: RenewedService, index: number) =>
-        h.li
-          .key(`renewed ${id}`)
-          .class("card stack")
-          .children(
-            h.div
-              .class("row-apart")
-              .children(
-                h.h2(h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(name)),
-                removing(Change.RenewedServiceRemoved({ id }), name),
-              ),
-            refusalAt(`renewedServices.${index}`),
-            Option.match(
-              Option.flatMap(quoted, ({ currency, renewedServices }) =>
-                Option.map(Array.get(renewedServices, index), ({ lines }) => ({ currency, lines })),
-              ),
-              {
-                onNone: () => h.p(own.renewal),
-                onSome: ({ currency, lines }) => Priced(currency, { lines }, null),
-              },
-            ),
-          );
-
       /** What keeps the cart from being ordered. What is wrong with the code is said where it is. */
       const hindrance = Option.map(
         Option.filter(refusal, ({ part }) => part !== "promotion"),
@@ -280,7 +257,6 @@ export const Cart = Html.component({
               ...Array.map(contents.items, item),
               ...Array.map(contents.domains, domain),
               ...Array.map(contents.renewals, renewal),
-              ...Array.map(contents.renewedServices, renewedService),
             ),
           h.section
             .class("card sum")

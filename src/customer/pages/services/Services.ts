@@ -63,12 +63,7 @@ export const Services = Html.component({
                     icon: "add",
                     href: CustomerRoute.Store.href(),
                   }),
-                mayOrder &&
-                  visit.site.renewAhead &&
-                  LinkButton(h, {
-                    label: texts.titles.ServiceRenewals,
-                    href: CustomerRoute.ServiceRenewals.href(),
-                  }),
+                LinkButton(h, { label: texts.titles.Renewals, href: CustomerRoute.Renewals.href() }),
               ],
             }),
             Filter(

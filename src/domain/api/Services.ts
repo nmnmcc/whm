@@ -18,7 +18,7 @@ import {
   Mailbox,
   NewMailbox,
   PanelAbilities,
-  ServiceEntry,
+  OwnServiceEntry,
   ServiceFilter,
   ServiceView,
   SignInTo,
@@ -33,8 +33,8 @@ const params = { id: ServiceId };
 
 export class ServicesApi extends HttpApiGroup.make("services")
   .add(
-    /** The services of the account. */
-    HttpApiEndpoint.get("list", "/services", { query: ServiceFilter, success: Page(ServiceEntry), error }),
+    /** The services of the account, the newest first. An add-on is with the service that it is for. */
+    HttpApiEndpoint.get("list", "/services", { query: ServiceFilter, success: Page(OwnServiceEntry), error }),
     /** A service: what it is, what it costs, and how it is reached. */
     HttpApiEndpoint.get("get", "/services/:id", { params, success: ServiceView, error }),
     /** What is wrong with the servers of services, or soon will be. */
@@ -55,7 +55,12 @@ export class ServicesApi extends HttpApiGroup.make("services")
       NeedsOfCustomer,
       "services.change",
     ),
-    /** The services that can be renewed before they are invoiced. They are ordered in a cart that names them. */
+    /** Takes back a cancellation whose time has not come. The service goes on, and is billed as before. */
+    HttpApiEndpoint.delete("withdrawCancellation", "/services/:id/cancellation", { params, error }).annotate(
+      NeedsOfCustomer,
+      "services.change",
+    ),
+    /** The services that can be renewed before they are invoiced, by themselves or in a cart that names them. */
     HttpApiEndpoint.get("renewals", "/renewals", {
       query: RenewalFilter,
       success: Schema.Array(RenewalOffer),

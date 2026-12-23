@@ -44,13 +44,9 @@ export const domains: CustomerTexts["domains"] = {
     consequence: "Websites und E-Mails enden mit dem Ablauf; der Name wird frei",
   },
   renewals: {
-    now: "Verlängern",
     term: "Laufzeit",
-    none: "Keine Domains zu verlängern",
     until: (day) => `Bis ${day}`,
-    from: (day) => `Ab ${day}`,
     withFee: (fee) => `Einschließlich ${fee} Gebühr nach Ablauf`,
-    more: "Die nächsten Abläufe",
   },
   extras: {
     title: "Zusatzleistungen",

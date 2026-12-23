@@ -49,7 +49,6 @@ import type { DailyRunId } from "#domain/Ids";
 import type { Trouble } from "#domain/Job";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
-import type { Settings } from "#domain/Settings";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
@@ -378,14 +377,6 @@ const missingPayments = part({
   act: ({ customerId, id }) => withAccount(customerId)(Holds.lapse(id)),
 });
 
-/** The days on which an invoice is charged, counted from when it is due. Processors count declined tries. */
-const chargeDays = ({ chargeAgain, chargeDaysBefore }: Settings): ReadonlyArray<number> => [
-  -chargeDaysBefore,
-  ...(chargeAgain === null
-    ? []
-    : Array.makeBy(chargeAgain.times, (index) => (index + 1) * chargeAgain.every - chargeDaysBefore)),
-];
-
 /**
  * Charges an invoice on its days with what is kept for its way to pay. If
  * nothing is kept for a way in which something could be, the customer learns
@@ -395,7 +386,7 @@ const charges = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
-    const offsets = chargeDays(settings);
+    const offsets = Invoices.chargeDays(settings);
     const keepers = yield* Payments.keepers;
     const kept = { customer: { payMethods: true, chargeExempt: false } };
     const invoices = yield* read.query.invoices.findMany({

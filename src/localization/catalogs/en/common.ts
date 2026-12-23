@@ -120,6 +120,9 @@ export const common = {
   /** Takes back what was just done. */
   undo: "Undo",
   undone: "Undone",
+  effects: "Effects",
+  /** What is done, or what something is, before the name of what it is about. It is heard where the name is not seen beside it. */
+  about: (what: string, name: string) => `${what}: ${name}`,
   /** How much of a form is not saved yet. */
   unsaved: (changes: Count): string =>
     plural(changes, { one: `${changes.text} change`, other: `${changes.text} changes` }),
