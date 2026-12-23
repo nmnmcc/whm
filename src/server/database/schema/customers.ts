@@ -635,6 +635,12 @@ export const activities = snakeCase.table(
       .$type<UserId>()
       .references(() => users.id, { onDelete: "set null" }),
     activity: json(Activity).notNull(),
+    /** The records that the entry names, as the database reads them from it. By them each finds what happened to it. */
+    names: json(Names)
+      .notNull()
+      .generatedAlwaysAs(
+        sql`jsonb_path_query_array(activity, 'strict $.** ? (@.type() == "object").keyvalue() ? (@.key like_regex "(^id|Id)$" && @.value.type() == "string").value')`,
+      ),
     ip: text().notNull().default(""),
     createdAt: instant()
       .notNull()
@@ -645,18 +651,8 @@ export const activities = snakeCase.table(
     index().on(t.userId, t.id),
     index().on(t.actorId, t.id),
     index().on(t.createdAt),
-    /** What happened to a ticket. */
-    index("activities_ticket")
-      .on(sql`(${t.activity}->>'ticketId')`, t.id)
-      .where(sql`${t.activity} ? 'ticketId'`),
-    /** What happened to a project. */
-    index("activities_project")
-      .on(sql`(${t.activity}->>'projectId')`, t.id)
-      .where(sql`${t.activity} ? 'projectId'`),
-    /** What happened to an invoice. */
-    index("activities_invoice")
-      .on(sql`(${t.activity}->>'invoiceId')`, t.id)
-      .where(sql`${t.activity} ? 'invoiceId'`),
+    index("activities_names").using("gin", t.names),
+    index("activities_searchable").using("gin", sql`${searchable.activity(t)} gin_trgm_ops`),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),
     check("activities_program", sql`${t.program} is null or ${t.actor} = 'admin'`),
   ],
@@ -702,6 +698,7 @@ export const emailLogs = snakeCase.table(
   (t) => [
     unique("email_logs_once").on(t.mailId, t.recipient),
     index().on(t.customerId, t.id),
+    index("email_logs_names").using("gin", t.names),
     index().on(t.replyId),
     check("email_logs_outcome", sql`${t.sentAt} is null or ${t.error} is null`),
     index()

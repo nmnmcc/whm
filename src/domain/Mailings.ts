@@ -4,7 +4,7 @@ import { Schema, Struct } from "effect";
 import { AccountFileView } from "./CustomerFiles.ts";
 import { CustomerFileId, CustomerGroupId, CustomerId, OrderId, ProductId, ServerId } from "./Ids.ts";
 import { Addressee } from "./Job.ts";
-import { matters, Message, Topic } from "./Message.ts";
+import { Message, Topic, topics } from "./Message.ts";
 import { some } from "./Several.ts";
 import { maxAttachments } from "./Support.ts";
 import { Email } from "./Text.ts";
@@ -20,11 +20,11 @@ const ofOne = {
 /** The customers a message goes to. Closed accounts are never among them. */
 export const Audience = Schema.TaggedUnion({
   /** The one whom that concerns. */
-  Customer: { ...matters.Customer, ...ofOne },
-  Service: { ...matters.Service, ...ofOne },
-  Domain: { ...matters.Domain, ...ofOne },
-  Invoice: { ...matters.Invoice, ...ofOne },
-  Project: { ...matters.Project, ...ofOne },
+  Customer: { ...topics.Customer, ...ofOne },
+  Service: { ...topics.Service, ...ofOne },
+  Domain: { ...topics.Domain, ...ofOne },
+  Invoice: { ...topics.Invoice, ...ofOne },
+  Project: { ...topics.Project, ...ofOne },
   Group: { id: CustomerGroupId },
   /** Those who have a running service of a product. */
   Product: { id: ProductId },

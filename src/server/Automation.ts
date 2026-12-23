@@ -313,8 +313,7 @@ const isPointless = or(
   ),
   and(
     eq(ticketPlans.limit, "until_change"),
-    sql`exists (select from ${activities} as event where event.activity ? 'ticketId'
-      and event.activity->>'ticketId' = ${ticketPlans.ticketId}::text and event.id > ${ticketPlans.since}
+    sql`exists (select from ${activities} as event where event.names ? ${ticketPlans.ticketId}::text and event.id > ${ticketPlans.since}
       and event.actor <> 'system' and event.activity->>'_tag' not in ('TicketPlanned', 'TicketPlanSettled'))`,
   ),
 );

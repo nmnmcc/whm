@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import { CustomerId, EmailLogId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { LogFilter } from "./Matter.ts";
 import { MessageName } from "./Message.ts";
 import { Email, OptionalLine } from "./Text.ts";
 import { AccountMailKind, MailKind } from "./Vocabulary.ts";
@@ -60,6 +61,7 @@ export const mailStateOf = ({
   returned !== null ? "returned" : sentAt !== null ? "sent" : error !== null ? "failed" : "withheld";
 
 export const StaffMailFilter = Schema.Struct({
+  ...LogFilter.fields,
   /** Part of a subject or of an address. */
   search: Schema.optionalKey(OptionalLine),
   state: Schema.optionalKey(MailState),

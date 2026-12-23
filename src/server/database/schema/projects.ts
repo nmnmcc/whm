@@ -35,6 +35,7 @@ import { TranslatedNotes } from "#domain/Translated";
 import { type Hue, ProjectMeaning } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";
+import { searchable } from "../Search.ts";
 import { customers } from "./customers.ts";
 import { billables, invoices } from "./sales.ts";
 import { tickets } from "./support.ts";
@@ -86,7 +87,12 @@ export const projects = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.customerId, t.id), index().on(t.assigneeId), index().on(t.status)],
+  (t) => [
+    index().on(t.customerId, t.id),
+    index().on(t.assigneeId),
+    index().on(t.status),
+    index("projects_searchable").using("gin", sql`${searchable.project(t)} gin_trgm_ops`),
+  ],
 );
 
 /** Who gets a mail about everything that happens to a project, and sees it for that. */

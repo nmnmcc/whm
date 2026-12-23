@@ -9,7 +9,7 @@
  *
  * Nothing else writes entries.
  */
-import { eq, sql, type SQLWrapper } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Array, Context, Effect, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -115,10 +115,6 @@ export const creditFor = (invoice: Invoice, credit: Amount.Amount): Amount.Amoun
   fundsOf(invoice) > 0 ? Amount.zero : Amount.min(credit, balanceOf(invoice));
 
 /** An invoice as the log refers to it. */
-/** Whether an entry of the log is about an invoice. */
-export const isAbout = (activity: SQLWrapper, id: InvoiceId) =>
-  sql`${activity} ? 'invoiceId' and ${activity}->>'invoiceId' = ${id}`;
-
 export const reference = (invoice: Pick<Invoice, "id" | "number">) => ({
   invoiceId: invoice.id,
   invoice: nameOf(invoice),

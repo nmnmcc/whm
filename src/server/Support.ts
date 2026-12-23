@@ -8,6 +8,7 @@
  */
 import {
   and,
+  type AnyColumn,
   asc,
   count,
   desc,
@@ -107,7 +108,7 @@ import { nextOf } from "./database/Counting.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
-import { containing, folded, given, matching, searchable } from "./database/Search.ts";
+import { containing, folded, given, matching, naming, searchable } from "./database/Search.ts";
 import * as GuestKeys from "./GuestKeys.ts";
 import * as Named from "./hooks/Named.ts";
 import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
@@ -1080,28 +1081,30 @@ export const colleague = Effect.gen(function* () {
 });
 type Colleague = Effect.Success<typeof colleague>;
 
-/** Whoever works for some departments only sees their tickets, and those that someone has given to them. */
-export const seenBy = ({ adminId, departmentIds }: Pick<Colleague, "adminId" | "departmentIds">) =>
-  Array.isReadonlyArrayEmpty(departmentIds)
-    ? {}
-    : { OR: [{ departmentId: { in: departmentIds } }, { assigneeId: adminId }] };
-
-/** The same as a condition on the table of tickets. Nothing is said if all of them are seen. */
-export const isSeen = Effect.map(colleague, ({ adminId, departmentIds }) =>
+/**
+ * Whoever works for some departments only sees their tickets, and those that
+ * someone has given to them. Nothing is said if all of them are seen.
+ */
+const isAmongTheirs = (
+  { assigneeId, departmentId }: Readonly<Record<"assigneeId" | "departmentId", AnyColumn>>,
+  { adminId, departmentIds }: Pick<Colleague, "adminId" | "departmentIds">,
+) =>
   Array.isReadonlyArrayEmpty(departmentIds)
     ? undefined
-    : or(inArray(tickets.departmentId, departmentIds), eq(tickets.assigneeId, adminId)),
-);
+    : or(inArray(departmentId, departmentIds), eq(assigneeId, adminId));
 
-/** Whether an entry of the log is about one of these tickets. */
-const about = (activity: SQLWrapper, ids: ReadonlyArray<TicketId>) =>
-  sql`${activity} ? 'ticketId' and ${activity}->>'ticketId' in ${ids}`;
+export const seenBy = (who: Pick<Colleague, "adminId" | "departmentIds">) => ({
+  RAW: (ticket: typeof tickets) => given(isAmongTheirs(ticket, who)),
+});
+
+/** The same as a condition on the table of tickets. */
+export const isSeen = Effect.map(colleague, (who) => isAmongTheirs(tickets, who));
 
 /** The last thing that happened to a ticket, by which one can tell whether something has happened since. */
 export const latestEvent = Effect.fnUntraced(function* (id: TicketId) {
   const { read } = yield* Database;
   const found = yield* read.query.activities.findFirst({
-    where: { RAW: ({ activity }) => about(activity, [id]) },
+    where: { RAW: ({ names }) => naming(names, [id]) },
     orderBy: { id: "desc" },
     columns: { id: true },
   });
@@ -1120,7 +1123,7 @@ const isNews = Effect.fnUntraced(function* (id: TicketId, seen: ActivityId | nul
   const found = yield* read.query.activities.findFirst({
     where: {
       ...(Predicate.isNull(seen) ? {} : { id: { gt: seen } }),
-      RAW: ({ activity, ...doing }) => sql`${about(activity, [id])} and not ${isOwnDoing(who, doing)}`,
+      RAW: ({ names, ...doing }) => sql`${naming(names, [id])} and not ${isOwnDoing(who, doing)}`,
     },
     columns: { id: true },
   });
@@ -1465,12 +1468,6 @@ export const nextWaiting = Effect.gen(function* () {
   return found?.id ?? null;
 }).pipe(Effect.withSpan("Support.nextWaiting"));
 
-/** Whether an administrator sees a ticket, for queries that count. */
-const isSeenBy = ({ adminId, departmentIds }: Colleague) =>
-  Array.isReadonlyArrayEmpty(departmentIds)
-    ? undefined
-    : or(inArray(tickets.departmentId, departmentIds), eq(tickets.assigneeId, adminId));
-
 /** The words by which an administrator can find tickets, those that most of them have first. */
 export const tagList = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -1479,7 +1476,7 @@ export const tagList = Effect.gen(function* () {
     .select({ tag })
     .from(tickets)
     .crossJoin(sql`lateral jsonb_array_elements_text(${tickets.tags}) as tag`)
-    .where(isSeenBy(yield* colleague))
+    .where(yield* isSeen)
     .groupBy(tag)
     .orderBy(desc(count()), tag)
     .limit(mostTags);
@@ -1493,7 +1490,7 @@ export const counts = Effect.gen(function* () {
     .select({ status: ticketStatuses.id, meaning: ticketStatuses.meaning, count: count() })
     .from(tickets)
     .innerJoin(ticketStatuses, eq(ticketStatuses.id, tickets.status))
-    .where(and(ne(ticketStatuses.meaning, "done"), isSeenBy(yield* colleague)))
+    .where(and(ne(ticketStatuses.meaning, "done"), yield* isSeen))
     .groupBy(ticketStatuses.id)
     .orderBy(asc(ticketStatuses.position), asc(ticketStatuses.id));
 }).pipe(Effect.withSpan("Support.counts"));
@@ -1526,7 +1523,7 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
   const ticket = yield* load(id, "for staff");
   const { assignee, replies } = ticket;
   const events = yield* read.query.activities.findMany({
-    where: { RAW: ({ activity }) => about(activity, [id, ...Array.map(ticket.aliases, (former) => former.id)]) },
+    where: { RAW: ({ names }) => naming(names, [id, ...Array.map(ticket.aliases, (former) => former.id)]) },
     columns: { id: true, actor: true, activity: true, createdAt: true },
     with: whoActed,
     extras: { isOwn: (doing) => sql<boolean>`${isOwnDoing(who, doing)}` },

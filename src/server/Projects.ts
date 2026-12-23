@@ -4,7 +4,7 @@
  * given, have a task of, or watch, and with a permission all of them.
  * Customers see their own as far as the operator shows them.
  */
-import { and, count, eq, inArray, max, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, type AnyColumn, count, eq, inArray, max, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Predicate, Struct } from "effect";
 
 import type { Activity, ProjectChange } from "#domain/Activity";
@@ -46,13 +46,14 @@ import { type StoredFile, sending } from "./Attachments.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing, given } from "./database/Search.ts";
+import { after, containing, given, naming } from "./database/Search.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
 import * as Mentions from "./Mentions.ts";
 import { Account, asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
+import { self } from "./Staff.ts";
 
 const {
   invoiceItems,
@@ -81,15 +82,25 @@ export const switchedOn = Effect.gen(function* () {
   return settings.projects ? undefined : yield* refuse("projects_disabled");
 });
 
-/** The projects that someone is given, has a task of, or watches. */
-const mine = (adminId: AdminId) => ({
-  OR: [{ assigneeId: adminId }, { tasks: { assigneeId: adminId } }, { watchers: { id: adminId } }],
-});
+/** Whether a project is one that someone is given, has a task of, or watches. */
+const isMine = ({ assigneeId, id }: Readonly<Record<"assigneeId" | "id", AnyColumn>>, adminId: AdminId) =>
+  or(
+    eq(assigneeId, adminId),
+    sql`exists (select from project_tasks as task where task.project_id = ${id} and task.assignee_id = ${adminId})`,
+    sql`exists (select from project_watchers as watcher where watcher.project_id = ${id} and watcher.admin_id = ${adminId})`,
+  );
+
+const mine = (adminId: AdminId) => ({ RAW: (project: typeof projects) => given(isMine(project, adminId)) });
 
 export const seenBy = ({ id, permissions }: Member) => (grants(permissions, "projects.all") ? {} : mine(id));
 
+/** The same as a condition on the table of projects. Nothing is said if all of them are seen. */
+export const isSeen = Effect.map(self, ({ id, permissions }) =>
+  grants(permissions, "projects.all") ? undefined : isMine(projects, id),
+);
+
 const colleague = { columns: { id: true, name: true } } as const;
-const state = { columns: { id: true, name: true, hue: true, meaning: true } } as const;
+export const state = { columns: { id: true, name: true, hue: true, meaning: true } } as const;
 
 /** Those who work on projects at all, by name. Only they can be given one, or be named in a message. */
 const workers = Effect.gen(function* () {
@@ -116,10 +127,6 @@ export const worker = Effect.fnUntraced(function* (id: AdminId | null) {
     Effect.mapError(() => new NotFound()),
   );
 });
-
-/** Whether an entry of the log is about the project. */
-const about = (activity: SQLWrapper, id: ProjectId) =>
-  sql`${activity} ? 'projectId' and ${activity}->>'projectId' = ${id}`;
 
 const watchersOf = Effect.fnUntraced(function* (id: ProjectId) {
   const writer = yield* Writer;
@@ -150,7 +157,7 @@ export const record = Effect.fnUntraced(function* (
   yield* audit(activity, customerId);
   const { id: activityId } = yield* known(
     writer.query.activities.findFirst({
-      where: { RAW: ({ activity: logged }) => about(logged, id) },
+      where: { RAW: ({ names }) => naming(names, [id]) },
       orderBy: { id: "desc" },
       columns: { id: true },
     }),
@@ -798,7 +805,7 @@ export const log = Effect.fn("Projects.log")(function* (id: ProjectId, member: M
   yield* asked(read.query.projects.findFirst({ where: { id, ...seenBy(member) }, columns: { id: true } }));
   const found = yield* read.query.activities.findMany({
     ...Logs.entry,
-    where: { id: after(before), RAW: ({ activity }) => about(activity, id) },
+    where: { id: after(before), RAW: ({ names }) => naming(names, [id]) },
     limit: size + 1,
   });
   return pageOf(Array.map(found, Logs.entryOf));

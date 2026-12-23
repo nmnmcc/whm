@@ -13,8 +13,9 @@ import { Empty, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { FailureId } from "#domain/Ids";
-import { Matter, type Task } from "#domain/Job";
+import type { Task } from "#domain/Job";
 import { type FailureEntry } from "#domain/Logs";
+import { Matter } from "#domain/Matter";
 import { Trouble } from "#domain/Trouble";
 
 import { commands, queries } from "../../Client.ts";
@@ -146,6 +147,12 @@ const places: Readonly<Record<Outside, Place | null>> = {
 
 /** The page of what the work was about. */
 const pageOf = Matter.match({
+  Order: ({ id }) => ({ tag: "Order", href: StaffRoute.Order.href({ params: { id } }) }) as const,
+  Quote: ({ id }) => ({ tag: "Quote", href: StaffRoute.Quote.href({ params: { id } }) }) as const,
+  Ticket: ({ id }) => ({ tag: "Ticket", href: StaffRoute.Ticket.href({ params: { id } }) }) as const,
+  Project: ({ id }) => ({ tag: "Project", href: StaffRoute.Project.href({ params: { id } }) }) as const,
+  Payment: ({ id }) => ({ tag: "Transactions", href: StaffRoute.Transaction.href({ params: { id } }) }) as const,
+  Server: ({ id }) => ({ tag: "Server", href: StaffRoute.Server.href({ params: { id } }) }) as const,
   Service: ({ id }) => ({ tag: "Service", href: StaffRoute.Service.href({ params: { id } }) }) as const,
   Domain: ({ id }) => ({ tag: "Domain", href: StaffRoute.Domain.href({ params: { id } }) }) as const,
   Invoice: ({ id }) => ({ tag: "Invoice", href: StaffRoute.Invoice.href({ params: { id } }) }) as const,

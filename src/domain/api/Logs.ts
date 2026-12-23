@@ -22,11 +22,15 @@ import {
   ActivityFilter,
   FailureEntry,
   FailureFilter,
+  HistoryFilter,
   MistakeEntry,
   MistakeFilter,
   ModuleLogEntry,
   ModuleLogFilter,
+  TimelineEntry,
+  TimelineFilter,
 } from "../Logs.ts";
+import { RecordId, RelatedKind } from "../Matter.ts";
 import { MentionHandling, MentionView } from "../Mentions.ts";
 import { Page } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
@@ -45,6 +49,11 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("calls", "/module-calls", { query: ModuleLogFilter, success: Page(ModuleLogEntry), error }),
     /** What wsctl itself has failed at, the newest first, with the codes that people were told. */
     HttpApiEndpoint.get("mistakes", "/mistakes", { query: MistakeFilter, success: Page(MistakeEntry), error }),
+    /**
+     * What happened, from all logs in one list, the newest first: who did what, what other systems were asked, which
+     * mails went out, and which work was given up.
+     */
+    HttpApiEndpoint.get("timeline", "/timeline", { query: TimelineFilter, success: Page(TimelineEntry), error }),
     /** The jobs that wsctl has given up, the newest first. */
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     /** Does a job again that was given up. */
@@ -92,6 +101,17 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     HttpApiEndpoint.get("counts", "/overview", { success: Overview, error }).annotate(NeedsOfStaff, "any"),
     /** Records of any kind that have each word of what is looked for, as far as the one who asks may see them. */
     HttpApiEndpoint.get("search", "/search", { query: Search, success: Found, error }).annotate(NeedsOfStaff, "any"),
+    /**
+     * What happened to a record, the newest first: who did what with it, what other systems were asked for it, which
+     * mails were about it, and which work for it was given up. Whoever may not read the logs gets only what was done, as
+     * far as they may see such things.
+     */
+    HttpApiEndpoint.get("history", "/history/:kind/:id", {
+      params: { kind: RelatedKind, id: RecordId },
+      query: HistoryFilter,
+      success: Page(TimelineEntry),
+      error,
+    }).annotate(NeedsOfStaff, "any"),
     /** What the staff should look at, and what wsctl runs on. */
     HttpApiEndpoint.get("health", "/health", { success: Health, error }).annotate(NeedsOfStaff, "logs"),
     /** What is done, and what is still to be done, until customers can come. */

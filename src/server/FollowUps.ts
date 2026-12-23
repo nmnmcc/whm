@@ -6,7 +6,7 @@ import { addDays } from "#domain/CalendarDate";
 import type { ServiceConditions } from "#domain/Conditions";
 import { type FollowUpEntry, type FollowUpInput, type FollowUpView, Moment, topics } from "#domain/FollowUps";
 import type { CustomerId, FollowUpId, ServiceId } from "#domain/Ids";
-import type { Matter } from "#domain/Message";
+import type { About } from "#domain/Message";
 import { variablesOf } from "#domain/Templates";
 import { find as textOf } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
@@ -97,7 +97,7 @@ const aboutCustomer = Array.map(
   ({ customerId, event }: { readonly customerId: CustomerId; readonly event: string }) => ({
     customerId,
     event,
-    about: { _tag: "Customer", id: customerId } satisfies Matter,
+    about: { _tag: "Customer", id: customerId } satisfies About,
   }),
 );
 
@@ -113,7 +113,7 @@ const aboutService = Array.map(
   }) => ({
     customerId,
     event,
-    about: { _tag: "Service", id: serviceId } satisfies Matter,
+    about: { _tag: "Service", id: serviceId } satisfies About,
   }),
 );
 

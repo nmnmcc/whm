@@ -279,19 +279,19 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       yield* look;
       yield* TestClock.adjust("5 minutes");
       yield* look;
-      const fell = { _tag: "ServerSilent", name: "web1", checks: ["web", "ftp"] } as const;
+      const fell = { _tag: "ServerSilent", serverId: id, name: "web1", checks: ["web", "ftp"] } as const;
       assert.deepStrictEqual(yield* news, [fell]);
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("StaffServer"), 1);
-      assert.deepStrictEqual(yield* silences, [{ ...fell, id, since }]);
+      assert.deepStrictEqual(yield* silences, [{ ...Struct.omit(fell, ["serverId"]), id, since }]);
 
       MutableHashMap.remove(silent, 21);
       yield* look;
-      const rose = { _tag: "ServerAnswering", name: "web1", checks: ["ftp"] } as const;
+      const rose = { _tag: "ServerAnswering", serverId: id, name: "web1", checks: ["ftp"] } as const;
       assert.deepStrictEqual(yield* news, [fell, rose]);
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("StaffServer"), 2);
-      assert.deepStrictEqual(yield* silences, [{ ...fell, checks: ["web"], id, since }]);
+      assert.deepStrictEqual(yield* silences, [{ ...Struct.omit(fell, ["serverId"]), checks: ["web"], id, since }]);
 
       // Nobody knows how a server is that is not looked at.
       yield* World.setRules({ watchServers: false });

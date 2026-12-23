@@ -37,8 +37,9 @@ import type {
   TemplateId,
   VersionId,
 } from "#domain/Ids";
-import { Matter, Names, Task } from "#domain/Job";
+import { Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import { Matter } from "#domain/Matter";
 import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
 import type { PictureType } from "#domain/Pictures";

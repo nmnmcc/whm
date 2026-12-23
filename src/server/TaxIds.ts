@@ -121,7 +121,7 @@ const answerTo = Effect.fnUntraced(function* (number: TaxId.VatNumber, customerI
   const asker = Option.isSome(ownAuthority) && ownAuthority.value === name.value ? Option.getOrNull(own) : null;
   const finding = yield* authority.value
     .check(number, asker)
-    .pipe(Modules.logged(name.value, "check", number.text, customerId));
+    .pipe(Modules.logged(name.value, "check", number.text, { customerId, matters: [] }));
   return Option.some<Answer>({ ...finding, authority: name.value, checkedAt: now });
 });
 

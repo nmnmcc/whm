@@ -27,7 +27,7 @@ import type {
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
-import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
+import { About as Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import type { QuoteView } from "#domain/Quotes";
@@ -1075,9 +1075,9 @@ const abouts = {
     const { href: link } = yield* Site.staffCampaignPage(id);
     return { facts: (wording) => ({ event: name, reason: haltText(halt, wording), link }) };
   }),
-  StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name }) {
+  StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name, serverId }) {
     const { href: link } = yield* Site.staffServersPage;
-    const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ name, checks });
+    const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ serverId, name, checks });
     return { facts: ({ format, messages }) => ({ event: Activity.match(activity, messages.activity(format)), link }) };
   }),
   StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {

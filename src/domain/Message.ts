@@ -31,6 +31,7 @@ import {
   ProjectId,
   ProjectMessageId,
   QuoteId,
+  ServerId,
   ServiceId,
   TaxIdCheckId,
   TemplateId,
@@ -39,6 +40,7 @@ import {
   TodoId,
   TransactionId,
 } from "./Ids.ts";
+import { matters } from "./Matter.ts";
 import { Warning } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { DeliveryState } from "./Peppol.ts";
@@ -66,20 +68,12 @@ export type Drafts = typeof Drafts.Type;
 
 export const TranslatedDraft = Drafts.check(inSomeLanguage);
 
-export const matters = {
-  /** A customer, and all that they have. */
-  Customer: { id: CustomerId },
-  Service: { id: ServiceId },
-  Domain: { id: DomainId },
-  Invoice: { id: InvoiceId },
-  Project: { id: ProjectId },
-};
-
 /** What a mail that staff write is about. Its text can name the facts of that. */
-export const Matter = Schema.TaggedUnion(matters);
-export type Matter = typeof Matter.Type;
+export const topics = Struct.pick(matters, ["Customer", "Service", "Domain", "Invoice", "Project"]);
+export const About = Schema.TaggedUnion(topics);
+export type About = typeof About.Type;
 
-export const Topic = Schema.Literals(Struct.keys(Matter.cases));
+export const Topic = Schema.Literals(Struct.keys(About.cases));
 export type Topic = typeof Topic.Type;
 
 /** It lets its reader in, so it is as secret as a password. */
@@ -167,7 +161,7 @@ export const Message = Schema.TaggedUnion({
   /** Written by staff for one occasion. */
   Custom: {
     draft: TranslatedDraft,
-    about: Matter,
+    about: About,
     /** The template that it began with, which says who sends it and what goes along. */
     templateId: Schema.NullOr(TemplateId),
     /** News and offers, which only those get who want them. */
@@ -222,7 +216,12 @@ export const Message = Schema.TaggedUnion({
   /** A campaign did not begin, or rests, although nobody has stopped it. */
   StaffCampaignHalted: { campaignId: CampaignId, halt: Halt },
   /** A server no longer takes connections where it is looked at, or does again. */
-  StaffServer: { name: Schema.String, checks: Schema.NonEmptyArray(ServerCheck), isAnswering: Schema.Boolean },
+  StaffServer: {
+    serverId: ServerId,
+    name: Schema.String,
+    checks: Schema.NonEmptyArray(ServerCheck),
+    isAnswering: Schema.Boolean,
+  },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */

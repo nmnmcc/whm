@@ -563,7 +563,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       assert.strictEqual(yield* answer(beyond.pipe(byProgram)), "permission_not_yours");
       assert.strictEqual(yield* answer(beyond.pipe(acting(chief.id))), "done");
 
-      const { entries } = yield* Logs.activities({ adminId: chief.id, program: "Directory" });
+      const { entries } = yield* inquiry(Logs.activities({ adminId: chief.id, program: "Directory" }));
       assert.deepStrictEqual(
         Array.map(entries, ({ activity, name, program: by }) => [name, by, activity._tag]),
         [["Chief", "Directory", "RecordSaved"]],

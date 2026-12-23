@@ -201,6 +201,13 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 (**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
 (**Received mails**).
 
+**What happened to one record**, such as a service whose panel did not create it, is in all of these under its ID.
+[The API](api.md) has it as one list, the latest first: `GET /api/staff/history/Service/<ID>` says who did what with the
+service, what its panel was asked and answered, which mails went out about it, and which work for it was given up. It
+answers the same for a `Customer`, `Domain`, `Invoice`, `Order`, `Quote`, `Ticket`, `Project`, `Payment` or `Server`.
+`GET /api/staff/timeline` has everything of everyone, by days or by words. Whoever may not read the logs gets from a
+history only what was done, as far as they may see such things.
+
 **A code** such as `4f2a1b3c` is what people see when wsctl itself fails. Enter it in the search at the top of the pages: it
 leads to **Errors of wsctl**, which has the page or the call, the time and the trace. The cause is only in the journal, as it can
 name anything: `journalctl -u wsctl --grep=code=4f2a1b3c`.

@@ -24,7 +24,7 @@ import * as World from "../support/world.ts";
 const findings = Effect.map(inquiry(Health.state), Struct.get("findings"));
 const runId = DailyRunId.make("0194a5b0-0000-7000-8000-000000000001");
 const log = (module: string, response: string) =>
-  Modules.log({ module, action: "ping", request: "", response, failed: response !== "" });
+  Modules.log(Modules.nothing, { module, action: "ping", request: "", response, failed: response !== "" });
 
 layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
   test.effect("is as good as what it depends on", () =>

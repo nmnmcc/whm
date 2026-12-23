@@ -58,6 +58,8 @@ const icons: Readonly<Record<HitKind, string>> = {
   Order: "shopping_bag",
   Quote: "request_quote",
   Ticket: "support_agent",
+  Project: "assignment",
+  Server: "storage",
   Payment: "payments",
   Card: "credit_card",
   Mistake: "bug_report",
