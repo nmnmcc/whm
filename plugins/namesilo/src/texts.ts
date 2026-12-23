@@ -10,7 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "NameSilo",
-    about: "You need an API key there.",
+    about: "API key",
     settings: {
       sandbox: { label: "Test environment", hint: "Uses ote.namesilo.com, which requires a separate API key." },
       apiKey: {
@@ -21,7 +21,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "NameSilo",
-    about: "您需要那里的 API 密钥。",
+    about: "API 密钥",
     settings: {
       sandbox: { label: "测试环境", hint: "使用 ote.namesilo.com，需要单独的 API 密钥。" },
       apiKey: {
@@ -32,7 +32,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "NameSilo",
-    about: "您需要那裡的 API 金鑰。",
+    about: "API 金鑰",
     settings: {
       sandbox: { label: "測試環境", hint: "使用 ote.namesilo.com，需要另一組 API 金鑰。" },
       apiKey: {
@@ -43,7 +43,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "NameSilo",
-    about: "API キーが必要です。",
+    about: "API キー",
     settings: {
       sandbox: { label: "テスト環境", hint: "ote.namesilo.com を使います。別の API キーが必要です。" },
       apiKey: {
@@ -54,7 +54,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "NameSilo",
-    about: "Sie brauchen dort einen API-Schlüssel.",
+    about: "API-Schlüssel",
     settings: {
       sandbox: {
         label: "Testumgebung",
@@ -68,7 +68,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "NameSilo",
-    about: "Il vous faut une clé API.",
+    about: "Clé API",
     settings: {
       sandbox: {
         label: "Environnement de test",
@@ -82,7 +82,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "NameSilo",
-    about: "Você precisa de uma chave de API.",
+    about: "Chave de API",
     settings: {
       sandbox: { label: "Ambiente de testes", hint: "Usa ote.namesilo.com, que exige uma chave de API separada." },
       apiKey: {

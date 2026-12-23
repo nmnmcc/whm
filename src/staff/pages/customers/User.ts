@@ -1,16 +1,16 @@
 /** Someone who signs in on the side of customers: who they are, where they get in, and help with signing in. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
-import { Badge, Facts, Moment } from "#components/Show";
+import { Status, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { UserId } from "#domain/Ids";
@@ -103,10 +103,10 @@ export const User = Html.component({
                     .class("row")
                     .children(
                       user.email,
-                      user.isVerified ? Badge(h, "good", own.verified) : Badge(h, "warn", own.unverified),
+                      user.isVerified ? Status(h, "good", own.verified) : Status(h, "warn", own.unverified),
                     ),
                 ],
-                [own.twoStep, isTwoStep ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off)],
+                [own.twoStep, isTwoStep ? Status(h, "good", own.on) : Status(h, "quiet", own.off)],
                 [
                   own.signInWith,
                   Array.isReadonlyArrayEmpty(user.signInWith) ? null : words.format.list(user.signInWith),
@@ -154,8 +154,7 @@ export const User = Html.component({
                   visit.sees("Activities") &&
                     LinkButton(h, {
                       label: own.activities,
-                      icon: "history",
-                      color: "outlined",
+                      icon: "schedule",
                       href: StaffRoute.Activities.href({ search: { userId: id } }),
                     }),
                 ),

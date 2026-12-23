@@ -2,14 +2,14 @@
  * The buttons with which visitors sign in at another service, or make an account
  * with it. Only for where there is one.
  */
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { Failure } from "#components/Failure";
 import { Leave } from "#components/Leave";
-import { busy, failed, idle, Outcome, pending, Submission } from "#components/Submission";
+import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Slug } from "#domain/Text";
 
@@ -69,13 +69,9 @@ export const Elsewhere = Html.component({
           ...Array.map(signInWith, ({ name, slug }) =>
             Button(h, {
               label: own.with(name),
-              color: "outlined",
-              disabled: submission._tag === "Pending",
-              softDisabled: true,
+              isBusy: submission._tag === "Pending",
               onPress: Message.Chosen({ slug }),
-            })
-              .key(slug)
-              .attr("aria-busy", busy(submission)),
+            }).key(slug),
           ),
         ),
         Outcome(h, words, submission),

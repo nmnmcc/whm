@@ -71,7 +71,7 @@ const FeesFields = <M, Whole extends object>(
   return [
     fields.checkbox(
       { path, value: value !== null, set: (isOwn) => set(isOwn ? { price: noNumber, setup: 0 } : null) },
-      { label: own.ownPrice, hint: own.ownPriceHint },
+      { label: own.ownPrice, hint: sales.agreedHint },
     ),
     ...(value === null
       ? []
@@ -125,7 +125,6 @@ export const AddProduct = <M, Whole extends object>(
   const sought = Array.filter(String.split(/\s+/)(fields.looking(adding)), String.isNonEmpty);
   return fields.lookup(adding, {
     label: own.addProduct,
-    hint: own.addProductHint,
     found: pipe(
       products,
       Array.map((each) => ({ value: each.id, label: productName(words, texts, each) })),
@@ -288,14 +287,13 @@ export const SoldDomainFields = <M, Whole extends object>(
       domain.value.kind === "register" &&
       fields.optionalSelect(Form.at(domain, "language"), {
         label: sales.domain.language,
-        hint: sales.domain.languageHint,
         none: sales.domain.noLanguage,
         options: nameLanguages(words),
       }),
     ...QuestionFields(h, words, fields, Form.at(domain, "questions"), askedFor(extensions, domain.value.name)),
     fields.checkbox(
       { path, value: fees !== null, set: (isOwn) => set(isOwn ? blankFees : null) },
-      { label: own.ownPrice, hint: own.ownDomainPriceHint },
+      { label: own.ownPrice, hint: sales.agreedHint },
     ),
     fees !== null && fields.amount(Form.at({ path, set, value: fees }, "first"), currency, { label: sales.first }),
     fees !== null &&
@@ -348,7 +346,6 @@ export const ReductionFields = <M, Whole extends object>(
       },
       {
         label: own.off,
-        hint: own.offHint,
         options: Array.map(Struct.keys(offs), (tag) => ({ value: tag, label: promotions.kinds[tag] })),
       },
     ),
@@ -365,7 +362,6 @@ export const ReductionFields = <M, Whole extends object>(
       ),
     fields.checkbox(Form.at({ path, set, value }, "recurring"), {
       label: promotions.recurring,
-      hint: promotions.recurringHint,
     }),
     value.recurring &&
       fields.optionalInteger(Form.at({ path, set, value }, "renewals"), {

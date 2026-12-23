@@ -6,19 +6,20 @@ order: 7
 
 wsctl sends its mails through a [mail account](#mail-accounts) that you choose on the pages, or else through the mail
 server in `WSCTL_SMTP_HOST`. Without either it writes them to the log and sends nothing. What was sent, and what was not
-and why, is in **Reports → Sent mails**. A mail that the server did not take is tried again for about three hours, and
-then is in **Reports → Failed work**.
+and why, is in **Operations → Records → Sent mails**. A mail that the server did not take is tried again for about three
+hours, and then is in **Operations → Status → Failed work**.
 
-So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your mail
-server asks for. wsctl does not sign mails itself. **Reports → Health** says when a domain has no record for SPF or DMARC.
+So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your
+mail server asks for. wsctl does not sign mails itself. **Operations → Status → Health** says when a domain has no
+record for SPF or DMARC.
 
-**Setup → Mails** begins with the way that they take: from which address and through which server, when the last one was
-sent, and how many of the last seven days did not get away. **Send a test to me** sends you one on that way, and shows
+**Settings → Mails** begins with the way that they take: from which address and through which server, when the last one
+was sent, and how many of the last seven days did not get away. **Send test mail** sends you one on that way, and shows
 what the mail server says if it does not take it.
 
-Switch off **Send mails** there to stop all of them, for example while you move your customers to wsctl. It acts at once.
-Until you switch it on again, mails are only written down in **Reports → Sent mails**, as **Held back**. They are not
-sent later. The links to reset a password are held back as well. Only the test still arrives.
+Switch off **Send mails** there to stop all of them, for example while you move your customers to wsctl. It acts at
+once. Until you switch it on again, mails are only written down in **Operations → Records → Sent mails**, as **Held
+back**. They are not sent later. The links to reset a password are held back as well. Only the test still arrives.
 
 ## What is sent, and to whom
 
@@ -81,7 +82,7 @@ services, domains and support. Mails about signing in go to the person alone.
 In **Mails** of their account they read again what was sent to it and to its contacts. Each mail stands there once, with everybody
 who got it, and is found by its subject, by an address or by its kind.
 
-With **Customers choose their mails** in the settings, the owner of an account says in it which kinds go to its address. What
+With **Choice of mails by customers** in the settings, the owner of an account says in it which kinds go to its address. What
 staff write to somebody by hand goes in any case. Mails about domains still go to the account if no contact gets copies of
 them, as a domain can be lost if nobody reads them.
 
@@ -106,11 +107,12 @@ invoice that was paid a minute ago.
 
 ## Change a text
 
-**Setup → Mail templates** lists every mail. Each has a text for each language, and beside it stands what the mail looks
-like, with made-up names and numbers. Until you change a text, it is the one that comes with wsctl. **Send me a test**
-sends what is in the form to your own address. The menu at the top has **Back to the text of wsctl**, and **Switch it
-off**, which stops a mail for everyone, so think twice about the one that resets passwords. The mails with a link that lets
-somebody in, and those that warn of a changed sign-in, address or owner, are changed only by a role with **Everything**.
+**Settings → Mail templates** lists every mail. Each has a text for each language, and beside it stands what the mail
+looks like, with made-up names and numbers. Until you change a text, it is the one that comes with wsctl. **Send test
+mail** sends what is in the form to your own address. The menu at the top has **Restore default text**, and **Switch
+off**, which stops a mail for everyone, so think twice about the one that resets passwords. The mails with a link that
+lets somebody in, and those that warn of a changed sign-in, address or owner, are changed only by a role with
+**Everything**.
 
 Texts are plain, without HTML. Words in double braces are replaced. This is the whole of it:
 
@@ -168,37 +170,40 @@ Each mail can have its own sender, people who get a copy, and up to ten files th
 
 - Your mail server has to accept another **Address of the sender**. Answers go to that address as well, except for mails about
   tickets.
-- The readers see who gets **Copies**, but not who gets **Blind copies**. When a mail goes to a customer and to their contacts,
+- The readers see who is under **Copies to**, but not who is under **Blind copies to**. When a mail goes to a customer and to their contacts,
   each address gets one copy, in the language of the customer.
 - Copies come without passwords and without links with which someone gets into an account.
 - An address whose [mailbox wsctl reads](#from-a-mailbox) gets no copies, because they would become tickets.
 
 ### Around every mail
 
-In **Setup → Mails** are the texts that stand above and below every mail to customers, and the **Signature** that
-takes the place of `{{signature}}`. Each can be in any language. The name and the address of your company, and the links of
-your pages, are always below.
+In **Settings → Mails** are the texts that stand above and below every mail to customers, and the **Signature** that
+takes the place of `{{signature}}`. Each can be in any language. The name and the address of your company, and the links
+of your pages, are always below.
 
 **Copy of every mail** is an address that gets all that wsctl sends, for an archive. Your tests are not among it.
 
 ## Write to customers
 
-- **Write a mail** on the page of a customer is for one of them. The same on the page of a service, a domain or an invoice
+- **Write mail** on the page of a customer is for one of them. The same on the page of a service, a domain or an invoice
   is for its customer, and the text can insert what there is to say about it. A mail about an invoice has its files with
   it, as the mails of wsctl do.
-- **Customers → Mailing** is for all, for a group, for those with a product, or for those on a server. Use it for news of
-  works on one server. Before you send it, the page says how many get it, and who some of them are.
-- **Customers → Campaigns** is for many, chosen by conditions, sent in portions that you can stop.
-- **Customers → Follow-ups** go out by themselves, some days before or after something.
-- Tick some in **Customers → Customers**, and **Write a mail** goes to those.
-- **Write to their customers** in the list of orders is for those who placed the orders that you chose there.
+- **Customers → Mailings → Mailing** is for all, for a group, for those with a product, or for
+  those on a server. Use it for news of works on one server. Before you send it, the page says how many get it, and who
+  some of them are.
+- **Customers → Mailings → Campaigns** is for many, chosen by conditions, sent in portions that
+  you can stop.
+- **Customers → Mailings → Follow-ups** go out by themselves, some days before or after something.
+- Tick some in **Customers → Customers**, and **Write mail** goes to those.
+- **Write to customers** in the list of orders is for those who placed the orders that you chose there.
 
 The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
 the invoices that they still have to pay.
 
-A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under **Who of the
-account gets it** you can tick others or fewer instead. News and offers still go only to an owner who wants them. Under
-**Files of the account that go along** you choose files that you keep in the account, under **Files** of the customer.
+A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under
+**Recipients in the account** you can tick others or fewer instead. News and offers still go only to an owner who wants
+them. Under **Attached files of the account** you choose files that you keep in the account, under **Files** of the
+customer.
 
 ### Send a mail again
 
@@ -212,12 +217,12 @@ A mail server that takes a mail and cannot deliver it after all writes a report 
 if it [reads the mailbox](#from-a-mailbox) of the address from which it sends, or is [handed](#from-the-mail-server) what
 arrives there. Otherwise a mail that came back counts as sent, as wsctl cannot know better.
 
-- The mail is then **Came back** in **Reports → Sent mails**, with what the server said, and so it is with the notices of a domain
-  and in a [campaign](#campaigns).
-- Whoever chose **Mails to customers that come back** in their profile gets a mail about it, unless another mail to the same
+- The mail is then **Came back** in **Operations → Records → Sent mails**, with what the server said, and so it is with
+  the notices of a domain and in a [campaign](#campaigns).
+- Whoever chose **Mails to customers that came back** in their profile gets a mail about it, unless another mail to the same
   address came back within the last 30 days. Mails of campaigns are only counted there.
-- **Reports → Health** says how many came back in the last seven days.
-- The event **A mail came back** can [tell a program](notifications.md).
+- **Operations → Status → Health** says how many came back in the last seven days.
+- The event **Mail came back** can [tell a program](notifications.md).
 
 wsctl still sends to such an address, as only you can find out whether it is wrong or the mailbox was full. Ask the customer
 for another one: nobody reads the invoices that go there.
@@ -226,25 +231,25 @@ A report is known by its form, which RFC 3464 describes, and by the ID of the ma
 other forms, and reports of mails that wsctl did not send, are **Ignored** among the received mails. That a mail is only late
 is not noted.
 
-### Templates of your own
+### Custom templates
 
-What you write again and again, write once in **Setup → Templates of your own**. Say first what it is about, as that decides
-what you can insert: a customer, a service, a domain or an invoice. Then choose it in **Begin with a template** when you write
-a mail, and change what is different this time. Its sender, its copies and its files go with the mail. Whoever may change the
-setup can also keep what they just wrote with **Keep as a template**, named by its subject.
+What you write again and again, write once in **Settings → Custom templates**. Say first what it is about, as that
+decides what you can insert: a customer, a service, a domain or an invoice. Then choose it under **Template** when you
+write a mail, and change what is different this time. Its sender, its copies and its files go with the mail. Whoever may
+change the setup can also keep what they just wrote with **Save as template**, named by its subject.
 
-**Begin with a template** also offers the texts of the messages of wsctl that fit, such as **Payment reminder** for a mail
-about an invoice, in the words that you gave them. Only their text is taken.
+**Template** also offers the texts of the messages of wsctl that fit, such as **Payment reminder** for a mail about an
+invoice, in the words that you gave them. Only their text is taken.
 
 A template about a service can also welcome customers or take leave of them. Choose it at the product: as its welcome it takes
 the place of **Service ready**, as its farewell the one of **Service ended**.
 
 ### News and offers
 
-Mark the mail with **This is news or an offer** if it is one. Then only those get it who have said that they want such mails,
-and each has a link to unsubscribe. The law of many countries demands both. Closed accounts never get any of these mails.
+Mark the mail with **News or offer** if it is one. Then only those get it who have said that they want such mails, and
+each has a link to unsubscribe. The law of many countries demands both. Closed accounts never get any of these mails.
 
-Each customer gets the text in their language, and where that is missing, the first one. **Send it to me** sends you the text
+Each customer gets the text in their language, and where that is missing, the first one. **Send test mail** sends you the text
 of one language with your own name in it.
 
 ### Conditions
@@ -267,16 +272,17 @@ begun names it.
 
 ### Campaigns
 
-A campaign is a draft until you press **Begin**, now or at a time that you enter. Until then you can change everything.
+A campaign is a draft until you press **Send**, now or at a time that you enter. Until then you can change everything.
 When it begins, wsctl settles who gets it: those whom the conditions mean at that moment. Who becomes a customer
 afterwards does not get it, and who closes the account or does not want news any more before it is their turn is left
 out.
 
-It then goes out in portions: **Customers at once**, and after **Minutes until the next ones** the next. The page of the
-campaign says how many are waiting, on their way, sent, [came back](#mails-that-come-back), failed and left out, and for each customer what became of the mail
-and why it failed. You can **Pause** and **Go on**, or **End early**, after which nobody else gets it. **Send the failed ones
-again** offers the same mail once more to those for whom it did not get away, and nobody gets it twice. **Make a copy** starts a new
-draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.
+It then goes out in portions: **Customers per portion**, and after **Minutes between portions** the next. The page of
+the campaign says how many are waiting, on their way, sent, [came back](#mails-that-come-back), failed and left out, and
+for each customer what became of the mail and why it failed. You can **Pause** and **Resume**, or **End early**, after
+which nobody else gets it. **Send failed mails again** offers the same mail once more to those for whom it did not get
+away, and nobody gets it twice. **Duplicate** starts a new draft with the same conditions and text, so a campaign can be
+sent again to whoever is meant then.
 
 A campaign pauses by itself if too many of its mails do not arrive, as mail servers think less of a sender whose mails often
 reach nobody. A new campaign does so when ten percent have failed or come back, once ten mails or more are through. The field
@@ -305,19 +311,19 @@ program](notifications.md#what-is-sent-and-what-never-is) when an account is mad
 
 ## Mail accounts
 
-**Setup → Mail accounts** has the accounts at mail servers that wsctl uses, for two things:
+**Settings → Mail accounts** has the accounts at mail servers that wsctl uses, for two things:
 
-- **Take in mails for** a department: wsctl reads the mailbox and makes [tickets](#from-a-mailbox) of what arrives.
-- **Send the mails of wsctl from here**: all mails go out through this account, from its address. Only one account does
-  this. It takes precedence over `WSCTL_SMTP_HOST`.
+- **Tickets for department**: wsctl reads the mailbox and makes [tickets](#from-a-mailbox) of what arrives.
+- **Send all mails from this account**: everything that wsctl sends goes out through it, from its address. Only one
+  account does this. It takes precedence over `WSCTL_SMTP_HOST`.
 
 An account can do both. Before it is saved, wsctl signs in at its servers, so that one which does not work is not there.
-**Test the connection** does it again at any time, sends you a mail if wsctl sends from the account, and reads its
-mailbox. As links to sign in go out through these accounts, only a role with **Everything** changes them.
+**Test connection** does it again at any time, sends you a mail if wsctl sends from the account, and reads its mailbox.
+As links to sign in go out through these accounts, only a role with **Everything** changes them.
 
 | Provider                      | What you enter                                                                                                                                           |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A mail server with a password | Its servers under **Read its mailbox (IMAP)** and **Send through it (SMTP)**, or one of them, and the password                                           |
+| A mail server with a password | Its servers under **Reading (IMAP)** and **Sending (SMTP)**, or one of them, and the password                                                            |
 | Google                        | The client ID and the client secret of an OAuth client. Its type is web application                                                                      |
 | Microsoft 365                 | The tenant, the client ID and the client secret of an app registration                                                                                   |
 | Another provider with OAuth 2 | Its servers, its addresses for the consent and for tokens, the scopes, the client ID and the client secret                                               |
@@ -356,22 +362,23 @@ There are two ways for that. They can be used at the same time, for different de
 
 ### From a mailbox
 
-Make a mailbox for the department that nothing else reads, and add it as a [mail account](#mail-accounts) with **Take in mails
-for** the department. wsctl looks into it every two minutes, and takes out up to 50 messages in one go.
+Make a mailbox for the department that nothing else reads, and add it as a [mail account](#mail-accounts) with **Tickets
+for department**. wsctl looks into it every two minutes, and takes out up to 50 messages in one go.
 
 **Every message is deleted from the mailbox** once wsctl has it in its database. Whatever arrives there is for the
 department, even if it was written to another address. If the department has no address yet, it gets that of the
 mailbox.
 
 - If wsctl was interrupted, a message is neither lost nor in wsctl twice.
-- A message that wsctl does not accept is in **Reports → Received mails** all the same. If it is too large or empty, if
-  the department is **Only for customers** or takes no **New tickets by mail**, or if the ticket is closed, its sender
-  gets a mail that says so, at most three within a day.
+- A message that wsctl does not accept is in **Operations → Records → Received mails** all the same. If it is too large
+  or empty, if the department is **Only for customers** or takes no **New tickets by mail**, or if the ticket is closed,
+  its sender gets a mail that says so, at most three within a day.
 - If the mailbox cannot be read, wsctl asks again less and less often, at least once an hour. After five times the staff
   get a mail, and the account shows what the server said.
-- If a single message cannot be read or filed, it stays in the mailbox, and the others do not wait for it. wsctl tries it
-  again by itself for about three hours. After that it is in **Reports → Failed work** as **Take in a mail**, and the staff
-  get a mail about it. Press **Try again** there once the cause is gone, or answer the message in the mailbox and delete it.
+- If a single message cannot be read or filed, it stays in the mailbox, and the others do not wait for it. wsctl tries
+  it again by itself for about three hours. After that it is in **Operations → Status → Failed work** as **Take in a
+  mail**, and the staff get a mail about it. Press **Try again** there once the cause is gone, or answer the message in
+  the mailbox and delete it.
 - If the mail server does not delete a message that wsctl has, the staff get a mail as well. wsctl goes on reading the
   mailbox, and takes in no message twice.
 - wsctl does not write to the mailbox when there is something new in a ticket, as it would only read that itself. The
@@ -379,7 +386,7 @@ mailbox.
 
 ### From the mail server
 
-1. Give the department its address in **Setup → Departments**.
+1. Give the department its address in **Settings → Departments**.
 2. Let your mail server pass the messages for that address to `wsctl receive` on standard input. It needs the same
    variables as `wsctl serve`, and should run as the same user, as it stores attachments.
 
@@ -431,8 +438,8 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - An answer is known by the number of the ticket in its subject, such as `[#TK2NJGA4]`, or else by what its headers say that it
   answers. It is added at once if its sender has a part in that ticket. From anyone else it
   [waits for the staff](#mails-from-others).
-- It opens a closed ticket again. Switch off **A mail opens a closed ticket again** in **Setup → Support** to have
-  it refused instead. Its sender is told to write a new message.
+- It opens a closed ticket again. Switch off **Reopen closed tickets by mail** in **Settings → Support** to have it
+  refused instead. Its sender is told to write a new message.
 - A message that answers no ticket opens a new one, unless the department takes no **New tickets by mail**. Then its
   sender is told to write on your website.
 - A message from the address of a customer, or of a contact who may use support, belongs to their account, once they have
@@ -444,7 +451,7 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
   to each other without end.
 - Attachments of a type or size that you do not allow are left out. The text is taken all the same.
 - A confirmation goes to the sender, for at most five tickets within an hour.
-- With **Copies to those whom a mail names in Cc** in the settings, these people get the answers as well and can write to the
+- With **Copies to Cc addresses of mails** in the settings, these people get the answers as well and can write to the
   ticket, up to 20 of them. They hear nothing before someone of the staff has answered. This works only for mails of which your
   mail server notes in `Authentication-Results` that DMARC has passed: anybody could write under the address of a customer
   otherwise, and have your answers sent to themselves. Customers can also name such people
@@ -452,11 +459,11 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 
 ### What became of a mail
 
-**Reports → Received mails** has every mail that came in, with its whole text, and what became of it:
+**Operations → Records → Received mails** has every mail that came in, with its whole text, and what became of it:
 
 - **New ticket** and **Answer** lead to the ticket. There, **Whole mail** leads back, for example to what was left out below
   an answer.
-- **Waits in a ticket**: its sender [has no part there](#mails-from-others).
+- **Held**: its sender [has no part there](#mails-from-others).
 - **Ignored**: a program wrote it, it says that a mail of yours [came back](#mails-that-come-back), it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
 - **Refused**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
@@ -469,19 +476,20 @@ Someone answers from another address, or a colleague to whom they have passed th
 they may write there. So it puts the mail into the ticket where only the staff see it, and tells them. On the page of
 the ticket you can
 
-- **Let in** the mail, so that everyone in the ticket sees it,
-- **Let in and send copies**, so that its sender gets the answers from now on and can write to the ticket,
-- **Dismiss** it, or **Block sender**.
+- **Accept** the mail, so that everyone in the ticket sees it,
+- **Accept and send copies**, so that its sender gets the answers from now on and can write to the ticket,
+- **Decline** it, or **Block sender**.
 
 The same happens to a mail of a customer if your mail server notes in `Authentication-Results` that DMARC has failed, as its
 sender is probably forged.
 
 ### Unwanted mail
 
-**Setup → Unwanted mail** has filters: the address of a sender, everyone at `@example.com`, the beginning of a subject, such
-as the mark of a spam filter, or words in the subject or the text. A mail that matches one is ignored, and stands in the log
-with the filter that applied. **Block sender** in a ticket adds a filter for an address. Filters are for mails only: whoever is
-blocked can still use the pages.
+**Settings → Unwanted mail** has filters: the address of a sender, everyone at `@example.com`, the beginning of a
+subject, such as the mark of a spam filter, or words in the subject or the text. A mail that matches one is ignored, and
+stands in the log with the filter that applied. **Block sender** in a ticket adds a filter for an address. Capital and
+small letters are the same to a filter, and the answers of your staff to mails of wsctl are always taken. Filters are
+for mails only: whoever is blocked can still use the pages.
 
 ### Staff answer by mail
 

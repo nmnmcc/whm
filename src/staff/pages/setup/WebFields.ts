@@ -41,11 +41,11 @@ const statisticsFields = <M>(
 };
 
 const scriptFields = <M>(fields: Fields.Fields<M, Values>, own: Texts, cell: Form.Cell<Script, Values>) => [
-  fields.text(Form.at(cell, "name"), { label: own.scriptName, hint: own.scriptNameHint }),
+  fields.text(Form.at(cell, "name"), { label: own.scriptName }),
   fields.area(Form.at(cell, "code"), { label: own.code, hint: own.codeHint, rows: 8 }),
   fields.lines(Form.at(cell, "hosts"), { label: own.hosts, hint: own.hostsHint, rows: 3 }),
   fields.checkbox(Form.at(cell, "asks"), { label: own.asks }),
-  fields.checkbox(Form.at(cell, "styles"), { label: own.styles, hint: own.stylesHint }),
+  fields.checkbox(Form.at(cell, "styles"), { label: own.styles }),
   fields.checkbox(Form.at(cell, "identifies"), { label: own.identifies, hint: own.identifiesHint }),
 ];
 

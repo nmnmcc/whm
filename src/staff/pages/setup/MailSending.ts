@@ -1,18 +1,18 @@
 /** The way that the mails of wsctl take, whether they get away on it, and the switch that stops them all. */
-import { Icon } from "@nmnmcc/material/Icon";
-import { List, ListIcon, ListItem, ListItemLabel, ListItemLink } from "@nmnmcc/material/List";
-import { Switch } from "@nmnmcc/material/Switch";
 import { Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
+import { Switch } from "#components/Control";
 import { explain, Failure } from "#components/Failure";
+import { Icon } from "#components/Icon";
+import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Rights } from "#components/Rights";
-import { told } from "#components/Submission";
+import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { MailWay } from "#domain/MailAccounts";
@@ -98,19 +98,13 @@ const MailSwitch = Html.component({
     view: (h, { wished }) => {
       const { rights, texts } = h.reads;
       const { sending } = texts.setup;
-      return ListItemLabel(h, {
-        headline: sending.label,
-        supportingText: sending.hint,
-        leading: [ListIcon(h, "pause_circle")],
-        trailing: [
-          Switch(h, {
-            checked: wished ?? h.props.on,
-            ariaLabel: sending.label,
-            // Whoever may not change it sees how it stands all the same.
-            readOnly: !rights.may("settings.change"),
-            onToggle: (on) => Message.Switched({ on }),
-          }),
-        ],
+      return Switch(h, {
+        label: sending.label,
+        about: sending.hint,
+        isChecked: wished ?? h.props.on,
+        // Whoever may not change it sees how it stands all the same.
+        isOff: !rights.may("settings.change"),
+        onToggle: (on) => Message.Switched({ on }),
       });
     },
   })
@@ -134,11 +128,6 @@ export const MailSending = Html.component({
         h.h2(own.title),
         Loaded(h, words, h.queries.sending, ({ failed, on, sentAt, way }) => {
           const failures = failed === 0 ? own.noneFailed : health.health.MailsNotSent(words.format.count(failed));
-          const history = {
-            headline: sentAt === null ? own.never : own.sentAt(words.format.instant(sentAt)),
-            supportingText: failures,
-            leading: [ListIcon(h, failed === 0 ? "history" : "error")],
-          };
           return h.div.class("stack").children(
             MailWay.match(way, {
               Account: ({ address, id, isOpen }) =>
@@ -147,36 +136,38 @@ export const MailSending = Html.component({
                   .class("notice notice-warn stack")
                   .children(
                     h.p.class("with-icon").children(Icon(h, "key"), h.strong(mailAccounts.waits)),
-                    h.p(mailAccounts.consentWaits),
                     h.p(h.a.attr("href", StaffRoute.MailAccount.href({ params: { id } })).children(address)),
                   ),
               Server: () => null,
               Nowhere: () => h.p.class("notice notice-warn").children(health.health.MailsOnlyLogged),
             }),
-            List(h, { label: own.title, variant: "segmented" }).children(
-              MailWay.match(way, {
-                Account: ({ address, service }) =>
-                  ListItem(h, {
-                    headline: own.from(address),
-                    supportingText: serviceLabel(texts, service),
-                    leading: [ListIcon(h, "outgoing_mail")],
-                  }),
-                Server: ({ address, from }) =>
-                  ListItem(h, {
-                    headline: own.from(from),
-                    supportingText: own.through(address),
-                    leading: [ListIcon(h, "outgoing_mail")],
-                  }),
-                Nowhere: () => null,
+            Lines(h, own.title, [
+              ...MailWay.match(way, {
+                Account: ({ address, service }) => [
+                  { key: "way", icon: "send" as const, name: own.from(address), about: serviceLabel(texts, service) },
+                ],
+                Server: ({ address, from }) => [
+                  { key: "way", icon: "send" as const, name: own.from(from), about: own.through(address) },
+                ],
+                Nowhere: () => [],
               }),
               // What is only logged counts as sent, but nobody has got it.
-              way._tag === "Nowhere"
-                ? null
-                : failed > 0 && visit.sees("Mails")
-                  ? ListItemLink(h, { ...history, href: StaffRoute.Mails.href({ search: { state: "failed" } }) })
-                  : ListItem(h, history),
-              MailSwitch(h, { props: { on } }),
-            ),
+              ...(way._tag === "Nowhere"
+                ? []
+                : [
+                    {
+                      key: "history",
+                      icon: failed === 0 ? ("schedule" as const) : ("warning" as const),
+                      name: sentAt === null ? own.never : own.sentAt(words.format.instant(sentAt)),
+                      about: failures,
+                      href:
+                        failed > 0 && visit.sees("Mails")
+                          ? StaffRoute.Mails.href({ search: { state: "failed" } })
+                          : undefined,
+                    },
+                  ]),
+            ]),
+            MailSwitch(h, { props: { on } }),
             h.div.class("row").children(
               way._tag !== "Nowhere" &&
                 TestButton(h, { props: { subject: null, label: own.test, success: own.tested } }),
@@ -186,10 +177,10 @@ export const MailSending = Html.component({
                     ? {
                         label: texts.titles.NewMailAccount,
                         href: StaffRoute.NewMailAccount.href(),
-                        look: "primary",
+                        look: "main",
                         needs: "all",
                       }
-                    : { label: own.other, href: StaffRoute.MailAccounts.href() },
+                    : { label: texts.titles.MailAccounts, href: StaffRoute.MailAccounts.href() },
               }),
             ),
           );

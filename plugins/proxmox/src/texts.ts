@@ -10,10 +10,10 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "Proxmox VE",
-    about: "Sets up virtual machines with Proxmox VE.",
+    about: "Virtual machines",
     access: {
       user: {
-        name: { label: "Name of the API token", hint: "With its user, such as root@pam!billing." },
+        name: { label: "Name of the API token", hint: "Such as root@pam!billing" },
         secret: { label: "API token" },
       },
     },
@@ -22,9 +22,9 @@ export const texts = Plugin.texts({
       guest: { label: "Type of guest", choices: { lxc: "Container (LXC)", qemu: "Virtual machine (QEMU)" } },
       template: {
         label: "Container template",
-        hint: "The volume of the template, such as local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+        hint: "Such as local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
       },
-      clone: { label: "Virtual machine to clone", hint: "The ID of the template that new machines are cloned from." },
+      clone: { label: "Virtual machine to clone", hint: "ID of the template" },
       cores: { label: "CPU cores" },
       memoryMegabytes: { label: "Memory (MB)" },
       diskGigabytes: { label: "Disk (GB)" },
@@ -39,10 +39,10 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "Proxmox VE",
-    about: "使用 Proxmox VE 创建虚拟机。",
+    about: "虚拟机",
     access: {
       user: {
-        name: { label: "API 令牌名称", hint: "包含其用户，例如 root@pam!billing。" },
+        name: { label: "API 令牌名称", hint: "例如 root@pam!billing" },
         secret: { label: "API 令牌" },
       },
     },
@@ -51,9 +51,9 @@ export const texts = Plugin.texts({
       guest: { label: "实例类型", choices: { lxc: "容器（LXC）", qemu: "虚拟机（QEMU）" } },
       template: {
         label: "容器模板",
-        hint: "模板所在的卷，例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst。",
+        hint: "例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
       },
-      clone: { label: "要克隆的虚拟机", hint: "用于克隆新虚拟机的模板的 ID。" },
+      clone: { label: "要克隆的虚拟机", hint: "模板的 ID" },
       cores: { label: "CPU 核心数" },
       memoryMegabytes: { label: "内存（MB）" },
       diskGigabytes: { label: "磁盘（GB）" },
@@ -65,10 +65,10 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "Proxmox VE",
-    about: "使用 Proxmox VE 建立虛擬機器。",
+    about: "虛擬機器",
     access: {
       user: {
-        name: { label: "API 權杖名稱", hint: "包含其使用者，例如 root@pam!billing。" },
+        name: { label: "API 權杖名稱", hint: "例如 root@pam!billing" },
         secret: { label: "API 權杖" },
       },
     },
@@ -77,9 +77,9 @@ export const texts = Plugin.texts({
       guest: { label: "執行個體類型", choices: { lxc: "容器（LXC）", qemu: "虛擬機器（QEMU）" } },
       template: {
         label: "容器範本",
-        hint: "範本所在的磁碟區，例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst。",
+        hint: "例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
       },
-      clone: { label: "要複製的虛擬機器", hint: "用於複製新虛擬機器的範本的 ID。" },
+      clone: { label: "要複製的虛擬機器", hint: "範本的 ID" },
       cores: { label: "CPU 核心數" },
       memoryMegabytes: { label: "記憶體（MB）" },
       diskGigabytes: { label: "磁碟（GB）" },
@@ -94,10 +94,10 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "Proxmox VE",
-    about: "Proxmox VE で仮想マシンを作成します。",
+    about: "仮想マシン",
     access: {
       user: {
-        name: { label: "API トークンの名前", hint: "ユーザーを含めて入力します（例：root@pam!billing）。" },
+        name: { label: "API トークンの名前", hint: "例：root@pam!billing" },
         secret: { label: "API トークン" },
       },
     },
@@ -106,9 +106,9 @@ export const texts = Plugin.texts({
       guest: { label: "ゲストの種類", choices: { lxc: "コンテナ（LXC）", qemu: "仮想マシン（QEMU）" } },
       template: {
         label: "コンテナのテンプレート",
-        hint: "テンプレートのボリュームです（例：local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst）。",
+        hint: "例：local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
       },
-      clone: { label: "複製元の仮想マシン", hint: "複製元のテンプレートの ID です。" },
+      clone: { label: "複製元の仮想マシン", hint: "テンプレートの ID" },
       cores: { label: "CPU コア数" },
       memoryMegabytes: { label: "メモリ（MB）" },
       diskGigabytes: { label: "ディスク（GB）" },
@@ -123,10 +123,10 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Proxmox VE",
-    about: "Richtet virtuelle Maschinen mit Proxmox VE ein.",
+    about: "Virtuelle Maschinen",
     access: {
       user: {
-        name: { label: "Name des API-Tokens", hint: "Mit dem Benutzer davor, zum Beispiel root@pam!billing." },
+        name: { label: "Name des API-Tokens", hint: "Zum Beispiel root@pam!billing" },
         secret: { label: "API-Token" },
       },
     },
@@ -135,11 +135,11 @@ export const texts = Plugin.texts({
       guest: { label: "Art des Gasts", choices: { lxc: "Container (LXC)", qemu: "Virtuelle Maschine (QEMU)" } },
       template: {
         label: "Container-Vorlage",
-        hint: "Das Volume der Vorlage, zum Beispiel local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+        hint: "Zum Beispiel local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
       },
       clone: {
         label: "Zu klonende virtuelle Maschine",
-        hint: "Die ID der Vorlage, aus der neue Maschinen geklont werden.",
+        hint: "ID der Vorlage",
       },
       cores: { label: "CPU-Kerne" },
       memoryMegabytes: { label: "Arbeitsspeicher (MB)" },
@@ -155,10 +155,10 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "Proxmox VE",
-    about: "Crée des machines virtuelles avec Proxmox VE.",
+    about: "Machines virtuelles",
     access: {
       user: {
-        name: { label: "Nom du jeton d’API", hint: "Précédé de l’utilisateur, par exemple root@pam!billing." },
+        name: { label: "Nom du jeton d’API", hint: "Par exemple root@pam!billing" },
         secret: { label: "Jeton d’API" },
       },
     },
@@ -167,11 +167,11 @@ export const texts = Plugin.texts({
       guest: { label: "Type d’invité", choices: { lxc: "Conteneur (LXC)", qemu: "Machine virtuelle (QEMU)" } },
       template: {
         label: "Modèle de conteneur",
-        hint: "Le volume du modèle, par exemple local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+        hint: "Par exemple local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
       },
       clone: {
         label: "Machine virtuelle à cloner",
-        hint: "Le numéro du modèle à partir duquel les machines sont clonées.",
+        hint: "ID du modèle",
       },
       cores: { label: "Cœurs de processeur" },
       memoryMegabytes: { label: "Mémoire (Mo)" },
@@ -187,10 +187,10 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "Proxmox VE",
-    about: "Cria máquinas virtuais com Proxmox VE.",
+    about: "Máquinas virtuais",
     access: {
       user: {
-        name: { label: "Nome do token de API", hint: "Com o usuário antes, por exemplo root@pam!billing." },
+        name: { label: "Nome do token de API", hint: "Por exemplo root@pam!billing" },
         secret: { label: "Token de API" },
       },
     },
@@ -199,9 +199,9 @@ export const texts = Plugin.texts({
       guest: { label: "Tipo de convidado", choices: { lxc: "Contêiner (LXC)", qemu: "Máquina virtual (QEMU)" } },
       template: {
         label: "Modelo de contêiner",
-        hint: "O volume do modelo, por exemplo local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+        hint: "Por exemplo local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
       },
-      clone: { label: "Máquina virtual a ser clonada", hint: "O ID do modelo do qual as novas máquinas são clonadas." },
+      clone: { label: "Máquina virtual a ser clonada", hint: "ID do modelo" },
       cores: { label: "Núcleos de CPU" },
       memoryMegabytes: { label: "Memória (MB)" },
       diskGigabytes: { label: "Disco (GB)" },

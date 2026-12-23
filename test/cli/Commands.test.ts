@@ -221,15 +221,12 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         [{ task: "delete", done: 1, failed: 0 }],
       );
       assert.deepStrictEqual(last.cause, { _tag: "Command" });
-      assert.strictEqual((yield* run(["work", "delete", "--dry-run"], env)).out, "There is nothing to do now.\n");
+      assert.strictEqual((yield* run(["work", "delete", "--dry-run"], env)).out, "Nothing to do now\n");
 
       // What fails is said in a line, and known to programs by the code.
       yield* meddle(env, (sql) => sql`alter table incoming_mails rename to elsewhere`);
       const failed = yield* run(["work", "delete"], env);
-      assert.match(
-        failed.out,
-        /^delete {2}0 done, 1 failed, [^\n]+\n✗ delete: Something in wsctl went wrong\. [^\n]+\n$/,
-      );
+      assert.match(failed.out, /^delete {2}0 done, 1 failed, [^\n]+\n✗ delete: Error in wsctl; [^\n]+\n$/);
       assert.strictEqual(failed.code, 1);
 
       yield* meddle(
@@ -238,7 +235,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
           values ('daily work', uuidv7(), now() + interval '1 hour') returning subject`,
       );
       const busy = yield* run(["work"], env);
-      assert.match(busy.err, /^This is being worked on at the moment\. Please try again in a few minutes\.$/m);
+      assert.match(busy.err, /^Already in progress$/m);
       assert.strictEqual(busy.code, 65);
       assert.strictEqual((yield* run(["work", "remindd"], env)).code, 64);
     }),

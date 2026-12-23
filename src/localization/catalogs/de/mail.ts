@@ -658,8 +658,8 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description}: ${amount}`,
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Übernommen:", open: "Warten auf Ihre Entscheidung:", more: "Auf der Seite stehen weitere." },
-  fault: "In wsctl ist etwas schiefgegangen. Was genau, steht im Protokoll des Programms.",
-  undelivered: (failed, of) => `${failed} von ${of} E-Mails sind nicht angekommen.`,
+  fault: "Fehler in wsctl; Einzelheiten im Protokoll des Programms",
+  undelivered: (failed, of) => `${failed} von ${of} E-Mails nicht zugestellt`,
   renewal: {
     automatic: (price) => `Sie wird verlängert, sobald die Verlängerung bezahlt ist. Die Verlängerung kostet ${price}.`,
     paid: "Die Verlängerung ist bezahlt und wird ausgeführt. Sie müssen nichts tun.",
@@ -667,6 +667,28 @@ export const mail: Messages["mail"] = {
   },
   unsubscribe:
     "Sie erhalten diese Nachricht, weil Sie Neuigkeiten und Angebote wünschen. Hier können Sie sie abbestellen:",
+  signInChange: {
+    password: "Ihr Passwort wurde geändert",
+    authenticator_added: "Eine Authenticator-App wurde eingerichtet",
+    authenticator_removed: "Die Authenticator-App wurde entfernt",
+    passkey_added: "Ein Passkey wurde hinzugefügt",
+    passkey_removed: "Ein Passkey wurde entfernt",
+    identity_added: "Ein Konto bei einem anderen Dienst wurde verbunden. Sie können sich damit anmelden.",
+    identity_removed: "Ein Konto bei einem anderen Dienst wurde getrennt",
+    application_allowed:
+      "Eine Anwendung von uns erfährt jetzt, wer Sie sind, wenn Sie sich dort mit Ihrer Anmeldung hier anmelden. Sie können das unter „Anmeldung und Sicherheit“ widerrufen.",
+    recovery_codes: "Neue Wiederherstellungscodes wurden erzeugt. Die bisherigen gelten nicht mehr.",
+    recovery_code_used: "Mit einem Ihrer Wiederherstellungscodes wurde eine Anmeldung vorgenommen",
+    second_steps_removed: "Die Anmeldung in zwei Schritten wurde für Sie aufgehoben. Jetzt genügt Ihr Passwort allein.",
+  },
+  disputeOutcome: {
+    won: "Der Streitfall ist gewonnen. Das Geld bleibt bei Ihnen.",
+    takenBack:
+      "Der Streitfall ist verloren. Die Zahlung ist aus den Büchern genommen, und die damit bezahlten Rechnungen sind erneut zu bezahlen.",
+    refunded:
+      "Der Streitfall ist verloren. Der Zahlungsanbieter gibt das Geld zurück, was als Rückzahlung gebucht wird.",
+    left: "Der Streitfall ist verloren, aber die Zahlung steht noch in den Büchern: Ein Teil ist schon zurückgegangen, die Kundschaft hat nur einen Teil zurückgeholt, oder das Guthaben daraus ist ausgegeben. Entscheiden Sie bei der Zahlung, was daraus wird.",
+  },
   sample: {
     customer: "Kim Schneider",
     message: "Vielen Dank für Ihre Nachricht.\n\nWir haben das geprüft. Jetzt funktioniert alles wieder.",

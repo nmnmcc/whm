@@ -1,21 +1,18 @@
 /** The colour of the company and what follows from it, with how that looks by day and by night. */
-import { Button } from "@nmnmcc/material/Button";
-import { Theme } from "@nmnmcc/material/Theme";
 import { Array, Option, Schema, String } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import type * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
 import { Color, Corners, Palette } from "#domain/Look";
 import type { SettingsForm } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { sourceOf } from "#style/Colors";
+import { mainStyle } from "#style/Colors";
 
 type Values = typeof SettingsForm.Encoded;
 
 const colorIn = Schema.decodeUnknownOption(Color);
-
-const own = "var(--latin), sans-serif";
 
 /** Parts of a page in the colours that are chosen, before anybody else sees them. */
 const Sample = <M>(
@@ -29,12 +26,10 @@ const Sample = <M>(
     onSome: (color) =>
       h.div.class("look-samples").children(
         ...Array.map(["light", "dark"] as const, (mode) =>
-          Theme(
-            h,
-            { color: sourceOf(color, brandPalette), mode, motion: "expressive", typeface: "roboto" },
-            { "--md-ref-typeface-brand": own, "--md-ref-typeface-plain": own },
-          )
+          h.div
+            .key(mode)
             .class("look-sample")
+            .style({ colorScheme: mode, ...mainStyle({ color, palette: brandPalette }, mode === "dark") })
             .attrs({ inert: "", "data-corners": brandCorners })
             .children(
               h.div.class("look-sample-title").children(company),
@@ -47,8 +42,8 @@ const Sample = <M>(
               h.div
                 .class("row")
                 .children(
-                  Button(h, { label: setup.look.sampleButton }),
-                  Button(h, { label: setup.look.sampleOther, color: "tonal" }),
+                  Button(h, { label: setup.look.sampleButton, look: "main" }),
+                  Button(h, { label: setup.look.sampleOther }),
                 ),
             ),
         ),

@@ -7,7 +7,7 @@ import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Day, Pager } from "#components/Show";
+import { Status, Day, Pager } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
@@ -84,25 +84,22 @@ export const Quotes = Html.component({
                     about: (row, { number }) => [row.div.class("faint small").children(number)],
                     columns: [
                       {
-                        name: sales.state,
-                        isBeside: true,
-                        cell: (row, { isExpired, stage }) =>
-                          isExpired && stage === "delivered"
-                            ? Badge(row, "quiet", own.expired)
-                            : QuoteBadge(row, words, stage),
-                      },
-                      {
                         name: own.recipient,
                         cell: (row, { recipient }) => QuoteRecipient(row, words, visit, recipient),
                       },
                       {
                         name: document.validUntil,
-                        needsName: true,
                         cell: (row, { validUntil }) => Day(row, words, validUntil),
                       },
                       {
+                        name: sales.state,
+                        cell: (row, { isExpired, stage }) =>
+                          isExpired && stage === "delivered"
+                            ? Status(row, "quiet", own.expired)
+                            : QuoteBadge(row, words, stage),
+                      },
+                      {
                         name: own.sum,
-                        needsName: true,
                         isNumber: true,
                         cell: (_, { sum }) => words.format.money(sum),
                       },

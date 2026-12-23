@@ -2,22 +2,22 @@
  * The plugins of the installation: what each brings, whether it is on, when
  * a call of it failed last, and what plugins that are gone left behind.
  */
-import { Card, CardContent, CardSupportingText } from "@nmnmcc/material/Card";
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import type { PluginView } from "#domain/Plugins";
 import { Remains } from "#domain/Plugins";
 
 import { commands, queries } from "../../Client.ts";
+import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
@@ -72,7 +72,7 @@ export const Plugins = Html.component({
       const own = texts.setup.plugins;
       const { format } = words;
 
-      const state = ({ enabled }: PluginView) => (enabled ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off));
+      const state = ({ enabled }: PluginView) => (enabled ? Status(h, "good", own.on) : Status(h, "quiet", own.off));
 
       const activities = ({ hears }: PluginView) =>
         format.list([
@@ -88,14 +88,7 @@ export const Plugins = Html.component({
               .key(`${kind}:${name}`)
               .class("row")
               .children(
-                h.a
-                  .attr(
-                    "href",
-                    kind === "gateway"
-                      ? StaffRoute.Gateways.href({ search: { edit: name } })
-                      : StaffRoute.Authorities.href({ search: { edit: name } }),
-                  )
-                  .children(words.translate(label)),
+                h.a.attr("href", modulePlace[kind](name).href).children(words.translate(label)),
                 h.span.class("faint").children(own.kind[kind]),
                 failedAt !== null &&
                   h.a
@@ -107,39 +100,36 @@ export const Plugins = Html.component({
         );
 
       const plugin = (found: PluginView) =>
-        Card(h, { variant: "outlined" })
+        h.section
           .key(found.name)
+          .class("card stack")
           .children(
-            CardContent(h).children(
-              h.div.class("stack").children(
-                h.div
-                  .class("row-apart")
-                  .children(h.h2.class("with-icon").children(Icon(h, "extension"), h.span(found.name)), state(found)),
-                CardSupportingText(h).children(words.translate(found.about)),
-                h.p
-                  .class("small faint")
-                  .children(`${own.source[found.source]} · ${found.origin} · ${own.version(found.version)}`),
-                modules(found),
-                Array.isReadonlyArrayNonEmpty(found.hears) && h.p.class("small").children(own.hears(activities(found))),
-                h.div.children(
-                  Switch(h, {
-                    key: found.name,
-                    props: {
-                      subject: { name: found.name, enabled: !found.enabled },
-                      label: found.enabled ? own.switchOff : own.switchOn,
-                      look: "usual",
-                      ...(found.enabled
-                        ? {
-                            doubt: {
-                              question: own.offQuestion(found.name),
-                              consequence: own.offConsequence(broughtBy(found)),
-                            },
-                          }
-                        : {}),
-                    },
-                  }),
-                ),
-              ),
+            h.div
+              .class("row-apart")
+              .children(h.h2.class("with-icon").children(Icon(h, "plug"), h.span(found.name)), state(found)),
+            h.p.children(words.translate(found.about)),
+            h.p
+              .class("small faint")
+              .children(`${own.source[found.source]} · ${found.origin} · ${own.version(found.version)}`),
+            modules(found),
+            Array.isReadonlyArrayNonEmpty(found.hears) && h.p.class("small").children(own.hears(activities(found))),
+            h.div.children(
+              Switch(h, {
+                key: found.name,
+                props: {
+                  subject: { name: found.name, enabled: !found.enabled },
+                  label: found.enabled ? own.switchOff : own.switchOn,
+                  look: "side",
+                  ...(found.enabled
+                    ? {
+                        doubt: {
+                          question: own.offQuestion(found.name),
+                          consequence: own.offConsequence(broughtBy(found)),
+                        },
+                      }
+                    : {}),
+                },
+              }),
             ),
           );
 
@@ -147,8 +137,7 @@ export const Plugins = Html.component({
         props: { title: texts.titles.Plugins },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: texts.setup.hub.about.Plugins }),
-            h.p.class("faint").children(own.intro),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.plugins, ({ plugins, remains }) =>
               h.div.class("stack stack-l").children(
                 h.div.class("tiles tiles-l").children(...Array.map(plugins, plugin)),
@@ -156,7 +145,6 @@ export const Plugins = Html.component({
                   Part(
                     h,
                     { title: own.remains },
-                    h.p.class("faint").children(own.remainsHint),
                     h.ul.class("stack").children(
                       ...Array.map(remains, (remain) =>
                         h.li

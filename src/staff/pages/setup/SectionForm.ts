@@ -44,7 +44,7 @@ export const SafeguardsForm = Form.about("SafeguardsForm", About, {
 export const filled = Form.filled(SettingsForm);
 export type Values = typeof SettingsForm.Encoded;
 
-/** What a rule is called, and what it does. */
+/** What a rule is called, and in what form it is told. */
 export const saying =
   ({ settings }: Pick<StaffTexts, "settings">) =>
   (name: keyof Values) => ({ label: settings.setting[name].label, hint: settings.setting[name].help });

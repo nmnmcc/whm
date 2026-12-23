@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
 import { Cut, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -42,7 +41,7 @@ export const Mails = Html.component({
         props: { title: texts.titles.Mails },
         view: (page) =>
           h.section.class("stack").children(
-            Head(h, { title: page.title(h.h1), about: own.intro }),
+            page.title(h.h1),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: search.search }),

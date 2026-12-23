@@ -1,11 +1,11 @@
 /** Whether wsctl gets into the panel of a server, found out while one looks, and what to look after if it does not. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
@@ -35,7 +35,7 @@ const TrustButton = Action.make("TrustButton", Schema.Struct({ id: ServerId, cer
   args: ({ certificate, id }) => ({ params: { id }, payload: { certificate } }),
 });
 
-/** What keeps wsctl out of a server, and what to look after. */
+/** What keeps wsctl out of a server. */
 export const Trouble = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   { setup }: StaffTexts,
@@ -52,15 +52,16 @@ export const Trouble = <M, C extends View.Children<M>>(
         ? [
             h.p
               .class("with-icon")
-              .children(Icon(h, "error"), h.strong(trouble.reason === "Refused" ? own.refused : own.silent(hostname))),
-            h.p(trouble.reason === "Refused" ? own.checkUser : own.checkAddress),
+              .children(
+                Icon(h, "warning"),
+                h.strong(trouble.reason === "Refused" ? own.refused : own.silent(hostname)),
+              ),
             h.p(h.code(trouble.detail)),
           ]
         : [
-            h.p.class("with-icon").children(Icon(h, "gpp_maybe"), h.strong(own.untrusted(hostname))),
+            h.p.class("with-icon").children(Icon(h, "shield"), h.strong(own.untrusted(hostname))),
             h.p(own.compare),
             h.p(h.code(certificate)),
-            h.p(own.changed),
           ]),
       ...after,
     );
@@ -88,13 +89,13 @@ export const Connection = Html.component({
       const own = texts.setup.servers.connection;
       return h.div.attr("role", "status").children(
         AsyncResult.isInitial(h.queries.connection)
-          ? h.p.class("notice").children(Icon(h, "cable"), h.span(own.waits))
+          ? h.p.class("notice").children(Icon(h, "plug"), h.span(own.waits))
           : Loaded(h, words, h.queries.connection, ({ trouble }) =>
               trouble === null
                 ? h.div
                     .class("notice notice-good stack")
                     .children(
-                      h.p.class("with-icon").children(Icon(h, "check_circle"), h.span(own.works)),
+                      h.p.class("with-icon").children(Icon(h, "check"), h.span(own.works)),
                       fingerprint !== null && h.p.class("small").children(own.trusted, " ", h.code(fingerprint)),
                     )
                 : Trouble(
@@ -107,10 +108,9 @@ export const Connection = Html.component({
                         props: {
                           subject: { id, certificate: trouble.certificate },
                           label: own.trust,
-                          look: "primary",
+                          look: "main",
                         },
                       }),
-                    h.p.class("small").children(own.again),
                   ),
             ),
       );

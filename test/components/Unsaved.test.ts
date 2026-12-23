@@ -194,6 +194,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.click(button(shared.common.close));
         assert.strictEqual(yield* Fiber.join(next), "blocked");
         yield* play.expect(question).toExist();
+        yield* play.click(button(shared.common.cancel));
         yield* play.expect(textbox("Name")).toHaveValue("Ada");
       }),
     );

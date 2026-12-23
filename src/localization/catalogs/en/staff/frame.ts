@@ -1,18 +1,57 @@
 /** What stands around every page. */
 export const frame = {
+  /** What else belongs to the thing that a page is about. */
+  related: "Related",
   areas: {
-    overview: "Overview",
+    overview: "Workbench",
     customers: "Customers",
     sales: "Sales",
     billing: "Billing",
     support: "Support",
-    catalog: "Catalog",
-    setup: "Setup",
+    catalog: "Products",
+    operations: "Operations",
     reports: "Reports",
+    setup: "Settings",
+  },
+  /** What pages that share a place in the menu are called there. */
+  groups: {
+    queue: "To do",
+    notes: "Notes",
+    mailing: "Mailings",
+    changes: "Changes and cancellations",
+    payments: "Payments",
+    balances: "Credit and corrections",
+    files: "Files",
+    extras: "Options and add-ons",
+    health: "Status",
+    work: "Automatic tasks",
+    records: "Records",
+  },
+  /** The list of the keys that do something. */
+  keys: {
+    title: "Keyboard shortcuts",
+    list: "Lists",
+    everywhere: "Everywhere",
+    jumps: "Go to",
+    next: "Next row",
+    previous: "Previous row",
+    open: "Open",
+    tick: "Select",
+    ends: "First, last row",
+    send: "Save, send",
   },
   /** The button that leads to whatever staff make every day. */
   create: "New",
+  nouns: {
+    todo: "To-do",
+    event: "Event",
+  },
+  /** On a page that whoever looks may not see. */
+  forbidden: {
+    needed: "Permission needed",
+    address: "Address",
+  },
   /** What a number beside a link means, for whoever does not see where it stands. */
   waiting: (count: string) => `Waiting: ${count}`,
-  closed: "The pages for customers are closed.",
+  closed: "Customer pages closed",
 };

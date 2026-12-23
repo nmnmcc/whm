@@ -108,7 +108,7 @@ export const PayMethods = Html.component({
       const { texts, visit, words } = h.reads;
       const { common } = words.messages;
       const own = common.payMethods;
-      const { empty, intro, perInvoice } = texts.billing.payMethods;
+      const { empty, perInvoice } = texts.billing.payMethods;
       const { add, edit, kept } = h.props.route.search;
       const all = AsyncResult.all({ keepers: h.queries.keepers, methods: h.queries.methods });
 
@@ -121,7 +121,7 @@ export const PayMethods = Html.component({
               if (Array.isReadonlyArrayEmpty(gateways) && Array.isReadonlyArrayEmpty(methods)) {
                 const invoices = {
                   label: texts.titles.Invoices,
-                  icon: "receipt_long",
+                  icon: "invoice",
                   href: CustomerRoute.Invoices.href(),
                 };
                 return h.div.class("stack").children(title, Empty(h, { text: perInvoice, add: invoices }));
@@ -132,14 +132,14 @@ export const PayMethods = Html.component({
                   props: {
                     subject: gateway,
                     label: gateways.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
-                    look: index === 0 ? "primary" : "usual",
+                    look: index === 0 ? "main" : "side",
                   },
                   onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
                 }),
               );
               const editing = Option.getOrNull(Array.findFirst(methods, ({ id }) => id === edit));
               return h.div.class("stack").children(
-                Head(h, { title, about: intro, actions: Array.isReadonlyArrayEmpty(methods) ? [] : adding }),
+                Head(h, { title, actions: Array.isReadonlyArrayEmpty(methods) ? [] : adding }),
                 kept === "pending" && h.p.class("notice").attr("role", "status").children(own.pending),
                 kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(own.failed),
                 Front(h, {
@@ -179,23 +179,19 @@ export const PayMethods = Html.component({
                           subject: id,
                           label: name === "" ? label : name,
                           entries: [
-                            ...(isDefault ? [] : [{ name: "prefer", label: own.prefer, icon: "star" }]),
+                            !isDefault && { name: "prefer", label: own.prefer, icon: "star" },
                             {
                               label: common.edit,
                               icon: "edit",
                               href: CustomerRoute.PayMethods.href({ search: { edit: id } }),
                             },
-                            ...(canRemove
-                              ? [
-                                  {
-                                    name: "remove",
-                                    label: common.remove,
-                                    icon: "delete",
-                                    isBad: true,
-                                    doubt: { question: own.question(label), consequence: own.consequence },
-                                  },
-                                ]
-                              : []),
+                            canRemove && {
+                              name: "remove",
+                              label: common.remove,
+                              icon: "delete",
+                              isBad: true,
+                              doubt: { question: own.question(label), consequence: own.consequence },
+                            },
                           ],
                         },
                       }),

@@ -1,48 +1,15 @@
 /** What every bundle with pages of wsctl needs to know. */
 import * as zlib from "node:zlib";
 
-import { NodeServices } from "@effect/platform-node";
-import { Array, Effect, FileSystem, Path, Predicate, Record, Result } from "effect";
+import { Array, Effect, Predicate, Record, Result } from "effect";
 import type { Plugin } from "vite";
 
-import * as Icons from "./Icons.ts";
-import * as Sheets from "./Sheets.ts";
-
-/** The first versions that have all that the pages use. A build for older ones would undo `light-dark()`. */
-export const browsers = ["chrome123", "edge123", "firefox128", "safari17.5", "ios17.5"];
-
-/** The icons and the styles of the library that some folders use, as files. */
-const kept = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
-  const files = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const directory = yield* files.makeTempDirectory({ prefix: "wsctl-material-" });
-  const font = path.join(directory, "icons.woff2");
-  const sheet = path.join(directory, "material.css");
-  const extended = path.join(directory, "extended.css");
-  const sheets = yield* Sheets.needed(folders);
-  yield* files.writeFile(font, yield* Icons.subset(folders));
-  yield* files.writeFileString(sheet, sheets.material);
-  yield* files.writeFileString(extended, sheets.extended);
-  return { font, sheet, extended };
-});
-
-const everything = Effect.all({ font: Icons.whole, sheet: Sheets.whole, extended: Sheets.wholeExtended });
-
 /**
- * Gives the styles what the code in some folders needs of the library:
- * `#icons`, `#material` and `#extended`. While wsctl is developed, it is all of it.
+ * The browsers that the pages are made for: Baseline 2025, all that every browser could do at the end of that year. What
+ * came later may only make a page nicer. A build writes its scripts and styles for them, but adds no function that a
+ * browser lacks.
  */
-export const material = (...folders: ReadonlyArray<string>): Plugin => ({
-  name: "wsctl:material",
-  config: (_, { command }) =>
-    (command === "serve" ? everything : kept(folders)).pipe(
-      Effect.map(({ extended, font, sheet }) => ({
-        resolve: { alias: { "#icons": font, "#material": sheet, "#extended": extended } },
-      })),
-      Effect.provide(NodeServices.layer),
-      Effect.runPromise,
-    ),
-});
+export const browsers = ["chrome141", "edge141", "firefox145", "safari26.2", "ios26.2"];
 
 const brotli = (text: string) =>
   Effect.callback<Uint8Array, Error>((resume) => {

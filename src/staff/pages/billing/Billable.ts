@@ -1,23 +1,25 @@
 /** Something that a customer is to pay for: what it costs, when it is invoiced, and the invoices that it was on. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Day, Facts } from "#components/Show";
+import { Detail, Figures } from "#components/Record";
+import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { BillableEdit } from "#domain/Billables";
 import { BillableId, CustomerId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerBar } from "../../CustomerBar.ts";
-import { InvoiceLink } from "../../Links.ts";
+import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -123,60 +125,63 @@ export const Billable = Html.component({
             },
           });
 
-        const details = () => [
-          Facts(h, [
-            [own.cost, format.money(cost)],
-            [own.hours, worth._tag === "Hours" ? format.decimal(worth.hours) : null],
-            [own.rate, worth._tag === "Hours" ? format.money({ amount: worth.rate, currency }) : null],
-            [billing.lines.taxable, taxable ? common.yes : common.no],
-            [own.plan, planText({ texts, words }, plan)],
-          ]),
-          h.div.class("row").children(
-            plan !== null &&
-              InvoiceButton(h, {
-                props: { subject: { id, customerId: customer.id }, label: own.invoiceNow, look: "primary" },
-              }),
-            LinkButton(h, {
-              label: common.edit,
-              href: StaffRoute.Billable.href({ params, search: { form: "edit" } }),
-              color: "outlined",
-            }),
-            Array.isReadonlyArrayEmpty(invoices) &&
-              RemoveButton(h, {
-                props: {
-                  subject: id,
-                  label: common.remove,
-                  look: "bad",
-                  doubt: { question: catalog.question(description), consequence: catalog.consequence },
-                },
-                onEmit: { Done: () => Message.Removed() },
-              }),
-          ),
-          Array.isReadonlyArrayNonEmpty(invoices) &&
-            h.section.class("stack").children(
-              h.h2(titles.Invoices),
-              Table(h, words, {
-                rows: invoices,
-                key: (invoice) => invoice.id,
-                empty: { add: null },
-                columns: [
-                  { name: titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
-                  { name: document.invoicedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
-                ],
-              }),
-            ),
-        ];
-
         return Page(h, {
           props: { title: description },
           view: (page) =>
-            h.article
-              .class("stack")
-              .children(
-                page.title(h.h1),
-                CustomerBar(h, customer),
-                ...(search.form === "edit" ? [editing()] : details()),
+            h.div.class("as-is").children(
+              Detail(
+                h,
+                {
+                  title: page.title(h.h1),
+                  actions: [
+                    plan !== null &&
+                      InvoiceButton(h, {
+                        props: { subject: { id, customerId: customer.id }, label: own.invoiceNow, look: "main" },
+                      }),
+                    LinkButton(h, {
+                      label: common.edit,
+                      href: StaffRoute.Billable.href({ params, search: { form: "edit" } }),
+                    }),
+                    Array.isReadonlyArrayEmpty(invoices) &&
+                      RemoveButton(h, {
+                        props: {
+                          subject: id,
+                          label: common.remove,
+                          look: "bad",
+                          doubt: { question: catalog.question(description), consequence: catalog.consequence },
+                        },
+                        onEmit: { Done: () => Message.Removed() },
+                      }),
+                  ],
+                  figures: Figures(h, [
+                    [titles.Customer, CustomerLink(h, words, visit, customer)],
+                    [own.cost, format.money(cost)],
+                    [own.hours, worth._tag === "Hours" ? format.decimal(worth.hours) : null],
+                    [own.rate, worth._tag === "Hours" ? format.money({ amount: worth.rate, currency }) : null],
+                    [billing.lines.taxable, taxable ? common.yes : common.no],
+                    [own.plan, planText({ texts, words }, plan)],
+                  ]),
+                  aside: [CustomerBeside(h, { props: { customer } })],
+                },
+                Array.isReadonlyArrayNonEmpty(invoices) &&
+                  h.section.class("stack").children(
+                    h.h2(titles.Invoices),
+                    Table(h, words, {
+                      rows: invoices,
+                      key: (invoice) => invoice.id,
+                      empty: { add: null },
+                      columns: [
+                        { name: titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
+                        { name: document.invoicedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
+                      ],
+                    }),
+                  ),
               ),
+              Front(h, {
+                props: { name: "form", title: search.form === "edit" ? own.edit : null },
+                slots: { form: search.form === "edit" ? editing() : null },
+              }),
+            ),
         });
       });
     },

@@ -1,5 +1,4 @@
 /** The words of a message, in one language at a time. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Equal, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,7 +9,7 @@ import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { Language } from "#domain/Language";
 import { Draft } from "#domain/Message";
@@ -102,29 +101,25 @@ export const MailTemplate = Html.component({
               h.section.class("stack stack-l").children(
                 Head(h, {
                   title: page.title(h.h1),
-                  state: disabled && Badge(h, "warn", texts.setup.isOff),
+                  state: disabled && Status(h, "warn", texts.setup.isOff),
                   about: words.messages.vocabulary.mailKind[kind],
                   actions: [
                     Menu(h, {
                       props: {
                         subject,
                         entries: [
-                          ...(Array.contains(replaced, language)
-                            ? [
-                                {
-                                  name: "reset",
-                                  label: own.reset,
-                                  icon: "undo",
-                                  doubt: { question: own.resetQuestion, consequence: texts.catalog.consequence },
-                                },
-                              ]
-                            : []),
+                          Array.contains(replaced, language) && {
+                            name: "reset",
+                            label: own.reset,
+                            icon: "undo",
+                            doubt: { question: own.reset, consequence: texts.catalog.consequence },
+                          },
                           disabled
-                            ? { name: "on", label: own.switchOn, icon: "notifications_active" }
+                            ? { name: "on", label: own.switchOn, icon: "bell" }
                             : {
                                 name: "off",
                                 label: own.switchOff,
-                                icon: "notifications_off",
+                                icon: "bell",
                                 isBad: true,
                                 doubt: { question: own.offQuestion, consequence: own.offConsequence },
                               },
@@ -134,7 +129,6 @@ export const MailTemplate = Html.component({
                     }),
                   ],
                 }),
-                disabled && h.p.class("notice notice-warn").children(Icon(h, "info"), h.span(own.notSent)),
                 LanguageTabs(
                   h,
                   words,

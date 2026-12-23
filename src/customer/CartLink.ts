@@ -1,10 +1,8 @@
 /** Leads to the cart, and says how much is in it. */
-import { Badge } from "@nmnmcc/material/Badge";
-import { Icon } from "@nmnmcc/material/Icon";
-import { Ripple } from "@nmnmcc/material/Ripple";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 
+import { Icon } from "#components/Icon";
 import { Words } from "#components/Words";
 
 import { Basket, countOf } from "./Basket.ts";
@@ -24,7 +22,7 @@ export const CartLink = Html.component({
     const { basket, texts, words } = h.reads;
     const count = words.format.count(countOf(basket.contents));
     return h.a
-      .class("cart md-interactive")
+      .class("cart")
       .attrs({
         href: CustomerRoute.Cart.href(),
         "aria-current": h.props.isCurrent ? "page" : undefined,
@@ -32,10 +30,6 @@ export const CartLink = Html.component({
         "aria-label": count.value === 0 ? texts.titles.Cart : texts.store.cart.holding(count),
         title: texts.titles.Cart,
       })
-      .children(
-        Ripple(h),
-        Icon(h, "shopping_cart", { filled: h.props.isCurrent }),
-        count.value > 0 && Badge(h, { value: count.text }),
-      );
+      .children(Icon(h, "cart"), count.value > 0 && h.span.class("count").children(count.text));
   },
 });

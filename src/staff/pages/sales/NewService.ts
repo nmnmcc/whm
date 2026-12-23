@@ -120,7 +120,6 @@ export const NewService = Html.component({
               {
                 places,
                 currency,
-                firstHint: own.firstHint,
                 isAddon: parentId !== null,
                 mayLink: visit.may("services.passwords"),
                 stored: null,
@@ -162,12 +161,12 @@ export const NewService = Html.component({
                 dates: [fields.day(fields.cell("registeredOn"), { label: sales.service.since }), ...shared.dates],
               }),
               shared.notes,
-              fields.submit(own.submit),
+              fields.submit(words.messages.common.save),
             );
           },
         });
 
-      const title = parentId === null ? titles.NewService : own.addon;
+      const title = parentId === null ? titles.NewService : titles.NewAddon;
       return ChosenCustomer(h, {
         props: { chosen: id },
         view: ({ card }) =>
@@ -186,7 +185,6 @@ export const NewService = Html.component({
                         : Loaded(h, words, h.queries.parent, (parent) => ServiceLink(h, words, visit, parent)),
                     ],
                   ]),
-                  h.p(own.service),
                   entering(places, customer.currency),
                 ),
             }),

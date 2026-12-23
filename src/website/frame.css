@@ -1,9 +1,9 @@
 /* What every page of the site has: the bar, the menus that open in front of it, and the end. */
 @layer pages {
+  html {
+    background: var(--surface);
+  }
   .site {
-    --bar: 4.5rem;
-    /* Between what is loud and the edge of the window. */
-    --edge: clamp(0.5rem, 1.25vw, 1.5rem);
     display: flex;
     flex-direction: column;
     min-block-size: 100dvh;
@@ -18,41 +18,33 @@
     gap: var(--gap-s);
     block-size: var(--bar);
     padding-inline: var(--margin);
-    background: var(--md-sys-color-surface);
+    border-block-end: 1px solid var(--ink);
+    background: var(--surface);
   }
   .top-brand {
-    color: var(--md-sys-color-on-surface);
-    font: 900 1.75rem / 1 var(--md-ref-typeface-brand);
-    font-stretch: 75%;
+    display: flex;
+    align-items: center;
+    gap: var(--gap-s);
+    font: 700 var(--size-20) var(--face);
     text-decoration: none;
-    padding: var(--gap-s);
-    margin-inline-start: calc(-1 * var(--gap-s));
-    border-radius: var(--md-sys-shape-corner-small);
-  }
-  .top-menu {
-    margin-inline-start: calc(-1 * var(--gap-s));
   }
   .top-ways {
     display: none;
-    gap: var(--gap-xs);
-    margin-inline-start: var(--gap-m);
+    gap: var(--gap-l);
+    margin-inline-start: var(--gap-xl);
   }
   .top-ways a {
     display: flex;
     align-items: center;
-    min-block-size: 3rem;
-    padding-inline: var(--gap-m);
-    border-radius: var(--md-sys-shape-corner-full);
-    color: var(--faint);
-    font: var(--label-large);
+    min-block-size: var(--control);
+    color: var(--dim);
     text-decoration: none;
   }
-  .top-ways a:hover,
-  .top-ways a[aria-current] {
-    color: var(--md-sys-color-on-surface);
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.4em;
+  .top-ways :is(a:hover, [aria-current]) {
+    color: var(--ink);
+  }
+  .top-ways [aria-current] {
+    font-weight: 700;
   }
   .top-end {
     display: flex;
@@ -60,9 +52,9 @@
     gap: var(--gap-s);
     margin-inline-start: auto;
   }
-  @media (width < 360px) {
-    :is(.top, .top-end) {
-      gap: 0;
+  @media (width < 400px) {
+    .top-end > .button > .icon {
+      display: none;
     }
   }
   @media (width >= 840px) {
@@ -76,71 +68,61 @@
 
   /* A menu in front of the page. The browser opens and closes it, without a script. */
   .sheet {
+    position: fixed;
     inset: auto;
     margin: 0;
-    border: 0;
-    padding: var(--gap-s);
-    background: var(--md-sys-color-surface-container-low);
-    color: var(--md-sys-color-on-surface);
+    padding: var(--gap-s) 0;
+    border: 1px solid var(--ink);
+    background: var(--surface);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .tongues {
-    position: fixed;
-    inset-block-start: calc(var(--bar) - var(--gap-s));
+    inset-block-start: calc(var(--bar) - 1px);
     inset-inline-end: var(--margin);
     inline-size: 15rem;
     max-block-size: calc(100dvh - var(--bar));
-    overflow-y: auto;
-    border-radius: var(--md-sys-shape-corner-large);
-    background: var(--md-sys-color-surface-container);
-    box-shadow: var(--md-sys-elevation-level2);
   }
   .tongues > p {
     padding: var(--gap-s) var(--gap-m);
-    color: var(--faint);
-  }
-  .tongues ul {
-    list-style: none;
+    color: var(--dim);
+    font: 400 var(--size-14) var(--face);
   }
   .drawer {
-    position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
     inline-size: min(20rem, 100vw - 3.5rem);
     block-size: 100dvh;
     max-block-size: none;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-start-end-radius: var(--md-sys-shape-corner-large);
-    border-end-end-radius: var(--md-sys-shape-corner-large);
+    border-width: 0;
+    border-inline-end-width: 1px;
   }
   .drawer::backdrop {
-    background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+    background: var(--scrim);
   }
   .drawer-link {
     display: flex;
     align-items: center;
     gap: var(--gap-m);
     min-block-size: 3rem;
-    padding: var(--gap-xs) var(--gap-m);
-    border-radius: var(--md-sys-shape-corner-full);
-    color: var(--faint);
-    font: var(--label-large);
+    padding: var(--gap-s) var(--gap-m);
     text-decoration: none;
   }
   .drawer-link:hover {
-    background: color-mix(in srgb, currentcolor 8%, transparent);
+    background: var(--field);
   }
   .drawer-link[aria-current] {
-    background: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
+    background: var(--inverse);
+    color: var(--on-inverse);
+    font-weight: 700;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .drawer {
       transition:
-        translate var(--md-motion-default-spatial),
-        display var(--md-motion-default-spatial) allow-discrete,
-        overlay var(--md-motion-default-spatial) allow-discrete;
+        translate var(--slow) var(--pace),
+        display var(--slow) allow-discrete,
+        overlay var(--slow) allow-discrete;
     }
     .drawer:not(:popover-open) {
       translate: -100%;
@@ -156,25 +138,12 @@
         translate: 100%;
       }
     }
-    /* The bar stands out once something has gone below it. */
-    @supports (animation-timeline: scroll()) {
-      .top {
-        animation: lifted linear both;
-        animation-timeline: scroll();
-        animation-range: 0 var(--bar);
-      }
-    }
   }
 
   .bottom {
     margin-block-start: auto;
     padding: var(--gap-l) var(--margin) var(--gap-xl);
-    font: var(--body-medium);
-  }
-}
-
-@keyframes lifted {
-  to {
-    background: var(--md-sys-color-surface-container);
+    border-block-start: 1px solid var(--ink);
+    font: 400 var(--size-14) var(--face);
   }
 }

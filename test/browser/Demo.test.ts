@@ -39,7 +39,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const { url } = yield* Host;
       const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
       const problems = listenTo(page);
-      const places = page.getByRole("tab");
+      const places = page.locator(".stage-places .views button");
       const shop = page.frameLocator("iframe[title=Customer]");
       const office = page.frameLocator("iframe[title=Staff]");
       const fs = yield* FileSystem.FileSystem;
@@ -55,7 +55,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.getByRole("link", { name: /^INV-/u }).first().click());
       yield* asked(() => shop.getByRole("button", { name: "Pay by card" }).click());
       yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());
-      yield* asked(() => shop.getByText("This invoice is paid.").waitFor());
+      yield* asked(() => shop.locator("main .head .status", { hasText: "Paid" }).waitFor());
       assert.match(yield* kept(shop.getByRole("link", { name: "PDF" })), /^%PDF-/u);
 
       yield* asked(() => places.filter({ hasText: "Mails" }).click());
@@ -74,7 +74,8 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       // Somebody who reads Japanese opens the bill that a mail is about.
       yield* asked(() =>
         page
-          .getByRole("button", { name: /請求書.*aoi@example\.com/u })
+          .locator(".mails-list li", { hasText: "aoi@example.com" })
+          .getByRole("button", { name: /請求書/u })
           .first()
           .click(),
       );
@@ -102,7 +103,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => page.getByRole("button", { name: "Phone" }).click());
       // The sample paid with Alipay before, and Antom names each payment once.
       yield* asked(() => page.getByRole("dialog", { name: "Phone" }).getByRole("button", { name: /^Pay /u }).click());
-      yield* asked(() => shop.getByText("This invoice is paid.").waitFor());
+      yield* asked(() => shop.locator("main .head .status", { hasText: "Paid" }).waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );
@@ -118,17 +119,14 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const listed = asked(() => names.allInnerTexts()).pipe(
         Effect.map(Array.map((text) => Array.headNonEmpty(String.split(text, "\n")))),
       );
-      const choose = Effect.fnUntraced(function* (chip: string, choice: string) {
-        yield* asked(() => shop.getByRole("button", { name: chip }).click());
-        yield* asked(() => shop.getByRole("menuitemradio", { name: choice, exact: true }).click());
-      });
+      const choose = (name: string, choice: string) =>
+        asked(() => shop.getByRole("combobox", { name }).selectOption(choice));
 
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
-      yield* asked(() => shop.getByRole("link", { name: "Domains", exact: true }).click());
-      yield* asked(() => shop.getByRole("link", { name: "Find a domain" }).click());
-      yield* asked(() => shop.getByRole("textbox", { name: "A name, or a few words" }).fill("Tokyo Ramen Shop"));
-      yield* asked(() => shop.getByRole("button", { name: "Search", exact: true }).click());
+      yield* asked(() => shop.getByRole("link", { name: "Find domain" }).click());
+      yield* asked(() => shop.locator("main .finding-line input").fill("Tokyo Ramen Shop"));
+      yield* asked(() => shop.locator("main").getByRole("button", { name: "Search", exact: true }).click());
       yield* asked(() => found("tokyo-ramen-shop.com").waitFor());
       const all = yield* listed;
       assert.strictEqual(all[0], "tokyoramenshop.com");
@@ -156,20 +154,20 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
+      yield* asked(() => link("Products").click());
       yield* asked(() => link("Domains").click());
       yield* asked(() => link("toechter.de").click());
       yield* asked(() => link("DNS records").click());
-      const back = { name: "Use the name servers of the registrar" };
+      const back = { name: "Use name servers of the registrar" };
       yield* asked(() => shop.getByRole("button", back).click());
       yield* asked(() => shop.getByRole("alertdialog").getByRole("button", back).click());
-      yield* asked(() => shop.getByText("This domain uses other name servers").waitFor({ state: "detached" }));
-      yield* asked(() => shop.getByRole("button", { name: "Add a record" }).click());
-      yield* asked(() => shop.getByRole("combobox", { name: "Type" }).click());
-      yield* asked(() => shop.getByRole("option", { name: "CNAME" }).click());
+      yield* asked(() => shop.getByText("Without effect").waitFor({ state: "detached" }));
+      yield* asked(() => shop.getByRole("button", { name: "New record" }).click());
+      yield* asked(() => shop.getByRole("combobox", { name: "Type" }).selectOption("CNAME"));
       yield* asked(() => shop.getByRole("textbox", { name: "Name", exact: true }).fill("www"));
       yield* asked(() => shop.getByRole("textbox", { name: "Real name" }).fill("host.example.org"));
       yield* asked(() => shop.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => shop.getByText("The records are saved.").waitFor());
+      yield* asked(() => shop.getByText("Records saved").waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

@@ -105,7 +105,7 @@ export const JointPayment = Html.component({
                     cell: ({ hold, status }) =>
                       hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
                   },
-                  { name: document.dueOn, needsName: true, cell: ({ dueOn }) => Day(h, words, dueOn) },
+                  { name: document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
                   { name: document.balance, cell: ({ balance }) => format.money(balance), isNumber: true },
                 ],
               }),

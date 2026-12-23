@@ -5,8 +5,8 @@ import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { TestHost } from "effect/ui/testing";
 
-import { Choice } from "#components/Choice";
-import { Telling } from "#components/Frame";
+import { Lookup } from "#components/Lookup";
+import { Telling } from "#components/Toasts";
 import { Words } from "#components/Words";
 
 import { reader, router } from "../support/reader.ts";
@@ -31,11 +31,11 @@ const PeoplePage = Component.provide(
       Picked: ($, { value }) => ({ ...$.model, chosen: value }),
     },
     view: (h, { chosen, text }) =>
-      Telling(h, h.reads.words, () =>
+      Telling(h, h.reads.words.messages.common, null, () => [
         h.main(
-          Choice(h, {
+          Lookup(h, {
             props: {
-              label: "Person",
+              about: { id: "person", label: "Person", isRequired: true },
               options: text === "" ? [] : Array.filter(everyone, ({ detail }) => String.includes(text)(detail)),
               value: null,
               empty: "Nobody",
@@ -47,20 +47,23 @@ const PeoplePage = Component.provide(
           }),
           h.output(chosen),
         ),
-      ),
+      ]),
   }),
   [{ provider: Words, props: () => reader }],
 );
 
 const person = HtmlLocator.role("combobox", { name: "Person" });
 
-layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })("A choice", ({ effect }) => {
-  effect("shows whatever was found for the text, though its name does not have the text", () =>
-    Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(PeoplePage, {});
-      yield* play.type(person, "bob@example");
-      yield* play.click(HtmlLocator.role("option", { name: /Bob/ }));
-      yield* play.expect(HtmlLocator.role("status")).toHaveText("2");
-    }),
-  );
-});
+layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })(
+  "A field that looks for something",
+  ({ effect }) => {
+    effect("shows whatever was found for the text, though its name does not have the text", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(PeoplePage, {});
+        yield* play.type(person, "bob@example");
+        yield* play.click(HtmlLocator.role("option", { name: /Bob/ }));
+        yield* play.expect(HtmlLocator.role("status")).toHaveText("2");
+      }),
+    );
+  },
+);

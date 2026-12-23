@@ -4,14 +4,12 @@
  * ignore style sheets, so every part says how it looks itself, for a light
  * page. The style sheet only says what is different on a dark one.
  */
-import type { ColorScheme } from "@nmnmcc/material/Color";
-import { scheme } from "@nmnmcc/material/Theme";
 import { Array, pipe, String } from "effect";
 
 import type { Language } from "#domain/Language";
-import { isPicture, paperLogoOf, type Shown } from "#domain/Look";
+import { type Corners, isPicture, paperLogoOf, type Shown } from "#domain/Look";
 import type { Settings } from "#domain/Settings";
-import { sourceOf } from "#style/Colors";
+import { type Scheme, schemeOf } from "#style/Colors";
 
 import { shown } from "../look/Address.ts";
 import { escaped } from "../Markup.ts";
@@ -25,21 +23,27 @@ export interface Look {
   readonly home: string;
   readonly logo: Shown | null;
   readonly darkLogo: Shown | null;
-  readonly light: ColorScheme;
-  readonly dark: ColorScheme;
+  readonly light: Scheme;
+  readonly dark: Scheme;
+  /** How far the corners are rounded, in pixels. */
+  readonly radius: number;
 }
 
+/** The same as on the pages. */
+const radii: Readonly<Record<Corners, number>> = { sharp: 0, soft: 5, round: 16 };
+
 export const lookOf = (settings: Settings, url: URL): Look => {
-  const { brandColor, brandPalette, companyName, lookFiles } = settings;
-  const source = sourceOf(brandColor, brandPalette);
+  const { brandColor, brandCorners, brandPalette, companyName, lookFiles } = settings;
+  const brand = { color: brandColor, palette: brandPalette };
   const logo = paperLogoOf(lookFiles);
   return {
     company: companyName,
     home: url.href,
     logo: logo === null ? null : shown(url, logo.kind, logo.file),
     darkLogo: logo !== null && isPicture(lookFiles.darkLogo) ? shown(url, "darkLogo", lookFiles.darkLogo) : null,
-    light: scheme(source, false),
-    dark: scheme(source, true),
+    light: schemeOf(brand, false),
+    dark: schemeOf(brand, true),
+    radius: radii[brandCorners],
   };
 };
 
@@ -89,16 +93,16 @@ const lines = (text: string): string => String.replaceAll("\n", "<br>")(escaped(
  * address for whoever rather copies it. Outlook only gives the cell around the
  * link its colour and its size.
  */
-export const button = (address: string, label: string, { light }: Look): string => {
+export const button = (address: string, label: string, { light, radius }: Look): string => {
   const href = escaped(address);
-  const colours = `background: ${light.primary}; border-radius: 22px`;
+  const colours = `background: ${light.main}; border-radius: ${radius}px`;
   return `${table(
     "margin: 1.5em 0 0.75em",
-    `<tr><td class="button" bgcolor="${light.primary}" style="${colours}; mso-padding-alt: 12px 24px">` +
+    `<tr><td class="button" bgcolor="${light.main}" style="${colours}; mso-padding-alt: 12px 24px">` +
       `<a class="button" href="${href}" style="display: inline-block; padding: 12px 24px; ${colours}; ` +
-      `color: ${light.onPrimary}; font-weight: bold; line-height: 20px; text-decoration: none">${escaped(label)}</a></td></tr>`,
+      `color: ${light.onMain}; font-weight: bold; line-height: 20px; text-decoration: none">${escaped(label)}</a></td></tr>`,
   )}
-<p class="faint" style="margin: 0 0 1.5em; color: ${light.onSurfaceVariant}; font-size: 0.8em"><a href="${href}">${href}</a></p>`;
+<p class="faint" style="margin: 0 0 1.5em; color: ${light.dim}; font-size: 0.8em"><a href="${href}">${href}</a></p>`;
 };
 
 /**
@@ -106,18 +110,18 @@ export const button = (address: string, label: string, { light }: Look): string 
  * somebody in is below its name, so that also a long one stays in one line on
  * a telephone, in signs that cannot be mixed up, and one press marks all of it.
  */
-export const tableOf = (kind: TableKind, rows: ReadonlyArray<Row>, { light }: Look): string => {
-  const line = `border-bottom: 1px solid ${light.outlineVariant}`;
+export const tableOf = (kind: TableKind, rows: ReadonlyArray<Row>, { light, radius }: Look): string => {
+  const line = `border-bottom: 1px solid ${light.line}`;
   const weight = kind === "figures" ? "; font-weight: bold" : "";
   const row = ({ label, value }: Row) =>
     kind === "access"
-      ? `<tr><td class="faint" style="padding: 4px 0 0; color: ${light.onSurfaceVariant}; font-size: 0.85em">${lines(label)}</td></tr>` +
+      ? `<tr><td class="faint" style="padding: 4px 0 0; color: ${light.dim}; font-size: 0.85em">${lines(label)}</td></tr>` +
         `<tr><td style="padding: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all">${lines(value)}</td></tr>`
       : `<tr><td class="line" valign="top" style="padding: 8px 16px 8px 0; ${line}">${lines(label)}</td>` +
         `<td class="line" align="right" valign="top" style="padding: 8px 0; ${line}; text-align: end; white-space: nowrap${weight}">${lines(value)}</td></tr>`;
   const all = Array.join(Array.map(rows, row), "\n");
   return kind === "access"
-    ? `<div class="box" style="margin: 1em 0; padding: 12px 16px; background: ${light.surfaceContainer}; border-radius: 12px">\n${table("", all)}\n</div>`
+    ? `<div class="box" style="margin: 1em 0; padding: 12px 16px; background: ${light.field}; border-radius: ${radius}px">\n${table("", all)}\n</div>`
     : table("width: 100%; margin: 1em 0; border-collapse: collapse", all);
 };
 
@@ -130,16 +134,16 @@ const previewed = (preview: string): string =>
     : `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">${previewMark}${escaped(preview)}${filling}</div>\n`;
 
 /** On a dark page. What a part says of itself comes first unless this is more important. */
-const atNight = (dark: ColorScheme): string =>
+const atNight = (dark: Scheme): string =>
   `:root { color-scheme: light dark; supported-color-schemes: light dark }
 @media (prefers-color-scheme: dark) {
-  .page { background: ${dark.surfaceContainerLowest} !important; color: ${dark.onSurface} !important }
-  .sheet { background: ${dark.surfaceContainerLow} !important; border-color: ${dark.primary} !important }
-  .faint { color: ${dark.onSurfaceVariant} !important; border-color: ${dark.outlineVariant} !important }
-  .line { border-color: ${dark.outlineVariant} !important }
-  .box { background: ${dark.surfaceContainerHigh} !important }
-  a { color: ${dark.primary} !important }
-  .button { background: ${dark.primary} !important; color: ${dark.onPrimary} !important }
+  .page { background: ${dark.base} !important; color: ${dark.ink} !important }
+  .sheet { background: ${dark.surface} !important; border-color: ${dark.main} !important }
+  .faint { color: ${dark.dim} !important; border-color: ${dark.line} !important }
+  .line { border-color: ${dark.line} !important }
+  .box { background: ${dark.field} !important }
+  a { color: ${dark.main} !important }
+  .button { background: ${dark.main} !important; color: ${dark.onMain} !important }
   .day { display: none !important }
   .night { display: block !important }
 }`;
@@ -150,8 +154,8 @@ export const framed = (
   look: Look,
 ): string => {
   const { dark, light } = look;
-  const faint = `color: ${light.onSurfaceVariant}; font-size: 0.85em`;
-  const line = `1px solid ${light.outlineVariant}`;
+  const faint = `color: ${light.dim}; font-size: 0.85em`;
+  const line = `1px solid ${light.line}`;
   const body = pipe(
     [
       part("faint", faint)(border),
@@ -163,7 +167,7 @@ export const framed = (
     Array.filter(String.isNonEmpty),
     Array.join("\n"),
     // Every text in here is escaped, so that this can only be a link.
-    String.replaceAll(/<a href="[^"]*"/g, `$& style="color: ${light.primary}"`),
+    String.replaceAll(/<a href="[^"]*"/g, `$& style="color: ${light.main}"`),
   );
   return `<!doctype html>
 <html lang="${language}">
@@ -177,8 +181,8 @@ export const framed = (
 ${atNight(dark)}
 </style>
 </head>
-<body class="page" style="margin: 0; padding: 24px 12px; background: ${light.surfaceContainerLow}; color: ${light.onSurface}; font-family: sans-serif; font-size: 16px; line-height: 1.5">
-${previewed(preview)}<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid ${light.primary}; overflow-wrap: anywhere">
+<body class="page" style="margin: 0; padding: 24px 12px; background: ${light.base}; color: ${light.ink}; font-family: sans-serif; font-size: 16px; line-height: 1.5">
+${previewed(preview)}<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid ${light.main}; overflow-wrap: anywhere">
 ${body}
 </div>
 </body>

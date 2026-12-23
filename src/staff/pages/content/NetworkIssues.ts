@@ -120,11 +120,10 @@ export const NetworkIssues = Html.component({
             fields.optionalSelect(fields.cell("serverId"), {
               label: own.server,
               none: own.noServer,
-              hint: own.serverHint,
               options: Array.map(servers, ({ id, name }) => ({ value: id, label: name })),
             }),
           fields.moment(fields.cell("startsAt"), { label: own.startsAt }),
-          fields.optionalMoment(fields.cell("endsAt"), { label: own.endsAt, hint: own.endsAtHint }),
+          fields.optionalMoment(fields.cell("endsAt"), { label: own.endsAt }),
           fields.finish(common.save, StaffRoute.NetworkIssues.href()),
         );
 
@@ -185,10 +184,9 @@ export const NetworkIssues = Html.component({
                     },
                     { name: own.kind, cell: ({ kind }) => vocabulary.issueKind[kind] },
                     { name: own.status, cell: ({ status }) => IssueBadge(h, words, status) },
-                    { name: own.startsAt, needsName: true, cell: ({ startsAt }) => Moment(h, words, startsAt) },
+                    { name: own.startsAt, cell: ({ startsAt }) => Moment(h, words, startsAt) },
                     {
                       name: own.endsAt,
-                      needsName: true,
                       cell: ({ endsAt }) => endsAt !== null && Moment(h, words, endsAt),
                     },
                     {
@@ -199,10 +197,10 @@ export const NetworkIssues = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
-                            look: "plain",
+                            look: "text",
                             doubt: {
-                              question: articles.question(words.translate(title)),
-                              consequence: own.consequence,
+                              question: texts.catalog.question(words.translate(title)),
+                              consequence: texts.catalog.consequence,
                             },
                           },
                         }),

@@ -4,17 +4,17 @@
  * is in the bar works on them and tells the list what was refused: that stays
  * chosen, with the reason, and everything else is done.
  */
-import { IconButton } from "@nmnmcc/material/IconButton";
 import { Array, Record, Schema, Struct } from "effect";
 import { Component, UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
+import { IconButton, Look } from "#components/Button";
 import { Doubt } from "#components/Doubt";
 import { explain } from "#components/Failure";
 import type { Sender } from "#components/Form";
-import { told } from "#components/Submission";
+import { told } from "#components/Toasts";
 import type { Wording } from "#components/Words";
 import { Refused } from "#domain/Errors";
 import type { Need } from "#domain/Permission";
@@ -148,7 +148,7 @@ export const Several = <
                     ),
                   ),
                 ),
-            isOpen && clear(IconButton(h, { icon: "close", ariaLabel: own.none })).key("clear"),
+            isOpen && clear(IconButton(h, { icon: "close", label: own.none })).key("clear"),
             // It is always there, as only what changes in it is read out.
             h.p
               .key("count")
@@ -186,7 +186,7 @@ export const work = <Id extends string, Args, R>(
     props: Schema.Struct({
       subject: Schema.Array(id),
       label: Schema.String,
-      look: Schema.optionalKey(Action.Look),
+      look: Schema.optionalKey(Look),
       doubt: Schema.optionalKey(Doubt),
     }),
     model: Schema.Null,

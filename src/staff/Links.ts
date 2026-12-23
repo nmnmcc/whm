@@ -5,6 +5,7 @@ import { Breaking, Tag } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { DomainId } from "#domain/Ids";
+import type { ModuleKind } from "#domain/Modules";
 import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName, UserName } from "#domain/Reference";
 import type { HostName } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -49,19 +50,17 @@ export const UserLink = <M>(h: Html.H<M>, { sees }: Reader, { id, name }: typeof
 export const OrderLink = <M>(h: Html.H<M>, { sees }: Reader, { id, number }: typeof OrderName.Type) =>
   link(h, sees("Order"), StaffRoute.Order.href({ params: { id } }), number);
 
-/** An invoice with its state. A draft has no number, and the state says so. */
-export const InvoiceLink = <M>(
+/** An invoice by its number. */
+export const InvoiceNumber = <M>(
   h: Html.H<M>,
   words: Wording,
   { sees }: Reader,
-  { id, number, status }: typeof InvoiceName.Type,
-) =>
-  h.span
-    .class("row")
-    .children(
-      link(h, sees("Invoice"), StaffRoute.Invoice.href({ params: { id } }), number ?? words.messages.document.invoice),
-      InvoiceBadge(h, words, status),
-    );
+  { id, number }: Pick<typeof InvoiceName.Type, "id" | "number">,
+) => link(h, sees("Invoice"), StaffRoute.Invoice.href({ params: { id } }), number ?? words.messages.document.invoice);
+
+/** The same with its state, where nothing else tells it. */
+export const InvoiceLink = <M>(h: Html.H<M>, words: Wording, reader: Reader, invoice: typeof InvoiceName.Type) =>
+  h.span.class("row").children(InvoiceNumber(h, words, reader, invoice), InvoiceBadge(h, words, invoice.status));
 
 /** A service by its product and how many there are of it, with its domain below. */
 export const ServiceLink = <M>(
@@ -93,3 +92,18 @@ export const DomainLink = <M>(
   { sees }: Reader,
   { id, name }: { readonly id: DomainId; readonly name: HostName },
 ) => link(h, sees("Domain"), StaffRoute.Domain.href({ params: { id } }), format.host(name));
+
+/** A page on which wsctl learns how to reach another system. */
+export interface ModulePlace {
+  readonly tag: "AccessPoints" | "Authorities" | "Gateways" | "Registrars" | "Servers" | "TaxRules";
+  readonly href: string;
+}
+
+/** Where a module of each kind is set up. A panel has servers, and no settings of its own. */
+export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => ModulePlace } = {
+  gateway: (edit) => ({ tag: "Gateways", href: StaffRoute.Gateways.href({ search: { edit } }) }),
+  authority: (edit) => ({ tag: "Authorities", href: StaffRoute.Authorities.href({ search: { edit } }) }),
+  registrar: (edit) => ({ tag: "Registrars", href: StaffRoute.Registrars.href({ search: { edit } }) }),
+  accessPoint: (edit) => ({ tag: "AccessPoints", href: StaffRoute.AccessPoints.href({ search: { edit } }) }),
+  panel: () => ({ tag: "Servers", href: StaffRoute.Servers.href() }),
+};

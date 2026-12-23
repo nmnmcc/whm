@@ -1,13 +1,14 @@
 /** Where everyone begins: visitors with what there is, and customers with what needs them now. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Brief } from "#components/Brief";
+import { LinkButton } from "#components/Button";
 import { Page } from "#components/Page";
 import { beginningOf, foreign, Prose } from "#components/Prose";
+import { Head } from "#components/Record";
 import { Moment } from "#components/Show";
 import { OwnTicketBadge, ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
@@ -149,14 +150,12 @@ export const Home = Html.component({
         h.section
           .class("stack")
           .children(
-            h.h2(own.questions),
-            h.p(mayWrite ? own.helping : own.helpOnly),
+            h.h2(titles.Help),
             h.div
               .class("row")
               .children(
-                LinkButton(h, { label: titles.Help, color: "outlined", href: CustomerRoute.Help.href() }),
-                mayWrite &&
-                  LinkButton(h, { label: titles.NewTicket, color: "outlined", href: CustomerRoute.NewTicket.href() }),
+                LinkButton(h, { label: titles.Help, href: CustomerRoute.Help.href() }),
+                mayWrite && LinkButton(h, { label: titles.NewTicket, href: CustomerRoute.NewTicket.href() }),
               ),
           );
 
@@ -232,7 +231,7 @@ export const Home = Html.component({
       const text = written?.text ?? null;
       return Page(h, {
         props: {
-          title: session === null ? (headline?.text ?? own.welcome(site.companyName)) : titles.Home,
+          title: session === null ? (headline?.text ?? site.companyName) : titles.Home,
           ...(session === null
             ? {
                 description: text === null ? own.about(site.companyName) : beginningOf(text.text),
@@ -241,27 +240,27 @@ export const Home = Html.component({
             : { isPrivate: true }),
         },
         view: (page) =>
-          h.section
-            .class("stack stack-l")
-            .children(
-              h.div
-                .class("stack")
-                .children(
-                  page.title(h.h1),
-                  session === null
-                    ? text === null
-                      ? h.p(own.about(site.companyName))
-                      : h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text))
-                    : h.p(own.hello(visit.person?.name ?? session.name)),
-                ),
-              ...(session === null
-                ? [written !== null && forVisitors(written)]
-                : [
-                    Waiting(h, { props: {} }),
-                    forCustomers(),
-                    h.div.class("columns columns-l").children(latest(), help()),
-                  ]),
-            ),
+          h.section.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                may("orders") &&
+                  LinkButton(h, {
+                    label: texts.services.list.order,
+                    icon: "add",
+                    href: CustomerRoute.Store.href(),
+                  }),
+              ],
+            }),
+            text !== null && h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text)),
+            ...(session === null
+              ? [written !== null && forVisitors(written)]
+              : [
+                  Waiting(h, { props: {} }),
+                  forCustomers(),
+                  h.div.class("columns columns-l").children(latest(), help()),
+                ]),
+          ),
       });
     },
   })

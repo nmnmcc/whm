@@ -1,10 +1,10 @@
 /** Asks a person to confirm their address, and sends them the link for it once more. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Icon } from "#components/Icon";
 import type { CustomerVisit } from "#domain/Site";
 
 import { commands } from "./Client.ts";
@@ -39,7 +39,7 @@ export const UnconfirmedAddress = Html.component({
         .class("notice notice-warn")
         .attr("role", "status")
         .children(
-          Icon(h, "mark_email_unread"),
+          Icon(h, "mail"),
           h.p(hasSentLink ? frame.sent : frame.unverified),
           !hasSentLink &&
             SendAgain(h, {

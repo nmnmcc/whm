@@ -655,14 +655,35 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description}: ${amount}`,
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Taken over:", open: "Waiting for your decision:", more: "The page has more of them." },
-  fault: "Something in wsctl went wrong. The log of the program says what.",
-  undelivered: (failed, of) => `${failed} of ${of} mails did not arrive.`,
+  fault: "Error in wsctl; details in the log of the program",
+  undelivered: (failed, of) => `${failed} of ${of} mails not delivered`,
   renewal: {
     automatic: (price) => `It will be renewed as soon as the renewal is paid. The renewal costs ${price}.`,
     paid: "The renewal is paid and will be carried out. You do not need to do anything.",
     off: "Automatic renewal is off. If you want to keep the domain, please renew it in time.",
   },
   unsubscribe: "You get this message because you asked for news and offers. You can unsubscribe here:",
+  signInChange: {
+    password: "Your password was changed",
+    authenticator_added: "An authenticator was set up",
+    authenticator_removed: "The authenticator was removed",
+    passkey_added: "A passkey was added",
+    passkey_removed: "A passkey was removed",
+    identity_added: "An account at another service was connected. You can sign in with it.",
+    identity_removed: "An account at another service was disconnected",
+    application_allowed:
+      "An application of ours now learns who you are when you sign in there with your sign-in here. You can withdraw that under “Sign-in and security”.",
+    recovery_codes: "New recovery codes were made. The old ones no longer work.",
+    recovery_code_used: "Someone signed in with one of your recovery codes",
+    second_steps_removed: "Two-step sign-in was removed for you, so that your password alone is enough",
+  },
+  disputeOutcome: {
+    won: "The dispute is won. The money is yours.",
+    takenBack:
+      "The dispute is lost. The payment has left the books, and the invoices that it paid are to be paid again.",
+    refunded: "The dispute is lost. The payment provider gives the money back, which is booked as a refund.",
+    left: "The dispute is lost, but the payment is still in the books: some of it went back before, the customer took back only a part, or the credit that came of it is spent. Decide on the payment what becomes of it.",
+  },
   sample: {
     customer: "Sam Taylor",
     message: "Thank you for your message.\n\nWe have looked into it, and everything works again.",

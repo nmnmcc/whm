@@ -1,10 +1,10 @@
 /** What is done with a domain at its registrar, and what that knows of it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Leaving } from "#components/domain/Leaving";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -77,7 +77,7 @@ export const Registrar = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { domain: own, domains, shownHint, state } = texts.sales;
+      const { domain: own, domains, state } = texts.sales;
       const { format } = words;
       const { actions, id } = h.props;
       const may = new Set(actions);
@@ -91,7 +91,7 @@ export const Registrar = Html.component({
           props: {
             subject: { id, work },
             label: own[work],
-            look: "primary",
+            look: "main",
             doubt: { question: own.workQuestion[work](name), consequence: own.costs },
           },
         });
@@ -103,14 +103,14 @@ export const Registrar = Html.component({
               props: {
                 subject: { id, isLocked: false },
                 label: own.unlock,
-                look: "plain",
+                look: "text",
                 doubt: { question: own.unlockQuestion(name), consequence: own.unlockConsequence },
               },
             })
           : may.has("lock") &&
             LockButton(h, {
               key: "lock",
-              props: { subject: { id, isLocked: true }, label: own.lockNow, look: "plain" },
+              props: { subject: { id, isLocked: true }, label: own.lockNow, look: "text" },
             });
 
       return h.section.class("card stack").children(
@@ -138,12 +138,10 @@ export const Registrar = Html.component({
               may.has(part) &&
               LinkButton(h, {
                 label: words.messages.registry.part[part],
-                color: "outlined",
                 href: StaffRoute.DomainPart.href({ params: { id, part } }),
               }).key(part),
           ),
         ),
-        may.has("sync") && h.p.class("faint small").children(own.syncHint),
         may.has("sync") &&
           h.section.class("stack").children(
             h.h3(own.known),
@@ -162,12 +160,7 @@ export const Registrar = Html.component({
             ),
           ),
         may.has("authCode") &&
-          Facts(h, [
-            [
-              own.authCode,
-              TransferCode(h, { props: { id, label: own.showAuthCode, hint: shownHint, nothing: own.mailed } }),
-            ],
-          ]),
+          Facts(h, [[own.authCode, TransferCode(h, { props: { id, label: own.showAuthCode, nothing: own.mailed } })]]),
         (may.has("release") || may.has("removal")) && Leaving(h, { props: { id, name: h.props.name, actions } }),
       );
     },

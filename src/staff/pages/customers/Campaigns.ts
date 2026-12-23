@@ -42,7 +42,7 @@ export const Campaigns = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p(own.intro, " ", h.a.attr("href", StaffRoute.FollowUps.href()).children(titles.FollowUps)),
+            h.p(h.a.attr("href", StaffRoute.FollowUps.href()).children(titles.FollowUps)),
             Loaded(h, words, h.queries.campaigns, (campaigns) =>
               h.div.class("stack").children(
                 Table(h, words, {
@@ -56,13 +56,12 @@ export const Campaigns = Html.component({
                         h.a.attr("href", StaffRoute.Campaign.href({ params: { id } })).children(name),
                     },
                     { name: own.state, cell: ({ status }) => CampaignBadge(h, words, status) },
-                    { name: own.starts, cell: ({ startsAt }) => when(startsAt), needsName: true },
-                    { name: own.ends, cell: ({ endedAt }) => when(endedAt), needsName: true },
+                    { name: own.starts, cell: ({ startsAt }) => when(startsAt) },
+                    { name: own.ends, cell: ({ endedAt }) => when(endedAt) },
                     {
                       name: own.recipients,
                       cell: ({ recipients, status }) => (status === "draft" ? null : words.format.number(recipients)),
                       isNumber: true,
-                      needsName: true,
                     },
                   ],
                 }),

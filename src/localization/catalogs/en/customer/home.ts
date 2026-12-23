@@ -4,30 +4,21 @@ import { type Count, pluralOf } from "../../../Plural.ts";
 const plural = pluralOf("en");
 
 export const home = {
-  welcome: (company: string): string => `Welcome to ${company}`,
-  about: (company: string): string => `Order from ${company}, look after what you have, and get help when you need it.`,
-  hello: (name: string): string => `Hello, ${name}`,
+  about: (company: string): string => `Products and support of ${company}`,
   /** What a customer should do, and what if there is nothing. */
   waiting: {
-    title: "Waiting for you",
-    nothing: "There is nothing that you need to do right now.",
+    title: "Open items",
     pay: (amount: string): string => `${amount} to pay`,
     overdue: (day: string): string => `Overdue since ${day}`,
     partOverdue: (amount: string, day: string): string => `${amount} of it overdue since ${day}`,
-    domains: (n: Count): string =>
-      plural(n, {
-        one: "A domain ends unless you renew it",
-        other: `${n.text} domains end unless you renew them`,
-      }),
+    domains: (n: Count): string => plural(n, { one: `${n.text} domain expiring`, other: `${n.text} domains expiring` }),
     until: (day: string): string => `Registered until ${day}`,
     renew: "Renew",
-    tickets: (n: Count): string =>
-      plural(n, { one: "We have answered your ticket", other: `We have answered ${n.text} tickets` }),
-    read: "Read the answer",
-    quotes: (n: Count): string =>
-      plural(n, { one: "A quote waits for your decision", other: `${n.text} quotes wait for your decision` }),
-    consider: "View the quote",
-    ended: "Your payment method has expired",
+    tickets: (n: Count): string => plural(n, { one: `${n.text} ticket answered`, other: `${n.text} tickets answered` }),
+    read: "Read",
+    quotes: (n: Count): string => plural(n, { one: `${n.text} quote open`, other: `${n.text} quotes open` }),
+    consider: "Read",
+    ended: "Payment method expired",
     more: (n: Count): string => `and ${n.text} more`,
   },
   due: (day: string): string => `Due on ${day}`,
@@ -36,9 +27,6 @@ export const home = {
   validUntil: (day: string): string => `Valid until ${day}`,
   allServices: "All services",
   allTickets: "All tickets",
-  offers: "What we offer",
-  allOffers: "All products and prices",
-  questions: "Questions?",
-  helping: "Many answers are in the help. If yours is not among them, write to us.",
-  helpOnly: "Many answers are in the help.",
+  offers: "Products",
+  allOffers: "All",
 };

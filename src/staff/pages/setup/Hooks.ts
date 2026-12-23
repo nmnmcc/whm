@@ -56,7 +56,6 @@ export const Hooks = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p(own.intro),
             h.p(h.a.attrs({ href: addressIn(visit.site, openapiPath), rel: "external" }).children(own.manual)),
             Loaded(h, words, h.queries.hooks, (hooks) =>
               Table(h, words, {
@@ -73,7 +72,7 @@ export const Hooks = Html.component({
                     cell: ({ place }) =>
                       h.div(own.channels[place.channel], h.div.class("faint small").children(place.name)),
                   },
-                  { name: own.tells, cell: ({ events }) => h.div(...summary(events)) },
+                  { name: own.events, cell: ({ events }) => h.div(...summary(events)) },
                   { name: own.state, cell: (hook) => HookState(h, texts, hook) },
                 ],
               }),

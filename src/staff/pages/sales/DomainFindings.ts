@@ -47,7 +47,6 @@ export const DomainFindings = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(own.intro),
             Filter(
               h,
               FilterChoice({
@@ -86,8 +85,8 @@ export const DomainFindings = Html.component({
                               props: {
                                 subject: { id, work: "sync" },
                                 label: own.take,
-                                success: own.taken,
-                                look: "plain",
+                                success: own.isTaken,
+                                look: "text",
                               },
                             }),
                     },

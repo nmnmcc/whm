@@ -10,7 +10,7 @@ import { Front } from "#components/Front";
 import { Opening } from "#components/Opening";
 import { worked } from "#components/Projects";
 import { Part } from "#components/Record";
-import { Badge, Moment } from "#components/Show";
+import { Status, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProjectId, TimeEntryId } from "#domain/Ids";
@@ -161,8 +161,8 @@ export const ProjectTime = Html.component({
                 key: "bill",
                 props: {
                   label: own.bill,
-                  icon: "request_quote",
-                  look: "plain",
+                  icon: "file",
+                  look: "text",
                   href: StaffRoute.Project.href({ params, search: { form: "bill" } }),
                   needs: "projects.bill",
                 },
@@ -171,8 +171,8 @@ export const ProjectTime = Html.component({
               key: "enter",
               props: {
                 label: own.enter,
-                icon: "more_time",
-                look: "plain",
+                icon: "schedule",
+                look: "text",
                 href: StaffRoute.Project.href({ params, search: { time: "new" } }),
               },
             }),
@@ -191,14 +191,14 @@ export const ProjectTime = Html.component({
                   h.div.class("faint small").children(taskOf(each)?.title ?? own.noTask),
                 ),
             },
-            { name: shown.began, needsName: true, cell: ({ startedAt }) => Moment(h, words, startedAt) },
+            { name: shown.began, cell: ({ startedAt }) => Moment(h, words, startedAt) },
             {
               name: shown.duration,
               isNumber: true,
               cell: (each) =>
                 isEnded(each)
                   ? worked(words, minutesBetween(each.startedAt, each.endedAt))
-                  : Badge(h, "warn", own.running),
+                  : Status(h, "warn", own.running),
             },
             {
               name: null,
@@ -216,7 +216,7 @@ export const ProjectTime = Html.component({
                         key: `edit-${each.id}`,
                         props: {
                           label: common.edit,
-                          look: "plain",
+                          look: "text",
                           href: StaffRoute.Project.href({ params, search: { time: each.id } }),
                         },
                       }),
@@ -225,7 +225,7 @@ export const ProjectTime = Html.component({
                         props: {
                           subject: { id, entryId: each.id },
                           label: common.remove,
-                          look: "plain",
+                          look: "text",
                           doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
                         },
                       }),

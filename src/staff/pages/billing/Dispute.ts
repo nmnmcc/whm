@@ -1,24 +1,26 @@
 /** A disputed payment: where it stands, what was answered, and what staff can still do. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
-import { Badge, Facts, Moment } from "#components/Show";
+import { Detail, Figures } from "#components/Record";
+import { Facts, Moment, Status } from "#components/Show";
+import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { Evidence } from "#domain/Disputes";
 import { DisputeId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerBar } from "../../CustomerBar.ts";
-import { InvoiceLink } from "../../Links.ts";
+import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -106,11 +108,10 @@ export const Dispute = Html.component({
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                h.p(own.answerHint),
                 ...Array.map(order, (key) =>
                   isShort(key)
-                    ? fields.text(fields.cell(key), own.evidence[key])
-                    : fields.area(fields.cell(key), { ...own.evidence[key], rows: 4 }),
+                    ? fields.text(fields.cell(key), { label: own.evidence[key] })
+                    : fields.area(fields.cell(key), { label: own.evidence[key], rows: 4 }),
                 ),
                 fields.checkbox(fields.cell("submit"), { label: own.submit, hint: own.submitHint }),
                 fields.finish(common.save, back),
@@ -120,71 +121,85 @@ export const Dispute = Html.component({
 
         const written = Array.filter(order, (key) => evidence[key] !== "");
 
-        const details = () => [
-          Facts(h, [
-            [document.amount, format.money(amount)],
-            [
-              own.payment,
-              h.a.attr("href", StaffRoute.Transaction.href({ params: { id: payment.id } })).children(payment.reference),
-            ],
-            [
-              titles.Invoices,
-              Array.isReadonlyArrayNonEmpty(invoices)
-                ? h.div(...Array.map(invoices, (invoice) => h.div(InvoiceLink(h, words, visit, invoice))))
-                : null,
-            ],
-            [billing.money.processor, moduleName(gateway, words.naming)],
-            [document.reference, reference],
-            [own.reason, dispute.reason],
-            [own.dueBy, dispute.dueBy === null ? null : Moment(h, words, dispute.dueBy)],
-            [own.opened, Moment(h, words, dispute.createdAt)],
-            [own.submitted, dispute.submittedAt === null ? null : Moment(h, words, dispute.submittedAt)],
-          ]),
-          outcome !== null &&
-            h.p.class(outcome === "left" ? "notice" : "faint").children(vocabulary.disputeOutcome[outcome]),
-          h.div.class("row").children(
-            mayAnswer &&
-              LinkButton(h, {
-                label: own.answer,
-                href: StaffRoute.Dispute.href({ params, search: { form: "answer" } }),
-                color: "filled",
-              }),
-            dispute.link !== null &&
-              state !== "won" &&
-              state !== "lost" &&
-              LinkButton(h, { label: own.atProvider, href: dispute.link, color: "outlined", icon: "open_in_new" }),
-            mayAccept &&
-              AcceptButton(h, {
-                props: {
-                  subject: id,
-                  label: own.accept,
-                  look: "bad",
-                  doubt: { question: own.acceptQuestion(format.money(amount)), consequence: own.acceptConsequence },
-                },
-              }),
-          ),
-          dispute.isAnsweredHere &&
-            Array.isReadonlyArrayNonEmpty(written) &&
-            dispute.submittedAt !== null &&
-            h.section.class("stack").children(
-              h.h2(own.evidenceTitle),
-              Facts(
-                h,
-                Array.map(written, (key) => [own.evidence[key].label, h.div.class("written").children(evidence[key])]),
-              ),
-            ),
-        ];
-
         return Page(h, {
           props: { title: own.title(reference) },
           view: (page) =>
-            h.article
-              .class("stack")
-              .children(
-                Head(h, { title: page.title(h.h1), state: Badge(h, lookOf[state], vocabulary.disputeState[state]) }),
-                CustomerBar(h, customer),
-                ...(search.form === "answer" && mayAnswer ? [answering()] : details()),
+            h.div.class("as-is").children(
+              Detail(
+                h,
+                {
+                  title: page.title(h.h1),
+                  state: Status(h, lookOf[state], vocabulary.disputeState[state]),
+                  actions: [
+                    mayAnswer &&
+                      LinkButton(h, {
+                        label: own.answer,
+                        href: StaffRoute.Dispute.href({ params, search: { form: "answer" } }),
+                        look: "main",
+                      }),
+                    dispute.link !== null &&
+                      state !== "won" &&
+                      state !== "lost" &&
+                      LinkButton(h, { label: own.atProvider, href: dispute.link, icon: "external" }),
+                    mayAccept &&
+                      AcceptButton(h, {
+                        props: {
+                          subject: id,
+                          label: own.accept,
+                          look: "bad",
+                          doubt: {
+                            question: own.acceptQuestion(format.money(amount)),
+                            consequence: own.acceptConsequence,
+                          },
+                        },
+                      }),
+                  ],
+                  notices: [outcome !== null && h.p.class("notice").children(own.outcome[outcome])],
+                  figures: Figures(h, [
+                    [titles.Customer, CustomerLink(h, words, visit, customer)],
+                    [document.amount, format.money(amount)],
+                    [
+                      own.payment,
+                      h.a
+                        .attr("href", StaffRoute.Transaction.href({ params: { id: payment.id } }))
+                        .children(payment.reference),
+                    ],
+                    [billing.money.processor, moduleName(gateway, words.naming)],
+                    [own.dueBy, dispute.dueBy === null ? null : Moment(h, words, dispute.dueBy)],
+                  ]),
+                  timeline: Timeline(h, words, null, [
+                    [own.opened, format.dayOf(dispute.createdAt)],
+                    [own.submitted, dispute.submittedAt === null ? null : format.dayOf(dispute.submittedAt)],
+                    [own.dueBy, dispute.dueBy === null ? null : format.dayOf(dispute.dueBy)],
+                  ]),
+                  aside: [CustomerBeside(h, { props: { customer } })],
+                },
+                Facts(h, [
+                  [document.reference, reference],
+                  [own.reason, dispute.reason],
+                  [
+                    titles.Invoices,
+                    Array.isReadonlyArrayNonEmpty(invoices)
+                      ? h.div(...Array.map(invoices, (invoice) => h.div(InvoiceLink(h, words, visit, invoice))))
+                      : null,
+                  ],
+                ]),
+                dispute.isAnsweredHere &&
+                  Array.isReadonlyArrayNonEmpty(written) &&
+                  dispute.submittedAt !== null &&
+                  h.section.class("stack").children(
+                    h.h2(own.evidenceTitle),
+                    Facts(
+                      h,
+                      Array.map(written, (key) => [own.evidence[key], h.div.class("written").children(evidence[key])]),
+                    ),
+                  ),
               ),
+              Front(h, {
+                props: { name: "form", title: search.form === "answer" && mayAnswer ? own.answer : null },
+                slots: { form: search.form === "answer" && mayAnswer ? answering() : null },
+              }),
+            ),
         });
       });
     },

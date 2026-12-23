@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { gathered } from "#domain/Completed";
 import { ServerId } from "#domain/Ids";
@@ -80,17 +80,17 @@ export const ServerState = <M>(
   { accounts, disabled, maxAccounts }: ServerView,
 ) =>
   disabled
-    ? Badge(h, "quiet", own.closed)
+    ? Status(h, "quiet", own.closed)
     : maxAccounts !== null && accounts >= maxAccounts
-      ? Badge(h, "warn", own.full)
-      : Badge(h, "good", own.open);
+      ? Status(h, "warn", own.full)
+      : Status(h, "good", own.open);
 
 /** Whether what is asked of a server works. */
 export const AnswerBadge = <M>(
   h: Html.H<M>,
   { setup: { servers: own } }: StaffTexts,
   { isAnswering }: ServerView["answers"][number],
-) => (isAnswering ? Badge(h, "good", own.answers) : Badge(h, "bad", own.silent));
+) => (isAnswering ? Status(h, "good", own.answers) : Status(h, "bad", own.silent));
 
 type Entry = NonNullable<PanelView["access"]["key"]>;
 
@@ -123,7 +123,7 @@ export const ServerInputs = <M>(
   return fields.sheet(
     fields.group(
       "access",
-      { label: own.access, hint: own.accessHint },
+      { label: own.access },
       isNew &&
         fields.radios(fields.cell("module"), {
           label: own.panel,
@@ -138,14 +138,14 @@ export const ServerInputs = <M>(
       access?.user &&
         fields.text(fields.cell("username"), { ...said(access.user.name), isDemanded: access.key === null }),
       secret && fields.secret(fields.cell("secret"), { ...said(secret), isStored: !isNew }),
-      fields.checkbox(fields.cell("verified"), { label: own.verified, hint: own.verifiedHint }),
+      fields.checkbox(fields.cell("verified"), { label: own.verified }),
     ),
     fields.group(
       "room",
       { label: own.room },
-      fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
-      fields.text(fields.cell("groupName"), { label: own.group, hint: own.groupHint }),
-      fields.text(fields.cell("location"), { label: own.location, hint: own.locationHint }),
+      fields.text(fields.cell("name"), { label: setup.name }),
+      fields.text(fields.cell("groupName"), { label: own.group }),
+      fields.text(fields.cell("location"), { label: own.location }),
       Option.getOrNull(
         Option.map(currency, (standard) =>
           fields.optionalAmount(fields.cell("monthlyCost"), standard, {
@@ -157,12 +157,12 @@ export const ServerInputs = <M>(
       fields.switched(fields.cell("maxAccounts"), { label: own.limited, start: 200 }, (cell) =>
         fields.integer(cell, { label: own.maxAccounts }),
       ),
-      fields.checkbox(fields.cell("disabled"), { label: own.disabled, hint: own.disabledHint }),
+      fields.checkbox(fields.cell("disabled"), { label: own.disabled }),
     ),
     fields.group(
       "customers",
       { label: own.forCustomers },
-      fields.text(fields.cell("ip"), { label: own.ip, hint: own.ipHint }),
+      fields.text(fields.cell("ip"), { label: own.ip }),
       fields.lines(fields.cell("nameservers"), { label: own.nameservers, hint: own.nameserversHint, rows: 3 }),
     ),
     fields.group(
@@ -177,7 +177,7 @@ export const ServerInputs = <M>(
           label: words.messages.vocabulary.serverCheck[value],
         })),
       }),
-      fields.optionalText(fields.cell("statusUrl"), { label: own.statusUrl, hint: own.statusUrlHint, type: "url" }),
+      fields.optionalText(fields.cell("statusUrl"), { label: own.statusUrl, type: "url" }),
     ),
     isNew ? fields.finish(words.messages.common.save, StaffRoute.Servers.href()) : fields.save(),
   );

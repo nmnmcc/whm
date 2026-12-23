@@ -75,7 +75,6 @@ export const TicketFields = Html.component({
                 props: {
                   id: { id, field: field.id },
                   label: texts.sales.service.showPassword,
-                  hint: texts.sales.shownHint,
                 },
               }),
             ),
@@ -89,7 +88,7 @@ export const TicketFields = Html.component({
               props: {
                 label: words.messages.common.edit,
                 icon: "edit",
-                look: "plain",
+                look: "text",
                 href: StaffRoute.Ticket.href({ params: { id }, search: { form: "fields" } }),
               },
             }),

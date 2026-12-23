@@ -3,13 +3,11 @@
  * is open, so that the way back closes it. To close it is a step like any
  * other, before which whoever has entered something is asked.
  */
-import { dialogVariant } from "@nmnmcc/material/adaptive/AdaptiveDialog";
-import { Adaptive } from "@nmnmcc/material/adaptive/Breakpoint";
-import { Dialog } from "@nmnmcc/material/Dialog";
 import { Effect, Schema } from "effect";
 import { Command, Component, Router, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Dialog } from "./Dialog.ts";
 import { Question, Unsaved } from "./Unsaved.ts";
 import { Words } from "./Words.ts";
 
@@ -45,28 +43,14 @@ const Window = Html.component({
     init: () => null,
     update: { Closed: ($) => $.run(Close.make({ name: $.props.name }).pipe(Command.asNoop)) },
     view: (h) =>
-      Adaptive(h, {
-        view: ({ breakpoint, root, window }) =>
-          root(h.div).children(
-            Dialog(h, {
-              props: {
-                open: h.props.title !== null,
-                // It fills a small window, and stands in front of the page in others.
-                variant: dialogVariant(breakpoint, window.height),
-                headline: h.props.title ?? "",
-                closeLabel: h.reads.words.messages.common.close,
-                // What was typed would be lost by a press that missed.
-                disablePointerDismissal: true,
-              },
-              slots: {
-                content: [h.slots.form, Question(h, { props: { of: "front" } })],
-                actions: [],
-                actionBar: [],
-              },
-              onEmit: { RequestedClose: () => Message.Closed(), Settled: () => undefined },
-            }),
-          ),
-      }),
+      Dialog(
+        h,
+        h.reads.words,
+        { title: h.props.title ?? "", isOpen: h.props.title !== null, onClosed: Message.Closed() },
+        h.slots.form,
+        // A page can have several, and only the one that is open is asked about.
+        h.props.title !== null && Question(h, { props: { of: "front" } }),
+      ),
   })
   .pipe(Component.provide(Close.layer));
 
@@ -87,5 +71,5 @@ export const Front = <M, C extends View.Children<M>[number]>(
   Window(h, {
     key: key ?? props.name,
     props,
-    slots: { form: Unsaved(h, { props: { isInFront: true }, view: () => h.div.class("dialog-form").children(form) }) },
+    slots: { form: Unsaved(h, { props: { isInFront: true }, view: () => h.div.class("front-body").children(form) }) },
   });

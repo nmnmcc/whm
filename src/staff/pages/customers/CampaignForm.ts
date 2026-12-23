@@ -60,12 +60,12 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
   writing: Writes<M>,
   finish: string,
 ) => {
-  const { campaigns: own, customers, setup } = texts;
+  const { campaigns: own, customers } = texts;
   const fields = Fields.of(h, words, form);
   const conditions = fields.cell("conditions");
   const isMarketing = fields.cell("isMarketing");
   return fields.form(
-    fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
+    fields.text(fields.cell("name"), { label: own.name }),
     CustomerInputs(h, words, texts, fields, conditions, choices),
     fields.checkbox(isMarketing, { label: customers.mailing.marketing, hint: customers.mailing.marketingHint }),
     Option.match(readReach({ conditions: conditions.value, isMarketing: isMarketing.value }), {
@@ -74,7 +74,7 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
     }),
     fields.group(
       "portion",
-      { label: own.portions, hint: own.portionsHint },
+      { label: own.portions },
       h.div
         .class("row")
         .children(

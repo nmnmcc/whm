@@ -16,7 +16,7 @@ import { AddressFields } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
 import type * as Form from "./Form.ts";
 import { blankAddress } from "./Profile.ts";
-import { Badge } from "./Show.ts";
+import { Status } from "./Show.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
@@ -45,7 +45,6 @@ export const PayMethodTable = <M, Actions extends Content<M>>(
       },
       {
         name: document.validUntil,
-        needsName: true,
         cell: ({ expires }) => (expires === null ? null : words.format.month(CalendarDate.make(`${expires}-01`))),
       },
       {
@@ -54,9 +53,9 @@ export const PayMethodTable = <M, Actions extends Content<M>>(
           h.div
             .class("row")
             .children(
-              method.isDefault && Badge(h, "good", own.isDefault),
-              hasEnded(method, words.today) && Badge(h, "bad", own.expired),
-              !method.isUsable && Badge(h, "warn", own.unusable),
+              method.isDefault && Status(h, "good", own.isDefault),
+              hasEnded(method, words.today) && Status(h, "bad", own.expired),
+              !method.isUsable && Status(h, "warn", own.unusable),
             ),
       },
       { name: null, cell: actions },
@@ -86,11 +85,11 @@ export const PayMethodInputs = <M>(
   const address = fields.cell("address");
   const [year, month = ""] = String.split(expires.value ?? "", "-");
   return fields.form(
-    fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
+    fields.text(fields.cell("name"), { label: own.name }),
     expires.value !== null &&
       fields.group(
         expires.path,
-        { label: document.validUntil, hint: own.expiresHint },
+        { label: document.validUntil },
         h.div.class("row").children(
           fields.select(
             { path: `${expires.path}-month`, value: month, set: (next) => expires.set(`${year}-${next}`) },
@@ -108,7 +107,7 @@ export const PayMethodInputs = <M>(
           ),
         ),
       ),
-    fields.switched(address, { label: own.address, hint: own.addressHint, start: blankAddress(region) }, (cell) =>
+    fields.switched(address, { label: own.address, start: blankAddress(region) }, (cell) =>
       AddressFields(h, words, fields, cell),
     ),
     fields.finish(common.save, back),
@@ -124,6 +123,5 @@ export const WayField = <M, Whole extends object>(
   fields.optionalSelect(cell, {
     label: words.messages.common.payMethods.way,
     none: words.messages.common.payMethods.anyWay,
-    hint: words.messages.common.payMethods.wayHint,
     options: gatewayChoices(words.naming),
   });

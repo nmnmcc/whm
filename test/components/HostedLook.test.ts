@@ -45,7 +45,7 @@ const look: DomainLook = {
 const issuer = Locator.text("Let's Encrypt");
 const end = Locator.text("14.02.2026");
 const remedy = Locator.text("Enter these name servers.");
-const warning = Locator.text("Browser zeigen beim Aufruf");
+const warning = Locator.text("Zertifikat für Browser nicht vertrauenswürdig");
 
 layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })(
   "What was seen of a domain",

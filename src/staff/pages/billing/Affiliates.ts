@@ -60,25 +60,21 @@ export const Affiliates = Html.component({
                     {
                       name: own.visitors,
                       isNumber: true,
-                      needsName: true,
                       cell: ({ visitors }) => format.number(visitors),
                     },
                     {
                       name: own.maturing,
                       isNumber: true,
-                      needsName: true,
                       cell: ({ maturing }) => format.money(maturing),
                     },
                     {
                       name: own.payable,
                       isNumber: true,
-                      needsName: true,
                       cell: ({ payable }) => format.money(payable),
                     },
                     {
                       name: own.paidOut,
                       isNumber: true,
-                      needsName: true,
                       cell: ({ paidOut }) => format.money(paidOut),
                     },
                   ],

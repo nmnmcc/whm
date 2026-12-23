@@ -1,7 +1,9 @@
 /** How the pages for staff belong together, and who sees the links to them. */
-import { Array, Option, Schema, String } from "effect";
+import { Array, Option, pipe, Schema, String } from "effect";
 
+import type { IconName } from "#components/Icon";
 import { above, type WaysOn, wordsIn } from "#components/Missing";
+import type * as Placing from "#components/Place";
 import { CustomerRoute } from "#customer/routes";
 import type { StaffSession } from "#domain/Access";
 import { grants } from "#domain/Permission";
@@ -12,19 +14,37 @@ import type { SharedMessages } from "#localization/Messages";
 
 import { needs, StaffRoute } from "./routes.ts";
 
-type Area = keyof StaffTexts["frame"]["areas"];
+/** The areas of the menu, in its order. */
+export const areas = [
+  "overview",
+  "customers",
+  "sales",
+  "billing",
+  "support",
+  "catalog",
+  "operations",
+  "reports",
+  "setup",
+] as const satisfies ReadonlyArray<keyof StaffTexts["frame"]["areas"]>;
+type Area = (typeof areas)[number];
 
 export interface Entry {
   readonly tag: keyof StaffTexts["titles"] & StaffRoute["_tag"];
   readonly href: () => string;
 }
 
-interface Section {
+/** A page in the menu, with those that share its place. */
+export interface Page extends Entry {
+  /** What the menu calls them together, if that is not the title of the first. */
+  readonly group?: keyof StaffTexts["frame"]["groups"] | undefined;
+  /** Itself and the others, if there are any. */
+  readonly beside: ReadonlyArray<Entry>;
+}
+
+export interface Section {
   readonly area: Area;
-  readonly icon: string;
-  /** The page that leads to all others, if there are too many of them to stand side by side. */
-  readonly home?: () => string;
-  readonly entries: ReadonlyArray<Entry>;
+  readonly icon: IconName;
+  readonly pages: ReadonlyArray<Page>;
 }
 
 const entry = (tag: Entry["tag"], route: { readonly href: () => string }): Entry => ({
@@ -33,241 +53,254 @@ const entry = (tag: Entry["tag"], route: { readonly href: () => string }): Entry
 });
 
 interface Linked extends Entry {
-  readonly icon: string;
+  readonly icon: IconName;
 }
 
-type Session = Pick<StaffSession, "permissions" | "needsSecondStep">;
+export type Session = Pick<StaffSession, "permissions" | "needsSecondStep">;
 type Hub = StaffTexts["setup"]["hub"];
 
 /** A page on which something is set up. The rules of the operator are one page for each of their sections. */
 interface Place extends Linked {
-  readonly name: keyof Hub["about"];
+  readonly name: Rules | Entry["tag"];
 }
+
+/** Keys that are pressed one after the other. */
+type Keys = Array.NonEmptyReadonlyArray<string>;
 
 const isRules = Schema.is(Rules);
 
 export const placeName = ({ settings, titles }: StaffTexts, { name, tag }: Pick<Place, "name" | "tag">): string =>
   isRules(name) ? settings.section[name] : titles[tag];
 
-const rules = (name: Rules, icon: string): Place => ({
+const rules = (name: Rules, icon: IconName): Place => ({
   tag: "Settings",
   name,
   icon,
   href: () => StaffRoute.Settings.href({ params: { section: name } }),
 });
-const place = (
-  tag: Extract<keyof Hub["about"], Entry["tag"]>,
-  route: { readonly href: () => string },
-  icon: string,
-): Place => ({ ...entry(tag, route), name: tag, icon });
+const place = (tag: Entry["tag"], route: { readonly href: () => string }, icon: IconName): Place => ({
+  ...entry(tag, route),
+  name: tag,
+  icon,
+});
 
 /** Everything that is set up, by what it is about. */
 const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly places: ReadonlyArray<Place> }> = [
   {
+    group: "connections",
+    places: [
+      place("Gateways", StaffRoute.Gateways, "payment"),
+      place("Registrars", StaffRoute.Registrars, "domain"),
+      place("MailAccounts", StaffRoute.MailAccounts, "mail"),
+      place("Hooks", StaffRoute.Hooks, "webhook"),
+      place("IdentityProviders", StaffRoute.IdentityProviders, "key"),
+      place("AccessPoints", StaffRoute.AccessPoints, "send"),
+      place("Authorities", StaffRoute.Authorities, "report"),
+    ],
+  },
+  {
     group: "company",
     places: [
-      place("FirstSteps", StaffRoute.FirstSteps, "checklist"),
-      rules("company", "storefront"),
-      rules("accounts", "how_to_reg"),
-      place("CustomFields", StaffRoute.CustomFields, "dynamic_form"),
-      rules("maintenance", "construction"),
-      place("Admins", StaffRoute.Admins, "badge"),
-      place("Roles", StaffRoute.Roles, "admin_panel_settings"),
-      place("ApiKeys", StaffRoute.ApiKeys, "key"),
+      place("FirstSteps", StaffRoute.FirstSteps, "check"),
+      rules("company", "home"),
+      rules("accounts", "customer"),
+      place("CustomFields", StaffRoute.CustomFields, "edit"),
+      place("Admins", StaffRoute.Admins, "team"),
+      place("Roles", StaffRoute.Roles, "shield"),
+      rules("maintenance", "suspend"),
     ],
   },
   {
     group: "look",
     places: [
-      rules("look", "palette"),
-      rules("front", "home"),
-      rules("frame", "web_asset"),
-      place("OwnWords", StaffRoute.OwnWords, "format_quote"),
-      rules("documents", "description"),
-      rules("web", "query_stats"),
-      place("Website", StaffRoute.Website, "code"),
+      rules("look", "image"),
+      rules("front", "board"),
+      rules("frame", "menu"),
+      place("OwnWords", StaffRoute.OwnWords, "book"),
+      rules("documents", "file"),
+      rules("web", "report"),
+      place("Website", StaffRoute.Website, "plug"),
     ],
   },
   {
     group: "money",
     places: [
-      rules("invoices", "receipt_long"),
-      place("Numbers", StaffRoute.Numbers, "pin"),
-      place("Gateways", StaffRoute.Gateways, "credit_card"),
-      place("Currencies", StaffRoute.Currencies, "currency_exchange"),
+      rules("invoices", "invoice"),
+      place("Numbers", StaffRoute.Numbers, "order"),
+      place("Currencies", StaffRoute.Currencies, "currency"),
       rules("taxes", "percent"),
-      place("TaxRules", StaffRoute.TaxRules, "rule"),
-      rules("einvoicing", "receipt"),
-      place("AccessPoints", StaffRoute.AccessPoints, "send"),
-      place("Authorities", StaffRoute.Authorities, "account_balance"),
+      place("TaxRules", StaffRoute.TaxRules, "percent"),
+      rules("einvoicing", "send"),
       rules("affiliates", "handshake"),
-      rules("books", "account_balance_wallet"),
+      rules("books", "book"),
     ],
   },
   {
     group: "delivery",
     places: [
-      rules("services", "rocket_launch"),
-      place("OrderLabels", StaffRoute.OrderLabels, "label"),
-      place("Servers", StaffRoute.Servers, "dns"),
-      place("Registrars", StaffRoute.Registrars, "language"),
-      rules("domains", "public"),
+      rules("services", "play"),
+      place("OrderLabels", StaffRoute.OrderLabels, "flag"),
+      rules("domains", "domain"),
       rules("automation", "schedule"),
-      rules("projects", "assignment"),
-      place("ProjectStatuses", StaffRoute.ProjectStatuses, "label_important"),
-      place("TaskLists", StaffRoute.TaskLists, "checklist"),
+      rules("projects", "note"),
+      place("ProjectStatuses", StaffRoute.ProjectStatuses, "flag"),
+      place("TaskLists", StaffRoute.TaskLists, "check"),
     ],
   },
   {
     group: "security",
     places: [
-      rules("security", "shield"),
-      place("Blocks", StaffRoute.Blocks, "block"),
-      place("MailDomains", StaffRoute.MailDomains, "unsubscribe"),
-      place("Captcha", StaffRoute.Captcha, "smart_toy"),
-      place("IdentityProviders", StaffRoute.IdentityProviders, "login"),
-      place("Applications", StaffRoute.Applications, "apps"),
-      place("Plugins", StaffRoute.Plugins, "extension"),
+      rules("security", "lock"),
+      place("Blocks", StaffRoute.Blocks, "suspend"),
+      place("MailDomains", StaffRoute.MailDomains, "mail"),
+      place("Captcha", StaffRoute.Captcha, "shield"),
+      place("ApiKeys", StaffRoute.ApiKeys, "key"),
+      place("Applications", StaffRoute.Applications, "plan"),
+      place("Plugins", StaffRoute.Plugins, "plug"),
     ],
   },
   {
     group: "contact",
     places: [
-      rules("support", "support_agent"),
-      place("Departments", StaffRoute.Departments, "groups"),
-      place("TicketStatuses", StaffRoute.TicketStatuses, "label"),
-      place("TicketRules", StaffRoute.TicketRules, "bolt"),
+      rules("support", "ticket"),
+      place("Departments", StaffRoute.Departments, "team"),
+      place("TicketStatuses", StaffRoute.TicketStatuses, "flag"),
+      place("TicketRules", StaffRoute.TicketRules, "play"),
       rules("mails", "send"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
-      place("OwnTemplates", StaffRoute.OwnTemplates, "draft"),
-      place("MailAccounts", StaffRoute.MailAccounts, "alternate_email"),
-      place("MailFilters", StaffRoute.MailFilters, "filter_alt"),
-      rules("content", "campaign"),
-      place("Hooks", StaffRoute.Hooks, "webhook"),
+      place("OwnTemplates", StaffRoute.OwnTemplates, "edit"),
+      place("MailFilters", StaffRoute.MailFilters, "filter"),
+      rules("content", "announce"),
     ],
   },
   {
     group: "keeping",
-    places: [
-      place("Files", StaffRoute.Files, "cloud"),
-      place("Backups", StaffRoute.Backups, "backup"),
-      rules("retention", "auto_delete"),
-    ],
+    places: [place("Files", StaffRoute.Files, "cloud"), rules("retention", "delete")],
   },
 ];
 
-interface Log extends Linked {
-  readonly tag: keyof StaffTexts["reports"]["logs"];
-}
+/** A page that has its place in the menu. */
+const page = (tag: Entry["tag"], route: { readonly href: () => string }): Page => ({
+  ...entry(tag, route),
+  beside: [],
+});
 
-const logs: ReadonlyArray<Log> = [
-  { tag: "Health", href: StaffRoute.Health.href, icon: "monitor_heart" },
-  { tag: "DailyWork", href: StaffRoute.DailyWork.href, icon: "event_repeat" },
-  { tag: "Activities", href: StaffRoute.Activities.href, icon: "history" },
-  { tag: "Mails", href: StaffRoute.Mails.href, icon: "outgoing_mail" },
-  { tag: "IncomingMails", href: StaffRoute.IncomingMails.href, icon: "inbox" },
-  { tag: "ModuleCalls", href: StaffRoute.ModuleCalls.href, icon: "swap_calls" },
-  { tag: "Failures", href: StaffRoute.Failures.href, icon: "error" },
-  { tag: "Mistakes", href: StaffRoute.Mistakes.href, icon: "bug_report" },
-];
+/** Pages about the same, of which the menu has the first. From each of them one gets to the others. */
+const pages = (group: Page["group"] | null, first: Entry, ...others: Array.NonEmptyReadonlyArray<Entry>): Page => ({
+  ...first,
+  ...(group === null ? {} : { group }),
+  beside: [first, ...others],
+});
 
 const all: ReadonlyArray<Section> = [
   {
     area: "overview",
-    icon: "space_dashboard",
-    entries: [
-      entry("Overview", StaffRoute.Overview),
-      entry("Todos", StaffRoute.Todos),
-      entry("Calendar", StaffRoute.Calendar),
-      entry("Board", StaffRoute.Board),
-      entry("Notebook", StaffRoute.Notebook),
+    icon: "home",
+    pages: [
+      pages("queue", entry("Overview", StaffRoute.Overview), entry("Todos", StaffRoute.Todos)),
+      page("Calendar", StaffRoute.Calendar),
+      pages("notes", entry("Board", StaffRoute.Board), entry("Notebook", StaffRoute.Notebook)),
     ],
   },
   {
     area: "customers",
-    icon: "group",
-    entries: [
-      entry("Customers", StaffRoute.Customers),
-      entry("CustomerGroups", StaffRoute.CustomerGroups),
-      entry("Users", StaffRoute.Users),
-      entry("Mailings", StaffRoute.Mailings),
-      entry("Campaigns", StaffRoute.Campaigns),
-      entry("FollowUps", StaffRoute.FollowUps),
+    icon: "customer",
+    pages: [
+      page("Customers", StaffRoute.Customers),
+      page("Users", StaffRoute.Users),
+      page("CustomerGroups", StaffRoute.CustomerGroups),
+      pages(
+        "mailing",
+        entry("Campaigns", StaffRoute.Campaigns),
+        entry("FollowUps", StaffRoute.FollowUps),
+        entry("Mailings", StaffRoute.Mailings),
+      ),
+      page("Affiliates", StaffRoute.Affiliates),
     ],
   },
   {
     area: "sales",
-    icon: "shopping_bag",
-    entries: [
-      entry("Orders", StaffRoute.Orders),
-      entry("Services", StaffRoute.Services),
-      entry("Domains", StaffRoute.Domains),
-      entry("DomainFindings", StaffRoute.DomainFindings),
-      entry("Whois", StaffRoute.Whois),
-      entry("HostedDomains", StaffRoute.HostedDomains),
-      entry("CancelRequests", StaffRoute.CancelRequests),
-      entry("Upgrades", StaffRoute.Upgrades),
-      entry("PriceChange", StaffRoute.PriceChange),
+    icon: "cart",
+    pages: [
+      page("Orders", StaffRoute.Orders),
+      page("Quotes", StaffRoute.Quotes),
+      page("Services", StaffRoute.Services),
+      pages(
+        null,
+        entry("Domains", StaffRoute.Domains),
+        entry("DomainFindings", StaffRoute.DomainFindings),
+        entry("HostedDomains", StaffRoute.HostedDomains),
+        entry("Whois", StaffRoute.Whois),
+      ),
+      pages("changes", entry("Upgrades", StaffRoute.Upgrades), entry("CancelRequests", StaffRoute.CancelRequests)),
     ],
   },
   {
     area: "billing",
-    icon: "receipt_long",
-    entries: [
-      entry("Invoices", StaffRoute.Invoices),
-      entry("Corrections", StaffRoute.Corrections),
-      entry("Transactions", StaffRoute.Transactions),
-      entry("Disputes", StaffRoute.Disputes),
-      entry("Balances", StaffRoute.Balances),
-      entry("Billables", StaffRoute.Billables),
-      entry("Quotes", StaffRoute.Quotes),
-      entry("Affiliates", StaffRoute.Affiliates),
+    icon: "invoice",
+    pages: [
+      page("Invoices", StaffRoute.Invoices),
+      { ...page("Transactions", StaffRoute.Transactions), group: "payments" },
+      pages("balances", entry("Balances", StaffRoute.Balances), entry("Corrections", StaffRoute.Corrections)),
+      page("Billables", StaffRoute.Billables),
+      page("Disputes", StaffRoute.Disputes),
     ],
   },
   {
     area: "support",
-    icon: "support_agent",
-    entries: [
-      entry("Tickets", StaffRoute.Tickets),
-      entry("Projects", StaffRoute.Projects),
-      entry("CannedReplies", StaffRoute.CannedReplies),
-      entry("Announcements", StaffRoute.Announcements),
-      entry("Articles", StaffRoute.Articles),
-      entry("Categories", StaffRoute.Categories),
-      entry("Downloads", StaffRoute.Downloads),
-      entry("Pictures", StaffRoute.Pictures),
-      entry("NetworkIssues", StaffRoute.NetworkIssues),
+    icon: "ticket",
+    pages: [
+      page("Tickets", StaffRoute.Tickets),
+      page("Projects", StaffRoute.Projects),
+      pages(null, entry("Articles", StaffRoute.Articles), entry("Categories", StaffRoute.Categories)),
+      page("CannedReplies", StaffRoute.CannedReplies),
+      page("Announcements", StaffRoute.Announcements),
+      pages("files", entry("Downloads", StaffRoute.Downloads), entry("Pictures", StaffRoute.Pictures)),
     ],
   },
   {
     area: "catalog",
-    icon: "inventory_2",
-    entries: [
-      entry("Products", StaffRoute.Products),
-      entry("ProductGroups", StaffRoute.ProductGroups),
-      entry("Addons", StaffRoute.Addons),
-      entry("OptionGroups", StaffRoute.OptionGroups),
-      entry("Promotions", StaffRoute.Promotions),
-      entry("Extensions", StaffRoute.Extensions),
+    icon: "plan",
+    pages: [
+      pages(null, entry("Products", StaffRoute.Products), entry("ProductGroups", StaffRoute.ProductGroups)),
+      pages("extras", entry("Addons", StaffRoute.Addons), entry("OptionGroups", StaffRoute.OptionGroups)),
+      page("Extensions", StaffRoute.Extensions),
+      page("Promotions", StaffRoute.Promotions),
+      page("PriceChange", StaffRoute.PriceChange),
     ],
+  },
+  {
+    area: "operations",
+    icon: "server",
+    pages: [
+      pages(
+        "health",
+        entry("Health", StaffRoute.Health),
+        entry("Failures", StaffRoute.Failures),
+        entry("Backups", StaffRoute.Backups),
+      ),
+      pages("work", entry("DailyWork", StaffRoute.DailyWork), entry("DailyTasks", StaffRoute.DailyTasks)),
+      page("NetworkIssues", StaffRoute.NetworkIssues),
+      page("Servers", StaffRoute.Servers),
+      pages(
+        "records",
+        entry("Activities", StaffRoute.Activities),
+        entry("Mails", StaffRoute.Mails),
+        entry("IncomingMails", StaffRoute.IncomingMails),
+        entry("ModuleCalls", StaffRoute.ModuleCalls),
+        entry("Mistakes", StaffRoute.Mistakes),
+      ),
+    ],
+  },
+  {
+    area: "reports",
+    icon: "report",
+    pages: [page("Reports", StaffRoute.Reports), page("Books", StaffRoute.Books), page("Exports", StaffRoute.Exports)],
   },
   {
     area: "setup",
     icon: "settings",
-    home: StaffRoute.Setup.href,
-    entries: Array.flatMap(setup, ({ places }) => places),
-  },
-  {
-    area: "reports",
-    icon: "monitoring",
-    home: StaffRoute.Reports.href,
-    // Whoever sees neither of them has no use for the page that leads there.
-    entries: [
-      entry("Report", StaffRoute.Reports),
-      entry("Exports", StaffRoute.Exports),
-      entry("Books", StaffRoute.Books),
-      ...logs,
-    ],
+    pages: [page("Setup", StaffRoute.Setup)],
   },
 ];
 
@@ -295,15 +328,27 @@ const ofProjects: ReadonlyArray<StaffRoute["_tag"]> = [
 export const isThere = (site: Installation, tag: StaffRoute["_tag"]): boolean =>
   site.projects || !Array.contains(ofProjects, tag);
 
-/** The places that an administrator gets to. */
-export const sectionsFor = (session: Session, site: Installation): ReadonlyArray<Section> =>
-  Array.filter(
-    Array.map(all, (section) => ({
+/** The pages that an administrator gets to. If the first of those that share a place is not among them, the next one is. */
+export const sectionsFor = (session: Session, site: Installation): ReadonlyArray<Section> => {
+  const isOpen = ({ tag }: Entry) =>
+    (tag === "Setup" ? Array.isReadonlyArrayNonEmpty(setupFor(session, site)) : maySee(session, tag)) &&
+    isThere(site, tag);
+  return pipe(
+    all,
+    Array.map((section) => ({
       ...section,
-      entries: Array.filter(section.entries, ({ tag }) => maySee(session, tag) && isThere(site, tag)),
+      pages: Array.flatMap(section.pages, (one) => {
+        const beside = Array.filter(one.beside, isOpen);
+        const first = Array.isReadonlyArrayEmpty(one.beside) ? Array.filter([one], isOpen) : Array.take(beside, 1);
+        return Array.map(first, ({ href, tag }) => ({ ...one, href, tag, beside }));
+      }),
     })),
-    ({ entries }) => Array.isReadonlyArrayNonEmpty(entries),
+    Array.filter(({ pages: open }) => Array.isReadonlyArrayNonEmpty(open)),
   );
+};
+
+export const pageName = ({ frame, titles }: StaffTexts, { group, tag }: Page): string =>
+  group === undefined ? titles[tag] : frame.groups[group];
 
 /** The places to set something up that an administrator gets to. */
 export const setupFor = (session: Session, site: Installation): typeof setup =>
@@ -315,12 +360,9 @@ export const setupFor = (session: Session, site: Installation): typeof setup =>
     ({ places }) => Array.isReadonlyArrayNonEmpty(places),
   );
 
-/** The logs that an administrator gets to see. */
-export const logsFor = (session: Session): typeof logs => Array.filter(logs, ({ tag }) => maySee(session, tag));
-
 /** The pages about whoever is signed in. */
 const own: ReadonlyArray<Linked> = [
-  { ...entry("Profile", StaffRoute.Profile), icon: "person" },
+  { ...entry("Profile", StaffRoute.Profile), icon: "customer" },
   { ...entry("Security", StaffRoute.Security), icon: "lock" },
   { ...entry("OwnKeys", StaffRoute.OwnKeys), icon: "key" },
 ];
@@ -328,48 +370,86 @@ const own: ReadonlyArray<Linked> = [
 /** Those of them that the administrator may see. */
 export const ownFor = (session: Session): ReadonlyArray<Linked> => Array.filter(own, ({ tag }) => maySee(session, tag));
 
-/** Something to make, and the page on which it is made, which says who may. */
-interface Making {
+/** Something to make or to enter, and the page on which that is done, which says who may. */
+export interface Making {
   readonly tag: keyof StaffTexts["titles"];
   readonly href: () => string;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly page: StaffRoute["_tag"];
+  /** The keys that lead there from everywhere, one after the other. */
+  readonly keys: Keys;
 }
 
-const making = (tag: Entry["tag"], route: { readonly href: () => string }, icon: string): Making => ({
-  ...entry(tag, route),
-  icon,
-  page: tag,
-});
+const edit = { search: { edit: "new" } } as const;
 
+/** What is made. */
 const made: ReadonlyArray<Making> = [
-  making("NewCustomer", StaffRoute.NewCustomer, "person_add"),
-  {
-    tag: "NewOrder",
-    page: "NewOrder",
-    icon: "add_shopping_cart",
-    href: () => StaffRoute.Orders.href({ search: { edit: "new" } }),
-  },
+  { tag: "NewCustomer", page: "NewCustomer", icon: "customer", keys: ["n", "u"], href: StaffRoute.NewCustomer.href },
+  { tag: "NewOrder", page: "NewOrder", icon: "order", keys: ["n", "o"], href: () => StaffRoute.Orders.href(edit) },
   {
     tag: "NewInvoice",
     page: "NewInvoice",
-    icon: "receipt_long",
-    href: () => StaffRoute.Invoices.href({ search: { edit: "new" } }),
+    icon: "invoice",
+    keys: ["n", "i"],
+    href: () => StaffRoute.Invoices.href(edit),
   },
-  making("NewQuote", StaffRoute.NewQuote, "request_quote"),
-  making("NewTicket", StaffRoute.NewTicket, "support_agent"),
-  { tag: "NewTodo", page: "Todos", icon: "add_task", href: () => StaffRoute.Todos.href({ search: { edit: "new" } }) },
+  { tag: "NewQuote", page: "NewQuote", icon: "file", keys: ["n", "q"], href: StaffRoute.NewQuote.href },
+  { tag: "NewTicket", page: "NewTicket", icon: "ticket", keys: ["n", "t"], href: StaffRoute.NewTicket.href },
+  { tag: "NewTodo", page: "Todos", icon: "check", keys: ["n", "d"], href: () => StaffRoute.Todos.href(edit) },
+  { tag: "NewEvent", page: "Calendar", icon: "calendar", keys: ["n", "e"], href: () => StaffRoute.Calendar.href(edit) },
+];
+
+/** What has happened elsewhere, and is entered. */
+const entered: ReadonlyArray<Making> = [
   {
-    tag: "NewEvent",
-    page: "Calendar",
-    icon: "event",
-    href: () => StaffRoute.Calendar.href({ search: { edit: "new" } }),
+    tag: "NewTransaction",
+    page: "NewTransaction",
+    icon: "payment",
+    keys: ["p"],
+    href: () => StaffRoute.Transactions.href(edit),
   },
 ];
 
-/** What staff make every day, wherever they are. */
-export const madeBy = (session: Session): ReadonlyArray<Making> =>
-  Array.filter(made, ({ page }) => maySee(session, page));
+/** What something is called that is made. In the menu that says "New" a noun is enough. */
+export const nounOf = ({ frame, titles }: StaffTexts, tag: Making["tag"]): string => {
+  switch (tag) {
+    case "NewCustomer":
+      return titles.Customer;
+    case "NewOrder":
+      return titles.Order;
+    case "NewInvoice":
+      return titles.Invoice;
+    case "NewQuote":
+      return titles.Quote;
+    case "NewTicket":
+      return titles.Ticket;
+    case "NewTodo":
+      return frame.nouns.todo;
+    case "NewEvent":
+      return frame.nouns.event;
+    default:
+      return titles[tag];
+  }
+};
+
+/** What staff make and enter every day, wherever they are. */
+export const madeBy = (session: Session) => {
+  const mayMake = ({ page: on }: Making) => maySee(session, on);
+  return { made: Array.filter(made, mayMake), entered: Array.filter(entered, mayMake) };
+};
+
+/** The pages to which keys lead from everywhere. */
+const jumps: ReadonlyArray<Entry & { readonly keys: Keys }> = [
+  { ...entry("Overview", StaffRoute.Overview), keys: ["g", "h"] },
+  { ...entry("Customers", StaffRoute.Customers), keys: ["g", "u"] },
+  { ...entry("Orders", StaffRoute.Orders), keys: ["g", "o"] },
+  { ...entry("Invoices", StaffRoute.Invoices), keys: ["g", "i"] },
+  { ...entry("Tickets", StaffRoute.Tickets), keys: ["g", "t"] },
+  { ...entry("Calendar", StaffRoute.Calendar), keys: ["g", "c"] },
+  { ...entry("Servers", StaffRoute.Servers), keys: ["g", "s"] },
+];
+
+export const jumpsFor = (session: Session): typeof jumps => Array.filter(jumps, ({ tag }) => maySee(session, tag));
 
 /**
  * Whether a link leads to the page that is shown, or to the list that it belongs to, unless it has a link of its own.
@@ -384,6 +464,74 @@ export const currentFor = ({ href }: Entry, path: string): "page" | "true" | und
       ? "true"
       : undefined;
 
+/** Whether a page belongs to the setup, whose pages have no place in the menu. */
+const setupOf = (route: StaffRoute, path: string) =>
+  pipe(
+    setup,
+    Array.findFirst(({ places }) =>
+      Array.some(places, (one) =>
+        one.tag === "Settings" && route._tag === "Settings"
+          ? one.name === route.params.section
+          : currentFor(one, path) !== undefined,
+      ),
+    ),
+  );
+
+export interface Here {
+  readonly area: Area;
+  /** The page of the menu to which it belongs. */
+  readonly page: Page;
+}
+
+/** Where a page is in the menu, if it is there. */
+export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Here | null => {
+  const path = StaffRoute.printPath(route);
+  const isAt = (one: Page) =>
+    Array.some([one, ...one.beside], (each) => currentFor(each, path) !== undefined) ||
+    (one.tag === "Setup" && Option.isSome(setupOf(route, path)));
+  return pipe(
+    sections,
+    Array.flatMap(({ area, pages: open }) => Array.map(open, (one) => ({ area, page: one }))),
+    Array.findFirst(({ page: one }) => isAt(one)),
+    Option.getOrNull,
+  );
+};
+
+/** What stands above and beside a page. */
+export const placeOf = (texts: StaffTexts, here: Here | null, route: StaffRoute): Placing.Place => {
+  if (here === null) return { above: [], beside: [], name: "" };
+  const path = StaffRoute.printPath(route);
+  const { area, page: one } = here;
+  const isListed = Array.some([one, ...one.beside], ({ href }) => href() === path);
+  const near = Option.getOrElse(
+    Array.findFirst(one.beside, (each) => currentFor(each, path) !== undefined),
+    () => one,
+  );
+  const group = area === "setup" ? setupOf(route, path) : Option.none();
+  const parents = isListed
+    ? []
+    : [
+        ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
+        { label: texts.titles[near.tag], href: near.href() },
+        ...Array.map(Option.toArray(group), ({ group: name }) => ({
+          label: texts.setup.hub.groups[name],
+          href: `${StaffRoute.Setup.href()}#${name}`,
+        })),
+      ];
+  return {
+    // An area is often called like its first page.
+    above: Array.dedupeWith(parents, (first, second) => first.label === second.label),
+    beside: isListed
+      ? Array.map(one.beside, ({ href, tag }) => ({
+          label: texts.titles[tag],
+          href: href(),
+          isCurrent: href() === path,
+        }))
+      : [],
+    name: pageName(texts, one),
+  };
+};
+
 /** Where to go on from a page that is missing: to the list in which it would be, and to what finds everything. */
 export const waysOn = (
   { titles }: StaffTexts,
@@ -394,7 +542,7 @@ export const waysOn = (
   if (session === null) {
     return {
       links: [
-        { label: common.signIn, icon: "login", href: StaffRoute.SignIn.href() },
+        { label: common.signIn, icon: "external", href: StaffRoute.SignIn.href() },
         { label: site.companyName, icon: "home", href: CustomerRoute.Home.href() },
       ],
       search: null,
@@ -402,17 +550,21 @@ export const waysOn = (
   }
   const path = StaffRoute.printPath(route);
   const near = above(
-    Array.flatMap(sectionsFor(session, site), ({ entries, icon }) => Array.map(entries, (one) => ({ ...one, icon }))),
+    [
+      ...Array.flatMap(sectionsFor(session, site), ({ icon, pages: open }) =>
+        Array.flatMap(open, (one) => Array.map([one, ...one.beside], (each) => ({ ...each, icon }))),
+      ),
+      ...Array.flatMap(setupFor(session, site), ({ places }) => places),
+    ],
     path,
   );
-  const overview = { label: titles.Overview, icon: "dashboard", href: StaffRoute.Overview.href() };
   return {
     links: [
       ...Array.map(
         Array.filter(Option.toArray(near), ({ tag }) => tag !== "Overview"),
         ({ href, icon, tag }) => ({ label: titles[tag], icon, href: href() }),
       ),
-      overview,
+      { label: titles.Overview, icon: "home", href: StaffRoute.Overview.href() },
       {
         label: titles.Search,
         icon: "search",

@@ -8,7 +8,7 @@ import { Page } from "#components/Page";
 import { ProgressOf, worked } from "#components/Projects";
 import { Prose } from "#components/Prose";
 import { Head, Part } from "#components/Record";
-import { Badge, Day, Facts, Moment } from "#components/Show";
+import { Status, Day, Facts, Moment } from "#components/Show";
 import { ProjectBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -52,7 +52,7 @@ export const Project = Html.component({
               Head(h, { title: page.title(h.h1), state: ProjectBadge(h, words, status) }),
               Facts(h, [
                 [shown.dueOn, dueOn === null ? null : Day(h, words, dueOn)],
-                [own.progress, ProgressOf(h, words, id, progress)],
+                [own.progress, ProgressOf(h, words, progress)],
                 [own.since, Day(h, words, format.dayOf(createdAt))],
                 [
                   shown.altogether,
@@ -76,10 +76,9 @@ export const Project = Html.component({
                       { name: shown.task, cell: (task) => task.title },
                       {
                         name: shown.dueOn,
-                        needsName: true,
                         cell: (task) => task.dueOn !== null && Day(h, words, task.dueOn),
                       },
-                      { name: null, cell: (task) => task.doneAt !== null && Badge(h, "good", shown.done) },
+                      { name: null, cell: (task) => task.doneAt !== null && Status(h, "good", shown.done) },
                     ],
                   }),
                 ),
@@ -100,7 +99,7 @@ export const Project = Html.component({
                             each.task !== null && h.div.class("faint small").children(each.task),
                           ),
                       },
-                      { name: shown.began, needsName: true, cell: (each) => Moment(h, words, each.startedAt) },
+                      { name: shown.began, cell: (each) => Moment(h, words, each.startedAt) },
                       {
                         name: shown.duration,
                         isNumber: true,
@@ -135,7 +134,7 @@ export const Project = Html.component({
                             h.div.class("faint small").children(format.fileSize(file.size)),
                           ),
                       },
-                      { name: own.added, needsName: true, cell: (file) => Moment(h, words, file.createdAt) },
+                      { name: own.added, cell: (file) => Moment(h, words, file.createdAt) },
                     ],
                   }),
                 ),

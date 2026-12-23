@@ -133,7 +133,6 @@ export const ExtensionInputs = <M, Whole extends Values>(
               { path: "registrar", value: registrar, set: (name) => ({ ...whole.value, registrar: name }) },
               {
                 label: own.registrar,
-                hint: own.registrarHint,
                 none: own.noRegistrar,
                 options: Array.map(choices, (value) => ({ value, label: moduleName(value, words.naming) })),
               },
@@ -141,12 +140,12 @@ export const ExtensionInputs = <M, Whole extends Values>(
           : h.p.class("notice").children(own.noRegistrars),
         fields.optionalSelect(
           { path: "label", value: label, set: (next) => ({ ...whole.value, label: next }) },
-          { label: own.label, hint: own.labelHint, none: own.noLabel, options: labelsOf(words) },
+          { label: own.label, none: own.noLabel, options: labelsOf(words) },
         ),
         Array.isReadonlyArrayNonEmpty(others.extensionCategories) &&
           fields.checks(
             { path: "categories", value: categories, set: (next) => ({ ...whole.value, categories: next }) },
-            { label: own.categories, hint: own.categoriesHint, options: categoriesOf(words, others) },
+            { label: own.categories, options: categoriesOf(words, others) },
           ),
       ),
     h.div
@@ -216,7 +215,7 @@ export const ExtensionInputs = <M, Whole extends Values>(
             value: authCodeRequired,
             set: (is) => ({ ...whole.value, authCodeRequired: is }),
           },
-          { label: own.authCodeRequired, hint: own.authCodeHint },
+          { label: own.authCodeRequired },
         ),
         registrar !== null &&
           fields.checkbox(
@@ -225,7 +224,7 @@ export const ExtensionInputs = <M, Whole extends Values>(
               value: acceptanceRequired,
               set: (is) => ({ ...whole.value, acceptanceRequired: is }),
             },
-            { label: own.acceptanceRequired, hint: own.acceptanceHint },
+            { label: own.acceptanceRequired },
           ),
       ),
     h.div
@@ -248,7 +247,6 @@ export const ExtensionInputs = <M, Whole extends Values>(
           },
           {
             label: own.lookup,
-            hint: own.lookupHint,
             none: own.iana,
             options: [
               { value: "rdap", label: own.rdap },

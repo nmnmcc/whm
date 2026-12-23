@@ -1,8 +1,8 @@
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";

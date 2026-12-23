@@ -89,7 +89,6 @@ export const Renewals = Html.component({
                         })),
                       };
                       return fields.form(
-                        h.p(own.hint),
                         offered.services.length > 0 &&
                           fields.checks(fields.cell("services"), { label: titles.Services, options: offered.services }),
                         offered.domains.length > 0 &&
@@ -108,8 +107,7 @@ export const Renewals = Html.component({
                     },
                   })
                 : h.p(own.none),
-              h.h2(own.due),
-              DueInvoices(h, { props: { id } }),
+              h.section.class("stack").children(h.h2(own.due), DueInvoices(h, { props: { id } })),
             ),
         });
       });

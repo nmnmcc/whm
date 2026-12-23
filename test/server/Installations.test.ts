@@ -75,7 +75,7 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
       const token = only(yield* tokens);
       const before = yield* page("/");
       assert.strictEqual(before.status, 503);
-      assert.include(yield* textOf(before), "it is not set up yet");
+      assert.include(yield* textOf(before), "wsctl is not set up yet");
       assert.isTrue(yield* isOpen(token));
 
       const wrong = yield* follow(token, { ...given, companyAddress: { ...home, area: "Berlin" } });

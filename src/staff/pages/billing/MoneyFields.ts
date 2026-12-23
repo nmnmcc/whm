@@ -52,11 +52,10 @@ export const MoneyFields = <M, Whole extends object>(
     // Cash and cheques have no number.
     fields.text(reference, {
       label: document.reference,
-      hint: isKnown(gateway.value) ? own.referenceHint : own.noReference,
       isDemanded: isKnown(gateway.value),
     }),
     amount !== undefined && fields.amount(amount, currency, { label: document.amount }),
-    fields.amount(fee, currency, { label: billing.fee, hint: own.feeHint }),
-    fields.text(note, { label: billing.internalNote, hint: billing.onlyStaff }),
+    fields.amount(fee, currency, { label: billing.fee }),
+    fields.text(note, { label: billing.internalNote }),
   );
 };

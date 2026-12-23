@@ -1,13 +1,12 @@
 /** Something that people need elsewhere, such as a link or the number for a bank transfer, with a button that copies it. */
-import { Button } from "@nmnmcc/material/Button";
-import { IconButton } from "@nmnmcc/material/IconButton";
 import { Effect, Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { Button, IconButton } from "./Button.ts";
 import { Breaking } from "./Show.ts";
-import { told } from "./Submission.ts";
+import { told } from "./Toasts.ts";
 import { Words } from "./Words.ts";
 
 const Message = UiSchema.TaggedEnum({ Pressed: {}, Copied: {}, NotCopied: {} });
@@ -47,15 +46,13 @@ export const Copyable = Html.component({
     const { copy, notCopied } = h.reads.words.messages.common;
     const { href, isName = false, label, text } = h.props;
     const shown = isName ? Breaking(h, text) : h.span(text);
-    const icon = outcome === "copied" ? "check" : "content_copy";
+    const icon = outcome === "copied" ? "check" : "copy";
     const onPress = Message.Pressed();
     return h.span
       .class("copyable")
       .children(
         label === undefined && (href === undefined ? shown : h.a.attr("href", href).children(shown)),
-        label === undefined
-          ? IconButton(h, { icon, ariaLabel: copy, size: "extraSmall", onPress })
-          : Button(h, { label, icon, color: "outlined", onPress }),
+        label === undefined ? IconButton(h, { icon, label: copy, onPress }) : Button(h, { label, icon, onPress }),
         outcome === "notCopied" && h.span.class("faint small").attr("role", "status").children(notCopied),
       );
   },

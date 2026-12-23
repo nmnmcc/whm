@@ -5,7 +5,6 @@
  * is done, the provider sends the browser to wsctl, which asks the provider
  * what came of it.
  */
-import { Button } from "@nmnmcc/material/Button";
 import type { Appearance, StripeElements, StripeError } from "@stripe/stripe-js";
 import { Effect, Queue, Schema, Stream } from "effect";
 import { Mount, UiSchema } from "effect/ui";
@@ -13,6 +12,8 @@ import { Html } from "effect/ui/html";
 
 import { Element } from "#domain/Payments";
 
+import { Button } from "./Button.ts";
+import { loadScript } from "./Script.ts";
 import { Words } from "./Words.ts";
 
 /** What the form tells the page. */
@@ -43,15 +44,21 @@ const appearanceOf = (node: HTMLElement): Appearance => {
   const white = "rgb(255, 255, 255)";
   const isDark = drawn(`light-dark(rgb(0, 0, 0), ${white})`) === white;
   const variables = {
-    colorPrimary: drawn("var(--md-sys-color-primary)"),
-    colorBackground: drawn("var(--md-sys-color-surface-container-highest)"),
-    colorText: drawn("var(--md-sys-color-on-surface)"),
-    colorDanger: drawn("var(--md-sys-color-error)"),
+    colorPrimary: drawn("var(--main)"),
+    colorBackground: drawn("var(--field)"),
+    colorText: drawn("var(--ink)"),
+    colorDanger: drawn("var(--bad-strong)"),
     fontFamily: getComputedStyle(node).fontFamily,
   };
   probe.remove();
   return { theme: isDark ? "night" : "stripe", variables };
 };
+
+/**
+ * Stripe's script is loaded from Stripe, as only that one may see what is typed. The address has the version for which
+ * the types of `@stripe/stripe-js` are made, and changes with them.
+ */
+export const stripeScript = "https://js.stripe.com/endive/stripe.js";
 
 /** Stripe's form, which confirms each time that the page asks for it once more. */
 const StripeForm = Mount.makeStream(
@@ -61,13 +68,10 @@ const StripeForm = Mount.makeStream(
     Stream.unwrap(
       Effect.gen(function* () {
         const { clientSecret, intent, locale, publishableKey, returnUrl } = first;
-        // Stripe's script is loaded from Stripe, as only that one may see what is typed.
-        const { loadStripe } = yield* Effect.promise(() => import("@stripe/stripe-js/pure"));
-        const stripe = yield* Effect.tryPromise({
-          try: () => loadStripe(publishableKey, { locale }),
-          catch: () => unavailable,
-        });
-        if (stripe === null) return Stream.make(unavailable);
+        // Another form may have loaded it before.
+        if (window.Stripe === undefined) yield* loadScript(stripeScript);
+        const stripe = window.Stripe?.(publishableKey, { locale });
+        if (stripe === undefined) return Stream.make(unavailable);
         const elements: StripeElements = stripe.elements({ clientSecret, appearance: appearanceOf(node) });
         const form = elements.create("payment");
         yield* Effect.acquireRelease(
@@ -140,9 +144,8 @@ export const ProviderForm = Html.component({
       h.div.class("row").children(
         Button(h, {
           label,
-          color: "filled",
-          disabled: state !== "ready",
-          softDisabled: true,
+          look: "main",
+          isBusy: state !== "ready",
           onPress: Message.Pressed(),
         }).attr("aria-busy", state === "confirming" ? "true" : undefined),
       ),

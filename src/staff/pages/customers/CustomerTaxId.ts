@@ -71,7 +71,6 @@ export const CustomerTaxId = Html.component({
                       CheckButton(h, { props: { subject: id, label: own.ask, success: own.asked } }),
                     ),
             ),
-          h.p.class("faint").children(own.intro),
           Loaded(h, words, h.queries.checks, (checks) =>
             h.div.class("stack").children(
               Table(h, words, {

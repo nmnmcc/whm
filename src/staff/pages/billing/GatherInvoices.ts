@@ -86,9 +86,8 @@ export const GatherInvoices = Html.component({
                 Amount.sumAll,
               );
               return fields.form(
-                h.p(own.hint),
                 fields.checks(chosen, {
-                  label: billing.merging.choose,
+                  label: titles.Invoices,
                   options: Array.map(payable, ({ balance, dueOn, id, number }) => ({
                     value: id,
                     label: billing.money.owed(number ?? "", format.money(balance), format.day(dueOn)),

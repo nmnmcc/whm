@@ -1,12 +1,12 @@
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -56,17 +56,14 @@ export const Extensions = Html.component({
             h.div.class("row").children(
               LinkButton(h, {
                 label: titles.ExtensionCosts,
-                color: "outlined",
                 href: StaffRoute.ExtensionCosts.href(),
               }),
               LinkButton(h, {
                 label: titles.ChangeExtensions,
-                color: "outlined",
                 href: StaffRoute.ChangeExtensions.href(),
               }),
               LinkButton(h, {
                 label: titles.ExtensionCategories,
-                color: "outlined",
                 href: StaffRoute.ExtensionCategories.href(),
               }),
             ),
@@ -87,7 +84,7 @@ export const Extensions = Html.component({
                             h.a
                               .attr("href", StaffRoute.Extension.href({ params: { extension } }))
                               .children(words.format.host(extension)),
-                            label !== null && Badge(h, "warn", words.messages.vocabulary.extensionLabel[label]),
+                            label !== null && Status(h, "warn", words.messages.vocabulary.extensionLabel[label]),
                           ),
                     },
                     {

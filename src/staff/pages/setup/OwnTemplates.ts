@@ -40,12 +40,12 @@ export const OwnTemplates = Html.component({
         props: { title: titles.OwnTemplates },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Heading(h, page.title(h.h1), add, own.intro),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.templates, (templates) =>
               Table(h, words, {
                 rows: templates,
                 key: ({ id }) => id,
-                empty: { icon: "draft", text: own.empty, add },
+                empty: { text: own.empty, add },
                 columns: [
                   {
                     name: setup.name,

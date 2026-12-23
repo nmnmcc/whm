@@ -80,10 +80,7 @@ export const LineFields = <M, Whole extends object>(
       );
       return lines.set([...written, line]);
     }),
-    h.div(
-      h.p(h.strong(own.sum(format.money({ amount: sumOf(lines.value), currency })))),
-      h.p.class("faint small").children(own.taxes),
-    ),
+    h.p(h.strong(own.sum(format.money({ amount: sumOf(lines.value), currency })))),
   );
 };
 
@@ -103,7 +100,7 @@ export const InvoiceFields = <M, Whole extends object>(
     readonly linesHint?: string;
   },
 ) => {
-  const { texts, words } = reads;
+  const { words } = reads;
   const { document } = words.messages;
   const fields = Fields.of(h, words, form);
   return h.div
@@ -111,6 +108,6 @@ export const InvoiceFields = <M, Whole extends object>(
     .children(
       fields.day(due, { label: document.dueOn }),
       LineFields(h, reads, form, lines, { currency, hint: linesHint, language }),
-      fields.area(notes, { label: document.notes, hint: texts.billing.invoice.notesHint }),
+      fields.area(notes, { label: document.notes }),
     );
 };

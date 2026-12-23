@@ -235,8 +235,8 @@ const usual = {
 
   /** The colour of the company, from which all others follow. */
   brandColor: setting(Color, usualColor),
-  brandPalette: setting(Palette, "tonalSpot"),
-  brandCorners: setting(Corners, "round"),
+  brandPalette: setting(Palette, "close"),
+  brandCorners: setting(Corners, "sharp"),
 
   /** A style sheet for the pages for customers. Staff never get it, so that nobody loses the way back. */
   ownStyles: setting(Notes, ""),

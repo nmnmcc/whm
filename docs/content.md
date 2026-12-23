@@ -17,11 +17,11 @@ the small **positions** come first, and what has the same one is sorted by name.
 
 Each category, article and file says who can see it:
 
-| Who                  | What that means                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------ |
-| Everyone             | Also visitors and search engines                                                                 |
-| Whoever is signed in | Customers and their contacts. A visitor who follows a link to it signs in first and gets it then |
-| Only staff           | Nobody finds it, and whoever has the address is told that nothing is there. Good for a draft     |
+| Who                 | What that means                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| Everyone            | Also visitors and search engines                                                                 |
+| Signed-in customers | Customers and their contacts. A visitor who follows a link to it signs in first and gets it then |
+| Only staff          | Nobody finds it, and whoever has the address is told that nothing is there. Good for a draft     |
 
 Nobody sees more of what is in a category than of the category itself: an article for everyone is for customers only as long as it
 stands in a category that is.
@@ -34,9 +34,10 @@ look. Products, news and the state of the network have the same.
 **Tags** are single words. The help lists them, with the number of articles that have each, and an article leads to the five others
 that share the most tags with it.
 
-At the end, readers say whether the article helped them. Staff see how often it was read, and how many of those who said something
-it helped. A reader counts once a day. These numbers can be changed under **Numbers**, for example for an article that came from
-elsewhere. While somebody writes the subject of a new ticket, wsctl shows the articles that may already have the answer.
+At the end, readers say whether the article helped them. Staff see how often it was read, and how many of those who said
+something it helped. A reader counts once a day. These numbers can be changed under **Views and votes**, for example for
+an article that came from elsewhere. While somebody writes the subject of a new ticket, wsctl shows the articles that
+may already have the answer.
 
 Once somebody can read at least ten articles, their help begins with the five that are read most, below the search.
 
@@ -57,8 +58,8 @@ page of the service. Others do not learn that it exists. Contacts need access to
 
 wsctl counts how often each file was downloaded, once a day for each visitor.
 
-Files can have up to 100 MB, unless you change that under **Setup → Help, news and network**. The web server in front of
-wsctl must [let uploads of that size through](installation.md#put-a-web-server-in-front). To replace a file, choose
+Files can have up to 100 MB, unless you change that under **Settings → Help, news and network**. The web server in front
+of wsctl must [let uploads of that size through](installation.md#put-a-web-server-in-front). To replace a file, choose
 another one. Its address stays the same.
 
 ## News
@@ -69,8 +70,9 @@ readers can look at each of them, as the clocks of your company show it.
 Programs can follow the news too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
 readers find it by themselves on the page with the news, where there is also a link to it.
 
-Under **Setup → Help, news and network** you choose the networks on which readers can **share** news. Below each piece of news there
-is a plain link to them then. No script of these networks is in your pages, and they learn nothing of who reads them.
+Under **Settings → Help, news and network** you choose the networks on which readers can **share** news. Below each
+piece of news there is a plain link to them then. No script of these networks is in your pages, and they learn nothing
+of who reads them.
 
 ## Network status
 
@@ -84,20 +86,21 @@ read it can close the notice, and does not see it again in that browser. Visitor
 what concerns them: entries about a **server** on which they have an active or suspended service, and entries without a server.
 What is wrong with the server of a service also stands on the page of that service.
 
-Who sees the network status is a setting under **Setup → Help, news and network**: everyone, only whoever is signed in, or only
-staff. Programs that read feeds cannot sign in, so there is a feed only if everyone may see it. Customers hear in any
-case of trouble with a server that they use.
+Who sees the network status is a setting under **Settings → Help, news and network**: everyone, only whoever is signed
+in, or only staff. Programs that read feeds cannot sign in, so there is a feed only if everyone may see it. Customers
+hear in any case of trouble with a server that they use.
 
 ### How the servers are
 
-wsctl can look every minute whether a server works, as long as **Look at servers every minute** in **Setup →
-Automation** is on. Enter at the server, under **Setup → Servers**:
+wsctl can look every minute whether a server works, as long as **Check servers every minute** in **Settings →
+Automation** is on. Enter at the server, under **Operations → Servers**:
 
 - **Name for customers**: by it the network status lists the server. Without it nobody but staff sees how it is.
-- **Check every minute**: wsctl tries to connect to the host name of the server, from the machine on which it runs
+- **Checks every minute**: wsctl tries to connect to the host name of the server, from the machine on which it runs
   itself. Web means port 443, mail port 993, FTP port 21. What does not take a connection three times in a row counts as
-  not available. The staff [get a mail](mail.md#what-is-sent-and-to-whom) when that happens and when the server answers again,
-  **Reports → Health** shows it for as long as it lasts, and [notifications](notifications.md) can tell others.
+  not available. The staff [get a mail](mail.md#what-is-sent-and-to-whom) when that happens and when the server answers
+  again, **Operations → Status → Health** shows it for as long as it lasts, and [notifications](notifications.md) can
+  tell others.
 - **Status address**: an address on the server that answers with its load and with the seconds since it was started.
 
 ```json

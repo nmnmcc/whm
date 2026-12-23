@@ -1,10 +1,10 @@
 /** A field for what somebody looks for on another page. It works before any script has run. */
-import { Button } from "@nmnmcc/material/Button";
-import { TextField } from "@nmnmcc/material/TextField";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "./Button.ts";
+import { SearchInput } from "./Control.ts";
 import type { Wording } from "./Words.ts";
 
 const Typing = UiSchema.TaggedEnum({ Typed: { text: Schema.String } });
@@ -19,18 +19,7 @@ const SearchField = Html.component({
   init: ({ props }) => ({ text: props.asked }),
   update: (_, { text }) => ({ text }),
   view: (h, { text }) =>
-    TextField(h, {
-      key: "search",
-      name: "search",
-      type: "search",
-      label: h.props.label,
-      value: text,
-      onUpdate: (next) => Typing.Typed({ text: next }),
-      style: "outlined",
-      maxLength: 100,
-      counter: false,
-      leading: "search",
-    }),
+    SearchInput(h, { label: h.props.label, value: text, onUpdate: (next) => Typing.Typed({ text: next }) }),
 });
 
 export const Find = <M>(

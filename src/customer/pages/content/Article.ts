@@ -1,9 +1,9 @@
 /** An article of the help, with the question whether it helped. */
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { beginningOf, foreign, Prose } from "#components/Prose";
@@ -15,7 +15,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ArticleEntries, Path, TagLink } from "./Sections.ts";
+import { ArticleEntries, SectionPath, TagLink } from "./Sections.ts";
 
 class ReadArticle extends UiHttpApi.QueryService<ReadArticle>()("customer/ReadArticle", {
   ...queries,
@@ -66,7 +66,7 @@ export const Article = Html.component({
       const { common } = words.messages;
       const { help: own } = texts.content;
       const answer = (isUseful: boolean, label: string) =>
-        Button(h, { label, color: "outlined", onPress: Message.Answered({ wasUseful: isUseful }) });
+        Button(h, { label, onPress: Message.Answered({ wasUseful: isUseful }) });
 
       return LoadedPage(
         h,
@@ -82,7 +82,7 @@ export const Article = Html.component({
             },
             view: (page) =>
               h.article.class("stack").children(
-                Path(h, words, texts, path),
+                SectionPath(h, words, texts, path),
                 page.title(h.h1.attr("lang", foreign(words, title))),
                 h.div.attr("lang", foreign(words, body)).children(Prose(h, body.text)),
                 Array.isReadonlyArrayNonEmpty(tags) &&
@@ -99,14 +99,13 @@ export const Article = Html.component({
                       ? h.div
                           .class("row")
                           .children(h.h2(own.useful), answer(true, common.yes), answer(false, common.no))
-                      : wasUseful
-                        ? h.p(own.thanks)
-                        : h.p
-                            .class("row")
-                            .children(
-                              own.sorry,
+                      : h.p
+                          .class("row")
+                          .children(
+                            own.noted,
+                            !wasUseful &&
                               h.a.attr("href", CustomerRoute.NewTicket.href()).children(texts.titles.NewTicket),
-                            ),
+                          ),
                     votes.useful > 0 &&
                       h.p
                         .class("faint small")

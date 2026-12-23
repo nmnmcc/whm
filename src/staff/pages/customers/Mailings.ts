@@ -1,16 +1,15 @@
 /** A mail to one customer or to many. Who gets it is counted before it is sent. */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Button, LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
 import { Outcome, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { Addressee as Someone } from "#domain/Job";
@@ -283,7 +282,6 @@ export const Mailings = Html.component({
               },
               {
                 label: own.people,
-                hint: own.peopleHint,
                 options: Array.map(all, ({ addressee, email, name }) => ({
                   value: keyOf(addressee),
                   label: Array.join(
@@ -303,7 +301,6 @@ export const Mailings = Html.component({
               },
               {
                 label: own.along,
-                hint: own.alongHint,
                 options: Array.map(files, ({ id, name, title }) => ({ value: id, label: `${title} · ${name}` })),
               },
             );
@@ -398,7 +395,6 @@ export const Mailings = Html.component({
                 onSelect: (language) => Message.Chosen({ language }),
                 purpose: topic,
               }),
-              h.p.class("faint small").children(own.intro),
               Option.match(
                 Schema.decodeOption(OwnTemplateInput)({
                   name: find(values.draft, [words.house])?.text.subject ?? "",
@@ -409,7 +405,7 @@ export const Mailings = Html.component({
                   onNone: () => null,
                   onSome: (kept) =>
                     h.div.children(
-                      KeepButton(h, { props: { subject: kept, label: own.keep, look: "plain", success: own.kept } }),
+                      KeepButton(h, { props: { subject: kept, label: own.keep, look: "text", success: own.kept } }),
                     ),
                 },
               ),
@@ -438,7 +434,7 @@ export const Mailings = Html.component({
                     props: {
                       subject,
                       label: own.send,
-                      look: "primary",
+                      look: "main",
                       doubt: { question: own.question, consequence: own.consequence },
                     },
                     onEmit: { Done: ({ result }) => Message.Sent({ customers: result.customers }) },
@@ -453,17 +449,17 @@ export const Mailings = Html.component({
         props: { title: texts.titles.Mailings },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.about }),
+            page.title(h.h1),
             h.div.attr("role", "status").children(
               sent !== null &&
                 h.div.class("notice notice-good stack").children(
                   h.p(sent === 0 ? own.nobody : own.sent(count(sent))),
                   h.div.class("row").children(
-                    Button(h, { label: own.another, color: "tonal", onPress: Message.Restarted() }),
+                    Button(h, { label: own.another, onPress: Message.Restarted() }),
                     visit.sees("Mails") &&
                       LinkButton(h, {
                         label: texts.titles.Mails,
-                        color: "text",
+                        look: "text",
                         href: StaffRoute.Mails.href(),
                       }),
                   ),

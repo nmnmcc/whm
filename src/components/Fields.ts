@@ -1,12 +1,4 @@
 /** The fields of forms, with their labels and with what is wrong with them. */
-import { Button } from "@nmnmcc/material/Button";
-import { Checkbox } from "@nmnmcc/material/Checkbox";
-import { Icon } from "@nmnmcc/material/Icon";
-import { IconButton } from "@nmnmcc/material/IconButton";
-import { RadioGroup } from "@nmnmcc/material/Radio";
-import { Ripple } from "@nmnmcc/material/Ripple";
-import { SegmentedButton } from "@nmnmcc/material/SegmentedButton";
-import { TextField, type TextFieldOptions } from "@nmnmcc/material/TextField";
 import { Array, type DateTime, Match, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -20,10 +12,25 @@ import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
 import type { InEach } from "#domain/Translated";
 
-import { Choice, type Offer } from "./Choice.ts";
+import { Button, IconButton, type Look } from "./Button.ts";
+import {
+  type About,
+  BareCheck,
+  Check,
+  FieldSet,
+  Note,
+  noteOf,
+  Radios,
+  saying,
+  Segments,
+  SelectField,
+  TextArea,
+  TextField,
+} from "./Control.ts";
 import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
-import { RadioColumn } from "./RadioColumn.ts";
+import { Icon, type IconName } from "./Icon.ts";
+import { Lookup, type Offer } from "./Lookup.ts";
 import { Secret } from "./Secret.ts";
 import { Finish, Outcome, type Submission, Submit } from "./Submission.ts";
 import { Unfold } from "./Unfold.ts";
@@ -134,17 +141,23 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     { hint, isDemanded = false, label, wrong }: Leading,
     isRequired: boolean,
     isEmpty = false,
-  ) => ({
+  ): About => ({
+    id: form.id(path),
     label,
     hint,
     problem: said(form.problem(path) ?? wrong ?? (isDemanded && isEmpty && form.wasTried ? missing : undefined)),
     isRequired: isRequired || isDemanded,
   });
 
-  type Typed = Pick<
-    TextFieldOptions<Form.Change<Whole>>,
-    "autocomplete" | "inputMode" | "leading" | "multiline" | "placeholder" | "rows" | "suffix" | "type"
-  >;
+  interface Typed {
+    readonly type?: Parameters<typeof TextField>[2]["type"];
+    readonly inputMode?: "decimal" | undefined;
+    readonly autocomplete?: string | undefined;
+    readonly placeholder?: string | undefined;
+    readonly unit?: string | undefined;
+    /** It has several lines. */
+    readonly rows?: number;
+  }
 
   /** A field in which one types. */
   const typed = (
@@ -156,23 +169,16 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     change: (text: string, tell: Form.Tell<Whole>) => Form.Change<Whole>,
   ) =>
     form.control(h, path, (within, tell) => {
-      const { hint, isRequired, label, problem } = about(path, labelled, isNeeded, isBlank(value));
-      return TextField(within, {
-        ...look,
-        key: path,
+      const { rows, ...line } = look;
+      const written = {
+        ...about(path, labelled, isNeeded, isBlank(value)),
         name: path,
-        style: "outlined",
-        fullWidth: true,
-        label,
-        required: isRequired,
-        supportingText: hint,
-        error: problem !== undefined,
-        errorText: problem,
-        errorIconLabel: common.error,
-        autocomplete: look.autocomplete ?? "off",
         value,
-        onUpdate: (text) => change(text, tell),
-      });
+        onUpdate: (text: string) => change(text, tell),
+      };
+      return rows === undefined
+        ? TextField(within, words, { ...written, ...line })
+        : TextArea(within, words, { ...written, rows, autocomplete: look.autocomplete, placeholder: look.placeholder });
     });
 
   /** A field whose value is the text itself. */
@@ -193,22 +199,24 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
-  /** Something that has a look of its own, with what it is called above it and whether it has to be there. */
-  const grouped = <C extends View.Children<M>>(path: string, options: Labelled, isNeeded: boolean, ...children: C) => {
-    const problem = said(form.ownProblem(path));
-    return h.fieldset
-      .class("group")
-      .children(
-        h.legend(options.label, isNeeded && "*"),
-        options.hint !== undefined && h.p.class("group-hint").children(options.hint),
-        ...children,
-        problem !== undefined && h.p.class("group-problem").attr("role", "alert").children(problem),
-      );
-  };
+  /** Something that has a look of its own, with what it is called above it and whether it can be left out. */
+  const grouped = <C extends View.Children<M>>(path: string, options: Labelled, isNeeded: boolean, ...children: C) =>
+    FieldSet(
+      h,
+      words,
+      {
+        id: form.id(path),
+        label: options.label,
+        hint: options.hint,
+        problem: said(form.ownProblem(path)),
+        isRequired: isNeeded,
+      },
+      ...children,
+    );
 
-  /** Several fields that belong together. */
+  /** Several fields that belong together. Each of them says whether it can be left out. */
   const group = <C extends View.Children<M>>(path: string, options: Labelled, ...children: C) =>
-    grouped(path, options, false, ...children);
+    grouped(path, options, true, ...children);
 
   const text = (cell: Form.Cell<string, Whole>, options: Texted) =>
     plainly(cell, options, form.isRequired(cell, ""), {
@@ -221,46 +229,30 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     text({ path, value: value ?? "", set: (next) => set(next === "" ? null : next) }, options);
 
   const area = (cell: Form.Cell<string, Whole>, options: Labelled & { readonly rows?: number }) =>
-    plainly(cell, options, form.isRequired(cell, ""), { multiline: true, rows: options.rows ?? 4 });
+    plainly(cell, options, form.isRequired(cell, ""), { rows: options.rows ?? 4 });
 
   /** A button that changes what the form holds, such as by a further entry of a list. */
-  const changes = (label: string, next: Whole, icon?: string) =>
-    form.changes(Button(h, { label, icon, color: icon === undefined ? "text" : "tonal" }), next);
+  const changes = (label: string, next: Whole, icon?: IconName) =>
+    form.changes(Button(h, { label, icon, look: icon === undefined ? "text" : "side" }), next);
 
   /** The same without words, beside what it changes. */
-  const changesBeside = (icon: string, label: string, next: Whole, isPossible = true) =>
-    form.changes(IconButton(h, { icon, ariaLabel: label, softDisabled: !isPossible }), next);
+  const changesBeside = (icon: IconName, label: string, next: Whole, isPossible = true) =>
+    form.changes(IconButton(h, { icon, label, isOff: !isPossible }), next);
 
-  /** A sheet to write on. What is above it has its label, and knows where the cursor is. */
+  /** A sheet to write on. What is above it knows where the cursor is. */
   const sheet = (
     cell: Form.Cell<string, Whole>,
     options: Leading & { readonly rows?: number },
     control: Html.H<M>["textarea"],
-  ) => {
-    const { hint, isRequired, problem } = about(cell.path, options, form.isRequired(cell, ""), isBlank(cell.value));
-    const note = problem ?? hint;
-    const noteId = form.id(`${cell.path}-note`);
-    return h.div
-      .class("writing")
-      .attr("data-wrong", problem === undefined ? undefined : "")
-      .children(
-        form.lines(
-          control.attrs({
-            name: cell.path,
-            required: isRequired ? "" : undefined,
-            "aria-invalid": problem === undefined ? undefined : "true",
-            "aria-describedby": note === undefined ? undefined : noteId,
-            rows: `${options.rows ?? 6}`,
-          }),
-          cell,
-        ),
-        note !== undefined &&
-          h.p
-            .class(problem === undefined ? "group-hint" : "group-problem")
-            .id(noteId)
-            .children(note),
-      );
-  };
+  ) =>
+    form.lines(
+      control.attrs({
+        ...saying(about(cell.path, options, form.isRequired(cell, ""), isBlank(cell.value))),
+        name: cell.path,
+        rows: `${options.rows ?? 6}`,
+      }),
+      cell,
+    );
 
   /** Where files are added. If there is room for one only, the next one takes its place. */
   const roomFor = (enclosures: Form.Cell<Enclosures, Whole>): Form.Cell<ReadonlyArray<File>, Whole> => {
@@ -288,21 +280,20 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
             .key(`${index}`)
             .attr("data-wrong", problems[index] === undefined ? undefined : "")
             .children(
-              Icon(h, "attach_file"),
+              Icon(h, "clip"),
               h.span.class("files-name").children(file.name),
               h.span.class("faint").children(problems[index] ?? format.fileSize(file.size)),
               changesBeside("close", common.files.remove(file.name), Form.removed(chosen, index)),
             ),
         ),
       ),
-      tooMany !== undefined && h.p.class("group-problem").children(tooMany),
+      tooMany !== undefined && h.p.class("field-problem").attr("role", "alert").children(tooMany),
       h.div.class("row").children(
-        h.label.class("attach md-interactive md-focus-ring-within").children(
-          Ripple(h),
-          Icon(h, "attach_file"),
+        h.label.class("button button-side").children(
+          Icon(h, "clip"),
           h.span(label),
           form.files(
-            h.input.class("hidden").attrs({
+            h.input.class("unseen").attrs({
               accept: limits.types === null ? undefined : Array.join(limits.types, ","),
               "aria-describedby": hintId,
               "aria-invalid": isWrong ? "true" : undefined,
@@ -310,7 +301,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
             roomFor(enclosures),
           ),
         ),
-        h.p.class("group-hint").id(hintId).children(hint),
+        h.p.class("field-hint").id(hintId).children(hint),
       ),
     );
   };
@@ -345,9 +336,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       readonly enclosures?: Form.Cell<Enclosures, Whole>;
     },
   ) => {
-    const { isRequired, label } = about(cell.path, options, form.isRequired(cell, ""));
     const sheets = Writing(h, words, form, cell, {
-      label: isRequired ? `${label}*` : label,
+      about: about(cell.path, options, form.isRequired(cell, ""), isBlank(cell.value)),
       isOwn,
       lang,
       ready,
@@ -359,7 +349,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
           sheets,
           choosing(enclosures, {
             label: common.files.add,
-            hint: `${roomIn(enclosures.value.limits)} ${common.files.drop}`,
+            hint: roomIn(enclosures.value.limits),
           }),
         );
   };
@@ -390,7 +380,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       },
       options,
       form.isRequired(cell, []),
-      { multiline: true, rows: options.rows ?? 2, autocomplete: options.autocomplete },
+      { rows: options.rows ?? 2, autocomplete: options.autocomplete },
     );
 
   /** A day, in the calendar of the browser. */
@@ -444,7 +434,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         .children(
           rows !== undefined && markdown !== undefined
             ? writing(each, { ...labelled, rows, isOwn: true, lang: language, ready: markdown })
-            : plainly(each, labelled, false, rows === undefined ? { type: "text" } : { multiline: true, rows }),
+            : plainly(each, labelled, false, rows === undefined ? {} : { rows }),
         );
     };
     /** Those that have a text already, as it is not to be seen before one opens them. */
@@ -465,7 +455,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         h.span
           .class("with-icon")
           .children(
-            Icon(h, "translate"),
+            Icon(h, "globe"),
             h.span(common.otherLanguages, Array.isReadonlyArrayNonEmpty(others) && ` · ${format.list(others)}`),
           ),
         h.div.class("stack").children(
@@ -506,15 +496,10 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
               .class("entry-changes")
               .children(
                 isOrdered === true && [
-                  changesBeside("arrow_upward", common.moveUp, Form.moved(cell, index, -1), index > 0),
-                  changesBeside(
-                    "arrow_downward",
-                    common.moveDown,
-                    Form.moved(cell, index, 1),
-                    index < cell.value.length - 1,
-                  ),
+                  changesBeside("up", common.moveUp, Form.moved(cell, index, -1), index > 0),
+                  changesBeside("down", common.moveDown, Form.moved(cell, index, 1), index < cell.value.length - 1),
                 ],
-                changesBeside("delete", common.remove, Form.removed(cell, index)),
+                changesBeside("delete", common.takeOut, Form.removed(cell, index)),
               ),
           ),
       ),
@@ -544,7 +529,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   ) =>
     form.control(h, path, (within, tell) =>
       Secret(within, {
-        props: { ...about(path, options, isRequired, Redacted.value(value) === ""), name: path, value, ...look },
+        props: { about: about(path, options, isRequired, Redacted.value(value) === ""), name: path, value, ...look },
         onEmit: { Typed: ({ value: next }) => tell(set(next)) },
       }),
     );
@@ -570,7 +555,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     return h.div.class("stack").children(
       password(cell, { label, hint: hint(format.number(words.passwordLength)), autocomplete: "new-password" }),
       h.p
-        .class("group-hint")
+        .class("field-hint")
         .attr("role", "status")
         .children(chosen.length >= words.passwordLength && strength[strengthOf(chosen)]),
     );
@@ -612,7 +597,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       },
       { ...options, hint: options.hint ?? (isStored ? common.stored : undefined) },
       !isStored,
-      { multiline: true, rows: 4, autocomplete: "off" },
+      { rows: 4 },
     );
 
   /** Entries in one line, with spaces or commas between them. */
@@ -634,22 +619,20 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
             Array.map(read),
           ),
       },
-      { ...options, hint: options.hint ?? (Array.isReadonlyArrayEmpty(cell.value) ? none : undefined) },
+      options,
       form.isRequired(cell, []),
-      { type: "text", placeholder: none, suffix: unit },
+      { placeholder: none, unit },
     );
 
   /** A number in the notation of the reader, with what it counts behind it. */
   const written =
     <A>(notation: Form.Notation<A>, blank: A) =>
     (cell: Form.Cell<A, Whole>, { none, unit, ...options }: Counted) =>
-      inNotation(
-        cell,
-        notation,
-        { ...options, hint: options.hint ?? (cell.value === blank ? none : undefined) },
-        form.isRequired(cell, blank),
-        { type: "text", inputMode: "decimal", placeholder: none, suffix: unit },
-      );
+      inNotation(cell, notation, options, form.isRequired(cell, blank), {
+        inputMode: "decimal",
+        placeholder: none,
+        unit,
+      });
 
   // Without separators of thousands, as people type a number and as fields of amounts write theirs: a port or the
   // number of a client at an accountant's is no amount.
@@ -665,27 +648,23 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     isRequired: boolean,
   ) =>
     form.control(h, cell.path, (within, tell) =>
-      Choice(within, {
-        props: {
-          ...about(cell.path, options, isRequired),
-          options: Array.map(choices, ({ key, label }) => ({ value: key, label })),
-          value: pipe(
+      SelectField(within, words, {
+        ...about(cell.path, options, isRequired),
+        name: cell.path,
+        options: Array.map(choices, ({ key, label }) => ({ value: key, label })),
+        value: pipe(
+          choices,
+          Array.findFirst(({ value }) => value === cell.value),
+          // What is not a choice was not made yet, or is none any more.
+          Option.match({ onNone: () => null, onSome: ({ key }) => key }),
+        ),
+        autocomplete: options.autocomplete,
+        onPick: (picked) =>
+          pipe(
             choices,
-            Array.findFirst(({ value }) => value === cell.value),
-            // What is not a choice was not made yet, or is none any more.
-            Option.match({ onNone: () => null, onSome: ({ key }) => key }),
+            Array.findFirst(({ key }) => key === picked),
+            Option.match({ onNone: () => undefined, onSome: ({ value }) => tell(cell.set(value)) }),
           ),
-          autocomplete: options.autocomplete,
-        },
-        onEmit: {
-          Picked: ({ value: picked }) =>
-            pipe(
-              choices,
-              Array.findFirst(({ key }) => key === picked),
-              Option.match({ onNone: () => undefined, onSome: ({ value }) => tell(cell.set(value)) }),
-            ),
-          Typed: () => undefined,
-        },
       }),
     );
 
@@ -706,9 +685,9 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     },
   ) =>
     form.control(h, cell.path, (within, tell) =>
-      Choice(within, {
+      Lookup(within, {
         props: {
-          ...about(cell.path, options, form.isRequired(cell, "")),
+          about: about(cell.path, options, form.isRequired(cell, "")),
           options: options.found,
           value: cell.value === "" ? null : cell.value,
           empty: options.empty,
@@ -720,25 +699,54 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       }),
     );
 
+  /** A box for one of the values that a list can hold, such as the one before the row of a table. */
+  const member = <A extends string>(
+    cell: Form.Cell<ReadonlyArray<A>, Whole>,
+    value: A,
+    { isBare = false, ...options }: { readonly label: string; readonly isBare?: boolean; readonly isOff?: boolean },
+  ) => {
+    const name = `${cell.path}.${value}`;
+    return form.control(h, name, (within, tell) =>
+      (isBare ? BareCheck : Check)(within, {
+        ...options,
+        name,
+        isChecked: Array.contains(cell.value, value),
+        onToggle: (isChosen) =>
+          tell(cell.set(isChosen ? [...cell.value, value] : Array.filter(cell.value, (other) => other !== value))),
+      }),
+    );
+  };
+
+  /** The box for all of them at once. */
+  const everyone = <A extends string>(
+    cell: Form.Cell<ReadonlyArray<A>, Whole>,
+    values: ReadonlyArray<A>,
+    label: string,
+  ) =>
+    form.control(h, `${cell.path}.all`, (within, tell) =>
+      Check(within, {
+        label,
+        isChecked: cell.value.length === values.length,
+        isPartly: cell.value.length > 0 && cell.value.length < values.length,
+        onToggle: (isChosen) => tell(cell.set(isChosen ? values : [])),
+      }),
+    );
+
   const checkbox = (cell: Form.Cell<boolean, Whole>, options: Labelled) => {
-    const { hint, isRequired, label, problem } = about(cell.path, options, form.isRequired(cell, false));
-    const note = problem ?? hint;
-    return h.div.class("check").children(
+    const { hint, id, isRequired, label, problem } = about(cell.path, options, form.isRequired(cell, false));
+    return h.div.class("field").children(
       form.control(h, cell.path, (within, tell) =>
-        Checkbox(within, {
-          checked: cell.value,
-          label: isRequired ? `${label}*` : label,
-          required: isRequired,
-          error: problem !== undefined,
+        Check(within, {
+          label,
+          about: hint,
           name: cell.path,
+          isChecked: cell.value,
+          isRequired,
+          noteId: problem === undefined ? undefined : noteOf(id),
           onToggle: (isChecked) => tell(cell.set(isChecked)),
         }),
       ),
-      note !== undefined &&
-        h.p
-          .class(problem === undefined ? "group-hint" : "group-problem")
-          .attr("role", problem === undefined ? undefined : "alert")
-          .children(note),
+      Note(h, { id, problem }),
     );
   };
 
@@ -758,18 +766,6 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       }),
     );
 
-  /** The form with the choice that a control names. */
-  const choose = <A extends string | null>(
-    cell: Form.Cell<A, Whole>,
-    options: Offered<A & {}>["options"],
-    picked: string | undefined,
-  ): Whole =>
-    pipe(
-      options,
-      Array.findFirst(({ value }) => value === picked),
-      Option.match({ onNone: () => cell.set(cell.value), onSome: ({ value }) => cell.set(value) }),
-    );
-
   /** Something that can be done without. Whoever switches it on sees what it needs. */
   const switched = <A, C extends View.Content<M, any>>(
     { path, set, value }: Form.Cell<A | null, Whole>,
@@ -785,43 +781,28 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   const radios = <A extends string | null>(
     cell: Form.Cell<A, Whole>,
     {
-      hint,
-      isColumn = false,
-      isDemanded = false,
-      label,
       options,
+      ...labelled
     }: Labelled & {
-      /** They stand below each other, as befits names that are long, or that need a line about them. */
-      readonly isColumn?: boolean;
-      readonly options: ReadonlyArray<Offered<A & {}>["options"][number] & { readonly about?: string }>;
+      readonly options: ReadonlyArray<
+        Offered<A & {}>["options"][number] & {
+          readonly about?: string;
+          /** What stands at the end of its line, such as what it costs. */
+          readonly end?: string;
+        }
+      >;
     },
-  ) => {
-    const problem = said(form.problem(cell.path));
-    return h.div.class("group").children(
-      h.p
-        .class("group-label")
-        .attr("aria-hidden", "true")
-        .children(label, isDemanded && "*"),
-      form.control(h, cell.path, (within, tell) => {
-        const onPick = (picked: string | undefined) => tell(choose(cell, options, picked));
-        const { value } = cell;
-        const hasProblem = problem !== undefined;
-        return isColumn
-          ? RadioColumn(within, { label, options, value, isRequired: isDemanded, hasProblem, onPick })
-          : RadioGroup(within, {
-              label,
-              orientation: "horizontal",
-              items: options,
-              value,
-              required: isDemanded,
-              error: hasProblem,
-              onPick,
-            });
+  ) =>
+    form.control(h, cell.path, (within, tell) =>
+      Radios<Form.Change<Whole>, A & {}>(within, words, {
+        // One of them is always chosen, or has to be.
+        ...about(cell.path, labelled, true),
+        name: form.id(cell.path),
+        options,
+        value: cell.value,
+        onPick: (picked) => tell(cell.set(picked)),
       }),
-      hint !== undefined && h.p.class("group-hint").children(hint),
-      problem !== undefined && h.p.class("group-problem").attr("role", "alert").children(problem),
     );
-  };
 
   /** The same with a choice of none, which stands last. */
   const optionalRadios = <A extends string>(
@@ -841,23 +822,23 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
             ),
           ),
       },
-      { ...labelled, isColumn: true, options: [...options, { value: noChoice, label: none }] },
+      { ...labelled, options: [...options, { value: noChoice, label: none }] },
     );
 
   /** The same in one button, for two or three short names. */
-  const segments = <A extends string>(cell: Form.Cell<A, Whole>, { hint, label, options }: Offered<A>) =>
-    h.div.class("group").children(
-      h.p.class("group-label").attr("aria-hidden", "true").children(label),
+  const segments = <A extends string>(cell: Form.Cell<A, Whole>, { options, ...labelled }: Offered<A>) =>
+    group(
+      cell.path,
+      labelled,
       form.control(h, cell.path, (within, tell) =>
-        SegmentedButton(within, {
-          ariaLabel: label,
-          required: true,
-          segments: options,
-          value: [cell.value],
-          onChange: ([picked]) => tell(choose(cell, options, picked)),
+        Segments(within, {
+          label: labelled.label,
+          name: form.id(cell.path),
+          options,
+          value: cell.value,
+          onPick: (picked) => tell(cell.set(picked)),
         }),
       ),
-      hint !== undefined && h.p.class("group-hint").children(hint),
     );
 
   const around =
@@ -888,10 +869,10 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
     beside: around("form-beside"),
     /** Sends the form, and says what went wrong. */
-    submit: (label: string, color?: "filled" | "tonal" | "outlined") =>
-      h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission, color)),
+    submit: (label: string, look?: Look) =>
+      h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission, look)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
-    save: () => {
+    save: (look?: Look) => {
       const { known, submission, unsaved } = form;
       const isBehind = form.isRecord && unsaved > 0;
       return h.div
@@ -902,16 +883,19 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
             .class("row")
             .children(
               isBehind && h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
-              isBehind && form.changes(Button(h, { label: common.undo, color: "text" }), known),
-              Submit(h, common.save, submission),
+              isBehind && form.changes(Button(h, { label: common.undo, look: "text" }), known),
+              Submit(h, common.save, submission, look),
             ),
         );
     },
     /** The end of a form that stands beside what it changes: one way on, and one back. */
-    finish: (label: string, back: string) =>
+    finish: (label: string, back: string, look?: Look) =>
       h.div
         .class("stack")
-        .children(Outcome(h, words, form.submission), Finish(h, words, back, Submit(h, label, form.submission), label)),
+        .children(
+          Outcome(h, words, form.submission),
+          Finish(h, words, back, Submit(h, label, form.submission, look), label),
+        ),
     code,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,
@@ -948,6 +932,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Counted) =>
       series(cell, { ...integers, show: format.decimal }, options),
     checkbox,
+    member,
+    everyone,
     drawn,
     switched,
     radios,
@@ -985,19 +971,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         cell.path,
         options,
         form.isRequired(cell, []),
-        ...Array.map(options.options, ({ label, value }) =>
-          form.control(h, `${cell.path}.${value}`, (within, tell) =>
-            Checkbox(within, {
-              checked: Array.contains(cell.value, value),
-              label,
-              name: `${cell.path}.${value}`,
-              onToggle: (isChosen) =>
-                tell(
-                  cell.set(isChosen ? [...cell.value, value] : Array.filter(cell.value, (other) => other !== value)),
-                ),
-            }),
-          ),
-        ),
+        ...Array.map(options.options, ({ label, value }) => member(cell, value, { label })),
       ),
   };
 };

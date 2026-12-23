@@ -1,16 +1,17 @@
 /** A hook: where it leads, what it tells of, and what has become of that. */
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Facts, Moment, Pager } from "#components/Show";
+import { Head } from "#components/Record";
+import { Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DeliveryStatus, needsOfHook, SigningSecret } from "#domain/Hooks";
@@ -131,18 +132,14 @@ export const Hook = Html.component({
 
         const secrets = h.section.class("card stack").children(
           h.h2(own.signature),
-          h.p(own.signatureHint),
           fresh !== null &&
             FreshSecret(h, texts, fresh.secret, Button(h, { label: own.onward, onPress: Message.Kept() })),
           hook.hasFormerSecret
             ? h.div.class("stack").children(h.p(own.former), ForgetButton(h, { props: { subject, label: own.forget } }))
-            : h.div.class("stack").children(
-                h.p(own.renewHint),
-                RenewButton(h, {
-                  props: { subject, label: own.renew },
-                  onEmit: { Done: ({ result }) => Message.Renewed({ fresh: result }) },
-                }),
-              ),
+            : RenewButton(h, {
+                props: { subject, label: own.renew },
+                onEmit: { Done: ({ result }) => Message.Renewed({ fresh: result }) },
+              }),
         );
 
         const deliveries = h.section.class("stack").children(
@@ -190,16 +187,12 @@ export const Hook = Html.component({
               .key(id)
               .class("stack-l stack")
               .children(
-                h.div.class("stack").children(
-                  h.div.class("row").children(page.title(h.h1), HookState(h, texts, hook)),
-                  copied !== undefined &&
-                    !hook.enabled &&
-                    h.p.class("notice").attr("role", "status").children(own.copied),
-                  hook.failingSince !== null &&
-                    h.p.class("notice notice-bad").children(own.failing(words.format.instant(hook.failingSince))),
-                  Facts(h, [[own.channel, `${own.channels[channel]} – ${place}`]]),
-                  mayChange
-                    ? h.div.class("row").children(
+                Head(h, {
+                  title: page.title(h.h1),
+                  state: HookState(h, texts, hook),
+                  about: `${own.channels[channel]} – ${place}`,
+                  actions: mayChange
+                    ? [
                         TestButton(h, { props: { subject, label: own.test, success: own.tested } }),
                         CopyButton(h, {
                           props: { subject, label: own.copy },
@@ -214,13 +207,19 @@ export const Hook = Html.component({
                           },
                           onEmit: { Done: () => Message.Removed() },
                         }),
-                      )
-                    : h.p.class("notice").children(own.beyond),
-                ),
+                      ]
+                    : [],
+                }),
+                copied !== undefined &&
+                  !hook.enabled &&
+                  h.p.class("notice").attr("role", "status").children(own.copied),
+                hook.failingSince !== null &&
+                  h.p.class("notice notice-bad").children(own.failing(words.format.instant(hook.failingSince))),
+                !mayChange && h.p.class("notice").children(own.beyond),
                 mayChange && deliveries,
                 mayChange &&
                   h.section.class("card stack").children(
-                    h.h2(own.tells),
+                    h.h2(own.events),
                     EditForm(h, {
                       props: { subject, initial: filled(hook) },
                       view: (form) => {
@@ -235,12 +234,11 @@ export const Hook = Html.component({
                 mayChange &&
                   h.section.class("card stack").children(
                     h.h2(own.redirect),
-                    h.p(own.redirectHint),
                     RedirectForm(h, {
                       props: { subject, initial: leadingTo[channel] },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
-                        return fields.form(...DestinationInputs(fields, texts, form.whole), fields.save());
+                        return fields.form(...DestinationInputs(fields, texts, form.whole), fields.save("side"));
                       },
                     }),
                   ),

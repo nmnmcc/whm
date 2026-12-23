@@ -17,7 +17,7 @@ const EmptyPage = Component.provide(
   Html.component({ name: "EmptyPage", props: Schema.Struct({}), model: Schema.Null, message: Schema.Never }).make({
     init: () => null,
     update: ($) => $.model,
-    view: (h) => h.main(Heading(h, h.h1("Labels"), add), Empty(h, { icon: "label", text: "There is none.", add })),
+    view: (h) => h.main(Heading(h, h.h1("Labels"), add), Empty(h, { text: "There is none.", add })),
   }),
   [Rights],
 );

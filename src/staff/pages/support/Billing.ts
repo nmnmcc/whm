@@ -51,20 +51,17 @@ export const Billing = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { billables } = texts.billing;
-      const own = texts.support.billing;
       const { ticketId } = h.props;
       return Loaded(h, words, h.queries.card, ({ currency }) =>
         BillForm(h, {
           props: {
             subject: ticketId,
-            success: own.billed,
             initial: { description: "", amount: noNumber, taxable: true, invoicing: "next" },
           },
           onEmit: { Sent: () => Message.Sent() },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              h.p(own.hint),
               fields.text(fields.cell("description"), { label: words.messages.document.description }),
               fields.amount(fields.cell("amount"), currency, { label: words.messages.document.amount }),
               fields.checkbox(fields.cell("taxable"), { label: texts.billing.lines.taxable }),
@@ -72,7 +69,7 @@ export const Billing = Html.component({
                 label: billables.invoicing,
                 options: Array.map(Invoicing.literals, (value) => ({ value, label: billables.invoicings[value] })),
               }),
-              fields.finish(own.bill, StaffRoute.Ticket.href({ params: { id: ticketId } })),
+              fields.finish(words.messages.common.save, StaffRoute.Ticket.href({ params: { id: ticketId } })),
             );
           },
         }),

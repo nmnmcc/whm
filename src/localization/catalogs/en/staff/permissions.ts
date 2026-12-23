@@ -1,8 +1,8 @@
 /** What a role or a key grants. */
 export const permissions = {
   everything: "Everything, now and in the future",
-  nothing: "Nothing yet",
-  presets: "Quick choice",
+  nothing: "None",
+  presets: "Presets",
   onlyLook: "Read only",
   areas: {
     customers: "Customers",
@@ -35,9 +35,9 @@ export const permissions = {
     "billing.disputes.close": "Give up disputes",
     "billing.balances": "See the balances at payment providers",
     "services.passwords": "See and set passwords and transfer codes, sign in to panels",
-    "services.commands": "Have panels and registrars do something",
+    "services.commands": "Run actions at panels and registrars",
     "projects.all": "All projects, not only one’s own",
-    "projects.create": "Start projects",
+    "projects.create": "Create projects",
     "projects.edit": "Edit projects, their links and the time of others",
     "projects.bill": "Bill time worked",
     "settings.panels": "Sign in to the panels of servers",

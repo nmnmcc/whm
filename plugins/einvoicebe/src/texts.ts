@@ -10,8 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "e-invoice.be",
-    about:
-      "An access point in Belgium with a documented API. A sandbox company there sends every document to its own e-mail address instead of through Peppol.",
+    about: "Access point in Belgium",
     settings: {
       apiKey: {
         label: "API key",
@@ -21,8 +20,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "e-invoice.be",
-    about:
-      "位于比利时、API 有公开文档的接入点。那里的沙盒公司会把每份单据发送到自己的电子邮件地址，而不是通过 Peppol 发送。",
+    about: "比利时的接入点",
     settings: {
       apiKey: {
         label: "API 密钥",
@@ -32,8 +30,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "e-invoice.be",
-    about:
-      "位於比利時、API 有公開文件的存取點。那裡的沙箱公司會把每份單據傳送到自己的電子郵件地址，而不是透過 Peppol 傳送。",
+    about: "比利時的存取點",
     settings: {
       apiKey: {
         label: "API 金鑰",
@@ -43,8 +40,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "e-invoice.be",
-    about:
-      "API が公開されているベルギーのアクセスポイントです。サンドボックスの会社は、すべての書類を Peppol ではなく自社のメールアドレスに送信します。",
+    about: "ベルギーのアクセスポイント",
     settings: {
       apiKey: {
         label: "API キー",
@@ -54,8 +50,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "e-invoice.be",
-    about:
-      "Ein Zugangspunkt in Belgien mit dokumentierter API. Ein Sandbox-Unternehmen sendet dort jedes Dokument an seine eigene E-Mail-Adresse statt über Peppol.",
+    about: "Zugangspunkt in Belgien",
     settings: {
       apiKey: {
         label: "API-Schlüssel",
@@ -65,8 +60,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "e-invoice.be",
-    about:
-      "Un point d’accès en Belgique dont l’API est documentée. Une entreprise sandbox y envoie chaque document à sa propre adresse e-mail au lieu de passer par Peppol.",
+    about: "Point d’accès en Belgique",
     settings: {
       apiKey: {
         label: "Clé API",
@@ -76,8 +70,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "e-invoice.be",
-    about:
-      "Um ponto de acesso na Bélgica com API documentada. Uma empresa sandbox de lá envia cada documento ao próprio endereço de e-mail em vez de pelo Peppol.",
+    about: "Ponto de acesso na Bélgica",
     settings: {
       apiKey: {
         label: "Chave de API",

@@ -10,21 +10,22 @@ keeps it and shows it.
 
 | Fields of    | You define them in                           | They are asked                | They are kept with       |
 | ------------ | -------------------------------------------- | ----------------------------- | ------------------------ |
-| customers    | **Setup → Custom fields**                    | at the sign-up or later       | the account              |
+| customers    | **Settings → Custom fields**                 | at the sign-up or later       | the account              |
 | a product    | **Custom fields** on the page of the product | at the checkout               | each service of it       |
-| a department | **Setup → Custom fields**                    | when a ticket is opened there | [the ticket](support.md) |
+| a department | **Settings → Custom fields**                 | when a ticket is opened there | [the ticket](support.md) |
 
 ## A field
 
 - **Name** and **Description** are what people read, in as many languages as you like, as the names of products are.
 - **Key** is how everything else names the field, such as `tax_office`: placeholders, modules, links and
   [the API](api.md). It is there once among the fields of customers, of one product or of one department.
-- **Kind** says what can be filled in: a line or several lines of text, a link, a password, a choice, a tick box or a country.
-  Each choice has a value for programs and a text for people. Once something is filled in, the kind cannot change any more.
+- **Type** says what can be filled in: a line or several lines of text, a link, a password, a choice, a tick box or a
+  country. Each choice has a value for programs and a text for people. Once something is filled in, the kind cannot
+  change any more.
 - **Required** fields cannot be left empty by customers, neither on the pages nor through the API. A required box has to be
   ticked. Staff can leave everything empty, as they may not know it yet. A ticket that comes [by mail](#fields-of-departments)
   begins without them.
-- **Only for staff**: customers neither see it nor learn that it is there, unless you have it printed **On invoices**.
+- **Staff only**: customers neither see it nor learn that it is there, unless you have it printed **On invoices**.
 - **Position** decides the order.
 
 If you remove a field, everything that was filled in for it is gone as well. A field that a campaign or a follow-up
@@ -60,16 +61,16 @@ https://billing.example.com/register?field=tax_office:Berlin&field=newsletter:ye
 
 Any value ticks a box. A password is never taken from an address, as addresses are kept in the history of browsers and in logs.
 
-One field can be the one that asks **Where customers come from**. Its answers make up the
-[report](billing.md#reports) of that name.
+One field can be the one that is marked **Origin of customers**. Its answers make up the [report](billing.md#reports) of
+that name.
 
 ## Fields of products
 
-They are asked at the checkout, for each product in the cart, and not while a product is configured: browsers keep the cart, and
-what is typed here can be a password. For the same reason, whoever fills them in before signing in at the checkout is asked
-once more afterwards. Customers see the values with the service, but cannot change them, as the service was set up
-with them. Staff can, on the page of the service, where they also fill in what is **Only for staff**. Nothing at the panel changes
-by that.
+They are asked at the checkout, for each product in the cart, and not while a product is configured: browsers keep the
+cart, and what is typed here can be a password. For the same reason, whoever fills them in before signing in at the
+checkout is asked once more afterwards. Customers see the values with the service, but cannot change them, as the
+service was set up with them. Staff can, on the page of the service, where they also fill in what is marked **Staff
+only**. Nothing at the panel changes by that.
 
 - The driver of the [panel](integrations.md#panels) is given every value by its key, passwords included. Those that come with
   wsctl take the host name and the root password of [servers](#servers), and use no field that you add yourself.
@@ -106,8 +107,8 @@ like yours, but you do not define them. They come with the registrar of the exte
   page of the domain.
 - Staff change it there with **Edit**. If the domain is registered, the registrar is told at once, together with the contacts
   that the registry has. The form names what a registry does not let anybody change: that is only noted in wsctl.
-- If you give a domain another registrar, that one may ask other fields. A domain that waits to be registered and lacks one of
-  them is in **Reports → Failed work** until staff have filled it in and chosen **Try again**.
+- If you give a domain another registrar, that one may ask other fields. A domain that waits to be registered and lacks
+  one of them is in **Operations → Status → Failed work** until staff have filled it in and chosen **Try again**.
 
 ## Where the values go
 

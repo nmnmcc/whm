@@ -1,6 +1,6 @@
 /** What wsctl is, the way into it, and what it looks like. */
-import { LinkButton } from "@nmnmcc/material/Button";
-import { Shape } from "@nmnmcc/material/Shapes";
+import { LinkButton } from "#components/Button";
+import { Sign } from "#components/Sign";
 
 import { demo } from "../Frame.ts";
 import { Picture } from "../Pictures.ts";
@@ -8,8 +8,8 @@ import { fullName } from "../Project.ts";
 import type { Section } from "./Reader.ts";
 
 export const Opening: Section = (h, to, { language, words: { opening } }) =>
-  h.section.class("loud opening").children(
-    h.div.class("opening-shape").children(Shape(h, { shape: "cookie12Sided", size: 100 })),
+  h.section.class("opening").children(
+    h.div.class("opening-sign").children(Sign(h)),
     h.div
       .class("opening-title")
       .children(
@@ -23,8 +23,8 @@ export const Opening: Section = (h, to, { language, words: { opening } }) =>
         h.div
           .class("ways")
           .children(
-            LinkButton(h, { label: opening.tryIt, icon: "play_arrow", size: "medium", href: to(demo(language)) }),
-            LinkButton(h, { label: opening.read, color: "text", size: "medium", href: to("docs/") }),
+            LinkButton(h, { label: opening.tryIt, look: "main", href: to(demo(language)) }),
+            LinkButton(h, { label: opening.read, look: "text", href: to("docs/") }),
           ),
         h.p.class("fine").children(opening.promise),
       ),

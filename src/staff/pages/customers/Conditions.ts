@@ -211,7 +211,7 @@ export const CustomerInputs = <M, Whole extends object>(
     );
   return fields.group(
     conditions.path,
-    { label: own.conditions, hint: own.conditionsHint },
+    { label: own.conditions },
     facet(of("statuses"), own.status, offers.statuses),
     facet(of("groups"), titles.CustomerGroups, offers.groups),
     facet(of("countries"), own.countries, offers.countries),

@@ -174,7 +174,6 @@ export const ProfileForm = Html.component({
                 Loaded(h, words, gateways, (open) =>
                   fields.optionalSelect(fields.cell("gateway"), {
                     label: own.gateway,
-                    hint: own.gatewayHint,
                     options: Array.map(open, ({ gateway }) => ({
                       value: gateway,
                       label: moduleName(gateway, words.naming),
@@ -207,7 +206,7 @@ export const ProfileForm = Html.component({
               const profile = { ...form.whole, set: (some: Partial<typeof value>) => ({ ...value, ...some }) };
               return fields.form(
                 CommunicationInputs(h, h.reads, fields, profile),
-                fields.checkbox(fields.cell("entryLinks"), { label: own.entryLinks, hint: own.entryLinksHint }),
+                fields.checkbox(fields.cell("entryLinks"), { label: own.entryLinks }),
                 fields.finish(common.save, back),
               );
             },

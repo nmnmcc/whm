@@ -48,9 +48,8 @@ export const VerifyEmail = Html.component({
             isDone
               ? h.p.class("notice notice-good").attr("role", "status").children(texts.done)
               : h.div.class("stack").children(
-                  h.p(texts.intro),
                   VerifyButton(h, {
-                    props: { subject: h.props.route.params.token, label: texts.confirm, look: "primary" },
+                    props: { subject: h.props.route.params.token, label: texts.confirm, look: "main" },
                     onEmit: { Done: () => Message.Verified() },
                   }),
                 ),

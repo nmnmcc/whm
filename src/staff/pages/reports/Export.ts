@@ -1,10 +1,10 @@
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { ListPlaces } from "#components/Address";
+import { LinkButton } from "#components/Button";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
@@ -77,7 +77,6 @@ export const Export = Html.component({
                       LinkButton(h, {
                         label: own.download,
                         icon: "download",
-                        color: "outlined",
                         href: addressIn(visit.site, addresses.reports.exportFile({ params: { id: wanted.id } })),
                       }).attrs({ rel: "external", download: "" }),
                       Menu(h, {

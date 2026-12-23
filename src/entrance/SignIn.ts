@@ -1,14 +1,14 @@
 /** How customers, contacts and staff sign in: on a page for it, or as a part of another one. */
-import { Button } from "@nmnmcc/material/Button";
 import { Redacted, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Page } from "#components/Page";
-import { busy, failed, idle, Outcome, pending, Submission } from "#components/Submission";
+import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Realm } from "#domain/Access";
 import { SignIn as Credentials, SignInAnswer } from "#domain/Credentials";
@@ -122,12 +122,10 @@ export const SignIn = Html.component({
         h.div.class("action").children(
           Button(h, {
             label,
-            icon: "passkey",
-            color: "tonal",
-            disabled: passkey._tag === "Pending",
-            softDisabled: true,
+            icon: "key",
+            isBusy: passkey._tag === "Pending",
             onPress: message,
-          }).attr("aria-busy", busy(passkey)),
+          }),
           Outcome(h, words, passkey),
         );
 

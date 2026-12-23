@@ -76,12 +76,10 @@ export const Domains = Html.component({
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     {
                       name: own.expiresOn,
-                      needsName: true,
                       cell: ({ expiresOn }) => (expiresOn === null ? null : Day(h, words, expiresOn)),
                     },
                     {
                       name: own.registrar,
-                      needsName: true,
                       cell: ({ registrar }) => (registrar === null ? null : moduleName(registrar, words.naming)),
                     },
                     {

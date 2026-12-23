@@ -20,7 +20,7 @@ import type {
 } from "#domain/Vocabulary";
 import { projectStatusName, statusName } from "#localization/Statuses";
 
-import { Badge, type Mood, Tag } from "./Show.ts";
+import { Status, type Mood, Tag } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 type Vocabulary = Wording["messages"]["vocabulary"];
@@ -31,7 +31,7 @@ const badge =
     moods: Readonly<Record<State, Mood>>,
   ) =>
   <M>(h: Html.H<M>, { messages: { vocabulary } }: Wording, state: State) =>
-    Badge(h, moods[state], names(vocabulary)[state]);
+    Status(h, moods[state], names(vocabulary)[state]);
 
 export const CustomerBadge = badge<CustomerStatus>((names) => names.customerStatus, {
   active: "good",
@@ -113,7 +113,7 @@ const moodOf: Readonly<Record<TicketMeaning, Mood>> = {
 /** The status of a ticket, in the colour that the operator chose, or else the one of its meaning. */
 export const TicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatus) =>
   status.hue === null
-    ? Badge(h, moodOf[status.meaning], statusName(words, status))
+    ? Status(h, moodOf[status.meaning], statusName(words, status))
     : Tag(h, status.hue, statusName(words, status));
 
 /** The same for whoever asked. To them, a ticket in which they wrote last is simply open. */
@@ -126,7 +126,7 @@ const projectMoods: Readonly<Record<ProjectMeaning, Mood>> = { open: "good", don
 /** The status of a project, in the colour that the operator chose, or else the one of its meaning. */
 export const ProjectBadge = <M>(h: Html.H<M>, words: Wording, status: ProjectStatus) =>
   status.hue === null
-    ? Badge(h, projectMoods[status.meaning], projectStatusName(words, status))
+    ? Status(h, projectMoods[status.meaning], projectStatusName(words, status))
     : Tag(h, status.hue, projectStatusName(words, status));
 
 /** A domain that leads elsewhere may do so on purpose, as its websites are elsewhere. */

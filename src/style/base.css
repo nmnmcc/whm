@@ -1,0 +1,256 @@
+/* Text, and the measures that everything else is made of. */
+
+:root {
+  --latin: "Inter Variable", Inter;
+  --face: var(--latin), system-ui, "Noto Sans", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
+
+  /*
+   * The sizes of text with their lines, each named by its pixels. There are no others, and text is either regular or bold.
+   * 12 is for tags and scales, 14 for names of fields and notes, 16 for all that is read, 32 for titles and totals.
+   */
+  --size-12: 0.75rem / 1rem;
+  --size-14: 0.875rem / 1.25rem;
+  --size-16: 1rem / 1.5rem;
+  --size-20: 1.25rem / 1.75rem;
+  --size-24: 1.5rem / 2rem;
+  --size-32: 2rem / 2.625rem;
+  --size-48: 3rem / 3.625rem;
+  --size-64: 4rem / 4.75rem;
+  --size-128: 8rem / 8.5rem;
+
+  --gap-xs: 0.25rem;
+  --gap-s: 0.5rem;
+  --gap-m: 1rem;
+  --gap-l: 1.5rem;
+  --gap-xl: 2.5rem;
+  /* Between the content and the edge of the window. */
+  --margin: 2.5rem;
+  --measure: 45rem;
+  /* How high what is always at the top of the window is, and how high a button is. */
+  --bar: 4rem;
+  --control: 2.5rem;
+
+  --corner: 0px;
+
+  /* How long something moves: a colour, a part, a whole page. */
+  --quick: 80ms;
+  --usual: 160ms;
+  --slow: 240ms;
+  --pace: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-corners="soft"] {
+  --corner: 5px;
+}
+[data-corners="round"] {
+  --corner: 16px;
+}
+
+@media (width < 600px) {
+  :root {
+    --margin: 1rem;
+    --bar: 3.5rem;
+    --control: 3rem;
+  }
+}
+
+/* The same characters are drawn differently in each of these languages. */
+:lang(ja) {
+  --face: var(--latin), "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+}
+:lang(zh-Hans) {
+  --face: var(--latin), "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+}
+:lang(zh-Hant) {
+  --face:
+    var(--latin), "PingFang TC", "Microsoft JhengHei UI", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif;
+}
+body [lang] {
+  font-family: var(--face);
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+  background: var(--base);
+  color: var(--ink);
+  accent-color: var(--main);
+  scrollbar-color: var(--dim) transparent;
+  /* What is scrolled to stays clear of the bar and of the heads of tables, which are always in view. */
+  scroll-padding-block: calc(var(--bar) + 5rem) 6rem;
+}
+
+body {
+  margin: 0;
+  font: 400 var(--size-16) var(--face);
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+}
+
+:is(body, [lang]):lang(ja),
+:is(body, [lang]):lang(zh) {
+  line-break: strict;
+  text-autospace: normal;
+}
+:is(body, [lang]):lang(de) {
+  hyphens: auto;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+blockquote,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+fieldset {
+  min-inline-size: 0;
+  border: 0;
+}
+/* It stands inside of the ground like everything else, and not on its edge. */
+legend {
+  float: inline-start;
+  inline-size: 100%;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font: 700 var(--size-16) var(--face);
+  overflow-wrap: anywhere;
+}
+:is(h1, h2, h3, h4):lang(ja) {
+  word-break: auto-phrase;
+}
+h1 {
+  font: 700 var(--size-32) var(--face);
+  letter-spacing: -0.015em;
+}
+
+p {
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+strong,
+b {
+  font-weight: 700;
+}
+small {
+  font: 400 var(--size-14) var(--face);
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+button {
+  border-radius: 0;
+}
+
+::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+code,
+pre {
+  font: 400 var(--size-14) var(--mono);
+}
+pre {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+kbd {
+  display: inline-block;
+  min-inline-size: 1.375rem;
+  padding-inline: 0.3125rem;
+  background: var(--key);
+  font: 400 var(--size-14) var(--face);
+  text-align: center;
+  white-space: nowrap;
+}
+
+img,
+svg {
+  display: block;
+  max-inline-size: 100%;
+}
+
+dialog,
+[popover] {
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+/* A part that has nothing to show now takes no room among others. */
+:where(div, section, ul, ol):empty:where(:is(.stack, .form, .beside, .message) > *) {
+  display: none;
+}
+/* Where no script runs, none can show it. */
+@media (scripting: none) {
+  .early > [data-told="stuck"] {
+    display: flex !important;
+  }
+}
+
+/* Only heard. */
+.unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}

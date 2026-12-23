@@ -77,11 +77,7 @@ export const Credit = Html.component({
                 h.div.class("columns").children(
                   h.section
                     .class("stack")
-                    .children(
-                      h.h2(own.balance),
-                      h.p.class("figure").children(format.money(credit.balance)),
-                      h.p(own.about),
-                    ),
+                    .children(h.h2(own.balance), h.p.class("figure").children(format.money(credit.balance))),
                   h.section.class("card stack").children(
                     h.h2(own.buy),
                     refusal(credit) === undefined

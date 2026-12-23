@@ -9,7 +9,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
-import { Badge, Empty, Facts, Moment, Pager } from "#components/Show";
+import { Status, Empty, Facts, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type DailyRun, inOrder } from "#domain/DailyWork";
@@ -90,7 +90,7 @@ export const DailyWork = Html.component({
       const { search } = h.props.route;
       const { before, open } = search;
       const listed = before === undefined ? {} : { before };
-      const order = (label: string, tasks: DailyRun["tasks"], look: "plain" | "usual") =>
+      const order = (label: string, tasks: DailyRun["tasks"], look: "text" | "side") =>
         DailyButton(h, {
           props: { subject: tasks, label, look, success: own.ordered },
           onEmit: { Done: ({ result }) => Message.Ordered({ id: result }) },
@@ -115,7 +115,6 @@ export const DailyWork = Html.component({
                   : run.progress !== "over" && own.progress[run.progress],
               ],
             ]),
-            run.progress === "broken_off" && h.p(own.broken),
             Table(h, words, {
               // Of all of the work, what there was nothing to do for is only in the way of the rest.
               rows: run.tasks === null ? Array.filter(counts, ({ done, failed }) => done + failed > 0) : counts,
@@ -129,17 +128,16 @@ export const DailyWork = Html.component({
                       h.a
                         .attr("href", StaffRoute.DailyWork.href({ search: { ...listed, open: id, task } }))
                         .children(vocabulary.dailyTask[task]),
-                      failed > 0 && order(own.orderOne, [task], "plain"),
+                      failed > 0 && order(own.orderOne, [task], "text"),
                     ),
                 },
-                { name: own.done, cell: ({ done }) => format.number(done), isNumber: true, needsName: true },
+                { name: own.done, cell: ({ done }) => format.number(done), isNumber: true },
                 {
                   name: own.failed,
-                  cell: ({ failed }) => (failed > 0 ? Badge(h, "bad", format.number(failed)) : format.number(failed)),
+                  cell: ({ failed }) => (failed > 0 ? Status(h, "bad", format.number(failed)) : format.number(failed)),
                   isNumber: true,
-                  needsName: true,
                 },
-                { name: own.took, cell: ({ took }) => format.duration(took), isNumber: true, needsName: true },
+                { name: own.took, cell: ({ took }) => format.duration(took), isNumber: true },
               ],
             }),
             isTold &&
@@ -188,8 +186,8 @@ export const DailyWork = Html.component({
         props: { title: texts.titles.DailyWork },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.about, actions: [order(own.order, null, "usual")] }),
-            DailyTop(h, { props: { current: "DailyWork" } }),
+            Head(h, { title: page.title(h.h1), actions: [order(own.order, null, "side")] }),
+            DailyTop(h, { props: {} }),
             Panes(h, {
               list: (isWide) =>
                 Loaded(h, words, h.queries.runs, (runs) => {
@@ -213,21 +211,20 @@ export const DailyWork = Html.component({
                               isBad ? own.failedCount(format.count(failed)) : "",
                             ],
                             createdAt,
-                            icon: isBad ? "error" : progress === "over" ? "task_alt" : "pending",
+                            icon: isBad ? "warning" : progress === "over" ? "check" : "schedule",
                             isBad,
                             href: StaffRoute.DailyWork.href({ search: { ...listed, open: id } }),
                             isOpen: id === open,
                             isWide,
                           });
                         })
-                      : Empty(h, { icon: "event_repeat", text: own.none }),
+                      : Empty(h, { text: own.none }),
                     Pager(h, words, before, nextOf(runs), (more) => StaffRoute.DailyWork.href({ search: more })),
                   );
                 }),
               entry: open === undefined ? null : entry(open),
               back: { label: texts.logs.toList, href: StaffRoute.DailyWork.href({ search: listed }) },
-              none: own.choose,
-              icon: "event_repeat",
+              none: texts.logs.noneOpen,
             }),
           ),
       });

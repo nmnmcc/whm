@@ -8,7 +8,8 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Facts, Moment } from "#components/Show";
+import { Head } from "#components/Record";
+import { Status, Facts, Moment } from "#components/Show";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
@@ -93,16 +94,17 @@ export const Article = Html.component({
           props: { title: name },
           view: (page) =>
             h.section.class("stack").children(
-              h.div
-                .class("row-apart")
-                .children(
-                  page.title(h.h1),
-                  readers === "everyone"
-                    ? h.a
-                        .attrs({ href: CustomerRoute.Article.href({ params: { id } }), rel: "external" })
-                        .children(own.look)
-                    : Badge(h, "quiet", words.messages.vocabulary.readers[readers]),
-                ),
+              Head(h, {
+                title: page.title(h.h1),
+                state: readers !== "everyone" && Status(h, "quiet", words.messages.vocabulary.readers[readers]),
+                actions: [
+                  readers === "everyone" &&
+                    h.a
+                      .class("button")
+                      .attrs({ href: CustomerRoute.Article.href({ params: { id } }), rel: "external" })
+                      .children(own.look),
+                ],
+              }),
               h.div.class("beside").children(
                 Loaded(h, words, h.queries.categories, (categories) =>
                   EditForm(h, {
@@ -125,7 +127,6 @@ export const Article = Html.component({
                     Unfold(
                       h,
                       own.counts,
-                      h.p.class("faint small").children(own.countsHint),
                       CountsForm(h, {
                         props: { subject: id, initial: { views, useful, useless } },
                         view: (form) => {
@@ -140,13 +141,13 @@ export const Article = Html.component({
                       }),
                     ),
                   ),
-                  h.div.class("card").children(PictureForm(h, {})),
+                  h.div.class("card").children(PictureForm(h, { props: { isMain: false } })),
                   RemoveButton(h, {
                     props: {
                       subject: id,
                       label: words.messages.common.remove,
                       look: "bad",
-                      doubt: { question: own.question(name), consequence: own.consequence },
+                      doubt: { question: texts.catalog.question(name), consequence: texts.catalog.consequence },
                     },
                     onEmit: { Done: () => Message.Removed() },
                   }),

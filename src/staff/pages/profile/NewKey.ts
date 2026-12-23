@@ -1,9 +1,9 @@
 /** A new key for a program of an administrator. It is shown once, with a call that tries it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Redacted, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -90,14 +90,14 @@ export const NewKey = Html.component({
                     const networks = fields.cell("networks");
                     return fields.sheet(
                       h.div.class("columns").children(
-                        fields.text(fields.cell("description"), { label: own.description, hint: own.descriptionHint }),
+                        fields.text(fields.cell("description"), { label: own.description }),
                         fields.select(
                           { ...days, value: `${days.value}`, set: (chosen) => days.set(lifetimes[chosen]) },
                           {
                             label: own.days,
                             options: Array.map(Struct.keys(lifetimes), (value) => ({
                               value,
-                              label: value === "null" ? own.forever : own.forDays(value),
+                              label: value === "null" ? own.endless : own.forDays(value),
                             })),
                           },
                         ),
@@ -106,7 +106,7 @@ export const NewKey = Html.component({
                         permissionFields(h, words, fields, texts, fields.cell("permissions"), {
                           label: own.permissions,
                           may: visit.may,
-                          everything: { label: own.asOwn, hint: own.asOwnHint },
+                          everything: own.asOwner,
                         }),
                       ),
                       Unfold(

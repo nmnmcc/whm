@@ -1,5 +1,4 @@
 /** What a mail says: a tab for each language, and within it the mail to write and beside it how it arrives. */
-import { Tabs } from "@nmnmcc/material/Tabs";
 import { Array, Option, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, type View } from "effect/ui";
@@ -10,6 +9,7 @@ import { explain } from "#components/Failure";
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { Views } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
 import type { Draft } from "#domain/Message";
@@ -102,7 +102,7 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
     written,
     writtenLabel,
     wrong = [],
-    wrongLabel,
+    wrongLabel = "",
   }: {
     readonly language: Language;
     readonly written: ReadonlyArray<Language>;
@@ -113,30 +113,24 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
   },
   ...panel: C
 ) =>
-  h.div.class("stack", Array.isReadonlyArrayEmpty(wrong) && "languages-right").children(
-    Tabs(h, {
-      label: words.messages.common.language,
-      variant: "secondary",
-      scrollable: true,
-      value: language,
-      tabs: Array.map(Language.literals, (value) => ({
-        value,
+  h.div.class("stack").children(
+    Views(
+      h,
+      words.messages.common.language,
+      Array.map(Language.literals, (value) => ({
         label: endonyms[value],
-        ...(Array.contains(wrong, value)
-          ? { badge: "!", badgeLabel: wrongLabel }
-          : { badge: Array.isReadonlyArrayEmpty(wrong) && Array.contains(written, value), badgeLabel: writtenLabel }),
+        mark: Array.contains(wrong, value)
+          ? { icon: "warning" as const, label: wrongLabel }
+          : Array.isReadonlyArrayEmpty(wrong) && Array.contains(written, value)
+            ? { icon: "check" as const, label: writtenLabel }
+            : undefined,
+        isCurrent: value === language,
+        onPress: onSelect(value),
       })),
-      onSelect: (chosen) =>
-        onSelect(
-          Option.getOrElse(
-            Array.findFirst(Language.literals, (value) => value === chosen),
-            () => language,
-          ),
-        ),
-    }),
+    ),
     h.div
       .key(language)
-      .attrs({ role: "tabpanel", "aria-label": endonyms[language] })
+      .attrs({ role: "group", "aria-label": endonyms[language] })
       .children(...panel),
   );
 
@@ -185,7 +179,7 @@ export const DraftFields = <M, Whole extends object>(
           Option.match(attempt, {
             onNone: () => null,
             onSome: (tried) =>
-              TestButton(h, { props: { subject: tried, label: own.test, look: "plain", success: own.tested } }),
+              TestButton(h, { props: { subject: tried, label: own.test, look: "text", success: own.tested } }),
           }),
         ),
         Option.match(attempt, {

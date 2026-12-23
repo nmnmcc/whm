@@ -1,10 +1,10 @@
 /** What the rules of a form lead to, as they stand there at the moment. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Order, pipe, Schema, Struct } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { WrittenAddress } from "#components/Address";
+import { Icon, type IconName } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
@@ -44,7 +44,7 @@ export const Letterhead = <M>(
   );
 
 /** Something that happens some days before or after a day. Nothing happens on a day that nobody has written yet. */
-const on = (day: number | null, icon: string, text: string) =>
+const on = (day: number | null, icon: IconName, text: string) =>
   day === null || !Number.isFinite(day) ? [] : [{ day, icon, text }];
 
 /** What becomes of a renewal that stays unpaid, day by day around the day on which it is due. */
@@ -62,7 +62,7 @@ export const DueDates = <M>(
     const days = values.invoiceDaysFor[kind];
     const name = kind === "domains" ? titles.Domains : messages.vocabulary.cycle[kind];
     const text = values.applyCredit ? own.invoicedWithCreditFor(name) : own.invoicedFor(name);
-    return on(days === null ? null : 0 - days, "receipt_long", text);
+    return on(days === null ? null : 0 - days, "invoice", text);
   });
   const othersAlike = Array.some(Renewed.literals, (kind) => values.invoiceDaysFor[kind] === null);
   // What is being typed may not be a number yet.
@@ -71,49 +71,45 @@ export const DueDates = <M>(
   const events = [
     ...on(
       othersAlike ? 0 - values.invoiceDaysBefore : null,
-      "receipt_long",
+      "invoice",
       values.applyCredit ? own.invoicedWithCredit : own.invoiced,
     ),
     ...ownDays,
     ...on(values.remindDaysBefore === null ? null : 0 - values.remindDaysBefore, "mail", own.reminded),
-    ...on(0 - values.chargeDaysBefore, "credit_card", own.charged),
-    ...Array.flatMap(retries, (time) =>
-      on(time * again.every - values.chargeDaysBefore, "credit_card", own.chargedAgain),
-    ),
-    ...Array.flatMap(values.overdueNoticeDays, (day) => on(day, "notifications", own.noticed)),
-    ...on(values.lateFee === null ? null : values.lateFee.after, "add_card", own.fee),
-    ...on(values.suspendAfter, "pause_circle", own.suspended),
+    ...on(0 - values.chargeDaysBefore, "payment", own.charged),
+    ...Array.flatMap(retries, (time) => on(time * again.every - values.chargeDaysBefore, "payment", own.chargedAgain)),
+    ...Array.flatMap(values.overdueNoticeDays, (day) => on(day, "bell", own.noticed)),
+    ...on(values.lateFee === null ? null : values.lateFee.after, "add", own.fee),
+    ...on(values.suspendAfter, "suspend", own.suspended),
     ...on(values.terminateAfter, "delete", own.terminated),
   ];
   const days = Array.sort(Array.dedupe(Array.map(events, Struct.get("day"))), Order.Number);
   return h.aside.class("card stack stays").children(
     h.h2(own.title),
-    h.ol.class("timeline").children(
+    h.ol.class("timeline timeline-below").children(
       ...Array.map(days, (day) =>
         h.li
           .key(`${day}`)
-          .attr("data-due", day === 0 ? "" : undefined)
+          .class(day < 0 ? "timeline-past" : day === 0 ? "timeline-now" : "timeline-next")
           .children(
             h.p
               .class("timeline-day")
               .children(
                 day === 0 ? own.due : day < 0 ? own.before(format.count(0 - day)) : own.after(format.count(day)),
               ),
-            ...pipe(
-              events,
-              Array.filter((event) => event.day === day),
-              Array.map(({ icon, text }) =>
-                h.p.key(text).class("timeline-event").children(Icon(h, icon), h.span(text)),
+            h.div.children(
+              ...pipe(
+                events,
+                Array.filter((event) => event.day === day),
+                Array.map(({ icon, text }) =>
+                  h.p.key(text).class("timeline-event").children(Icon(h, icon), h.span(text)),
+                ),
               ),
             ),
           ),
       ),
     ),
-    h.p(
-      own.others,
-      " ",
-      h.a.attr("href", StaffRoute.Settings.href({ params: { section: other } })).children(settings.section[other]),
-    ),
+    h.p(h.a.attr("href", StaffRoute.Settings.href({ params: { section: other } })).children(settings.section[other])),
   );
 };
 

@@ -111,9 +111,7 @@ export const Help = Html.component({
                     h.div
                       .class("stack")
                       .children(
-                        Array.isReadonlyArrayEmpty(articles) &&
-                          Array.isReadonlyArrayEmpty(downloads) &&
-                          h.p(own.nothing),
+                        Array.isReadonlyArrayEmpty(articles) && Array.isReadonlyArrayEmpty(downloads) && h.p(own.empty),
                         h.ul.class("tree").children(...ArticleEntries(h, words, articles)),
                         Array.isReadonlyArrayNonEmpty(downloads) &&
                           h.section
@@ -146,7 +144,7 @@ export const Help = Html.component({
                 ),
             h.p
               .class("row")
-              .children(own.ask, h.a.attr("href", CustomerRoute.NewTicket.href()).children(texts.titles.NewTicket)),
+              .children(h.a.attr("href", CustomerRoute.NewTicket.href()).children(texts.titles.NewTicket)),
           ),
       });
     },

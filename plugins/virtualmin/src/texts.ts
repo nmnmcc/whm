@@ -10,12 +10,12 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "Virtualmin",
-    about: "Sets up web hosting accounts on servers with Virtualmin.",
+    about: "Web hosting accounts",
     access: {
       user: {
         name: {
           label: "User name",
-          hint: "The master administrator, such as root. Virtualmin lets nobody else use its remote API.",
+          hint: "Master administrator, such as root",
         },
         secret: { label: "Password" },
       },
@@ -29,10 +29,10 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "Virtualmin",
-    about: "在装有 Virtualmin 的服务器上开通虚拟主机账户。",
+    about: "虚拟主机账户",
     access: {
       user: {
-        name: { label: "用户名", hint: "主管理员，例如 root。Virtualmin 的远程 API 仅限主管理员使用。" },
+        name: { label: "用户名", hint: "主管理员，例如 root" },
         secret: { label: "密码" },
       },
     },
@@ -45,10 +45,10 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "Virtualmin",
-    about: "在裝有 Virtualmin 的伺服器上開通虛擬主機帳戶。",
+    about: "虛擬主機帳戶",
     access: {
       user: {
-        name: { label: "使用者名稱", hint: "主管理員，例如 root。Virtualmin 的遠端 API 僅限主管理員使用。" },
+        name: { label: "使用者名稱", hint: "主管理員，例如 root" },
         secret: { label: "密碼" },
       },
     },
@@ -61,12 +61,12 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "Virtualmin",
-    about: "Virtualmin を備えたサーバーに、レンタルサーバーのアカウントを作成します。",
+    about: "レンタルサーバーのアカウント",
     access: {
       user: {
         name: {
           label: "ユーザー名",
-          hint: "root などのマスター管理者です。Virtualmin のリモート API はマスター管理者しか使えません。",
+          hint: "マスター管理者（例：root）",
         },
         secret: { label: "パスワード" },
       },
@@ -80,12 +80,12 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Virtualmin",
-    about: "Richtet Webhosting-Konten auf Servern mit Virtualmin ein.",
+    about: "Webhosting-Konten",
     access: {
       user: {
         name: {
           label: "Benutzername",
-          hint: "Das Master-Administrationskonto, etwa root. Nur ihm erlaubt Virtualmin die Remote-API.",
+          hint: "Master-Administrationskonto, zum Beispiel root",
         },
         secret: { label: "Passwort" },
       },
@@ -99,12 +99,12 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "Virtualmin",
-    about: "Crée des comptes d’hébergement web sur des serveurs équipés de Virtualmin.",
+    about: "Comptes d’hébergement web",
     access: {
       user: {
         name: {
           label: "Nom d’utilisateur",
-          hint: "Le compte d’administration principal, par exemple root. Virtualmin ne permet à aucun autre compte d’utiliser son API distante.",
+          hint: "Compte d’administration principal, par exemple root",
         },
         secret: { label: "Mot de passe" },
       },
@@ -118,12 +118,12 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "Virtualmin",
-    about: "Cria contas de hospedagem de sites em servidores com Virtualmin.",
+    about: "Contas de hospedagem de sites",
     access: {
       user: {
         name: {
           label: "Nome de usuário",
-          hint: "A conta de administração principal, como root. O Virtualmin não deixa nenhuma outra conta usar a API remota.",
+          hint: "Conta de administração principal, por exemplo root",
         },
         secret: { label: "Senha" },
       },

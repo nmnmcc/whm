@@ -44,7 +44,7 @@ export const Brief = <
             .class("stack")
             .children(
               h.p.class("faint").children(empty.text ?? words.messages.common.nothing),
-              empty.add !== null && Opening(h, { props: { icon: "add", ...empty.add, look: "first" } }),
+              empty.add !== null && Opening(h, { props: { icon: "add", ...empty.add, look: "side" } }),
             )
         : h.ul
             .class("brief")

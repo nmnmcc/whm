@@ -98,7 +98,6 @@ export const Registrar = Html.component({
                     props: {
                       id,
                       label: moving.showCode,
-                      hint: moving.codeHint,
                       nothing: moving.mailed(registrant.email),
                     },
                   }),

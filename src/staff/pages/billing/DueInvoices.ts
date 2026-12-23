@@ -53,9 +53,8 @@ export const DueInvoices = Html.component({
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(
-            h.p(own.dueHint),
             fields.checkbox(fields.cell("notify"), { label: own.dueNotify }),
-            fields.finish(own.due, StaffRoute.Customer.href({ params: { id } })),
+            fields.submit(own.due, "side"),
           );
         },
       });

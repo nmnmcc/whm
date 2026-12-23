@@ -1,16 +1,16 @@
 /** The first page of the staff: cards that each of them puts in order, folds and hides where they are. */
-import { IconButton } from "@nmnmcc/material/IconButton";
 import { Array, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { IconButton } from "#components/Button";
 import { explain, Failure } from "#components/Failure";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { told } from "#components/Submission";
+import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { type Arrangement, looking, Part } from "#domain/Arrangement";
 import { stepsLeft } from "#domain/Health";
@@ -125,8 +125,8 @@ export const Overview = Html.component({
                 h.h2.ref(Name.at(part)).id(heading).attr("tabindex", "-1").children(name),
                 look === "folded" &&
                   IconButton(h, {
-                    icon: "expand_more",
-                    ariaLabel: own.unfoldPart(name),
+                    icon: "down",
+                    label: own.unfoldPart(name),
                     onPress: Message.Unfolded({ part }),
                   }),
                 PartMenu(h, {
@@ -136,15 +136,16 @@ export const Overview = Html.component({
                     label: own.arrangePart(name),
                     entries: [
                       look === "folded"
-                        ? { name: "unfold", label: own.unfold, icon: "unfold_more" }
-                        : { name: "fold", label: own.fold, icon: "unfold_less" },
-                      ...(place === 0
-                        ? []
-                        : [{ name: "earlier", label: own.earlier, icon: "arrow_upward", success: placed(place) }]),
-                      ...(place === shown.length - 1
-                        ? []
-                        : [{ name: "later", label: own.later, icon: "arrow_downward", success: placed(place + 2) }]),
-                      { name: "hide", label: own.hide, icon: "visibility_off", success: own.hidden(name) },
+                        ? { name: "unfold", label: own.unfold, icon: "down" }
+                        : { name: "fold", label: own.fold, icon: "up" },
+                      place > 0 && { name: "earlier", label: own.earlier, icon: "up", success: placed(place) },
+                      place < shown.length - 1 && {
+                        name: "later",
+                        label: own.later,
+                        icon: "down",
+                        success: placed(place + 2),
+                      },
+                      { name: "hide", label: own.hide, icon: "eye", success: own.hidden(name) },
                     ],
                   },
                   onEmit: {
@@ -172,7 +173,7 @@ export const Overview = Html.component({
                       ...Array.map(hiddenIn(parts), (part) => ({
                         name: part,
                         label: own.show(names[part]),
-                        icon: "visibility",
+                        icon: "eye" as const,
                       })),
                       { name: "asRole", label: own.asRole, icon: isOwn ? "undo" : "check", success: own.isAsRole },
                     ],

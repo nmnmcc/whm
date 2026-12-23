@@ -1,17 +1,18 @@
 /** One service: what it is, how it stands, and what its customer can do with it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { keptFacts } from "#components/CustomFields";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Head, Part } from "#components/Record";
+import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
+import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { type CustomerNeed, mayAccess } from "#domain/Access";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -24,7 +25,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Ask } from "../support/Ask.ts";
-import { Access } from "./Access.ts";
+import { Access, Entrance } from "./Access.ts";
 import { Addons } from "./Addons.ts";
 import { CancelForm } from "./CancelForm.ts";
 import { GetService } from "./GetService.ts";
@@ -101,7 +102,9 @@ export const Service = Html.component({
               h.p(cancellation === "immediate" || nextDue === null ? own.endsNow : own.endsOn(format.day(nextDue))),
               cancellation === "end_of_period" &&
                 may("support") &&
-                h.a.attr("href", CustomerRoute.NewTicket.href({ search: { service: id } })).children(own.keep),
+                h.a
+                  .attr("href", CustomerRoute.NewTicket.href({ search: { service: id } }))
+                  .children(texts.titles.NewTicket),
             ),
       ];
 
@@ -125,110 +128,126 @@ export const Service = Html.component({
         return Page(h, {
           props: { title: domain === null ? name : texts.services.title(name, format.host(domain)), isPrivate: true },
           view: (page) =>
-            h.section.class("stack stack-l").children(
-              Head(h, {
-                title: page.title(h.h1),
-                state: ServiceBadge(h, words, status),
-                actions: [
-                  canChange &&
-                    LinkButton(h, {
-                      label: upgrade.link,
-                      color: "outlined",
-                      href: CustomerRoute.ServiceUpgrade.href({ params: { id } }),
-                    }),
-                  canCancel &&
-                    ServiceMenu(h, {
-                      props: {
-                        subject: id,
-                        entries: [
-                          {
-                            label: cancel.title,
-                            icon: "cancel",
-                            isBad: true,
-                            href: CustomerRoute.Service.href({ params: { id }, search: { form: "cancel" } }),
-                          },
-                        ],
-                      },
-                    }),
-                ],
-              }),
-              ...state(service),
-              isLiveService(status) && ServiceIssues(h, { props: { id } }),
-              isLiveService(status) &&
-                (server !== null || ip !== "" || username !== "") &&
-                Access(h, {
-                  props: {
-                    id,
-                    title,
-                    mayOpen: hasPanel && may("services.access"),
-                    username,
-                    server: server?.hostname ?? null,
-                    ip,
-                    nameservers: server?.nameservers ?? [],
-                    isChanging: form === "password",
-                  },
-                }),
-              // Only the domains of services that run are looked at.
-              isActive &&
-                domain !== null &&
-                site.looksAtDomains &&
-                ServiceLook(h, {
-                  props: {
-                    id,
-                    domain,
-                    ip,
-                    nameservers: server?.nameservers ?? [],
-                    registration: registration !== null && may("domains.change") ? registration.id : null,
-                  },
-                }),
-              hasPanel &&
-                Panel(h, {
-                  props: {
-                    id,
-                    title,
-                    mayOpen: may("services.access"),
-                    mayChange: may("services.change"),
-                    isAdding: form === "mailbox",
-                  },
-                }),
-              Part(
+            h.div.class("as-is").children(
+              Detail(
                 h,
-                { title: own.billing },
-                Facts(h, [
-                  [
-                    own.parent,
-                    parent === null
-                      ? null
-                      : h.a
-                          .attr("href", CustomerRoute.Service.href({ params: { id: parent.id } }))
-                          .children(nameOf(parent)),
+                {
+                  title: page.title(h.h1),
+                  state: ServiceBadge(h, words, status),
+                  actions: [
+                    hasPanel && may("services.access") && Entrance(h, { props: { id } }),
+                    canChange &&
+                      LinkButton(h, {
+                        label: upgrade.link,
+                        href: CustomerRoute.ServiceUpgrade.href({ params: { id } }),
+                      }),
+                    canCancel &&
+                      ServiceMenu(h, {
+                        props: {
+                          subject: id,
+                          entries: [
+                            {
+                              label: cancel.title,
+                              icon: "close",
+                              isBad: true,
+                              href: CustomerRoute.Service.href({ params: { id }, search: { form: "cancel" } }),
+                            },
+                          ],
+                        },
+                      }),
                   ],
-                  [list.nextPayment, cancellation === null ? dayOf(nextDue) : null],
-                  [list.price, recurring.amount > 0 ? format.money(recurring) : null],
-                  [own.cycle, vocabulary.cycle[cycle]],
-                  [own.completesOn, dayOf(completesOn)],
-                  [own.lastDay, dayOf(endsOn)],
-                  ...Array.map(options, (option): [string, string] => [
-                    words.translate(option.name),
-                    option.kind === "quantity" ? format.number(option.quantity) : words.translate(option.value),
+                  notices: state(service),
+                  figures: Figures(h, [
+                    [list.service, domain === null ? null : name],
+                    [list.nextPayment, cancellation === null ? dayOf(nextDue) : null],
+                    [
+                      list.price,
+                      recurring.amount > 0
+                        ? h.div(format.money(recurring), h.div.class("faint small").children(vocabulary.cycle[cycle]))
+                        : null,
+                    ],
                   ]),
-                  ...keptFacts(words, service.fields),
-                  [own.since, Day(h, words, registeredOn)],
-                  [
-                    own.order,
-                    order === null
-                      ? null
-                      : may("orders")
-                        ? h.a
-                            .attr("href", CustomerRoute.Order.href({ params: { id: order.id } }))
-                            .children(order.number)
-                        : order.number,
+                  timeline: Timeline(h, words, isLiveService(status) ? vocabulary.serviceStatus[status] : null, [
+                    [own.since, registeredOn],
+                    [list.nextPayment, cancellation === null ? nextDue : null],
+                    [own.completesOn, completesOn],
+                    [own.lastDay, endsOn],
+                  ]),
+                  aside: [
+                    Part(
+                      h,
+                      { title: own.billing },
+                      Facts(h, [
+                        [
+                          own.parent,
+                          parent === null
+                            ? null
+                            : h.a
+                                .attr("href", CustomerRoute.Service.href({ params: { id: parent.id } }))
+                                .children(nameOf(parent)),
+                        ],
+                        ...Array.map(options, (option): [string, string] => [
+                          words.translate(option.name),
+                          option.kind === "quantity" ? format.number(option.quantity) : words.translate(option.value),
+                        ]),
+                        ...keptFacts(words, service.fields),
+                        [
+                          own.order,
+                          order === null
+                            ? null
+                            : may("orders")
+                              ? h.a
+                                  .attr("href", CustomerRoute.Order.href({ params: { id: order.id } }))
+                                  .children(order.number)
+                              : order.number,
+                        ],
+                      ]),
+                    ),
+                    Ask(h, { props: { about: { service: id } } }),
                   ],
-                ]),
+                },
+                isLiveService(status) && ServiceIssues(h, { props: { id } }),
+                isLiveService(status) &&
+                  (server !== null || ip !== "" || username !== "") &&
+                  Access(h, {
+                    props: {
+                      id,
+                      title,
+                      mayOpen: hasPanel && may("services.access"),
+                      username,
+                      server: server?.hostname ?? null,
+                      ip,
+                      nameservers: server?.nameservers ?? [],
+                      isChanging: form === "password",
+                    },
+                  }),
+                // Only the domains of services that run are looked at.
+                isActive &&
+                  domain !== null &&
+                  site.looksAtDomains &&
+                  ServiceLook(h, {
+                    props: {
+                      id,
+                      domain,
+                      ip,
+                      nameservers: server?.nameservers ?? [],
+                      registration: registration !== null && may("domains.change") ? registration.id : null,
+                    },
+                  }),
+                hasPanel &&
+                  Panel(h, {
+                    props: {
+                      id,
+                      title,
+                      mayOpen: may("services.access"),
+                      mayChange: may("services.change"),
+                      isAdding: form === "mailbox",
+                    },
+                  }),
+                isOpen && isActive && may("orders") && site.renewAhead && RenewalOffers(h, { props: { service: id } }),
+                isActive && ServiceFiles(h, { props: { id } }),
+                parent === null && Addons(h, { props: { id, addons, canAdd: isOpen && may("orders") } }),
               ),
-              isOpen && isActive && may("orders") && site.renewAhead && RenewalOffers(h, { props: { service: id } }),
-              isActive && ServiceFiles(h, { props: { id } }),
-              parent === null && Addons(h, { props: { id, addons, canAdd: isOpen && may("orders") } }),
               Front(h, {
                 key: "cancel",
                 props: { title: form === "cancel" && canCancel ? cancel.title : null, name: "form" },
@@ -242,7 +261,6 @@ export const Service = Html.component({
                   }),
                 },
               }),
-              Ask(h, { props: { about: { service: id } } }),
             ),
         });
       });

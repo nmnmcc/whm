@@ -101,7 +101,7 @@ export const Panel = Html.component({
         may.has("unsuspend") &&
         WorkButton(h, {
           key: "unsuspend",
-          props: { subject: { id, work: { _tag: "Unsuspend" } }, label: own.unsuspend, look: "primary" },
+          props: { subject: { id, work: { _tag: "Unsuspend" } }, label: own.unsuspend, look: "main" },
         });
       // Whoever suspends a service once more gives another reason for it.
       const suspending = () =>
@@ -115,7 +115,7 @@ export const Panel = Html.component({
             may.has("create") &&
               WorkButton(h, {
                 key: "create",
-                props: { subject: { id, work: { _tag: "Create" } }, label: own.activate, look: "primary" },
+                props: { subject: { id, work: { _tag: "Create" } }, label: own.activate, look: "main" },
               }),
             unsuspending(),
             suspending(),
@@ -124,9 +124,9 @@ export const Panel = Html.component({
                 key: "terminate",
                 props: {
                   subject: { id, work: { _tag: "Terminate" } },
-                  label: own.end,
+                  label: own.terminate,
                   look: "bad",
-                  doubt: { question: own.endQuestion(name), consequence: own.endConsequence },
+                  doubt: { question: own.terminateQuestion(name), consequence: own.endConsequence },
                 },
               }),
           ),
@@ -136,12 +136,11 @@ export const Panel = Html.component({
         h.h2(own.server),
         Loaded(h, words, h.queries.abilities, ({ actions: machine, login, password, usage }) =>
           h.div.class("stack").children(
-            mayWork && may.has("create") && h.p(own.createHint),
             h.div.class("row").children(
               may.has("create") &&
                 WorkButton(h, {
                   key: "create",
-                  props: { subject: { id, work: { _tag: "Create" } }, label: own.create, look: "primary" },
+                  props: { subject: { id, work: { _tag: "Create" } }, label: own.create, look: "main" },
                 }),
               unsuspending(),
               may.has("login") &&
@@ -179,7 +178,6 @@ export const Panel = Html.component({
                   },
                 }),
             ),
-            mayWork && may.has("change") && h.p.class("faint small").children(own.changeHint),
             mayWork &&
               Array.isReadonlyArrayNonEmpty(machine) &&
               Machine(h, { props: { id, title: name, actions: machine } }),

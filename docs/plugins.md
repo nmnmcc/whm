@@ -83,18 +83,18 @@ each one that cannot be loaded, with the reasons, and so does [`doctor`](install
 
 ## On, off, and gone
 
-**Setup → Plugins** lists every plugin, where it came from, what it brings with links to where each is set up, what it
-[hears of](#hearing-of-what-happens), and when a call of one of its modules last failed, with a link to those calls in
-**Reports → Module calls**.
+**Settings → Plugins** lists every plugin, where it came from, what it brings with links to where each is set up, what
+it [hears of](#hearing-of-what-happens), and when a call of one of its modules last failed, with a link to those calls
+in **Operations → Records → Module calls**.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, its authorities are not asked, its registrars are not reached, and its panels take no new server. What began
   with it goes on: a payment under way is booked when its notification arrives, a payment can be refunded, and an account
   that a panel has is suspended, changed and deleted as before. It no longer hears of what happens. Its settings and
   tables stay.
-- **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Left by
-  plugins that are gone**, with **Forget**, which deletes them. What wsctl has booked stays as it is: a payment keeps the
-  name of its provider for ever.
+- **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Data of
+  removed plugins**, where **Delete** drops them. What wsctl has booked stays as it is: a payment keeps the name of its
+  provider for ever.
 
 A plugin cannot go while something needs it, as a server without its panel or a domain without its registrar could only
 fail. `wsctl migrate` then changes nothing, names what is in the way, and `wsctl serve` does not start: servers and
@@ -123,7 +123,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Setup**: payment providers, tax authorities,
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities,
 registrars and access points each have their page, and a panel is chosen with a new server.
 
 ## Beginning a plugin
@@ -195,8 +195,9 @@ its addresses, and names are what payments, servers and domains keep, so they ne
 A plugin says everything in English, and in each other language of wsctl as much as it has. Whatever a language lacks is
 said in English, so a language that wsctl adds stops no plugin. English gives the shape: `Plugin.texts` does not compile
 when another language has a text that English does not, or one of another kind. Each module has a `label`, one line
-`about` it, and the words of each setting. A payment provider has besides the button `pay` with which customers pay
-through it, and a panel the words of its `access`, with which staff let wsctl in.
+`about` it, and the words of each setting. Pages name things and advise nobody, so keep these texts short, without a
+full stop. A payment provider has besides the button `pay` with which customers pay through it, and a panel the words of
+its `access`, with which staff let wsctl in.
 Translate what is meant, as a native technical writer would, with the [words that wsctl
 uses](https://github.com/nmnmcc/wsctl/blob/main/GLOSSARY.md).
 
@@ -205,15 +206,15 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 
 const counter = {
   label: "Pay at the counter",
-  about: "Customers pay in the shop. Staff enter what they paid.",
+  about: "Cash and cards, entered by staff",
   pay: "Pay at the counter",
-  settings: { instructions: { label: "Where and when", hint: "The address and the opening hours of the shop." } },
+  settings: { instructions: { label: "Where and when", hint: "Address and opening hours" } },
 };
 
 export const texts = Plugin.texts({
-  en: { about: "Payment in the shop.", gateways: { counter } },
+  en: { about: "Payment in the shop", gateways: { counter } },
   de: {
-    about: "Zahlung im Geschäft.",
+    about: "Zahlung im Geschäft",
     gateways: { counter: { label: "Zahlung an der Kasse", pay: "An der Kasse zahlen" } },
   },
 });
@@ -221,10 +222,10 @@ export const texts = Plugin.texts({
 
 ## Settings
 
-Settings are a struct of shapes from `Setting`, which the forms of **Setup** know how to show: `Line`, `OptionalLine`,
-`Text`, `Address`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be narrowed with a
-check of its own, such as a pattern. When what staff entered does not fit, the settings are not saved, and wsctl names
-the settings that are wrong.
+Settings are a struct of shapes from `Setting`, which the forms of **Settings** know how to show: `Line`,
+`OptionalLine`, `Text`, `Address`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be
+narrowed with a check of its own, such as a pattern. When what staff entered does not fit, the settings are not saved,
+and wsctl names the settings that are wrong.
 
 Some settings are of use only with a certain value of another one, such as the bridge of a container, which a virtual
 machine has from its template. `Setting.when` names that occasion, and the form shows the setting only then. If it has to
@@ -280,7 +281,7 @@ runs them after those of wsctl, in the order in which the plugins load, and keep
 A module reads and writes them through `Tables.Database`, the database of wsctl: it reads with `read`, and changes in a
 `transaction`, which must do nothing else, as it runs again when it loses a race. Their changes are noted as those of
 wsctl's tables are, so that an answer that was made from them is made again once they change, and they are in every
-backup. A plugin that is switched off keeps its tables; **Forget** drops them.
+backup. A plugin that is switched off keeps its tables; only **Delete** under **Data of removed plugins** drops them.
 
 ## What it keeps of customers
 
@@ -472,10 +473,10 @@ wsctl tells a plugin after the operation is done, in a job that was ordered in i
   now, and do not conclude it from the order.
 
 A plugin that throws, fails with `Failure.unreachable` or takes longer than its two minutes is told again, up to eight
-times within about three hours. After that, or at once if it fails with `Failure.refused`, the job stands in **Reports →
-Failed work** with what the plugin said, where staff have it done again or do without. Mails, panels and payments do not
-wait for plugins, which have workers of their own. A plugin that is switched off hears nothing, and is not told later
-either.
+times within about three hours. After that, or at once if it fails with `Failure.refused`, the job stands in
+**Operations → Status → Failed work** with what the plugin said, where staff have it done again or do without. Mails,
+panels and payments do not wait for plugins, which have workers of their own. A plugin that is switched off hears
+nothing, and is not told later either.
 
 ## What a plugin may use
 

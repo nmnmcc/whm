@@ -4,7 +4,7 @@ description: How pages, mails, invoices and quotes get your colour, your logo, y
 order: 7.5
 ---
 
-Customers should see your company, not the program that it uses. What makes the difference is in **Setup → Look**.
+Customers should see your company, not the program that it uses. What makes the difference is in **Settings → Look**.
 
 ## Colour, shades and corners
 
@@ -12,8 +12,8 @@ You choose one **Colour**, and wsctl makes all others from it: for buttons, link
 dark ones, and with more contrast for people whose system asks for that. So every text can be read, whichever colour you
 take. A very light colour becomes darker on a light page for that reason.
 
-**Shades** says how far the others may go from your colour, and **Corners** how round buttons, cards and fields are. Beside the
-form you see what comes out, in the light and in the dark, before you save it.
+**Shades** says how far the others may go from your colour, and **Corners** how round buttons, fields and panels are.
+Beside the form you see what comes out, in the light and in the dark, before you save it.
 
 ## Logos, icon and typeface
 
@@ -26,7 +26,7 @@ form you see what comes out, in the light and in the dark, before you save it.
 | **Typeface**                    | All pages                                                              | WOFF2          |
 
 None of them is necessary. Without a logo your name stands there, and the icon is its first letter in your colour. A file has at
-most one megabyte. The logo is shown 40 pixels high, so a PNG should have at least 80.
+most one megabyte. The logo is shown up to 40 pixels high, so a PNG should have at least 80.
 
 wsctl looks into each file and does not trust its name. An SVG may only have shapes and text: with a script, or with
 something that it fetches from elsewhere, it is turned down.
@@ -35,9 +35,9 @@ The files are in the [directory for attachments](configuration.md), and belong i
 
 ## A style sheet of your own
 
-If that is not enough, **Style sheet of your own** takes CSS. It is served by your installation as a file of its own, and comes after
+If that is not enough, your **Own style sheet** takes CSS. It is served by your installation as a file of its own, and comes after
 everything else, so it has the last word without `!important`. The colours and fonts are custom properties such as
-`--md-sys-color-primary`, which you can read and set. The names of the classes are no promise: an update may
+`--main`, which you can read and set. The names of the classes are no promise: an update may
 change them, so look at your pages after one.
 
 It is only for the pages for customers. The pages for staff never get it, not even the one for signing in. If something goes
@@ -45,10 +45,10 @@ wrong, the way back is always open. Pictures and fonts from other addresses do n
 
 ## The start page
 
-Visitors who are not signed in see the start page first. Under **Setup → Start page** you write its **Headline** and **Text**, and
-say **What the page has**, from top to bottom: the search for a domain, your products, the news, where to get help, and panels
-of your own. Such a panel has a title, a text, and a link if it should lead somewhere. Each text can be written in several
-languages. A visitor reads theirs, or else the language of your company.
+Visitors who are not signed in see the start page first. Under **Settings → Start page** you write its **Headline** and
+**Text**, and choose the **Parts of the page**, from top to bottom: the search for a domain, your products, the news,
+where to get help, and panels of your own. Such a panel has a title, a text, and a link if it should lead somewhere.
+Each text can be written in several languages. A visitor reads theirs, or else the language of your company.
 
 Each of your product groups has its lowest price there. Prices of different cycles are compared by what they come to in a month.
 What is free, sold out or, next to something that is paid again and again, paid only once does not count.
@@ -61,39 +61,39 @@ services, their tickets and the news.
 The store shows the products of a group beside each other, and on a phone one below the other. What they are compared by is up
 to you:
 
-1. Open the group in **Catalog → Product groups**, and enter its **Features to compare**, such as **Storage** or **Daily
-   backups**, in the order in which they matter.
-2. Each product of the group then has these features under **What it has**. Mark those that it has, and enter **How much**
-   where there is more to say than that, such as **10 GB**. Without an amount, a tick stands there. What is not marked is
-   shown as not included.
+1. Open the group in **Products → Products → Product groups**, and enter its **Compared features**, such as **Storage**
+   or **Daily backups**, in the order in which they matter.
+2. Each product of the group then has these features under **Features**. Mark those that it has, and enter an **Amount**
+   where there is more to say than that, such as **10 GB**. Without an amount, a tick stands there. What is not marked
+   is shown as not included.
 
 Every product has the same lines in the same place. Those in which the products differ come first, then those that all of them
 have alike, and a feature that none of them has is not shown. A product that moves to another group starts anew there, as that
 one compares by something else. If you remove a feature from the group, it goes from all its products.
 
-One product of a group can be the **Recommended product**. **Recommended** stands at it, or your own words in the languages
-of your customers. The order is that of **Catalog → Products**; from small to large is the easiest to read.
+One product of a group can be the **Recommended product**. **Recommended** stands at it, or your own words in the
+languages of your customers. The order is that of **Products → Products**; from small to large is the easiest to read.
 
 While someone configures a product, a summary beside the form shows what it costs today and what comes after that. On a phone
 the sum and the button stay at the lower edge.
 
 ## Menu and foot
 
-**Setup → Menu and foot** has what stands around every page for customers:
+**Settings → Menu and foot** has what stands around every page for customers:
 
-- **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order. **Find a
+- **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order. **Find
   domain** is only there once you sell a [domain extension](first-steps.md#8-domains).
-- **Links at the bottom of every page**, such as a legal notice. The terms and the privacy policy come there by themselves once
-  you enter their addresses under **Setup → Company**.
-- **Your accounts elsewhere**: each shows as the sign of its network.
+- **Links at the bottom of every page**, such as a legal notice. The terms and the privacy policy come there by
+  themselves once you enter their addresses under **Settings → Company**.
+- **Accounts on social networks**: each shows as the sign of its network.
 - **Text above every page** and **Text below every page**. Such a text is prose: an address in it becomes a link, and markup stays
   what it is, letters.
 
 ## Say it in your words
 
-Every text on the pages for customers and on invoices can be yours, from the label of a button to the note below a field. Under
-**Setup → Texts of the pages**, choose the language, search for the text, and write your own. It shows at once, and the language
-keeps the text of wsctl wherever you have none. Clear the field to go back.
+Every text on the pages for customers and on invoices can be yours, from the label of a button to the note below a
+field. Under **Settings → Page texts**, choose the language, search for the text, and write your own. It shows
+at once, and the language keeps the text of wsctl wherever you have none. Clear the field to go back.
 
 Some texts have places like `{{1}}`, where wsctl puts a name, a number or an amount. Yours needs the same ones, in any
 order, and wsctl turns it down otherwise. A text that depends on a number is there once for each form that the language
@@ -104,8 +104,8 @@ What forms say about a field that is filled in wrongly cannot be changed. The te
 
 ## Close the pages for a while
 
-**Setup → Maintenance** closes the pages for customers. Visitors read your text, or that of wsctl, in their language, or
-are sent to an address that you name. Programs and search engines are told that it is for a while (status 503), so
+**Settings → Maintenance** closes the pages for customers. Visitors read your text, or that of wsctl, in their language,
+or are sent to an address that you name. Programs and search engines are told that it is for a while (status 503), so
 nothing gets lost there.
 
 Staff who are signed in see all pages as before, with a note that others do not. So you can try out what you have changed. The
@@ -122,12 +122,12 @@ their prices, articles, news, and your company with its accounts elsewhere. If w
 `https://example.com/billing`, name the map in the `robots.txt` of your website, since search engines look for that only
 at the top.
 
-Who wants none of this switches it off under **Setup → Search, statistics, scripts**. The pages tell search engines then not to
-list them.
+Who wants none of this switches it off under **Settings → Search, statistics, scripts**. The pages tell search engines
+then not to list them.
 
 ## Statistics and a chat
 
-Also under **Setup → Search, statistics, scripts**:
+Also under **Settings → Search, statistics, scripts**:
 
 **Statistics** counts visits with Google Analytics, Matomo or Plausible. Give the measurement ID, the address of Matomo
 and the ID of the site there, or the address of Plausible and the domain by which it knows the site; wsctl writes the
@@ -135,11 +135,12 @@ script. When a customer who is signed in has paid an order, the next page that t
 number of the order, the amount and what was bought, and nothing about who bought it. Google Analytics gets a purchase,
 Matomo an e-commerce order, and Plausible the goal "Purchase" with revenue, which you set up there with that name.
 
-**A script of another maker**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it, and
-the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else. If it writes
-styles into the page, as many chats do, say so: the pages otherwise do not allow that. With **Tell it who is signed in**, a chat
-can greet customers by name: its code finds the name in `document.currentScript.dataset.wsctlName` and the e-mail address
-of the account in `document.currentScript.dataset.wsctlEmail`. It learns nothing while staff act for a customer.
+A **Third-party script**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it,
+and the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else.
+If it writes styles into the page, as many chats do, say so: the pages otherwise do not allow that. With **Pass on name
+and e-mail address**, a chat can greet customers by name: its code finds the name in
+`document.currentScript.dataset.wsctlName` and the e-mail address of the account in
+`document.currentScript.dataset.wsctlEmail`. It learns nothing while staff act for a customer.
 
 Both run on the pages for customers, and never on those of staff. A script can do on a page what the browser may do there, so
 they do not run either in a browser in which somebody is signed in as staff, nor on pages whose address lets somebody in, such
@@ -150,16 +151,16 @@ again when what runs is something else.
 
 ## Prices on your own website
 
-Your own website can show the prices of the store, search for domains and lead to the sign-in. Under **Setup → Building
-blocks for your website**, wsctl makes the code to copy into its pages: the script, which belongs once into each page, a
-block for the price of each product, a table of the prices of domains, a form to search for domains, and the links to
-sign in and to create an account.
+Your own website can show the prices of the store, search for domains and lead to the sign-in. Under **Settings → Website widgets**, wsctl makes the code to copy into its pages: the script, which belongs once into
+each page, a block for the price of each product, a table of the prices of domains, a form to search for domains, and
+the links to sign in and to create an account.
 
-The script asks the store from the browser, so only the addresses that you name under **Setup → Search, statistics,
-scripts → Your websites** get its answers. It writes text only, never markup, in the language of the page as far as
-wsctl has it, and the currency is the usual one unless `data-wsctl-currency` names another. The block of a product can show its name or
-its description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the links are
-plain HTML and need no script.
+The script asks the store from the browser, so only the addresses that you name under **Settings → Search, statistics,
+scripts → Own websites** get its answers. It writes text only, never markup, in the language of the page as far as wsctl
+has it, and the currency is the usual one unless `data-wsctl-currency` names another. The price is that of the shortest
+period, unless `data-wsctl-cycle` names another, such as `annually`. The block of a product can show its name or its
+description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the
+links are plain HTML and need no script.
 
 ## Mails
 
@@ -169,7 +170,7 @@ reached from outside for that. How to change what mails say is in [Mail](mail.md
 
 ## Invoices and quotes as PDF
 
-**Setup → Documents** has what is printed on every invoice and quote besides its figures:
+**Settings → Documents** has what is printed on every invoice and quote besides its figures:
 
 - **Paper**: A4, Letter, or the one that is usual where the reader is. It is Letter for customers in North America and in some
   countries of Central and South America, and A4 for all others.
@@ -179,11 +180,11 @@ reached from outside for that. How to change what mails say is in [Mail](mail.md
 - **Pay to**: your bank account, or whatever else people need who do not pay on the pages. It stands on invoices that are not paid
   yet, and on no others.
 - **Name of the file**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
-- **Mails carry the PDF**, or only a link to the page.
+- **PDF attached to mails**, or only a link to the page.
 
-Each text can be written in several languages, and the document takes the one it is written in. **See a sample** prints
-a made-up invoice with what was saved last. Whatever you change here shows on all documents, also on those of the past,
+Each text can be written in several languages, and the document takes the one it is written in. **Sample** prints a
+made-up invoice with what was saved last. Whatever you change here shows on all documents, also on those of the past,
 since wsctl keeps what an invoice says and draws it when somebody asks for the file.
 
-Who files invoices or passes them on takes many in one: **Billing → Invoices → Many as one PDF** asks for the days, the payment
-method and the status, and says how many there are. One file can have 500.
+Who files invoices or passes them on takes many in one: **Invoices as one PDF** in the menu of **Billing → Invoices** asks for the days,
+the payment method and the status, and says how many there are. One file can have 500.

@@ -1,24 +1,25 @@
 /** The pages for staff, with what stands around each of them. */
-import { badgeText } from "@nmnmcc/material/Badge";
-import { ExtendedFab } from "@nmnmcc/material/Fab";
-import { Icon } from "@nmnmcc/material/Icon";
-import { IconButton } from "@nmnmcc/material/IconButton";
-import { Menu, MenuLinkItem } from "@nmnmcc/material/Menu";
-import { NavigationRail } from "@nmnmcc/material/NavigationRail";
 import { Array, Number, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
-import { Html, HtmlHead } from "effect/ui/html";
+import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html";
 import { ToasterRelay } from "effect/ui/kit";
 
 import { AccountMenu } from "#components/AccountMenu";
 import * as Address from "#components/Address";
-import { Brand, Tabs, Telling } from "#components/Frame";
+import { IconButton } from "#components/Button";
+import { StaffEntrance } from "#components/Entrance";
+import { Telling } from "#components/Frame";
+import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
+import { Menu, MenuButton, MenuLink, MenuPart } from "#components/Menu";
 import { Ways } from "#components/Missing";
 import { Page } from "#components/Page";
+import { Whereabouts } from "#components/Place";
+import { Figures } from "#components/Record";
 import { Rights } from "#components/Rights";
+import { Sign } from "#components/Sign";
 import { Undo } from "#components/Undo";
 import { catalog, Words } from "#components/Words";
 import { Mode, StaffVisit } from "#domain/Site";
@@ -28,18 +29,27 @@ import type { SharedMessages } from "#localization/Messages";
 
 import { outside, portraitAt } from "./Client.ts";
 import { Side } from "./CustomerBar.ts";
+import { going } from "./Going.ts";
 import * as Navigation from "./Navigation.ts";
 import { show } from "./Pages.ts";
-import { StaffRoute, usualOn } from "./routes.ts";
+import { neededName } from "./Permissions.ts";
+import { needsOf, StaffRoute, usualOn } from "./routes.ts";
 import { FindEverything, SearchField } from "./Search.ts";
+import { caps, KeyList, leadingFor } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 import { CountTickets, GetCounts, waitingOf } from "./Waiting.ts";
 
+const Area = Schema.Literals(Navigation.areas);
+
 const Message = UiSchema.TaggedEnum({
   ChangedRoute: { route: StaffRoute },
-  ToggledMenu: { isOpen: Schema.Boolean, isInFront: Schema.Boolean },
-  AskedToCreate: { isOpen: Schema.Boolean },
+  ToggledMenu: { isOpen: Schema.Boolean },
+  /** The pages of an area are shown in the menu of a small window, or are not any more. */
+  Unfolded: { area: Area },
+  ToggledKeys: { isOpen: Schema.Boolean },
+  /** Keys lead to a page. */
+  Went: { href: Schema.String },
   ChoseMode: { mode: Mode },
   SignedOut: {},
   /** Somebody takes back what they were just told of. */
@@ -65,9 +75,10 @@ const Frame = Html.component({
   props,
   model: Schema.Struct({
     route: StaffRoute,
-    /** The menu of areas: folded up, beside the page, or in front of it where there is no room. */
-    menu: Schema.Literals(["folded", "beside", "before"]),
-    isCreating: Schema.Boolean,
+    /** In a small window the menu is in front of the page. Otherwise it is always there. */
+    isMenuOpen: Schema.Boolean,
+    unfolded: Schema.NullOr(Area),
+    areKeysOpen: Schema.Boolean,
     mode: Mode,
   }),
   message: Message,
@@ -77,70 +88,77 @@ const Frame = Html.component({
     tickets: { query: CountTickets, args: ({ reads: { visit } }) => (visit.sees("Tickets") ? {} : undefined) },
   },
 }).make({
-  init: ($) => ({ route: $.props.route, menu: "folded", isCreating: false, mode: $.props.visit.reading.mode }),
+  init: ($) => ({
+    route: $.props.route,
+    isMenuOpen: false,
+    unfolded: null,
+    areKeysOpen: false,
+    mode: $.props.visit.reading.mode,
+  }),
   update: {
     ChangedRoute: ($, { route }) => ({
       ...$.model,
       route,
-      menu: $.model.menu === "before" ? "folded" : $.model.menu,
-      isCreating: false,
+      isMenuOpen: false,
+      unfolded: null,
+      areKeysOpen: false,
     }),
-    ToggledMenu: ($, { isInFront, isOpen }) => ({
-      ...$.model,
-      menu: !isOpen ? "folded" : isInFront ? "before" : "beside",
-    }),
-    AskedToCreate: ($, { isOpen }) => ({ ...$.model, isCreating: isOpen }),
+    ToggledMenu: ($, { isOpen }) => ({ ...$.model, isMenuOpen: isOpen }),
+    Unfolded: ($, { area }) => ({ ...$.model, unfolded: $.model.unfolded === area ? null : area }),
+    ToggledKeys: ($, { isOpen }) => ({ ...$.model, areKeysOpen: isOpen }),
+    Went: ($, { href }) => Option.match(going(href), { onNone: () => $.model, onSome: (command) => $.run(command) }),
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: StaffRoute.SignIn.href() }).pipe(Command.asNoop)),
     TookBack: ($, { id }) => $.run(Undo.make({ id }).pipe(Command.asNoop)),
   },
-  subscriptions: ({ model }) => [
+  subscriptions: ({ model, props: { visit } }) => [
     Router.subscription(StaffRoute, model.route, (route) => Message.ChangedRoute({ route })),
+    visit.session !== null &&
+      HtmlSubscription.keySequences([
+        { key: "/", mod: true, whileTyping: true, message: Message.ToggledKeys({ isOpen: true }) },
+        ...Array.map(leadingFor(visit.session), ({ href, keys }) => ({ keys, message: Message.Went({ href }) })),
+      ]),
   ],
   head: ({ model: { mode }, props: { visit } }) => [
     Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
     HtmlHead.lang(visit.reading.language),
     HtmlHead.htmlData("data-mode", mode),
-    HtmlHead.htmlData("data-corners", visit.site.corners),
     HtmlHead.meta({ name: "robots", content: "noindex" }),
   ],
-  view: (h, { isCreating, menu, mode, route }) => {
+  view: (h, { areKeysOpen, isMenuOpen, mode, route, unfolded }) => {
     const { texts, visit, words } = h.reads;
     const { session, site } = visit;
     const { common } = words.messages;
     const { frame, titles } = texts;
     const path = StaffRoute.printPath(route);
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
-    const brand = Brand(h, site, StaffRoute.Overview.href());
     const main = h.main.class("content").id("content");
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     if (session === null) {
       return Telling(h, words, () =>
         h.div
-          .class("app")
+          .class("entrance")
           .children(
             skip,
-            h.header.class("bar").children(brand),
-            Ways(h, { props: waysOn, view: () => main.children(show(h, words, route)) }),
-            h.footer
-              .class("foot")
+            StaffEntrance(h),
+            h.div
+              .class("entrance-page")
               .children(
-                Languages(h, words, StaffRoute.print(route)),
-                h.a.attr("href", site.sourceUrl).children(common.source),
+                Ways(h, { props: waysOn, view: () => main.children(show(h, words, route)) }),
+                h.footer
+                  .class("foot")
+                  .children(
+                    Languages(h, words, StaffRoute.print(route)),
+                    h.a.attr("href", site.sourceUrl).children(common.source),
+                  ),
               ),
           ),
       );
     }
 
     const sections = Navigation.sectionsFor(session, site);
-    const here = Option.getOrNull(
-      Array.findFirst(
-        sections,
-        ({ entries, home }) =>
-          home?.() === path || Array.some(entries, (entry) => Navigation.currentFor(entry, path) !== undefined),
-      ),
-    );
+    const here = Navigation.hereIn(sections, route);
     const waiting: Record.ReadonlyRecord<string, number> = Option.match(AsyncResult.value(h.queries.counts), {
       onNone: () => ({}),
       onSome: (counts) =>
@@ -149,76 +167,123 @@ const Frame = Html.component({
           Option.getOrElse(AsyncResult.value(h.queries.tickets), () => []),
         ),
     });
-    /** The number beside a link to pages on which something waits. */
-    const marked = (entries: ReadonlyArray<Navigation.Entry>) => {
-      const count = Number.sumAll(Array.getSomes(Array.map(entries, ({ tag }) => Record.get(waiting, tag))));
-      return count > 0 ? { badge: badgeText(count), badgeLabel: frame.waiting(words.format.number(count)) } : {};
-    };
-    const made = Navigation.madeBy(session);
-    const create = (isWide: boolean) =>
-      Menu(h, {
-        key: "create",
-        props: { open: isCreating, items: Array.map(made, ({ href, tag }) => ({ value: href(), label: titles[tag] })) },
-        onEmit: (event) =>
-          event._tag === "RequestedOpen" || event._tag === "RequestedClose"
-            ? Message.AskedToCreate({ isOpen: event._tag === "RequestedOpen" })
-            : undefined,
-        view: (parts) =>
-          h.div.class("create").children(
-            parts.trigger({ element: ExtendedFab(h, { icon: "add", label: frame.create, expanded: isWide }) }),
-            parts.positioner(h.div).children(
-              parts.popup(h.div.attr("aria-label", frame.create)).children(
-                ...Array.map(made, ({ href, icon, tag }) =>
-                  parts.linkItem({
-                    element: MenuLinkItem(h, { label: titles[tag], leadingIcon: icon, href: href() }),
-                    value: href(),
-                  }),
+    /** How much waits on some pages. */
+    const countOf = (pages: ReadonlyArray<Pick<Navigation.Entry, "tag">>) =>
+      Number.sumAll(Array.getSomes(Array.map(pages, ({ tag }) => Record.get(waiting, tag))));
+    const Count = (count: number) =>
+      count > 0 &&
+      h.span
+        .class("count")
+        .children(
+          h.span.attr("aria-hidden", "true").children(words.format.number(count)),
+          h.span.class("unseen").children(frame.waiting(words.format.number(count))),
+        );
+
+    const areaOf = ({ area, icon, pages }: Navigation.Section) => {
+      const isHere = here?.area === area;
+      const isUnfolded = unfolded === null ? isHere : unfolded === area;
+      const isAlone = pages.length < 2;
+      const list = h.id(`area-${area}`);
+      return h.li
+        .key(area)
+        .class("area", isHere && "area-here", isUnfolded && "area-unfolded")
+        .children(
+          h.a
+            .class("area-link")
+            .attrs({ href: pages[0]?.href(), "aria-current": isHere && isAlone ? "page" : undefined })
+            .children(
+              Icon(h, icon),
+              h.span.class("area-name").children(frame.areas[area]),
+              Count(
+                countOf(
+                  Array.flatMap(pages, (one) => [one, ...Array.filter(one.beside, ({ tag }) => tag !== one.tag)]),
                 ),
               ),
             ),
-          ),
-      });
+          !isAlone &&
+            IconButton(h, {
+              icon: isUnfolded ? "up" : "down",
+              label: frame.areas[area],
+              isBare: true,
+              onPress: Message.Unfolded({ area }),
+            }).attrs({ "aria-expanded": `${isUnfolded}`, "aria-controls": list }),
+          !isAlone &&
+            h.ul
+              .id(list)
+              .attr("aria-label", frame.areas[area])
+              .children(
+                ...Array.map(pages, (one) =>
+                  h.li
+                    .key(one.tag)
+                    .children(
+                      h.a
+                        .attrs({ href: one.href(), "aria-current": here?.page.tag === one.tag ? "page" : undefined })
+                        .children(Navigation.pageName(texts, one)),
+                    ),
+                ),
+              ),
+        );
+    };
+
+    const { entered, made } = Navigation.madeBy(session);
+    const making = (some: ReadonlyArray<Navigation.Making>) =>
+      Array.isReadonlyArrayNonEmpty(some) &&
+      MenuPart(
+        h,
+        null,
+        ...Array.map(some, ({ href, icon, keys, tag }) =>
+          MenuLink(h, { label: Navigation.nounOf(texts, tag), icon, href: href(), end: caps(keys) }).key(tag),
+        ),
+      );
+    const failures = countOf([{ tag: "Failures" }]);
+    const isOpenToThem = Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag);
 
     const office = () =>
-      h.div.class("office dense").children(
+      h.div.class("office").children(
         ToasterRelay(h, {}),
         skip,
-        NavigationRail(h, {
-          label: common.menu,
-          value: here?.area ?? null,
-          expanded: menu !== "folded",
-          modal: menu === "before",
-          menu: { label: common.menu, onToggle: (isOpen) => Message.ToggledMenu({ isOpen, isInFront: false }) },
-          fab: (isWide) => [Array.isReadonlyArrayNonEmpty(made) && create(isWide)],
-          sections: [
-            {
-              destinations: Array.flatMap(sections, ({ area, entries, home, icon }) =>
-                Option.match(Array.head(entries), {
-                  onNone: () => [],
-                  onSome: ({ href }) => [
-                    { value: area, label: frame.areas[area], icon, href: (home ?? href)(), ...marked(entries) },
-                  ],
-                }),
-              ),
-            },
-          ],
-        }),
+        h.nav
+          .class("sidebar")
+          .attrs({ id: "menu", "aria-label": common.menu })
+          .popover("auto", isMenuOpen)
+          .on("toggle", ({ open }) => Message.ToggledMenu({ isOpen: open }))
+          .children(
+            h.div.class("sidebar-head").children(
+              IconButton(h, {
+                icon: "close",
+                label: common.close,
+                isBare: true,
+                onPress: Message.ToggledMenu({ isOpen: false }),
+              }),
+              h.a.class("brand").attr("href", StaffRoute.Overview.href()).children(Sign(h), h.span(site.companyName)),
+            ),
+            h.ul.class("areas").children(...Array.map(sections, areaOf)),
+          ),
         h.div.class("office-page").children(
           h.header.class("bar").children(
-            h.div.class("only-narrow").children(
-              IconButton(h, {
-                icon: "menu",
-                ariaLabel: common.menu,
-                onPress: Message.ToggledMenu({ isOpen: true, isInFront: true }),
-              }),
-            ),
-            brand,
+            IconButton(h, {
+              icon: "menu",
+              label: common.menu,
+              isBare: true,
+              onPress: Message.ToggledMenu({ isOpen: true }),
+            }),
+            h.span.class("bar-company").children(site.companyName),
             SearchField(h, {}),
+            Array.isReadonlyArrayNonEmpty(made) &&
+              h.div.class("create").children(
+                Menu(h, {
+                  props: { id: h.id("create"), label: frame.create, icon: "add", look: "side" },
+                  slots: { button: null, entries: [making(made), making(entered)] },
+                }),
+              ),
             AccountMenu(h, {
               props: {
+                id: h.id("account"),
                 realm: "staff",
                 name: session.name,
-                email: session.email,
+                about: Array.contains(session.permissions, "all")
+                  ? `${session.email} · ${texts.permissions.everything}`
+                  : session.email,
                 ...(session.picture === null ? {} : { picture: portraitAt(site, session.picture) }),
                 links: Array.map(Navigation.ownFor(session), ({ href, icon, tag }) => ({
                   label: titles[tag],
@@ -228,40 +293,44 @@ const Frame = Html.component({
                 mode,
                 hasSignOut: true,
               },
+              slots: {
+                more: MenuPart(
+                  h,
+                  null,
+                  MenuButton(h, {
+                    menu: h.id("account"),
+                    label: frame.keys.title,
+                    icon: "board",
+                    end: "⌘ /",
+                    onPress: Message.ToggledKeys({ isOpen: true }),
+                  }),
+                  Navigation.maySee(session, "Health") &&
+                    MenuLink(h, {
+                      label: titles.Health,
+                      icon: "server",
+                      href: StaffRoute.Health.href(),
+                      end: failures > 0 ? words.format.number(failures) : undefined,
+                    }),
+                  MenuLink(h, { label: common.source, icon: "external", href: site.sourceUrl }),
+                ),
+              },
               onEmit: {
                 ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
                 SignedOut: () => Message.SignedOut(),
               },
             }),
           ),
-          here !== null &&
-            here.home === undefined &&
-            here.entries.length > 1 &&
-            Tabs(
-              h,
-              frame.areas[here.area],
-              Array.map(here.entries, (entry) => ({
-                href: entry.href(),
-                label: titles[entry.tag],
-                current: Navigation.currentFor(entry, path),
-                ...marked([entry]),
-              })),
-            ),
-          h.div
-            .class("above")
-            .children(
-              site.isClosed &&
-                h.p
-                  .class("notice notice-warn")
-                  .children(
-                    frame.closed,
-                    " ",
-                    Navigation.maySee(session, "Settings") &&
-                      h.a
-                        .attr("href", StaffRoute.Settings.href({ params: { section: "maintenance" } }))
-                        .children(texts.settings.section.maintenance),
-                  ),
-            ),
+          site.isClosed &&
+            h.div
+              .class("notice notice-warn")
+              .children(
+                Icon(h, "warning"),
+                h.p(frame.closed),
+                Navigation.maySee(session, "Settings") &&
+                  h.a
+                    .attr("href", StaffRoute.Settings.href({ params: { section: "maintenance" } }))
+                    .children(texts.settings.section.maintenance),
+              ),
           Rights(h, {
             props: { granted: session.permissions, usual: usualOn(route) },
             view: () =>
@@ -269,26 +338,34 @@ const Frame = Html.component({
                 props: waysOn,
                 view: () =>
                   main.children(
-                    here?.home !== undefined &&
-                      path !== here.home() &&
-                      h.nav
-                        .class("up")
-                        .children(
-                          h.a.attr("href", here.home()).children(Icon(h, "arrow_back"), frame.areas[here.area]),
-                        ),
-                    Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag)
+                    Whereabouts(h, words, Navigation.placeOf(texts, here, route)),
+                    isOpenToThem
                       ? show(h, words, route)
                       : Page(h, {
                           key: "forbidden",
-                          props: { title: common.forbiddenPage.title },
+                          props: { title: common.forbiddenPage },
                           view: (page) =>
-                            h.section.class("stack").children(page.title(h.h1), h.p(common.forbiddenPage.text)),
+                            h.section.class("stack stack-l").children(
+                              page.title(h.h1),
+                              Figures(h, [
+                                [
+                                  frame.forbidden.needed,
+                                  words.format.list(
+                                    Array.map(needsOf(route._tag), (needed) => neededName(texts, needed)),
+                                  ),
+                                ],
+                                [frame.forbidden.address, path],
+                              ]),
+                            ),
                         }),
                   ),
               }),
           }),
-          h.footer.class("foot").children(h.a.attr("href", site.sourceUrl).children(common.source)),
         ),
+        KeyList(h, words, texts, session, {
+          isOpen: areKeysOpen,
+          onClosed: Message.ToggledKeys({ isOpen: false }),
+        }),
         Confirm(h, { props: { realm: "staff" } }),
       );
     return Telling(h, words, office, (id) => Message.TookBack({ id }));

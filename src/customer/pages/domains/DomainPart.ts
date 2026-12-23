@@ -35,11 +35,7 @@ export const DomainPart = Html.component({
           view: (page) =>
             h.section.class("stack stack-l").children(
               page.title(h.h1),
-              h.p(
-                h.a
-                  .attr("href", CustomerRoute.Domain.href({ params: { id } }))
-                  .children(words.messages.registry.back(host)),
-              ),
+              h.p(h.a.attr("href", CustomerRoute.Domain.href({ params: { id } })).children(host)),
               {
                 contacts: () => Contacts(h, { key: part, props: { id } }),
                 records: () => Records(h, { key: part, props: { id, name } }),

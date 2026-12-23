@@ -1,7 +1,7 @@
 /** The states of a campaign and of its mails. */
 import type { Html } from "effect/ui/html";
 
-import { Badge, type Mood } from "#components/Show";
+import { Status, type Mood } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { CampaignStatus, ReceiptState } from "#domain/Campaigns";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -17,7 +17,7 @@ const campaignMoods: Readonly<Record<CampaignStatus, Mood>> = {
 };
 
 export const CampaignBadge = <M>(h: Html.H<M>, { messages }: Wording, status: CampaignStatus) =>
-  Badge(h, campaignMoods[status], messages.vocabulary.campaignStatus[status]);
+  Status(h, campaignMoods[status], messages.vocabulary.campaignStatus[status]);
 
 const receiptMoods: Readonly<Record<ReceiptState, Mood>> = {
   waiting: "quiet",
@@ -29,4 +29,4 @@ const receiptMoods: Readonly<Record<ReceiptState, Mood>> = {
 };
 
 export const ReceiptBadge = <M>(h: Html.H<M>, { campaigns }: StaffTexts, state: ReceiptState) =>
-  Badge(h, receiptMoods[state], campaigns.receipts[state]);
+  Status(h, receiptMoods[state], campaigns.receipts[state]);

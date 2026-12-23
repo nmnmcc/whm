@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { ProductId } from "#domain/Ids";
@@ -71,6 +72,7 @@ export const Product = Html.component({
                 ? Option.none()
                 : Option.some(CustomerRoute.Product.href({ params: { group, product: product.place.slug } })),
             ),
+            Option.getOrNull,
           );
           return Page(h, {
             props: { title: name },
@@ -79,30 +81,31 @@ export const Product = Html.component({
                 .key(product.id)
                 .class("stack")
                 .children(
-                  h.div.class("row").children(page.title(h.h1), ProductState(h, texts, product)),
-                  h.div.class("row").children(
-                    Option.match(inStore, {
-                      onNone: () => null,
-                      onSome: (href) => h.a.class("button").attrs({ href, rel: "external" }).children(common.view),
-                    }),
-                    h.a
-                      .class("button")
-                      .attr("href", StaffRoute.ProductFields.href({ params: { id: product.id } }))
-                      .children(texts.titles.CustomFields),
-                    DuplicateButton(h, {
-                      props: { subject: product.id, label: own.duplicate },
-                      onEmit: { Done: ({ result }) => Message.Duplicated({ id: result }) },
-                    }),
-                    RemoveButton(h, {
-                      props: {
-                        subject: product.id,
-                        label: words.messages.common.remove,
-                        look: "bad",
-                        doubt: { question: common.question(name), consequence: common.consequence },
-                      },
-                      onEmit: { Done: () => Message.Removed({ isAddon: product.place === null }) },
-                    }),
-                  ),
+                  Head(h, {
+                    title: page.title(h.h1),
+                    state: ProductState(h, texts, product),
+                    actions: [
+                      inStore !== null &&
+                        h.a.class("button").attrs({ href: inStore, rel: "external" }).children(common.view),
+                      h.a
+                        .class("button")
+                        .attr("href", StaffRoute.ProductFields.href({ params: { id: product.id } }))
+                        .children(texts.titles.CustomFields),
+                      DuplicateButton(h, {
+                        props: { subject: product.id, label: own.duplicate },
+                        onEmit: { Done: ({ result }) => Message.Duplicated({ id: result }) },
+                      }),
+                      RemoveButton(h, {
+                        props: {
+                          subject: product.id,
+                          label: words.messages.common.remove,
+                          look: "bad",
+                          doubt: { question: common.question(name), consequence: common.consequence },
+                        },
+                        onEmit: { Done: () => Message.Removed({ isAddon: product.place === null }) },
+                      }),
+                    ],
+                  }),
                   product.hidden &&
                     h.props.route.search.copied !== undefined &&
                     h.p.class("notice").attr("role", "status").children(own.copied),

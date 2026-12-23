@@ -4,7 +4,7 @@ export const registryFields: RegistryFieldWords = {
   us_nexus: {
     name: "Bezug zu den Vereinigten Staaten",
     description:
-      "Die Registrierungsstelle von .us vergibt Domains nur an Personen und Organisationen mit Bezug zu den Vereinigten Staaten.",
+      "Die Registrierungsstelle von .us vergibt Domains nur an Personen und Organisationen mit Bezug zu den Vereinigten Staaten",
     choices: {
       C11: "Person mit Staatsangehörigkeit der Vereinigten Staaten",
       C12: "Person mit dauerhaftem Aufenthaltsrecht in den Vereinigten Staaten",
@@ -15,11 +15,11 @@ export const registryFields: RegistryFieldWords = {
   },
   us_nexus_country: {
     name: "Land der Organisation",
-    description: "Woher eine ausländische Organisation stammt.",
+    description: "Woher eine ausländische Organisation stammt",
   },
   us_purpose: {
     name: "Verwendungszweck",
-    description: "Wofür die Domain bestimmt ist.",
+    description: "Wofür die Domain bestimmt ist",
     choices: {
       P1: "Gewinnorientiertes Unternehmen",
       P2: "Gemeinnützige Organisation, Verein, Verband oder religiöse Organisation",
@@ -31,20 +31,20 @@ export const registryFields: RegistryFieldWords = {
   eu_whois_policy: {
     name: "Stimmt der Weitergabe von Daten nach den Richtlinien der Registrierungsstelle zu",
     description:
-      "Die Registrierungsstelle von .eu darf die Daten des Domaininhabers weitergeben, wenn eine Behörde es anordnet, wenn eine Streitbeilegungsstelle sie anfordert und wie es ihre WHOIS-Richtlinie vorsieht.",
+      "Die Registrierungsstelle von .eu darf die Daten des Domaininhabers weitergeben, wenn eine Behörde es anordnet, wenn eine Streitbeilegungsstelle sie anfordert und wie es ihre WHOIS-Richtlinie vorsieht",
   },
   eu_delete_policy: {
     name: "Stimmt den Bedingungen für Verlängerung und Löschung zu",
     description:
-      "Sofern sie nicht automatisch verlängert wird, muss die Domain vor ihrem Ablauf verlängert werden, und zwar vor dem 20. des Monats, in dem sie abläuft. Sonst lässt der Registrar sie löschen.",
+      "Ohne automatische Verlängerung: Verlängerung vor dem Ablauf und vor dem 20. des Ablaufmonats, sonst Löschung durch den Registrar",
   },
   eu_language: {
     name: "Sprache bei Streitigkeiten",
-    description: "Die Sprache, in der ein Streit um die Domain verhandelt wird.",
+    description: "Die Sprache, in der ein Streit um die Domain verhandelt wird",
   },
   ca_legal_type: {
     name: "Rechtsform des Domaininhabers",
-    description: "Als was CIRA, die Registrierungsstelle von .ca, den Domaininhaber einordnet.",
+    description: "Als was CIRA, die Registrierungsstelle von .ca, den Domaininhaber einordnet",
     choices: {
       CCO: "Körperschaft",
       CCT: "Person mit kanadischer Staatsangehörigkeit",
@@ -68,21 +68,20 @@ export const registryFields: RegistryFieldWords = {
   },
   ca_whois_display: {
     name: "Domaininhaber im WHOIS",
-    description:
-      "Nur bei Privatpersonen können die Angaben verborgen bleiben. Alle anderen werden vollständig angezeigt.",
+    description: "Angaben nur bei Privatpersonen verborgen, sonst vollständig sichtbar",
     choices: { Full: "Vollständig angezeigt", Private: "Verborgen" },
   },
   ca_agreement: {
     name: "Stimmt der Vereinbarung von CIRA für Domaininhaber zu",
-    description: "Version 2.0. Ohne sie registriert CIRA keine Domain.",
+    description: "Version 2.0; für jeden Namen von CIRA verlangt",
   },
   ca_language: {
     name: "Sprache des Domaininhabers",
-    description: "Die Sprache, in der CIRA dem Domaininhaber schreibt. Ohne Angabe ist es Englisch.",
+    description: "Für Mitteilungen von CIRA; ohne Angabe Englisch",
   },
   uk_legal_type: {
     name: "Rechtsform des Domaininhabers",
-    description: "Als was Nominet, die Registrierungsstelle von .uk, den Domaininhaber einordnet.",
+    description: "Als was Nominet, die Registrierungsstelle von .uk, den Domaininhaber einordnet",
     choices: {
       IND: "Privatperson im Vereinigten Königreich",
       FIND: "Privatperson außerhalb des Vereinigten Königreichs",
@@ -104,16 +103,15 @@ export const registryFields: RegistryFieldWords = {
   },
   uk_company_number: {
     name: "Registernummer",
-    description:
-      "Die Nummer, unter der ein Unternehmen, eine LLP oder eine Wohltätigkeitsorganisation eingetragen ist.",
+    description: "Die Nummer, unter der ein Unternehmen, eine LLP oder eine Wohltätigkeitsorganisation eingetragen ist",
   },
   uk_registered_for: {
     name: "Registriert für",
-    description: "Das Unternehmen oder die Person, für die die Domain bestimmt ist.",
+    description: "Das Unternehmen oder die Person, für die die Domain bestimmt ist",
   },
   au_id_type: {
     name: "Art des Berechtigungsnachweises",
-    description: "Die Nummer, die belegt, dass die Domain diesem Domaininhaber zusteht.",
+    description: "Die Nummer, die belegt, dass die Domain diesem Domaininhaber zusteht",
     choices: {
       ABN: "Australische Unternehmensnummer (ABN)",
       ACN: "Australische Gesellschaftsnummer (ACN)",
@@ -133,24 +131,24 @@ export const registryFields: RegistryFieldWords = {
   },
   au_id: {
     name: "Nummer des Berechtigungsnachweises",
-    description: "Die Nummer der oben gewählten Art.",
+    description: "Die Nummer der oben gewählten Art",
   },
   au_policy_reason: {
     name: "Bezug der Domain zum Domaininhaber",
     description: "",
     choices: {
-      "1": "Sie ist der Name des Domaininhabers oder des eigenen Unternehmens, eine Abkürzung oder ein Akronym davon",
-      "2": "Sie ist eng und wesentlich mit der Tätigkeit des Domaininhabers verbunden",
+      "1": "Name des Domaininhabers oder des eigenen Unternehmens, eine Abkürzung oder ein Akronym davon",
+      "2": "Eng und wesentlich mit der Tätigkeit des Domaininhabers verbunden",
     },
   },
   au_warranty: {
     name: "Bestätigt die Berechtigung für die Domain",
     description:
-      "Der Domaininhaber sichert zu, die Regeln von auDA, der Registrierungsstelle von .au, für diese Domain zu erfüllen und wahre und vollständige Angaben gemacht zu haben.",
+      "Der Domaininhaber sichert zu, die Regeln von auDA, der Registrierungsstelle von .au, für diese Domain zu erfüllen und wahre und vollständige Angaben gemacht zu haben",
   },
   au_eligibility_type: {
     name: "Art der Berechtigung",
-    description: "Durch eine Marke oder durch eine Nummer anderer Art.",
+    description: "Durch eine Marke oder durch eine Nummer anderer Art",
     choices: {
       "Trademark Owner": "Eingetragene Marke",
       "Pending TM Owner": "Angemeldete Marke",
@@ -159,11 +157,11 @@ export const registryFields: RegistryFieldWords = {
   },
   au_eligibility_name: {
     name: "Unternehmen, dem die Marke gehört",
-    description: "Der Name dieses Unternehmens.",
+    description: "Der Name dieses Unternehmens",
   },
   au_registrant_name: {
     name: "Name der Person, der es gehört",
-    description: "Die Privatperson, der das Unternehmen oder die Marke gehört.",
+    description: "Die Privatperson, der das Unternehmen oder die Marke gehört",
   },
   es_id_type: {
     name: "Art der Identifikationsnummer des Domaininhabers",
@@ -176,7 +174,7 @@ export const registryFields: RegistryFieldWords = {
   },
   es_id: {
     name: "Identifikationsnummer des Domaininhabers",
-    description: "Die Nummer des oben gewählten Dokuments.",
+    description: "Die Nummer des oben gewählten Dokuments",
   },
   es_legal_form: {
     name: "Rechtsform des Domaininhabers",
@@ -232,7 +230,7 @@ export const registryFields: RegistryFieldWords = {
   },
   es_admin_id: {
     name: "Identifikationsnummer des administrativen Kontakts",
-    description: "Die Nummer des oben gewählten Dokuments.",
+    description: "Die Nummer des oben gewählten Dokuments",
   },
   es_agreement: {
     name: "Stimmt den Bedingungen der Registrierungsstelle von .es zu",
@@ -240,7 +238,7 @@ export const registryFields: RegistryFieldWords = {
   },
   de_address: {
     name: "Der administrative Kontakt hat eine Anschrift in Deutschland",
-    description: "Die Registrierungsstelle von .de verlangt das.",
+    description: "Die Registrierungsstelle von .de verlangt das",
   },
   de_delete_policy: {
     name: "Stimmt den Bedingungen für die Verlängerung zu",
@@ -251,47 +249,47 @@ export const registryFields: RegistryFieldWords = {
     description: "",
     choices: { Individual: "Privatperson", Company: "Unternehmen oder Organisation" },
   },
-  fr_birth_date: { name: "Geburtsdatum", description: "Bei Privatpersonen." },
-  fr_birth_place: { name: "Geburtsort", description: "Bei Privatpersonen." },
+  fr_birth_date: { name: "Geburtsdatum", description: "Bei Privatpersonen" },
+  fr_birth_place: { name: "Geburtsort", description: "Bei Privatpersonen" },
   fr_legal_id: {
     name: "SIREN- oder SIRET-Nummer",
-    description: "Bei französischen Unternehmen: 9 oder 14 Ziffern.",
+    description: "Bei französischen Unternehmen: 9 oder 14 Ziffern",
   },
   fr_trademark: {
     name: "Nummer einer Unionsmarke",
-    description: "Bei Unternehmen, die eine haben.",
+    description: "Bei Unternehmen, die eine haben",
   },
   fr_duns: {
     name: "DUNS-Nummer",
-    description: "Bei Unternehmen mit Hauptsitz in der Europäischen Union, wie Dun & Bradstreet sie vergibt.",
+    description: "Bei Unternehmen mit Hauptsitz in der Europäischen Union, wie Dun & Bradstreet sie vergibt",
   },
   fr_local_id: {
     name: "Lokale Unternehmensnummer",
-    description: "Bei Unternehmen mit einer Nummer aus einem Land des Europäischen Wirtschaftsraums.",
+    description: "Bei Unternehmen mit einer Nummer aus einem Land des Europäischen Wirtschaftsraums",
   },
   fr_jo_declared: {
     name: "Angemeldet am",
-    description: "Bei Vereinen im Journal officiel: der Tag ihrer Anmeldung, im Format YYYY-MM-DD.",
+    description: "Bei Vereinen im Journal officiel: der Tag ihrer Anmeldung, im Format YYYY-MM-DD",
   },
   fr_jo_published: {
     name: "Veröffentlicht am",
-    description: "Bei Vereinen: der Tag, an dem das Journal officiel sie veröffentlicht hat, im Format YYYY-MM-DD.",
+    description: "Bei Vereinen: der Tag, an dem das Journal officiel sie veröffentlicht hat, im Format YYYY-MM-DD",
   },
   fr_jo_number: {
     name: "Ausgabe des Journal officiel",
-    description: "Bei Vereinen.",
+    description: "Bei Vereinen",
   },
   fr_jo_page: {
     name: "Seite im Journal officiel",
-    description: "Bei Vereinen: die Seite der Bekanntmachung.",
+    description: "Bei Vereinen: die Seite der Bekanntmachung",
   },
   nu_id: {
     name: "Schwedische Identifikationsnummer",
     description:
-      "Die Personennummer einer Person, die in Schweden lebt, oder die Organisationsnummer eines dort eingetragenen Unternehmens.",
+      "Die Personennummer einer Person, die in Schweden lebt, oder die Organisationsnummer eines dort eingetragenen Unternehmens",
   },
   nu_vat: {
     name: "USt-IdNr.",
-    description: "Bei schwedischen Organisationen, wenn sie sie angeben möchten.",
+    description: "Bei schwedischen Organisationen, wenn sie sie angeben möchten",
   },
 };

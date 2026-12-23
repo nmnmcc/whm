@@ -60,9 +60,9 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Zahlung überfällig",
-  WithParent: () => "Zusammen mit dem zugehörigen Dienst gesperrt",
-  Limit: () => "Der Verbrauch dieses Monats hat die dafür festgelegte Grenze erreicht",
-  Staff: ({ note }) => (note === "" ? "Entscheidung unseres Teams" : note),
+  WithParent: () => "Zugehöriger Dienst gesperrt",
+  Limit: () => "Verbrauchsgrenze dieses Monats erreicht",
+  Staff: ({ note }) => (note === "" ? "Entscheidung des Teams" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -99,8 +99,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   article: "Artikel",
   block: "gesperrtes Netz",
   mail_domain: "abgelehnte E-Mail-Domain",
-  identity_provider: "Dienst zur Anmeldung",
-  captcha: "Schutz vor Bots",
+  identity_provider: "Anmeldedienst",
+  captcha: "Bot-Schutz",
   application: "Anwendung",
   accessPoint: "Peppol-Zugangspunkt",
   authority: "Steuerbehörde",
@@ -121,7 +121,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   field: "Zusatzfeld",
   download: "Datei zum Herunterladen",
   export: "Export",
-  gateway: "Zahlungsart",
+  gateway: "Zahlungsanbieter",
   hook: "Benachrichtigung",
   mailAccount: "E-Mail-Konto",
   mailFilter: "E-Mail-Filter",
@@ -171,19 +171,18 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceReduced: ({ invoice: number }) => `Posten aus Rechnung ${number} entfernt`,
   InvoiceCancelled: ({ invoice: number }) => `Rechnung ${number} storniert`,
   InvoicePaid: ({ invoice: number }) => `Rechnung ${number} bezahlt`,
-  LateFeeAdded: ({ invoice: number, fee }) =>
-    `Verspätungsgebühr von ${format.money(fee)} auf Rechnung ${number} gesetzt`,
+  LateFeeAdded: ({ invoice: number, fee }) => `Mahngebühr von ${format.money(fee)} zu Rechnung ${number} hinzugefügt`,
   InvoiceDeferred: ({ invoice: number, due }) =>
     `Zahlungsfrist von Rechnung ${number} bis ${format.day(due)} verlängert`,
   InvoiceResent: ({ invoice: number }) => `Rechnung ${number} erneut gesendet`,
   InvoiceWayChosen: ({ invoice: number, gateway }) =>
     gateway === ""
-      ? `Rechnung ${number} kann beliebig bezahlt werden`
-      : `Rechnung ${number} wird über ${gateway} bezahlt`,
+      ? `Zahlungsanbieter der Rechnung ${number} entfernt`
+      : `Zahlungsanbieter der Rechnung ${number} gesetzt: ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
   InvoiceHeld: ({ invoice: number, hold }) => `Rechnung ${number} zurückgestellt: ${vocabulary.hold[hold]}`,
-  InvoiceReleased: ({ invoice: number }) => `Rechnung ${number} wird wieder angemahnt`,
-  InvoiceReopened: ({ invoice: number }) => `Rechnung ${number} ist wieder offen`,
+  InvoiceReleased: ({ invoice: number }) => `Zurückstellung der Rechnung ${number} aufgehoben`,
+  InvoiceReopened: ({ invoice: number }) => `Rechnung ${number} wieder offen`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `Rechnungskorrektur ${note} über ${format.money(total)} zu Rechnung ${number} ausgestellt`,
   DebitNoteIssued: ({ invoice: number, note, total }) =>
@@ -213,18 +212,18 @@ export const activity: Messages["activity"] = (format) => ({
   TransactionEdited: ({ reference }) => `Zahlungsvorgang ${reference} bearbeitet`,
   InvoicesGathered: ({ amount, invoices }) =>
     `${invoices} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
-  PaymentMissing: ({ invoice: number }) => `Die erwartete Zahlung für Rechnung ${number} ist nicht eingetroffen`,
+  PaymentMissing: ({ invoice: number }) => `Erwartete Zahlung für Rechnung ${number} nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   StatementSent: ({ span }) => `Kontoauszug für ${format.span(span)} gesendet`,
   CustomerDataExported: ({ parts }) =>
-    `Daten des Kontos als Datei abgerufen: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+    `Kontodaten exportiert: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
   PayMethodPreferred: ({ label }) => `Zahlungsmittel ${label} für automatische Zahlungen gewählt`,
-  PayMethodRemoved: ({ label }) => `Zahlungsmittel ${label} entfernt`,
+  PayMethodRemoved: ({ label }) => `Zahlungsmittel ${label} gelöscht`,
   PayMethodChanged: ({ label }) => `Zahlungsmittel ${label} geändert`,
-  PayMethodLapsed: ({ label }) => `Zahlungsmittel ${label} kann nicht mehr belastet werden und wurde entfernt`,
+  PayMethodLapsed: ({ label }) => `Zahlungsmittel ${label} gelöscht: nicht mehr belastbar`,
   DisputeOpened: ({ reference, payment, amount }) =>
-    `Die Kundschaft ficht ${format.money(amount)} der Zahlung ${payment} an (${reference})`,
+    `${format.money(amount)} der Zahlung ${payment} vom Kundenkonto angefochten (${reference})`,
   DisputeChanged: ({ reference, state }) => `Streitfall ${reference}: ${vocabulary.disputeState[state]}`,
   DeliveryChanged: ({ correction, invoice: number, state }) =>
     correction === null
@@ -241,11 +240,13 @@ export const activity: Messages["activity"] = (format) => ({
   OrderMarkedFraud: ({ order }) => `Bestellung ${order} als Betrug markiert`,
   OrderReopened: ({ order }) => `Bestellung ${order} auf „Ausstehend“ zurückgesetzt`,
   OrderLabelled: ({ order, label }) =>
-    label === null ? `Status der Bestellung ${order} entfernt` : `Bestellung ${order} mit Status „${label}“ versehen`,
+    label === null
+      ? `Status der Bestellung ${order} entfernt`
+      : `Status der Bestellung ${order} auf „${label}“ gesetzt`,
   OrderReferred: ({ order, affiliate }) => `Bestellung ${order} dem Partnerkonto „${affiliate}“ zugeordnet`,
-  OrderNotReferred: ({ order }) => `Bestellung ${order} keinem Partnerkonto mehr zugeordnet`,
+  OrderNotReferred: ({ order }) => `Partnerkonto von Bestellung ${order} entfernt`,
   OrderCredited: ({ invoice: number, order, amount }) =>
-    `${format.money(amount)} der Rechnung ${number} in Guthaben umgewandelt, da Bestellung ${order} zurückgezogen wurde`,
+    `${format.money(amount)} der Rechnung ${number} in Guthaben umgewandelt: Bestellung ${order} storniert`,
   ServiceEdited: ({ service }) => `Dienst ${service} bearbeitet`,
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
   ServiceFieldPasswordShown: ({ field, service }) => `Passwort unter „${field}“ von Dienst ${service} angezeigt`,
@@ -254,7 +255,7 @@ export const activity: Messages["activity"] = (format) => ({
     ({
       create: `Dienst ${service} eingerichtet`,
       suspend: `Dienst ${service} gesperrt`,
-      unsuspend: `Sperre des Dienstes ${service} aufgehoben`,
+      unsuspend: `Dienst ${service} entsperrt`,
       terminate: `Dienst ${service} gelöscht`,
       change: `Tarif des Dienstes ${service} im Panel geändert`,
       password: `Passwort des Dienstes ${service} geändert`,
@@ -276,11 +277,11 @@ export const activity: Messages["activity"] = (format) => ({
       : `Verbrauch des Dienstes ${service} auf ${format.money(limit)} im Monat begrenzt`,
   UsageReported: ({ service }) => `Verbrauch des Dienstes ${service} gemeldet`,
   DueDayMoved: ({ service, due }) =>
-    `Tage des Dienstes ${service} bis zur neuen Fälligkeit am ${format.day(due)} in Rechnung gestellt`,
+    `Dienst ${service} bis zur neuen Fälligkeit am ${format.day(due)} in Rechnung gestellt`,
   UpgradeApplied: ({ service }) => `Tarif des Dienstes ${service} geändert`,
   ServiceTakenOver: ({ service }) => `Dienst ${service} von seinem Server übernommen`,
-  ServiceLost: ({ service }) => `Dienst ${service} beendet, dessen Konto sein Server nicht mehr hat`,
-  ServiceCorrected: ({ service }) => `Dienst ${service} an die Angaben seines Servers angeglichen`,
+  ServiceLost: ({ service }) => `Dienst ${service} beendet: kein Konto auf seinem Server`,
+  ServiceCorrected: ({ service }) => `Dienst ${service} an seinen Server angeglichen`,
   ServiceEntered: ({ service }) => `Dienst ${service} von Hand eingetragen`,
   ServiceHandedOver: ({ service, from, to }) => `Dienst ${service} von ${from} auf ${to} übertragen`,
   PricesChanged: ({ of, count }) =>
@@ -307,13 +308,13 @@ export const activity: Messages["activity"] = (format) => ({
       unlock: `Transfersperre der Domain ${format.host(domain)} aufgehoben`,
       authCode: `Transfercode der Domain ${format.host(domain)} abgerufen`,
       contacts: `Kontakte der Domain ${format.host(domain)} geändert`,
-      verification: `Inhaber der Domain ${format.host(domain)} um Bestätigung der E-Mail-Adresse gebeten`,
+      verification: `Bestätigung der E-Mail-Adresse des Inhaberkontakts der Domain ${format.host(domain)} angefordert`,
       records: `DNS-Einträge der Domain ${format.host(domain)} geändert`,
       forwards: `E-Mail-Weiterleitung der Domain ${format.host(domain)} geändert`,
       idProtection: `Inhaberschutz der Domain ${format.host(domain)} gesetzt`,
       hosts: `Nameserver unterhalb der Domain ${format.host(domain)} geändert`,
       release: `Domain ${format.host(domain)} an einen anderen Registrar übergeben`,
-      removal: `Domain ${format.host(domain)} löschen lassen`,
+      removal: `Löschung der Domain ${format.host(domain)} beantragt`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     `Automatische Verlängerung der Domain ${format.host(domain)} ${on ? "eingeschaltet" : "ausgeschaltet"}`,
@@ -342,18 +343,18 @@ export const activity: Messages["activity"] = (format) => ({
   TaskDone: ({ project, projectTask: task }) => `Aufgabe „${task}“ im Projekt „${project}“ als erledigt markiert`,
   TaskReopened: ({ project, projectTask: task }) =>
     `Aufgabe „${task}“ im Projekt „${project}“ als nicht erledigt markiert`,
-  TaskRemoved: ({ project, projectTask: task }) => `Aufgabe „${task}“ aus dem Projekt „${project}“ entfernt`,
+  TaskRemoved: ({ project, projectTask: task }) => `Aufgabe „${task}“ des Projekts „${project}“ gelöscht`,
   TasksArranged: ({ project }) => `Aufgaben des Projekts „${project}“ neu geordnet`,
   TaskListTaken: ({ list, project }) => `Aufgaben der Liste „${list}“ zum Projekt „${project}“ hinzugefügt`,
   TimerStarted: ({ project }) => `Zeitmessung im Projekt „${project}“ gestartet`,
   TimerStopped: ({ minutes, project }) => `Zeitmessung im Projekt „${project}“ nach ${format.minutes(minutes)} beendet`,
   TimeEntered: ({ minutes, project }) => `${format.minutes(minutes)} Arbeitszeit im Projekt „${project}“ erfasst`,
   TimeEdited: ({ project }) => `Arbeitszeit im Projekt „${project}“ bearbeitet`,
-  TimeRemoved: ({ project }) => `Arbeitszeit im Projekt „${project}“ entfernt`,
+  TimeRemoved: ({ project }) => `Arbeitszeit im Projekt „${project}“ gelöscht`,
   TimeBilled: ({ amount, minutes, project }) =>
     `${format.minutes(minutes)} Arbeitszeit im Projekt „${project}“ für ${format.money(amount)} abgerechnet`,
   ProjectFileAdded: ({ file, project }) => `${file} zum Projekt „${project}“ hinzugefügt`,
-  ProjectFileRemoved: ({ file, project }) => `${file} aus dem Projekt „${project}“ entfernt`,
+  ProjectFileRemoved: ({ file, project }) => `${file} aus dem Projekt „${project}“ gelöscht`,
   ProjectNoted: ({ project }) => `Nachricht an das Team im Projekt „${project}“ geschrieben`,
   ProjectMessaged: ({ project }) => `Nachricht an die Kundschaft im Projekt „${project}“ geschrieben`,
   ProjectTicketLinked: ({ project, ticket }) => `Anfrage ${ticket} mit dem Projekt „${project}“ verknüpft`,
@@ -370,8 +371,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketOpened: ({ ticket }) => `Anfrage ${ticket} eröffnet`,
   TicketReplied: ({ ticket }) => `Anfrage ${ticket} beantwortet`,
   TicketNoted: ({ ticket }) => `Interne Notiz zu Anfrage ${ticket} hinzugefügt`,
-  TicketMailAdmitted: ({ sender, ticket }) => `E-Mail von ${sender} in die Anfrage ${ticket} aufgenommen`,
-  TicketMailDismissed: ({ sender, ticket }) => `E-Mail von ${sender} in der Anfrage ${ticket} verworfen`,
+  TicketMailAdmitted: ({ sender, ticket }) => `E-Mail von ${sender} in Anfrage ${ticket} angenommen`,
+  TicketMailDismissed: ({ sender, ticket }) => `E-Mail von ${sender} in Anfrage ${ticket} abgelehnt`,
   TicketEdited: ({ ticket, changes }) =>
     `Anfrage ${ticket} bearbeitet: ${Array.join(Array.map(changes, changed), "; ")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
@@ -383,18 +384,18 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMessageEdited: ({ ticket }) => `Nachricht in Anfrage ${ticket} bearbeitet`,
   TicketMessageDeleted: ({ ticket }) => `Nachricht in Anfrage ${ticket} gelöscht`,
   TicketRuled: ({ rule, ticket }) => `Regel „${rule}“ auf Anfrage ${ticket} angewendet`,
-  TicketPlanned: ({ ticket }) => `Für Anfrage ${ticket} etwas geplant`,
+  TicketPlanned: ({ ticket }) => `Aktion für Anfrage ${ticket} geplant`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({
-      done: `Für Anfrage ${ticket} Geplantes ausgeführt`,
-      dropped: `Für Anfrage ${ticket} Geplantes verworfen`,
-      failed: `Für Anfrage ${ticket} Geplantes ist fehlgeschlagen`,
+      done: `Geplante Aktion für Anfrage ${ticket} ausgeführt`,
+      dropped: `Geplante Aktion für Anfrage ${ticket} abgebrochen`,
+      failed: `Geplante Aktion für Anfrage ${ticket} fehlgeschlagen`,
     })[state],
-  TicketJudged: ({ ticket }) => `Hilfe in der Anfrage ${ticket} bewertet`,
+  TicketJudged: ({ ticket }) => `Support in Anfrage ${ticket} bewertet`,
   TicketClosed: ({ ticket }) => `Anfrage ${ticket} geschlossen`,
   AccountCreated: () => "Konto angelegt",
   AccountClosed: () => "Konto geschlossen",
-  CustomerErased: () => "Kundendaten gelöscht, die Buchungen bleiben",
+  CustomerErased: () => "Kundendaten gelöscht; Buchungen bleiben",
   CustomersMerged: ({ from }) => `Konto ${from} mit diesem zusammengeführt`,
   AccountMarked: ({ status }) =>
     ({ active: "Als aktiv gekennzeichnet", inactive: "Als inaktiv gekennzeichnet" })[status],
@@ -404,70 +405,68 @@ export const activity: Messages["activity"] = (format) => ({
   OwnerChanged: ({ owner }) => `Konto an ${owner} übergeben`,
   ProfileChanged: () => "Kontodaten geändert",
   TermChanged: ({ on, term }) =>
-    on ? `Vereinbart: ${vocabulary.term[term]}` : `Gilt nicht mehr: ${vocabulary.term[term]}`,
-  GroupChanged: ({ group }) => (group === null ? "Aus der Gruppe genommen" : `In die Gruppe ${group} aufgenommen`),
+    on ? `Vereinbart: ${vocabulary.term[term]}` : `Nicht mehr vereinbart: ${vocabulary.term[term]}`,
+  GroupChanged: ({ group }) =>
+    group === null ? "Aus der Kundengruppe entfernt" : `In die Kundengruppe ${group} aufgenommen`,
   FieldPasswordShown: ({ field }) => `Passwort unter „${field}“ angezeigt`,
   PayerChanged: ({ payer }) =>
-    payer === null
-      ? "Lässt Rechnungen wieder auf die Kundin oder den Kunden ausstellen"
-      : `Lässt Rechnungen auf ${payer} ausstellen`,
-  MailsChosen: () => "Ausgewählt, welche E-Mails ankommen sollen",
-  ReceivingChosen: () => "Ausgewählt, wie Rechnungen ankommen",
+    payer === null ? "Rechnungen wieder auf den Namen des Kundenkontos" : `Rechnungen auf den Namen ${payer}`,
+  MailsChosen: () => "Auswahl der E-Mails geändert",
+  ReceivingChosen: () => "Zustellung der Rechnungen geändert",
   ConsentGiven: ({ words }) =>
-    words === null ? "Möchte Neuigkeiten und Angebote" : `Möchte Neuigkeiten und Angebote: „${words}“`,
-  ConsentWithdrawn: () => "Möchte keine Neuigkeiten und Angebote mehr",
+    words === null ? "Neuigkeiten und Angeboten zugestimmt" : `Neuigkeiten und Angeboten zugestimmt: „${words}“`,
+  ConsentWithdrawn: () => "Zustimmung zu Neuigkeiten und Angeboten widerrufen",
   EmailChanged: ({ email }) => `E-Mail-Adresse in ${email} geändert`,
   EmailVerified: () => "E-Mail-Adresse bestätigt",
-  TaxIdConfirmed: ({ taxId }) => `Steuerbehörde hat die Nummer ${taxId} bestätigt`,
-  TaxIdUnknown: ({ taxId }) => `Steuerbehörde kennt die Nummer ${taxId} nicht`,
+  TaxIdConfirmed: ({ taxId }) => `Nummer ${taxId} von der Steuerbehörde bestätigt`,
+  TaxIdUnknown: ({ taxId }) => `Nummer ${taxId} der Steuerbehörde unbekannt`,
   PasswordChanged: () => "Passwort geändert",
   PersonConfirmed: () => "Identität erneut bestätigt",
   PasswordResetRequested: () => "Zurücksetzen des Passworts angefordert",
   TotpEnabled: () => "Authenticator-App eingerichtet",
   TotpDisabled: () => "Authenticator-App entfernt",
   PasskeyAdded: ({ name }) => `Passkey ${name} hinzugefügt`,
-  PasskeyRemoved: ({ name }) => `Passkey ${name} entfernt`,
+  PasskeyRemoved: ({ name }) => `Passkey ${name} gelöscht`,
   RecoveryCodesRenewed: () => "Neue Wiederherstellungscodes erzeugt",
   RecoveryCodeUsed: () => "Wiederherstellungscode verwendet",
   SecondStepsRemoved: () => "Anmeldung in zwei Schritten aufgehoben",
   SignedIn: () => "Angemeldet",
   SignInFailed: () => "Anmeldung fehlgeschlagen",
-  EntryLinkMade: ({ name }) => `Einen Link erstellt, der ${name} anmeldet`,
-  PhonePinMade: () => "Eine Telefon-PIN erstellt",
-  IdentityConnected: ({ name }) => `Ein Konto bei ${name} verbunden`,
-  IdentityDisconnected: ({ name }) => `Das Konto bei ${name} getrennt`,
-  ApplicationAllowed: ({ name }) => `Der Anwendung ${name} die Anmeldung erlaubt`,
-  ApplicationWithdrawn: ({ name }) => `Die Erlaubnis für ${name} widerrufen`,
-  ApplicationSecretRenewed: ({ name }) => `${name} ein neues Geheimnis gegeben`,
-  SigningKeyReplaced: () => "Den Schlüssel ersetzt, der für Anwendungen unterschreibt",
-  PhonePinCompared: ({ isRight }) =>
-    isRight ? "Die richtige Telefon-PIN wurde genannt" : "Eine falsche Telefon-PIN wurde genannt",
-  EntryLinksAllowed: ({ on }) => (on ? "Links zum Anmelden erlaubt" : "Links zum Anmelden abgelehnt"),
+  EntryLinkMade: ({ name }) => `Anmeldelink für ${name} erstellt`,
+  PhonePinMade: () => "Telefon-PIN erstellt",
+  IdentityConnected: ({ name }) => `Konto bei ${name} verbunden`,
+  IdentityDisconnected: ({ name }) => `Konto bei ${name} getrennt`,
+  ApplicationAllowed: ({ name }) => `Anwendung ${name} zugelassen`,
+  ApplicationWithdrawn: ({ name }) => `Erlaubnis für ${name} widerrufen`,
+  ApplicationSecretRenewed: ({ name }) => `Geheimnis von ${name} erneuert`,
+  SigningKeyReplaced: () => "Signaturschlüssel für Anwendungen ersetzt",
+  PhonePinCompared: ({ isRight }) => (isRight ? "Telefon-PIN richtig" : "Telefon-PIN falsch"),
+  EntryLinksAllowed: ({ on }) => (on ? "Anmeldelinks erlaubt" : "Anmeldelinks nicht mehr erlaubt"),
   MailsSwitched: ({ on }) => (on ? "E-Mail-Versand wieder aufgenommen" : "E-Mail-Versand angehalten"),
   MailReturned: ({ reason, recipient, subject }) => `E-Mail „${subject}“ an ${recipient} zurückgekommen: ${reason}`,
   VisitorBlocked: ({ network }) =>
-    `Anmeldung ans Team aus ${network} nach zu vielen Fehlversuchen vorübergehend gesperrt`,
-  ActingBegun: () => "Handeln im Namen des Kunden begonnen",
+    `Anmeldung am Teambereich aus ${network} vorübergehend gesperrt: zu viele Fehlversuche`,
+  ActingBegun: () => "Handeln für das Kundenkonto begonnen",
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
-  ServerSilent: ({ checks, name }) => `Server „${name}“ ist nicht mehr erreichbar: ${asked(format, checks)}`,
-  ServerAnswering: ({ checks, name }) => `Server „${name}“ ist wieder erreichbar: ${asked(format, checks)}`,
+  ServerSilent: ({ checks, name }) => `Server „${name}“ nicht erreichbar: ${asked(format, checks)}`,
+  ServerAnswering: ({ checks, name }) => `Server „${name}“ wieder erreichbar: ${asked(format, checks)}`,
   ServerEntered: ({ name }) => `Am Panel des Servers „${name}“ angemeldet`,
   CertificateTrusted: ({ fingerprint, name }) =>
     `Zertifikat ${fingerprint} des Servers „${name}“ als vertrauenswürdig bestätigt`,
   RecordDeleted: ({ record, name }) => `${records[record]} „${name}“ gelöscht`,
-  TextReworded: ({ language, text }) => `Text der Seiten geändert (${endonyms[language]}): ${text}`,
+  TextReworded: ({ language, text }) => `Seitentext geändert (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Reihenfolge geändert: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `${plural(format.count(count), { one: `${format.number(count)} Aktionscode`, other: `${format.number(count)} Aktionscodes` })} mit dem Anfang ${prefix} angelegt`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Preise von ${plural(format.count(extensions), { one: `${format.number(extensions)} Endung`, other: `${format.number(extensions)} Endungen` })} von ${registrar} übernommen`,
   ExtensionsChanged: ({ extensions }) =>
-    `${plural(format.count(extensions), { one: `${format.number(extensions)} Domainendung`, other: `${format.number(extensions)} Domainendungen` })} auf einmal geändert`,
+    `${plural(format.count(extensions), { one: `${format.number(extensions)} Domainendung`, other: `${format.number(extensions)} Domainendungen` })} geändert`,
   UnionRulesAdded: ({ rules }) =>
     `${plural(format.count(rules), { one: `${format.number(rules)} Steuerregel`, other: `${format.number(rules)} Steuerregeln` })} für die Europäische Union angelegt`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `Wechselkurse der Europäischen Zentralbank vom ${format.day(day)} übernommen, denen die Preise folgten`
+      ? `Wechselkurse der Europäischen Zentralbank vom ${format.day(day)} übernommen; Preise angepasst`
       : `Wechselkurse der Europäischen Zentralbank vom ${format.day(day)} übernommen`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Steuersatz für ${format.country(country)} von ${format.rate(before)} auf ${format.rate(rate)} geändert`,
@@ -508,20 +507,24 @@ export const activity: Messages["activity"] = (format) => ({
   BackupsPlanned: ({ keepDays, where }) =>
     where === null
       ? "Tägliche Sicherungen ausgeschaltet"
-      : `Tägliche Sicherungen gehen nach ${where}, aufbewahrt für ${plural(format.count(keepDays), { one: `${format.number(keepDays)} Tag`, other: `${format.number(keepDays)} Tage` })}`,
-  BackupKeyMade: () => "Neuen Schlüssel für die Anmeldung beim Sicherungsserver erstellt",
-  BackupMade: ({ name, size }) => `Sicherung erstellt: ${name} (${format.fileSize(size)})`,
-  BackupTaken: ({ name }) => `Sicherung heruntergeladen: ${name}`,
+      : `Tägliche Sicherungen nach ${where}, aufbewahrt für ${plural(format.count(keepDays), { one: `${format.number(keepDays)} Tag`, other: `${format.number(keepDays)} Tage` })}`,
+  BackupKeyMade: () => "Neuen Schlüssel für den Sicherungsserver erstellt",
+  BackupMade: ({ name, size }) => `Sicherung ${name} erstellt (${format.fileSize(size)})`,
+  BackupTaken: ({ name }) => `Sicherung ${name} heruntergeladen`,
   VersionChanged: ({ backup, from, to }) =>
-    `${from === null ? `Erweiterungen von wsctl ${to} aktualisiert` : `wsctl von ${from} auf ${to} aktualisiert`}. Zuvor wurde die Sicherung ${backup} erstellt`,
+    from === null
+      ? `Erweiterungen von wsctl ${to} aktualisiert; Sicherung davor: ${backup}`
+      : `wsctl von ${from} auf ${to} aktualisiert; Sicherung davor: ${backup}`,
   NoteAdded: ({ sticky }) => (sticky ? "Angeheftete Notiz hinzugefügt" : "Notiz hinzugefügt"),
   NoteEdited: ({ sticky }) => (sticky ? "Angeheftete Notiz geändert" : "Notiz geändert"),
-  NoteRemoved: () => "Notiz entfernt",
+  NoteRemoved: () => "Notiz gelöscht",
   AccountFileAdded: ({ shared, title }) =>
-    shared ? `Datei „${title}“ für den Kunden freigegeben` : `Datei „${title}“ abgelegt`,
+    shared ? `Datei „${title}“ für das Kundenkonto freigegeben` : `Datei „${title}“ hinzugefügt`,
   AccountFileChanged: ({ shared, title }) =>
-    shared ? `Datei „${title}“ geändert, die der Kunde sieht` : `Datei „${title}“ geändert, die nur das Team sieht`,
-  AccountFileRemoved: ({ title }) => `Datei „${title}“ entfernt`,
+    shared
+      ? `Datei „${title}“ geändert, sichtbar für das Kundenkonto`
+      : `Datei „${title}“ geändert, sichtbar nur für das Team`,
+  AccountFileRemoved: ({ title }) => `Datei „${title}“ gelöscht`,
   TicketBilled: ({ amount, description, ticket }) =>
     `${format.money(amount)} für „${description}“ in Anfrage ${ticket} abgerechnet`,
 });
@@ -529,7 +532,7 @@ export const activity: Messages["activity"] = (format) => ({
 export const serverFields: Messages["serverFields"] = {
   firstPrefix: "Präfix des ersten Nameservers",
   secondPrefix: "Präfix des zweiten Nameservers",
-  prefixHint: "Etwa ns1, woraus beim Hostnamen server1.example.com der Name ns1.example.com wird.",
+  prefixHint: "ns1 → ns1.example.com",
 };
 
 export const installation: Messages["installation"] = {
@@ -538,7 +541,7 @@ export const installation: Messages["installation"] = {
   billing: "Buchhaltung",
   onHold: "Zurückgestellt",
   inProgress: "In Bearbeitung",
-  notSetUp: "wsctl läuft, ist aber noch nicht eingerichtet. Den Link dafür finden Sie in der Ausgabe des Servers.",
+  notSetUp: "wsctl ist noch nicht eingerichtet; der Link dafür steht in der Ausgabe des Servers",
 };
 
 export const event: Messages["event"] = {
@@ -558,9 +561,9 @@ export const handWork: Messages["handWork"] = {
     ({
       create: `Einzurichten: ${service}`,
       suspend: `Zu sperren: ${service}`,
-      unsuspend: `Wieder freizugeben: ${service}`,
+      unsuspend: `Zu entsperren: ${service}`,
       terminate: `Zu löschen: ${service}`,
       change: `Zu ändern: ${service}`,
     })[action],
-  note: "Dieser Dienst hat kein Panel, daher hat wsctl dies auf keinem Server erledigt. Erledigen Sie es von Hand, wie auf seiner Seite angegeben, und antworten Sie dann der Kundschaft oder schließen Sie die Anfrage.",
+  note: "Kein Panel; auf keinem Server wurde etwas geändert",
 };

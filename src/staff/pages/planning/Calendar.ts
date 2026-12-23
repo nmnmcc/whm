@@ -1,19 +1,18 @@
 /** What is due on the days of a month, a week or one day, and the events of the operator. */
-import { LinkButton } from "@nmnmcc/material/Button";
-import { LinkIconButton } from "@nmnmcc/material/IconButton";
 import { Array, DateTime, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton, LinkIconButton } from "#components/Button";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
-import { Tabs } from "#components/Frame";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import {
   CalendarEntry,
@@ -152,7 +151,7 @@ export const Calendar = Html.component({
               none: own.once,
               options: Array.map(Repetition.literals, (value) => ({ value, label: own.repetitions[value] })),
             }),
-            fields.optionalDay(fields.cell("until"), { label: own.until, hint: own.untilHint }),
+            fields.optionalDay(fields.cell("until"), { label: own.until }),
           ),
           fields.area(fields.cell("text"), { label: own.text, rows: 4 }),
           fields.finish(common.save, linkTo({})),
@@ -270,14 +269,13 @@ export const Calendar = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), { label: texts.titles.NewEvent, href: linkTo({ edit: "new" }) }),
-            h.p(own.intro),
-            Tabs(
+            Views(
               h,
               own.shows,
               Array.map(CalendarView.literals, (each) => ({
                 href: linkTo({ view: each }),
                 label: own.views[each],
-                current: each === view ? "page" : undefined,
+                isCurrent: each === view,
               })),
             ),
             h.div.class("row-apart").children(
@@ -287,18 +285,17 @@ export const Calendar = Html.component({
                 .attr("aria-label", title)
                 .children(
                   LinkIconButton(h, {
-                    icon: "chevron_backward",
-                    ariaLabel: own.before,
+                    icon: "left",
+                    label: own.before,
                     href: linkTo({ day: moved(view, day, -1) }),
                   }),
                   LinkButton(h, {
                     label: own.today,
-                    color: "outlined",
                     href: StaffRoute.Calendar.href({ search: Struct.omit(shown, ["day"]) }),
                   }),
                   LinkIconButton(h, {
-                    icon: "chevron_forward",
-                    ariaLabel: own.after,
+                    icon: "right",
+                    label: own.after,
                     href: linkTo({ day: moved(view, day, 1) }),
                   }),
                 ),
@@ -352,7 +349,7 @@ export const Calendar = Html.component({
                       props: {
                         subject: event.id,
                         label: common.remove,
-                        look: "plain",
+                        look: "text",
                         doubt: { question: own.question(event.title), consequence: own.consequence },
                       },
                       onEmit: { Done: () => Message.Saved() },

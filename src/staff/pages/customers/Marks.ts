@@ -2,7 +2,7 @@
 import type { Html } from "effect/ui/html";
 
 import { Copyable } from "#components/Copyable";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { CustomerBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { CustomerView } from "#domain/Accounts";
@@ -19,8 +19,8 @@ export const Marks = <M>(
   return h.span.class("row").children(
     CustomerBadge(h, words, status),
     // If all of it is late, that is said once.
-    unpaid.amount > overdue.amount && Badge(h, isLate ? "bad" : "warn", marks.owed(words.format.money(unpaid))),
-    isLate && Badge(h, "bad", marks.overdue(words.format.money(overdue))),
+    unpaid.amount > overdue.amount && Status(h, isLate ? "bad" : "warn", marks.owed(words.format.money(unpaid))),
+    isLate && Status(h, "bad", marks.overdue(words.format.money(overdue))),
   );
 };
 
@@ -29,10 +29,12 @@ export const Ways = <M>(
   h: Html.H<M>,
   { format }: Wording,
   { email, phone }: Pick<typeof CustomerView.Type, "email" | "phone">,
+  /** Tells it from another one on the same page. */
+  key = "email",
 ) =>
   h.div
     .class("row")
     .children(
-      Copyable(h, { key: "email", props: { text: email, isName: true, href: `mailto:${email}` } }),
+      Copyable(h, { key, props: { text: email, isName: true, href: `mailto:${email}` } }),
       phone !== null && h.a.class("whole").attr("href", `tel:${phone}`).children(format.phone(phone)),
     );

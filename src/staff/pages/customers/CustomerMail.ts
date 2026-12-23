@@ -7,6 +7,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
+import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId, EmailLogId } from "#domain/Ids";
 import { Draft } from "#domain/Message";
@@ -80,7 +81,7 @@ export const CustomerMail = Html.component({
                   const fields = Fields.of(h, words, form);
                   // The text needs room, and its preview stands beside it.
                   return fields.sections(
-                    h.p(own.againIntro(mail.recipient)),
+                    Facts(h, [[own.to, mail.recipient]]),
                     DraftFields(h, texts, fields, form.whole, { language: mail.language, purpose: "Customer" }),
                     h.div.class("form").children(fields.finish(own.again, back)),
                   );
@@ -94,7 +95,7 @@ export const CustomerMail = Html.component({
                       props: {
                         label: own.again,
                         href: StaffRoute.CustomerMail.href({ params, search: { form: "again" } }),
-                        icon: "forward_to_inbox",
+                        icon: "send",
                         needs: "customers.change",
                       },
                     }),

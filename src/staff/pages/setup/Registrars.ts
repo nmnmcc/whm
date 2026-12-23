@@ -56,14 +56,14 @@ export const Registrars = Html.component({
         props: { title: texts.titles.Registrars },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: texts.setup.hub.about.Registrars }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.registrars, (accounts) =>
               h.div.class("stack").children(
-                h.p(own.useHint, " ", h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
+                h.p(h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
                 Accounts(h, texts, accounts, {
                   label: ({ label }) => words.translate(label),
                   about: ({ about }) => words.translate(about),
-                  icon: "language",
+                  icon: "domain",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Registrars.href({ search: { edit } }),
                   form: (account) =>

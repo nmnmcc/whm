@@ -4,7 +4,7 @@ export const registryFields: RegistryFieldWords = {
   us_nexus: {
     name: "Lien avec les États-Unis",
     description:
-      "Le registre du .us n’attribue de noms de domaine qu’aux personnes et organisations qui ont un lien avec les États-Unis.",
+      "Le registre du .us n’attribue de noms de domaine qu’aux personnes et organisations qui ont un lien avec les États-Unis",
     choices: {
       C11: "Personne de nationalité américaine",
       C12: "Personne ayant le statut de résident permanent aux États-Unis",
@@ -15,11 +15,11 @@ export const registryFields: RegistryFieldWords = {
   },
   us_nexus_country: {
     name: "Pays de l’organisation",
-    description: "Le pays d’origine d’une organisation étrangère.",
+    description: "Le pays d’origine d’une organisation étrangère",
   },
   us_purpose: {
     name: "Usage prévu",
-    description: "À quoi sert le nom de domaine.",
+    description: "À quoi sert le nom de domaine",
     choices: {
       P1: "Activité commerciale à but lucratif",
       P2: "Organisation à but non lucratif, club, association ou organisation religieuse",
@@ -31,20 +31,20 @@ export const registryFields: RegistryFieldWords = {
   eu_whois_policy: {
     name: "Accepte que le registre transmette des données selon sa politique",
     description:
-      "Le registre du .eu peut transmettre les données du titulaire sur ordre d’une autorité publique, à la demande d’un prestataire de règlement des litiges, et selon sa politique WHOIS.",
+      "Le registre du .eu peut transmettre les données du titulaire sur ordre d’une autorité publique, à la demande d’un prestataire de règlement des litiges, et selon sa politique WHOIS",
   },
   eu_delete_policy: {
     name: "Accepte les conditions de renouvellement et de suppression",
     description:
-      "Sauf renouvellement automatique, le nom de domaine doit être renouvelé avant son expiration, et avant le 20 du mois où il expire. Sinon, le bureau d’enregistrement le fait supprimer.",
+      "Sans renouvellement automatique : renouvellement avant l’expiration et avant le 20 du même mois, sinon suppression par le bureau d’enregistrement",
   },
   eu_language: {
     name: "Langue des litiges",
-    description: "La langue dans laquelle se déroule un litige portant sur le nom de domaine.",
+    description: "La langue dans laquelle se déroule un litige portant sur le nom de domaine",
   },
   ca_legal_type: {
     name: "Statut juridique du titulaire",
-    description: "La catégorie du titulaire pour CIRA, le registre du .ca.",
+    description: "La catégorie du titulaire pour CIRA, le registre du .ca",
     choices: {
       CCO: "Société",
       CCT: "Personne de nationalité canadienne",
@@ -69,20 +69,20 @@ export const registryFields: RegistryFieldWords = {
   ca_whois_display: {
     name: "Titulaire dans le WHOIS",
     description:
-      "Seules les personnes physiques peuvent masquer leurs coordonnées. Pour tous les autres titulaires, tout est affiché.",
+      "Coordonnées masquées pour les personnes physiques seulement ; affichées en entier pour tous les autres",
     choices: { Full: "Affiché en entier", Private: "Masqué" },
   },
   ca_agreement: {
     name: "Accepte la convention d’enregistrement du titulaire de CIRA",
-    description: "Version 2.0. Sans elle, CIRA n’enregistre aucun nom de domaine.",
+    description: "Version 2.0 ; exigé par CIRA pour chaque nom",
   },
   ca_language: {
     name: "Langue du titulaire",
-    description: "La langue dans laquelle CIRA écrit au titulaire. À défaut, c’est l’anglais.",
+    description: "Pour les messages de CIRA ; anglais par défaut",
   },
   uk_legal_type: {
     name: "Statut juridique du titulaire",
-    description: "La catégorie du titulaire pour Nominet, le registre du .uk.",
+    description: "La catégorie du titulaire pour Nominet, le registre du .uk",
     choices: {
       IND: "Personne physique au Royaume-Uni",
       FIND: "Personne physique hors du Royaume-Uni",
@@ -104,15 +104,15 @@ export const registryFields: RegistryFieldWords = {
   },
   uk_company_number: {
     name: "Numéro d’immatriculation",
-    description: "Le numéro sous lequel une société, une LLP ou un organisme caritatif est enregistré.",
+    description: "Le numéro sous lequel une société, une LLP ou un organisme caritatif est enregistré",
   },
   uk_registered_for: {
     name: "Enregistré pour",
-    description: "La société ou la personne à qui le nom de domaine est destiné.",
+    description: "La société ou la personne à qui le nom de domaine est destiné",
   },
   au_id_type: {
     name: "Type de justificatif d’éligibilité",
-    description: "Le numéro qui montre que le titulaire a droit à ce nom de domaine.",
+    description: "Le numéro qui montre que le titulaire a droit à ce nom de domaine",
     choices: {
       ABN: "Numéro d’entreprise australien (ABN)",
       ACN: "Numéro de société australien (ACN)",
@@ -132,7 +132,7 @@ export const registryFields: RegistryFieldWords = {
   },
   au_id: {
     name: "Numéro du justificatif d’éligibilité",
-    description: "Le numéro du type choisi ci-dessus.",
+    description: "Le numéro du type choisi ci-dessus",
   },
   au_policy_reason: {
     name: "Lien entre le nom de domaine et le titulaire",
@@ -145,11 +145,11 @@ export const registryFields: RegistryFieldWords = {
   au_warranty: {
     name: "Confirme que le titulaire a droit au nom de domaine",
     description:
-      "Le titulaire garantit remplir les règles d’auDA, le registre du .au, pour ce nom de domaine, et avoir fourni des informations exactes et complètes.",
+      "Le titulaire garantit remplir les règles d’auDA, le registre du .au, pour ce nom de domaine, et avoir fourni des informations exactes et complètes",
   },
   au_eligibility_type: {
     name: "Type d’éligibilité",
-    description: "Par une marque, ou par un numéro d’un autre type.",
+    description: "Par une marque, ou par un numéro d’un autre type",
     choices: {
       "Trademark Owner": "Titulaire de la marque",
       "Pending TM Owner": "Demande de marque en cours",
@@ -158,11 +158,11 @@ export const registryFields: RegistryFieldWords = {
   },
   au_eligibility_name: {
     name: "Titulaire de la marque",
-    description: "Le nom de la société titulaire de la marque.",
+    description: "Le nom de la société titulaire de la marque",
   },
   au_registrant_name: {
     name: "Nom de la personne propriétaire",
-    description: "La personne physique à qui appartient l’entreprise ou la marque.",
+    description: "La personne physique à qui appartient l’entreprise ou la marque",
   },
   es_id_type: {
     name: "Type d’identifiant du titulaire",
@@ -175,7 +175,7 @@ export const registryFields: RegistryFieldWords = {
   },
   es_id: {
     name: "Identifiant du titulaire",
-    description: "Le numéro du document choisi ci-dessus.",
+    description: "Le numéro du document choisi ci-dessus",
   },
   es_legal_form: {
     name: "Forme juridique du titulaire",
@@ -231,7 +231,7 @@ export const registryFields: RegistryFieldWords = {
   },
   es_admin_id: {
     name: "Identifiant du contact administratif",
-    description: "Le numéro du document choisi ci-dessus.",
+    description: "Le numéro du document choisi ci-dessus",
   },
   es_agreement: {
     name: "Accepte les conditions du registre du .es",
@@ -239,7 +239,7 @@ export const registryFields: RegistryFieldWords = {
   },
   de_address: {
     name: "Le contact administratif a une adresse en Allemagne",
-    description: "Le registre du .de l’exige.",
+    description: "Le registre du .de l’exige",
   },
   de_delete_policy: {
     name: "Accepte les conditions de renouvellement",
@@ -250,47 +250,47 @@ export const registryFields: RegistryFieldWords = {
     description: "",
     choices: { Individual: "Personne physique", Company: "Personne morale (société ou organisation)" },
   },
-  fr_birth_date: { name: "Date de naissance", description: "Pour une personne physique." },
-  fr_birth_place: { name: "Lieu de naissance", description: "Pour une personne physique." },
+  fr_birth_date: { name: "Date de naissance", description: "Pour une personne physique" },
+  fr_birth_place: { name: "Lieu de naissance", description: "Pour une personne physique" },
   fr_legal_id: {
     name: "Numéro SIREN ou SIRET",
-    description: "Pour une entreprise française : 9 ou 14 chiffres.",
+    description: "Pour une entreprise française : 9 ou 14 chiffres",
   },
   fr_trademark: {
     name: "Numéro de marque de l’Union européenne",
-    description: "Pour une entreprise qui en possède une.",
+    description: "Pour une entreprise qui en possède une",
   },
   fr_duns: {
     name: "Numéro DUNS",
-    description: "Pour une entreprise dont le siège est dans l’Union européenne, tel que l’attribue Dun & Bradstreet.",
+    description: "Pour une entreprise dont le siège est dans l’Union européenne, tel que l’attribue Dun & Bradstreet",
   },
   fr_local_id: {
     name: "Numéro d’entreprise local",
-    description: "Pour une entreprise dotée d’un numéro d’un pays de l’Espace économique européen.",
+    description: "Pour une entreprise dotée d’un numéro d’un pays de l’Espace économique européen",
   },
   fr_jo_declared: {
     name: "Date de déclaration",
-    description: "Pour une association publiée au Journal officiel : le jour de sa déclaration, au format YYYY-MM-DD.",
+    description: "Pour une association publiée au Journal officiel : le jour de sa déclaration, au format YYYY-MM-DD",
   },
   fr_jo_published: {
     name: "Date de publication",
-    description: "Pour une association : le jour où le Journal officiel l’a publiée, au format YYYY-MM-DD.",
+    description: "Pour une association : le jour où le Journal officiel l’a publiée, au format YYYY-MM-DD",
   },
   fr_jo_number: {
     name: "Numéro de parution au Journal officiel",
-    description: "Pour une association.",
+    description: "Pour une association",
   },
   fr_jo_page: {
     name: "Page au Journal officiel",
-    description: "Pour une association : la page de l’annonce.",
+    description: "Pour une association : la page de l’annonce",
   },
   nu_id: {
     name: "Numéro d’identification suédois",
     description:
-      "Le numéro d’identité personnel d’une personne qui réside en Suède, ou le numéro d’organisation d’une entreprise qui y est immatriculée.",
+      "Le numéro d’identité personnel d’une personne qui réside en Suède, ou le numéro d’organisation d’une entreprise qui y est immatriculée",
   },
   nu_vat: {
     name: "Numéro de TVA",
-    description: "Pour une organisation suédoise, si elle souhaite l’indiquer.",
+    description: "Pour une organisation suédoise, si elle souhaite l’indiquer",
   },
 };

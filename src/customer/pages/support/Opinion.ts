@@ -48,7 +48,6 @@ export const Opinion = Html.component({
       const { comment, scores } = opinion;
       return h.section.class("card stack").children(
         h.h2(own.title),
-        h.p.class("faint small").children(own.hint),
         OpinionForm(h, {
           props: {
             subject: ticket,
@@ -66,7 +65,7 @@ export const Opinion = Html.component({
                 };
                 return h.div.key(adminId).children(
                   fields.optionalSelect(inWords, {
-                    label: own.score(name),
+                    label: name,
                     none: own.none,
                     options: Array.map(stars, (count) => ({
                       value: `${count}`,
@@ -76,7 +75,7 @@ export const Opinion = Html.component({
                 );
               }),
               fields.area(fields.cell("comment"), { label: own.comment, rows: 4 }),
-              fields.submit(own.send),
+              fields.submit(own.send, "side"),
             );
           },
         }),

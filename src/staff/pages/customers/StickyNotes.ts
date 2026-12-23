@@ -1,10 +1,10 @@
 /** What sticks to a customer, on each of its pages and in its tickets. Without such notes there is nothing. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Icon } from "#components/Icon";
 import { Prose } from "#components/Prose";
 import { Words } from "#components/Words";
 import type { NoteView } from "#domain/CustomerNotes";
@@ -56,7 +56,7 @@ export const StickyNotes = Html.component({
               h.p
                 .class("with-icon faint")
                 .children(
-                  Icon(h, "push_pin"),
+                  Icon(h, "flag"),
                   visit.sees("CustomerNotes")
                     ? h.a
                         .attr("href", StaffRoute.CustomerNotes.href({ params: { id: customerId } }))

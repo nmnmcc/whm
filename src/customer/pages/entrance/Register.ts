@@ -100,7 +100,7 @@ export const Register = Html.component({
         view: (page) =>
           h.section.class("narrow stack").children(
             page.title(h.h1),
-            h.p(site.registration === "closed" ? texts.closed : needsOrder ? texts.withOrder : texts.intro),
+            site.registration === "closed" ? h.p(texts.closed) : needsOrder && h.p(texts.withOrder),
             needsOrder && h.p(h.a.attr("href", CustomerRoute.Store.href()).children(titles.Store)),
             h.p(h.a.attr("href", CustomerRoute.SignIn.href({ search: h.props.route.search })).children(texts.known)),
             site.registration !== "closed" &&
@@ -120,7 +120,6 @@ export const Register = Html.component({
                       return fields.form(
                         fields.text(fields.cell("name"), {
                           label: account.profile.name,
-                          hint: account.profile.nameHint,
                           autocomplete: "name",
                         }),
                         fields.text(fields.cell("email"), {
@@ -166,7 +165,6 @@ export const Register = Html.component({
                     return fields.form(
                       fields.text(fields.cell("name"), {
                         label: account.profile.name,
-                        hint: account.profile.nameHint,
                         autocomplete: "name",
                       }),
                       fields.text(fields.cell("email"), {

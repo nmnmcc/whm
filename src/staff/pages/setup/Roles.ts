@@ -86,7 +86,7 @@ export const Roles = Html.component({
           permissionFields(h, words, fields, texts, fields.cell("permissions"), {
             label: own.permissions,
             may: visit.may,
-            everything: visit.may("all") ? { label: texts.permissions.everything } : null,
+            everything: visit.may("all") ? texts.permissions.everything : null,
           }),
           fields.finish(common.save, StaffRoute.Roles.href()),
         );
@@ -161,7 +161,7 @@ export const Roles = Html.component({
                             props: {
                               label: own.arrange,
                               href: StaffRoute.Roles.href({ search: { arrange: id } }),
-                              look: "plain",
+                              look: "text",
                               needs: "admins.change",
                             },
                           }),
@@ -171,7 +171,7 @@ export const Roles = Html.component({
                               props: {
                                 subject: id,
                                 label: common.remove,
-                                look: "plain",
+                                look: "text",
                                 doubt: { question: catalog.question(name), consequence: catalog.consequence },
                               },
                             }),

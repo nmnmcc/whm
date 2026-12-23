@@ -1,0 +1,1146 @@
+/* What is around every page: that of staff, that of customers, and that of signing in. */
+
+.skip {
+  position: fixed;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--inverse);
+  color: var(--on-inverse);
+
+  &:not(:focus) {
+    inset-block-start: -5rem;
+  }
+}
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sections);
+  align-content: start;
+  inline-size: 100%;
+  padding: 2rem var(--margin) 3rem;
+
+  &:focus {
+    outline: none;
+  }
+  & > .stack {
+    gap: var(--sections);
+  }
+}
+@media (width < 600px) {
+  .content {
+    padding-block: 1.25rem 2rem;
+  }
+}
+.bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  block-size: var(--bar);
+  padding-inline: var(--margin);
+  background: var(--surface);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  font-weight: 700;
+  text-decoration: none;
+
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.brand-logo {
+  inline-size: auto;
+  block-size: 2.25rem;
+  max-inline-size: min(14rem, 45vi);
+  object-fit: contain;
+  object-position: left center;
+}
+/* A logo that has another one for the dark. */
+.only-dark {
+  display: none;
+}
+:root[data-mode="dark"] {
+  & .only-light {
+    display: none;
+  }
+  & .only-dark {
+    display: block;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) {
+    & .only-light {
+      display: none;
+    }
+    & .only-dark {
+      display: block;
+    }
+  }
+}
+.sign {
+  flex: none;
+  inline-size: 2.25rem;
+  fill: var(--red);
+}
+
+/* Whose pages these are now, and what is their own. */
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: var(--control);
+
+  & > img {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    object-fit: cover;
+  }
+  & > .icon:last-child {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+}
+.account-name {
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-who {
+  display: grid;
+  padding: 1rem 1rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+.menu-about {
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+}
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0 1rem 0.75rem;
+  border-block-start: 1px solid var(--line);
+
+  & > legend {
+    float: inline-start;
+    grid-column: 1 / -1;
+    padding-inline: 0;
+  }
+  & > label {
+    position: relative;
+    display: grid;
+    gap: 0.25rem;
+    font: 400 var(--size-14) var(--face);
+    text-align: center;
+    cursor: pointer;
+  }
+  & input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+  & > label:has(:checked) {
+    font-weight: 700;
+
+    & > .modes-picture {
+      outline: 3px solid var(--ink);
+      outline-offset: -3px;
+    }
+  }
+  & > label:has(:focus-visible) > .modes-picture {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+/* A small page with its side, its title and a line of text. */
+.modes-picture {
+  block-size: 3.5rem;
+  border: 1px solid var(--edge);
+  background:
+    linear-gradient(currentColor 0 0) 2.25rem 1rem / 40% 4px no-repeat,
+    linear-gradient(currentColor 0 0) 2.25rem 1.75rem / 30% 2px no-repeat,
+    linear-gradient(#0a0a0a 0 0) 0 0 / 1.25rem 100% no-repeat,
+    #fff;
+  color: #0a0a0a;
+}
+.modes-dark {
+  background:
+    linear-gradient(currentColor 0 0) 2.25rem 1rem / 40% 4px no-repeat,
+    linear-gradient(currentColor 0 0) 2.25rem 1.75rem / 30% 2px no-repeat,
+    linear-gradient(#444 0 0) 0 0 / 1.25rem 100% no-repeat,
+    #0a0a0a;
+  color: #fff;
+}
+.modes-system {
+  background: linear-gradient(105deg, #fff 50%, #0a0a0a 50.5%);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem var(--margin);
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+
+  & .button {
+    min-block-size: 1.5rem;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline 1px;
+    text-underline-offset: 0.25em;
+  }
+}
+.languages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.languages a[aria-current] {
+  color: var(--ink);
+  text-decoration: none;
+}
+/* What there is to know on every page is as wide as the window. */
+:is(.shop, .office-page, .entrance-page, .notices) > .notice {
+  margin: 0;
+  padding-inline: calc(var(--margin) - 6px) var(--margin);
+}
+/* What the operator has above or below every page. */
+.around {
+  inline-size: 100%;
+}
+.accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  & svg {
+    inline-size: 1.25rem;
+    fill: currentColor;
+  }
+}
+/* What a visitor is asked before the scripts of others run. The page goes on without an answer. */
+.others-choice {
+  display: contents;
+}
+.others {
+  position: fixed;
+  inset: auto 1.5rem 1.5rem auto;
+  z-index: 8;
+  inline-size: min(100% - 2rem, 30rem);
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  font: 400 var(--size-16) var(--face);
+
+  &:popover-open {
+    display: grid;
+    gap: 0.75rem;
+  }
+  & .button {
+    flex: 1;
+    min-block-size: var(--control);
+    padding: 0.4375rem 0.9375rem;
+    background: var(--key);
+    color: var(--ink);
+    font: 700 var(--size-16) var(--face);
+    text-decoration: none;
+  }
+}
+@media (width < 600px) {
+  .others {
+    inset: auto 0 0;
+    inline-size: 100%;
+    padding: 1.25rem;
+    border-width: 1px 0 0;
+  }
+}
+
+/*
+ * The pages of staff: nine areas at the side, with the pages of the one that is
+ * open. In a window of medium width only their icons are there, and their pages
+ * beside them; in a small one all of it is behind a button.
+ */
+.office {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-block-size: 100dvb;
+}
+.office-page {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.sidebar {
+  --passive: #acacac;
+  inline-size: 15rem;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--side);
+  color: #fff;
+  scrollbar-width: none;
+
+  & :focus-visible {
+    outline-offset: -3px;
+  }
+}
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  padding: 1.5rem 1.5rem 1.25rem;
+}
+.areas {
+  padding-block-end: 1.5rem;
+}
+.area {
+  position: relative;
+
+  & > .icon-button {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: none;
+    block-size: 3.25rem;
+    inline-size: 3.25rem;
+    color: var(--passive);
+
+    & > .icon {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+    }
+    &:hover {
+      background: none;
+      color: #fff;
+    }
+  }
+  & > ul {
+    display: none;
+    padding-block: 0.5rem;
+  }
+  & > ul a {
+    position: relative;
+    display: block;
+    padding: 0.4375rem 1.5rem 0.4375rem 3.5rem;
+    color: var(--passive);
+    font: 400 var(--size-14) var(--face);
+    text-decoration: none;
+
+    &:hover {
+      color: #fff;
+    }
+    &[aria-current] {
+      color: #fff;
+      font-weight: 700;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block-start: calc(50% - 0.25rem);
+        inset-inline-start: 1.5rem;
+        inline-size: 0.5rem;
+        block-size: 0.5rem;
+        background: var(--red);
+      }
+    }
+  }
+}
+.area-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.75rem;
+  padding-inline: 1.5rem;
+  text-decoration: none;
+
+  &:hover {
+    background: #2e2e2e;
+  }
+  & > .count {
+    margin-inline-start: auto;
+  }
+}
+.area-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.area-here > .area-link {
+  background: #fff;
+  color: #0a0a0a;
+  font-weight: 700;
+}
+.sidebar .sidebar-head > .icon-button,
+.office .bar > .icon-button,
+.bar-company {
+  display: none;
+}
+.office .search {
+  flex: 1;
+  min-inline-size: 0;
+}
+.search-open {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: min(100%, 30rem);
+  min-block-size: var(--control);
+  padding-inline: 0.75rem;
+  background: var(--field);
+  color: var(--dim);
+  text-decoration: none;
+  cursor: text;
+
+  & > kbd {
+    display: none;
+    margin-inline-start: auto;
+  }
+  &:is(:hover, :focus-visible) > kbd {
+    display: inline-block;
+  }
+}
+@media (width >= 1200px) {
+  .sidebar {
+    position: sticky;
+    inset: 0 auto auto;
+    display: block;
+    block-size: 100dvb;
+  }
+  .area-unfolded > ul {
+    display: block;
+  }
+}
+@media (600px <= width < 1200px) {
+  .sidebar {
+    position: sticky;
+    inset: 0 auto auto;
+    z-index: 5;
+    display: block;
+    inline-size: 4.5rem;
+    block-size: 100dvb;
+    /* The pages of an area lie beside it, outside of the side. */
+    overflow: visible;
+  }
+  .sidebar-head {
+    justify-content: center;
+    padding: 1.5rem 0;
+
+    & .brand > span {
+      display: none;
+    }
+  }
+  .area-link {
+    justify-content: center;
+    min-block-size: 3rem;
+    padding: 0;
+
+    & > .icon {
+      inline-size: 1.375rem;
+      block-size: 1.375rem;
+    }
+    & > .count {
+      position: absolute;
+      inset-block-start: 0.625rem;
+      inset-inline-end: 0.875rem;
+      min-inline-size: 0;
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      padding: 0;
+      overflow: hidden;
+      color: transparent;
+    }
+  }
+  .area-link > .area-name {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 4.5rem;
+    z-index: 1;
+    display: none;
+    align-items: center;
+    inline-size: 14rem;
+    block-size: 3rem;
+    padding-inline: 1.5rem;
+    background: var(--side);
+    color: #fff;
+    font-weight: 700;
+  }
+  .area > ul {
+    position: absolute;
+    inset-block-start: 3rem;
+    inset-inline-start: 4.5rem;
+    inline-size: 14rem;
+    padding-block: 0 0.75rem;
+    background: var(--side);
+
+    & a {
+      padding-inline-start: 1.5rem;
+    }
+    & a[aria-current]::before {
+      inset-inline-start: 0.5rem;
+    }
+  }
+  /* The last ones open upwards, so that they stay within the window. */
+  .area:nth-last-child(-n + 3) > ul {
+    inset-block: auto 0;
+    padding-block-start: 3rem;
+  }
+  .area:nth-last-child(-n + 3) > .area-link > .area-name {
+    z-index: 2;
+  }
+  .area:is(:hover, :focus-within) {
+    & > ul {
+      display: block;
+    }
+    & > .area-link > .area-name {
+      display: flex;
+    }
+  }
+}
+@media (width < 600px) {
+  .office {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .office .bar {
+    gap: 0;
+    padding-inline: 0.25rem;
+    background: var(--side);
+    color: #fff;
+
+    & > .icon-button {
+      display: inline-grid;
+    }
+    & .icon {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
+    & :is(.icon-button, .button) {
+      background: none;
+    }
+  }
+  .bar-company {
+    display: block;
+    flex: 1;
+    min-inline-size: 0;
+    padding-inline-start: 0.25rem;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .office .search {
+    order: 1;
+    flex: none;
+  }
+  .search-open {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 3rem;
+    padding: 0;
+    background: none;
+    color: #fff;
+
+    & > span {
+      position: absolute;
+      inline-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    &:is(:hover, :focus-visible) > kbd {
+      display: none;
+    }
+  }
+  .office .create .button {
+    inline-size: 2.75rem;
+    padding: 0;
+    color: #fff;
+
+    & > .menu-label {
+      position: absolute;
+      inline-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  .office .bar > .menu:last-child {
+    order: 2;
+  }
+  .bar .account {
+    justify-content: center;
+    inline-size: 2.75rem;
+
+    & > .account-name,
+    & > .icon:last-child {
+      display: none;
+    }
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100dvb;
+
+    &:popover-open {
+      animation: from-start var(--slow) var(--pace);
+    }
+  }
+  .sidebar-head {
+    flex-direction: row;
+    gap: 0.25rem;
+    block-size: 3.5rem;
+    padding: 0 0.25rem;
+
+    & > .icon-button {
+      display: inline-grid;
+    }
+    & .sign {
+      display: none;
+    }
+  }
+  .area-link {
+    gap: 1rem;
+    min-block-size: 3.25rem;
+    padding-inline: 1rem 3.25rem;
+
+    & > .icon {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
+  }
+  .area {
+    & > .icon-button {
+      display: inline-grid;
+    }
+    & > ul a {
+      padding-block: 0.75rem;
+      padding-inline-start: 3.5rem;
+      font: 400 var(--size-16) var(--face);
+    }
+    & > ul a[aria-current]::before {
+      inset-inline-start: 1.5rem;
+    }
+  }
+  .area-here > .icon-button {
+    color: #0a0a0a;
+
+    &:hover {
+      color: #0a0a0a;
+    }
+  }
+  .area-unfolded > ul {
+    display: block;
+  }
+}
+@keyframes from-start {
+  from {
+    translate: -100%;
+  }
+}
+
+/* Looking for anything. */
+.palette {
+  inline-size: min(100% - 2rem, 45rem);
+  margin-block-start: min(12dvb, 8rem);
+  padding: 0;
+  border: 1px solid var(--edge);
+}
+.palette-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-block-end: 1px solid var(--edge);
+
+  & > .icon {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+  & > input {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    font: 400 var(--size-24) var(--face);
+    appearance: none;
+  }
+  & > .tag {
+    cursor: pointer;
+  }
+}
+.palette-empty:not(:empty) {
+  padding: 1.25rem;
+  color: var(--dim);
+}
+.palette-list .menu-title {
+  padding: 0.75rem 1.25rem 0.25rem;
+}
+.palette-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6875rem 1.25rem;
+  cursor: pointer;
+
+  &[data-highlighted] {
+    background: var(--inverse);
+    color: var(--on-inverse);
+
+    & .status > .icon {
+      color: inherit;
+    }
+  }
+}
+.palette-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.palette-about {
+  max-inline-size: 45%;
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+  overflow-wrap: anywhere;
+  text-align: end;
+
+  [data-highlighted] > & {
+    color: inherit;
+  }
+}
+.palette-all {
+  display: flex;
+  justify-content: space-between;
+  inline-size: 100%;
+  padding: 0.6875rem 1.25rem;
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--field);
+  }
+}
+
+/* The customer that a page is about, and the same beside it for as long as one likes. */
+.customer-line {
+  gap: 0.25rem 1rem;
+}
+.side,
+.side-switch {
+  display: none;
+}
+@media (width >= 1600px) {
+  .side-switch {
+    display: block;
+    margin-inline-start: auto;
+  }
+  .side:popover-open {
+    position: fixed;
+    inset-block: var(--bar) 0;
+    inset-inline: auto 0;
+    display: block;
+    inline-size: 22.5rem;
+    max-block-size: none;
+    block-size: auto;
+    margin: 0;
+    padding: 1.5rem;
+    overflow-y: auto;
+  }
+  .office:has(.side:popover-open) .content {
+    padding-inline-end: calc(22.5rem + var(--margin));
+  }
+}
+
+/* A list and what is open of it, side by side where there is room. */
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sections) var(--between);
+  align-items: start;
+}
+.pane-none {
+  display: none;
+}
+@media (width < 840px) {
+  .panes-early.panes-open > .pane-list {
+    display: none;
+  }
+}
+@media (width < 1200px) {
+  .panes-open:not(.panes-early) > .pane-list {
+    display: none;
+  }
+}
+@media (width >= 840px) {
+  .panes-early {
+    grid-template-columns: clamp(17rem, 34%, 25rem) minmax(0, 1fr);
+
+    & > .pane-none {
+      display: block;
+    }
+    & > .pane-entry > .pane-back {
+      display: none;
+    }
+  }
+}
+@media (width >= 1200px) {
+  .panes:not(.panes-early) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    & > .pane-entry {
+      position: sticky;
+      inset-block-start: calc(var(--bar) + 0.5rem);
+      max-block-size: calc(100dvb - var(--bar) - 1rem);
+      /* What stands on a ground of its own reaches beyond the text. */
+      margin: -1rem;
+      padding: 1rem;
+      overflow-y: auto;
+    }
+    & > .pane-none {
+      display: block;
+    }
+    & > .pane-entry > .pane-back {
+      display: none;
+    }
+  }
+}
+
+/* The pages of customers: everything is in the bar, and what belongs to the area below it. */
+.shop {
+  --margin: 3rem;
+  --bar: 4.5rem;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvb;
+
+  & > .bar {
+    gap: 2rem;
+
+    & > .brand {
+      flex: none;
+      max-inline-size: 40%;
+      min-inline-size: 13rem;
+      font: 700 var(--size-20) var(--face);
+    }
+  }
+  & > .content {
+    flex: 1;
+    max-inline-size: 90rem;
+    margin-inline: auto;
+    padding-block: 2.5rem 1rem;
+  }
+  & > .around {
+    padding: 1rem var(--margin);
+  }
+}
+.bar-end {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-inline-start: auto;
+}
+.bar-beside {
+  padding-inline: var(--margin);
+  background: var(--surface);
+
+  & > .views {
+    border: 0;
+  }
+  & .views > :not([aria-current], :hover) {
+    color: var(--dim);
+  }
+}
+.cart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  min-block-size: var(--control);
+
+  & > .icon {
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+  }
+  & > .count {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0.75rem;
+  }
+}
+.site-menu {
+  flex: 1;
+  padding: 0;
+  background: none;
+
+  & > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2rem;
+  }
+  & a {
+    text-decoration: none;
+  }
+  & a:hover {
+    text-decoration: underline 1px;
+  }
+  & a[aria-current] {
+    font-weight: 700;
+  }
+}
+@media (width >= 840px) {
+  .site-menu {
+    position: static;
+    display: block;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    overflow: visible;
+
+    & ul ul {
+      display: none;
+    }
+  }
+  .site-menu-head,
+  .shop .bar-end > .icon-button {
+    display: none;
+  }
+}
+@media (width < 840px) {
+  .shop {
+    --margin: 1rem;
+
+    & > .bar {
+      gap: 0.5rem;
+      padding-inline: 1rem 0.25rem;
+
+      & > .brand {
+        flex: 1;
+        min-inline-size: 0;
+        max-inline-size: none;
+        overflow: hidden;
+        font: 700 var(--size-16) var(--face);
+        white-space: nowrap;
+      }
+    }
+    & > .content {
+      padding-block: 1.25rem 1rem;
+    }
+  }
+  .bar-end {
+    gap: 0.5rem;
+
+    & .icon-button {
+      background: none;
+    }
+    & .account {
+      justify-content: center;
+      inline-size: 2.5rem;
+    }
+    & .account > :is(.account-name, .icon:last-child) {
+      display: none;
+    }
+  }
+  .cart {
+    inline-size: 2.5rem;
+
+    & > .count {
+      inset-inline-start: 1.375rem;
+    }
+  }
+  .site-menu {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100dvb;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    overflow-y: auto;
+    background: var(--surface);
+
+    &:popover-open {
+      animation: from-end var(--slow) var(--pace);
+    }
+    & > ul {
+      display: block;
+    }
+    & a {
+      display: block;
+      padding: 0.875rem 1rem;
+      border-block-start: 1px solid var(--line);
+    }
+    & ul ul a {
+      padding-inline-start: 2.5rem;
+    }
+  }
+  .site-menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: var(--bar);
+    padding-inline: 1rem 0.25rem;
+    font-weight: 700;
+  }
+}
+
+/* Signing in: whose pages these are at one side, and the form at the other. */
+.entrance {
+  --control: 3rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-block-size: 100dvb;
+}
+.entrance-side {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  block-size: 100dvb;
+  overflow: hidden;
+  background: var(--side);
+  color: #fff;
+}
+.entrance-staff {
+  background: var(--red);
+
+  & > p {
+    margin: 3rem 2.5rem;
+    font: 700 var(--size-20) var(--face);
+  }
+  & > .sign {
+    position: absolute;
+    inset-block-end: -2.5rem;
+    inset-inline-start: -2.5rem;
+    inline-size: 63.75rem;
+    max-inline-size: none;
+    fill: #fff;
+  }
+}
+.entrance-customer {
+  align-items: end;
+  padding: 3rem;
+
+  & > a {
+    min-inline-size: 0;
+    font: 700 var(--size-128) / 1.06 var(--face);
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+  }
+}
+.entrance-page {
+  display: flex;
+  flex-direction: column;
+
+  & > .content {
+    flex: 1;
+    gap: 2.5rem;
+    max-inline-size: 45rem;
+    padding: 6rem;
+  }
+  & .content h1 {
+    font: 700 var(--size-48) var(--face);
+  }
+  & > .foot {
+    padding-inline: 6rem;
+  }
+}
+.entrance-long > a {
+  font-size: var(--size-64);
+}
+@media (width < 1200px) {
+  .entrance-page > :is(.content, .foot) {
+    padding-inline: 3rem;
+  }
+  .entrance-customer > a {
+    font-size: var(--size-64);
+  }
+}
+@media (width < 840px) {
+  .entrance {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .entrance-side {
+    position: static;
+    block-size: 10rem;
+  }
+  .entrance-staff {
+    position: relative;
+
+    & > p {
+      display: none;
+    }
+    & > .sign {
+      inset-block-end: -2.5rem;
+      inset-inline-start: -0.625rem;
+      inline-size: 26.25rem;
+    }
+  }
+  .entrance-customer {
+    padding: 1rem;
+
+    & > a {
+      font: 700 var(--size-48) var(--face);
+    }
+  }
+  .entrance-page {
+    & > .content {
+      gap: 1.5rem;
+      padding: 2rem 1rem;
+    }
+    & .content h1 {
+      font: 700 var(--size-32) var(--face);
+    }
+    & > .foot {
+      padding-inline: 1rem;
+    }
+  }
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  :is(.sidebar, .bar, .foot, .toasts, .skip) {
+    display: none;
+  }
+  .office {
+    display: block;
+  }
+  .content {
+    padding: 0;
+  }
+  .scroll {
+    overflow: visible;
+  }
+  .records thead :is(th, td) {
+    position: static;
+  }
+  :is(.card, .tile, .chart, .list tr) {
+    break-inside: avoid;
+  }
+}

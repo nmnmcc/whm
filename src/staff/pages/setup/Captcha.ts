@@ -53,18 +53,15 @@ export const Captcha = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p.class("faint").children(own.intro),
             Loaded(h, words, h.queries.captcha, ({ hasSecret, ...captcha }) =>
               CaptchaForm(h, {
                 props: { subject: null, initial: filled(captcha) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   const { kind } = form.whole.value;
-                  const said = { work: own.work, hcaptcha: own.service, turnstile: own.service, none: own.none };
                   return fields.form(
                     fields.select(fields.cell("kind"), {
                       label: own.kind,
-                      hint: said[kind],
                       options: Array.map(CaptchaKind.literals, (value) => ({
                         value,
                         label: vocabulary.captchaKind[value],
@@ -74,7 +71,6 @@ export const Captcha = Html.component({
                     isService(kind) &&
                       fields.secret(fields.cell("secret"), {
                         label: own.secret,
-                        hint: own.secretHint,
                         isDemanded: true,
                         // The secret of one service is of no use with another.
                         isStored: hasSecret && kind === captcha.kind,

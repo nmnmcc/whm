@@ -1,9 +1,9 @@
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
@@ -91,8 +91,7 @@ export const Server = Html.component({
                       visit.sees("ServerAccounts") &&
                       LinkButton(h, {
                         label: texts.comparison.open,
-                        icon: "compare_arrows",
-                        color: "tonal",
+                        icon: "switch",
                         href: StaffRoute.ServerAccounts.href({ params: { id } }),
                       }),
                     Menu(h, {

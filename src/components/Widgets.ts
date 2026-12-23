@@ -9,6 +9,7 @@ import { Digest } from "effect/crypto";
 import type { CaptchaService, Puzzle } from "#domain/Captcha";
 
 import { type Solver, work } from "./Proving.ts";
+import { loadScript } from "./Script.ts";
 
 /** What both of them offer to a page. */
 interface Widgets {
@@ -39,15 +40,7 @@ const found = (service: CaptchaService): Option.Option<Widgets> => {
 const loaded = (service: CaptchaService) =>
   Option.match(found(service), {
     onSome: (widgets) => Effect.succeedSome(widgets),
-    onNone: () =>
-      Effect.callback<Option.Option<Widgets>>((resume) => {
-        const script = document.createElement("script");
-        script.src = scripts[service].source;
-        script.async = true;
-        script.addEventListener("load", () => resume(Effect.succeed(found(service))));
-        script.addEventListener("error", () => resume(Effect.succeedNone));
-        document.head.append(script);
-      }),
+    onNone: () => Effect.map(loadScript(scripts[service].source), () => found(service)),
   });
 
 /** The texts of the dialog in which Turnstile asks. */

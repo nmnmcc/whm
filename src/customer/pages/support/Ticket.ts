@@ -10,6 +10,7 @@ import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Detail, Figures } from "#components/Record";
 import { Facts, Moment } from "#components/Show";
 import { OwnTicketBadge } from "#components/Status";
 import { keptOf, Unsent } from "#components/Unsent";
@@ -160,89 +161,83 @@ export const Ticket = Html.component({
           return Page(h, {
             props: { title: subject, isPrivate: true },
             view: (page) =>
-              h.section.class("stack").children(
-                h.div.class("row-apart").children(page.title(h.h1), OwnTicketBadge(h, words, status)),
-                h.div.class("beside").children(
-                  h.div.class("stack").children(
-                    Conversation(h, words, replies, {
-                      voice: voiceOf,
-                      href: (id) => addressIn(visit.site, pathOf(reference, id)),
-                      actions: () => null,
-                      // What begins a conversation is no answer.
-                      below: ({ author, editedAt, id, rating }) =>
-                        h.div.children(
-                          editedAt !== null &&
-                            h.p
-                              .class("faint small")
-                              .children(common.conversation.edited, " ", Moment(h, words, editedAt)),
-                          author === "staff" &&
-                            id !== first?.id &&
-                            Stars(h, { props: { ticket: reference, replyId: id, rating } }),
-                        ),
-                    }),
-                    result._tag === "Failure"
-                      ? h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale)
-                      : h.p.class("faint small").children(own.live),
-                    opinion !== null && Opinion(h, { props: { ticket: reference, opinion } }),
-                    h.section.class("card stack").children(
-                      h.h2(own.reply),
-                      status.meaning === "done" && h.p.children(own.closed),
-                      ReplyForm(h, {
-                        props: {
-                          success: own.sent,
-                          subject: reference,
-                          kept,
-                          initial: { message: "", enclosures: { files: [], limits: visit.site.files.messages } },
-                        },
-                        view: (form) => {
-                          const fields = Fields.of(h, words, form);
-                          return fields.form(
-                            fields.writing(fields.cell("message"), {
-                              label: question.message,
-                              rows: 6,
-                              isOwn: false,
-                              hint: kept === null ? undefined : common.writing.kept,
-                              ready: [quotesIn(words, replies, (reply) => voiceOf(reply).name)],
-                              enclosures: fields.cell("enclosures"),
-                            }),
-                            fields.submit(question.send),
-                          );
-                        },
-                      }),
-                    ),
-                  ),
-                  h.aside.class("stack").children(
-                    h.div.class("card").children(
-                      Facts(h, [
-                        [own.number, number],
-                        [common.conversation.formerNumbers, words.format.list(formerNumbers)],
-                        [tickets.department, words.translate(department)],
-                        [question.priority, vocabulary.priority[priority]],
-                        [
-                          question.service,
-                          Predicate.isNull(service)
-                            ? null
-                            : visit.session !== null && mayAccess(visit.session, "services")
-                              ? h.a
-                                  .attr("href", CustomerRoute.Service.href({ params: { id: service.id } }))
-                                  .children(words.translate(service.product))
-                              : words.translate(service.product),
-                        ],
-                        [own.copies.title, isGuest ? words.format.list(copies) : null],
-                      ]),
-                    ),
-                    !isGuest && Copies(h, { props: { number, copies, isEdited: search.edit === "copies" } }),
+              Detail(
+                h,
+                {
+                  title: page.title(h.h1),
+                  state: OwnTicketBadge(h, words, status),
+                  actions: [isClosable && CloseButton(h, { props: { subject: reference, label: own.close } })],
+                  figures: Figures(h, [
+                    [own.number, number],
+                    [tickets.department, words.translate(department)],
+                    [
+                      question.service,
+                      Predicate.isNull(service)
+                        ? null
+                        : visit.session !== null && mayAccess(visit.session, "services")
+                          ? h.a
+                              .attr("href", CustomerRoute.Service.href({ params: { id: service.id } }))
+                              .children(words.translate(service.product))
+                          : words.translate(service.product),
+                    ],
+                    [question.priority, vocabulary.priority[priority]],
+                  ]),
+                  aside: [
                     (Array.isReadonlyArrayNonEmpty(asked) || Array.isReadonlyArrayNonEmpty(keptFields)) &&
                       TicketFields(h, { props: { ticket: reference, fields: asked, keptFields } }),
-                    isGuest && h.p.class("notice small").children(own.guest),
-                    isClosable &&
-                      h.div
-                        .class("stack")
-                        .children(
-                          h.p.class("small").children(own.solved),
-                          CloseButton(h, { props: { subject: reference, label: own.close } }),
-                        ),
-                  ),
+                    !isGuest && Copies(h, { props: { number, copies, isEdited: search.edit === "copies" } }),
+                    ((isGuest && Array.isReadonlyArrayNonEmpty(copies)) ||
+                      Array.isReadonlyArrayNonEmpty(formerNumbers)) &&
+                      Facts(h, [
+                        [common.conversation.formerNumbers, words.format.list(formerNumbers)],
+                        [own.copies.title, isGuest ? words.format.list(copies) : null],
+                      ]),
+                    isGuest && h.p.class("notice").children(own.guest),
+                  ],
+                },
+                Conversation(h, words, replies, {
+                  voice: voiceOf,
+                  href: (id) => addressIn(visit.site, pathOf(reference, id)),
+                  actions: () => null,
+                  // What begins a conversation is no answer.
+                  below: ({ author, editedAt, id, rating }) =>
+                    h.div.children(
+                      editedAt !== null &&
+                        h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, editedAt)),
+                      author === "staff" &&
+                        id !== first?.id &&
+                        Stars(h, { props: { ticket: reference, replyId: id, rating } }),
+                    ),
+                }),
+                result._tag === "Failure"
+                  ? h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale)
+                  : null,
+                opinion !== null && Opinion(h, { props: { ticket: reference, opinion } }),
+                h.section.class("stack").children(
+                  h.h2(own.reply),
+                  status.meaning === "done" && h.p.children(own.closed),
+                  ReplyForm(h, {
+                    props: {
+                      success: own.sent,
+                      subject: reference,
+                      kept,
+                      initial: { message: "", enclosures: { files: [], limits: visit.site.files.messages } },
+                    },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      return fields.form(
+                        fields.writing(fields.cell("message"), {
+                          label: question.message,
+                          rows: 6,
+                          isOwn: false,
+                          hint: kept === null ? undefined : common.writing.kept,
+                          ready: [quotesIn(words, replies, (reply) => voiceOf(reply).name)],
+                          enclosures: fields.cell("enclosures"),
+                        }),
+                        fields.submit(question.send),
+                      );
+                    },
+                  }),
                 ),
               ),
           });

@@ -6,11 +6,11 @@ export const name = "acme";
 
 export const texts = Plugin.texts({
   en: {
-    about: "Payments through Acme.",
+    about: "Payments through Acme",
     gateways: {
       [name]: {
         label: "Acme",
-        about: "Customers pay on a page of Acme.",
+        about: "Cards, on a page of Acme",
         pay: "Pay with Acme",
         settings: { apiKey: { label: "API key", hint: "Where to find it at Acme, and what it has to be allowed." } },
       },

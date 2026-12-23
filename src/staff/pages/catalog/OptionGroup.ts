@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { OptionGroupId } from "#domain/Ids";
 
@@ -70,18 +71,20 @@ export const OptionGroup = Html.component({
           props: { title: name },
           view: (page) =>
             h.section.class("stack").children(
-              h.div.class("row-apart").children(
-                page.title(h.h1),
-                RemoveButton(h, {
-                  props: {
-                    subject: group.id,
-                    label: words.messages.common.remove,
-                    look: "bad",
-                    doubt: { question: common.question(name), consequence: common.consequence },
-                  },
-                  onEmit: { Done: () => Message.Removed() },
-                }),
-              ),
+              Head(h, {
+                title: page.title(h.h1),
+                actions: [
+                  RemoveButton(h, {
+                    props: {
+                      subject: group.id,
+                      label: words.messages.common.remove,
+                      look: "bad",
+                      doubt: { question: common.question(name), consequence: common.consequence },
+                    },
+                    onEmit: { Done: () => Message.Removed() },
+                  }),
+                ],
+              }),
               EditForm(h, {
                 props: { subject: group.id, initial: filled(group) },
                 view: (form) =>

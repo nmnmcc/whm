@@ -13,7 +13,6 @@ export const dialled = (
   { format, messages: { common } }: Wording,
   written: string | null,
   address: { readonly country: string } | null,
-  hint = common.phoneHint,
 ) =>
   ({
     type: "tel",
@@ -21,6 +20,6 @@ export const dialled = (
       Option.fromNullOr(written),
       Option.filter((text) => !/^\s*[+＋]/.test(text)),
       Option.flatMap((text) => read(dialledIn(address?.country, text))),
-      Option.match({ onNone: () => hint, onSome: (phone) => common.phoneRead(format.phone(phone)) }),
+      Option.match({ onNone: () => common.phoneHint, onSome: (phone) => common.phoneRead(format.phone(phone)) }),
     ),
   }) satisfies Partial<Texted>;

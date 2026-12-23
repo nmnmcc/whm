@@ -1,6 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
-import { Array, Cause, Effect, pipe, Schedule, String, Struct } from "effect";
+import { Array, Cause, Effect, MutableRef, pipe, Record, Schedule, String, Struct } from "effect";
 import {
   type Browser,
   type BrowserContext,
@@ -33,12 +33,54 @@ export const visitor = (browser: Browser, options: BrowserContextOptions) =>
   );
 
 /**
+ * Has a page be left only once it is calm: its scripts have begun, and nothing was on its way to it for as long as
+ * Playwright waits, too, before it calls the network idle. What a page asks for once its leaving has begun, WebKit refuses
+ * and calls an error of the page. One that never becomes calm is left all the same.
+ */
+const staying = (page: Page): Page => {
+  const requests = MutableRef.make({ open: 0, last: Number.NEGATIVE_INFINITY });
+  const noting = (change: number) => () =>
+    MutableRef.update(requests, ({ open }) => ({ open: open + change, last: performance.now() }));
+  page.on("request", noting(1));
+  page.on("requestfinished", noting(-1));
+  page.on("requestfailed", noting(-1));
+  const isCalm = Effect.sync(() => {
+    const { last, open } = MutableRef.get(requests);
+    return open === 0 && performance.now() - last > 500;
+  });
+  // The notice goes once the scripts of a page have taken it over. One that is on its way to another page has no answer.
+  const isTaken = asked(() => page.evaluate(`document.querySelector("#early") === null`)).pipe(
+    Effect.catchCause(() => Effect.succeed(false)),
+  );
+  const calm = Effect.zipWith(isTaken, isCalm, (taken, quiet) => taken === true && quiet).pipe(
+    Effect.repeat({ until: (is) => is, schedule: Schedule.spaced("50 millis"), times: 200 }),
+  );
+  const patiently =
+    <Args extends ReadonlyArray<unknown>, A>(leave: (...args: Args) => Promise<A>) =>
+    (...args: Args) =>
+      Effect.runPromise(
+        Effect.andThen(
+          calm,
+          asked(() => leave(...args)),
+        ),
+      );
+  page.goto = patiently(page.goto.bind(page));
+  page.reload = patiently(page.reload.bind(page));
+  page.goBack = patiently(page.goBack.bind(page));
+  page.goForward = patiently(page.goForward.bind(page));
+  return page;
+};
+
+/**
  * A page of somebody, which closes once nobody looks at it any more. Nobody waits for that: a browser that is asked to
  * close a page in the moment in which it shows another document may never answer, and then the page goes with its visitor.
  */
 export const opened = (context: BrowserContext) =>
   Effect.acquireRelease(
-    asked(() => context.newPage()),
+    Effect.map(
+      asked(() => context.newPage()),
+      staying,
+    ),
     (page) => Effect.sync(() => void page.close()),
   );
 
@@ -94,6 +136,10 @@ export const listenTo = (page: Page): ReadonlyArray<string> => {
 export const narrow = { width: 360, height: 800 };
 export const wide = { width: 1280, height: 900 };
 
+/** What can be chosen in the menu that is open, by its name. */
+export const entryIn = (page: Page, name: string) =>
+  page.locator(".menu-body:popover-open .menu-entry").filter({ hasText: name });
+
 /** Whether somebody sees the whole of something without scrolling. */
 export const isInSight = (page: Page, part: Locator) =>
   Effect.map(
@@ -138,38 +184,30 @@ const inStillness = <A>(page: Page, look: () => Promise<A>) =>
     return { seen, isBlurred: since !== null && since !== changed };
   }).pipe(Effect.repeat({ while: ({ isBlurred }) => isBlurred, times: 5 }), Effect.map(Struct.get("seen")));
 
-/** These are meant to be moved sideways: figures to compare, code, and a line of tabs, chips or heads of columns. */
-const moved =
-  ".scroll:has(> :is(.list-fixed, .prices)), pre, .tabs, .md-tabs__list, .md-chip-set--scroll, .records thead tr";
+/** These are meant to be moved sideways: figures to compare, code, a line of views or of days, and heads of columns. */
+const moved = ".scroll:has(> :is(.list-fixed, .prices)), pre, .views, .scroll-days, .records thead tr";
 
 /**
- * What was chosen may be longer than its field. A field holds its label once more, unseen and enlarged. The rail of areas
- * measures the names that it shows once it is wider. What is cut on purpose says all of it when it is pointed at.
+ * What was typed or chosen may be longer than its field. What is cut on purpose says all of it when it is pointed at. The
+ * symbol beside a form for signing in is larger than its side.
  */
-const partial = ".choice-control, .md-text-field, .md-navigation-rail, .cut[title]";
-
-/** What an empty field is called takes two lines at most. */
-const inField = ".choice-label, .md-text-field__label-text";
+const partial = "input, select, textarea, .cut[title], .entrance-side";
 
 /** What people see only a part of. */
 const cuts = Effect.fnUntraced(function* (page: Page) {
   const cut = yield* asked(() =>
-    page.locator(`body *:not(${partial}, ${moved})`).evaluateAll(
-      (all, labels) =>
-        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-        all.flatMap((element) =>
-          element instanceof HTMLElement &&
-          // What is there for screen readers alone is a point wide.
-          element.clientWidth > 1 &&
-          (element.scrollWidth > element.clientWidth + 1 ||
-            (element.matches(labels) && element.scrollHeight > element.clientHeight + 1)) &&
-          getComputedStyle(element).overflowX !== "visible" &&
-          // A field has its label twice, above what is typed and in its place, and shows one of them.
-          element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
-            ? [element.innerText]
-            : [],
-        ),
-      inField,
+    page.locator(`body *:not(${partial}, ${moved})`).evaluateAll((all) =>
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      all.flatMap((element) =>
+        element instanceof HTMLElement &&
+        // What is there for screen readers alone is a point wide.
+        element.clientWidth > 1 &&
+        element.scrollWidth > element.clientWidth + 1 &&
+        getComputedStyle(element).overflowX !== "visible" &&
+        element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+          ? [element.innerText]
+          : [],
+      ),
     ),
   );
   const { width } = page.viewportSize() ?? wide;
@@ -189,16 +227,16 @@ export const cutOff = Effect.fn("cutOff")(function* (page: Page) {
   return [...narrowly, ...(yield* cuts(page))];
 });
 
-/** What can be typed into or chosen from. Nothing that is ticked is ever blank. */
-const fields =
-  ":is(input, textarea, button.choice-control):not([type=hidden], [type=file], [type=checkbox], [type=radio], [aria-hidden=true], :disabled)";
+/** What can be typed into. Nothing that is ticked is ever blank. */
+const typed =
+  ":is(input, textarea):not([type=hidden], [type=file], [type=checkbox], [type=radio], [aria-hidden=true], :disabled)";
 
 /** Empties every form of a page as far as it can be, and sends it. */
 const empty = `(async () => {
   const settled = () => new Promise((done) => { setTimeout(done, 20); });
   for (const form of document.querySelectorAll("form:not([method=get])")) {
     const seen = new Set();
-    const next = () => [...form.querySelectorAll("${fields}:not([role=combobox])")]
+    const next = () => [...form.querySelectorAll("${typed}:not([role=combobox])")]
       .find((field) => !seen.has(field) && field.value !== "" && field.checkVisibility());
     for (let field = next(); field !== undefined; field = next()) {
       seen.add(field);
@@ -211,8 +249,8 @@ const empty = `(async () => {
   }
 })()`;
 
-/** Fields whose star does not tell the truth. It stands where nothing may be blank, and nowhere else. */
-export const untrueStars = Effect.fn("untrueStars")(function* (page: Page) {
+/** Fields that do not tell the truth about whether they may be blank. Each that may says so, and no other. */
+export const untrueFields = Effect.fn("untrueFields")(function* (page: Page) {
   // Nothing reaches the server, which has other work.
   yield* asked(() =>
     page.route("**", (route) => (route.request().method() === "GET" ? route.fallback() : route.abort())),
@@ -220,20 +258,23 @@ export const untrueStars = Effect.fn("untrueStars")(function* (page: Page) {
   yield* asked(() => page.evaluate(empty));
   yield* settled(page);
   const found = yield* asked(() =>
-    page.locator(`form:not([method=get]) ${fields}`).evaluateAll((all) =>
+    // What takes one word at a time has no button, and leaves nothing blank.
+    page.locator(`form:not([method=get]):has(button) :is(${typed}, select:enabled)`).evaluateAll((all) =>
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       all.map((field) => {
-        const isTyped = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement;
+        const isField =
+          field instanceof HTMLInputElement ||
+          field instanceof HTMLTextAreaElement ||
+          field instanceof HTMLSelectElement;
+        // What stands in a table of a group is called by the heading of the group.
+        const heading = field.closest("fieldset")?.querySelector(":scope > legend") ?? null;
+        const label = (isField ? field.labels?.[0] : undefined) ?? heading;
         return {
           isSeen: field.checkVisibility(),
           isRefused: field.getAttribute("aria-invalid") === "true",
-          content: isTyped ? field.value : field.textContent,
-          // A choice is no field to the browser, and names its label itself.
-          label:
-            (isTyped ? field.labels?.[0]?.textContent : undefined) ??
-            document.getElementById(field.getAttribute("aria-labelledby") ?? "")?.textContent ??
-            field.ariaLabel ??
-            "",
+          content: isField ? field.value : "",
+          isOptional: (label?.querySelector(".field-optional") ?? null) !== null,
+          label: field.ariaLabel ?? label?.textContent ?? "",
         };
       }),
     ),
@@ -241,23 +282,89 @@ export const untrueStars = Effect.fn("untrueStars")(function* (page: Page) {
   return pipe(
     found,
     Array.filter(
-      ({ content, isRefused, isSeen, label }) =>
-        isSeen && String.isEmpty(String.trim(content)) && String.includes("*")(label) !== isRefused,
+      ({ content, isOptional, isRefused, isSeen }) =>
+        isSeen && String.isEmpty(String.trim(content)) && isOptional === isRefused,
     ),
     Array.map(({ isRefused, label }) =>
-      isRefused ? `may not be blank, and has no star: ${label}` : `may be blank, and has a star: ${label}`,
+      isRefused ? `may not be blank, and says it may: ${label}` : `may be blank, and does not say so: ${label}`,
     ),
   );
 });
 
+/** The sizes in which text is set, in pixels. */
+const sizes = [12, 14, 16, 20, 24, 32, 48, 64, 128];
+/** Regular and bold. */
+const weights = ["400", "700"];
+
+/**
+ * What does not keep to the design of all pages: text of another size or weight, and more than one button that stands
+ * out, or one that is not the first of its row. A form in front of a page has one of its own.
+ */
+export const strays = Effect.fn("strays")(function* (page: Page) {
+  const texts = yield* asked(() =>
+    page.locator("body :not(script, style, noscript, iframe, option)").evaluateAll((all) => {
+      const found: Array<{ readonly text: string; readonly size: string; readonly weight: string }> = [];
+      for (const element of all) {
+        if (!element.checkVisibility()) continue;
+        const { fontSize: size, fontWeight: weight } = getComputedStyle(element);
+        for (const node of element.childNodes) {
+          if (node.nodeType === Node.TEXT_NODE) found.push({ text: node.textContent ?? "", size, weight });
+        }
+      }
+      return found;
+    }),
+  );
+  const buttons = yield* asked(() =>
+    page.locator(".button-main").evaluateAll((all) => {
+      const places: Array<Element> = [];
+      const found: Array<{ readonly text: string; readonly place: number; readonly isFirst: boolean }> = [];
+      for (const button of all) {
+        if (!button.checkVisibility({ visibilityProperty: true })) continue;
+        const place = button.closest("dialog, [popover]") ?? document.body;
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        if (!places.includes(place)) places.push(place);
+        const isFirst = button.previousElementSibling?.matches(".button") !== true;
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+        found.push({ text: button.textContent ?? "", place: places.indexOf(place), isFirst });
+      }
+      return found;
+    }),
+  );
+  return [
+    ...pipe(
+      texts,
+      Array.filter(
+        ({ size, text, weight }) =>
+          String.isNonEmpty(String.trim(text)) &&
+          !(Array.contains(sizes, Number.parseFloat(size)) && Array.contains(weights, weight)),
+      ),
+      Array.map(({ size, text, weight }) => `is set in ${size} and ${weight}: ${String.takeLeft(60)(text)}`),
+      Array.dedupe,
+    ),
+    ...pipe(
+      buttons,
+      Array.filter(({ isFirst }) => !isFirst),
+      Array.map(({ text }) => `has a button that stands out behind others: ${text}`),
+    ),
+    ...pipe(
+      Array.groupBy(buttons, ({ place }) => `${place}`),
+      Record.values,
+      Array.filter((beside) => beside.length > 1),
+      Array.map(
+        (beside) => `has several buttons that stand out: ${Array.join(Array.map(beside, Struct.get("text")), ", ")}`,
+      ),
+    ),
+  ];
+});
+
 /**
  * What can be pressed but does something else, as something else lies over its middle. What is disabled or inert is not
- * meant to do anything, and neither is what lies behind a dialog.
+ * meant to do anything, and neither is what lies behind a dialog. A dialog moves in anew when the screen gets small.
  */
 const covered = (page: Page) =>
-  asked(() =>
+  inStillness(page, () =>
     page.locator("main :is(a[href], button:enabled):not([aria-disabled=true], [inert] *)").evaluateAll((all) => {
-      const dialog = document.querySelector("[aria-modal=true]");
+      const dialog = document.querySelector("dialog:modal");
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       return all.flatMap((control) => {
         const isBehind = dialog !== null && !dialog.contains(control);
@@ -269,6 +376,19 @@ const covered = (page: Page) =>
         const there = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
         return control.contains(there) ? [] : [control.outerHTML];
       });
+    }),
+  );
+
+/** The first of what reaches beyond the edge of the window. */
+const beyond = (page: Page) =>
+  asked(() =>
+    page.locator("body *").evaluateAll((all) => {
+      const { clientWidth } = document.documentElement;
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      const found = all.find(
+        (element) => element.checkVisibility() && element.getBoundingClientRect().right > clientWidth,
+      );
+      return found?.outerHTML ?? "";
     }),
   );
 
@@ -290,20 +410,9 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
   const { violations } = yield* inStillness(page, () =>
     new AxeBuilder({ page }).options({ iframes: false, rules }).analyze(),
   );
-  // The name of an icon that the font lacks is drawn as a word, which is wider than any icon.
-  const words = yield* asked(() =>
-    page
-      .locator(".md-icon")
-      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-      .evaluateAll((all) => all.flatMap((icon) => (icon.scrollWidth > icon.clientWidth + 1 ? [icon.textContent] : []))),
-  );
   const coveredWhenWide = yield* covered(page);
   yield* asked(() => page.setViewportSize(narrow));
-  // Charts and the frame of a page take their width from what a script measures once the screen has changed, so only
-  // what stays too wide for a while does not fit.
-  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth")).pipe(
-    Effect.repeat({ while: (isTooWide) => isTooWide === true, schedule: Schedule.spaced("50 millis"), times: 20 }),
-  );
+  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
   return [
     ...Array.flatMap(violations, ({ help, id, nodes }) =>
       pipe(
@@ -312,11 +421,10 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
         Array.map(({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
       ),
     ),
-    ...Array.map(words, (name) => `has no picture for the icon ${name}`),
     ...Array.map(
       Array.union(coveredWhenWide, yield* covered(page)),
       (html) => `lies below something else: ${String.takeLeft(200)(html)}`,
     ),
-    ...(overflow === true ? ["does not fit on a small screen"] : []),
+    ...(overflow === true ? [`does not fit on a small screen: ${String.takeLeft(200)(yield* beyond(page))}`] : []),
   ];
 });

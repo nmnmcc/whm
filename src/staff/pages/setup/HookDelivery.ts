@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -58,7 +59,11 @@ export const HookDelivery = Html.component({
           view: (page) =>
             h.section.class("stack-l stack").children(
               h.div.class("stack").children(
-                h.div.class("row").children(page.title(h.h1), DeliveryBadge(h, texts, status)),
+                Head(h, {
+                  title: page.title(h.h1),
+                  state: DeliveryBadge(h, texts, status),
+                  actions: [AgainButton(h, { props: { subject: id, label: own.resend, success: own.resent } })],
+                }),
                 h.p(h.strong(activityText({ texts, words }, event.activity))),
                 Facts(h, [
                   [
@@ -68,7 +73,6 @@ export const HookDelivery = Html.component({
                   [own.customer, event.customer?.name ?? null],
                   [logs.when, Moment(h, words, createdAt)],
                 ]),
-                AgainButton(h, { props: { subject: id, label: own.resend, success: own.resent } }),
               ),
               h.section.class("stack").children(
                 h.h2(own.attempts),

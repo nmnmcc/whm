@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { foreign } from "#components/Prose";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -33,9 +34,10 @@ export const Store = Html.component({
         props: { title: texts.titles.Store, description: store.about(visit.site.companyName) },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            h.div
-              .class("row-apart")
-              .children(page.title(h.h1), Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))],
+            }),
             Loaded(h, words, h.queries.front, ({ currency, groups }) =>
               Array.isReadonlyArrayEmpty(groups)
                 ? h.p.class("empty").children(store.nothing)

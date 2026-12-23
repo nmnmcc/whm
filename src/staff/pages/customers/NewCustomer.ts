@@ -62,7 +62,6 @@ export const NewCustomer = Html.component({
         view: (page) =>
           h.section.class("narrow stack").children(
             page.title(h.h1),
-            h.p(add.intro),
             Loaded(h, words, h.queries.fields, (asked) =>
               AddForm(h, {
                 props: {

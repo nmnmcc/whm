@@ -56,7 +56,6 @@ export const OwnKeys = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.NewKey.href() }),
-            h.p(own.intro),
             h.p(h.a.attrs({ href: addressIn(visit.site, openapiPath), rel: "external" }).children(own.manual)),
             Loaded(h, words, h.queries.keys, (keys) =>
               KeyTable(h, words, texts, keys, {

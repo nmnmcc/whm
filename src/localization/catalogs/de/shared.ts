@@ -17,9 +17,8 @@ export const shared: SharedMessages = {
   entrance,
   machine: {
     title: "Maschine",
-    reinstallQuestion: (name) => `${name} neu installieren?`,
-    reinstallConsequence:
-      "Alles auf ihren Datenträgern wird gelöscht, und sie wird so neu aufgesetzt wie bei ihrer Einrichtung. Ihre Adresse bleibt.",
+    reinstallQuestion: (name) => `${name} neu installieren`,
+    reinstallConsequence: "Löscht alle Daten auf den Datenträgern; die Adresse bleibt",
   },
   registry,
   rule,

@@ -94,7 +94,6 @@ export const Invitation = Html.component({
                           )
                           .children(own.known),
                       ),
-                      h.p(own.isNew),
                       AnswerForm(h, {
                         props: {
                           subject: null,
@@ -112,7 +111,6 @@ export const Invitation = Html.component({
                           return fields.form(
                             fields.text(fields.cell("name"), {
                               label: account.profile.name,
-                              hint: account.profile.nameHint,
                               autocomplete: "name",
                             }),
                             fields.text(fields.cell("email"), {
@@ -135,7 +133,7 @@ export const Invitation = Html.component({
                   : h.div.class("stack").children(
                       h.p(own.asYou(person.name, person.email)),
                       AcceptButton(h, {
-                        props: { subject: token, label: own.accept, look: "primary" },
+                        props: { subject: token, label: own.accept, look: "main" },
                         onEmit: { Done: () => Message.Joined() },
                       }),
                     ),

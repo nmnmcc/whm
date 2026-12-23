@@ -6,7 +6,8 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Facts } from "#components/Show";
+import { Head } from "#components/Record";
+import { Status, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { FollowUpId } from "#domain/Ids";
 import { Language } from "#domain/Language";
@@ -78,18 +79,20 @@ export const FollowUp = Html.component({
                 .key(followUp.id)
                 .class("stack")
                 .children(
-                  h.div.class("row-apart").children(
-                    page.title(h.h1),
-                    RemoveButton(h, {
-                      props: {
-                        subject: followUp.id,
-                        label: common.remove,
-                        look: "bad",
-                        doubt: { question: texts.campaigns.question(followUp.name), consequence: own.consequence },
-                      },
-                      onEmit: { Done: () => Message.Removed() },
-                    }),
-                  ),
+                  Head(h, {
+                    title: page.title(h.h1),
+                    actions: [
+                      RemoveButton(h, {
+                        props: {
+                          subject: followUp.id,
+                          label: common.remove,
+                          look: "bad",
+                          doubt: { question: texts.campaigns.question(followUp.name), consequence: own.consequence },
+                        },
+                        onEmit: { Done: () => Message.Removed() },
+                      }),
+                    ],
+                  }),
                   // Whoever may not change it reads it, as a form that nobody can use would only be in the way.
                   visit.may("customers.change")
                     ? EditForm(h, {
@@ -102,7 +105,7 @@ export const FollowUp = Html.component({
                           h.p(
                             own.when[moment._tag](words.format.count(moment.days)),
                             " ",
-                            followUp.enabled ? Badge(h, "good", own.enabled) : Badge(h, "quiet", own.off),
+                            followUp.enabled ? Status(h, "good", own.enabled) : Status(h, "quiet", own.off),
                           ),
                           "of" in moment && Facts(h, serviceFacts(words, texts, moment.of, choices)),
                           h.h2(campaigns.conditions),

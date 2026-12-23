@@ -103,10 +103,8 @@ export const Backups = Html.component({
             props: {
               subject: null,
               label: publicKey === null ? own.makeKey : own.newKey,
-              look: "usual",
-              ...(publicKey === null
-                ? {}
-                : { doubt: { question: own.newKeyQuestion, consequence: own.newKeyConsequence } }),
+              look: "side",
+              ...(publicKey === null ? {} : { doubt: { question: own.newKey, consequence: own.newKeyConsequence } }),
             },
           }),
         );
@@ -115,7 +113,7 @@ export const Backups = Html.component({
         props: { title: titles.Backups },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: setup.hub.about.Backups }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.plan, (plan) =>
               Loaded(h, words, h.queries.files, ({ stores }) =>
                 Part(
@@ -166,8 +164,7 @@ export const Backups = Html.component({
                                 options: Array.map(stores, ({ id, name }) => ({ value: id, label: name })),
                               }),
                           }),
-                        fields.integer(fields.cell("keepDays"), { label: own.keepDays, hint: own.keepDaysHint }),
-                        h.p.class("faint").children(own.trial),
+                        fields.integer(fields.cell("keepDays"), { label: own.keepDays }),
                         fields.save(),
                       );
                     },
@@ -183,7 +180,7 @@ export const Backups = Html.component({
                     {
                       title: own.backups,
                       more: CopyButton(h, {
-                        props: { subject: null, label: own.makeBackup, look: "usual", success: own.ordered },
+                        props: { subject: null, label: own.makeBackup, look: "side", success: own.ordered },
                       }),
                     },
                     h.p.class("faint").children(own.holds),
@@ -191,7 +188,7 @@ export const Backups = Html.component({
                       Table(h, words, {
                         rows: copies,
                         key: ({ name }) => name,
-                        empty: { icon: "backup", text: own.noBackups, add: null },
+                        empty: { text: own.noBackups, add: null },
                         columns: [
                           { name: own.made, cell: ({ madeAt }) => Moment(h, words, madeAt) },
                           { name: own.size, isNumber: true, cell: ({ size }) => format.fileSize(size) },

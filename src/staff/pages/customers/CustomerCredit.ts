@@ -1,9 +1,9 @@
 /** What a customer has left with the operator, how it came about, and the way to change it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -82,13 +82,12 @@ export const CustomerCredit = Html.component({
       const { params, search } = h.props.route;
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerCredit", ({ credit, id }) =>
         h.div.class("stack-l stack").children(
-          h.div(h.p.class("figure").children(format.money(credit)), h.p.class("faint").children(own.intro)),
+          h.p.class("figure").children(format.money(credit)),
           visit.may("billing.change") &&
             h.div.class("row").children(
               LinkButton(h, {
                 label: own.invoice,
-                icon: "request_quote",
-                color: "tonal",
+                icon: "file",
                 href: StaffRoute.CustomerCredit.href({ params, search: { form: "new" } }),
               }),
             ),

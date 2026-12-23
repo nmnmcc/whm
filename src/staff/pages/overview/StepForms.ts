@@ -1,12 +1,12 @@
 /** What the steps without which no customer can come ask for, as it stands in front of the list of them. */
-import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
 import { Array, Order, pipe, Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
+import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { MailAccountId } from "#domain/Ids";
 import { GatewayName, type GatewayView } from "#domain/Modules";
@@ -131,22 +131,22 @@ export const PaymentStep = Html.component({
                 }),
               ),
           ),
-          Array.isReadonlyArrayEmpty(chosen) && h.p(payment.text),
           Array.isReadonlyArrayEmpty(chosen) &&
-            List(h, { label: payment.title, variant: "segmented" }).children(
+            Lines(
+              h,
+              payment,
               // What works at once comes first.
-              ...pipe(
+              pipe(
                 gateways,
                 Array.sortWith(needsSecret, Order.Boolean),
-                Array.map(({ about, enabled, label, name }) =>
-                  ListItemLink(h, {
-                    headline: words.translate(label),
-                    supportingText: words.translate(about),
-                    leading: [ListIcon(h, "credit_card")],
-                    trailing: [enabled && Badge(h, "good", setup.modules.inUse), ListIcon(h, "chevron_right")],
-                    href: StaffRoute.FirstSteps.href({ search: { way: name } }),
-                  }).key(name),
-                ),
+                Array.map(({ about, enabled, label, name }) => ({
+                  key: name,
+                  name: words.translate(label),
+                  about: words.translate(about),
+                  icon: "payment" as const,
+                  href: StaffRoute.FirstSteps.href({ search: { way: name } }),
+                  end: enabled && Status(h, "good", setup.modules.inUse),
+                })),
               ),
             ),
         );

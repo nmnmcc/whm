@@ -147,7 +147,7 @@ layer(World.layer, { buildPerTest: true })("The look", (test) => {
       assert.notInclude((yield* asked("/look/logo")).header("cache-control"), "immutable");
       yield* operation(Settings.save({ brandColor: "#ff0000" }));
       const colors = yield* asked("/look/colors.css");
-      assert.include(colors.text, "--md-sys-color-primary:light-dark(");
+      assert.include(colors.text, "--main:light-dark(");
       assert.notStrictEqual(monogram.text, (yield* asked("/look/icon")).text);
     }),
   );

@@ -60,10 +60,9 @@ export const ChangeTable = <M, C extends View.Content<M, any>>(
     columns: [
       { name: texts.plan, cell: (change) => words.translate(change.product.name) },
       { name: texts.cycle, cell: (change) => cycles[change.cycle] },
-      { name: texts.after, needsName: true, cell: (change) => format.money(change.recurring), isNumber: true },
+      { name: texts.after, cell: (change) => format.money(change.recurring), isNumber: true },
       {
         name: texts.dueNow,
-        needsName: true,
         cell: ({ due }) => (due.amount > 0 ? format.money(due) : null),
         isNumber: true,
       },

@@ -3,19 +3,19 @@
  * on every page of the customer and in its tickets; whoever a note names with
  * an @ gets a mail.
  */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, pipe, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Prose } from "#components/Prose";
-import { Badge, Empty, Moment } from "#components/Show";
+import { Status, Empty, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { NoteInput } from "#domain/CustomerNotes";
 import { CustomerId, CustomerNoteId } from "#domain/Ids";
@@ -112,22 +112,19 @@ export const CustomerNotes = Html.component({
           Loaded(h, words, h.queries.colleagues, (colleagues) =>
             fields.writing(fields.cell("text"), {
               label: own.text,
-              hint: own.textHint,
               rows: 5,
               isOwn: true,
               ready: [mentionsOf(texts, colleagues, visit.session?.id)],
             }),
           ),
-          fields.checkbox(fields.cell("sticky"), { label: own.stick, hint: own.stickHint }),
+          fields.checkbox(fields.cell("sticky"), { label: own.stick }),
           fields.finish(common.save, StaffRoute.CustomerNotes.href({ params })),
         );
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerNotes", (customer) =>
         Loaded(h, words, h.queries.notes, (notes) =>
           h.div.class("stack").children(
-            h.div
-              .class("row-apart")
-              .children(h.p(own.intro), Opening(h, { props: { ...adding, look: "primary", icon: "add" } })),
+            h.div.class("row").children(Opening(h, { props: { ...adding, look: "main", icon: "add" } })),
             Editing(h, search.edit, notes, {
               adding: {
                 title: own.add,
@@ -149,7 +146,7 @@ export const CustomerNotes = Html.component({
               },
             }),
             Array.isReadonlyArrayEmpty(notes)
-              ? Empty(h, { icon: "sticky_note_2", text: own.empty })
+              ? Empty(h, { text: own.empty })
               : h.ol.class("conversation").children(
                   ...Array.map(notes, ({ author, createdAt, editedAt, id, sticky, text }) =>
                     h.li
@@ -166,14 +163,14 @@ export const CustomerNotes = Html.component({
                                 Moment(h, words, createdAt),
                                 editedAt !== null && h.span(` · ${own.edited(words.format.instant(editedAt))}`),
                               ),
-                            sticky && Badge(h, "warn", own.sticky),
+                            sticky && Status(h, "warn", own.sticky),
                           ),
                         Prose(h, text),
                         h.div.class("row").children(
                           visit.may("customers.change") &&
                             LinkButton(h, {
                               label: common.edit,
-                              ...Action.looks.plain,
+                              look: "text",
                               href: StaffRoute.CustomerNotes.href({ params, search: { edit: id } }),
                             }),
                           RemoveButton(h, {
@@ -181,7 +178,7 @@ export const CustomerNotes = Html.component({
                             props: {
                               subject: { id: customer.id, noteId: id },
                               label: common.remove,
-                              look: "plain",
+                              look: "text",
                               doubt: { question: own.question, consequence: own.consequence },
                             },
                           }),

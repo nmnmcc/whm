@@ -1,6 +1,6 @@
 /**
  * What is removed may be named by tickets, projects, rules and plans. Staff say
- * what those name instead, and the hint says what that is.
+ * what those name instead.
  */
 import type { Html } from "effect/ui/html";
 
@@ -14,21 +14,15 @@ export const Succession = <M, Id extends string>(
   form: Fields.Parts<{ readonly successor: Id | null }>,
   {
     back,
-    hint,
     options,
   }: {
     readonly options: ReadonlyArray<{ readonly value: Id; readonly label: string }>;
-    readonly hint: string;
     readonly back: string;
   },
 ) => {
   const fields = Fields.of(h, words, form);
   return fields.form(
-    fields.optionalSelect(fields.cell("successor"), {
-      label: texts.support.succession.successor,
-      hint,
-      options,
-    }),
+    fields.optionalSelect(fields.cell("successor"), { label: texts.support.succession.successor, options }),
     fields.finish(words.messages.common.remove, back),
   );
 };

@@ -91,15 +91,13 @@ export const Downloads = Html.component({
                     { name: own.access, cell: (download) => access[download.access._tag] },
                     {
                       name: own.file,
-                      needsName: true,
                       cell: ({ file }) =>
                         file === null ? own.elsewhere : `${file.name}, ${words.format.fileSize(file.size)}`,
                     },
-                    { name: articles.changed, needsName: true, cell: ({ updatedAt }) => Moment(h, words, updatedAt) },
+                    { name: articles.changed, cell: ({ updatedAt }) => Moment(h, words, updatedAt) },
                     {
                       name: own.downloads,
                       isNumber: true,
-                      needsName: true,
                       cell: (download) => words.format.number(download.downloads),
                     },
                   ],

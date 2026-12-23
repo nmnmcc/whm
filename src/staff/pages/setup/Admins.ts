@@ -1,4 +1,3 @@
-import { Icon } from "@nmnmcc/material/Icon";
 /** The colleagues who use these pages. */
 import { Array, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -9,10 +8,11 @@ import * as Action from "#components/Action";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages, ZoneField } from "#components/Profile";
-import { Badge, Moment } from "#components/Show";
+import { Status, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { AdminId } from "#domain/Ids";
@@ -98,11 +98,10 @@ export const Admins = Html.component({
       const inputs = (form: Fields.Parts<Values>, { departments, roles }: Choices, isNew: boolean) => {
         const fields = Fields.of(h, words, form);
         return fields.form(
-          fields.text(fields.cell("name"), { label: profile.own.name, hint: own.nameHint }),
+          fields.text(fields.cell("name"), { label: profile.own.name }),
           fields.text(fields.cell("email"), {
             label: own.email,
             type: "email",
-            hint: isNew ? own.emailHint : undefined,
           }),
           fields.select(fields.cell("roleId"), {
             label: own.role,
@@ -124,7 +123,7 @@ export const Admins = Html.component({
             none: own.timeZoneNone,
           }),
           fields.checks(fields.cell("notices"), noticesIn(texts)),
-          !isNew && fields.checkbox(fields.cell("disabled"), { label: own.disabled, hint: own.disabledHint }),
+          !isNew && fields.checkbox(fields.cell("disabled"), { label: own.shut }),
           fields.finish(common.save, StaffRoute.Admins.href()),
         );
       };
@@ -224,7 +223,7 @@ export const Admins = Html.component({
                           .class("row")
                           .children(
                             picture === null
-                              ? h.span.class("face").children(Icon(h, "account_circle"))
+                              ? h.span.class("face").children(Icon(h, "customer"))
                               : h.img.class("face").attrs({ src: portraitAt(visit.site, picture), alt: "" }),
                             h.a.attr("href", StaffRoute.Admins.href({ search: { edit: id } })).children(name),
                           ),
@@ -233,7 +232,6 @@ export const Admins = Html.component({
                     { name: own.role, cell: ({ role }) => role },
                     {
                       name: texts.titles.Notebook,
-                      needsName: true,
                       cell: ({ id }) =>
                         visit.may("all") &&
                         h.a
@@ -244,20 +242,18 @@ export const Admins = Html.component({
                       name: setup.state,
                       cell: ({ disabled, hasPassword }) =>
                         disabled
-                          ? Badge(h, "bad", own.shut)
+                          ? Status(h, "bad", own.shut)
                           : hasPassword
-                            ? Badge(h, "good", own.active)
-                            : Badge(h, "warn", own.invited),
+                            ? Status(h, "good", own.active)
+                            : Status(h, "warn", own.invited),
                     },
                     {
                       name: own.twoStep,
-                      needsName: true,
                       cell: ({ isTwoStep }) => (isTwoStep ? common.yes : common.no),
                     },
                     {
                       name: own.lastLogin,
-                      needsName: true,
-                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? own.notYet : Moment(h, words, lastLoginAt)),
+                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)),
                     },
                   ],
                 }),

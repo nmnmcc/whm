@@ -681,7 +681,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       );
       const { text } = yield* Post.onlyLetter;
       assert.include(text, "INV-1");
-      assert.include(text, "Reason: Something in wsctl went wrong.");
+      assert.include(text, "Reason: Error in wsctl");
       // Someone has seen to it.
       const gone = FailureId.make("01948a3e-0000-7000-8000-000000000000");
       yield* Post.deliver(toStaff("failures"), { _tag: "StaffFailure", failureId: gone });

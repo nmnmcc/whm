@@ -1,6 +1,4 @@
 /** The business rules of the operator, one section at a time. */
-import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
-import { Ripple } from "@nmnmcc/material/Ripple";
 import { Array, Match, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema, type View } from "effect/ui";
@@ -10,6 +8,7 @@ import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
+import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
@@ -197,7 +196,7 @@ export const Settings = Html.component({
           label: words.messages.vocabulary.restart[value],
         }));
         const format = (series: Form.Cell<Values["invoiceNumbers"], Values>) =>
-          fields.text(Form.at(series, "format"), { label: own.format });
+          fields.text(Form.at(series, "format"), { label: own.format, hint: said("invoiceNumbers").hint });
         /** How documents are numbered that can do without numbers of their own. */
         const numbers = (
           name: "creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers",
@@ -250,7 +249,7 @@ export const Settings = Html.component({
             group(
               "numbers",
               fields.select(Form.at(cell("invoiceNumbers"), "restarts"), {
-                ...said("invoiceNumbers"),
+                label: said("invoiceNumbers").label,
                 options: restarts,
               }),
               format(cell("invoiceNumbers")),
@@ -268,7 +267,6 @@ export const Settings = Html.component({
                 h,
                 said("invoiceDaysFor").label,
                 h.div.class("stack").children(
-                  h.p(said("invoiceDaysFor").hint),
                   ...Array.map(Renewed.literals, (kind) => {
                     const days = Form.at(daysFor, kind);
                     return fields.optionalInteger(days, {
@@ -286,7 +284,7 @@ export const Settings = Html.component({
             group(
               "collect",
               possibly("remindDaysBefore", 7, "beforeDue"),
-              possibly("remindQuotes", 3, "days"),
+              possibly("remindQuotes", 3, "beforeLast"),
               fields.checkbox(cell("renewAhead"), said("renewAhead")),
               renewAhead &&
                 DaysAheadFields(words, fields, cell("renewAheadDays"), {
@@ -308,8 +306,8 @@ export const Settings = Html.component({
                   ),
               ),
               fields.checkbox(cell("payMethodsRemovable"), said("payMethodsRemovable")),
-              fields.switched(cell("endingNoticeDay"), { ...said("endingNoticeDay"), start: 1 }, (day) =>
-                fields.integer(day, { label: own.dayOfMonth }),
+              fields.switched(cell("endingNoticeDay"), { label: said("endingNoticeDay").label, start: 1 }, (day) =>
+                fields.integer(day, { label: own.dayOfMonth, hint: said("endingNoticeDay").hint }),
               ),
               fields.checkbox(cell("keepExpiredMethods"), said("keepExpiredMethods")),
             ),
@@ -517,7 +515,7 @@ export const Settings = Html.component({
               fields.text(cell("invoiceContact"), said("invoiceContact")),
               fields.optionalText(cell("invoicePhone"), {
                 ...said("invoicePhone"),
-                ...dialled(words, cell("invoicePhone").value, companyAddress, said("invoicePhone").hint),
+                ...dialled(words, cell("invoicePhone").value, companyAddress),
               }),
               PeppolIdFields(h, words, fields, cell("peppolId"), said("peppolId")),
             ),
@@ -723,11 +721,7 @@ export const Settings = Html.component({
             const account = (
               accounts: Form.Cell<Accounts, Values>,
               name: Exclude<keyof Accounts, "money" | "revenue">,
-            ) =>
-              fields.text(Form.at(accounts, name), {
-                label: ownBooks[name],
-                hint: ownBooks[`${name}Hint`],
-              });
+            ) => fields.text(Form.at(accounts, name), { label: ownBooks[name] });
             return [
               fields.switched(cell("bookAccounts"), { ...said("bookAccounts"), start: blankAccounts }, (accounts) =>
                 h.div.class("stack stack-l").children(
@@ -743,7 +737,6 @@ export const Settings = Html.component({
                     { label: ownBooks.groups.revenue },
                     fields.entries(Form.at(accounts, "revenue"), {
                       label: ownBooks.revenue,
-                      hint: ownBooks.revenueHint,
                       add: ownBooks.addRate,
                       blank: { rate: noNumber, account: "" },
                       entry: (revenue) =>
@@ -815,20 +808,14 @@ export const Settings = Html.component({
                     ...Struct.pick(values, ["taxCompound", "taxInclusive", "taxPerLine"]),
                   },
                 }),
-              List(h, { label: own.also, variant: "segmented" }).children(
-                ...Array.map(
-                  [
-                    { name: "TaxRules", icon: "rule", href: StaffRoute.TaxRules.href() },
-                    { name: "Authorities", icon: "account_balance", href: StaffRoute.Authorities.href() },
-                  ] as const,
-                  ({ href, icon, name }) =>
-                    ListItemLink(h, {
-                      headline: titles[name],
-                      supportingText: setup.hub.about[name],
-                      leading: [ListIcon(h, icon)],
-                      href,
-                    }).key(name),
-                ),
+              Lines(
+                h,
+                own.also,
+                Array.map(["TaxRules", "Authorities"] as const, (tag) => ({
+                  key: tag,
+                  name: titles[tag],
+                  href: StaffRoute[tag].href(),
+                })),
               ),
             ),
           ),
@@ -839,7 +826,7 @@ export const Settings = Html.component({
         props: { title: labels.section[section] },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: setup.hub.about[section] }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.settings, (now) =>
               h.div.class("stack stack-l").children(
                 section === "mails" && MailSending(h, {}),
@@ -858,20 +845,19 @@ export const Settings = Html.component({
                         return h.div.class("stack").children(
                           groups.length > few &&
                             h.nav
-                              .class("row contents")
+                              .class("views")
                               .attr("aria-label", own.contents)
                               .children(
                                 ...Array.map(groups, (name) =>
                                   h.a
                                     .key(name)
-                                    .class("chip md-interactive")
                                     .attr("href", `#${anchorOf(name)}`)
-                                    .children(Ripple(h), own.groups[name]),
+                                    .children(own.groups[name]),
                                 ),
                               ),
                           h.div
                             .class(aside === null ? "" : "beside")
-                            .children(aside, fields.sheet(...parts, fields.save())),
+                            .children(fields.sheet(...parts, fields.save()), aside),
                         );
                       },
                       ...(section === "look" ? { onEmit: { Sent: () => Message.ChangedLook() } } : {}),

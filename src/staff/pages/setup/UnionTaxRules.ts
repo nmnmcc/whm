@@ -1,11 +1,11 @@
 /** Adds the rules for the member states of the European Union, with the rates that they publish, in one go. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
@@ -51,7 +51,6 @@ export const UnionTaxRules = Html.component({
         view: (page) =>
           h.section.class("stack stack-l narrow").children(
             Head(h, { title: page.title(h.h1) }),
-            h.p(own.unionIntro),
             h.p(own.unionAreas),
             Loaded(h, words, h.queries.proposal, ({ countries: missing, name }) =>
               Array.isReadonlyArrayNonEmpty(missing)
@@ -69,7 +68,7 @@ export const UnionTaxRules = Html.component({
                       },
                     }),
                   )
-                : h.p.class("notice notice-good").children(Icon(h, "check_circle"), h.span(own.unionComplete)),
+                : h.p.class("notice notice-good").children(Icon(h, "check"), h.span(own.unionComplete)),
             ),
           ),
       });

@@ -5,7 +5,9 @@ import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Path } from "#components/Place";
 import { foreign } from "#components/Prose";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import type { StoreGroup } from "#domain/Store";
 
@@ -48,26 +50,20 @@ export const ProductGroup = Html.component({
             ...(told(group) === "" ? {} : { description: told(group) }),
           },
           view: (page) =>
-            h.section
-              .class("stack stack-l")
-              .children(
-                h.div
-                  .class("stack")
-                  .children(
-                    h.p(h.a.attr("href", CustomerRoute.Store.href()).children(texts.titles.Store)),
-                    h.div
-                      .class("row-apart")
-                      .children(
-                        page.title(h.h1.attr("lang", foreign(words, group.name))),
-                        Currencies(h, words, store, visit, CustomerRoute.print(h.props.route)),
-                      ),
-                    group.headline.text !== "" &&
-                      h.p.attr("lang", foreign(words, group.headline)).children(group.headline.text),
-                  ),
-                Array.isReadonlyArrayEmpty(group.products)
-                  ? h.p.class("empty").children(store.nothing)
-                  : Shelf(h, words, store, { currency, group, heading: (name) => h.h2(name) }),
+            h.section.class("stack stack-l").children(
+              h.div.class("stack").children(
+                Path(h, words, [{ label: texts.titles.Store, href: CustomerRoute.Store.href() }]),
+                Head(h, {
+                  title: page.title(h.h1.attr("lang", foreign(words, group.name))),
+                  actions: [Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))],
+                }),
+                group.headline.text !== "" &&
+                  h.p.attr("lang", foreign(words, group.headline)).children(group.headline.text),
               ),
+              Array.isReadonlyArrayEmpty(group.products)
+                ? h.p.class("empty").children(store.nothing)
+                : Shelf(h, words, store, { currency, group, heading: (name) => h.h2(name) }),
+            ),
         }),
       );
     },

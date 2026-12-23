@@ -1,9 +1,9 @@
 /** The order of somebody new here, with which their account is made. Without the one there is not the other. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Equal, Option, Result, Schema, Struct } from "effect";
 import { UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { shared } from "#components/SharedClient";
@@ -163,17 +163,15 @@ export const AccountSection = <M, Whole extends object>(
         h.h2(own.account.title),
         LinkButton(h, {
           label: own.account.known,
-          color: "outlined",
           href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
         }),
       ),
-      h.p.class("faint").children(provider === null ? own.account.hint : register.elsewhere(provider)),
+      provider !== null && h.p.class("faint").children(register.elsewhere(provider)),
       provider === null &&
         Array.isReadonlyArrayNonEmpty(visit.site.signInWith) &&
         Elsewhere(h, { props: { next: CustomerRoute.Checkout.href() } }),
       fields.text(Form.at(account, "name"), {
         label: profile.name,
-        hint: profile.nameHint,
         autocomplete: "name",
       }),
       fields.text(Form.at(account, "email"), {

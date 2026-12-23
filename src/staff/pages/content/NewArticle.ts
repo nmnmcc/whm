@@ -85,7 +85,7 @@ export const NewArticle = Html.component({
                           back: StaffRoute.Articles.href(),
                         }),
                     }),
-                    h.aside.class("card").children(PictureForm(h, {})),
+                    h.aside.class("card").children(PictureForm(h, { props: { isMain: false } })),
                   ),
             ),
           ),

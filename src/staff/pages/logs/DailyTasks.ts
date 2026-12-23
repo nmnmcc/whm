@@ -1,14 +1,14 @@
 /** The tasks of the daily work: how each went the last time, what it would do now, and having it done alone. */
-import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LineItem } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
-import { Badge, Facts, Moment } from "#components/Show";
+import { Status, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { DailyPlan, DailyTask } from "#domain/DailyWork";
@@ -74,7 +74,7 @@ export const DailyTasks = Html.component({
                   .children(Moment(h, words, last.endedAt)),
               ],
               [own.done, format.number(last.done)],
-              [own.failed, last.failed > 0 ? Badge(h, "bad", format.number(last.failed)) : format.number(last.failed)],
+              [own.failed, last.failed > 0 ? Status(h, "bad", format.number(last.failed)) : format.number(last.failed)],
               [own.took, format.duration(last.took)],
             ]);
 
@@ -104,7 +104,7 @@ export const DailyTasks = Html.component({
             );
           }),
           DailyButton(h, {
-            props: { subject: [task], label: own.orderOne, look: "primary", success: own.ordered },
+            props: { subject: [task], label: own.orderOne, look: "main", success: own.ordered },
             onEmit: { Done: ({ result }) => Message.Ordered({ id: result }) },
           }),
         );
@@ -113,40 +113,41 @@ export const DailyTasks = Html.component({
         props: { title: texts.titles.DailyTasks },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.about }),
-            DailyTop(h, { props: { current: "DailyTasks" } }),
+            Head(h, { title: page.title(h.h1) }),
+            DailyTop(h, { props: {} }),
             Loaded(h, words, h.queries.plan, (plan) =>
               Panes(h, {
                 list: (isWide) =>
-                  List(h, { label: own.parts, variant: "segmented" }).children(
-                    ...Array.map(plan.tasks, ({ last, task }) => {
-                      const isBad = last !== null && last.failed > 0;
-                      return ListItemLink(h, {
-                        headline: own.tasks[task],
-                        supportingText:
-                          last === null
-                            ? own.never
-                            : Array.join(
-                                [
-                                  format.instant(last.endedAt),
-                                  own.doneCount(format.count(last.done)),
-                                  ...(isBad ? [own.failedCount(format.count(last.failed))] : []),
-                                ],
-                                " · ",
-                              ),
-                        leading: [ListIcon(h, isBad ? "error" : last === null ? "pending" : "task_alt")],
-                        href: StaffRoute.DailyTasks.href({ search: { open: task } }),
-                        current: task === open,
-                        element: isWide ? opensBeside(h.a, () => Message.Opened({ id: task })) : h.a,
-                      })
-                        .class(isBad && "log-bad")
-                        .key(task);
-                    }),
-                  ),
+                  h.ul
+                    .class("lines")
+                    .attr("aria-label", own.parts)
+                    .children(
+                      ...Array.map(plan.tasks, ({ last, task }) => {
+                        const isBad = last !== null && last.failed > 0;
+                        return LineItem(h, {
+                          key: task,
+                          name: own.tasks[task],
+                          about:
+                            last === null
+                              ? own.never
+                              : Array.join(
+                                  [
+                                    format.instant(last.endedAt),
+                                    own.doneCount(format.count(last.done)),
+                                    ...(isBad ? [own.failedCount(format.count(last.failed))] : []),
+                                  ],
+                                  " · ",
+                                ),
+                          icon: isBad ? "warning" : last === null ? "schedule" : "check",
+                          href: StaffRoute.DailyTasks.href({ search: { open: task } }),
+                          isCurrent: task === open,
+                          link: isWide ? opensBeside(h.a, () => Message.Opened({ id: task })) : h.a,
+                        }).class(isBad && "lines-bad");
+                      }),
+                    ),
                 entry: open === undefined ? null : entry(open, plan),
                 back: { label: own.allTasks, href: StaffRoute.DailyTasks.href() },
-                none: own.chooseTask,
-                icon: "checklist",
+                none: texts.logs.noneOpen,
               }),
             ),
           ),

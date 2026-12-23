@@ -50,7 +50,7 @@ export const NewBillable = Html.component({
     update: { Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { billing, titles } = texts;
+      const { titles } = texts;
       const { id } = h.props.route.params;
       return ChosenCustomer(h, {
         props: { chosen: id },
@@ -62,7 +62,6 @@ export const NewBillable = Html.component({
                 h.section.class("stack").children(
                   page.title(h.h1),
                   Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
-                  h.p(billing.billables.hint),
                   BillableForm(h, {
                     props: {
                       subject: id,

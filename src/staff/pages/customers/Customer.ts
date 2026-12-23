@@ -1,30 +1,32 @@
-/**
- * Everything one needs to know when a customer is on the phone: who it is, what they have, and what is open. What there
- * is nothing of takes no room but one line, with the ways to the first of it.
- */
+/** Everything one needs to know when a customer is on the phone: who it is, what they have, and what is open. */
 import { Array, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component } from "effect/ui";
+import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Brief } from "#components/Brief";
 import type { Failure } from "#components/Failure";
 import { Front } from "#components/Front";
+import { Loaded } from "#components/Loaded";
+import { Log } from "#components/Log";
 import { Prose } from "#components/Prose";
-import { Part } from "#components/Record";
-import { Badge, Breaking } from "#components/Show";
+import { Beside, Figures, Part } from "#components/Record";
+import { Breaking, Day, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { moduleName } from "#localization/Cells";
 
-import { InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { InvoiceNumber, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
 import { DueInvoices } from "../billing/DueInvoices.ts";
+import { InvoiceState } from "../billing/InvoiceState.ts";
 import { activityText } from "../logs/ActivityText.ts";
 import { ListProjects } from "../projects/Queries.ts";
+import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
 import { CustomerActions } from "./CustomerActions.ts";
 import { Endings } from "./Endings.ts";
@@ -35,7 +37,6 @@ import { ListNotes } from "./StickyNotes.ts";
 import { CustomerTerms } from "./Terms.ts";
 import { Totals } from "./Totals.ts";
 
-type Making = Extract<StaffRoute["_tag"], `New${string}`>;
 type Listed<A> = AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<A> }, Failure>;
 
 const isEmpty = (found: Listed<unknown>) =>
@@ -121,222 +122,321 @@ export const Customer = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { customer: own, erase, fields: labels, marks, merge, notes: noted } = texts.customers;
-      const { billing, titles } = texts;
+      const { common } = messages;
+      const { customer: own, erase, fields: labels, merge, notes: noted } = texts.customers;
+      const { billing, sales, titles } = texts;
       const { activities, billables, customer, domains, invoices, mails, notes, orders, projects, quotes } = h.queries;
       const { services, tickets } = h.queries;
       const { params, search } = h.props.route;
       const ofCustomer = { customerId: params.id };
-      const making = { customer: params.id };
+      const forThem = { customer: params.id };
 
       const faint = (text: string) => h.div.class("faint small").children(text);
 
-      const money = ({ credit, overdue, unpaid }: Found) =>
-        h.ul.class("tiles").children(
-          h.li(
-            Tile(h, {
-              label: overdue.amount > 0 ? marks.overdue(format.money(overdue)) : labels.unpaid,
-              value: format.money(unpaid),
-              isWaiting: overdue.amount > 0,
-              href: visit.sees("Invoices")
-                ? StaffRoute.Invoices.href({ search: { ...ofCustomer, status: "unpaid" } })
-                : undefined,
-            }),
-          ),
-          h.li(
-            Tile(h, {
-              label: labels.credit,
-              value: format.money(credit),
-              href: visit.sees("CustomerCredit") ? StaffRoute.CustomerCredit.href({ params }) : undefined,
-            }),
-          ),
-        );
-
-      /** What sticks to the customer stands above already. */
-      const others = few(AsyncResult.map(notes, (all) => ({ entries: Array.filter(all, ({ sticky }) => !sticky) })));
-      const about = (found: Found) => [
+      /** The first few of something. What there is nothing of has its name, and the way to the first of it. */
+      const held = <A, R>(
+        page: StaffRoute["_tag"],
+        found: Listed<A>,
+        {
+          all,
+          making: [making, href],
+          title,
+        }: {
+          readonly title: string;
+          readonly all: string;
+          readonly making: readonly [page: StaffRoute["_tag"], href: string];
+        },
+        view: (entries: ReadonlyArray<A>) => View.Content<never, R>,
+      ) =>
+        visit.sees(page) &&
         Part(
           h,
           {
-            title: own.about,
-            more: h.a.attr("href", StaffRoute.CustomerProfile.href({ params })).children(texts.customers.tabs.profile),
-          },
-          AboutCustomer(h, { props: { customer: found } }),
-        ),
-        !isEmpty(others) &&
-          Brief(h, words, others, {
-            title: titles.CustomerNotes,
-            all: { label: own.all.notes, href: StaffRoute.CustomerNotes.href({ params }) },
-            empty: { add: null },
-            what: ({ author, createdAt, text }) =>
-              h.div(
-                h.div.class("lines").children(Prose(h, text)),
-                faint(noted.byline(author?.name ?? null, format.instant(createdAt))),
+            title,
+            more: h.div
+              .class("row")
+              .children(
+                visit.sees(making) && h.a.attr("href", href).children(common.new),
+                !isEmpty(found) && h.a.attr("href", all).children(common.all),
               ),
-            state: () => null,
-          }),
-      ];
+          },
+          Loaded(h, words, found, ({ entries }) => view(entries)),
+        );
+      const plain = { key: ({ id }: { readonly id: string }) => id, empty: { add: null } } as const;
 
       const holdings = [
-        visit.sees("Services") &&
-          !isEmpty(services) &&
-          Brief(h, words, few(services), {
+        held(
+          "Services",
+          few(services),
+          {
             title: titles.Services,
-            all: { label: own.all.services, href: StaffRoute.Services.href({ search: ofCustomer }) },
-            empty: { add: null },
-            what: (service) => ServiceLink(h, words, visit, service),
-            state: ({ status }) => ServiceBadge(h, words, status),
-          }),
-        visit.sees("Domains") &&
-          !isEmpty(domains) &&
-          Brief(h, words, few(domains), {
+            all: StaffRoute.Services.href({ search: ofCustomer }),
+            making: ["NewService", StaffRoute.NewService.href({ params })],
+          },
+          (rows) =>
+            Table(h, words, {
+              ...plain,
+              rows,
+              columns: [
+                { name: titles.Service, cell: (service) => ServiceLink(h, words, visit, service) },
+                {
+                  name: sales.nextDue,
+                  cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
+                },
+                { name: sales.state, cell: ({ status }) => ServiceBadge(h, words, status) },
+                {
+                  name: sales.price,
+                  isNumber: true,
+                  cell: ({ cycle, recurring }) => Recurring(h, words, recurring, messages.vocabulary.cycle[cycle]),
+                },
+              ],
+            }),
+        ),
+        held(
+          "Domains",
+          few(domains),
+          {
             title: titles.Domains,
-            all: { label: own.all.domains, href: StaffRoute.Domains.href({ search: ofCustomer }) },
-            empty: { add: null },
-            what: ({ expiresOn, id, name }) =>
-              h.div(
-                h.a.attr("href", StaffRoute.Domain.href({ params: { id } })).children(Breaking(h, format.host(name))),
-                expiresOn !== null && faint(own.expires(format.day(expiresOn))),
-              ),
-            state: ({ status }) => DomainBadge(h, words, status),
-          }),
-        visit.sees("Projects") &&
-          !isEmpty(projects) &&
-          Brief(h, words, few(projects), {
-            title: titles.Projects,
-            all: { label: texts.projects.of.all, href: StaffRoute.Projects.href({ search: ofCustomer }) },
-            empty: { add: null },
-            what: ({ id, title }) => h.a.attr("href", StaffRoute.Project.href({ params: { id } })).children(title),
-            state: ({ status }) => ProjectBadge(h, words, status),
-          }),
-        visit.sees("Quotes") &&
-          !isEmpty(quotes) &&
-          Brief(h, words, few(quotes), {
+            all: StaffRoute.Domains.href({ search: ofCustomer }),
+            making: ["NewDomain", StaffRoute.NewDomain.href({ params })],
+          },
+          (rows) =>
+            Table(h, words, {
+              ...plain,
+              rows,
+              columns: [
+                {
+                  name: titles.Domain,
+                  cell: ({ id, name }) =>
+                    h.a
+                      .attr("href", StaffRoute.Domain.href({ params: { id } }))
+                      .children(Breaking(h, format.host(name))),
+                },
+                {
+                  name: sales.domains.expiresOn,
+                  cell: ({ expiresOn }) => (expiresOn === null ? null : Day(h, words, expiresOn)),
+                },
+                { name: sales.state, cell: ({ status }) => DomainBadge(h, words, status) },
+              ],
+            }),
+        ),
+        held(
+          "Invoices",
+          openFirst(invoices, ({ status }) => status === "unpaid"),
+          {
+            title: titles.Invoices,
+            all: StaffRoute.Invoices.href({ search: ofCustomer }),
+            making: ["NewInvoice", StaffRoute.NewInvoice.href({ params })],
+          },
+          (rows) =>
+            Table(h, words, {
+              ...plain,
+              rows,
+              columns: [
+                { name: titles.Invoice, cell: (invoice) => InvoiceNumber(h, words, visit, invoice) },
+                { name: messages.document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
+                { name: sales.state, cell: (invoice) => InvoiceState(h, words, texts, { ...invoice, hold: null }) },
+                { name: messages.document.total, isNumber: true, cell: ({ total }) => format.money(total) },
+              ],
+            }),
+        ),
+        held(
+          "Tickets",
+          openFirst(tickets, ({ status }) => status.meaning !== "done"),
+          {
+            title: titles.Tickets,
+            all: StaffRoute.Tickets.href({ search: ofCustomer }),
+            making: ["NewTicket", StaffRoute.NewTicket.href({ search: forThem })],
+          },
+          (rows) =>
+            Table(h, words, {
+              ...plain,
+              rows,
+              columns: [
+                {
+                  name: titles.Ticket,
+                  cell: ({ id, subject }) =>
+                    h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
+                },
+                { name: texts.support.tickets.lastReply, cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt) },
+                { name: sales.state, cell: ({ status }) => TicketBadge(h, words, status) },
+              ],
+            }),
+        ),
+        held(
+          "Orders",
+          openFirst(orders, ({ status }) => status === "pending"),
+          {
+            title: titles.Orders,
+            all: StaffRoute.Orders.href({ search: ofCustomer }),
+            making: ["NewOrder", StaffRoute.NewOrder.href({ params })],
+          },
+          (rows) =>
+            Table(h, words, {
+              ...plain,
+              rows,
+              columns: [
+                { name: titles.Order, cell: (order) => OrderLink(h, visit, order) },
+                { name: sales.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
+                { name: sales.state, cell: ({ status }) => OrderBadge(h, words, status) },
+                { name: messages.document.total, isNumber: true, cell: ({ total }) => format.money(total) },
+              ],
+            }),
+        ),
+        held(
+          "Quotes",
+          few(quotes),
+          {
             title: titles.Quotes,
-            all: { label: own.all.quotes, href: StaffRoute.Quotes.href({ search: ofCustomer }) },
-            empty: { add: null },
-            what: ({ id, number, subject }) =>
-              h.div(h.a.attr("href", StaffRoute.Quote.href({ params: { id } })).children(subject), faint(number)),
-            state: ({ stage }) => QuoteBadge(h, words, stage),
-          }),
-        visit.sees("Billables") &&
-          !isEmpty(billables) &&
-          Brief(h, words, few(billables), {
+            all: StaffRoute.Quotes.href({ search: ofCustomer }),
+            making: ["NewQuote", StaffRoute.NewQuote.href({ search: forThem })],
+          },
+          (rows) =>
+            Table(h, words, {
+              ...plain,
+              rows,
+              columns: [
+                {
+                  name: titles.Quote,
+                  cell: ({ id, number, subject }) =>
+                    h.div(h.a.attr("href", StaffRoute.Quote.href({ params: { id } })).children(subject), faint(number)),
+                },
+                { name: messages.document.validUntil, cell: ({ validUntil }) => Day(h, words, validUntil) },
+                { name: sales.state, cell: ({ stage }) => QuoteBadge(h, words, stage) },
+              ],
+            }),
+        ),
+        held(
+          "Billables",
+          few(billables),
+          {
             title: titles.Billables,
-            all: { label: own.all.billables, href: StaffRoute.Billables.href({ search: ofCustomer }) },
-            empty: { add: null },
-            what: ({ description, id, plan }) =>
-              h.div(
-                h.a.attr("href", StaffRoute.Billable.href({ params: { id } })).children(description),
-                faint(planText({ texts, words }, plan)),
-              ),
-            state: ({ cost }) => h.span(format.money(cost)),
-          }),
+            all: StaffRoute.Billables.href({ search: ofCustomer }),
+            making: ["NewBillable", StaffRoute.NewBillable.href({ params })],
+          },
+          (rows) =>
+            Table(h, words, {
+              ...plain,
+              rows,
+              columns: [
+                {
+                  name: titles.Billable,
+                  cell: ({ description, id }) =>
+                    h.a.attr("href", StaffRoute.Billable.href({ params: { id } })).children(description),
+                },
+                { name: texts.billing.billables.plan, cell: ({ plan }) => planText({ texts, words }, plan) },
+                { name: messages.document.amount, isNumber: true, cell: ({ cost }) => format.money(cost) },
+              ],
+            }),
+        ),
+        held(
+          "Projects",
+          few(projects),
+          {
+            title: titles.Projects,
+            all: StaffRoute.Projects.href({ search: ofCustomer }),
+            making: ["NewProject", StaffRoute.NewProject.href({ search: forThem })],
+          },
+          (rows) =>
+            Table(h, words, {
+              ...plain,
+              rows,
+              columns: [
+                {
+                  name: titles.Project,
+                  cell: ({ id, title }) =>
+                    h.a.attr("href", StaffRoute.Project.href({ params: { id } })).children(title),
+                },
+                { name: sales.state, cell: ({ status }) => ProjectBadge(h, words, status) },
+              ],
+            }),
+        ),
       ];
 
-      const affairs = (found: Found) => [
-        visit.sees("Invoices") &&
-          !isEmpty(invoices) &&
-          Brief(
+      /** What sticks to the customer stands above already. */
+      const others = few(AsyncResult.map(notes, (all) => ({ entries: Array.filter(all, ({ sticky }) => !sticky) })));
+      const beside = (found: Found) =>
+        [
+          Part(
             h,
-            words,
-            openFirst(invoices, ({ status }) => status === "unpaid"),
             {
-              title: titles.Invoices,
-              all: { label: own.all.invoices, href: StaffRoute.Invoices.href({ search: ofCustomer }) },
+              title: own.about,
+              more: h.a.attr("href", StaffRoute.CustomerProfile.href({ params })).children(common.edit),
+            },
+            AboutCustomer(h, { props: { customer: found } }),
+          ),
+          !isEmpty(others) &&
+            Brief(h, words, others, {
+              title: titles.CustomerNotes,
+              all: { label: common.all, href: StaffRoute.CustomerNotes.href({ params }) },
               empty: { add: null },
-              what: (invoice) =>
+              what: ({ author, createdAt, text }) =>
                 h.div(
-                  InvoiceLink(h, words, visit, invoice),
-                  faint(own.due(format.day(invoice.dueOn))),
-                  invoice.status === "unpaid" && invoice.dueOn < words.today && Badge(h, "bad", billing.overdue),
+                  h.div.class("lines").children(Prose(h, text)),
+                  faint(noted.byline(author?.name ?? null, format.instant(createdAt))),
                 ),
-              state: ({ total }) => h.div.class("number").children(format.money(total)),
-            },
-          ),
-        visit.sees("Tickets") &&
-          !isEmpty(tickets) &&
-          Brief(
-            h,
-            words,
-            openFirst(tickets, ({ status }) => status.meaning !== "done"),
-            {
-              title: titles.Tickets,
-              all: { label: own.all.tickets, href: StaffRoute.Tickets.href({ search: ofCustomer }) },
-              empty: { add: null },
-              what: ({ id, lastReplyAt, subject }) =>
-                h.div(
-                  h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
-                  faint(format.instant(lastReplyAt)),
+              state: () => null,
+            }),
+          CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
+          visit.sees("Activities") &&
+            Part(
+              h,
+              {
+                title: titles.Activities,
+                more: h.a
+                  .attr("href", StaffRoute.Activities.href({ search: ofCustomer }))
+                  .children(messages.common.all),
+              },
+              Loaded(h, words, activities, ({ entries }) =>
+                Log(
+                  h,
+                  Array.map(Array.take(entries, most), ({ activity, actor, createdAt, id, name }) => ({
+                    key: id,
+                    when: format.instant(createdAt),
+                    who: name ?? messages.vocabulary.actorKind[actor],
+                    what: activityText(h.reads, activity),
+                  })),
                 ),
-              state: ({ status }) => TicketBadge(h, words, status),
-            },
-          ),
-        visit.sees("Orders") &&
-          !isEmpty(orders) &&
-          Brief(
-            h,
-            words,
-            openFirst(orders, ({ status }) => status === "pending"),
-            {
-              title: titles.Orders,
-              all: { label: own.all.orders, href: StaffRoute.Orders.href({ search: ofCustomer }) },
-              empty: { add: null },
-              what: (order) => h.div(OrderLink(h, visit, order), faint(format.day(order.placedOn))),
-              state: ({ status }) => OrderBadge(h, words, status),
-            },
-          ),
-        CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
-        !isEmpty(mails) &&
-          Brief(h, words, few(mails), {
-            title: titles.CustomerMails,
-            all: { label: own.all.mails, href: StaffRoute.CustomerMails.href({ params }) },
-            empty: { add: null },
-            what: ({ createdAt, id, subject }) =>
-              h.div(
-                h.a
-                  .attr("href", StaffRoute.CustomerMail.href({ params: { id: params.id, mail: id } }))
-                  .children(subject),
-                faint(format.instant(createdAt)),
               ),
-            state: () => null,
-          }),
-        visit.sees("Activities") &&
-          Brief(h, words, few(activities), {
-            title: titles.Activities,
-            all: { label: own.all.activities, href: StaffRoute.Activities.href({ search: ofCustomer }) },
-            empty: { add: null },
-            what: ({ activity, actor, createdAt, name }) =>
-              h.div(
-                activityText(h.reads, activity),
-                faint(`${name ?? messages.vocabulary.actorKind[actor]} · ${format.instant(createdAt)}`),
-              ),
-            state: () => null,
-          }),
-      ];
-
-      /** What there can be, with the way to the first one for whoever may make it. */
-      const kinds: ReadonlyArray<readonly [title: string, found: Listed<unknown>, page: Making, href: string]> = [
-        [titles.Services, services, "NewService", StaffRoute.NewService.href({ params })],
-        [titles.Domains, domains, "NewDomain", StaffRoute.NewDomain.href({ params })],
-        [titles.Invoices, invoices, "NewInvoice", StaffRoute.NewInvoice.href({ params })],
-        [titles.Tickets, tickets, "NewTicket", StaffRoute.NewTicket.href({ search: making })],
-        [titles.Orders, orders, "NewOrder", StaffRoute.NewOrder.href({ params })],
-        [titles.Projects, projects, "NewProject", StaffRoute.NewProject.href({ search: making })],
-        [titles.Quotes, quotes, "NewQuote", StaffRoute.NewQuote.href({ search: making })],
-        [titles.Billables, billables, "NewBillable", StaffRoute.NewBillable.href({ params })],
-      ];
-      const missing = Array.filter(kinds, ([, found]) => isEmpty(found));
-      const firsts = ({ status }: Found) =>
-        h.div.class("stack stack-s").children(
-          h.p.class("faint").children(own.missing(format.list(Array.map(missing, ([title]) => title)))),
-          h.div.class("row").children(
-            ...Array.map(
-              Array.filter(missing, ([, , page]) => status !== "closed" && visit.sees(page)),
-              ([, , page, href]) => h.a.attr("href", href).children(titles[page]),
             ),
-          ),
-        );
+          !isEmpty(mails) &&
+            Brief(h, words, few(mails), {
+              title: titles.CustomerMails,
+              all: { label: common.all, href: StaffRoute.CustomerMails.href({ params }) },
+              empty: { add: null },
+              what: ({ createdAt, id, subject }) =>
+                h.div(
+                  h.a
+                    .attr("href", StaffRoute.CustomerMail.href({ params: { id: params.id, mail: id } }))
+                    .children(subject),
+                  faint(format.instant(createdAt)),
+                ),
+              state: () => null,
+            }),
+        ] as const;
+
+      const figures = ({ credit, createdAt, gateway, lastLoginAt, overdue, unpaid }: Found) => {
+        const owed = h.span.class(overdue.amount > 0 && "bad").children(format.money(unpaid));
+        return Figures(h, [
+          [
+            labels.unpaid,
+            visit.sees("Invoices")
+              ? h.a
+                  .attr("href", StaffRoute.Invoices.href({ search: { ...ofCustomer, status: "unpaid" } }))
+                  .children(owed)
+              : owed,
+          ],
+          [
+            labels.credit,
+            visit.sees("CustomerCredit")
+              ? h.a.attr("href", StaffRoute.CustomerCredit.href({ params })).children(format.money(credit))
+              : format.money(credit),
+          ],
+          [labels.gateway, gateway === null ? null : moduleName(gateway, words.naming)],
+          [labels.lastLogin, lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)],
+          [labels.since, Day(h, words, format.dayOf(createdAt))],
+        ]);
+      };
 
       /** What the form in front of the page is about, if the address asks for one that is allowed. */
       const headlineOf = ({ name }: Found): string | null => {
@@ -354,17 +454,8 @@ export const Customer = Html.component({
         (found) =>
           h.div.class("stack-l stack").children(
             found.status !== "active" && Standing(h, { props: { id: found.id, status: found.status } }),
-            h.div
-              .class("glance")
-              .children(
-                h.div.class("glance-money").children(money(found)),
-                h.div.class("glance-about stack stack-l").children(...about(found)),
-                h.div
-                  .class("glance-holdings stack stack-l")
-                  .children(...holdings, Array.isReadonlyArrayNonEmpty(missing) && firsts(found)),
-                h.div.class("glance-affairs stack stack-l").children(...affairs(found)),
-              ),
-            missing.length < kinds.length && Totals(h, { props: { id: params.id } }),
+            figures(found),
+            Beside(h, beside(found), ...holdings, Totals(h, { props: { id: params.id } })),
             Front(h, {
               props: { title: headlineOf(found), name: "form" },
               slots: {

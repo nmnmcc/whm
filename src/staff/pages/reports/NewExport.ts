@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 
 import { ListPlaces } from "#components/Address";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { kindsFor } from "#domain/Exports";
 import { ExportId } from "#domain/Ids";
@@ -42,7 +41,7 @@ export const NewExport = Html.component({
         props: { title: texts.titles.NewExport },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: texts.reports.exports.about }),
+            page.title(h.h1),
             Array.isReadonlyArrayNonEmpty(kinds) &&
               AddForm(h, {
                 props: { subject: null, initial: blankOf(kinds) },

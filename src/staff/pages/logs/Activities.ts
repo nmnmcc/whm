@@ -4,9 +4,9 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Filter, FilterChoice } from "#components/Filter";
+import type { IconName } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
 import { Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
@@ -27,11 +27,11 @@ class ListActivities extends UiHttpApi.QueryService<ListActivities>()("staff/Lis
 }) {}
 
 /** Who did something, at a glance. */
-export const icons: Readonly<Record<ActorKind, string>> = {
+export const icons: Readonly<Record<ActorKind, IconName>> = {
   system: "schedule",
-  admin: "badge",
-  customer: "person",
-  gateway: "credit_card",
+  admin: "team",
+  customer: "customer",
+  gateway: "payment",
   mail: "mail",
 };
 
@@ -86,7 +86,7 @@ export const Activities = Html.component({
         props: { title: texts.titles.Activities },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: texts.reports.logs.Activities }),
+            page.title(h.h1),
             h.div.class("stack").children(
               visit.sees("Admins") ? Loaded(h, words, h.queries.admins, by) : by([]),
               part !== undefined && h.p(part, " ", h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll)),
@@ -118,7 +118,7 @@ export const Activities = Html.component({
                           ...(href === false ? {} : { href }),
                         });
                       })
-                    : NoEntries(h, words, filter, "history"),
+                    : NoEntries(h, words, filter),
                   Pager(h, words, before, nextOf(activities), (more) =>
                     StaffRoute.Activities.href({ search: { ...filter, ...more } }),
                   ),

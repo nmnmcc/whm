@@ -4,9 +4,9 @@ import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Choice, type Offer } from "#components/Choice";
 import * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
+import { Lookup, type Offer } from "#components/Lookup";
 import { type Wording, Words } from "#components/Words";
 import type { CustomerCard } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
@@ -116,10 +116,13 @@ export const WhichCustomer = Html.component({
       props: { chosen: "", search },
       view: (cards) => {
         const { empty, found } = offering(h.reads, search, cards);
-        return Choice(h, {
+        return Lookup(h, {
           props: {
-            label: texts.titles.Customer,
-            hint: texts.sales.customerField.hint,
+            about: {
+              id: h.id("customer"),
+              label: texts.titles.Customer,
+              isRequired: true,
+            },
             options: found,
             value: null,
             empty,
@@ -148,7 +151,6 @@ export const CustomerField = <M, Whole extends object>(
     props: { chosen: cell.value, search },
     view: (cards) =>
       fields.lookup(cell, {
-        hint: texts.sales.customerField.hint,
         ...options,
         ...offering({ texts, words }, search, cards),
       }),

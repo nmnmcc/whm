@@ -100,7 +100,6 @@ export const Renewals = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(own.hint),
             Filter(h, FilterText({ label: common.search, name: "search", value: search })),
             Loaded(h, words, h.queries.domains, ({ entries, isLast }) =>
               h.div.class("stack").children(
@@ -111,7 +110,7 @@ export const Renewals = Html.component({
                     search === undefined
                       ? {
                           text: own.none,
-                          add: { label: list.find, icon: "search", href: CustomerRoute.DomainSearch.href() },
+                          add: { label: list.find, href: CustomerRoute.DomainSearch.href() },
                         }
                       : { text: common.notFound, add: null },
                   columns: [
@@ -125,7 +124,6 @@ export const Renewals = Html.component({
                     },
                     {
                       name: list.expires,
-                      needsName: true,
                       cell: ({ expiresOn, nextDue }) => Day(h, words, expiresOn ?? nextDue),
                     },
                     { name: list.renewal, cell: choice },

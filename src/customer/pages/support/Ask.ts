@@ -1,4 +1,4 @@
-/** At the end of a page about one thing: the way to a message about it. Who may not write to the operator does not see it. */
+/** On a page about one thing: the way to a message about it. Who may not write to the operator does not see it. */
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 
@@ -22,16 +22,11 @@ export const Ask = Html.component({
   update: ($) => $.model,
   view: (h) => {
     const {
-      texts: { support, titles },
+      texts: { titles },
       visit: { session },
     } = h.reads;
     return session === null || !mayAccess(session, "support")
       ? h.span.attr("hidden", "")
-      : h.p
-          .class("row")
-          .children(
-            support.question.ask,
-            h.a.attr("href", CustomerRoute.NewTicket.href({ search: h.props.about })).children(titles.NewTicket),
-          );
+      : h.a.attr("href", CustomerRoute.NewTicket.href({ search: h.props.about })).children(titles.NewTicket);
   },
 });

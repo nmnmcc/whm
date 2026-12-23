@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProductGroupId } from "#domain/Ids";
@@ -107,7 +107,7 @@ export const ProductGroups = Html.component({
               : name,
             { label: common.name },
           ),
-          fields.translated(fields.cell("headline"), { label: own.headline, hint: own.headlineHint, rows: 3 }),
+          fields.translated(fields.cell("headline"), { label: own.headline, rows: 3 }),
           fields.entries(fields.cell("traits"), {
             label: own.traits,
             hint: own.traitsHint,
@@ -141,11 +141,11 @@ export const ProductGroups = Html.component({
                 value: recommendation.text,
                 set: (text) => ({ ...form.whole.value, recommendation: { ...recommendation, text } }),
               },
-              { label: own.recommendedText, hint: own.recommendedTextHint },
+              { label: own.recommendedText },
             ),
-          fields.text(fields.cell("slug"), { label: common.address, hint: common.addressHint }),
+          fields.text(fields.cell("slug"), { label: common.address }),
           searchFields(fields, common, fields.cell("searchTexts")),
-          fields.checkbox(fields.cell("hidden"), { label: common.hidden, hint: own.hiddenHint }),
+          fields.checkbox(fields.cell("hidden"), { label: common.hidden }),
           fields.finish(words.messages.common.save, StaffRoute.ProductGroups.href()),
         );
       };
@@ -205,7 +205,7 @@ export const ProductGroups = Html.component({
                       {
                         name: common.state,
                         cell: ({ hidden }) =>
-                          hidden ? Badge(h, "warn", common.hidden) : Badge(h, "good", common.onSale),
+                          hidden ? Status(h, "warn", common.hidden) : Status(h, "good", common.onSale),
                       },
                       {
                         name: titles.Products,
@@ -228,7 +228,7 @@ export const ProductGroups = Html.component({
                             props: {
                               subject: id,
                               label: words.messages.common.remove,
-                              look: "plain",
+                              look: "text",
                               doubt: {
                                 question: common.question(words.translate(name)),
                                 consequence: common.consequence,

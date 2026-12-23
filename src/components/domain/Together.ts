@@ -155,11 +155,7 @@ export const Together = Html.component({
                 onEmit: { Sent: finished },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
-                  return fields.form(
-                    h.p(own.registrantHint),
-                    RegistrantFields(h, words, fields, fields.cell("registrant")),
-                    fields.save(),
-                  );
+                  return fields.form(RegistrantFields(h, words, fields, fields.cell("registrant")), fields.save());
                 },
               }),
             ),

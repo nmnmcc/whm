@@ -1,9 +1,10 @@
 /** How the logs look: their entries by days, each of which may open beside the others. */
-import { List, ListIcon, ListItem, ListItemLink } from "@nmnmcc/material/List";
 import { Array, type DateTime, Schema, Struct } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { IconName } from "#components/Icon";
+import { LineItem } from "#components/Lines";
 import { Empty } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
@@ -35,42 +36,47 @@ export const Days = <M, A extends { readonly createdAt: DateTime.Utc }, C extend
         return h.section
           .key(day)
           .class("log-day")
-          .children(h.h2(name), List(h, { label: name, variant: "segmented" }).children(...Array.map(ofDay, line)));
+          .children(
+            h.h2(name),
+            h.ul
+              .class("lines")
+              .attr("aria-label", name)
+              .children(...Array.map(ofDay, line)),
+          );
       },
     ),
   );
 };
 
-interface Line {
+interface Entry {
   readonly id: string;
   readonly title: string;
   /** Who and what it was about. */
   readonly about: ReadonlyArray<string>;
   readonly createdAt: DateTime.Utc;
-  readonly icon: string;
+  readonly icon: IconName;
 }
 
-const partsOf = <M>(h: Html.H<M>, { format }: Wording, { about, createdAt, icon, title }: Line) => ({
-  headline: title,
-  supportingText: Array.join(
+const lineOf = ({ format }: Wording, { about, createdAt, icon, id, title }: Entry) => ({
+  key: id,
+  name: title,
+  about: Array.join(
     Array.filter(about, (part) => part !== ""),
     " · ",
   ),
-  leading: [ListIcon(h, icon)],
-  trailingText: format.time(createdAt),
+  icon,
+  end: format.time(createdAt),
 });
 
 /** An entry that says everything in its line, and may lead to what it was about. */
-export const LogLine = <M>(h: Html.H<M>, words: Wording, { href, ...line }: Line & { readonly href?: string }) =>
-  href === undefined
-    ? ListItem(h, partsOf(h, words, line)).key(line.id)
-    : ListItemLink(h, { ...partsOf(h, words, line), href }).key(line.id);
+export const LogLine = <M>(h: Html.H<M>, words: Wording, { href, ...entry }: Entry & { readonly href?: string }) =>
+  LineItem(h, { ...lineOf(words, entry), href });
 
 export const Message = UiSchema.TaggedEnum({ Opened: { id: Schema.String } });
 
 /** Nothing is there. With filters that says little of the log itself. */
-export const NoEntries = <M>(h: Html.H<M>, { messages }: Wording, filter: object, icon: string) =>
-  Empty(h, { icon, text: Struct.keys(filter).length > 0 ? messages.common.notFound : messages.common.nothing });
+export const NoEntries = <M>(h: Html.H<M>, { messages }: Wording, filter: object) =>
+  Empty(h, { text: Struct.keys(filter).length > 0 ? messages.common.notFound : messages.common.nothing });
 
 /**
  * An entry that opens. Beside the list the page stays as it is, with the focus
@@ -84,19 +90,17 @@ export const EntryLine = <M>(
     isBad = false,
     isOpen,
     isWide,
-    ...line
-  }: Line & {
+    ...entry
+  }: Entry & {
     readonly href: string;
     readonly isOpen: boolean;
     readonly isWide: boolean;
     readonly isBad?: boolean;
   },
 ) =>
-  ListItemLink(h, {
-    ...partsOf(h, words, line),
+  LineItem(h, {
+    ...lineOf(words, entry),
     href,
-    current: isOpen,
-    element: isWide ? opensBeside(h.a, () => Message.Opened({ id: line.id })) : h.a,
-  })
-    .class(isBad && "log-bad")
-    .key(line.id);
+    isCurrent: isOpen,
+    link: isWide ? opensBeside(h.a, () => Message.Opened({ id: entry.id })) : h.a,
+  }).class(isBad && "lines-bad");

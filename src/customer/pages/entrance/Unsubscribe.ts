@@ -47,7 +47,7 @@ export const Unsubscribe = Html.component({
               : h.div.class("stack").children(
                   h.p(texts.intro),
                   UnsubscribeButton(h, {
-                    props: { subject: h.props.route.params.token, label: texts.confirm, look: "primary" },
+                    props: { subject: h.props.route.params.token, label: texts.confirm, look: "main" },
                     onEmit: { Done: () => Message.Ended() },
                   }),
                 ),

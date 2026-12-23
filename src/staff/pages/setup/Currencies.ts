@@ -9,7 +9,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CurrencyEdit, CurrencyInput } from "#domain/Currencies";
@@ -97,12 +97,10 @@ export const Currencies = Html.component({
         props: { title: titles.Currencies },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Heading(
-              h,
-              page.title(h.h1),
-              { label: own.add, href: StaffRoute.Currencies.href({ search: { edit: "new" } }) },
-              setup.hub.about.Currencies,
-            ),
+            Heading(h, page.title(h.h1), {
+              label: own.add,
+              href: StaffRoute.Currencies.href({ search: { edit: "new" } }),
+            }),
             Loaded(h, words, h.queries.currencies, (currencies) => {
               const standard = Option.match(
                 Array.findFirst(currencies, ({ isDefault }) => isDefault),
@@ -180,10 +178,9 @@ export const Currencies = Html.component({
                     {
                       name: own.rate,
                       isNumber: true,
-                      needsName: true,
                       cell: ({ code, isDefault, rate: worth }) =>
                         isDefault
-                          ? Badge(h, "good", own.standard)
+                          ? Status(h, "good", own.standard)
                           : own.worth(standard, format.decimal(Number.round(worth, 6)), code),
                     },
                     {

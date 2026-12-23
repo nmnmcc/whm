@@ -81,11 +81,10 @@ export const CannedReplies = Html.component({
       const inputs = (form: Fields.Parts<typeof CannedReplyInput.Encoded>) => {
         const fields = Fields.of(h, words, form);
         return fields.form(
-          fields.text(fields.cell("category"), { label: own.category, hint: own.categoryHint }),
-          fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
+          fields.text(fields.cell("category"), { label: own.category }),
+          fields.text(fields.cell("name"), { label: own.name }),
           fields.translated(fields.cell("message"), {
             label: own.message,
-            hint: own.messageHint,
             rows: 8,
             markdown: [placeholdersIn(words, texts, placeholders)],
           }),
@@ -147,8 +146,8 @@ export const CannedReplies = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
-                            look: "plain",
-                            doubt: { question: own.question(name), consequence: own.consequence },
+                            look: "text",
+                            doubt: { question: own.question(name) },
                           },
                         }),
                     },

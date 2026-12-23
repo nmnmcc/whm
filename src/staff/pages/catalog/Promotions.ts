@@ -6,7 +6,7 @@ import { Heading } from "#components/Editing";
 import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Pager } from "#components/Show";
+import { Status, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { isBefore } from "#domain/CalendarDate";
@@ -45,12 +45,12 @@ const State = <M>(
   { endsOn, maxUses, startsOn, uses }: PromotionEntry,
 ) =>
   endsOn !== null && isBefore(endsOn, today)
-    ? Badge(h, "quiet", promotions.over)
+    ? Status(h, "quiet", promotions.over)
     : maxUses !== null && uses >= maxUses
-      ? Badge(h, "quiet", promotions.usedUp)
+      ? Status(h, "quiet", promotions.usedUp)
       : startsOn !== null && isBefore(today, startsOn)
-        ? Badge(h, "warn", promotions.planned)
-        : Badge(h, "good", promotions.running);
+        ? Status(h, "warn", promotions.planned)
+        : Status(h, "good", promotions.running);
 
 export const Promotions = Html.component({
   name: "Promotions",

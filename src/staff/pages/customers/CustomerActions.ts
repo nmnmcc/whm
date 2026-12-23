@@ -1,10 +1,9 @@
 /** What can be done for a customer: an order at once, acting for them beside it, and everything else in one menu. */
-import { Adaptive } from "@nmnmcc/material/adaptive/Breakpoint";
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Leave } from "#components/Leave";
 import * as More from "#components/More";
 import { Words } from "#components/Words";
@@ -68,137 +67,113 @@ export const CustomerActions = Html.component({
       const search = { customer: id };
       const isOpen = status !== "closed";
 
-      const page = (tag: StaffRoute["_tag"], entry: More.Entry): ReadonlyArray<More.Entry> =>
-        isOpen && visit.sees(tag) ? [entry] : [];
+      const page = (tag: StaffRoute["_tag"], entry: More.Entry) => isOpen && visit.sees(tag) && entry;
       const bills = isOpen && visit.may("billing.change");
       const ends = visit.may("customers.delete");
       const canAct = isOpen && visit.may("customers.act");
 
-      const entries: ReadonlyArray<More.Entry> = [
-        ...(canAct ? [{ name: "act", label: own.act, icon: "switch_account" }] : []),
-        ...page("NewService", {
+      const entries: ReadonlyArray<More.Entry | false> = [
+        canAct && { name: "act", label: own.act, icon: "switch" },
+        page("NewService", {
           href: StaffRoute.NewService.href({ params }),
           label: titles.NewService,
-          icon: "dns",
+          icon: "server",
           group: sell,
         }),
-        ...page("NewDomain", {
+        page("NewDomain", {
           href: StaffRoute.NewDomain.href({ params }),
           label: titles.NewDomain,
-          icon: "language",
+          icon: "domain",
           group: sell,
         }),
-        ...page("NewQuote", {
+        page("NewQuote", {
           href: StaffRoute.NewQuote.href({ search }),
           label: titles.NewQuote,
-          icon: "request_quote",
+          icon: "file",
           group: sell,
         }),
-        ...page("NewInvoice", {
+        page("NewInvoice", {
           href: StaffRoute.NewInvoice.href({ params }),
           label: titles.NewInvoice,
-          icon: "receipt_long",
+          icon: "invoice",
           group: bill,
         }),
-        ...page("NewBillable", {
+        page("NewBillable", {
           href: StaffRoute.NewBillable.href({ params }),
           label: titles.NewBillable,
-          icon: "playlist_add",
+          icon: "add",
           group: bill,
         }),
-        ...page("NewTransaction", {
+        page("NewTransaction", {
           href: StaffRoute.NewTransaction.href({ params }),
           label: titles.NewTransaction,
-          icon: "payments",
+          icon: "payment",
           group: bill,
         }),
-        ...page("Renewals", {
+        page("Renewals", {
           href: StaffRoute.Renewals.href({ params }),
           label: titles.Renewals,
-          icon: "autorenew",
+          icon: "renew",
           group: bill,
         }),
-        ...(bills
-          ? [
-              {
-                href: StaffRoute.Customer.href({ params, search: { form: "due" } }),
-                label: billing.ahead.due,
-                icon: "event_upcoming",
-                group: bill,
-              },
-              {
-                href: StaffRoute.CustomerCredit.href({ params, search: { form: "new" } }),
-                label: credit.invoice,
-                icon: "account_balance_wallet",
-                group: bill,
-              },
-            ]
-          : []),
-        ...page("NewTicket", {
+        bills && {
+          href: StaffRoute.Customer.href({ params, search: { form: "due" } }),
+          label: billing.ahead.due,
+          icon: "calendar",
+          group: bill,
+        },
+        bills && {
+          href: StaffRoute.CustomerCredit.href({ params, search: { form: "new" } }),
+          label: credit.invoice,
+          icon: "payment",
+          group: bill,
+        },
+        page("NewTicket", {
           href: StaffRoute.NewTicket.href({ search }),
           label: titles.NewTicket,
-          icon: "support_agent",
+          icon: "ticket",
           group: support,
         }),
-        ...page("Mailings", {
+        page("Mailings", {
           href: StaffRoute.Mailings.href({ search }),
           label: own.write,
           icon: "mail",
           group: support,
         }),
-        ...(status === "active"
-          ? [{ name: "deactivate", label: state.deactivate, icon: "pause_circle", group: account }]
-          : []),
-        ...(ends && visit.may("customers.access")
-          ? [
-              {
-                href: StaffRoute.Customer.href({ params, search: { form: "merge" } }),
-                label: merge.open,
-                icon: "merge",
-                group: account,
-              },
-            ]
-          : []),
-        ...(isOpen
-          ? [
-              {
-                name: "close",
-                label: state.close,
-                icon: "block",
-                isBad: true,
-                group: account,
-                doubt: { question: state.closeQuestion(name), consequence: state.closeConsequence },
-              },
-            ]
-          : []),
-        ...(ends
-          ? [
-              {
-                href: StaffRoute.Customer.href({ params, search: { form: "erase" } }),
-                label: erase.open,
-                icon: "delete_forever",
-                isBad: true,
-                group: account,
-              },
-            ]
-          : []),
+        status === "active" && { name: "deactivate", label: state.deactivate, icon: "suspend", group: account },
+        ends &&
+          visit.may("customers.access") && {
+            href: StaffRoute.Customer.href({ params, search: { form: "merge" } }),
+            label: merge.open,
+            icon: "link",
+            group: account,
+          },
+        isOpen && {
+          name: "close",
+          label: state.close,
+          icon: "lock",
+          isBad: true,
+          group: account,
+          doubt: { question: state.closeQuestion(name), consequence: state.closeConsequence },
+        },
+        ends && {
+          href: StaffRoute.Customer.href({ params, search: { form: "erase" } }),
+          label: erase.open,
+          icon: "delete",
+          isBad: true,
+          group: account,
+        },
       ];
 
-      return Adaptive(h, {
-        view: ({ breakpoint, root }) =>
-          root(h.div)
-            .class("head-actions")
-            .children(
-              isOpen &&
-                visit.sees("NewOrder") &&
-                LinkButton(h, { label: titles.NewOrder, href: StaffRoute.NewOrder.href({ params }), color: "filled" }),
-              CustomerMenu(h, {
-                // A small window has room for one button beside the menu.
-                props: { subject: id, entries, shown: canAct && breakpoint !== "compact" ? 1 : 0 },
-                onEmit: { Done: ({ name: done }) => Message.Did({ name: done }) },
-              }),
-            ),
-      });
+      return h.div.class("actions").children(
+        isOpen &&
+          visit.sees("NewOrder") &&
+          LinkButton(h, { label: titles.NewOrder, href: StaffRoute.NewOrder.href({ params }), look: "main" }),
+        CustomerMenu(h, {
+          props: { subject: id, entries, shown: canAct ? 1 : 0 },
+          onEmit: { Done: ({ name: done }) => Message.Did({ name: done }) },
+        }),
+      );
     },
   })
   .pipe(Component.provide([Act.layer, MarkCustomer.layer, CloseCustomer.layer]));

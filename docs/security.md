@@ -31,10 +31,11 @@ The owner decides for each contact what they may do, and can do all of it:
 | Mails of the account                 | Read what was sent                       |                                             |
 | Details of the account, and contacts | Change them                              | Give others no more than one has            |
 
-In **Contacts**, **Invite someone** needs an e-mail address and one choice: **Everything**, **Only invoices and payments**, **Only look
-at services, domains and projects**, or what the owner picks from the list above. Whoever is invited gets a link, chooses a
-password and says what they are called. **Add a contact** is for people who only get copies of mails, or whose address and tax
-number are needed as invoices are written to them. The list shows who has two-step sign-in and when each was last there.
+In **Contacts**, **Invite** needs an e-mail address and one choice: **Everything**, **Only invoices and payments**,
+**View only: services, domains and projects**, or what the owner picks from the list above. Whoever is invited gets a
+link, chooses a password and says what they are called. **New contact** is for people who only get copies of mails, or
+whose address and tax number are needed as invoices are written to them. The list shows who has two-step sign-in and
+when each was last there.
 
 Copies of mails say what the pages say, so nobody hands out more of them than they could read themselves: with the permission for the
 invoices, the services or what else a mail is about, or with the one for the mails of the account. The password of a
@@ -54,23 +55,24 @@ after 90 days.
 
 ### Who can make an account
 
-**Setup → Settings → Accounts** has three answers: **Everybody**, **Whoever orders something**, or **Only staff**. With the
-second one, somebody needs something in the cart that they can order. Whoever is signed in already can open further accounts
-with the first two.
+**Settings → Accounts** has three answers: **Everybody**, **With an order**, or **Only staff**. With the second one,
+somebody needs something in the cart that they can order. Whoever is signed in already can open further accounts with
+the first two.
 
 Somebody new says who they are at the checkout, on the same page as everything else about the order, and the account is
 made with it. If the order is refused, for example because a price has changed in the meantime, there is no account
 either. Only where you **require a confirmed e-mail address** does the account come before the order.
 
-In **Setup → Refused e-mail domains** you turn away addresses of providers that only give out throwaway mailboxes, with
-everything below those domains. It counts how often somebody has tried. It holds for new accounts, for another address to sign in
-with, and for those who are invited and want to use another address than the one that was invited. Staff are not bound by it.
+In **Settings → Blocked mail domains** you turn away addresses of providers that only give out throwaway mailboxes,
+with everything below those domains. It counts how often somebody has tried. It holds for new accounts, for another
+address to sign in with, and for those who are invited and want to use another address than the one that was invited.
+Staff are not bound by it.
 
 ### Whose an address is
 
 Anybody can make an account with the address of somebody else. So wsctl always sends a link to a new address, and until
-it is opened by whoever is signed in with that address, the address says nothing about who they are. **Require a
-confirmed e-mail address** only decides whether they can order before. Without the confirmation
+it is opened by whoever is signed in with that address, the address says nothing about who they are. **Require a confirmed e-mail
+address for orders** only decides whether they can order before. Without the confirmation
 
 - staff cannot make another account for this address, as it would belong to somebody whom nobody knows,
 - a [ticket by mail](mail.md#tickets-by-mail) from this address is that of a visitor, and does not show up in the account,
@@ -88,8 +90,7 @@ In the same settings you decide what a customer **has to fill in** (the address 
 themselves** once it is there, such as the name. They can still fill in what is empty. Everybody writes a telephone number as
 it is dialled in the country of their address, and wsctl keeps it with the country calling code. If the name, the company, the address
 or the tax number is locked, only staff choose [another payer](billing.md#who-pays) too. Staff can change everything, and can have
-a mail with the old and the new details whenever a customer changes them: each colleague chooses **Details that customers
-change** in **Your profile**.
+a mail with the old and the new details whenever a customer changes them: each colleague chooses **Changed customer details** in **Profile**.
 
 ### News and offers
 
@@ -104,8 +105,8 @@ your words they were asked.
 ## Passwords
 
 wsctl keeps only a hash of a password, made with argon2id. What makes one good is its length, so there are no rules
-about which characters it has. It has **twelve** of them at least, or as many more as you say in **Setup → Settings →
-Sign-in and security**. Below the field it says how hard a password is to guess while somebody types it.
+about which characters it has. It has **twelve** of them at least, or as many more as you say in **Settings → Sign-in
+and security**. Below the field it says how hard a password is to guess while somebody types it.
 
 Nobody can choose
 
@@ -119,9 +120,9 @@ Nobody can choose
 
 This counts for customers, their contacts and staff. Passwords that were chosen before stay as they are.
 
-**Staff can have a link sent to choose a new password**, as customers can. Switch that off if reading a mailbox must not be
-enough to get in: then a colleague sends the link from **Setup → Administrators**, or you use the
-[command line](operating.md#locked-out).
+Staff can have a link sent to choose a new password, as customers can, with **Password reset by mail for staff**. Switch
+that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
+Administrators**, or you use the [command line](operating.md#locked-out).
 
 ## Signing in
 
@@ -136,9 +137,10 @@ and security**, where they can choose, and have more than one:
 With the first of them come ten **recovery codes**. Each lets its owner in once when everything else is lost. wsctl
 shows them only then, and keeps only digests. Who has used them up, or is not sure where they are, makes new ones.
 
-You can **demand** a second step of all staff and of all customers, in **Setup → Settings → Sign-in and security**. Whoever has
-none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. API keys go
-on as before, because programs have nothing to show. Without the demand, look in **Setup → Administrators** who has it.
+You can **demand** a second step of all staff and of all customers, in **Settings → Sign-in and security**. Whoever has
+none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. API
+keys go on as before, because programs have nothing to show. Without the demand, look in **Settings → Administrators**
+who has it.
 
 Staff can remove two-step sign-in from somebody who has lost everything. Whoever does that has to be sure whom they are
 talking to.
@@ -197,10 +199,11 @@ to the same browser. What visitors write is not kept, and neither are files or w
 ### With other services
 
 Customers can sign in with an account that they have at Google, Microsoft, GitHub, or any other service that speaks
-[OpenID Connect](https://openid.net/developers/how-connect-works/). You set each one up in **Setup → Sign-in with other
-services**:
+[OpenID Connect](https://openid.net/developers/how-connect-works/). You set each one up in **Settings → Sign-in with
+other services**:
 
-1. Add the service. The page shows its **return address**, which ends with what you enter under **In the address**.
+1. Add the service. The page shows its **return address**, which ends with what you enter under **Name in the return
+   address**.
 2. Register wsctl at the service with that return address:
    - At Google, in the Google Cloud console among the _Credentials_ of _APIs & Services_, as an OAuth client ID of the type _Web
      application_, with the return address as an _authorised redirect URI_.
@@ -235,8 +238,8 @@ Staff do not sign in with other services.
 Your forum, your status page or any other application of yours can let customers sign in with their sign-in here, if it
 speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). wsctl is then its provider:
 
-1. In **Setup → Applications**, add it with its name, its address, and the return addresses that it names, one per line. They
-   have to begin with `https://`, or with `http://localhost` while you try it on your own computer.
+1. In **Settings → Applications**, add it with its name, its address, and the return addresses that it names, one per
+   line. They have to begin with `https://`, or with `http://localhost` while you try it on your own computer.
 2. wsctl shows the **client ID** and the **secret** once. Enter them in the application, together with the **discovery
    address**, which is your address followed by `/.well-known/openid-configuration`. Most applications find everything else
    there. If one asks for each address on its own: `/oauth/authorize`, `/oauth/token`, `/oauth/userinfo` and `/oauth/keys`.
@@ -282,10 +285,10 @@ A role is a list of permissions, and each administrator has one role. For each p
   second steps, and **Act as a customer in their account**.
 - For billing: **Refund payments**.
 - For services and domains: **See and set passwords and transfer codes, sign in to panels**, which is also needed to hand one to
-  another customer or to have it stand for another account at a panel, and **Have panels and registrars do something**, which is also
-  needed to end one at once.
+  another customer or to have it stand for another account at a panel, and **Run actions at panels and registrars**, which is also
+  needed to end one at once. The activity log keeps who has looked at a password.
 - For settings: **Sign in to the panels of servers**, as the user that wsctl has there.
-- For projects: **All projects, not only one’s own**, **Start projects**, **Edit projects, their links and the time of others**,
+- For projects: **All projects, not only one’s own**, **Create projects**, **Edit projects, their links and the time of others**,
   and **Bill time worked**. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
 - Each report has its own, as some have figures that not everyone should know. The income on the overview belongs to the report
@@ -332,13 +335,13 @@ tried what, and forgets it a day later at most. The address is right only if [`W
 
 ### Blocked networks
 
-After **three failed attempts** to sign in as staff within 15 minutes, nobody can sign in as staff from there for 15 minutes.
-Only attempts with the address of an administrator count, and one that succeeds begins anew. Who is told are the
-administrators who may do everything and want mails about **Too many failed sign-ins of staff**, once in an hour at most. Both
-numbers, and whether there is such a pause at all, are in **Setup → Settings → Sign-in and security**.
+After **three failed attempts** to sign in as staff within 15 minutes, nobody can sign in as staff from there for 15
+minutes. Only attempts with the address of an administrator count, and one that succeeds begins anew. Who is told are
+the administrators who may do everything and want mails about **Many failed staff sign-ins**, once in an hour at
+most. Both numbers, and whether there is such a pause at all, are in **Settings → Sign-in and security**.
 
-In **Setup → Blocked networks** you keep an address or a whole network away from everything, with a reason for your colleagues
-and an end if you like. Nobody there gets a page or an answer of the API. You cannot block yourself.
+In **Settings → Blocked networks** you keep an address or a whole network away from everything, with a reason for your
+colleagues and an end if you like. Nobody there gets a page or an answer of the API. You cannot block yourself.
 
 **Networks that are never blocked** are in the same settings. Put the one of your office there, so that a colleague who has
 forgotten their password does not keep the others out.
@@ -356,13 +359,14 @@ of wsctl: it searches for a number that gives a hash with 16 leading zero bits, 
 that wants to send a thousand forms a thousand moments. Nobody has to read or click anything, and nothing goes to other
 services. A puzzle is good once, and for ten minutes.
 
-In **Setup → Protection against bots** you choose:
+In **Settings → Protection against bots** you choose:
 
-- **Way**: the puzzle of wsctl, [hCaptcha](https://www.hcaptcha.com), [Cloudflare
+- **Method**: the puzzle of wsctl, [hCaptcha](https://www.hcaptcha.com), [Cloudflare
   Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), or none.
-- **Where**: placing an order, searching for domains, making an account, writing without an account, opening a ticket, and
-  signing in together with asking for a new password. An order with which an account is made counts as both.
-- **Who**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never asked.
+- **Forms**: placing an order, searching for domains, making an account, writing without an account, opening a ticket,
+  and signing in together with asking for a new password. An order with which an account is made counts as both.
+- **Applies to**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never
+  asked.
 
 For hCaptcha or Turnstile, enter the site key and the secret key that the service gives you for your address. Then the
 pages load the script of the service, and the [content security policy](#what-the-pages-allow) allows its addresses, and
@@ -483,12 +487,13 @@ If a customer asks for their data or for its deletion, you have to know this:
   log, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
   and the tokens of payment providers are never in it, nor are the files of tickets and of the account, only their names. It needs the
   permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.
-- **Erase the account** on the page of a customer forgets them, and keeps the books. [Below](#erasing-a-customer) is what goes and
-  what stays.
-- The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Setup → Data retention**
-  has an age for each, at which the daily work deletes it. Tickets and attachments go only when the ticket is closed. Nothing is
-  deleted before 30 days, so that a slip costs no log in the next night. Calls to other systems are deleted after **Keep the module
-  log for**, and the log of the mails that came in after **Keep received mails for**.
+- **Erase account** on the page of a customer forgets them, and keeps the books. [Below](#erasing-a-customer) is what
+  goes and what stays.
+- The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Settings →
+  Data retention** has an age for each, at which the daily work deletes it. Tickets and attachments go only when the
+  ticket is closed. Nothing is deleted before 30 days, so that a slip costs no log in the next night. Calls to other
+  systems are deleted after **Keep the module log for**, and the log of the mails that came in after **Keep received
+  mails for**.
 
 - Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG and WebP lose that when they
   are attached to a ticket, a project or a mail, or used in a text, and look as before to the last pixel. HEIC, the format of
@@ -530,10 +535,10 @@ The activity log then has one entry: that the customer was erased, when and by w
 Two things have to be settled first, and wsctl refuses to erase until then. Credit that the account holds is the money of the
 customer, so pay it out. A dispute that is open needs what is known of the payment, as evidence (paragraph 3 (e)).
 
-**Setup → Data retention** can do it by itself: **Erase inactive and closed accounts** erases those in which no invoice was paid and
-no payment was made for as many months as you choose. An account in which nobody ever paid goes in the next night. One that
-holds credit, or in which something runs or is unpaid, stays. It is off until you choose a number, and
-**Erase people who are in no other account** is off as well.
+**Settings → Data retention** can do it by itself: **Erase inactive and closed accounts** erases those in which no
+invoice was paid and no payment was made for as many months as you choose. An account in which nobody ever paid goes in
+the next night. One that holds credit, or in which something runs or is unpaid, stays. It is off until you choose a
+number, and **Erase people who are in no other account** is off as well.
 
 ### What erasing does not do
 

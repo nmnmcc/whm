@@ -158,11 +158,9 @@ layer(services)("A page", (test) => {
       const shown = shownTo(yield* addAdmin("Ada"), "/admin/health");
 
       const without = yield* shown;
-      assert.include(without, "A mail server is set up");
-      assert.notInclude(without, "No mail server is set up");
-      assert.include(without, "wsctl makes no backups");
+      assert.include(without, "Mail server");
+      assert.notInclude(without, "No mail server;");
       assert.include(without, '<a href="/admin/backups">Set up backups</a>');
-      assert.notInclude(without, "Backups are made");
 
       yield* operation(
         Writer.use((writer) =>
@@ -181,14 +179,12 @@ layer(services)("A page", (test) => {
         ),
       );
       const planned = yield* shown;
-      assert.include(planned, "None yet");
-      assert.notInclude(planned, "Backups are made");
-      assert.notInclude(planned, "wsctl makes no backups");
+      assert.match(planned, /<dt[^>]*>Last backup<\/dt><dd[^>]*>None<\/dd>/u);
+      assert.notInclude(planned, "Set up backups");
 
       const madeAt = DateTime.makeUnsafe("2025-01-15T09:00:00Z");
       yield* operation(Writer.use((writer) => writer.update(backupPlan).set({ madeAt })));
       const made = yield* shown;
-      assert.include(made, "Backups are made");
       assert.include(made, `datetime="${DateTime.formatIso(madeAt)}"`);
     }),
   );
@@ -234,7 +230,7 @@ layer(services)("A page", (test) => {
       const partly = yield* asked("en").pipe(without("announcements"));
       assert.strictEqual(partly.status, 500);
       assert.include(partly.text, "<html");
-      assert.include(partly.text, "name the code 4f2a1b3c.");
+      assert.include(partly.text, catalogs.en.denial.broken("4f2a1b3c"));
       assert.include(logged, "4f2a1b3c");
       const groups = yield* inquiry(Search.find({ q: "4f2a1b3c" })).pipe(asAdmin(yield* addAdmin("Finder")));
       World.isWith(groups[0]?.entries[0], { _tag: "Mistake", trace });

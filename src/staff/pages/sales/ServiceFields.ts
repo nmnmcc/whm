@@ -56,10 +56,8 @@ const BillingFields = <M, Whole extends object>(
         fields.amount(Form.at(recurring, "amount"), currency, { label: sales.price, hint: sales.agreedHint }),
     ],
     dates: [
-      recurring !== null &&
-        fields.day(Form.at(recurring, "nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
-      recurring !== null &&
-        fields.optionalDay(Form.at(recurring, "completesOn"), { label: own.completesOn, hint: own.completesOnHint }),
+      recurring !== null && fields.day(Form.at(recurring, "nextDue"), { label: sales.nextDue }),
+      recurring !== null && fields.optionalDay(Form.at(recurring, "completesOn"), { label: own.completesOn }),
     ],
   };
 };
@@ -71,7 +69,6 @@ export const ServiceFields = <M, Whole extends object>(
   record: Form.Cell<Written, Whole>,
   {
     currency,
-    firstHint,
     isAddon,
     mayLink,
     places: { products, servers },
@@ -79,7 +76,6 @@ export const ServiceFields = <M, Whole extends object>(
   }: {
     readonly currency: Currency;
     readonly places: ServicePlaces;
-    readonly firstHint: string;
     /** An add-on has the domain of its service. */
     readonly isAddon: boolean;
     /** Whether they may say for which account at a panel it stands. */
@@ -145,7 +141,7 @@ export const ServiceFields = <M, Whole extends object>(
         : [],
     money: [
       ...billing.money,
-      fields.amount(Form.at(record, "firstAmount"), currency, { label: sales.first, hint: firstHint }),
+      fields.amount(Form.at(record, "firstAmount"), currency, { label: sales.first }),
       WayField(fields, words, Form.at(record, "gateway")),
       fields.text(Form.at(record, "subscription"), { label: own.subscription, hint: own.subscriptionHint }),
     ],
@@ -153,8 +149,8 @@ export const ServiceFields = <M, Whole extends object>(
       ...billing.dates,
       fields.optionalDay(Form.at(record, "endsOn"), { label: own.lastDay, hint: own.lastDayHint }),
       fields.checkbox(Form.at(record, "overdueExempt"), { label: own.overdueExempt }),
-      fields.optionalDay(Form.at(record, "spareUntil"), { label: own.spareUntil, hint: own.spareUntilHint }),
+      fields.optionalDay(Form.at(record, "spareUntil"), { label: own.spareUntil }),
     ],
-    notes: fields.area(Form.at(record, "notes"), { label: sales.notes, hint: sales.notesHint }),
+    notes: fields.area(Form.at(record, "notes"), { label: sales.notes }),
   };
 };

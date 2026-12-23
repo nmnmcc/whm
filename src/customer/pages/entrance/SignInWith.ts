@@ -1,16 +1,16 @@
 /** Where another service sends back whoever signed in there: they go on, show their second step, or are new here. */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Effect, Redacted, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button, LinkButton } from "#components/Button";
 import { explain, Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave, within } from "#components/Leave";
 import { Page } from "#components/Page";
-import { busy, failed, idle, Outcome, pending, Submission } from "#components/Submission";
+import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { ReturnAnswer } from "#domain/Identities";
 import { PasskeyRequest } from "#domain/Passkeys";
@@ -138,12 +138,10 @@ export const SignInWith = Html.component({
             h.div.class("action").children(
               Button(h, {
                 label: signIn.orPasskey,
-                icon: "passkey",
-                color: "tonal",
-                disabled: progress._tag === "Pending",
-                softDisabled: true,
+                icon: "key",
+                isBusy: progress._tag === "Pending",
                 onPress: Message.PasskeyWanted(),
-              }).attr("aria-busy", busy(progress)),
+              }),
               Outcome(h, words, progress),
             ),
           CodeForm(h, {
@@ -169,7 +167,7 @@ export const SignInWith = Html.component({
             h.p(
               LinkButton(h, {
                 label: own.register,
-                color: "filled",
+                look: "main",
                 href: CustomerRoute.Register.href({ search: { with: "elsewhere", next } }),
               }),
             ),

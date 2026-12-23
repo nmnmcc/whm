@@ -37,8 +37,7 @@ export const CustomerMails = Html.component({
       const { texts, words } = h.reads;
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerMails", ({ id }) =>
         h.div.class("stack").children(
-          h.div.class("row-apart").children(
-            h.p(texts.logs.mails.intro),
+          h.div.children(
             h.a
               .class("button")
               .attr("href", StaffRoute.Mailings.href({ search: { customer: id } }))
@@ -53,7 +52,7 @@ export const CustomerMails = Html.component({
                       href: StaffRoute.CustomerMail.href({ params: { id, mail: mail.id } }),
                     }),
                   )
-                : Empty(h, { icon: "mail", text: words.messages.common.nothing }),
+                : Empty(h, { text: words.messages.common.nothing }),
               Pager(h, words, h.props.route.search.before, nextOf(mails), (search) =>
                 StaffRoute.CustomerMails.href({ params: { id }, search }),
               ),

@@ -1,7 +1,8 @@
 /** Shows a document of the manual. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { HashMap, Option, pipe, String } from "effect";
 import { Markdown } from "effect/ui/html";
+
+import { Icon } from "#components/Icon";
 
 import type { Paint } from "./Colours.ts";
 import type { Page, Section } from "./Page.ts";
@@ -62,7 +63,7 @@ export const Prose = (
               h.button
                 .class("copy")
                 .attrs({ type: "button", "aria-label": "Copy", hidden: "" })
-                .children(Icon(h, "content_copy")),
+                .children(Icon(h, "copy"), Icon(h, "check")),
           ),
         Table: (_, _table, header, rows) =>
           h.div

@@ -1,15 +1,15 @@
 /** The invoices of all customers, with what is owed and what was paid above them. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterDay, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Badge, Day, Pager } from "#components/Show";
+import { Status, Day, Pager } from "#components/Show";
 import { Words } from "#components/Words";
 import { HoldKind } from "#domain/Hold";
 import type { CustomerId } from "#domain/Ids";
@@ -127,9 +127,19 @@ export const Invoices = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
+                Opening(h, {
+                  props: {
+                    label: titles.NewInvoice,
+                    look: "main",
+                    needs: "billing.change",
+                    href:
+                      filter.customerId === undefined
+                        ? StaffRoute.Invoices.href({ search: { ...filter, edit: "new" } })
+                        : StaffRoute.NewInvoice.href({ params: { id: filter.customerId } }),
+                  },
+                }),
                 LinkButton(h, {
                   label: billing.manyAsPdf,
-                  color: "outlined",
                   href: StaffRoute.InvoicesFile.href({
                     search: {
                       ...(filter.issuedFrom === undefined ? {} : { from: filter.issuedFrom }),
@@ -137,17 +147,6 @@ export const Invoices = Html.component({
                       ...(filter.gateway === undefined ? {} : { gateway: filter.gateway }),
                     },
                   }),
-                }),
-                Opening(h, {
-                  props: {
-                    label: titles.NewInvoice,
-                    look: "primary",
-                    needs: "billing.change",
-                    href:
-                      filter.customerId === undefined
-                        ? StaffRoute.Invoices.href({ search: { ...filter, edit: "new" } })
-                        : StaffRoute.NewInvoice.href({ params: { id: filter.customerId } }),
-                  },
                 }),
               ],
             }),
@@ -218,38 +217,33 @@ export const Invoices = Html.component({
                       : common.notFound,
                     first: { name: titles.Invoice, by: "number" },
                     about: (row, { isProforma }) => [
-                      isProforma ? Badge(row, "quiet", vocabulary.documentKind.proforma) : null,
+                      isProforma ? Status(row, "quiet", vocabulary.documentKind.proforma) : null,
                     ],
                     columns: [
-                      {
-                        name: sales.state,
-                        isBeside: true,
-                        cell: (row, entry) => InvoiceState(row, words, texts, entry),
-                      },
                       { name: titles.Customer, cell: (_row, { customer }) => customer.name },
                       {
                         name: document.invoicedOn,
                         by: "issuedOn",
-                        needsName: true,
                         cell: (row, { issuedOn }) => Day(row, words, issuedOn),
                       },
                       {
                         name: document.dueOn,
                         by: "dueOn",
-                        needsName: true,
                         cell: (row, { dueOn }) => Day(row, words, dueOn),
+                      },
+                      {
+                        name: sales.state,
+                        cell: (row, entry) => InvoiceState(row, words, texts, entry),
                       },
                       {
                         name: document.total,
                         by: "total",
                         isNumber: true,
-                        needsName: true,
                         cell: (_row, { total }) => format.money(total),
                       },
                       {
                         name: document.balance,
                         by: "balance",
-                        needsName: true,
                         isNumber: true,
                         cell: (_row, { balance }) => (balance.amount === 0 ? null : format.money(balance)),
                       },

@@ -1,6 +1,4 @@
 /** The files that make the look, each of which counts as soon as it is chosen. */
-import { Icon } from "@nmnmcc/material/Icon";
-import { Ripple } from "@nmnmcc/material/Ripple";
 import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,8 +7,10 @@ import { ToastProvider } from "effect/ui/kit";
 import * as Action from "#components/Action";
 import { Failure } from "#components/Failure";
 import { Files } from "#components/Files";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
-import { busy, done, failed, idle, Outcome, pending, Submission, told } from "#components/Submission";
+import { done, failed, idle, Outcome, pending, Submission } from "#components/Submission";
+import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { acceptedTypes, LookFileKind, type LookFileType, Shown } from "#domain/Look";
 
@@ -93,9 +93,9 @@ const LookFileRow = Html.component({
         .class("look-file-picture", kind === "darkLogo" && "look-dark")
         .children(
           file === null
-            ? Icon(h, kind === "typeface" ? "text_fields" : "image")
+            ? Icon(h, kind === "typeface" ? "file" : "image")
             : file.type === "woff2"
-              ? Icon(h, "match_case", { filled: true })
+              ? Icon(h, "check")
               : h.img.attrs({ src: file.url, alt: own.label }),
         ),
       h.div
@@ -103,14 +103,13 @@ const LookFileRow = Html.component({
         .children(h.h3(own.label), h.p.class("group-hint").id(hint).children(own.help), Outcome(h, words, submission)),
       h.div.class("row").children(
         h.label
-          .class("attach md-interactive md-focus-ring-within")
-          .attr("aria-busy", busy(submission))
+          .class("button button-side")
+          .attr("aria-busy", submission._tag === "Pending" ? "true" : undefined)
           .children(
-            Ripple(h),
             Icon(h, "upload"),
             h.span(file === null ? texts.setup.look.choose : texts.setup.look.replace),
             h.input
-              .class("hidden")
+              .class("unseen")
               .attrs({
                 type: "file",
                 accept: Array.join(
@@ -124,7 +123,7 @@ const LookFileRow = Html.component({
               .value("")
               .on("change", ({ files }) => Message.Chose({ files })),
           ),
-        file !== null && RemoveButton(h, { props: { subject: kind, label: common.remove, look: "plain" } }),
+        file !== null && RemoveButton(h, { props: { subject: kind, label: common.remove, look: "text" } }),
       ),
     );
   },

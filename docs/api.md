@@ -20,15 +20,15 @@ Until version 1.0.0, calls may still change without notice.
 
 ## A key
 
-A key belongs to an administrator. Sign in as the one for whom the program works, open **Your API keys** in the menu of your
+A key belongs to an administrator. Sign in as the one for whom the program works, open **Personal API keys** in the menu of your
 account, and press **New key**:
 
-- **How long it works** is 30, 90 or 365 days, or until you remove it. A program that is told `expired` needs a new one.
-- **What it may do** takes [the same permissions as a role](security.md#roles), with one line for each part of wsctl: **Nothing**,
+- **Validity** is 30, 90 or 365 days, or until you delete it. A program that is told `expired` needs a new one.
+- **Permissions** takes [the same permissions as a role](security.md#roles), with one line for each part of wsctl: **Nothing**,
   **See** or **Change**. What goes further, such as **Refund payments**, opens by the name of the part. **Read only** chooses
-  **See** everywhere, and **Whatever I may do** follows your role. Choose only what the program needs: one that shows your products
+  **See** everywhere, and **All permissions of the owner** follows your role. Choose only what the program needs: one that shows your products
   on a website needs **See** for the catalog, and no more. A key never may more than its owner may at the time.
-- **Where it may be used from** takes addresses or networks. Enter them if the program has a fixed place.
+- **Allowed networks** takes addresses or networks. Enter them if the program has a fixed place.
 
 The key is shown once, with a call for curl that tries it. wsctl keeps only a digest of it.
 
@@ -37,10 +37,10 @@ A key that may only see changes nothing at all, not even what everybody may do f
 The log names the key with everything that a program changes, and the list of keys says when each was last used and leads to what
 it did.
 
-A key is dead as soon as its time is over, you remove it, or its owner is marked as **Cannot sign in**. A week before the
-time is over, **Reports → Health** says so, and it goes on until the key is removed. A key cannot be changed or extended: make a
-new one, give it to the program, and remove the old one. Two things a key can never do: change how its owner signs in, and make
-other keys.
+A key is dead as soon as its time is over, you delete it, or its owner is **Locked**. A week before the time is over,
+**Operations → Status → Health** says so, and it goes on until the key is deleted. A key cannot be changed or extended:
+make a new one, give it to the program, and remove the old one. Two things a key can never do: change how its owner
+signs in, and make other keys.
 
 ```bash
 export WSCTL=https://my.example.com
@@ -170,7 +170,7 @@ Japanese and Korean. `each` is how many of each kind are wanted, 20 if it is lef
 An error has a status, and a body in JSON that says what is wrong and what helps:
 
 ```json
-{ "_tag": "Refused", "rule": "account_closed", "message": "This account is closed." }
+{ "_tag": "Refused", "rule": "account_closed", "message": "Account closed" }
 ```
 
 `message` is for people. It is what the pages say in the same case, in the language that the header `Accept-Language` asks for.
@@ -268,7 +268,7 @@ Content-Type: application/json
 
 {
   "_tag": "TooMany", "policy": "order", "limit": 30, "seconds": 3600, "until": "2026-12-20T13:45:16.553Z",
-  "message": "You have tried this too often. Please try again at 14:46."
+  "message": "Too many attempts; possible again at 14:46"
 }
 ```
 

@@ -1,7 +1,5 @@
 /** The menu of whoever is signed in, at the end of the bar above every page. */
-import { IconButton } from "@nmnmcc/material/IconButton";
-import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuLinkItem } from "@nmnmcc/material/Menu";
-import { Array, Option, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,12 +7,14 @@ import { Realm } from "#domain/Access";
 import { Mode } from "#domain/Site";
 
 import { tell } from "./Cookie.ts";
+import { Icon, IconName } from "./Icon.ts";
+import { Menu, MenuButton, MenuLink, MenuPart } from "./Menu.ts";
 import { End } from "./SignOut.ts";
 import { Words } from "./Words.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Asked: { isOpen: Schema.Boolean },
-  Picked: { value: Schema.String },
+  PickedMode: { mode: Mode },
+  Left: {},
   SignedOut: {},
   Stayed: {},
 });
@@ -28,112 +28,90 @@ const Events = UiSchema.TaggedEnum({
 /** The browser keeps it, as it belongs to the device and not to the account. */
 const KeepMode = Command.make("KeepMode", { args: { mode: Mode } }, ({ mode }) => tell("mode", mode));
 
-const signOut = "sign-out";
-
-const icons = { system: "contrast", light: "light_mode", dark: "dark_mode" } as const satisfies Readonly<
-  Record<Mode, string>
->;
-
 export const AccountMenu = Html.component({
   name: "AccountMenu",
   props: Schema.Struct({
+    /** What the entries that are added name to close it. */
+    id: Schema.String,
     realm: Realm,
     /** Who is signed in. */
     name: Schema.String,
-    email: Schema.String,
+    /** Their address, and what they may do if that is not the same for everyone. */
+    about: Schema.String,
     /** The address of the picture that stands for them, if there is one. */
     picture: Schema.optionalKey(Schema.String),
-    links: Schema.Array(Schema.Struct({ label: Schema.String, icon: Schema.String, href: Schema.String })),
+    links: Schema.Array(
+      Schema.Struct({
+        label: Schema.String,
+        icon: IconName,
+        href: Schema.String,
+        /** The keys that lead there. */
+        end: Schema.optionalKey(Schema.String),
+      }),
+    ),
     mode: Mode,
     /** Staff who act for a customer leave another way. */
     hasSignOut: Schema.Boolean,
   }),
-  model: Schema.Struct({ isOpen: Schema.Boolean }),
+  model: Schema.Null,
   message: Message,
   events: Events,
   reads: { words: Words },
+  /** What else stands in it, such as the list of keys. */
+  slots: ["more"],
 })
   .make({
-    init: () => ({ isOpen: false }),
+    init: () => null,
     update: ($, message) =>
       Message.match(message, {
-        Asked: ({ isOpen }) => ({ isOpen }),
-        Picked: ({ value }) =>
-          value === signOut
-            ? $.run(
-                End.make({ realm: $.props.realm }).pipe(
-                  Command.match({ onSuccess: () => Message.SignedOut(), onFailure: () => Message.Stayed() }),
-                ),
-              )
-            : Option.match(Schema.decodeUnknownOption(Mode)(value), {
-                onNone: () => $.model,
-                onSome: (mode) => $.run(KeepMode.make({ mode }).pipe(Command.asNoop)).emit(Events.ChoseMode({ mode })),
-              }),
+        PickedMode: ({ mode }) => $.run(KeepMode.make({ mode }).pipe(Command.asNoop)).emit(Events.ChoseMode({ mode })),
+        Left: () =>
+          $.run(
+            End.make({ realm: $.props.realm }).pipe(
+              Command.match({ onSuccess: () => Message.SignedOut(), onFailure: () => Message.Stayed() }),
+            ),
+          ),
         SignedOut: () => $.emit(Events.SignedOut()),
         Stayed: () => $.model,
       }),
-    view: (h, { isOpen }) => {
-      const { email, hasSignOut, links, mode, name, picture } = h.props;
+    view: (h) => {
+      const { about, hasSignOut, id, links, mode, name, picture } = h.props;
       const { common } = h.reads.words.messages;
       return Menu(h, {
-        props: {
-          open: isOpen,
-          items: [
-            ...Array.map(links, ({ href, label }) => ({ value: href, label })),
-            ...Array.map(Mode.literals, (value) => ({ value, label: common.modes[value], checked: value === mode })),
-            ...(hasSignOut ? [{ value: signOut, label: common.signOut }] : []),
-          ],
-        },
-        onEmit: (event) =>
-          event._tag === "Picked"
-            ? Message.Picked({ value: event.value })
-            : event._tag === "RequestedOpen" || event._tag === "RequestedClose"
-              ? Message.Asked({ isOpen: event._tag === "RequestedOpen" })
-              : undefined,
-        view: (menu) =>
-          h.div.class("account-menu").children(
-            menu.trigger({
-              element:
-                picture === undefined
-                  ? IconButton(h, { icon: "account_circle", ariaLabel: common.account })
-                  : h.button
-                      .class("account-picture")
-                      .attrs({ type: "button", "aria-label": common.account })
-                      .children(h.img.attrs({ src: picture, alt: "" })),
-            }),
-            menu.positioner(h.div).children(
-              menu.popup(h.div.attr("aria-label", common.account)).children(
-                menu
-                  .group({ element: MenuGroup(h), group: "who" })
-                  .children(
-                    menu
-                      .groupLabel({ element: h.div.class("account-menu-name"), group: "who" })
-                      .children(h.strong(name), h.span(email)),
-                    ...Array.map(links, ({ href, icon, label }) =>
-                      menu.linkItem({ element: MenuLinkItem(h, { label, leadingIcon: icon, href }), value: href }),
-                    ),
-                  ),
-                menu.group({ element: MenuGroup(h), group: "mode" }).children(
-                  menu.groupLabel({ element: MenuGroupLabel(h, common.appearance), group: "mode" }),
-                  menu.radioGroup(h.div).children(
-                    ...Array.map(Mode.literals, (value) =>
-                      menu.radioItem({
-                        element: MenuItem(h, { label: common.modes[value], leadingIcon: icons[value] }),
-                        value,
-                      }),
-                    ),
-                  ),
+        props: { id, label: common.accountOf(name) },
+        slots: {
+          button: h.span
+            .class("account")
+            .children(
+              picture === undefined ? Icon(h, "customer") : h.img.attrs({ src: picture, alt: "" }),
+              h.span.class("account-name").children(name),
+              Icon(h, "down"),
+            ),
+          entries: [
+            h.div.class("account-who").children(h.strong(name), h.span.class("menu-about").children(about)),
+            MenuPart(h, null, ...Array.map(links, (link) => MenuLink(h, link).key(link.href))),
+            h.fieldset.class("menu-part modes").children(
+              h.legend.class("menu-title").children(common.appearance),
+              ...Array.map(Mode.literals, (value) =>
+                h.label.key(value).children(
+                  h.input
+                    .attrs({ type: "radio", name: h.id("mode"), value })
+                    .checked(value === mode)
+                    .on("change", Message.PickedMode({ mode: value })),
+                  h.span.class("modes-picture", `modes-${value}`),
+                  common.modes[value],
                 ),
-                hasSignOut &&
-                  menu.group({ element: MenuGroup(h), group: "leave" }).children(
-                    menu.item({
-                      element: MenuItem(h, { label: common.signOut, leadingIcon: "logout" }),
-                      value: signOut,
-                    }),
-                  ),
               ),
             ),
-          ),
+            h.slots.more,
+            hasSignOut &&
+              MenuPart(
+                h,
+                null,
+                MenuButton(h, { menu: id, label: common.signOut, icon: "logout", onPress: Message.Left() }),
+              ),
+          ],
+        },
       });
     },
   })

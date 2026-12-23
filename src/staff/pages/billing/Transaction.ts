@@ -1,27 +1,27 @@
 /** Money that moved: how, what became of it, and what staff can do about it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
-import { Badge, Day, Facts, Moment } from "#components/Show";
-import { told } from "#components/Submission";
+import { Detail, Figures, Part } from "#components/Record";
+import { Day, Facts, Moment, Status } from "#components/Show";
 import { Table } from "#components/Table";
+import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { TransactionId } from "#domain/Ids";
 import { TransactionEdit } from "#domain/Payments";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerBar } from "../../CustomerBar.ts";
-import { InvoiceLink } from "../../Links.ts";
+import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -49,9 +49,12 @@ const EditForm = Form.about("TransactionForm", TransactionId, {
   command: EditTransaction,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-const StrikeButton = Action.make("StrikeTransactionButton", TransactionId, {
-  command: StrikeTransaction,
-  args: (id) => ({ params: { id } }),
+const Deeds = More.make("TransactionDeeds", TransactionId, {
+  strike: More.doing({
+    command: StrikeTransaction,
+    needs: "billing.refunds",
+    args: (id: TransactionId) => ({ params: { id } }),
+  }),
 });
 
 const Message = UiSchema.TaggedEnum({ Finished: {}, Refunded: {} });
@@ -79,7 +82,7 @@ export const Transaction = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, document, vocabulary } = messages;
-      const { billing, titles } = texts;
+      const { billing, frame, titles } = texts;
       const own = billing.money;
       const { params, search } = h.props.route;
       const back = StaffRoute.Transaction.href({ params });
@@ -103,9 +106,8 @@ export const Transaction = Html.component({
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                h.p(admin === null ? own.noteHint : own.editHint),
                 admin === null
-                  ? fields.text(fields.cell("note"), { label: billing.internalNote, hint: billing.onlyStaff })
+                  ? fields.text(fields.cell("note"), { label: billing.internalNote })
                   : MoneyFields(
                       h,
                       { texts, words },
@@ -130,120 +132,136 @@ export const Transaction = Html.component({
             onEmit: { Sent: () => Message.Refunded() },
           });
 
-        const details = () => [
-          Facts(h, [
-            [document.amount, format.money(amount)],
-            [own.paidOn, Day(h, words, transaction.paidOn)],
-            [document.method, moduleName(gateway, words.naming)],
-            [document.reference, reference],
-            [billing.fee, fee.amount === 0 ? null : format.money(fee)],
-            [
-              own.taken,
-              transaction.taken === null
-                ? null
-                : own.takenAt(format.money(transaction.taken.amount), format.exchangeRate(transaction.taken.rate)),
-            ],
-            [billing.internalNote, note === "" ? null : note],
-            [own.asCreditNow, credit === 0 ? null : money(credit)],
-            [own.notedBy, admin ?? own.processor],
-            [own.notedOn, Moment(h, words, transaction.createdAt)],
-          ]),
-          isWhole &&
-            h.div.class("row").children(
+        const entries: ReadonlyArray<More.Entry | false> = isWhole
+          ? [
               transaction.refundable > 0 &&
-                canMove &&
-                LinkButton(h, {
+                canMove && {
                   label: billing.refunding.title,
+                  icon: "refund",
                   href: StaffRoute.Transaction.href({ params, search: { form: "refund" } }),
-                  color: "outlined",
-                }),
-              !transaction.isStruck &&
-                LinkButton(h, {
-                  label: common.edit,
-                  href: StaffRoute.Transaction.href({ params, search: { form: "edit" } }),
-                  color: "outlined",
-                }),
-              !transaction.isStruck &&
-                canMove &&
-                StrikeButton(h, {
-                  props: {
-                    subject: id,
-                    label: billing.refunding.strike,
-                    look: "bad",
-                    doubt: { question: own.strikeQuestion(reference), consequence: own.strikeConsequence },
-                  },
-                }),
+                },
+              !transaction.isStruck && {
+                label: common.edit,
+                icon: "edit",
+                href: StaffRoute.Transaction.href({ params, search: { form: "edit" } }),
+              },
               transaction.isStruck &&
-                admin !== null &&
-                LinkButton(h, {
+                admin !== null && {
                   label: own.again,
+                  icon: "copy",
                   href: StaffRoute.NewTransaction.href({
                     params: { id: customer.id },
                     search: { from: id, ...(kind === "payout" ? { kind } : {}) },
                   }),
-                  color: "outlined",
-                }),
-            ),
-          Array.isReadonlyArrayNonEmpty(invoices) &&
-            h.section.class("stack").children(
-              h.h2(titles.Invoices),
-              Table(h, words, {
-                rows: invoices,
-                key: (invoice) => invoice.id,
-                empty: { add: null },
-                columns: [
-                  { name: titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
-                  { name: document.amount, isNumber: true, cell: (invoice) => money(invoice.amount) },
-                  {
-                    name: null,
-                    cell: (invoice) =>
-                      invoice.refundable > 0 &&
-                      canMove &&
-                      h.a
-                        .attr("href", StaffRoute.Invoice.href({ params: { id: invoice.id }, search: { refund: id } }))
-                        .children(billing.refunding.title),
-                  },
-                ],
-              }),
-            ),
-          Array.isReadonlyArrayNonEmpty(related) &&
-            h.section.class("stack").children(
-              h.h2(own.related),
-              Table(h, words, {
-                rows: related,
-                key: (one) => one.id,
-                empty: { add: null },
-                columns: [
-                  { name: document.day, cell: ({ paidOn }) => Day(h, words, paidOn) },
-                  {
-                    name: document.reference,
-                    cell: (one) =>
-                      h.a
-                        .attr("href", StaffRoute.Transaction.href({ params: { id: one.id } }))
-                        .children(document.moved(vocabulary.transactionKind[one.kind], one.reference)),
-                  },
-                  { name: document.amount, isNumber: true, cell: (one) => money(one.amount) },
-                ],
-              }),
-            ),
-        ];
+                },
+              !transaction.isStruck &&
+                canMove && {
+                  name: "strike",
+                  label: billing.refunding.strike,
+                  icon: "undo",
+                  isBad: true,
+                  doubt: { question: own.strikeQuestion(reference), consequence: own.strikeConsequence },
+                },
+            ]
+          : [];
 
-        const body =
-          search.form === "edit" && isWhole && !transaction.isStruck
-            ? [editing()]
-            : search.form === "refund" && transaction.refundable > 0 && canMove
-              ? [refunding()]
-              : details();
+        const isEditing = search.form === "edit" && isWhole && !transaction.isStruck;
+        const isRefunding = search.form === "refund" && transaction.refundable > 0 && canMove;
         return Page(h, {
           props: { title: document.moved(vocabulary.transactionKind[kind], reference) },
           view: (page) =>
-            h.article
-              .class("stack")
-              .children(
-                Head(h, { title: page.title(h.h1), state: transaction.isStruck && Badge(h, "quiet", own.struck) }),
-                CustomerBar(h, customer),
-                ...body,
+            h.div.class("as-is").children(
+              Detail(
+                h,
+                {
+                  title: page.title(h.h1),
+                  state: transaction.isStruck && Status(h, "quiet", own.struck),
+                  actions: [Deeds(h, { props: { subject: id, entries, shown: 2 } })],
+                  figures: Figures(h, [
+                    [titles.Customer, CustomerLink(h, words, visit, customer)],
+                    [document.amount, format.money(amount)],
+                    [own.paidOn, Day(h, words, transaction.paidOn)],
+                    [document.method, moduleName(gateway, words.naming)],
+                    [billing.fee, fee.amount === 0 ? null : format.money(fee)],
+                    [own.asCreditNow, credit === 0 ? null : money(credit)],
+                  ]),
+                  aside: [
+                    Part(
+                      h,
+                      { title: common.details },
+                      Facts(h, [
+                        [document.reference, reference],
+                        [
+                          own.taken,
+                          transaction.taken === null
+                            ? null
+                            : own.takenAt(
+                                format.money(transaction.taken.amount),
+                                format.exchangeRate(transaction.taken.rate),
+                              ),
+                        ],
+                        [billing.internalNote, note === "" ? null : note],
+                        [own.notedBy, admin ?? own.processor],
+                        [own.notedOn, Moment(h, words, transaction.createdAt)],
+                      ]),
+                    ),
+                    CustomerBeside(h, { props: { customer } }),
+                  ],
+                },
+                Array.isReadonlyArrayNonEmpty(invoices) &&
+                  h.section.class("stack").children(
+                    h.h2(titles.Invoices),
+                    Table(h, words, {
+                      rows: invoices,
+                      key: (invoice) => invoice.id,
+                      empty: { add: null },
+                      columns: [
+                        { name: titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
+                        { name: document.amount, isNumber: true, cell: (invoice) => money(invoice.amount) },
+                        {
+                          name: null,
+                          cell: (invoice) =>
+                            invoice.refundable > 0 &&
+                            canMove &&
+                            h.a
+                              .attr(
+                                "href",
+                                StaffRoute.Invoice.href({ params: { id: invoice.id }, search: { refund: id } }),
+                              )
+                              .children(billing.refunding.title),
+                        },
+                      ],
+                    }),
+                  ),
+                Array.isReadonlyArrayNonEmpty(related) &&
+                  h.section.class("stack").children(
+                    h.h2(frame.related),
+                    Table(h, words, {
+                      rows: related,
+                      key: (one) => one.id,
+                      empty: { add: null },
+                      columns: [
+                        { name: document.day, cell: ({ paidOn }) => Day(h, words, paidOn) },
+                        {
+                          name: document.reference,
+                          cell: (one) =>
+                            h.a
+                              .attr("href", StaffRoute.Transaction.href({ params: { id: one.id } }))
+                              .children(document.moved(vocabulary.transactionKind[one.kind], one.reference)),
+                        },
+                        { name: document.amount, isNumber: true, cell: (one) => money(one.amount) },
+                      ],
+                    }),
+                  ),
               ),
+              Front(h, {
+                props: {
+                  name: "form",
+                  title: isEditing ? own.edit : isRefunding ? billing.refunding.title : null,
+                },
+                slots: { form: isEditing ? editing() : isRefunding ? refunding() : null },
+              }),
+            ),
         });
       });
     },

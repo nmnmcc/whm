@@ -35,11 +35,17 @@ export const NewServer = Html.component({
         props: { title: texts.titles.NewServer },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: texts.setup.servers.about }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.panels, (panels) => {
               const first = Array.findFirst(panels, ({ enabled }) => enabled);
               return Option.isNone(first)
-                ? h.p.class("notice").children(texts.setup.servers.noPanels)
+                ? h.p
+                    .class("notice")
+                    .children(
+                      texts.setup.servers.noPanels,
+                      " ",
+                      h.a.attr("href", StaffRoute.Plugins.href()).children(texts.titles.Plugins),
+                    )
                 : AddForm(h, {
                     props: { subject: null, initial: blank(first.value.name) },
                     onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },

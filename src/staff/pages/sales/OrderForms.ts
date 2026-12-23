@@ -181,7 +181,6 @@ export const OrderForms = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              h.p(own.acceptHint),
               ...Array.flatMap(Form.entriesOf(fields.cell("services")), (cell) =>
                 Array.map(known(waiting.services, cell.value.id), (each) => {
                   const { isSetUp, isWelcomed, serverId } = cell.value;
@@ -279,7 +278,6 @@ export const OrderForms = Html.component({
               return fields.form(
                 fields.optionalSelect(fields.cell("labelId"), {
                   label: own.label,
-                  hint: own.labelHint,
                   options: Array.map(
                     Array.filter(labels, ({ status }) => status === order.status),
                     ({ id: value, name: label }) => ({ value, label }),

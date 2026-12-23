@@ -2,11 +2,11 @@
  * What the account says of its customer, where its mails go, and to whom it belongs. Each of it is one line, and is
  * changed in front of the page.
  */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Predicate, Schema, String } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { QuestionFields } from "#components/CustomFields";
 import { peppolIdText, ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
@@ -199,7 +199,6 @@ export const Account = Html.component({
                   "name",
                   fields.text(fields.cell("name"), {
                     label: profile.name,
-                    hint: profile.nameHint,
                     autocomplete: "name",
                   }),
                 ),
@@ -278,7 +277,6 @@ export const Account = Html.component({
               return fields.form(
                 fields.text(fields.cell("email"), {
                   label: emailTexts.next,
-                  hint: addressTexts.hint,
                   type: "email",
                   autocomplete: "email",
                 }),
@@ -421,10 +419,10 @@ export const Account = Html.component({
               const open = edit === undefined ? null : parts[edit];
               return h.div.class("stack").children(
                 account.taxIdState === "unknown" && h.p.class("notice notice-bad").children(profile.taxIdState.unknown),
-                Settings(h, words, { title: profile.group }, [
+                Settings(h, words, profile.group, [
                   {
                     name: profile.title,
-                    icon: "badge",
+                    icon: "customer",
                     state: line(
                       account.name,
                       account.company,
@@ -438,19 +436,19 @@ export const Account = Html.component({
                   },
                   {
                     name: common.address,
-                    icon: "home_pin",
+                    icon: "home",
                     state: account.address === null ? common.none : Array.join(account.postal, ", "),
                     href: parts.address === null ? null : linkTo("address"),
                   },
                   {
                     name: profile.reading,
-                    icon: "translate",
+                    icon: "globe",
                     state: line(endonyms[account.language], account.timeZone ?? profile.timeZoneNone),
                     href: linkTo("reading"),
                   },
                   {
                     name: common.einvoice.title,
-                    icon: "receipt_long",
+                    icon: "invoice",
                     state: line(
                       receiving.format === null ? common.einvoice.usual(usual) : einvoiceFormat[receiving.format],
                       receiving.peppolId === null ? null : peppolIdText(receiving.peppolId),
@@ -459,22 +457,22 @@ export const Account = Html.component({
                   },
                   {
                     name: profile.news,
-                    icon: "campaign",
+                    icon: "announce",
                     state: account.marketing ? profile.getsNews : profile.getsNoNews,
                     href: linkTo("news"),
                   },
                 ]),
                 isOwner &&
-                  Settings(h, words, { title: own.group }, [
+                  Settings(h, words, own.group, [
                     {
                       name: addressTexts.title,
-                      icon: "alternate_email",
+                      icon: "mail",
                       state: account.email,
                       href: linkTo("email"),
                     },
                     account.mailKinds !== null && {
                       name: mailKinds.title,
-                      icon: "mark_email_read",
+                      icon: "mail",
                       state: Array.isReadonlyArrayNonEmpty(account.mailKinds)
                         ? format.list(Array.map(account.mailKinds, (kind) => mailKind[kind]))
                         : mailKinds.none,
@@ -488,7 +486,7 @@ export const Account = Html.component({
                     },
                     {
                       name: own.title,
-                      icon: "swap_horiz",
+                      icon: "switch",
                       state: own.isYours,
                       href: linkTo("handover"),
                     },

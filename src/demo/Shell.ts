@@ -3,19 +3,18 @@
  * what a customer sees, what its staff see, and the mails to everyone. A
  * telephone beside them pays what waits on the screen to be scanned.
  */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
-import { Icon } from "@nmnmcc/material/Icon";
-import { IconButton } from "@nmnmcc/material/IconButton";
-import { List, ListItemButton } from "@nmnmcc/material/List";
-import { LinearProgress } from "@nmnmcc/material/Progress";
-import { show, SnackbarProviderProps, Snackbars } from "@nmnmcc/material/Snackbar";
-import { Tabs } from "@nmnmcc/material/Tabs";
 import { Array, DateTime, Effect, Option, Queue, Schema, Stream, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { Button, IconButton, LinkButton } from "#components/Button";
+import { Icon } from "#components/Icon";
+import { Lines } from "#components/Lines";
+import { name as brand, Sign } from "#components/Sign";
+import { told, Telling } from "#components/Toasts";
+import { Views } from "#components/Views";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
 import { CountryCode } from "#domain/Text";
@@ -144,8 +143,6 @@ const Mail = (h: Html.H<typeof Message.Type>, url: string, letter: Letter) => {
           Button(h, {
             label: name,
             icon: "download",
-            color: "outlined",
-            size: "extraSmall",
             onPress: Message.Wanted({ letter: id, name }),
           }).key(name),
         ),
@@ -219,10 +216,7 @@ const Shell = Html.component({
         payments: number(done.payments),
         mails: number(done.mails),
       });
-      return $.evolve({ today: day.today, left, done, passed: $.model.passed + 1 }).send(
-        ToastProvider,
-        show({ id: "meanwhile", message, duration: "long", showClose: true }),
-      );
+      return $.evolve({ today: day.today, left, done, passed: $.model.passed + 1 }).send(ToastProvider, told(message));
     },
     Stopped: ($) => $.evolve({ left: 0, passed: $.model.passed + 1 }),
     ChoseLetter: ($, { id }) => $.evolve({ letter: id }),
@@ -254,7 +248,7 @@ const Shell = Html.component({
     }));
     if (place === null || progress._tag !== "Open") {
       return AsyncResult.isFailure(h.queries.opened)
-        ? h.main.class("start").children(h.p.class("start-brand").children("wsctl"), h.p(words.failed))
+        ? h.main.class("start").children(h.p.class("start-brand").children(Sign(h), brand), h.p(words.failed))
         : Start(h, words, { progress, chosen: place, onChose: (chosen) => Message.Chose({ place: chosen }) });
     }
 
@@ -270,10 +264,8 @@ const Shell = Html.component({
     const passing = (days: number, label: string) =>
       Button(h, {
         label,
-        color: days === month ? "filled" : "outlined",
-        icon: days === month ? "fast_forward" : "skip_next",
-        disabled: isPassing,
-        softDisabled: true,
+        look: days === month ? "main" : "side",
+        isBusy: isPassing,
         onPress: Message.LetPass({ days }),
       });
     const window = (side: Side) =>
@@ -288,31 +280,26 @@ const Shell = Html.component({
         .onMount(Window({ ...model[side], passed: model.passed }));
 
     return h.div.class("stage").children(
-      h.nav
-        .class("stage-places")
-        .attr("aria-label", words.title)
-        .children(
-          h.h1("wsctl"),
-          Tabs(h, {
-            label: words.title,
-            value: place,
-            tabs: Array.map(Struct.keys(places), (value) => ({
-              value,
-              label: words[value],
-              icon: places[value],
-              badge: value === "mails" && letters.length > 0 && `${letters.length}`,
-            })),
-            onSelect: (value) =>
-              Message.Chose({ place: Option.getOrElse(Schema.decodeUnknownOption(Place)(value), () => place) }),
-          }),
-          IconButton(h, { icon: "smartphone", ariaLabel: words.phone.title }).attr("popovertarget", "phone"),
-          IconButton(h, { icon: "help", ariaLabel: words.help }).attr("popovertarget", "about"),
+      h.header.class("stage-places").children(
+        h.h1(Sign(h), h.span.class("unseen").children(brand)),
+        Views(
+          h,
+          words.title,
+          Array.map(Struct.keys(places), (value) => ({
+            label: words[value],
+            count: value === "mails" && letters.length > 0 ? `${letters.length}` : undefined,
+            isCurrent: value === place,
+            onPress: Message.Chose({ place: value }),
+          })),
         ),
+        IconButton(h, { icon: "phone", label: words.phone.title }).attr("popovertarget", "phone"),
+        IconButton(h, { icon: "info", label: words.help }).attr("popovertarget", "about"),
+      ),
       h.section
         .class("stage-time")
         .attr("aria-label", words.time)
         .children(
-          h.p.children(Icon(h, "calendar_today"), h.span(day(model.today ?? progress.today))),
+          h.p.children(Icon(h, "calendar"), h.span(day(model.today ?? progress.today))),
           passing(1, words.nextDay),
           passing(month, words.nextMonth),
         ),
@@ -327,9 +314,9 @@ const Shell = Html.component({
           h.div
             .class("about-ways")
             .children(
-              LinkButton(h, { label: words.startOver, color: "text", href: "" }),
-              LinkButton(h, { label: "GitHub", color: "text", href: "https://github.com/nmnmcc/wsctl" }),
-              LinkButton(h, { label: words.website, color: "tonal", href: `../${homeIn(language)}` }),
+              LinkButton(h, { label: words.startOver, look: "text", href: "" }),
+              LinkButton(h, { label: "GitHub", look: "text", href: "https://github.com/nmnmcc/wsctl" }),
+              LinkButton(h, { label: words.website, href: `../${homeIn(language)}` }),
             ),
         ),
       h.div
@@ -341,14 +328,15 @@ const Shell = Html.component({
           h.p(words.phone.about),
           Array.isReadonlyArrayEmpty(codes)
             ? h.p.class("phone-none").children(words.phone.none)
-            : List(h, { label: words.phone.title }).children(
-                ...Array.map(codes, ({ amount, channel, subject, trade }) =>
-                  ListItemButton(h, {
-                    headline: words.phone.pay(money(amount)),
-                    supportingText: `${words.phone.channels[channel]} · ${subject}`,
-                    onPress: Message.Scanned({ channel, trade }),
-                  }).key(trade),
-                ),
+            : Lines(
+                h,
+                words.phone.title,
+                Array.map(codes, ({ amount, channel, subject, trade }) => ({
+                  key: trade,
+                  name: words.phone.pay(money(amount)),
+                  about: `${words.phone.channels[channel]} · ${subject}`,
+                  onPress: Message.Scanned({ channel, trade }),
+                })),
               ),
         ),
       h.main
@@ -356,7 +344,11 @@ const Shell = Html.component({
         .attr("aria-label", words[place])
         .children(
           isPassing &&
-            LinearProgress(h, { label: words.passing, value: (100 * (model.wanted - model.left)) / model.wanted }),
+            h.progress.attrs({
+              "aria-label": words.passing,
+              value: `${model.wanted - model.left}`,
+              max: `${model.wanted}`,
+            }),
           window("shop"),
           window("office"),
           h.section
@@ -367,21 +359,19 @@ const Shell = Html.component({
               ...Option.match(open, {
                 onNone: () => [h.p.class("mails-none").children(Icon(h, "mail"), words.noMails)],
                 onSome: (letter) => [
-                  List(h, { label: words.mails })
-                    .class("mails-list")
-                    .children(
-                      ...Array.map(letters, ({ id, recipient, subject }) => {
-                        const selected = id === letter.id;
-                        return ListItemButton(h, {
-                          headline: subject,
-                          supportingText: recipient,
-                          selected,
-                          onPress: Message.ChoseLetter({ id }),
-                        })
-                          .attr("aria-current", selected ? "true" : undefined)
-                          .key(id);
-                      }),
+                  h.div.class("mails-list").children(
+                    Lines(
+                      h,
+                      words.mails,
+                      Array.map(letters, ({ id, recipient, subject }) => ({
+                        key: id,
+                        name: subject,
+                        about: recipient,
+                        isCurrent: id === letter.id,
+                        onPress: Message.ChoseLetter({ id }),
+                      })),
                     ),
+                  ),
                   Mail(h, url, letter),
                 ],
               }),
@@ -399,17 +389,8 @@ const ShellWithWorld = Shell.pipe(
 export const Demo = Html.component({ name: "Demo", props: Props, model: Schema.Null, message: Schema.Never }).make({
   init: () => null,
   update: ($) => $.model,
-  view: (h) => {
-    const { close, notifications } = texts[h.props.language];
-    return ToastProvider(h, {
-      props: SnackbarProviderProps,
-      view: (toasts) =>
-        h.div
-          .class("demo")
-          .children(
-            ShellWithWorld(h, { props: h.props }),
-            Snackbars(h, toasts, { label: notifications, closeLabel: close }),
-          ),
-    });
-  },
+  view: (h) =>
+    Telling(h, texts[h.props.language], null, () => [
+      h.div.class("demo").children(ShellWithWorld(h, { props: h.props })),
+    ]),
 });
