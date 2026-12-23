@@ -406,7 +406,8 @@ textarea {
 }
 
 .segments {
-  display: inline-flex;
+  display: flex;
+  inline-size: fit-content;
   border-radius: var(--corner);
   background: var(--key);
   overflow: clip;

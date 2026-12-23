@@ -439,8 +439,10 @@ layer(services, {
       assert.isAtLeast(Math.floor((wide.height - y) / height), 6);
 
       yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      // What somebody owes stands beside their name. Who owes nothing has nothing there.
+      const owing = page.locator(".records tbody tr", { has: page.locator(".cell-beside:not(:empty)") }).first();
       const middles = asked(() =>
-        row.locator("th, td.cell-beside").evaluateAll((cells) =>
+        owing.locator("th, .cell-beside").evaluateAll((cells) =>
           // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
           cells.flatMap((cell) => {
             const { height: high, top } = cell.getBoundingClientRect();

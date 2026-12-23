@@ -143,6 +143,7 @@
 .letter {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   border-block-end: 1px solid var(--control-line);
   background: var(--next);
 

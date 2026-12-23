@@ -179,7 +179,7 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         yield* asked(() => page.getByRole("link", { name: "Customers", exact: true }).first().click());
         yield* asked(() => page.getByRole("heading", { level: 1, name: "Customers" }).waitFor());
         // It learns from the first answer of the API that there is a new version, so the list has to be there.
-        yield* asked(() => page.locator("main").getByText("There is nothing here yet").waitFor());
+        yield* asked(() => page.locator("main .empty").waitFor());
         assert.includeMembers(got, yield* scriptsOf(old));
         assert.strictEqual(yield* version, first);
 
