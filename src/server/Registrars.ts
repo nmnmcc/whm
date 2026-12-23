@@ -92,15 +92,16 @@ export const perform = <P, A, E1, R1, E2, R2>(
     return answer;
   }).pipe(exclusively(`domain:${id}`), Effect.withSpan(`Registrars.${name}`));
 
-/** Asks the registrar of a domain about it, if that is allowed. Nothing changes. */
+/** Asks the registrar of a domain about it, if that is allowed. Nothing changes. The log has it as `action`. */
 export const consult = Effect.fn("Registrars.consult")(function* <A, E, R>(
   { customerId, id }: Subject,
+  action: string,
   check: (domain: Domains.Domain) => Effect.Effect<unknown, E, R>,
   ask: (registrar: Registrar, domain: Domains.Domain) => Effect.Effect<A, ModuleError>,
 ) {
   const domain = yield* inquiry(ofAccount(customerId)(Effect.tap(Domains.domainOf(id), check)));
-  const { opened } = yield* registrarOf(domain);
-  return yield* ask(opened, domain);
+  const { name: module, opened } = yield* registrarOf(domain);
+  return yield* ask(opened, domain).pipe(Modules.logged(module, action, domain.name, domain.customerId));
 });
 
 /** A domain of the account, as whoever does something with it finds it. */

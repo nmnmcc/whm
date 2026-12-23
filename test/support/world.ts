@@ -231,13 +231,13 @@ export interface Handed {
 
 type Outer = Outside["Service"];
 
+/** Fails if there is trouble. */
+const answering = ({ trouble }: Outer) =>
+  Effect.flatMap(Ref.get(trouble), (error) => (error === undefined ? Effect.void : Effect.fail(error)));
+
 /** Notes a call, which fails if there is trouble. */
-const called = ({ calls, trouble }: Outer, call: string) =>
-  Effect.gen(function* () {
-    const error = yield* Ref.get(trouble);
-    if (error !== undefined) return yield* error;
-    return yield* Ref.update(calls, Array.append(call));
-  });
+const called = (outside: Outer, call: string) =>
+  Effect.andThen(answering(outside), Ref.update(outside.calls, Array.append(call)));
 
 const putAccount = ({ accounts }: Outer, username: string, account: PanelAccount) =>
   Ref.update(accounts, HashMap.set(username, account));
@@ -287,7 +287,9 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   addMailbox: (account, { name }) => called(outside, `mailbox ${name}@${account.domain}`),
   mailboxes: (account) =>
-    Effect.succeed([{ address: `info@${account.domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }]),
+    Effect.as(answering(outside), [
+      { address: `info@${account.domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false },
+    ]),
 });
 
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
@@ -301,7 +303,12 @@ const machines = (outside: Outer) =>
       return {
         ...played(outside, guest),
         usage: () =>
-          Effect.succeed({ diskMegabytes: 1536.4, diskLimit: 20_480, trafficMegabytes: null, trafficLimit: null }),
+          Effect.as(answering(outside), {
+            diskMegabytes: 1536.4,
+            diskLimit: 20_480,
+            trafficMegabytes: null,
+            trafficLimit: null,
+          }),
         act: {
           start: acting("start"),
           shutdown: acting("shutdown"),

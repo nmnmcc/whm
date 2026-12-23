@@ -104,7 +104,7 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
     const recorded = yield* Effect.orDie(written(registrant));
     return { contacts: { registrant: recorded, ...nobodyElse }, hasOthers: false } satisfies DomainContacts;
   }
-  const recorded = yield* consult(subject, allow("contacts"), (opened, { name }) =>
+  const recorded = yield* consult(subject, "get contacts", allow("contacts"), (opened, { name }) =>
     Effect.flatMap(offered(opened.contacts), ({ get }) => get(name)),
   );
   const usual = Predicate.isNull(contact) ? null : yield* Effect.orDie(written(contact));
@@ -199,7 +199,7 @@ const allowOwned = (extra: Exclude<DomainExtra, "idProtection">) => (domain: Dom
 
 /** Where the names below a domain lead, as far as its registrar answers for them. */
 export const records = (subject: Subject) =>
-  consult(subject, allowOwned("records"), (registrar, { name, registrar: module }) =>
+  consult(subject, "get records", allowOwned("records"), (registrar, { name, registrar: module }) =>
     Effect.flatMap(offered(registrar.records), ({ get }) =>
       Effect.map(get(name), (zone): ZoneView => ({ ...zone, kinds: module === null ? [] : recordKinds[module] })),
     ),
@@ -216,7 +216,7 @@ export const setRecords = (subject: Subject, { records: wanted }: ZoneInput) =>
 
 /** To whom the mail of a domain goes on. */
 export const forwards = (subject: Subject) =>
-  consult(subject, allowOwned("forwards"), (registrar, { name }) =>
+  consult(subject, "get forwards", allowOwned("forwards"), (registrar, { name }) =>
     Effect.flatMap(offered(registrar.forwards), ({ get }) => get(name)),
   );
 
@@ -250,7 +250,7 @@ export const applyForwards = (subject: Subject) =>
 
 /** Whether the registrant has proven that they read their mail, and whether somebody has to agree to a new one. */
 export const verification = (subject: Subject) =>
-  consult(subject, allow("verification"), (registrar, { name }) =>
+  consult(subject, "get verification", allow("verification"), (registrar, { name }) =>
     Effect.flatMap(offered(registrar.verification), ({ get }) => get(name)),
   );
 
@@ -265,7 +265,7 @@ export const resendVerification = (subject: Subject) =>
 
 /** The name servers below a domain. */
 export const hosts = (subject: Subject) =>
-  consult(subject, allow("hosts"), (registrar, { name }) =>
+  consult(subject, "list hosts", allow("hosts"), (registrar, { name }) =>
     Effect.flatMap(offered(registrar.hosts), ({ list }) =>
       Effect.map(list(name), (all): OwnHosts => ({
         hosts:

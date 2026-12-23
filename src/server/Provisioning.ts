@@ -758,8 +758,11 @@ export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subjec
 
 /** The mailboxes in the account of a service, as its panel tells. */
 export const mailboxes = Effect.fn("Provisioning.mailboxes")(function* (subject: Subject) {
-  const { panel, service } = yield* running(subject);
-  return panel.mailboxes === undefined ? yield* refuse("module_unavailable") : yield* panel.mailboxes(heldOf(service));
+  const { module, panel, service } = yield* running(subject);
+  if (panel.mailboxes === undefined) return yield* refuse("module_unavailable");
+  return yield* panel
+    .mailboxes(heldOf(service))
+    .pipe(logged(module, "mailboxes", service.username, subject.customerId));
 });
 
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
@@ -834,10 +837,22 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   return url;
 });
 
-export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
-  const { panel, service } = yield* running(subject);
-  return panel.usage === undefined ? yield* refuse("module_unavailable") : yield* panel.usage(heldOf(service));
+const usageAt = Effect.fnUntraced(function* (subject: Subject) {
+  const { module, panel, service } = yield* running(subject);
+  if (panel.usage === undefined) return yield* refuse("module_unavailable");
+  return { module, service, asked: panel.usage(heldOf(service)) };
 });
+
+/** What a service uses at this moment, for somebody who looks at it. */
+export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
+  const { asked: use, module, service } = yield* usageAt(subject);
+  return yield* use.pipe(logged(module, "usage", service.username, subject.customerId));
+});
+
+/** The same for the daily work, which asks about every service: in the log of calls that would hide all others. */
+export const usageUnlogged = Effect.fn("Provisioning.usageUnlogged")((subject: Subject) =>
+  Effect.flatMap(usageAt(subject), ({ asked: use }) => use),
+);
 
 /** A server with its driver. */
 const reach = Effect.fnUntraced(function* (id: ServerId) {
