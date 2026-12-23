@@ -8,10 +8,12 @@ export const health: StaffTexts["health"] = {
     well: "Tudo em ordem",
     fine: "Em ordem",
     check: {
+      ServerSilent: "Servidores",
       DailyWorkLate: "Tarefas diárias",
       JobsWaiting: "Tempo de espera dos trabalhos",
       MailsOnlyLogged: "Servidor de e-mail",
       MailsNotSent: "Envio dos e-mails",
+      MailsReturned: "Entrega dos e-mails",
       WorkFailed: "Conclusão dos trabalhos",
       SystemSilent: "Sistemas conectados",
       HookFailing: "Notificações",
@@ -25,6 +27,8 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "Relógios",
       OneStepOnly: "Acesso em duas etapas com acesso total",
     },
+    ServerSilent: (name: string, checks: string, moment: string) =>
+      `Servidor “${name}” indisponível desde ${moment}: ${checks}`,
     DailyWorkLate: {
       never: "Tarefas diárias nunca executadas; sem faturas, lembretes ou suspensões até lá",
       since: (moment: string) =>
@@ -42,6 +46,12 @@ export const health: StaffTexts["health"] = {
         one: `${mails.text} e-mail dos últimos 7 dias não enviado`,
         many: `${mails.text} e-mails dos últimos 7 dias não enviados`,
         other: `${mails.text} e-mails dos últimos 7 dias não enviados`,
+      }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        one: `${mails.text} e-mail dos últimos 7 dias devolvido`,
+        many: `${mails.text} e-mails dos últimos 7 dias devolvidos`,
+        other: `${mails.text} e-mails dos últimos 7 dias devolvidos`,
       }),
     WorkFailed: (jobs: Count) =>
       plural(jobs, {

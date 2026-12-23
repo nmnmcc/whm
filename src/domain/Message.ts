@@ -5,6 +5,7 @@
 import { Array, type Redacted, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DisputeOutcome } from "./Disputes.ts";
 import {
   ActivityId,
   AffiliateId,
@@ -18,6 +19,7 @@ import {
   DeliveryId,
   DisputeId,
   DomainId,
+  EmailLogId,
   FailureId,
   HookDeliveryId,
   InvoiceId,
@@ -33,13 +35,21 @@ import {
   TicketId,
   TicketReplyId,
   TodoId,
+  TransactionId,
 } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Span } from "./Spans.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
-import { LockableField, type MailKind, RefusedMail, SignInChange, type StaffNotice } from "./Vocabulary.ts";
+import {
+  LockableField,
+  type MailKind,
+  RefusedMail,
+  ServerCheck,
+  SignInChange,
+  type StaffNotice,
+} from "./Vocabulary.ts";
 
 /** What someone writes to be sent. Variables in it are filled in for each reader. */
 export const Draft = Schema.Struct({ subject: Line, body: Body });
@@ -188,8 +198,16 @@ export const Message = Schema.TaggedUnion({
   /** Goes to the addresses that a hook leads to. */
   StaffEvent: { deliveryId: HookDeliveryId },
   StaffDispute: { disputeId: DisputeId },
+  /** A dispute is over. It says what that means for the payment. */
+  StaffDisputeDecided: { disputeId: DisputeId, outcome: DisputeOutcome },
+  /** A refund that the provider took has failed after all. */
+  StaffRefundFailed: { transactionId: TransactionId, refund: Schema.String, reason: Schema.String },
   /** An e-invoice, or one of its credit and debit notes, was delivered through Peppol, or could not be. */
   StaffDelivery: { deliveryId: DeliveryId, state: DeliveryState.pick(["delivered", "failed"]) },
+  /** A mail to somebody outside of the staff could not be delivered. */
+  StaffMailReturned: { logId: EmailLogId },
+  /** A server no longer takes connections where it is looked at, or does again. */
+  StaffServer: { name: Schema.String, checks: Schema.NonEmptyArray(ServerCheck), isAnswering: Schema.Boolean },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
@@ -219,7 +237,11 @@ export const noticeOf = {
   StaffTodo: "todos",
   StaffSummary: "summary",
   StaffDispute: "disputes",
+  StaffDisputeDecided: "disputes",
+  StaffRefundFailed: "failures",
   StaffDelivery: "einvoices",
+  StaffMailReturned: "mails",
+  StaffServer: "servers",
   StaffVisitorBlocked: "security",
   StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
@@ -301,7 +323,11 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffSummary: "staff",
   StaffEvent: "staff",
   StaffDispute: "staff",
+  StaffDisputeDecided: "staff",
+  StaffRefundFailed: "staff",
   StaffDelivery: "staff",
+  StaffMailReturned: "staff",
+  StaffServer: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",
 };

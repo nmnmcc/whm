@@ -96,7 +96,7 @@ export const Dispute = Html.component({
       const back = StaffRoute.Dispute.href({ params });
 
       return LoadedPage(h, words, h.queries.dispute, (dispute) => {
-        const { amount, customer, evidence, gateway, id, invoices, payment, reference, state } = dispute;
+        const { amount, customer, evidence, gateway, id, invoices, outcome, payment, reference, state } = dispute;
         const canAnswer = dispute.isAnsweredHere && state === "answer" && dispute.submittedAt === null;
         const mayAnswer = canAnswer && visit.may("billing.disputes.answer");
         const mayAccept = dispute.isAnsweredHere && state === "answer" && visit.may("billing.disputes.close");
@@ -154,12 +154,7 @@ export const Dispute = Html.component({
                         },
                       }),
                   ],
-                  notices: [
-                    state === "lost" &&
-                      h.p
-                        .class("notice")
-                        .children(dispute.isTakenBack || payment.isStruck ? own.takenBack : own.notTakenBack),
-                  ],
+                  notices: [outcome !== null && h.p.class("notice").children(own.outcome[outcome])],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [document.amount, format.money(amount)],

@@ -8,8 +8,8 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
-import { withAnswers, withQuestions } from "#domain/CustomFields";
 import { reachable } from "#domain/Phone";
+import { withAnswers, withQuestions } from "#domain/Questions";
 import { AccountOpening } from "#domain/Users";
 
 import { commands } from "../../Client.ts";

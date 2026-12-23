@@ -121,8 +121,6 @@ const notified = Effect.gen(function* () {
     Refused: () => answer(404),
     TooMany: () => answer(429),
     ModuleError: ({ reason }) => answer(reason === "Unreachable" ? 503 : 400),
-    // The payment that was paid back is not known yet.
-    NotFound: () => answer(503),
   }),
 );
 

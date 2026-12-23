@@ -13,11 +13,12 @@ import { Outcome, type Submission, Submit, Wrong } from "#components/Submission"
 import type { Wording } from "#components/Words";
 import { Amount } from "#domain/Amount";
 import { Cart, CartProduct } from "#domain/Cart";
-import { answersOf, questionOf, Questions } from "#domain/CustomFields";
+import { answersOf, questionOf } from "#domain/CustomFields";
 import type { GatewayName } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import type { WayToPay } from "#domain/Payments";
 import { expects } from "#domain/Problem";
+import { Questions } from "#domain/Questions";
 import type { Registrant } from "#domain/Registrant";
 import type { SiteView } from "#domain/Site";
 import type { CartQuote } from "#domain/Store";

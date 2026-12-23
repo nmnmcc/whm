@@ -1,11 +1,11 @@
 /** Accepting orders, by staff or because they are paid, and setting up what waited for that. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Struct } from "effect";
+import { Array, Effect, Option, Struct } from "effect";
 
 import type { OrderId } from "#domain/Ids";
 import type { Acceptance } from "#domain/Orders";
 
-import { Database, Writer } from "./database/Database.ts";
+import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import { provision, registrar } from "./Jobs.ts";
@@ -23,16 +23,11 @@ const prepareService = Effect.fnUntraced(function* (
   order: Found,
   { id, password, serverId, username }: Acceptance["services"][number],
 ) {
-  const { read } = yield* Database;
   const vault = yield* Vault;
   const service = yield* asked(
     Effect.succeed(Option.getOrUndefined(Array.findFirst(order.services, (each) => each.id === id))),
   );
   if (service.status !== "pending") return yield* refuse("service_not_in_state");
-  if (Predicate.isNotNull(serverId)) {
-    const server = yield* asked(read.query.servers.findFirst({ where: { id: serverId }, columns: { module: true } }));
-    if (server.module !== service.product?.module) return yield* refuse("module_unavailable");
-  }
   return yield* Services.update(id, {
     serverId,
     username,

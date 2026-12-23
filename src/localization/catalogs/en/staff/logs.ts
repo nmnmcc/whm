@@ -34,6 +34,7 @@ export const logs = {
     toCustomer: "Show customer",
     states: {
       sent: "Sent",
+      returned: "Came back",
       failed: "Not sent",
       withheld: "Held back",
     },
@@ -59,6 +60,7 @@ export const logs = {
     },
     reasons: {
       automatic: "Automatic mail, such as an out-of-office reply",
+      returned: "Notice that a mail came back",
       own: "Sender with an address of the operator",
       filtered: "Unwanted mail",
       too_many: "Too many mails from this sender in a short time",

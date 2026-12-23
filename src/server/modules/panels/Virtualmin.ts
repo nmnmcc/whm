@@ -187,6 +187,13 @@ export const virtualmin = Effect.map(Http, (http) =>
       const planOf = ({ options }: Account): string => options["plan"] || settings.plan;
       const isDisabled = (domain: string) => Effect.map(shown(domain), (values) => Record.has(values, "disabled"));
 
+      const earlier = (account: Account) =>
+        Effect.map(list({ toplevel: "" }), (servers) =>
+          Array.some(servers, ({ name, values }) => name === account.domain && isOf(account)(values))
+            ? Option.some({ username: account.username, data: {} })
+            : Option.none(),
+        );
+
       /** The virtual server of a service, by its domain. */
       const existing = Effect.fn("Virtualmin.existing")(function* (account: Held) {
         const domain = yield* domainOf(account);
@@ -226,6 +233,7 @@ export const virtualmin = Effect.map(Http, (http) =>
           yield* limit(domain, account);
           return { username, data: {} };
         }),
+        earlier,
         suspend: Effect.fn("Virtualmin.suspend")(function* (account, reason) {
           const { domain } = yield* existing(account);
           const why = String.trim(lineOf(reason));
@@ -240,10 +248,7 @@ export const virtualmin = Effect.map(Http, (http) =>
         }),
         terminate: Effect.fn("Virtualmin.terminate")(function* (account) {
           const domain = yield* domainOf(account);
-          const isGone = Effect.map(
-            list({ toplevel: "" }),
-            (servers) => !Array.some(servers, ({ name, values }) => name === domain && isOf(account)(values)),
-          );
+          const isGone = Effect.map(earlier(account), Option.isNone);
           if (!(yield* isGone)) yield* once(run("delete-domain", { domain }), isGone);
         }),
         change: Effect.fn("Virtualmin.change")(function* (account) {

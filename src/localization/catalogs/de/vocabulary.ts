@@ -164,10 +164,24 @@ export const vocabulary: Messages["vocabulary"] = {
     credit_note: "Rechnungskorrektur",
     debit_note: "Nachbelastung",
   },
-  transactionKind: { payment: "Zahlung", payout: "Auszahlung", refund: "Erstattung", strike: "Storno" },
+  transactionKind: {
+    payment: "Zahlung",
+    payout: "Auszahlung",
+    refund: "Erstattung",
+    strike: "Storno",
+    restore: "Storno aufgehoben",
+  },
   standing: { billed: "Berechnet", withdrawn: "Zurückgenommen", waived: "Erlassen" },
   hold: { Payment: "Zahlung unterwegs", Collections: "Im Inkasso" },
   disputeState: { answer: "Zu beantworten", waits: "Wartet", won: "Gewonnen", lost: "Verloren" },
+  disputeOutcome: {
+    won: "Der Streitfall ist gewonnen. Das Geld bleibt bei Ihnen.",
+    takenBack:
+      "Der Streitfall ist verloren. Die Zahlung ist aus den Büchern genommen, und die damit bezahlten Rechnungen sind erneut zu bezahlen.",
+    refunded:
+      "Der Streitfall ist verloren. Der Zahlungsanbieter gibt das Geld zurück, was als Rückzahlung gebucht wird.",
+    left: "Der Streitfall ist verloren, aber die Zahlung steht noch in den Büchern: Ein Teil ist schon zurückgegangen, die Kundschaft hat nur einen Teil zurückgeholt, oder das Guthaben daraus ist ausgegeben. Entscheiden Sie bei der Zahlung, was daraus wird.",
+  },
   restart: { never: "Immer weiterzählen", yearly: "Jedes Jahr bei 1 beginnen", monthly: "Jeden Monat bei 1 beginnen" },
   quoteStage: {
     draft: "Entwurf",
@@ -394,6 +408,7 @@ export const vocabulary: Messages["vocabulary"] = {
     idProtection: "Inhaberschutz einer Domain setzen",
     forwards: "E-Mail-Weiterleitung einer Domain beenden",
     charge: "Rechnung abbuchen",
+    book: "Meldung eines Zahlungsanbieters buchen",
     forget: "Zahlungsmittel beim Zahlungsanbieter entfernen",
     tell: "Benachrichtigung senden",
     hear: "Eine Erweiterung über ein Ereignis informieren",
@@ -403,10 +418,12 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "E-Rechnung über Peppol zustellen",
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",
+    file: "E-Mail aufnehmen",
     usage: "Verbrauch der Dienste abfragen",
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",
     backup: "Sicherung erstellen",
+    prune: "Alte Sicherungen entfernen",
     look: "Domains prüfen",
   },
   fileKind: {

@@ -96,7 +96,8 @@ answer. If something went wrong in wsctl itself, the cause is in [the log](#watc
   away for a while,
 - or press **Dismiss** if you did it by hand or it is not needed any more.
 
-An entry that is not touched stays for as many days as **Keep the module log for** says.
+An entry that is not touched stays for as many days as **Keep the module log for** says. Money that a payment provider told
+of and that [could not be booked](integrations.md#payment-providers) stays until somebody has decided about it.
 
 ## The first page
 
@@ -156,8 +157,8 @@ The tabs of **Overview** after the first page are for the staff themselves. Ever
 
 ## Watching it
 
-**Reports → Health** is the page to open first. It says what is not well, with the way to where you see more: the daily
-work did not run, jobs wait, no mail server is set up or mails did not leave, work was given up, a panel, registrar or
+**Reports → Health** is the page to open first. It says what is not well, with the way to where you see more: a server does
+not [answer](content.md#how-the-servers-are), the daily work did not run, jobs wait, no mail server is set up, mails did not leave or [came back](mail.md#mails-that-come-back), work was given up, a panel, registrar or
 payment provider does not answer, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has ended, something
 is in test mode, wsctl has not made a
 [backup](#backups-by-wsctl) for more than 26 hours although you have set where they go, or somebody who may do everything
@@ -177,7 +178,7 @@ The page also has the versions of wsctl and PostgreSQL, how large the database a
 disk is free, when the daily work ended the last time, when wsctl made its last backup, or that it makes none, and when it was last
 [updated](#updates) and from which version. wsctl cannot know of the backups that you make [by hand](#backups-by-hand). Whoever may do everything also sees there when a
 [newer release](#updates) is out. **Copy as JSON** and **Download (JSON)** hand all of it on, for example to somebody who helps you.
-It has the names of your mail server, your domains, your notifications and the API keys that end in it, with those of their owners, but
+It has the names of your servers, your mail server, your domains, your notifications and the API keys that end in it, with those of their owners, but
 no secrets and nothing of your customers. It also
 tells where you are weak, such as how many administrators sign in with a password alone, so do not put it where everybody reads it.
 
@@ -290,6 +291,10 @@ there on the day it is downloaded. The columns keep the order of the page. Each 
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
 which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
 
+Drafts and pro forma invoices are no invoices yet, so that a file of invoices leaves them out and no sum contains them. For a
+file of drafts, filter by **Status**, and for one of pro forma invoices by **Pro forma invoice**. **Total** is what an
+invoice was written for, **Credit and debit notes** what changed about that since, and **Balance due** what is still to be paid.
+
 The file is written for the spreadsheet of whoever downloads it: in their language, with their decimal sign, and with a
 semicolon between the fields where the decimal sign is a comma. Days are written as 2026-12-31, which every spreadsheet reads
 as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel
@@ -394,7 +399,9 @@ the beginning of the names of the bucket, apart from the files of wsctl. That bu
 there.
 
 A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in **Reports →
-Failed work**.
+Failed work**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server. If the connection breaks off, that
+file can stay there, and the next backup replaces it. The old backups are removed after a new one is made. If that fails, it
+is tried again by itself, without another backup.
 
 ### Backups by hand
 

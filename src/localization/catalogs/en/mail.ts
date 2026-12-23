@@ -498,6 +498,21 @@ export const mail: Messages["mail"] = {
         "The dispute is here:\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "Dispute decided: {{amount}} of {{customer}}",
+      body: paragraphs(
+        "The dispute of {{customer}} about {{amount}} of payment {{payment}} through {{provider}} is decided.",
+        "{{event}}",
+        "The dispute is here:\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "Refund failed: {{customer}}",
+      body: paragraphs(
+        "{{customer}} did not get a refund: {{event}}",
+        "What was booked for it stays until you settle it. The payment is here:\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "E-invoice for {{customer}}: {{event}}",
       body: paragraphs(
@@ -505,6 +520,22 @@ export const mail: Messages["mail"] = {
         "Customer: {{customer}}",
         given("reason", "The access point says: {{reason}}"),
         "The invoice is here:\n{{link}}",
+      ),
+    },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "wsctl tries every minute to connect to the server from the machine on which it runs. What it found last is here:\n{{link}}",
+      ),
+    },
+    StaffMailReturned: {
+      subject: "Mail to {{email}} came back",
+      body: paragraphs(
+        "The mail “{{subject}}” could not be delivered to {{email}}.",
+        given("customer", "Customer: {{customer}}"),
+        "The mail server says: {{reason}}",
+        "Mails to this address are probably not read by anybody. You are not told of others that come back from there within a month. The mail is here:\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {
@@ -541,10 +572,13 @@ export const mail: Messages["mail"] = {
     see_invoice: "View invoice",
     see_notes: "View notes",
     see_order: "Open order",
+    see_payment: "Open payment",
     see_pay_methods: "View payment methods",
     see_project: "View project",
     see_quote: "View quote",
     see_service: "View service",
+    see_mail: "View mail",
+    see_servers: "View servers",
     see_statement: "View statement",
     see_ticket: "Open ticket",
     see_todo: "Open to-do",

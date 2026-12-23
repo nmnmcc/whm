@@ -8,10 +8,12 @@ export const health: StaffTexts["health"] = {
     well: "すべて正常",
     fine: "正常",
     check: {
+      ServerSilent: "サーバー",
       DailyWorkLate: "日次処理",
       JobsWaiting: "処理の待ち時間",
       MailsOnlyLogged: "メールサーバー",
       MailsNotSent: "メールの送信",
+      MailsReturned: "メールの配信",
       WorkFailed: "処理の完了",
       SystemSilent: "外部システム",
       HookFailing: "通知",
@@ -25,6 +27,8 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "時計",
       OneStepOnly: "フルアクセスの 2 段階認証",
     },
+    ServerSilent: (name: string, checks: string, moment: string) =>
+      `サーバー「${name}」が ${moment} から応答なし（${checks}）`,
     DailyWorkLate: {
       never: "日次処理が一度も実行されていません。それまで請求、督促、停止は行われません",
       since: (moment: string) => `日次処理の最終実行は ${moment} です。以降、請求、督促、停止は行われていません`,
@@ -33,6 +37,10 @@ export const health: StaffTexts["health"] = {
       plural(jobs, { other: `${jobs.text} 件の処理が ${moment} から待機しています` }),
     MailsOnlyLogged: "メールサーバーがありません。メールはプログラムのログにのみ残ります",
     MailsNotSent: (mails: Count) => plural(mails, { other: `過去 7 日間のメール ${mails.text} 通が未送信です` }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        other: `直近 7 日間に不達のメール ${mails.text} 件`,
+      }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `失敗した処理が ${jobs.text} 件あります` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, { other: `${name} が応答しません（1 日以内の失敗 ${calls.text} 回）` }),

@@ -4,26 +4,11 @@
  * registry asks for a domain. A field says what its value has to be, and the
  * same checks hold in the form of whoever fills it in and at the server.
  */
-import {
-  Array,
-  Match,
-  Option,
-  pipe,
-  Predicate,
-  Record,
-  Redacted,
-  Result,
-  Schema,
-  type SchemaAST,
-  type SchemaIssue,
-  String,
-  Struct,
-} from "effect";
-import { RE2JS } from "re2js";
+import { Array, Match, Option, Predicate, Record, Redacted, Schema, String } from "effect";
 
 import { DepartmentId, FieldId, ProductId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
-import { CountryCode, Line, Notes, OptionalLine } from "./Text.ts";
+import { CountryCode, Line } from "./Text.ts";
 import { inEach, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
 const keyed = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{0,39}$/, expects("field_key")));
@@ -33,37 +18,10 @@ export const FieldKey = keyed.pipe(Schema.brand("FieldKey"));
 export type FieldKey = typeof FieldKey.Type;
 
 /**
- * Patterns are read by RE2, which takes time in proportion to the text that it
- * reads, and at most a moment for each step of the pattern at each character.
- * So a pattern has a number of steps that no value can keep a server busy
- * with: one of 500 characters could have a hundred thousand. The same engine
- * checks in the browser, so both agree.
+ * A regular expression in the syntax of RE2, which a whole value has to match. One that cannot be read is refused when
+ * the field is saved.
  */
-const mostSteps = 1000;
-const compiled = new Map<string, Option.Option<RE2JS>>();
-
-const compile = (source: string): Option.Option<RE2JS> => {
-  const known = compiled.get(source);
-  if (known !== undefined) return known;
-  if (compiled.size >= 200) compiled.clear();
-  const made = pipe(
-    Result.try(() => RE2JS.compile(source)),
-    Option.getSuccess,
-    Option.filter((expression) => expression.programSize() <= mostSteps),
-  );
-  compiled.set(source, made);
-  return made;
-};
-
-/** A regular expression in the syntax of RE2, which a whole value has to match. */
-export const Pattern = Schema.String.check(
-  Schema.isMaxLength(500),
-  Schema.makeFilter((source: string) => source !== "" && Option.isSome(compile(source)), expects("pattern")),
-);
-
-/** Whether a whole text is as a pattern describes it. */
-export const isMatch = (pattern: string, text: string): boolean =>
-  Option.exists(compile(pattern), (expression) => expression.testExact(text));
+export const Pattern = Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(500));
 
 /** A choice: what is kept, as modules and registries know it, and what people read if that is something else. */
 export const Choice = Schema.Struct({ value: Line, text: inEach(Line) });
@@ -125,89 +83,6 @@ export const Question = Schema.TaggedUnion({
   Secret: { ...asked, shape: Shape.cases.Password, value: Schema.Redacted(Schema.String), isStored: Schema.Boolean },
 });
 export type Question = typeof Question.Type;
-
-const matching = (pattern: string | null) =>
-  Schema.makeFilter(
-    (text: string) => text === "" || pattern === null || isMatch(pattern, text),
-    expects("field_pattern"),
-  );
-
-const isWebAddress = (text: string) => /^https?:\/\//i.test(text) && URL.canParse(text);
-
-/** What the text of a value has to be. Empty is always allowed here, as being required is a rule of its own. */
-const textOf = (shape: typeof textual.Type | typeof Shape.cases.Password.Type): Schema.Codec<string> =>
-  Match.valueTags(shape, {
-    Line: ({ most, pattern }): Schema.Codec<string> => OptionalLine.check(Schema.isMaxLength(most), matching(pattern)),
-    Lines: ({ pattern }) => Notes.check(Schema.isMaxLength(10_000), matching(pattern)),
-    Password: ({ pattern }) => Schema.String.check(Schema.isMaxLength(500), matching(pattern)),
-    Link: () =>
-      Schema.String.check(
-        Schema.isMaxLength(2000),
-        Schema.makeFilter((text: string) => text === "" || isWebAddress(text), expects("web_address")),
-      ),
-    Choice: ({ choices }) => {
-      const values = Array.map(choices, ({ value }) => value);
-      return Schema.String.check(
-        Schema.makeFilter((text: string) => text === "" || Array.contains(values, text), expects("choice")),
-      );
-    },
-    Country: () => Schema.String.check(Schema.isPattern(/^([A-Z]{2})?$/, expects("country"))),
-  });
-
-const filled = Schema.String.check(Schema.isNonEmpty());
-const ticked = Schema.Boolean.check(Schema.makeFilter((isTicked: boolean) => isTicked, expects("confirmed")));
-
-/** The text of a value that another field depends on. */
-const textIn = (question: Question): string => (question._tag === "Text" ? question.value : "");
-
-/** Whether a question has to be answered, which may depend on the answers to others. */
-const isRequired = (question: Question, questions: ReadonlyArray<Question>): boolean => {
-  const { required } = question;
-  if (required === "never") return false;
-  if (required === "always") return true;
-  return pipe(
-    Array.findFirst(questions, ({ key }) => key === required.when),
-    Option.exists((other) => Array.contains(required.is, textIn(other))),
-  );
-};
-
-const issueOf = <A>(
-  schema: Schema.Codec<A>,
-  value: A,
-  options: SchemaAST.ParseOptions,
-): ReadonlyArray<SchemaIssue.Issue> =>
-  Result.match(Schema.decodeResult(schema)(value, options), { onFailure: ({ issue }) => [issue], onSuccess: () => [] });
-
-/** What is wrong with the answer to a question. */
-const wrongWith = (
-  question: Question,
-  questions: ReadonlyArray<Question>,
-  options: SchemaAST.ParseOptions,
-): ReadonlyArray<SchemaIssue.Issue> => {
-  const needed = isRequired(question, questions);
-  return Match.valueTags(question, {
-    Tick: ({ value }) => (needed ? issueOf(ticked, value, options) : []),
-    Secret: ({ isStored, shape, value }) => {
-      const typed = Redacted.value(value);
-      // What is wrong with a secret is told without the secret.
-      return needed && typed === "" && !isStored
-        ? issueOf(filled, "", options)
-        : issueOf(textOf(shape), typed, options);
-    },
-    Text: ({ shape, value }) =>
-      needed && value === "" ? issueOf(filled, "", options) : issueOf(textOf(shape), value, options),
-  });
-};
-
-/** The questions of a form, which have to be answered as their rules say, each at its own place. */
-export const Questions = Schema.Array(Question).check(
-  // The answers are checked as the whole is, so that a form is told what each of them lacks.
-  Schema.makeFilter((questions: ReadonlyArray<Question>, _, options) =>
-    Array.flatMap(questions, (question, index) =>
-      Array.map(wrongWith(question, questions, options), (issue) => ({ path: [index, "value"], issue })),
-    ),
-  ),
-);
 
 /**
  * The answers that a form sends, by the keys of their fields. Every text is a
@@ -347,13 +222,3 @@ export const givenTo = (fields: ReadonlyArray<AskedField>, given: ReadonlyArray<
     const value = Array.findFirst(given, String.startsWith(prefix)).pipe(Option.map(String.slice(prefix.length)));
     return questionOf(field, field.shape._tag === "Tick" ? Option.isSome(value) : Option.getOrElse(value, () => ""));
   });
-
-/** What a form holds that sends answers to fields: their questions in their place, which carry the rules. */
-export const withQuestions = <Fields extends Schema.Struct.Fields>(fields: Fields) =>
-  Schema.Struct({ ...Struct.omit(fields, ["answers"]), questions: Questions });
-
-/** What such a form sends. */
-export const withAnswers = <A extends { readonly questions: ReadonlyArray<Question> }>({ questions, ...rest }: A) => ({
-  ...rest,
-  answers: answersOf(questions),
-});

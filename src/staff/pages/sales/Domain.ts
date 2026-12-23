@@ -57,7 +57,7 @@ const Deeds = More.make("DomainDeeds", DomainId, {
 
 type Mail = DomainNotice["mails"][number];
 /** Stands for the mails of a notice that is not sent yet. */
-const unsent: Mail = { recipient: "", sentAt: null, error: null };
+const unsent: Mail = { recipient: "", sentAt: null, error: null, returned: null };
 
 /** Each reader of a notice is a proof of its own. */
 const proofsOf = ({ mails, ...notice }: DomainNotice) => {

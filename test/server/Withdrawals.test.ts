@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, HashMap, Redacted, Ref, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -7,6 +8,7 @@ import type { Refused } from "#domain/Errors";
 import type { CustomerId, OrderId } from "#domain/Ids";
 import type { Acceptance as Choices, Reimbursement, Withdrawal } from "#domain/Orders";
 import * as Rate from "#domain/Rate";
+import { HostName } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
 import * as Affiliates from "#server/Affiliates";
 import { Database, Writer } from "#server/database/Database";
@@ -16,6 +18,7 @@ import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
 import * as OrderLabels from "#server/OrderLabels";
 import * as Orders from "#server/Orders";
+import * as Registration from "#server/Registration";
 import * as Services from "#server/Services";
 import * as Several from "#server/Several";
 import * as Withdrawals from "#server/Withdrawals";
@@ -179,6 +182,26 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
     }),
   );
 
+  test.effect("go by themselves for whoever has a domain, or something in another account", () =>
+    Effect.gen(function* () {
+      const { customer } = yield* World.holding();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: ownerId } = yield* World.ownerOf(customer.id);
+      const company = yield* World.addCustomer("Ada Ltd", { ownerId });
+      const stranger = yield* World.addCustomer("Bo");
+      yield* World.setRules({ checkNewCustomers: true });
+      const states = yield* Effect.forEach([customer, company, stranger], ({ id }) =>
+        Effect.gen(function* () {
+          const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+          yield* World.pay(invoice, `order-${order.number}`);
+          yield* World.work;
+          return yield* statesOf(order.id);
+        }),
+      );
+      assert.deepStrictEqual(states, [["active"], ["active"], ["pending"]]);
+    }),
+  );
+
   test.effect("are to be paid when the operator wants it, and their invoice is mailed only if that is wanted", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -239,6 +262,66 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       assert.strictEqual(HashMap.size(yield* Ref.get(accounts)), 0);
       assert.deepStrictEqual(yield* statesOf(orderId), ["terminated", "cancelled"]);
     }),
+  );
+
+  // The registrar goes on, and the operator pays for the domain that comes.
+  test.effect("leave what a registrar was told to get, with what is owed or was paid for it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const slow = yield* World.addProduct({ prices: { monthly: 333 }, setup: "accept" });
+      yield* World.setRules({ acceptPaidOrders: false });
+      const { invoice, order } = yield* World.order(id, {
+        products: [World.cartProduct(slow)],
+        domains: [World.cartDomain("ada.com", { kind: "transfer", authCode: "code" })],
+      });
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      const domain = yield* World.onlyDomain;
+      World.isWith(domain, { status: "pending_transfer" });
+      yield* refund(order.id);
+      assert.deepStrictEqual(yield* statesOf(order.id), ["cancelled"]);
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending_transfer" });
+      assert.strictEqual(yield* World.creditOf(id), 333, "what was paid for the transfer is kept");
+      yield* World.atRegistrar(domain.name, { status: "active" });
+      yield* Registration.sync(domain);
+      World.isWith(yield* World.domainNow(domain.id), { status: "active" });
+    }),
+  );
+
+  test.effect(
+    "leave a domain unpaid that staff have ordered, and one of which nobody knows whether it was ordered",
+    () =>
+      Effect.gen(function* () {
+        const { id } = yield* World.addCustomer();
+        const { invoice, order } = yield* World.order(id, {
+          domains: [World.cartDomain("ada.com"), World.cartDomain("bo.com"), World.cartDomain("cy.com")],
+        });
+        const { waiting } = yield* orderNow(order.id);
+        yield* accept(order.id, {
+          services: [],
+          domains: Array.map(waiting.domains, ({ id: domain, name }) => ({
+            id: domain,
+            isOrdered: name === "ada.com",
+            registrar: "namesilo" as const,
+          })),
+        });
+        yield* World.work;
+        const isLost = eq(tables.domains.name, HostName.make("bo.com"));
+        yield* operation(
+          Writer.use((writer) => writer.update(tables.domains).set({ orderedFrom: "namesilo" }).where(isLost)),
+        );
+        yield* withdraw(order.id);
+        const { domains } = yield* orderNow(order.id);
+        assert.sameDeepMembers(
+          Array.map(domains, ({ name, status }) => [name, status]),
+          [
+            ["ada.com", "active"],
+            ["bo.com", "pending"],
+            ["cy.com", "cancelled"],
+          ],
+        );
+        assert.strictEqual(Ledger.balanceOf(yield* World.invoiceNow(invoice.id)), 2400);
+      }),
   );
 
   test.effect("are withdrawn even if the processor does not pay back", () =>

@@ -1,9 +1,10 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Predicate, Record, Redacted, Ref, Schema, Struct } from "effect";
 
-import { type Answers, Questions } from "#domain/CustomFields";
+import { type Answers } from "#domain/CustomFields";
 import { Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
+import { Questions } from "#domain/Questions";
 import { onlyRegistrant } from "#domain/Registrant";
 import { questionsWith } from "#domain/RegistryFields";
 import { Assortment } from "#domain/Selling";

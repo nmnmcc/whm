@@ -96,7 +96,8 @@ Automation** is on. Enter at the server, under **Setup → Servers**:
 - **Name for customers**: by it the network status lists the server. Without it nobody but staff sees how it is.
 - **Check every minute**: wsctl tries to connect to the host name of the server, from the machine on which it runs
   itself. Web means port 443, mail port 993, FTP port 21. What does not take a connection three times in a row counts as
-  not available.
+  not available. The staff [get a mail](mail.md#what-is-sent-and-to-whom) when that happens and when the server answers again,
+  **Reports → Health** shows it for as long as it lasts, and [notifications](notifications.md) can tell others.
 - **Status address**: an address on the server that answers with its load and with the seconds since it was started.
 
 ```json

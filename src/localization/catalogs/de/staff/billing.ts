@@ -307,8 +307,12 @@ export const billing: StaffTexts["billing"] = {
     accept: "Aufgeben",
     acceptQuestion: (amount: string) => `Streitfall über ${amount} aufgeben`,
     acceptConsequence: "Das Geld bleibt bei der Kundschaft; die Zahlung wird ausgebucht; nicht rückgängig zu machen",
-    takenBack: "Zahlung ausgebucht; die Rechnungen sind wieder offen",
-    notTakenBack: "Zahlung noch in den Büchern, da nur ein Teil strittig war oder schon erstattet wurde",
+    outcome: {
+      won: "Zahlung bleibt",
+      takenBack: "Zahlung ausgebucht; die Rechnungen sind wieder offen",
+      refunded: "Erstattung durch den Zahlungsanbieter gebucht",
+      left: "Zahlung noch in den Büchern, da nur ein Teil strittig war, schon erstattet wurde oder als Guthaben verbraucht ist",
+    },
     evidenceTitle: "Nachweise",
     evidence: {
       productDescription: "Verkaufter Dienst",

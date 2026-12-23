@@ -136,6 +136,19 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
     }),
   );
 
+  test.effect("are not kept with a pattern that nothing could be checked with", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const behind = field("tax_office", { shape: { _tag: "Lines", pattern: "(?=a)a" } });
+      assert.strictEqual(yield* Desk.answerOf(define(ada, behind)), "field_pattern_unreadable");
+      const fieldId = yield* define(ada, field("tax_office"));
+      const edited = operation(CustomFields.edit(customers, fieldId, behind)).pipe(Desk.asAdmin(ada));
+      assert.strictEqual(yield* Desk.answerOf(edited), "field_pattern_unreadable");
+      const [kept] = yield* inquiry(CustomFields.list(customers));
+      assert.deepStrictEqual(kept?.shape, field("tax_office").shape);
+    }),
+  );
+
   test.effect("ask where customers come from in one field only", () =>
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");

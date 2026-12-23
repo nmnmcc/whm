@@ -34,6 +34,7 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "查看客户",
     states: {
       sent: "已发送",
+      returned: "已退回",
       failed: "未发送",
       withheld: "已暂缓",
     },
@@ -59,6 +60,7 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "自动邮件，例如外出自动回复",
+      returned: "邮件退回通知",
       own: "发件人为运营方自己的地址",
       filtered: "不想接收的邮件",
       too_many: "该发件人短时间内邮件过多",

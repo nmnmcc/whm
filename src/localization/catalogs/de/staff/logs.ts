@@ -33,6 +33,7 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "Kundenkonto anzeigen",
     states: {
       sent: "Gesendet",
+      returned: "Zurückgekommen",
       failed: "Nicht gesendet",
       withheld: "Zurückgehalten",
     },
@@ -58,6 +59,7 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "Automatische E-Mail, etwa eine Abwesenheitsnotiz",
+      returned: "Meldung über eine zurückgekommene E-Mail",
       own: "Absender mit einer Adresse des Betreibers",
       filtered: "Unerwünschte E-Mail",
       too_many: "Zu viele E-Mails dieses Absenders in kurzer Zeit",

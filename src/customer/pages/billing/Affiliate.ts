@@ -97,7 +97,7 @@ const Earnings = Html.component({
                 {
                   name: own.state,
                   cell: ({ maturesOn, reversed }) =>
-                    reversed
+                    reversed || maturesOn === null
                       ? Status(h, "quiet", own.reversed)
                       : maturesOn > today
                         ? Status(h, "warn", own.openUntil(format.day(maturesOn)))

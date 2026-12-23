@@ -33,12 +33,12 @@ import {
   type Printed,
   type Question,
   questionOf,
-  Questions,
   shownOf,
 } from "#domain/CustomFields";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, DepartmentId, FieldId, ProductId, ServiceId, TicketId } from "#domain/Ids";
 import * as Problem from "#domain/Problem";
+import { Questions, SoundField } from "#domain/Questions";
 import { inEachLanguage } from "#localization/Catalogs";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -102,7 +102,7 @@ export const list = Effect.fn("CustomFields.list")(function* (owner: FieldOwner)
 
 const kinds = { Customers: "customers", Product: "product", Department: "department" } as const;
 
-const columnsOf = (owner: FieldOwner, input: FieldInput) => ({
+const columnsOf = (owner: FieldOwner, input: SoundField) => ({
   ...input,
   of: kinds[owner._tag],
   productId: owner._tag === "Product" ? owner.productId : null,
@@ -110,6 +110,12 @@ const columnsOf = (owner: FieldOwner, input: FieldInput) => ({
   // A department asks all of its fields with every ticket.
   asked: owner._tag === "Department" || input.asked,
 });
+
+const isSound = Schema.is(SoundField);
+const sound = (input: FieldInput) =>
+  isSound(input)
+    ? Effect.succeed(input)
+    : Effect.fail(new Refused({ rule: "field_pattern_unreadable", part: "shape.pattern" }));
 
 const saved = Effect.fnUntraced(function* ({ name }: Pick<FieldInput, "name">) {
   const { translate } = yield* officeWording;
@@ -139,11 +145,10 @@ const present = Effect.fnUntraced(function* (owner: FieldOwner) {
 
 export const add = Effect.fn("CustomFields.add")(function* (owner: FieldOwner, input: FieldInput) {
   const writer = yield* Writer;
+  const columns = columnsOf(owner, yield* sound(input));
   yield* present(owner);
   yield* forgetOrigin(input);
-  const { id } = yield* known(
-    first(writer.insert(fields).values(columnsOf(owner, input)).returning({ id: fields.id })),
-  );
+  const { id } = yield* known(first(writer.insert(fields).values(columns).returning({ id: fields.id })));
   yield* saved(input);
   return id;
 });
@@ -152,18 +157,19 @@ export const add = Effect.fn("CustomFields.add")(function* (owner: FieldOwner, i
 const prefixField = (
   key: FieldKey,
   { description, name, position }: Pick<FieldInput, "description" | "name" | "position">,
-): FieldInput => ({
-  key,
-  name,
-  description,
-  shape: { _tag: "Line", most: 63, pattern: "(?i)[a-z0-9]([a-z0-9-]*[a-z0-9])?" },
-  staffOnly: false,
-  required: false,
-  asked: true,
-  onInvoice: false,
-  origin: false,
-  position,
-});
+): SoundField =>
+  SoundField.make({
+    key,
+    name,
+    description,
+    shape: { _tag: "Line", most: 63, pattern: "(?i)[a-z0-9]([a-z0-9-]*[a-z0-9])?" },
+    staffOnly: false,
+    required: false,
+    asked: true,
+    onInvoice: false,
+    origin: false,
+    position,
+  });
 
 const serverFields = [
   prefixField(FieldKey.make("ns1_prefix"), {
@@ -202,8 +208,9 @@ export const edit = Effect.fn("CustomFields.edit")(function* (owner: FieldOwner,
   if (field.shape._tag !== input.shape._tag && kept !== undefined) {
     return yield* new Refused({ rule: "field_kind_kept" });
   }
+  const columns = columnsOf(owner, yield* sound(input));
   yield* forgetOrigin(input, id);
-  yield* writer.update(fields).set(columnsOf(owner, input)).where(eq(fields.id, id));
+  yield* writer.update(fields).set(columns).where(eq(fields.id, id));
   return yield* saved(input);
 });
 

@@ -173,16 +173,18 @@ export const hestiacp: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http
     open: (server, settings) => {
       const { run, send, user } = connect(http, server);
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;
+      /** Whether a user is that of the service. One of the same name may be someone else's. */
+      const isOf = ({ owner, username }: Account) =>
+        Effect.map(user(username), ({ CONTACT }) => CONTACT === owner.email);
       const isSuspended = (username: string) => Effect.map(user(username), ({ SUSPENDED }) => SUSPENDED === "yes");
       return {
         create: Effect.fn("HestiaCP.create")(function* (account) {
           const { domain, owner, username } = account;
           const password = yield* passwordOf(account);
           const name = nameIn(owner.name);
-          // A user of the same name may be someone else's.
           yield* once(
             run("v-add-user", username, password, owner.email, packageOf(account), ...(name === "" ? [] : [name])),
-            Effect.map(user(username), ({ CONTACT }) => CONTACT === owner.email),
+            isOf(account),
           );
           yield* run("v-change-user-language", username, languages[owner.language]);
           if (domain !== null) {
@@ -193,6 +195,12 @@ export const hestiacp: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http
             );
           }
           return { username, data: {} };
+        }),
+        earlier: Effect.fn("HestiaCP.earlier")(function* (account) {
+          const { username } = account;
+          const { code } = yield* send("v-list-user", username, "json");
+          const isThere = code !== notFound && (yield* isOf(account));
+          return isThere ? Option.some({ username, data: {} }) : Option.none();
         }),
         // HestiaCP keeps no reason.
         suspend: ({ username }) => once(run("v-suspend-user", username), isSuspended(username)),

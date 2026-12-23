@@ -3,9 +3,9 @@ import { Array, Option, pipe, Record, Result, Schema, Struct } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
 import { isOrderable } from "#domain/Cart";
-import { withAnswers, withQuestions } from "#domain/CustomFields";
 import { ProductId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
+import { withAnswers, withQuestions } from "#domain/Questions";
 import type { SellableProduct } from "#domain/Selling";
 import { OwnFees, Sale, SoldCart, SoldDomain, SoldProduct } from "#domain/Selling";
 

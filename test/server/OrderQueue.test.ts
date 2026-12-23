@@ -16,7 +16,7 @@ import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
 import * as Judging from "#server/Judging";
 import * as Logs from "#server/Logs";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Selling from "#server/Selling";
 import * as Withdrawals from "#server/Withdrawals";
@@ -372,11 +372,13 @@ layer(World.layer, { buildPerTest: true })("What accepting an order does", (test
       const { order: other } = yield* World.order(id, hosted(plan, "ada.example"));
       const [service] = (yield* viewOf(order.id)).services;
       assert(service !== undefined);
-      const failure = yield* operation(
-        Failures.record({ _tag: "Provision", serviceId: service.id, work: "create" }, "ada.example", {
-          _tag: "Elsewhere",
-          detail: "The disk is full.",
-        }),
+      const failure = yield* known(
+        operation(
+          Failures.record({ _tag: "Provision", serviceId: service.id, work: "create" }, "ada.example", {
+            _tag: "Elsewhere",
+            detail: "The disk is full.",
+          }),
+        ),
       );
       const failures = (yield* viewOf(order.id)).failures;
       assert.deepStrictEqual(Array.map(failures, Struct.get("id")), [failure]);

@@ -8,10 +8,12 @@ export const health = {
     well: "Everything in order",
     fine: "In order",
     check: {
+      ServerSilent: "Servers",
       DailyWorkLate: "Daily work",
       JobsWaiting: "Waiting time of jobs",
       MailsOnlyLogged: "Mail server",
       MailsNotSent: "Sending of mails",
+      MailsReturned: "Delivery of mails",
       WorkFailed: "Completion of jobs",
       SystemSilent: "Connected systems",
       HookFailing: "Notifications",
@@ -25,6 +27,8 @@ export const health = {
       ClocksApart: "Clocks",
       OneStepOnly: "Two-step sign-in with full access",
     },
+    ServerSilent: (name: string, checks: string, moment: string) =>
+      `Server ${name} not available since ${moment}: ${checks}`,
     DailyWorkLate: {
       never: "Daily work never done; no invoices, reminders or suspensions until then",
       since: (moment: string) => `Daily work last done on ${moment}; no invoices, reminders or suspensions since`,
@@ -39,6 +43,11 @@ export const health = {
       plural(mails, {
         one: `${mails.text} mail of the last 7 days not sent`,
         other: `${mails.text} mails of the last 7 days not sent`,
+      }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        one: `${mails.text} mail of the last 7 days came back`,
+        other: `${mails.text} mails of the last 7 days came back`,
       }),
     WorkFailed: (jobs: Count) => plural(jobs, { one: `${jobs.text} failed job`, other: `${jobs.text} failed jobs` }),
     SystemSilent: (name: string, calls: Count) =>

@@ -21,6 +21,7 @@ import {
 } from "./Ids.ts";
 import { Message } from "./Message.ts";
 import { AuthorityName, GatewayName, ModuleName } from "./Modules.ts";
+import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
 import { FileKind } from "./Stores.ts";
 import { Email, HostName } from "./Text.ts";
@@ -99,6 +100,8 @@ export const Job = Schema.TaggedUnion({
   Registrar: { domainId: DomainId, work: DomainJob },
   /** Pays an invoice with the payment method kept for it. */
   Charge: { invoiceId: InvoiceId },
+  /** Books money that has moved, of which a provider told at a time and which could not be booked then. */
+  Book: { gateway: GatewayName, event: MoneyMoved, toldAt: Schema.DateTimeUtcFromString },
   /** Has a processor forget a payment method that is no longer kept here. */
   Forget: { gateway: GatewayName, token: Schema.Uint8ArrayFromBase64Url },
   /** By its ID a repeated attempt knows who has got the mail already. */
@@ -117,6 +120,8 @@ export const Job = Schema.TaggedUnion({
   Deliver: { deliveryId: DeliveryId, invoiceId: InvoiceId },
   /** Takes in what has arrived in a mailbox. */
   Mailbox: { accountId: MailAccountId },
+  /** Takes in one mail that could not be taken in together with the others. */
+  File: { accountId: MailAccountId, validity: Schema.BigIntFromString, uid: Schema.Int, size: Schema.Int },
   /** Asks the panel of a server what each of its services uses on a day. */
   Usage: { serverId: ServerId, day: CalendarDate },
   Daily: { runId: DailyRunId },
@@ -124,8 +129,10 @@ export const Job = Schema.TaggedUnion({
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
   /** Moves the files of a kind that do not lie where such files go. */
   Move: { kind: FileKind },
-  /** Makes a copy of everything, and removes those that are old. */
+  /** Makes a copy of everything. */
   Backup: {},
+  /** Removes the copies that are older than they are to be kept. */
+  Prune: {},
 });
 export type Job = typeof Job.Type;
 
@@ -144,6 +151,7 @@ export const Task = Schema.Literals([
   ...ServiceJob.literals,
   ...DomainJob.literals,
   "charge",
+  "book",
   "forget",
   "mail",
   "tell",
@@ -153,11 +161,13 @@ export const Task = Schema.Literals([
   "taxRates",
   "deliver",
   "mailbox",
+  "file",
   "usage",
   "daily",
   "look",
   "move",
   "backup",
+  "prune",
 ]);
 export type Task = typeof Task.Type;
 
@@ -165,6 +175,7 @@ export const taskOf = Job.match({
   Provision: ({ work }): Task => work,
   Registrar: ({ work }): Task => work,
   Charge: (): Task => "charge",
+  Book: (): Task => "book",
   Forget: (): Task => "forget",
   Mail: (): Task => "mail",
   Tell: (): Task => "tell",
@@ -174,11 +185,13 @@ export const taskOf = Job.match({
   TaxRates: (): Task => "taxRates",
   Deliver: (): Task => "deliver",
   Mailbox: (): Task => "mailbox",
+  File: (): Task => "file",
   Usage: (): Task => "usage",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   Move: (): Task => "move",
   Backup: (): Task => "backup",
+  Prune: (): Task => "prune",
 });
 
 /** The record that a job is about, if it is about one. */
@@ -186,6 +199,8 @@ export const matterOf = Job.match({
   Provision: ({ serviceId: id }): Matter => ({ _tag: "Service", id }),
   Registrar: ({ domainId: id }): Matter => ({ _tag: "Domain", id }),
   Charge: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  // What was paid may be several invoices, or one that is not there.
+  Book: () => null,
   Forget: () => null,
   Deliver: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Mail: ({ recipient }): Matter | null =>
@@ -198,10 +213,12 @@ export const matterOf = Job.match({
   TaxRates: () => null,
   Look: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
+  File: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   Usage: () => null,
   Daily: () => null,
   Move: () => null,
   Backup: () => null,
+  Prune: () => null,
 });
 
 /** Why a job was given up. */

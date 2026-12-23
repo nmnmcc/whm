@@ -13,7 +13,7 @@ import {
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
-import type { MailFilter, StaffMailFilter } from "#domain/Mail";
+import type { MailFilter, MailState, StaffMailFilter } from "#domain/Mail";
 import { type Addressed, Audience, type Belongings, type Mailing, type Meant, topicOf } from "#domain/Mailings";
 import { type Draft, kinds, Matter, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
@@ -143,6 +143,7 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
 
 const content = { language: true, body: true } as const;
 const staffEntry = {
+  returned: true,
   id: true,
   recipient: true,
   subject: true,
@@ -209,6 +210,14 @@ export const ownMail = Effect.fn("Mails.ownMail")(function* (id: EmailLogId, rea
   return { ...first, recipients: Array.map([first, ...others], ({ recipient }) => recipient) };
 });
 
+/** What the log says of a mail in each state. */
+const outcomes = {
+  sent: { sentAt: { isNotNull: true }, returned: { isNull: true } },
+  returned: { returned: { isNotNull: true } },
+  failed: { error: { isNotNull: true } },
+  withheld: { sentAt: { isNull: true }, error: { isNull: true } },
+} as const satisfies Record<MailState, unknown>;
+
 /** All mails, or those about one customer, also if they could not be sent. */
 export const log = Effect.fn("Mails.log")(function* (
   { before, search, state }: StaffMailFilter,
@@ -223,8 +232,7 @@ export const log = Effect.fn("Mails.log")(function* (
         id: after(before),
         customerId: given(customerId),
         ...(search === undefined || search === "" ? {} : { OR: [{ subject: like }, { recipient: like }] }),
-        sentAt: given(state === undefined ? undefined : state === "sent" ? { isNotNull: true } : { isNull: true }),
-        error: given(state === "failed" ? { isNotNull: true } : state === "withheld" ? { isNull: true } : undefined),
+        ...(state === undefined ? {} : outcomes[state]),
       },
       orderBy: { id: "desc" },
       limit: size + 1,

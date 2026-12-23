@@ -3,7 +3,6 @@
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 
 import { Array, Match, Schema } from "effect";
-import { Base64Url } from "effect/encoding";
 
 import type { PasskeyAlgorithm, PasskeyCreated, PasskeyOffer, PasskeyProof, PasskeyRequest } from "#domain/Passkeys";
 
@@ -37,11 +36,11 @@ export const make = (name: string, { algorithm = -7, counts = false, verifies = 
   const present = verifies ? 0x05 : 0x01;
   let signed = 0;
 
-  const said = (type: string, challenge: Uint8Array, changes: object) =>
+  const said = (type: string, challenge: string, changes: object) =>
     bytesOf(
       written({
         type,
-        challenge: Base64Url.encode(challenge),
+        challenge,
         origin: "https://my.example",
         crossOrigin: false,
         ...changes,
@@ -54,23 +53,21 @@ export const make = (name: string, { algorithm = -7, counts = false, verifies = 
   };
 
   return {
-    create: ({ challenge, host }: PasskeyOffer, changes: object = {}): PasskeyCreated => ({
-      credential,
-      algorithm,
-      clientData: said("webauthn.create", challenge, changes),
-      authenticatorData: data(host, present + 0x40, joined(new Uint8Array(16), [0, credential.length], credential)),
-      publicKey: new Uint8Array(publicKey.export({ type: "spki", format: "der" })),
+    create: ({ challenge, rp }: PasskeyOffer, changes: object = {}): PasskeyCreated => ({
+      id: credential,
+      response: {
+        clientDataJSON: said("webauthn.create", challenge, changes),
+        authenticatorData: data(rp.id, present + 0x40, joined(new Uint8Array(16), [0, credential.length], credential)),
+        publicKey: new Uint8Array(publicKey.export({ type: "spki", format: "der" })),
+        publicKeyAlgorithm: algorithm,
+      },
     }),
-    show: ({ challenge, host }: PasskeyRequest, changes: object = {}): PasskeyProof => {
-      const clientData = said("webauthn.get", challenge, changes);
-      const authenticatorData = data(host, present);
-      const all = joined(authenticatorData, digestOf(clientData));
-      return {
-        credential,
-        clientData,
-        authenticatorData,
-        signature: new Uint8Array(sign(algorithm === -8 ? null : "sha256", all, privateKey)),
-      };
+    show: ({ challenge, rpId }: PasskeyRequest, changes: object = {}): PasskeyProof => {
+      const clientDataJSON = said("webauthn.get", challenge, changes);
+      const authenticatorData = data(rpId, present);
+      const all = joined(authenticatorData, digestOf(clientDataJSON));
+      const signature = new Uint8Array(sign(algorithm === -8 ? null : "sha256", all, privateKey));
+      return { id: credential, response: { clientDataJSON, authenticatorData, signature } };
     },
     /** Has it count as if it had signed this often. */
     recount: (times: number) => {

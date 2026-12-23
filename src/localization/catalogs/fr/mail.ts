@@ -501,6 +501,21 @@ export const mail: Messages["mail"] = {
         "Le litige se trouve ici :\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "Litige tranché : {{amount}} de {{customer}}",
+      body: paragraphs(
+        "Le litige de {{customer}} sur {{amount}} du paiement {{payment}} via {{provider}} est tranché.",
+        "{{event}}",
+        "Le litige se trouve ici :\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "Remboursement en échec : {{customer}}",
+      body: paragraphs(
+        "{{customer}} n’a pas reçu un remboursement : {{event}}",
+        "Ce qui a été comptabilisé reste en l’état jusqu’à ce que vous le régliez. Le paiement se trouve ici :\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "Facture électronique pour {{customer}} : {{event}}",
       body: paragraphs(
@@ -508,6 +523,22 @@ export const mail: Messages["mail"] = {
         "Client : {{customer}}",
         given("reason", "Réponse du point d’accès : {{reason}}"),
         "La facture se trouve ici :\n{{link}}",
+      ),
+    },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "Chaque minute, wsctl essaie de joindre le serveur depuis la machine où il fonctionne. Le dernier résultat se trouve ici :\n{{link}}",
+      ),
+    },
+    StaffMailReturned: {
+      subject: "E-mail à {{email}} retourné",
+      body: paragraphs(
+        "L’e-mail « {{subject}} » n’a pas pu être remis à {{email}}.",
+        given("customer", "Client : {{customer}}"),
+        "Réponse du serveur de messagerie : {{reason}}",
+        "Personne ne lit sans doute ce qui est envoyé à cette adresse. Les autres e-mails qui en reviennent ne vous sont pas signalés pendant un mois. L’e-mail se trouve ici :\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {
@@ -544,10 +575,13 @@ export const mail: Messages["mail"] = {
     see_invoice: "Voir la facture",
     see_notes: "Voir les notes",
     see_order: "Ouvrir la commande",
+    see_payment: "Ouvrir le paiement",
     see_pay_methods: "Voir les moyens de paiement",
     see_project: "Voir le projet",
     see_quote: "Voir le devis",
     see_service: "Voir le service",
+    see_mail: "Voir l’e-mail",
+    see_servers: "Voir les serveurs",
     see_statement: "Voir le relevé",
     see_ticket: "Ouvrir la demande",
     see_todo: "Ouvrir la tâche",

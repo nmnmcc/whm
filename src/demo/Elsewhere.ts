@@ -165,6 +165,7 @@ const panels = Effect.map(
         accounts
           .set(username, { plan: options["package"] ?? plan, isSuspended: false, domain })
           .pipe(Effect.orDie, Effect.as({ username, data: {} })),
+      earlier: ({ username }) => Effect.map(Effect.orDie(accounts.get(username)), Option.as({ username, data: {} })),
       suspend: ({ username }) => change(username, { isSuspended: true }),
       unsuspend: ({ username }) => change(username, { isSuspended: false }),
       terminate: ({ username }) => Effect.orDie(accounts.remove(username)),
@@ -324,13 +325,13 @@ const registry = Effect.map(Elsewhere, ({ domains }) => ({
   isTaken: (name: HostName) => String.split(".")(name)[0].length <= longestTaken,
 }));
 
-/** What the processor keeps of a payment: one and a half percent. */
 /** What the payment provider of the demo holds in a currency of the sample. */
 const held = (amount: number, code: string): Money => ({
   amount: Amount.make(amount),
   currency: { code: CurrencyCode.make(code), decimals: 2 },
 });
 
+/** What the processor keeps of a payment: one and a half percent. */
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
 
 /** The providers whose plugins have no fake of their channel yet are played here, below their driver. */
@@ -495,9 +496,9 @@ const mailboxes = Mailboxes.of({
   open: () =>
     Effect.succeed({
       validity: 1n,
-      waiting: [],
-      isMore: false,
-      read: () => refused("There is no such mail here."),
+      besides: () => Effect.succeed({ mails: [], isMore: false, gone: [] }),
+      read: () => Effect.succeedNone,
+      isOpen: Effect.succeed(true),
       remove: () => Effect.void,
     }),
 });

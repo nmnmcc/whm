@@ -13,7 +13,7 @@ import type { CurrencyView } from "#domain/Currencies";
 import { ProductId, type TraitId } from "#domain/Ids";
 import { fieldsOf, ModuleSettings, PanelName, PanelPlan, panels } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
-import { Delivery, type Payment, ProductInput, type ProductView } from "#domain/Products";
+import { Delivery, type Payment, type ProductEntry, ProductInput, type ProductView } from "#domain/Products";
 import { type DaysAhead, earliest } from "#domain/Renewals";
 import { ProductKind, Quantities, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -173,7 +173,13 @@ export const ProductInputs = <M>(
   const [inStore, addons] = Array.partition(rest, (other) =>
     other.place === null ? Result.fail(other) : Result.succeed(other),
   );
-  const exchanges = place === null ? addons : inStore;
+  const isAlike = ({ isFeature, module }: ProductEntry) =>
+    isFeature === (delivery._tag === "Feature") && module === (delivery._tag === "Account" ? delivery.plan.name : null);
+  // What is chosen already stays in sight, so that it can be taken out.
+  const exchanges = Array.filter(
+    place === null ? addons : inStore,
+    (other) => isAlike(other) || Array.contains(whole.value.upgrades, other.id),
+  );
   const listed = <Id extends string>(
     entries: ReadonlyArray<{ readonly id: Id; readonly name: Parameters<Wording["translate"]>[0] }>,
   ) => Array.map(entries, ({ id, name }) => ({ value: id, label: words.translate(name) }));

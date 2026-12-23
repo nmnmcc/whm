@@ -326,7 +326,6 @@ export type ColumnName<Name extends ReportName = ReportName> = {
   readonly [N in Name]: keyof (typeof reports)[N]["columns"];
 }[Name];
 
-/** The first and the last day. Without them it is the last twelve months, the current one included. */
 /** How many rows are shown. The file has all of them. */
 export const mostRows = 500;
 

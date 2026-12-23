@@ -22,9 +22,17 @@ export const explained = <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>)
     Effect.fail(new Refused({ rule: rules[reason], detail })),
   );
 
-/** Tells customers only whether it is worth trying again. What the other system said is for the staff. */
+/**
+ * Tells customers only whether it is worth trying again. What the other system
+ * said is for the staff, and stands in the log.
+ */
 export const summarized = <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) =>
-  Effect.catchIf(effect, isFromElsewhere, ({ reason }) => Effect.fail(new Refused({ rule: rules[reason] })));
+  Effect.catchIf(effect, isFromElsewhere, ({ detail, reason }) =>
+    Effect.andThen(
+      Effect.logWarning("Another system did not do what a customer wanted", { reason, detail }),
+      Effect.fail(new Refused({ rule: rules[reason] })),
+    ),
+  );
 
 const wishes = { limit: 60, window: "10 minutes" } as const;
 

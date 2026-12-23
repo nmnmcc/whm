@@ -29,7 +29,9 @@ What was given up is in **Reports → Failed work**, and the staff get a mail ab
 again**. If you did it by hand, press **Dismiss**.
 
 Each call and its answer is in **Reports → Module calls**, without passwords and keys, for as many days as **Keep the module log for**
-says. wsctl waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
+says. A customer is only told that something did not work, and there you see why. The searches for free names and the daily
+look at what services use are not in there, as they would hide the rest: what goes wrong with them is in the log of wsctl.
+wsctl waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
 is made twice and no domain is ordered twice.
 
 ## Panels
@@ -387,9 +389,9 @@ as `nbg1`.
 - The name of a machine is the domain of its service, or else the user name that wsctl chose. Hetzner wants it to be
   unique in the project, so give the machines of all customers different domains.
 - Hetzner takes no root password. wsctl gives the machine cloud-init user data that sets the password of the service for
-  `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init, and the
-  password is written in the user data, which Hetzner keeps with the machine. Customers should change it once they have
-  signed in, or have Hetzner choose a new one.
+  `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init. Hetzner keeps
+  the user data with the machine, and every program on the machine can read it there, so it has only a hash of the
+  password.
 - A new password of root is one that Hetzner chooses. It can set it only on a machine that runs, with the QEMU guest
   agent.
 - To suspend means to turn the machine off, hard, and to reactivate to turn it on. Hetzner has nothing in between.
@@ -710,13 +712,15 @@ can be paid back.
 | Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                      |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
-notification, or because wsctl asked. If a payment cannot be booked, for example because it is in another currency,
-**Reports → Module calls** has it as `booking`, since the money has moved.
+notification, or because wsctl asked. What cannot be booked although the money has
+moved, for example because it is in another currency, is in **Reports → Failed work**, and the staff get a mail. It stays
+there until somebody has decided: **Try again** books it once the cause is gone, and **Dismiss** leaves it out of the books.
+The invoice that was paid waits meanwhile. Nobody is reminded of it, or charged for it again.
 
 A provider that takes only some currencies says which in its form once it is set up, and can be switched on only once one
 of them is among yours. Customers see it for an invoice in another currency only if its way of payment converts to one that it takes.
-When a provider tells later that a refund failed, the history of the account says so once, with the provider's reason.
-What was booked for the refund stays, and staff settle it.
+When a provider tells later that a refund failed, the history of the account says so once, with the provider's reason, and
+the staff get a mail. What was booked for the refund stays, and staff settle it.
 
 ### Stripe
 
@@ -829,8 +833,8 @@ a payment of nothing. Each kept payment method has a customer of its own at Moll
 is removed.
 
 A refund is booked when Mollie has paid it, some hours after it was asked for. A chargeback cannot be answered through
-Mollie: it takes the payment back as a lost [dispute](billing.md#disputes-and-payments-taken-back), which shows **Won** if
-Mollie reverses it. Mollie tells balances only to an access token of an organization, not to an API key, so **Billing →
+Mollie: it takes the payment back as a lost [dispute](billing.md#disputes-and-payments-taken-back), which is **Won** if
+Mollie reverses it, and then the payment is back. Mollie tells balances only to an access token of an organization, not to an API key, so **Billing →
 Balances** does not show them.
 
 The card numbers are typed into the page of Mollie alone. Mollie does not name a self-assessment of the card industry for its
@@ -906,7 +910,7 @@ and New Zealand dollars; customers choose the way of debit where their bank and 
 A debit that the bank refuses is unpaid again, and the customer gets a mail. One that fails after GoCardless said it had
 arrived, and one that the customer takes back at their bank, take the payment back as a lost
 [dispute](billing.md#disputes-and-payments-taken-back), which nobody can answer. If the bank cancels such a chargeback
-later, the dispute shows **Won**, and staff enter the payment again. A mandate that the customer cancels at their bank is
+later, the dispute is **Won**, and the payment is back. A mandate that the customer cancels at their bank is
 removed from the kept payment methods. A refund is booked when GoCardless has paid it.
 
 ### Providers in China

@@ -73,7 +73,7 @@ export const giveService = Effect.fn("Holdings.giveService")(function* (id: Serv
       const unpaid = yield* Effect.forEach(all, (one) =>
         Effect.map(
           Services.unpaidLines(one.id),
-          Array.some((line) => isFirstPayment(line, one)),
+          Array.some((line) => isFirstPayment(line, one) || Services.isMade(line)),
         ),
       );
       if (Array.some(unpaid, (isUnpaid) => isUnpaid)) return yield* refuse("handover_unpaid");

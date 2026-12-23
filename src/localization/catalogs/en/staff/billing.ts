@@ -306,8 +306,12 @@ export const billing = {
     accept: "Give up",
     acceptQuestion: (amount: string) => `Give up dispute of ${amount}`,
     acceptConsequence: "The customer keeps the money; the payment leaves the books; cannot be undone",
-    takenBack: "Payment out of the books; its invoices are unpaid again",
-    notTakenBack: "Payment still in the books, as only a part was disputed or refunded before",
+    outcome: {
+      won: "Payment kept",
+      takenBack: "Payment out of the books; its invoices are unpaid again",
+      refunded: "Refund by the payment provider booked",
+      left: "Payment still in the books, as only a part was disputed, refunded before or is spent as credit",
+    },
     evidenceTitle: "Evidence",
     evidence: {
       productDescription: "Service sold",

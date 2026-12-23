@@ -1,5 +1,6 @@
 /** The products on sale: what staff see and change of them. */
-import { and, asc, eq, inArray, ne, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -16,7 +17,6 @@ import {
   type ProductStart,
   type ProductView,
 } from "#domain/Products";
-import type { CurrencyCode } from "#domain/Text";
 import { resolve } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
@@ -51,6 +51,7 @@ export const list = Database.use(({ read }) =>
       slug: products.slug,
       kind: products.kind,
       module: products.module,
+      isFeature: sql<boolean>`${products.feature} is not null`,
       payType: products.payType,
       stock: products.stock,
       hidden: products.hidden,
@@ -142,7 +143,6 @@ const columnsOf = Effect.fnUntraced(function* (input: ProductInput) {
 /** Connects a product with what can be had with it, and with what it can be changed to. */
 const connect = Effect.fnUntraced(function* (productId: ProductId, input: ProductInput) {
   const writer = yield* Writer;
-  yield* writer.delete(productUpgrades).where(eq(productUpgrades.productId, productId));
   yield* writer
     .delete(productAddons)
     .where(or(eq(productAddons.productId, productId), eq(productAddons.addonId, productId)));
@@ -167,9 +167,29 @@ const connect = Effect.fnUntraced(function* (productId: ProductId, input: Produc
   if (had.length > 0) yield* writer.insert(productTraits).values(had);
 });
 
-/** Takes a product out of what its section says of it: what it has there, and that it is recommended if it moves on. */
-const leave = Effect.fnUntraced(function* (productId: ProductId, { place }: ProductInput) {
+/**
+ * Takes a product out of what its section says of it: what it has there, and that it is recommended if it moves on.
+ * What can be changed to it stays only as long as both are set up in the same way.
+ */
+const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, place }: ProductInput) {
   const writer = yield* Writer;
+  const { feature, module } = yield* deliveryColumns(delivery);
+  const others = alias(products, "others");
+  const isOtherwise = or(
+    sql`${others.module} is distinct from ${module}`,
+    Predicate.isNull(feature) ? isNotNull(others.feature) : isNull(others.feature),
+  );
+  yield* writer
+    .delete(productUpgrades)
+    .where(
+      or(
+        eq(productUpgrades.productId, productId),
+        and(
+          eq(productUpgrades.upgradeId, productId),
+          inArray(productUpgrades.productId, writer.select({ id: others.id }).from(others).where(isOtherwise)),
+        ),
+      ),
+    );
   yield* writer.delete(productTraits).where(eq(productTraits.productId, productId));
   yield* writer
     .delete(recommendations)
@@ -206,26 +226,32 @@ export const add = Effect.fn("Products.add")(function* (input: ProductInput) {
 interface Plain extends Pick<ProductInput, "delivery" | "hidden" | "kind" | "name" | "requireDomain"> {
   readonly groupId: ProductGroupId;
   readonly cycle: Cycle;
-  readonly prices: ReadonlyArray<{ readonly currency: CurrencyCode; readonly price: Amount.Amount }>;
+  /** What it costs in the default currency. In each of the others it costs what that is worth. */
+  readonly price: Amount.Amount;
 }
 
-const plainPayment = ({ cycle, prices }: Pick<Plain, "cycle" | "prices">): Payment => {
-  const fees = Array.map(prices, (fee) => ({ ...fee, setupFee: Amount.zero }));
-  if (cycle === "free") return { _tag: "Free" };
+const plainPayment = Effect.fnUntraced(function* ({ cycle, price }: Pick<Plain, "cycle" | "price">) {
+  if (cycle === "free") return Payment.make({ _tag: "Free" });
+  const own = yield* Currencies.standard;
+  const fees = Array.map(yield* Currencies.list, (currency) => ({
+    currency: currency.code,
+    price: convert(price, own, currency),
+    setupFee: Amount.zero,
+  }));
   return cycle === "onetime"
-    ? { _tag: "Onetime", prices: Array.map(fees, (fee) => ({ ...fee, cycle })) }
-    : { _tag: "Recurring", prices: Array.map(fees, (fee) => ({ ...fee, cycle })), ...usualTerms };
-};
+    ? Payment.make({ _tag: "Onetime", prices: Array.map(fees, (fee) => ({ ...fee, cycle })) })
+    : Payment.make({ _tag: "Recurring", prices: Array.map(fees, (fee) => ({ ...fee, cycle })), ...usualTerms });
+});
 
 /** Adds a product that is like most others. Its address in the store follows its name. */
-export const addPlain = Effect.fn("Products.addPlain")(function* ({ cycle, groupId, prices, ...said }: Plain) {
+export const addPlain = Effect.fn("Products.addPlain")(function* ({ cycle, groupId, price, ...said }: Plain) {
   const { settings } = yield* Office;
   return yield* add({
     ...said,
     place: { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])), traits: {} },
     description: {},
     suspendsParent: false,
-    payment: plainPayment({ cycle, prices }),
+    payment: yield* plainPayment({ cycle, price }),
     quantities: "one",
     setup: "payment",
     stock: null,
@@ -243,7 +269,6 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({ cycle, group
 
 /** Puts a product on sale, in a group that may be new as well. */
 export const start = Effect.fn("Products.start")(function* ({ cycle, group, kind, name, plan, price }: ProductStart) {
-  const own = yield* Currencies.standard;
   const groupId = group._tag === "New" ? yield* ProductGroups.addNamed(group.name, false) : group.id;
   return yield* addPlain({
     groupId,
@@ -254,10 +279,7 @@ export const start = Effect.fn("Products.start")(function* ({ cycle, group, kind
     requireDomain: kind !== "other",
     hidden: false,
     cycle,
-    prices: Array.map(yield* Currencies.list, (currency) => ({
-      currency: currency.code,
-      price: convert(price, own, currency),
-    })),
+    price,
   });
 });
 

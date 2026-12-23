@@ -487,6 +487,21 @@ export const mail: Messages["mail"] = {
         "A disputa está aqui:\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "Disputa decidida: {{amount}} de {{customer}}",
+      body: paragraphs(
+        "A disputa de {{customer}} sobre {{amount}} do pagamento {{payment}} via {{provider}} foi decidida.",
+        "{{event}}",
+        "A disputa está aqui:\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "Reembolso com falha: {{customer}}",
+      body: paragraphs(
+        "{{customer}} não recebeu um reembolso: {{event}}",
+        "O que foi registrado continua como está até você resolver. O pagamento está aqui:\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "Fatura eletrônica para {{customer}}: {{event}}",
       body: paragraphs(
@@ -494,6 +509,22 @@ export const mail: Messages["mail"] = {
         "Cliente: {{customer}}",
         given("reason", "Resposta do ponto de acesso: {{reason}}"),
         "A fatura está aqui:\n{{link}}",
+      ),
+    },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "A cada minuto, o wsctl tenta se conectar ao servidor a partir da máquina em que roda. O último resultado está aqui:\n{{link}}",
+      ),
+    },
+    StaffMailReturned: {
+      subject: "E-mail para {{email}} devolvido",
+      body: paragraphs(
+        "Não foi possível entregar o e-mail “{{subject}}” a {{email}}.",
+        given("customer", "Cliente: {{customer}}"),
+        "Resposta do servidor de e-mail: {{reason}}",
+        "Provavelmente ninguém lê o que é enviado a este endereço. Você não será avisado de outros que forem devolvidos de lá durante um mês. O e-mail está aqui:\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {
@@ -530,10 +561,13 @@ export const mail: Messages["mail"] = {
     see_invoice: "Ver fatura",
     see_notes: "Ver notas",
     see_order: "Abrir pedido",
+    see_payment: "Abrir pagamento",
     see_pay_methods: "Ver formas de pagamento",
     see_project: "Ver projeto",
     see_quote: "Ver orçamento",
     see_service: "Ver serviço",
+    see_mail: "Ver e-mail",
+    see_servers: "Ver servidores",
     see_statement: "Ver extrato",
     see_ticket: "Abrir chamado",
     see_todo: "Abrir tarefa",

@@ -1,0 +1,1 @@
+ALTER TABLE "taken_mails" ADD COLUMN "is_filed" boolean DEFAULT true NOT NULL;

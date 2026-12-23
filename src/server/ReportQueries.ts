@@ -320,7 +320,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     given: sql`${entries(question)},
       sold as (
         select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
-          count(*) as sold, count(*) filter (where ${services.status} in ('active', 'completed')) as active,
+          count(*) as sold, count(*) filter (where ${inArray(services.status, RunningServiceStatus.literals)}) as active,
           sum(${services.firstAmount}) as amount
         from ${services}
         join ${customers} on ${customers.id} = ${services.customerId}
@@ -541,7 +541,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       joined as (
         select ${monthOf(customers.createdAt, question)} as month, count(*) as customers,
           count(*) filter (where exists (
-            select from ${services} where ${services.customerId} = ${customers.id} and ${services.status} in ('active', 'completed')
+            select from ${services} where ${services.customerId} = ${customers.id} and ${inArray(services.status, RunningServiceStatus.literals)}
           )) as served
         from ${customers}
         where ${within(customers.createdAt, question)}
@@ -857,7 +857,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       server: servers.name,
       module: servers.module,
-      active: sql`count(*) filter (where ${services.status} in ('active', 'completed'))`,
+      active: sql`count(*) filter (where ${inArray(services.status, RunningServiceStatus.literals)})`,
       suspended: sql`count(*) filter (where ${services.status} = 'suspended')`,
       pending: sql`count(*) filter (where ${services.status} = 'pending')`,
       limit: servers.maxAccounts,
@@ -898,7 +898,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       join ${customers} on ${customers.id} = ${services.customerId}
       join ${products} on ${products.id} = ${services.productId}
       left join ${servers} on ${servers.id} = ${services.serverId}
-      where ${services.status} = 'active'
+      where ${inArray(services.status, RunningServiceStatus.literals)}
       order by greatest(
         ${shareOfLimit(sql`latest.disk_megabytes`, sql`latest.disk_limit`)},
         ${shareOfLimit(sql`latest.traffic_megabytes`, sql`latest.traffic_limit`)}

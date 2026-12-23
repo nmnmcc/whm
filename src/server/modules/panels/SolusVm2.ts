@@ -153,6 +153,10 @@ export const solusvm2: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http
       const { ask, existing, find, findMade, order } = connect(http, server);
 
       return {
+        earlier: Effect.fn("SolusVm2.earlier")(function* (account) {
+          const made = yield* findMade(account.id, yield* settingsFor(account, settings));
+          return Option.map(made, ({ id }) => ({ username: "root", data: { id: `${id}` } }));
+        }),
         create: Effect.fn("SolusVm2.create")(function* (account) {
           const wanted = yield* settingsFor(account, settings);
           const made = yield* findMade(account.id, wanted);

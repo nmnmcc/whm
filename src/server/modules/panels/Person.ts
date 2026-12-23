@@ -22,22 +22,33 @@ export const notTheirs = unreachable(
 );
 
 /**
- * Finds whoever gets an account, or makes them. All that a panel lets them do
- * with their other accounts, the customer can do with this one here, such as
- * choose a new password. So whoever has the address there is taken only if it
- * is known to be the customer's.
+ * Finds whoever gets an account, and whether somebody else has their address.
+ * All that a panel lets them do with their other accounts, the customer can do
+ * with this one here, such as choose a new password. So whoever has the address
+ * there is taken only if it is known to be the customer's.
  */
-export const personFor = Effect.fnUntraced(function* <A>({ others, owner }: Account, { add, known, named }: People<A>) {
+export const personAt = Effect.fnUntraced(function* <A>(
+  { others, owner }: Account,
+  { known, named }: Pick<People<A>, "known" | "named">,
+) {
   const found = yield* named;
-  if (owner.isProven && Option.isSome(found)) return found.value;
-  const before = yield* Effect.findFirstFilter(others, (data) =>
+  if (owner.isProven && Option.isSome(found)) return { person: found, isTaken: false };
+  const person = yield* Effect.findFirstFilter(others, (data) =>
     Effect.map(
       known(data),
       Result.fromOption(() => data),
     ),
   );
-  if (Option.isSome(before)) return before.value;
-  if (Option.isSome(found)) return yield* notTheirs;
+  return { person, isTaken: Option.isSome(found) };
+});
+
+/** Finds whoever gets an account, or makes them. */
+export const personFor = Effect.fnUntraced(function* <A>(account: Account, { add, ...people }: People<A>) {
+  const { isTaken, person } = yield* personAt(account, people);
+  if (Option.isSome(person)) return person.value;
+  if (isTaken) return yield* notTheirs;
+  const { owner } = account;
+  const { named } = people;
   return yield* add.pipe(
     // Another service of the same order may have come first.
     Effect.catchIf(isRefusal, (refusal) =>

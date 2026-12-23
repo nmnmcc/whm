@@ -312,8 +312,12 @@ export const billing: StaffTexts["billing"] = {
     accept: "Desistir",
     acceptQuestion: (amount: string) => `Desistir da disputa de ${amount}`,
     acceptConsequence: "O cliente fica com o dinheiro; o pagamento sai dos registros; não pode ser desfeito",
-    takenBack: "Pagamento fora dos registros; as faturas voltaram a ficar em aberto",
-    notTakenBack: "Pagamento ainda nos registros, pois foi contestado ou reembolsado só em parte",
+    outcome: {
+      won: "Pagamento mantido",
+      takenBack: "Pagamento fora dos registros; as faturas voltaram a ficar em aberto",
+      refunded: "Reembolso pelo provedor de pagamento registrado",
+      left: "Pagamento ainda nos registros, pois foi contestado ou reembolsado só em parte, ou já gasto como crédito",
+    },
     evidenceTitle: "Provas",
     evidence: {
       productDescription: "Serviço vendido",

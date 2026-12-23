@@ -12,9 +12,10 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
-import { questionOf, withAnswers, withQuestions } from "#domain/CustomFields";
+import { questionOf } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
+import { withAnswers, withQuestions } from "#domain/Questions";
 import { askedBy, MadeTicket, TicketForGuestInput, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
 

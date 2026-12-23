@@ -20,7 +20,7 @@ import type { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { QuoteAcceptance, QuoteInput, type QuoteSetback, type StaffQuoteView } from "#domain/Quotes";
+import { QuoteAcceptance, QuoteInput, QuoteRead, type QuoteSetback, type StaffQuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
@@ -91,10 +91,10 @@ const EditForm = Form.about("QuoteForm", QuoteId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-const AcceptanceForm = Form.about("QuoteAcceptanceForm", QuoteId, {
-  input: QuoteAcceptance,
+const AcceptanceForm = Form.about("QuoteAcceptanceForm", Schema.Struct({ id: QuoteId, ...QuoteRead.fields }), {
+  input: Schema.Struct(Struct.omit(QuoteAcceptance.fields, ["version"])),
   command: AcceptQuote,
-  args: (payload, id) => ({ params: { id }, payload }),
+  args: ({ notify }, { id, version }) => ({ params: { id }, payload: { notify, version } }),
 });
 
 const filled = Form.filled(QuoteInput);
@@ -208,7 +208,7 @@ export const Quote = Html.component({
         h.div.class("stack").children(
           h.p(consequence(quote)),
           AcceptanceForm(h, {
-            props: { subject: quote.id, initial: { notify: true } },
+            props: { subject: Struct.pick(quote, ["id", "version"]), initial: { notify: true } },
             onEmit: { Sent: ({ result }) => Message.Accepted({ invoice: result }) },
             view: (form) => {
               const fields = Fields.of(h, words, form);

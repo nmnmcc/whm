@@ -35,6 +35,7 @@ import {
 } from "#domain/Modules";
 import * as Problem from "#domain/Problem";
 import { HostName } from "#domain/Text";
+import { moduleName } from "#localization/Cells";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -527,6 +528,14 @@ export const formerAccessPoint = Effect.fn("Modules.formerAccessPoint")(function
   const found = yield* settingsOf(`accessPoint:${name}`);
   return Option.isSome(found) ? yield* drivers[name].open(found.value.settings) : yield* refuse("module_unavailable");
 });
+
+/** What staff call a module of a plugin, in the operator's own language. */
+export const nameOf = (module: string) =>
+  inquiry(
+    Effect.map(Effect.all([officeWording, named]), ([{ translate }, modules]) =>
+      moduleName(module, { modules, translate }),
+    ),
+  );
 
 /** Writes into the log what a module was asked to do, or has told. */
 export const log = (entry: Omit<typeof tables.moduleLogs.$inferInsert, "createdAt" | "id">) =>

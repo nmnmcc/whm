@@ -175,9 +175,6 @@ const panelOf = Effect.fnUntraced(function* (service: Services.Service) {
   const server = Predicate.isNull(service.serverId)
     ? undefined
     : yield* read.query.servers.findFirst({ where: { id: service.serverId } });
-  if (server !== undefined && Predicate.isNotNull(module) && server.module !== module) {
-    return yield* refuse("module_unavailable");
-  }
   const place =
     server === undefined || Predicate.isNull(module)
       ? undefined
@@ -235,7 +232,11 @@ interface Action<A, E1, R1, E2, R2> {
   readonly leaves?: "off" | "on";
   /** Refuses what the state of the service does not allow, and prepares the rest. */
   readonly begin: (service: Services.Service) => Effect.Effect<unknown, E1, R1>;
-  readonly ask: (panel: Panel.Panel, account: Panel.Account) => Effect.Effect<A, ModuleError>;
+  readonly ask: (
+    panel: Panel.Panel,
+    account: Panel.Account,
+    service: Services.Service,
+  ) => Effect.Effect<A, ModuleError>;
   /** What counts as the answer if the service is at no panel. */
   readonly otherwise: A;
   /** Records the answer. The service may have changed since the action began. */
@@ -256,7 +257,15 @@ const errandOf = Effect.fnUntraced(function* <A>(
   const holder = yield* holderOf(service);
   if (holder === undefined) {
     const { account, byHand, place } = yield* placeOf(service);
-    return { account, place, action: name, ask, byHand: byHand ? service : undefined };
+    // Nobody has anything to do for a service that was never set up, unless this sets it up.
+    const isAnything = name === "create" || isLiveService(service.status);
+    return {
+      account,
+      place,
+      action: name,
+      ask: (panel: Panel.Panel) => ask(panel, account, service),
+      byHand: byHand && isAnything ? service : undefined,
+    };
   }
   const isOn = leaves === undefined ? isRunningService(service.status) : leaves === "on";
   const { account, byHand, place } = yield* placeOf(holder, { id, isOn });
@@ -289,7 +298,7 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
       place === undefined
         ? otherwise
         : yield* errand
-            .ask(place.panel, account)
+            .ask(place.panel)
             .pipe(logged(place.module, errand.action, `${account.username} (${account.domain ?? id})`, customerId));
     // Another customer may have taken it over in the meantime.
     yield* operation(
@@ -479,12 +488,12 @@ export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: 
     record: (service, created) =>
       Effect.gen(function* () {
         const { settings, today } = yield* Office;
+        // The order may have been withdrawn while the panel was at work.
+        if (service.status !== "pending") return yield* provision(service.id, "terminateWithdrawn");
         if (created !== undefined) {
           const { username, data } = created;
           yield* Services.update(service.id, { username, moduleData: { ...service.moduleData, ...data } });
         }
-        // The order may have been withdrawn while the panel was at work.
-        if (service.status !== "pending") return yield* provision(service.id, "terminateWithdrawn");
         const product = yield* Services.productOf(service);
         yield* Services.update(service.id, {
           status: Services.runningStatus(service),
@@ -499,20 +508,21 @@ export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: 
   });
 
 /**
- * Whether the customer was billed for a time of the service that has begun,
- * has not paid, and is not to be spared. Who has begun to pay is not late.
+ * Whether the customer was billed for something that the service has, has not
+ * paid, and is not to be spared. Of its time that is what has begun. Who has
+ * begun to pay is not late.
  */
-const isOwedFor = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt, spareUntil }: Services.Service) {
+const isOwedFor = Effect.fnUntraced(function* (service: Services.Service) {
   const { today } = yield* Office;
   const { customer } = yield* Account;
-  const isLate = Predicate.isNotNull(nextDue) && CalendarDate.isBefore(nextDue, today);
+  const { id, overdueExempt, spareUntil } = service;
   const isSpared = overdueExempt || (Predicate.isNotNull(spareUntil) && today <= spareUntil);
-  if (!isLate || isSpared || (yield* termsOf(customer)).overdueExempt) return false;
-  return Array.some(
-    yield* Services.unpaidLines(id),
-    ({ hold, kind, periodStart }) =>
-      kind === "service" && Predicate.isNotNull(periodStart) && periodStart < today && !isPaying(hold),
-  );
+  if (isSpared || (yield* termsOf(customer)).overdueExempt) return false;
+  return Array.some(yield* Services.unpaidLines(id), (line) => {
+    const since = Services.lateSince(service, line);
+    const hasBegun = Predicate.isNull(line.periodStart) || line.periodStart < today;
+    return Predicate.isNotNull(since) && since < today && hasBegun && !isPaying(line.hold);
+  });
 });
 
 /** Whether a service is to be suspended: for itself, or for an add-on that it does not run without. */
@@ -639,13 +649,27 @@ const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End)
   return Services.isPossible("terminate", service);
 });
 
+/**
+ * Deletes what attempts to set up a service that never ran have left at its
+ * panel. Staff may have chosen the name of somebody else's account, so only
+ * what the panel knows to be of this service is deleted.
+ */
+const clear = (panel: Panel.Panel, account: Panel.Account) =>
+  Effect.flatMap(
+    panel.earlier(account),
+    Option.match({
+      onNone: () => Effect.void,
+      onSome: ({ data, username }) => panel.terminate({ ...account, username, data: { ...account.data, ...data } }),
+    }),
+  );
+
 /** Deletes the account of a service with everything in it. */
 export const terminate = (subject: Subject, why: End) =>
   perform(subject, {
     name: "terminate",
     leaves: "off",
     begin: (service) => Effect.flatMap(mayEnd(service, why), allow),
-    ask: (panel, account) => panel.terminate(account),
+    ask: (panel, account, { status }) => (isLiveService(status) ? panel.terminate(account) : clear(panel, account)),
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {
@@ -758,8 +782,11 @@ export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subjec
 
 /** The mailboxes in the account of a service, as its panel tells. */
 export const mailboxes = Effect.fn("Provisioning.mailboxes")(function* (subject: Subject) {
-  const { panel, service } = yield* running(subject);
-  return panel.mailboxes === undefined ? yield* refuse("module_unavailable") : yield* panel.mailboxes(heldOf(service));
+  const { module, panel, service } = yield* running(subject);
+  if (panel.mailboxes === undefined) return yield* refuse("module_unavailable");
+  return yield* panel
+    .mailboxes(heldOf(service))
+    .pipe(logged(module, "mailboxes", service.username, subject.customerId));
 });
 
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
@@ -834,10 +861,22 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   return url;
 });
 
-export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
-  const { panel, service } = yield* running(subject);
-  return panel.usage === undefined ? yield* refuse("module_unavailable") : yield* panel.usage(heldOf(service));
+const usageAt = Effect.fnUntraced(function* (subject: Subject) {
+  const { module, panel, service } = yield* running(subject);
+  if (panel.usage === undefined) return yield* refuse("module_unavailable");
+  return { module, service, asked: panel.usage(heldOf(service)) };
 });
+
+/** What a service uses at this moment, for somebody who looks at it. */
+export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
+  const { asked: use, module, service } = yield* usageAt(subject);
+  return yield* use.pipe(logged(module, "usage", service.username, subject.customerId));
+});
+
+/** The same for the daily work, which asks about every service: in the log of calls that would hide all others. */
+export const usageUnlogged = Effect.fn("Provisioning.usageUnlogged")((subject: Subject) =>
+  Effect.flatMap(usageAt(subject), ({ asked: use }) => use),
+);
 
 /** A server with its driver. */
 const reach = Effect.fnUntraced(function* (id: ServerId) {

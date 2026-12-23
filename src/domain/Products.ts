@@ -128,6 +128,8 @@ export const ProductEntry = Schema.Struct({
   name: TranslatedLine,
   kind: ProductKind,
   module: Schema.NullOr(PanelName),
+  /** Whether it changes the account of the service that it is for, instead of having one. */
+  isFeature: Schema.Boolean,
   payType: PayType,
   stock: Schema.NullOr(Schema.Int),
   hidden: Schema.Boolean,

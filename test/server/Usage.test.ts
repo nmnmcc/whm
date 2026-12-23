@@ -3,9 +3,11 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Option } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import { services } from "#server/database/schema/index";
-import { inquiry, operation } from "#server/Operation";
+import * as Logs from "#server/Logs";
+import { inquiry, known, operation } from "#server/Operation";
+import * as Provisioning from "#server/Provisioning";
 import * as Reports from "#server/Reports";
 import * as Usage from "#server/Usage";
 
@@ -16,6 +18,26 @@ const second = CalendarDate.make("2025-03-02");
 const third = CalendarDate.make("2025-03-03");
 
 layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
+  test.effect("is in the log of calls when somebody looks, and not when every service is asked", () =>
+    Effect.gen(function* () {
+      const subject = yield* World.runningMachine;
+      const looks = Effect.map(inquiry(Logs.calls({})), ({ entries }) =>
+        Array.filter(entries, ({ action }) => action === "usage"),
+      );
+      const { read } = yield* Database;
+      const { serverId } = yield* known(read.query.services.findFirst({ where: { id: subject.id } }));
+      yield* Usage.readServer(yield* Effect.fromNullishOr(serverId), first);
+      const days = yield* inquiry(Usage.during(subject.id, { from: first, until: first }));
+      assert.deepStrictEqual(
+        Array.map(days, ({ diskMegabytes }) => diskMegabytes),
+        [1536],
+      );
+      assert.deepStrictEqual(yield* looks, []);
+      yield* Provisioning.usage(subject);
+      assert.lengthOf(yield* looks, 1);
+    }),
+  );
+
   test.effect("is kept day by day, the latest answer of a day counting", () =>
     Effect.gen(function* () {
       const { id } = yield* World.runningMachine;

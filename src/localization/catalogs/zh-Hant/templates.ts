@@ -70,7 +70,11 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffSummary: "給員工：每日工作摘要",
     StaffEvent: "致指定地址：事件通知",
     StaffDispute: "致員工：有爭議的付款",
+    StaffDisputeDecided: "致員工：爭議已有結果",
+    StaffRefundFailed: "致員工：退款失敗",
     StaffDelivery: "致員工：電子帳單已送達或傳送失敗",
+    StaffServer: "致員工：伺服器停止回應或恢復回應",
+    StaffMailReturned: "致員工：郵件被退回",
     StaffVisitorBlocked: "致員工：登入失敗次數過多",
   },
   variable: {

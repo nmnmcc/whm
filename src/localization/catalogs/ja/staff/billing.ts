@@ -295,8 +295,12 @@ export const billing: StaffTexts["billing"] = {
     accept: "受け入れる",
     acceptQuestion: (amount: string) => `${amount} の異議申し立てを受け入れる`,
     acceptConsequence: "お金は顧客に渡り、支払いは帳簿から外れ、元に戻せません",
-    takenBack: "支払いは帳簿から除外、請求書は未払いに戻りました",
-    notTakenBack: "一部のみの異議または返金済みのため、支払いは帳簿に残っています",
+    outcome: {
+      won: "支払いは維持",
+      takenBack: "支払いは帳簿から除外、請求書は未払いに戻りました",
+      refunded: "決済サービスによる返金を記帳済み",
+      left: "一部のみの異議、返金済み、または残高として使用済みのため、支払いは帳簿に残っています",
+    },
     evidenceTitle: "証拠",
     evidence: {
       productDescription: "販売したサービス",

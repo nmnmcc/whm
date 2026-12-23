@@ -499,6 +499,21 @@ export const mail: Messages["mail"] = {
         "Hier finden Sie den Streitfall:\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "Streitfall entschieden: {{amount}} von {{customer}}",
+      body: paragraphs(
+        "Der Streitfall von {{customer}} über {{amount}} der Zahlung {{payment}} über {{provider}} ist entschieden.",
+        "{{event}}",
+        "Hier finden Sie den Streitfall:\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "Rückzahlung fehlgeschlagen: {{customer}}",
+      body: paragraphs(
+        "{{customer}} hat eine Rückzahlung nicht erhalten: {{event}}",
+        "Was dafür gebucht wurde, bleibt bestehen, bis Sie es klären. Hier finden Sie die Zahlung:\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "E-Rechnung für {{customer}}: {{event}}",
       body: paragraphs(
@@ -506,6 +521,22 @@ export const mail: Messages["mail"] = {
         "Kundenkonto: {{customer}}",
         given("reason", "Antwort des Zugangspunkts: {{reason}}"),
         "Hier finden Sie die Rechnung:\n{{link}}",
+      ),
+    },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "wsctl versucht jede Minute von seinem eigenen Rechner aus, den Server zu erreichen. Das letzte Ergebnis finden Sie hier:\n{{link}}",
+      ),
+    },
+    StaffMailReturned: {
+      subject: "E-Mail an {{email}} zurückgekommen",
+      body: paragraphs(
+        "Die E-Mail „{{subject}}“ konnte nicht an {{email}} zugestellt werden.",
+        given("customer", "Kundenkonto: {{customer}}"),
+        "Antwort des Mailservers: {{reason}}",
+        "Vermutlich liest niemand, was an diese Adresse geht. Weitere E-Mails, die von dort zurückkommen, werden Ihnen einen Monat lang nicht gemeldet. Hier finden Sie die E-Mail:\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {
@@ -542,10 +573,13 @@ export const mail: Messages["mail"] = {
     see_invoice: "Rechnung ansehen",
     see_notes: "Notizen ansehen",
     see_order: "Bestellung öffnen",
+    see_payment: "Zahlung öffnen",
     see_pay_methods: "Zahlungsmittel ansehen",
     see_project: "Projekt ansehen",
     see_quote: "Angebot ansehen",
     see_service: "Dienst ansehen",
+    see_mail: "E-Mail ansehen",
+    see_servers: "Server ansehen",
     see_statement: "Kontoauszug ansehen",
     see_ticket: "Anfrage öffnen",
     see_todo: "Aufgabe öffnen",

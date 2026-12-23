@@ -15,6 +15,7 @@ import type {
   CorrectionId,
   CustomerId,
   DomainId,
+  DisputeId,
   InvoiceId,
   OrderId,
   PayableId,
@@ -787,28 +788,37 @@ const abouts = {
       }),
     };
   }),
-  StaffDispute: Effect.fnUntraced(function* ({ disputeId: id }) {
+  StaffDispute: Effect.fnUntraced(function* ({ disputeId }) {
+    const { about, dueBy, reason } = yield* aboutDispute(disputeId);
+    return {
+      facts: (wording) => ({
+        ...about(wording),
+        reason,
+        dueBy: dueBy === null ? "" : wording.format.instantWithZone(dueBy),
+      }),
+    };
+  }),
+  StaffDisputeDecided: Effect.fnUntraced(function* ({ disputeId, outcome }) {
+    const { about } = yield* aboutDispute(disputeId);
+    return {
+      facts: (wording) => ({ ...about(wording), event: wording.messages.vocabulary.disputeOutcome[outcome] }),
+    };
+  }),
+  StaffRefundFailed: Effect.fnUntraced(function* ({ reason, refund, transactionId: id }) {
     const { read } = yield* Database;
-    const dispute = yield* asked(
-      read.query.disputes.findFirst({
+    const { customer, gateway, reference } = yield* asked(
+      read.query.transactions.findFirst({
         where: { id },
-        with: {
-          customer: { columns: { name: true }, with: { money: true } },
-          payment: { columns: { reference: true } },
-        },
+        columns: { gateway: true, reference: true },
+        with: { customer: { columns: { name: true } } },
       }),
     );
-    const { href: link } = yield* Site.staffDisputePage(id);
-    const { code, decimals } = dispute.customer.money;
-    const modules = yield* Modules.named;
+    const { href: link } = yield* Site.staffTransactionPage(id);
+    const activity = Activity.cases.RefundFailed.make({ gateway, payment: reference ?? "", refund, reason });
     return {
-      facts: ({ format, translate }) => ({
-        customer: dispute.customer.name,
-        amount: format.money({ amount: dispute.amount, currency: { code, decimals } }),
-        payment: dispute.payment.reference,
-        provider: moduleName(dispute.gateway, { modules, translate }),
-        reason: dispute.reason,
-        dueBy: dispute.dueBy === null ? "" : format.instantWithZone(dispute.dueBy),
+      facts: ({ format, messages }) => ({
+        customer: customer.name,
+        event: Activity.match(activity, messages.activity(format)),
         link,
       }),
     };
@@ -994,6 +1004,25 @@ const abouts = {
       },
     };
   }),
+  StaffMailReturned: Effect.fnUntraced(function* ({ logId: id }) {
+    const { read } = yield* Database;
+    const { customer, recipient, returned, subject } = yield* asked(
+      read.query.emailLogs.findFirst({
+        columns: { recipient: true, returned: true, subject: true },
+        where: { id },
+        with: { customer: { columns: { name: true } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffMailPage(id);
+    return {
+      facts: () => ({ customer: customer?.name ?? "", email: recipient, subject, reason: returned ?? "", link }),
+    };
+  }),
+  StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name }) {
+    const { href: link } = yield* Site.staffServersPage;
+    const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ name, checks });
+    return { facts: ({ format, messages }) => ({ event: Activity.match(activity, messages.activity(format)), link }) };
+  }),
   StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {
     const { href: link } = yield* Site.staffBlocksPage;
     return { facts: ({ format }) => ({ network, email, until: format.instantWithZone(until), link }) };
@@ -1003,6 +1032,34 @@ const abouts = {
     message: Extract<Message, { readonly _tag: Name }>,
   ) => Uses<Name>;
 };
+
+/** A dispute, and what every mail about one says of it. */
+const aboutDispute = Effect.fnUntraced(function* (id: DisputeId) {
+  const { read } = yield* Database;
+  const { amount, customer, dueBy, gateway, payment, reason } = yield* asked(
+    read.query.disputes.findFirst({
+      where: { id },
+      with: {
+        customer: { columns: { name: true }, with: { money: true } },
+        payment: { columns: { reference: true } },
+      },
+    }),
+  );
+  const { href: link } = yield* Site.staffDisputePage(id);
+  const { code, decimals } = customer.money;
+  const modules = yield* Modules.named;
+  return {
+    dueBy,
+    reason,
+    about: ({ format, translate }: Wording) => ({
+      customer: customer.name,
+      amount: format.money({ amount, currency: { code, decimals } }),
+      payment: payment.reference,
+      provider: moduleName(gateway, { modules, translate }),
+      link,
+    }),
+  };
+});
 
 /** A project, with a link to it if the operator shows customers their projects. */
 const aboutProject = Effect.fnUntraced(function* (id: ProjectId) {

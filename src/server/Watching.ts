@@ -1,5 +1,5 @@
 /** Looks every minute how the servers are, so that whoever opens the page about the network asks none of them. */
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Predicate } from "effect";
 
 import type { Vitals } from "#domain/Servers";
@@ -8,16 +8,17 @@ import type { ServerCheck } from "#domain/Vocabulary";
 import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { serverChecks, servers, serverVitals } from "./database/schema/index.ts";
+import { mailStaff } from "./Jobs.ts";
 import { Probe } from "./modules/Probe.ts";
-import { first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
+import { audit, first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
 
 /** Where each can be asked. Mail is there where programs fetch it, as a server takes mail for others at any time. */
 const ports = { web: 443, mail: 993, ftp: 21 } as const satisfies Record<ServerCheck, number>;
 
 const watched = Effect.flatMap(Database, ({ read }) =>
   read.query.servers.findMany({
-    columns: { id: true, hostname: true, statusUrl: true, verified: true, fingerprint: true },
-    with: { answers: true, vitals: true },
+    columns: { id: true, name: true, hostname: true, statusUrl: true, verified: true, fingerprint: true },
+    with: { answers: { orderBy: { check: "asc" } }, vitals: true },
   }),
 );
 type Watched = Effect.Success<typeof watched>[number];
@@ -46,9 +47,53 @@ const noteVitals = Effect.fnUntraced(function* ({ id: serverId, statusUrl }: Wat
     .onConflictDoUpdate({ target: serverVitals.serverId, set: vitals });
 });
 
+interface Change {
+  readonly check: ServerCheck;
+  readonly before: boolean | null;
+  readonly isAnswering: boolean;
+}
+
+const tell = Effect.fnUntraced(function* (name: string, changes: ReadonlyArray<Change>, isAnswering: boolean) {
+  const checks = Array.map(changes, ({ check }) => check);
+  if (!Array.isReadonlyArrayNonEmpty(checks)) return;
+  yield* audit({ _tag: isAnswering ? "ServerAnswering" : "ServerSilent", name, checks });
+  yield* mailStaff({ _tag: "StaffServer", name, checks, isAnswering });
+});
+
+/** Notes what has changed, and tells the staff of it. That a server answers which nobody has asked before is no news. */
+const noteChanges = Effect.fnUntraced(function* ({ id, name }: Watched, changes: ReadonlyArray<Change>) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  // Another process may have found the same a moment ago, or somebody no longer wants to know it.
+  const noted = yield* Effect.filter(changes, ({ check, isAnswering }) =>
+    writer
+      .update(serverChecks)
+      .set({ isAnswering, since: now })
+      .where(
+        and(
+          eq(serverChecks.serverId, id),
+          eq(serverChecks.check, check),
+          sql`${serverChecks.isAnswering} is distinct from ${isAnswering}`,
+        ),
+      )
+      .returning({ check: serverChecks.check })
+      .pipe(Effect.map(Array.isReadonlyArrayNonEmpty)),
+  );
+  yield* tell(
+    name,
+    Array.filter(noted, ({ isAnswering }) => !isAnswering),
+    false,
+  );
+  yield* tell(
+    name,
+    Array.filter(noted, ({ before, isAnswering }) => isAnswering && before !== null),
+    true,
+  );
+});
+
 const look = Effect.fnUntraced(function* (server: Watched) {
   const probe = yield* Probe;
-  const { answers, hostname, id, statusUrl } = server;
+  const { answers, hostname, statusUrl } = server;
   const [found, vitals] = yield* Effect.all(
     [
       Effect.forEach(
@@ -69,26 +114,16 @@ const look = Effect.fnUntraced(function* (server: Watched) {
   if (Array.isReadonlyArrayEmpty(changed) && isSameVitals) return;
   yield* operation(
     Effect.gen(function* () {
-      const writer = yield* Writer;
-      const { now } = yield* Office;
-      yield* Effect.forEach(
-        changed,
-        Effect.fnUntraced(function* ({ check, isAnswering }) {
-          yield* writer
-            .update(serverChecks)
-            .set({ isAnswering, since: now })
-            .where(and(eq(serverChecks.serverId, id), eq(serverChecks.check, check)));
-        }),
-      );
+      yield* noteChanges(server, changed);
       if (!isSameVitals) yield* noteVitals(server, vitals);
     }),
   );
 });
 
-/** Asks all servers once. One that cannot be asked keeps no other from it. */
 /** No server is asked while the operator does not want it. */
 const wanted = Effect.flatMap(Office, ({ settings }) => (settings.watchServers ? watched : Effect.succeed([])));
 
+/** Asks all servers once. One that cannot be asked keeps no other from it. */
 export const run = Effect.flatMap(
   inquiry(wanted),
   Effect.forEach((server) => onItsOwn(look(server), "The state of a server was not written down"), {

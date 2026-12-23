@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eb95bc32-6e91-41c0-abc0-ef750ec75836",
+  "prevIds": [
+    "3fc09d93-916a-450b-a9bf-9aefed6ef487"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "disputes",
+        "told_at"
+      ],
+      "writes": [
+        "s|col|public.disputes.told_at",
+        "n|col|public.disputes.told_at",
+        "e|col|public.disputes.told_at"
+      ],
+      "reads": [
+        "n|tbl|public.disputes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "failures",
+        "moved"
+      ],
+      "writes": [
+        "s|col|public.failures.moved",
+        "n|col|public.failures.moved",
+        "e|col|public.failures.moved"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "failures"
+      ],
+      "writes": [
+        "s|uq|public.failures.failures_moved_key",
+        "n|uq|public.failures.failures_moved_key",
+        "e|uq|public.failures.failures_moved_key",
+        "n|con|public.failures.failures_moved_key",
+        "n|rel|public.failures_moved_key"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
+        "n|sch|public",
+        "n|col|public.failures.moved"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "disputes",
+        "name": "told_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "failures",
+        "name": "moved",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "failures",
+        "name": "failures_moved_key",
+        "nameExplicit": false,
+        "columns": [
+          "moved"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

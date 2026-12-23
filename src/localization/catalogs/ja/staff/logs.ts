@@ -34,6 +34,7 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "顧客を表示",
     states: {
       sent: "送信済み",
+      returned: "不達",
       failed: "送信失敗",
       withheld: "送信保留",
     },
@@ -59,6 +60,7 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "不在通知などの自動送信メール",
+      returned: "メール不達の通知",
       own: "運営者自身のアドレスからのメール",
       filtered: "迷惑メール",
       too_many: "同じ差出人から短時間に多数のメール",

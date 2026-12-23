@@ -1,17 +1,19 @@
 /** How invoices are charged by themselves, through which provider, and what becomes of cards that end. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Redacted, Ref, String, Struct } from "effect";
+import { Array, Effect, Number, Redacted, Ref, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
+import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
+import type { Gateway } from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -63,6 +65,27 @@ layer(World.layer, { buildPerTest: true })("Automatic charges", (test) => {
       const days = ["2025-02-15", "2025-02-16", "2025-02-18", "2025-02-21", "2025-02-22", "2025-02-24"];
       assert.deepStrictEqual(yield* mailsThrough("PaymentFailed", days), [1, 1, 2, 3, 3, 3]);
       assert.strictEqual(yield* World.mailsOf("InvoiceOverdue"), 3);
+    }),
+  );
+
+  test.effect("are not made again if the money was taken and cannot be booked", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ chargeAgain: { every: 1, times: 5 }, suspendAfter: 2 });
+      const { id, service } = yield* renewing();
+      yield* World.addPayMethod(id);
+      yield* World.liveThrough("2025-02-01");
+      const charged = yield* Ref.make(0);
+      const yen = { amount: Amount.make(1500), currency: { code: CurrencyCode.make("JPY"), decimals: 0 } };
+      const charge: Gateway["charge"] = ({ payableId }) =>
+        Effect.as(Ref.update(charged, Number.increment), [
+          { _tag: "Paid", payableId, reference: "pi_yen", amount: yen, fee: null, kept: null },
+        ]);
+      yield* Effect.forEach(["2025-02-15", "2025-02-16", "2025-02-18"], World.liveThrough).pipe(
+        World.stripeWith({ charge }),
+      );
+      assert.strictEqual(yield* Ref.get(charged), 1);
+      assert.deepStrictEqual(Array.map(yield* World.failures, Struct.get("task")), ["book"]);
+      World.isWith(yield* World.serviceNow(service.id), { status: "active" });
     }),
   );
 

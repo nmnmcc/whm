@@ -501,6 +501,21 @@ export const mail: Messages["mail"] = {
         "異議申し立てはこちらです。\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "異議申し立ての結果：{{customer}} の {{amount}}",
+      body: paragraphs(
+        "{{provider}} での支払い {{payment}} のうち {{amount}} に対する {{customer}} の異議申し立ての結果が出ました。",
+        "{{event}}",
+        "異議申し立てはこちらです。\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "返金の失敗：{{customer}}",
+      body: paragraphs(
+        "{{customer}} への返金が届きませんでした。{{event}}",
+        "記帳済みの内容は、対応されるまでそのまま残ります。支払いはこちらです。\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "{{customer}} の電子請求書：{{event}}",
       body: paragraphs(
@@ -508,6 +523,22 @@ export const mail: Messages["mail"] = {
         "顧客：{{customer}}",
         given("reason", "アクセスポイントからの回答：{{reason}}"),
         "請求書はこちらです。\n{{link}}",
+      ),
+    },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "wsctl は、稼働しているマシンからサーバーへの接続を 1 分ごとに試みています。最新の結果はこちらです。\n{{link}}",
+      ),
+    },
+    StaffMailReturned: {
+      subject: "{{email}} 宛のメールが届きませんでした",
+      body: paragraphs(
+        "メール「{{subject}}」を {{email}} に配信できませんでした。",
+        given("customer", "顧客：{{customer}}"),
+        "メールサーバーからの回答：{{reason}}",
+        "このアドレスに送ったメールは、誰にも読まれていない可能性があります。同じアドレスからほかのメールが返送されても、1 か月間はお知らせしません。メールはこちらです。\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {
@@ -544,10 +575,13 @@ export const mail: Messages["mail"] = {
     see_invoice: "請求書を表示",
     see_notes: "メモを表示",
     see_order: "注文を開く",
+    see_payment: "支払いを開く",
     see_pay_methods: "お支払い方法を表示",
     see_project: "プロジェクトを表示",
     see_quote: "見積書を表示",
     see_service: "サービスを表示",
+    see_mail: "メールを表示",
+    see_servers: "サーバーを表示",
     see_statement: "取引明細を表示",
     see_ticket: "お問い合わせを開く",
     see_todo: "タスクを開く",

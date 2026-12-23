@@ -316,8 +316,12 @@ export const billing: StaffTexts["billing"] = {
     accept: "Abandonner",
     acceptQuestion: (amount: string) => `Abandonner le litige de ${amount}`,
     acceptConsequence: "Le client garde l’argent ; le paiement sort des comptes ; action définitive",
-    takenBack: "Paiement sorti des comptes ; ses factures sont de nouveau impayées",
-    notTakenBack: "Paiement encore dans les comptes, car contesté ou remboursé en partie seulement",
+    outcome: {
+      won: "Paiement conservé",
+      takenBack: "Paiement sorti des comptes ; ses factures sont de nouveau impayées",
+      refunded: "Remboursement par le prestataire de paiement comptabilisé",
+      left: "Paiement encore dans les comptes, car contesté ou remboursé en partie seulement, ou déjà dépensé comme crédit",
+    },
     evidenceTitle: "Preuves",
     evidence: {
       productDescription: "Service vendu",

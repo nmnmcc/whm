@@ -1,0 +1,295 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a0cbd72c-1a63-4f4f-8501-b8102e196389",
+  "prevIds": [
+    "51052240-14ca-42af-97ff-311baaa02b65"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "restore_of"
+      ],
+      "writes": [
+        "s|col|public.transactions.restore_of",
+        "n|col|public.transactions.restore_of",
+        "e|col|public.transactions.restore_of"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_reference_taken"
+      ],
+      "writes": [
+        "s|idx|public.transactions_reference_taken",
+        "n|idx|public.transactions_reference_taken",
+        "e|idx|public.transactions_reference_taken",
+        "n|rel|public.transactions_reference_taken"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.gateway",
+        "n|col|public.transactions.reference"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "8b8cca609f4f40c9"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_struck_once"
+      ],
+      "writes": [
+        "s|idx|public.transactions_struck_once",
+        "n|idx|public.transactions_struck_once",
+        "e|idx|public.transactions_struck_once",
+        "n|rel|public.transactions_struck_once"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.strike_of"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.transactions.strike_of"
+      ],
+      "sqlHash": "6d6e0359e3edc4f1"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_strike_of_index"
+      ],
+      "writes": [
+        "s|idx|public.transactions_strike_of_index",
+        "n|idx|public.transactions_strike_of_index",
+        "e|idx|public.transactions_strike_of_index",
+        "n|rel|public.transactions_strike_of_index"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.strike_of"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_restore_of_index"
+      ],
+      "writes": [
+        "s|idx|public.transactions_restore_of_index",
+        "n|idx|public.transactions_restore_of_index",
+        "e|idx|public.transactions_restore_of_index",
+        "n|rel|public.transactions_restore_of_index"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.restore_of"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|fk|public.transactions.transactions_restore_of_transactions_id_fkey",
+        "n|fk|public.transactions.transactions_restore_of_transactions_id_fkey",
+        "e|fk|public.transactions.transactions_restore_of_transactions_id_fkey",
+        "n|con|public.transactions.transactions_restore_of_transactions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.restore_of",
+        "n|col|public.transactions.id",
+        "e|uniqueness|public.transactions.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|ck|public.transactions.transactions_restore",
+        "n|ck|public.transactions.transactions_restore",
+        "e|ck|public.transactions.transactions_restore",
+        "n|con|public.transactions.transactions_restore"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.restore_of",
+        "n|col|public.transactions.amount"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|ck|public.transactions.transactions_kind"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.refund_of",
+        "n|col|public.transactions.strike_of",
+        "n|col|public.transactions.restore_of",
+        "e|col|public.transactions.refund_of",
+        "e|col|public.transactions.strike_of"
+      ],
+      "sqlHash": "94eedfad69e52963"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "restore_of",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_strike_of_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "strike_of",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_restore_of_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "restore_of",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_restore_of_transactions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "restore_of"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transactions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_restore",
+        "value": "\"restore_of\" is null or \"amount\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"transactions_reference_taken\"]",
+      "set": {
+        "where": "\"strike_of\" is null and \"restore_of\" is null and (\"admin_id\" is null or not \"is_struck\")"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"transactions_struck_once\"]",
+      "set": {
+        "where": "not \"is_struck\""
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"transactions\",\"transactions_kind\"]",
+      "set": {
+        "value": "num_nonnulls(\"refund_of\", \"strike_of\", \"restore_of\") <= 1"
+      }
+    }
+  ]
+}

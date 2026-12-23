@@ -11,9 +11,9 @@ import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { Registration } from "#domain/Accounts";
-import { withAnswers, withQuestions } from "#domain/CustomFields";
 import { NewcomerRegistration } from "#domain/Identities";
 import { reachable } from "#domain/Phone";
+import { withAnswers, withQuestions } from "#domain/Questions";
 
 import { Basket } from "../../Basket.ts";
 import { commands, queries } from "../../Client.ts";

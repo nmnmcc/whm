@@ -14,7 +14,7 @@ import type { CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
 import type { DailyTask } from "#domain/DailyWork";
-import type { DisputeState } from "#domain/Disputes";
+import type { DisputeOutcome, DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
@@ -176,9 +176,9 @@ export interface DocumentWords {
   readonly net: string;
   readonly tax: (name: string, rate: string, base: string) => string;
   readonly gross: string;
-  /** A tax that the prices contain. */
   /** The tax that the states of the European Union charge, as invoices name it. */
   readonly valueAddedTax: string;
+  /** A tax that the prices contain. */
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
   /** Several of the same. */
   readonly times: (count: string, what: string) => string;
@@ -265,6 +265,8 @@ export interface Vocabulary {
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
   readonly disputeState: Names<DisputeState>;
+  /** What a dispute that is over means for the payment, in whole sentences. */
+  readonly disputeOutcome: Names<DisputeOutcome>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;

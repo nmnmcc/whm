@@ -10,8 +10,9 @@ import { Opening } from "#components/Opening";
 import * as Revealed from "#components/Revealed";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
+import { questionsOf } from "#domain/CustomFields";
 import { ActivityId, FieldId, TicketId } from "#domain/Ids";
+import { withAnswers, withQuestions } from "#domain/Questions";
 import { StaffTicketView, type TicketField, TicketFieldsInput } from "#domain/Support";
 
 import { commands } from "../../Client.ts";

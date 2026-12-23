@@ -60,6 +60,22 @@
       }
     },
     {
+      "files": ["src/{client,components,domain,entrance,localization}/**", "src/{customer,staff}/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["#domain/Questions", "**/Questions.ts"],
+                "message": "It brings the engine for patterns, which would be loaded with the first page of everyone. The pages and the server use it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["plugins/**"],
       "rules": {
         "no-restricted-imports": [

@@ -8,11 +8,10 @@ permissions:
   contents: read
 
 jobs:
-  devenv:
-    name: devenv test
+  check:
+    name: Format, types, lint and vulnerabilities
     runs-on: ubuntu-latest
-    # The browser tests come one after the other, after all others.
-    timeout-minutes: 75
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,14 +22,58 @@ jobs:
           name: devenv
       - name: Install devenv
         run: nix profile add nixpkgs#devenv
-      - name: The image
-        run: docker build --file Containerfile --tag wsctl:test .
-      # Formats, lints and type-checks, starts PostgreSQL, and runs the tests
-      # against a real database, the whole of wsctl in a real browser, and the
-      # image with compose.yaml, from setting it up to an update and back.
+      - name: pnpm check
+        run: devenv shell -- pnpm check
+      - name: Known vulnerabilities
+        run: devenv shell -- pnpm audit --prod
+
+  # The tests run against a real database, the whole of wsctl in a real browser. One machine took most of an hour for
+  # them, so each of these takes its share of the files.
+  test:
+    name: Tests, part ${{ matrix.part }} of 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+        with:
+          name: devenv
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
       - name: devenv test
         run: devenv test
         env:
+          # The job beside these has checked.
+          SKIP: check
+          WSCTL_TEST_ARGS: --shard=${{ matrix.part }}/6
+
+  # The image with compose.yaml, from setting it up to an update and back.
+  image:
+    name: The image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+        with:
+          name: devenv
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
+      - name: Build the image
+        run: docker build --file Containerfile --tag wsctl:test .
+      - name: devenv test
+        run: devenv test
+        env:
+          SKIP: check
+          WSCTL_TEST_ARGS: test/image
           WSCTL_TEST_IMAGE: wsctl:test
-      - name: Known vulnerabilities
-        run: devenv shell -- pnpm audit --prod

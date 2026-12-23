@@ -74,7 +74,8 @@ describe("The templates of mails", () => {
       const { body, subject } = catalogs.en.mail.draft[name];
       if (language !== "en") {
         assert.notStrictEqual(draft.body, body, at);
-        if (subject !== "{{subject}}") assert.notStrictEqual(draft.subject, subject, at);
+        // A subject that is nothing but a variable has no words to translate.
+        if (!/^{{\w+}}$/.test(subject)) assert.notStrictEqual(draft.subject, subject, at);
       }
     }
   });

@@ -10,8 +10,9 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { blankAddress } from "#components/Profile";
 import { Words } from "#components/Words";
-import { questionOf, withAnswers } from "#domain/CustomFields";
+import { questionOf } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
+import { withAnswers } from "#domain/Questions";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";

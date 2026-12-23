@@ -7,8 +7,8 @@ import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
 import { blankAddress, currencies, languages, ZoneField } from "#components/Profile";
 import { NewCustomer } from "#domain/Accounts";
-import { withQuestions } from "#domain/CustomFields";
 import { reachable } from "#domain/Phone";
+import { withQuestions } from "#domain/Questions";
 import type { Reading, SiteView } from "#domain/Site";
 
 import type { Reads as Shared } from "./Frame.ts";

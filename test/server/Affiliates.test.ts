@@ -1,30 +1,68 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Schema, Struct } from "effect";
 
-import type { Settlement } from "#domain/Affiliates";
+import type { AffiliateTerms, Settlement } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
+import type { AffiliateId, InvoiceId } from "#domain/Ids";
+import * as Rate from "#domain/Rate";
 import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
-import { Database } from "#server/database/Database";
+import * as Billing from "#server/Billing";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
+import * as Rewriting from "#server/Rewriting";
 
+import { answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-/** An affiliate who brought someone, and the commission for that. */
-const earned = Effect.gen(function* () {
-  yield* World.setRules({ affiliates: true, minimumPayout: 50 });
+/** An affiliate who brought someone that pays a price, and the commission for that. */
+const broughtFor = Effect.fnUntraced(function* (price: number, rules: Parameters<typeof World.setRules>[0] = {}) {
+  yield* World.setRules({ affiliates: true, minimumPayout: 50, ...rules });
   const { id: seller } = yield* World.addCustomer();
   yield* World.onAccount(seller, Affiliates.join());
   const { read } = yield* Database;
   const { code, id: affiliateId } = yield* known(read.query.affiliates.findFirst());
   const buyer = yield* World.addCustomer("Charles Babbage");
-  const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+  const plan = yield* World.addProduct({ prices: { monthly: price } });
   const { invoice } = yield* World.order(buyer.id, { products: [World.cartProduct(plan)] }, code);
   yield* World.pay(invoice, "payment");
   const { id: commissionId } = yield* known(read.query.commissions.findFirst());
-  return { affiliateId, code, commissionId, seller };
+  return { affiliateId, buyer: buyer.id, code, commissionId, invoice, seller };
 });
+const earned = broughtFor(1000);
+
+/** What an affiliate can have paid out, what they still have to wait for, and what they got. */
+const balanceOf = (affiliateId: AffiliateId) =>
+  Effect.map(inquiry(Affiliates.staffView(affiliateId)), ({ maturing, paidOut, payable }): ReadonlyArray<number> => [
+    payable.amount,
+    maturing.amount,
+    paidOut.amount,
+  ]);
+
+const agree = (affiliateId: AffiliateId, terms: AffiliateTerms) =>
+  operation(Affiliates.withAffiliate(affiliateId)(Affiliates.edit(terms)));
+
+/** The payment of an invoice that is still in the books. */
+const paymentOf = Effect.fnUntraced(function* (id: InvoiceId) {
+  const { payments } = yield* inquiry(Billing.staffView(id));
+  const { id: payment } = yield* Effect.fromOption(
+    Array.findFirst(payments, ({ amount, isStruck }) => amount > 0 && !isStruck),
+  );
+  return payment;
+});
+const strike = (id: InvoiceId) => Effect.flatMap(paymentOf(id), (payment) => Payments.strike(payment));
+const refund = (id: InvoiceId, amount: number) =>
+  Effect.flatMap(paymentOf(id), (payment) =>
+    Payments.refund(payment, {
+      amount: Amount.Positive.make(amount),
+      way: { _tag: "External", reference: `back ${amount}` },
+      reason: "",
+      notify: false,
+    }),
+  );
 
 /** What staff have transferred by themselves. */
 const bank = (amount: number): Settlement => ({
@@ -100,15 +138,11 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
   test.effect("get a commission earlier, or lose it, if staff say so", () =>
     Effect.gen(function* () {
       const { affiliateId, commissionId, seller } = yield* earned;
-      const staff = (effect: ReturnType<typeof Affiliates.approve>) =>
+      const staff = (effect: ReturnType<typeof Affiliates.approve | typeof Affiliates.reverse>) =>
         operation(Affiliates.withEarnerOf(commissionId)(effect));
       const settle = (settlement: Settlement) =>
         operation(Affiliates.withAffiliate(affiliateId)(Affiliates.settle(settlement)));
-      const balance = Effect.map(inquiry(Affiliates.staffView(affiliateId)), ({ maturing, paidOut, payable }) => [
-        payable.amount,
-        maturing.amount,
-        paidOut.amount,
-      ]);
+      const balance = balanceOf(affiliateId);
 
       yield* staff(Affiliates.reverse(commissionId));
       assert.deepStrictEqual(yield* balance, [0, 0, 0]);
@@ -133,11 +167,7 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
   test.effect("are found by staff, who agree with each on the commission", () =>
     Effect.gen(function* () {
       const { affiliateId, code } = yield* earned;
-      yield* operation(
-        Affiliates.withAffiliate(affiliateId)(
-          Affiliates.edit({ commission: { _tag: "Fixed", amount: Amount.Amount.make(500) }, recurring: true }),
-        ),
-      );
+      yield* agree(affiliateId, { commission: { _tag: "Fixed", amount: Amount.Amount.make(500) }, recurring: true });
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), {
         commission: { _tag: "Fixed", amount: 500 },
         recurring: true,
@@ -154,8 +184,139 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       yield* visit("192.0.2.1");
       yield* visit("192.0.2.1");
       yield* visit("192.0.2.2");
+      // Whoever has followed the link of another one counts for this one all the same.
+      const other = yield* World.addCustomer();
+      yield* World.onAccount(other.id, Affiliates.join());
+      const otherView = Effect.flatMap(inquiry(ofAccount(other.id)(Affiliates.view)), Effect.fromNullishOr);
+      yield* visit("192.0.2.1", (yield* otherView).code);
+      assert.strictEqual((yield* otherView).visitors, 1);
+      // Nobody counts while there is no programme.
+      yield* World.setRules({ affiliates: false });
+      yield* visit("192.0.2.4");
+      yield* World.setRules({ affiliates: true });
       assert.isTrue(Schema.is(NotFound)(yield* Effect.flip(visit("192.0.2.3", "nobody"))));
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { visitors: 2 });
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("A commission", (test) => {
+  test.effect("is gone with its payment, and is waited for anew when the customer pays after all", () =>
+    Effect.gen(function* () {
+      const { affiliateId, commissionId, invoice, seller } = yield* earned;
+      const balance = balanceOf(affiliateId);
+      assert.deepStrictEqual(yield* balance, [0, 100, 0]);
+      yield* World.setDay("2025-02-20");
+      assert.deepStrictEqual(yield* balance, [100, 0, 0]);
+      yield* World.onAccount(seller, Affiliates.payOut());
+      yield* strike(invoice.id);
+      assert.deepStrictEqual(yield* balance, [-100, 0, 100]);
+      const approve = operation(Affiliates.withEarnerOf(commissionId)(Affiliates.approve(commissionId)));
+      assert.strictEqual(yield* answerOf(approve), "commission_worthless");
+      World.isWith((yield* inquiry(Affiliates.staffCommissionList(affiliateId, {}))).entries[0], {
+        maturesOn: null,
+        reversed: false,
+      });
+      yield* World.pay(invoice, "again");
+      assert.deepStrictEqual(yield* balance, [-100, 100, 100]);
+      yield* World.setDay("2025-04-20");
+      assert.deepStrictEqual(yield* balance, [0, 0, 100]);
+    }),
+  );
+
+  test.effect("shrinks with what the customer gets back, to the last cent, unless it is fixed", () =>
+    Effect.gen(function* () {
+      const { affiliateId, invoice } = yield* broughtFor(999);
+      const balance = balanceOf(affiliateId);
+      assert.deepStrictEqual(yield* balance, [0, 100, 0]);
+      yield* refund(invoice.id, 333);
+      assert.deepStrictEqual(yield* balance, [0, 67, 0]);
+      yield* refund(invoice.id, 665);
+      assert.deepStrictEqual(yield* balance, [0, 0, 0]);
+      yield* refund(invoice.id, 1);
+      assert.deepStrictEqual(yield* balance, [0, 0, 0]);
+    }),
+  );
+
+  test.effect("that is fixed stays whole until nothing is left of the price", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer, code } = yield* earned;
+      yield* agree(affiliateId, { commission: { _tag: "Fixed", amount: Amount.Amount.make(500) }, recurring: false });
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(buyer, { products: [World.cartProduct(plan)] }, code);
+      yield* World.pay(invoice, "second");
+      const balance = balanceOf(affiliateId);
+      assert.deepStrictEqual(yield* balance, [0, 600, 0]);
+      yield* refund(invoice.id, 999);
+      assert.deepStrictEqual(yield* balance, [0, 600, 0]);
+      yield* refund(invoice.id, 1);
+      assert.deepStrictEqual(yield* balance, [0, 100, 0]);
+    }),
+  );
+
+  test.effect("is a share of the price without the taxes in it", () =>
+    Effect.gen(function* () {
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.taxRules).values({ name: { en: "VAT" }, level: 1, rate: Rate.Rate.make(20_000) }),
+        ),
+      );
+      const { affiliateId, invoice } = yield* broughtFor(1200, { taxes: true, taxInclusive: true });
+      World.isWith(yield* World.invoiceNow(invoice.id), { total: 1200, subtotal: 1000 });
+      assert.deepStrictEqual(yield* balanceOf(affiliateId), [0, 100, 0]);
+      yield* refund(invoice.id, 300);
+      assert.deepStrictEqual(yield* balanceOf(affiliateId), [0, 75, 0]);
+    }),
+  );
+
+  test.effect("is earned with the next payment if the first one was none", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer, invoice } = yield* earned;
+      yield* World.work;
+      yield* World.liveThrough("2025-02-05");
+      const renewal = yield* known(Effect.map(World.unpaid(buyer), ([first]) => first));
+      yield* strike(invoice.id);
+      yield* World.pay(renewal, "renewal");
+      assert.deepStrictEqual(yield* balanceOf(affiliateId), [0, 100, 0]);
+      yield* World.pay(invoice, "again");
+      assert.deepStrictEqual(yield* balanceOf(affiliateId), [0, 100, 0]);
+    }),
+  );
+
+  test.effect("goes on with an invoice that takes the place of its own", () =>
+    Effect.gen(function* () {
+      const { affiliateId, invoice } = yield* earned;
+      yield* World.setDay("2025-02-20");
+      const { items } = yield* World.invoiceNow(invoice.id);
+      yield* operation(
+        Billing.withOwnerOf(invoice.id)(
+          Rewriting.replace(invoice.id, {
+            due: World.begin,
+            lines: Array.map(items, ({ description, id, taxable }) => ({
+              id,
+              description,
+              taxable,
+              amount: Amount.NotZero.make(500),
+            })),
+            notes: "",
+            reason: "",
+          }),
+        ),
+      );
+      assert.deepStrictEqual(yield* balanceOf(affiliateId), [50, 0, 0]);
+    }),
+  );
+
+  test.effect("is paid out or taken back first, and the balance is right either way", () =>
+    Effect.gen(function* () {
+      const { affiliateId, invoice, seller } = yield* earned;
+      yield* World.setDay("2025-02-20");
+      yield* Effect.all([Effect.exit(World.onAccount(seller, Affiliates.payOut())), strike(invoice.id)], {
+        concurrency: "unbounded",
+      });
+      const [payable = 0, maturing, paidOut = 0] = yield* balanceOf(affiliateId);
+      assert.deepStrictEqual([payable + paidOut, maturing], [0, 0]);
+      assert.strictEqual(yield* World.creditOf(seller), paidOut);
     }),
   );
 });

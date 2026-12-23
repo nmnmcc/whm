@@ -54,7 +54,7 @@ const accepted = Effect.fnUntraced(function* (customerId: CustomerId, deposit: Q
   yield* operation(Quotes.send(id));
   yield* World.work;
   yield* Post.clear;
-  yield* World.onAccount(customerId, Quotes.accept(id));
+  yield* World.onAccount(customerId, Quotes.accept(id, { version: 1 }));
   yield* World.work;
 });
 

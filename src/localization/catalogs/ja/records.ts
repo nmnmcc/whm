@@ -3,6 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { ServerCheck } from "#domain/Vocabulary";
 
 import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
@@ -141,6 +142,10 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
   list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
+
+/** Where a server is asked whether it works. */
+const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
+  list(Array.map(checks, (check) => vocabulary.serverCheck[check]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `${format.money(total)} の請求書の下書きを作成`,
@@ -392,9 +397,12 @@ export const activity: Messages["activity"] = (format) => ({
   EntryLinksAllowed: ({ on }) =>
     on ? "自動でログインするリンクを許可しました" : "自動でログインするリンクを拒否しました",
   MailsSwitched: ({ on }) => (on ? "メールの送信を再開しました" : "すべてのメールの送信を停止しました"),
+  MailReturned: ({ reason, recipient, subject }) => `${recipient} 宛のメール「${subject}」が不達：${reason}`,
   VisitorBlocked: ({ network }) => `ログイン失敗が続いたため、${network} からのスタッフのログインを一時的に停止`,
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
+  ServerSilent: ({ checks, name }) => `サーバー「${name}」が応答しなくなりました：${asked(format, checks)}`,
+  ServerAnswering: ({ checks, name }) => `サーバー「${name}」が再び応答するようになりました：${asked(format, checks)}`,
   ServerEntered: ({ name }) => `サーバー「${name}」のコントロールパネルにログイン`,
   CertificateTrusted: ({ fingerprint, name }) => `サーバー「${name}」の証明書 ${fingerprint} を信頼済みに設定`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,

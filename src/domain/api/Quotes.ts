@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import { InvoiceId, QuoteId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { QuoteEntry, QuoteFilter, QuoteView } from "../Quotes.ts";
+import { QuoteEntry, QuoteFilter, QuoteRead, QuoteView } from "../Quotes.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -16,11 +16,13 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
     HttpApiEndpoint.get("list", "/quotes", { query: QuoteFilter, success: Page(QuoteEntry), error }),
     /** A quote. */
     HttpApiEndpoint.get("get", "/quotes/:id", { params, success: QuoteView, error }),
-    /** Answers the invoice that is due now. */
-    HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", { params, success: InvoiceId, error }).annotate(
-      NeedsOfCustomer,
-      "quotes",
-    ),
+    /** Accepts a quote as it was read, and answers the invoice that is due now. */
+    HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", {
+      params,
+      payload: QuoteRead,
+      success: InvoiceId,
+      error,
+    }).annotate(NeedsOfCustomer, "quotes"),
     /** Declines a quote. */
     HttpApiEndpoint.post("decline", "/quotes/:id/refusal", { params, error }).annotate(NeedsOfCustomer, "quotes"),
   )

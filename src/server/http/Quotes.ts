@@ -10,7 +10,7 @@ export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Quotes.list(query)),
     get: ({ params }) => readOwn(Quotes.view(params.id)),
-    accept: ({ params }) => changeOwn(Quotes.accept(params.id)),
+    accept: ({ params, payload }) => changeOwn(Quotes.accept(params.id, payload)),
     decline: ({ params }) => changeOwn(Quotes.decline(params.id)),
   }),
 );

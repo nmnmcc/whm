@@ -27,6 +27,7 @@ import { compose } from "./mail/Letter.ts";
 import { Mailer } from "./mail/Mailer.ts";
 import * as Notices from "./mail/Notices.ts";
 import { readByPeople, type Reader, readersOf } from "./mail/Readers.ts";
+import * as Returns from "./mail/Returns.ts";
 import { type Subject, subjectOf, type Template } from "./mail/Subjects.ts";
 import { inUse } from "./mail/Template.ts";
 import { outgoing } from "./MailAccounts.ts";
@@ -79,7 +80,7 @@ const reachesTicket = ({ message }: Mail, { ticket }: Subject): boolean =>
 const namesOf = Effect.fnUntraced(function* ({ mail, subject }: Work, address: Email, isCopy: boolean) {
   const { id, message } = mail;
   const { ticket } = subject;
-  const usual = `${id}.${Base64Url.encode(address)}`;
+  const usual = Returns.idOf(id, address);
   if (ticket === undefined) return { id: usual, references: [] };
   const thread = Notices.threadOf(ticket.id);
   if (isCopy || kinds[purposeOf(message)] !== "staff" || !reachesTicket(mail, subject)) {

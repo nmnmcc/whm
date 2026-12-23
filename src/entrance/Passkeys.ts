@@ -3,7 +3,7 @@
  * show one. Nobody can tell whether someone has no passkey, has changed their
  * mind, or has a browser that knows of none, so that all of it is the same.
  */
-import { Array, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command } from "effect/ui";
 
@@ -26,29 +26,18 @@ import { RecoveryCodes } from "#domain/Password";
 const missing = new Refused({ rule: "passkey_missing" });
 const asking = <A>(ask: (signal: AbortSignal) => Promise<A>) => Effect.tryPromise({ try: ask, catch: () => missing });
 
-/** Browsers take no bytes that others may hold too. */
-const own = (bytes: ArrayBuffer | Uint8Array) => new Uint8Array(bytes);
-
-const named = (credentials: ReadonlyArray<Uint8Array>) =>
-  Array.map(credentials, (id) => ({ type: "public-key" as const, id: own(id) }));
+/** Browsers hand over memory that others may hold too. */
+const own = (bytes: ArrayBuffer) => new Uint8Array(bytes);
 
 const readAlgorithm = Schema.decodeUnknownEffect(PasskeyAlgorithm);
 
-const made = Effect.fnUntraced(function* ({ challenge, company, existing, host, user }: PasskeyOffer) {
+/**
+ * Has a device make a passkey. What a browser hands over could write itself as JSON, but a password manager may have put
+ * something of its own in its place, which fails at that. So the parts are taken one by one, here and below.
+ */
+const made = Effect.fnUntraced(function* (offer: PasskeyOffer) {
   const credential = yield* asking((signal) =>
-    navigator.credentials.create({
-      signal,
-      publicKey: {
-        challenge: own(challenge),
-        rp: { id: host, name: company },
-        user: { id: own(user.handle), name: user.email, displayName: user.name },
-        pubKeyCredParams: Array.map(PasskeyAlgorithm.literals, (alg) => ({ type: "public-key", alg })),
-        excludeCredentials: named(existing),
-        // Best is one that signs in alone, but a simple key is a good second step too.
-        authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
-        attestation: "none",
-      },
-    }),
+    navigator.credentials.create({ signal, publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(offer) }),
   );
   if (!(credential instanceof PublicKeyCredential)) return yield* missing;
   const { rawId, response } = credential;
@@ -56,33 +45,32 @@ const made = Effect.fnUntraced(function* ({ challenge, company, existing, host, 
   const publicKey = response.getPublicKey();
   if (publicKey === null) return yield* missing;
   const created: PasskeyCreated = {
-    credential: own(rawId),
-    clientData: own(response.clientDataJSON),
-    authenticatorData: own(response.getAuthenticatorData()),
-    publicKey: own(publicKey),
-    algorithm: yield* Effect.mapError(readAlgorithm(response.getPublicKeyAlgorithm()), () => missing),
+    id: own(rawId),
+    response: {
+      clientDataJSON: own(response.clientDataJSON),
+      authenticatorData: own(response.getAuthenticatorData()),
+      publicKey: own(publicKey),
+      publicKeyAlgorithm: yield* Effect.mapError(readAlgorithm(response.getPublicKeyAlgorithm()), () => missing),
+    },
   };
   return created;
 });
 
-const shown = Effect.fnUntraced(function* (
-  { allowed, challenge, host }: PasskeyRequest,
-  userVerification: "preferred" | "required",
-) {
+/** Has a device show a passkey. */
+export const showPasskey = Effect.fnUntraced(function* (request: PasskeyRequest) {
   const credential = yield* asking((signal) =>
-    navigator.credentials.get({
-      signal,
-      publicKey: { challenge: own(challenge), rpId: host, allowCredentials: named(allowed), userVerification },
-    }),
+    navigator.credentials.get({ signal, publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(request) }),
   );
   if (!(credential instanceof PublicKeyCredential)) return yield* missing;
   const { rawId, response } = credential;
   if (!(response instanceof AuthenticatorAssertionResponse)) return yield* missing;
   const proof: PasskeyProof = {
-    credential: own(rawId),
-    clientData: own(response.clientDataJSON),
-    authenticatorData: own(response.authenticatorData),
-    signature: own(response.signature),
+    id: own(rawId),
+    response: {
+      clientDataJSON: own(response.clientDataJSON),
+      authenticatorData: own(response.authenticatorData),
+      signature: own(response.signature),
+    },
   };
   return proof;
 });
@@ -104,9 +92,6 @@ export const adding =
 
 /** What the command of each side for this has in common. */
 export const addition = { args: { input: Schema.toType(PasskeyInput) }, success: RecoveryCodes, error: Failure };
-
-/** Has a device show a passkey, besides what someone has shown already. */
-export const showBesides = (request: PasskeyRequest) => shown(request, "preferred");
 
 /** What the server said to someone, and with what they tried to sign in. That is needed again for a second step. */
 export const Answer = Schema.Struct({ answer: Schema.toType(SignInAnswer), credentials: Schema.toType(SignIn) });
@@ -140,7 +125,7 @@ export class ShowPasskey extends Command.Service<ShowPasskey>()("entrance/ShowPa
       const { entrance } = yield* SharedClient;
       return ({ credentials, realm, request }) =>
         Effect.gen(function* () {
-          const passkey = yield* shown(request, "preferred");
+          const passkey = yield* showPasskey(request);
           const answer = yield* entrance.signIn({ params: { realm }, payload: { ...credentials, passkey } });
           return { answer, credentials };
         }).pipe(HttpApiClientError.wrap);
@@ -148,7 +133,7 @@ export class ShowPasskey extends Command.Service<ShowPasskey>()("entrance/ShowPa
   );
 }
 
-/** Signs in with a passkey alone. The device has to make sure by itself who holds it. */
+/** Signs in with a passkey alone. */
 export class EnterWithPasskey extends Command.Service<EnterWithPasskey>()("entrance/EnterWithPasskey", {
   args: { realm: Realm },
   success: Schema.Void,
@@ -161,7 +146,7 @@ export class EnterWithPasskey extends Command.Service<EnterWithPasskey>()("entra
         Effect.gen(function* () {
           const params = { realm };
           const request = yield* entrance.requestPasskey({ params });
-          yield* entrance.signInWithPasskey({ params, payload: yield* shown(request, "required") });
+          yield* entrance.signInWithPasskey({ params, payload: yield* showPasskey(request) });
         }).pipe(HttpApiClientError.wrap);
     }),
   );

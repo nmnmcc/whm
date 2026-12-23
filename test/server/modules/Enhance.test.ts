@@ -220,6 +220,22 @@ describe("Enhance", () => {
     }),
   );
 
+  it.effect("knows the subscription that an earlier attempt has left, and makes no organization for that", () =>
+    Effect.gen(function* () {
+      const earlier = Effect.fnUntraced(function* (ownerEmail: string, friendlyName: string) {
+        const { panel } = yield* open({
+          [`GET /api/orgs/${main}/customers`]: listing([org({ ownerEmail })]),
+          [`GET /api/orgs/${customer}/subscriptions`]: listing([subscription({ friendlyName })]),
+        });
+        return yield* panel.earlier(account);
+      });
+      const own = Option.some({ username: "jo@example.org", data: { orgId: customer, subscriptionId: "42" } });
+      assert.deepStrictEqual(yield* earlier("jo@example.org", account.id), own);
+      assert.deepStrictEqual(yield* earlier("jo@example.org", ""), Option.none());
+      assert.deepStrictEqual(yield* earlier("bo@example.org", account.id), Option.none());
+    }),
+  );
+
   it.effect("reads a list page by page", () =>
     Effect.gen(function* () {
       const { panel, requests } = yield* open({

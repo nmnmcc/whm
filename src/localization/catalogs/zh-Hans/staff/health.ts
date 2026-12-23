@@ -8,10 +8,12 @@ export const health: StaffTexts["health"] = {
     well: "全部正常",
     fine: "正常",
     check: {
+      ServerSilent: "服务器",
       DailyWorkLate: "每日任务",
       JobsWaiting: "任务等待时间",
       MailsOnlyLogged: "邮件服务器",
       MailsNotSent: "邮件发送",
+      MailsReturned: "邮件送达",
       WorkFailed: "任务完成情况",
       SystemSilent: "外部系统",
       HookFailing: "通知",
@@ -25,6 +27,7 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "时钟",
       OneStepOnly: "完全访问权限的两步验证",
     },
+    ServerSilent: (name: string, checks: string, moment: string) => `服务器 ${name} 自 ${moment} 起无响应：${checks}`,
     DailyWorkLate: {
       never: "每日任务从未执行；在此之前不开账单、不提醒、不暂停",
       since: (moment: string) => `每日任务上次执行于 ${moment}；此后未开账单、未提醒、未暂停`,
@@ -32,6 +35,10 @@ export const health: StaffTexts["health"] = {
     JobsWaiting: (jobs: Count, moment: string) => plural(jobs, { other: `${jobs.text} 个任务自 ${moment} 起等待` }),
     MailsOnlyLogged: "没有邮件服务器；邮件仅写入程序日志",
     MailsNotSent: (mails: Count) => plural(mails, { other: `最近 7 天有 ${mails.text} 封邮件未发出` }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        other: `最近 7 天有 ${mails.text} 封邮件被退回`,
+      }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `${jobs.text} 个任务失败` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, { other: `${name} 无响应；一天内失败 ${calls.text} 次` }),

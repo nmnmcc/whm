@@ -689,6 +689,8 @@ export const emailLogs = snakeCase.table(
     sentAt: instant(),
     /** Why it is not sent. Without a reason the operator had stopped all mails. */
     error: text(),
+    /** Why a mail server gave it back later. */
+    returned: text(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -698,5 +700,9 @@ export const emailLogs = snakeCase.table(
     index().on(t.customerId, t.id),
     index().on(t.replyId),
     check("email_logs_outcome", sql`${t.sentAt} is null or ${t.error} is null`),
+    index()
+      .on(t.recipient)
+      .where(sql`${t.returned} is not null`),
+    check("email_logs_returned", sql`${t.returned} is null or ${t.sentAt} is not null`),
   ],
 );

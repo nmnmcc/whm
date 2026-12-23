@@ -22,10 +22,16 @@ export interface Listed {
 }
 
 export interface Place {
-  /** Writes what a stream brings under a name, in the place of what was there, and answers how many bytes that were. */
+  /**
+   * Writes what a stream brings under a name, in the place of what was there, and answers how many bytes that were. A
+   * place where files are seen before they are whole calls this one by the name of the draft until then. If a connection
+   * breaks off, that stays there, so whoever writes under ever new names uses one draft for all of them, and writes one
+   * after the other.
+   */
   readonly write: <E, R>(
     name: string,
     content: Stream.Stream<Uint8Array, E, R>,
+    draft?: string,
   ) => Effect.Effect<number, E | ModuleError, R>;
   /** What a file holds. One that is not there is refused. */
   readonly read: (name: string) => Stream.Stream<Uint8Array, ModuleError>;

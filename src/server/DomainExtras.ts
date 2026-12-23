@@ -147,18 +147,40 @@ export const order = Effect.fn("DomainExtras.order")(function* (id: DomainId, ex
   return yield* Invoices.raise({ lines: [{ ...line, domainExtraId }], due: today, announce: true });
 });
 
-/** Switches an extra on that is paid for. */
+/** Switches an extra on that is paid for, or off again if nothing of it is paid for after all. */
+const turn = Effect.fnUntraced(function* (extra: Domains.Extra, status: "active" | "pending") {
+  yield* update(extra.id, { status });
+  const domain = yield* Domains.domainFrom(extra.domainId);
+  yield* follow(domain, extra.extra, status === "active");
+  return domain;
+});
+
+/** Has an extra begin that is paid for, and bills it for as long as its domain. */
 export const paid = Effect.fn("DomainExtras.paid")(function* (id: DomainExtraId) {
   const { read } = yield* Database;
-  const extra = yield* known(
-    read.query.domainExtras.findFirst({ where: { id }, with: { lines: { where: Invoices.settled } } }),
+  const { lines, ...extra } = yield* known(
+    read.query.domainExtras.findFirst({
+      where: { id },
+      with: { lines: { where: { OR: [Invoices.settled, Invoices.unpaid] } } },
+    }),
   );
   if (extra.status !== "pending") return;
-  yield* update(id, { status: "active" });
-  const domain = yield* Domains.domainFrom(extra.domainId);
-  yield* follow(domain, extra.extra, true);
-  const ends = Array.filterMap(extra.lines, ({ periodEnd }) => Result.fromNullishOr(periodEnd, () => undefined));
-  yield* catchUp(domain, extra, Array.reduce(ends, domain.nextDue, CalendarDate.min));
+  const domain = yield* turn(extra, "active");
+  const ends = Array.filterMap(lines, ({ periodEnd }) => Result.fromNullishOr(periodEnd, () => undefined));
+  yield* catchUp(
+    domain,
+    extra,
+    Array.isReadonlyArrayNonEmpty(ends) ? Array.reduce(ends, ends[0], CalendarDate.max) : domain.nextDue,
+  );
+});
+
+/** Has an extra wait for its payment again if nothing of it is paid for after all. */
+export const retract = Effect.fn("DomainExtras.retract")(function* (id: DomainExtraId) {
+  const { read } = yield* Database;
+  const { lines, ...extra } = yield* known(
+    read.query.domainExtras.findFirst({ where: { id }, with: { lines: { where: Invoices.settled } } }),
+  );
+  if (extra.status === "active" && Array.isReadonlyArrayEmpty(lines)) yield* turn(extra, "pending");
 });
 
 const unbill = Effect.fnUntraced(function* ({ id }: Domains.Extra) {

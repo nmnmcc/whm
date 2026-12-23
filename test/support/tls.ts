@@ -1,8 +1,11 @@
-/** A certificate that its server signed itself, as fresh panels have. */
+/** TLS with a certificate that its server signed itself, as fresh panels have. */
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect neither makes keys nor signs.
 import { generateKeyPairSync, sign } from "node:crypto";
 
-import { Array } from "effect";
+import * as NodeSocket from "@effect/platform-node/NodeSocket";
+import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
+import { Array, Effect, Stream } from "effect";
+import { Socket } from "effect/socket";
 
 /** One element of DER: its tag, its length, its content. */
 const element = (tag: number, ...parts: ReadonlyArray<Uint8Array>) => {
@@ -40,3 +43,27 @@ export const selfSigned = (hostname: string) => {
     cert: `-----BEGIN CERTIFICATE-----\n${Array.join(lines, "\n")}\n-----END CERTIFICATE-----\n`,
   };
 };
+
+/** Passes on what comes in. */
+const pass = Effect.fnUntraced(function* (from: Socket.Socket, to: Socket.Socket) {
+  const { write } = yield* to.writer;
+  yield* Stream.runForEach(Socket.toStream(from), write);
+});
+
+/** Speaks TLS in front of a server on this machine that does not, as an operator has something do. Says at which port. */
+export const inFrontOf = Effect.fnUntraced(function* (port: number) {
+  const host = "127.0.0.1";
+  const server = yield* NodeSocketServer.makeTls({ ...selfSigned("localhost"), port: 0, host });
+  if (!("port" in server.address)) return yield* Effect.die("It listens on no port.");
+  yield* Effect.forkScoped(
+    server.run((outside) =>
+      NodeSocket.makeNet({ port, host }).pipe(
+        Effect.flatMap((inside) => Effect.raceFirst(pass(outside, inside), pass(inside, outside))),
+        Effect.scoped,
+        // Browsers leave as they like.
+        Effect.ignore,
+      ),
+    ),
+  );
+  return server.address.port;
+});

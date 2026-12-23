@@ -15,7 +15,7 @@ import { Words } from "#components/Words";
 import { ReturnAnswer } from "#domain/Identities";
 import { PasskeyRequest } from "#domain/Passkeys";
 import { SecondCode } from "#domain/Password";
-import { showBesides } from "#entrance/Passkeys";
+import { showPasskey } from "#entrance/Passkeys";
 
 import { commands, CustomerClient } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -40,7 +40,7 @@ class ProveWithPasskey extends Command.Service<ProveWithPasskey>()("customer/Pro
       Effect.service(CustomerClient),
       (client) =>
         ({ request }) =>
-          Effect.flatMap(showBesides(request), (passkey) =>
+          Effect.flatMap(showPasskey(request), (passkey) =>
             client[group].prove({ payload: { code: null, passkey } }),
           ).pipe(HttpApiClientError.wrap),
     ),

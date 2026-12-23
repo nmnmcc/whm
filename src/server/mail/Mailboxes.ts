@@ -1,5 +1,5 @@
 /** Opens mailboxes, to take out what has arrived in them. */
-import { Context, type Effect, type Scope } from "effect";
+import { Context, type Effect, type Option, type Scope } from "effect";
 
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { Login } from "./Login.ts";
@@ -12,14 +12,23 @@ export interface Waiting {
   readonly size: number;
 }
 
-export interface Mailbox {
-  readonly validity: bigint;
-  /** The first ones that wait, the oldest first. */
-  readonly waiting: ReadonlyArray<Waiting>;
+export interface Queue {
+  /** The first mails that wait and are not known yet, the oldest first. */
+  readonly mails: ReadonlyArray<Waiting>;
   /** Whether there are more than those. */
   readonly isMore: boolean;
-  /** The beginning of a mail, or all of it if it is not longer. */
-  readonly read: (uid: number, bytes: number) => Effect.Effect<Uint8Array, ModuleError>;
+  /** The known ones that are no longer there. */
+  readonly gone: ReadonlyArray<number>;
+}
+
+export interface Mailbox {
+  readonly validity: bigint;
+  /** What waits there besides the mails that wsctl knows. */
+  readonly besides: (known: ReadonlyArray<number>) => Effect.Effect<Queue, ModuleError>;
+  /** The beginning of a mail, or all of it if it is not longer. There is none if somebody else has deleted it. */
+  readonly read: (uid: number, bytes: number) => Effect.Effect<Option.Option<Uint8Array>, ModuleError>;
+  /** Whether the server has not hung up. */
+  readonly isOpen: Effect.Effect<boolean>;
   readonly remove: (uid: number) => Effect.Effect<void, ModuleError>;
 }
 

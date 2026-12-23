@@ -12,6 +12,7 @@ import type {
   DailyRunId,
   DisputeId,
   DomainId,
+  EmailLogId,
   InvoiceId,
   JointPaymentId,
   MailAccountId,
@@ -23,6 +24,7 @@ import type {
   ServiceId,
   TicketId,
   TodoId,
+  TransactionId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
@@ -180,7 +182,10 @@ export const staffNotesPage = (id: CustomerId) => link(() => StaffRoute.Customer
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 export const staffDisputePage = (id: DisputeId) => link(() => StaffRoute.Dispute.href({ params: { id } }));
+export const staffTransactionPage = (id: TransactionId) => link(() => StaffRoute.Transaction.href({ params: { id } }));
 export const staffInvoicePage = (id: InvoiceId) => link(() => StaffRoute.Invoice.href({ params: { id } }));
+export const staffMailPage = (id: EmailLogId) => link(() => StaffRoute.Mails.href({ search: { open: id } }));
+export const staffServersPage = link(() => StaffRoute.Servers.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
 const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;

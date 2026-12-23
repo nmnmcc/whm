@@ -12,9 +12,10 @@ import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { CustomerFacts, CustomerView } from "#domain/Accounts";
 import { EmailChange } from "#domain/Credentials";
-import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
+import { questionsOf } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { reachable } from "#domain/Phone";
+import { withAnswers, withQuestions } from "#domain/Questions";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";

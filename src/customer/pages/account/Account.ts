@@ -23,10 +23,11 @@ import { Finish } from "#components/Submission";
 import { Words } from "#components/Words";
 import { type AccountView, contactName, Handover, MailChoice, Profile, ProfileChange } from "#domain/Accounts";
 import { EmailChange } from "#domain/Credentials";
-import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
+import { questionsOf } from "#domain/CustomFields";
 import { Receiving } from "#domain/Electronic";
 import { endonyms } from "#domain/Language";
 import { reachable } from "#domain/Phone";
+import { withAnswers, withQuestions } from "#domain/Questions";
 import { AccountMailKind, type LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";

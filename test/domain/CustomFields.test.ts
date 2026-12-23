@@ -4,15 +4,14 @@ import { Record, Redacted, Result, Schema, String } from "effect";
 import {
   answersOf,
   type AskedField,
-  FieldInput,
+  type FieldInput,
   FieldKey,
   givenTo,
-  Pattern,
   type Question,
-  Questions,
   type Shape,
 } from "#domain/CustomFields";
 import * as Problem from "#domain/Problem";
+import { Questions, SoundField } from "#domain/Questions";
 
 const key = (text: string) => FieldKey.make(text);
 
@@ -40,6 +39,29 @@ const problemsOf = (questions: ReadonlyArray<Question>) =>
     onFailure: ({ issue }) => Record.fromEntries(Problem.ofIssue(issue)),
     onSuccess: () => ({}),
   });
+
+const field: FieldInput = {
+  key: key("panel_password"),
+  name: { en: "Password" },
+  description: {},
+  shape: { _tag: "Password", pattern: null },
+  staffOnly: false,
+  required: false,
+  asked: true,
+  onInvoice: false,
+  origin: false,
+  position: 0,
+};
+
+/** What is wrong with a field that staff define, as their form tells it. */
+const wrongWith = (input: typeof SoundField.Encoded) =>
+  Result.match(Schema.decodeResult(SoundField)(input, { errors: "all", reportInput: true }), {
+    onFailure: ({ issue }) => Record.fromEntries(Problem.ofIssue(issue)),
+    onSuccess: () => ({}),
+  });
+
+/** The same of one without a key, whose values have to match a pattern. */
+const wrongIn = (pattern: string) => wrongWith({ ...field, key: "", shape: { _tag: "Lines", pattern } });
 
 const legal = (value: string): ReadonlyArray<Question> => [
   {
@@ -104,35 +126,21 @@ describe("Custom fields", () => {
   });
 
   it("are never passwords where they are shown, on invoices or in the report of where customers come from", () => {
-    const field: FieldInput = {
-      key: key("panel_password"),
-      name: { en: "Password" },
-      description: {},
-      shape: { _tag: "Password", pattern: null },
-      staffOnly: false,
-      required: false,
-      asked: true,
-      onInvoice: true,
-      origin: true,
-      position: 0,
-    };
-    const problems = Result.match(Schema.decodeResult(FieldInput)(field, { errors: "all" }), {
-      onFailure: ({ issue }) => Record.fromEntries(Problem.ofIssue(issue)),
-      onSuccess: () => ({}),
-    });
     const shown = { _tag: "Misshapen", shape: "shown_not_secret" };
-    assert.deepStrictEqual(problems, { onInvoice: shown, origin: shown });
+    assert.deepStrictEqual(wrongWith({ ...field, onInvoice: true, origin: true }), { onInvoice: shown, origin: shown });
   });
 
   it("refuse patterns that RE2 cannot read, such as back-references", () => {
-    const isPattern = Schema.is(Pattern);
-    assert.isTrue(isPattern("[A-Z]{2}[0-9]{6}"));
-    assert.isFalse(isPattern("(a)\\1"));
-    assert.isFalse(isPattern("(?=a)a"));
-    assert.isFalse(isPattern(""));
+    const unreadable = { "shape.pattern": { _tag: "Misshapen", shape: "pattern" } };
+    // Whatever else is wrong with the field is told at the same time.
+    const other = { key: { _tag: "Missing" } };
+    assert.deepStrictEqual(wrongIn("[A-Z]{2}[0-9]{6}"), other);
+    assert.deepStrictEqual(wrongIn(".{0,400}"), other);
+    assert.deepStrictEqual(wrongIn("(a)\\1"), { ...unreadable, ...other });
+    assert.deepStrictEqual(wrongIn("(?=a)a"), { ...unreadable, ...other });
     // It is short, and a value of 10,000 characters would keep a server busy for a minute.
-    assert.isFalse(isPattern(String.repeat(40)(".{0,1000}")));
-    assert.isTrue(isPattern(".{0,400}"));
+    assert.deepStrictEqual(wrongIn(String.repeat(40)(".{0,1000}")), { ...unreadable, ...other });
+    assert.deepStrictEqual(wrongIn(""), { "shape.pattern": { _tag: "Missing" }, ...other });
   });
 
   it("take time in proportion to the text, whatever the pattern", () => {

@@ -15,7 +15,7 @@ import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, QuoteId } from "#domain/Ids";
-import type { QuoteView } from "#domain/Quotes";
+import { QuoteRead, type QuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
@@ -41,9 +41,9 @@ class DeclineQuote extends UiHttpApi.CommandService<DeclineQuote>()("customer/De
   endpoint: "decline",
 }) {}
 
-const AcceptButton = Action.make("AcceptButton", QuoteId, {
+const AcceptButton = Action.make("AcceptButton", Schema.Struct({ id: QuoteId, ...QuoteRead.fields }), {
   command: AcceptQuote,
-  args: (id) => ({ params: { id } }),
+  args: ({ id, ...payload }) => ({ params: { id }, payload }),
 });
 const DeclineButton = Action.make("DeclineButton", QuoteId, {
   command: DeclineQuote,
@@ -74,13 +74,13 @@ export const Quote = Html.component({
       const { quotes: own } = texts.billing;
 
       /** What the customer can still do about it. */
-      const answers = ({ currency, deposit, id, isExpired, stage, total }: QuoteView) => {
+      const answers = ({ currency, deposit, id, isExpired, stage, total, version }: QuoteView) => {
         const money = (amount: Amount) => format.money({ amount, currency });
         return stage === "delivered" && !isExpired
           ? ([
               AcceptButton(h, {
                 props: {
-                  subject: id,
+                  subject: { id, version },
                   label: own.accept,
                   look: "main",
                   doubt: {

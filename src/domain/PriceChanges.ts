@@ -10,12 +10,10 @@ import { Currency, Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
 import { ProductName } from "./Reference.ts";
 import { CurrencyCode, Extension } from "./Text.ts";
-import { BilledServiceStatus, DomainStatus, LiveDomainStatus, ServiceStatus } from "./Vocabulary.ts";
+import { BilledServiceStatus, OpenDomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
 /** A service that is billed, or will be once it is set up. */
 export const PricedServiceStatus = ServiceStatus.pick(["pending", ...BilledServiceStatus.literals]);
-/** A domain that is renewed, or will be once it is registered. */
-export const PricedDomainStatus = DomainStatus.pick(["pending", "pending_transfer", ...LiveDomainStatus.literals]);
 
 /** What gets another price. A list that is empty leaves nothing out. */
 export const Repriced = Schema.TaggedUnion({
@@ -27,7 +25,7 @@ export const Repriced = Schema.TaggedUnion({
   Domains: {
     extensions: Schema.Array(Extension),
     years: Schema.Array(Years),
-    statuses: Schema.Array(PricedDomainStatus),
+    statuses: Schema.Array(OpenDomainStatus),
   },
 });
 export type Repriced = typeof Repriced.Type;

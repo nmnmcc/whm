@@ -455,6 +455,21 @@ export const mail: Messages["mail"] = {
         "爭議詳情：\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "爭議已有結果：{{customer}} 的 {{amount}}",
+      body: paragraphs(
+        "{{customer}} 對透過 {{provider}} 的付款 {{payment}} 中的 {{amount}} 提出的爭議已有結果。",
+        "{{event}}",
+        "爭議詳情：\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "退款失敗：{{customer}}",
+      body: paragraphs(
+        "{{customer}} 未收到一筆退款：{{event}}",
+        "相關入帳會保留，直到您處理為止。付款詳情：\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "{{customer}} 的電子帳單：{{event}}",
       body: paragraphs(
@@ -462,6 +477,19 @@ export const mail: Messages["mail"] = {
         "客戶：{{customer}}",
         given("reason", "存取點的答覆：{{reason}}"),
         "帳單詳情：\n{{link}}",
+      ),
+    },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs("{{event}}", "wsctl 每分鐘都會從其所在的機器嘗試連線到該伺服器。最新結果請見：\n{{link}}"),
+    },
+    StaffMailReturned: {
+      subject: "寄往 {{email}} 的郵件被退回",
+      body: paragraphs(
+        "郵件「{{subject}}」無法送達 {{email}}。",
+        given("customer", "客戶：{{customer}}"),
+        "郵件伺服器的答覆：{{reason}}",
+        "寄往該地址的郵件很可能沒有人閱讀。一個月內，該地址再有郵件退回，將不再通知您。郵件詳情：\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {
@@ -498,10 +526,13 @@ export const mail: Messages["mail"] = {
     see_invoice: "查看帳單",
     see_notes: "查看備註",
     see_order: "開啟訂單",
+    see_payment: "開啟付款",
     see_pay_methods: "查看付款方式",
     see_project: "查看專案",
     see_quote: "查看報價單",
     see_service: "查看服務",
+    see_mail: "查看郵件",
+    see_servers: "查看伺服器",
     see_statement: "查看對帳單",
     see_ticket: "開啟工單",
     see_todo: "開啟待辦事項",

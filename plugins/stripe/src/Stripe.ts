@@ -526,7 +526,6 @@ export const stripe = Gateway.make({
     const refundsOf = (payment: string) =>
       Effect.map(get(listOf(Refund), "/refunds", { payment_intent: payment, limit: 100 }), Struct.get("data"));
 
-    /** The refunds of a payment that have succeeded, if the payment is ours. */
     /** Whether a payment is one of wsctl's, as the account may take others too. */
     const isOurs = (payment: string) =>
       Effect.map(get(Intent, `/payment_intents/${payment}`), ({ metadata }) =>

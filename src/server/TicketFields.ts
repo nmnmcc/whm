@@ -9,10 +9,11 @@ import { and, asc, eq, inArray, ne, notInArray } from "drizzle-orm";
 import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema } from "effect";
 
 import type { FieldSetting } from "#domain/Automation";
-import { type Answers, type FieldInput, type FilledField, questionOf, Questions } from "#domain/CustomFields";
+import { type Answers, type FieldInput, type FilledField, questionOf } from "#domain/CustomFields";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, DepartmentId, FieldId, TicketId } from "#domain/Ids";
 import { unknownIn } from "#domain/Placeholders";
+import { Questions } from "#domain/Questions";
 import type { FieldPlaceholder, TicketNumber } from "#domain/Support";
 
 import * as CustomFields from "./CustomFields.ts";

@@ -365,7 +365,6 @@ const productFor = Effect.fnUntraced(function* (
   groupId: ProductGroupId,
 ) {
   const { settings } = yield* Office;
-  const { code } = yield* Currencies.standard;
   const named = planNamed(module, plan);
   return yield* Products.addPlain({
     groupId,
@@ -375,7 +374,7 @@ const productFor = Effect.fnUntraced(function* (
     requireDomain: false,
     hidden: true,
     cycle,
-    prices: [{ currency: code, price }],
+    price,
   });
 });
 
