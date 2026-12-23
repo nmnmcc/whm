@@ -432,6 +432,7 @@ export const Checkout = Html.component({
             h.div(
               LinkButton(h, {
                 label: titles.SignIn,
+                look: "main",
                 href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
               }),
             ),
@@ -452,6 +453,7 @@ export const Checkout = Html.component({
               h.div.class("row").children(
                 LinkButton(h, {
                   label: titles.Register,
+                  look: "main",
                   href: CustomerRoute.Register.href({ search: { next: here } }),
                 }),
                 LinkButton(h, {
@@ -472,6 +474,7 @@ export const Checkout = Html.component({
                 h.div(
                   LinkButton(h, {
                     label: titles.Accounts,
+                    look: "main",
                     href: CustomerRoute.Accounts.href({ search: { next: here } }),
                   }),
                 ),

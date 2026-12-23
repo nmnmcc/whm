@@ -8,6 +8,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Look } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -46,8 +47,8 @@ class NewPanelPassword extends UiHttpApi.CommandService<NewPanelPassword>()("cus
   invalidates: () => [],
 }) {}
 
-/** Signs in to the first page of the panel, or directly to a part of it. */
-const OpenButton = Action.make("OpenButton", Schema.Struct({ id: ServiceId, to: Schema.NullOr(Shortcut) }), {
+/** Asks the panel for an address at which one is signed in. */
+const SignInButton = Action.make("SignInButton", Schema.Struct({ id: ServiceId, to: Schema.NullOr(Shortcut) }), {
   command: SignInToPanel,
   args: ({ id, to }) => ({ params: { id }, query: to === null ? {} : { to } }),
 });
@@ -67,7 +68,51 @@ const PanelPassword = Revealed.make("PanelPassword", ServiceId, {
 
 const { Service: address } = Router.navigable(CustomerRoute);
 
-const Message = UiSchema.TaggedEnum({ SignedIn: { url: Schema.URL }, Changed: {} });
+const Opened = UiSchema.TaggedEnum({ SignedIn: { url: Schema.URL } });
+
+/** Signs in to the first page of the panel, or directly to a part of it. */
+const OpenPanel = Html.component({
+  name: "OpenPanel",
+  props: Schema.Struct({ id: ServiceId, to: Schema.NullOr(Shortcut), label: Schema.String, look: Look }),
+  model: Schema.Null,
+  message: Opened,
+})
+  .make({
+    init: () => null,
+    update: { SignedIn: ($, { url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)) },
+    view: (h) => {
+      const { id, label, look, to } = h.props;
+      return SignInButton(h, {
+        props: { subject: { id, to }, label, look },
+        onEmit: { Done: ({ result }) => Opened.SignedIn({ url: result }) },
+      });
+    },
+  })
+  .pipe(Component.provide(SignInToPanel.layer));
+
+/** The way into the panel, for whoever may take it, once the panel says that there is one. */
+export const Entrance = Html.component({
+  name: "Entrance",
+  props: Schema.Struct({ id: ServiceId }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { texts: Texts },
+  queries: { abilities: { query: GetAbilities, args: ({ props: { id } }) => ({ params: { id } }) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) =>
+      h.div.class("as-is").children(
+        Option.exists(AsyncResult.value(h.queries.abilities), ({ login }) => login) &&
+          OpenPanel(h, {
+            props: { id: h.props.id, to: null, label: h.reads.texts.services.panel.open, look: "main" },
+          }),
+      ),
+  })
+  .pipe(Component.provide(GetAbilities.layer));
+
+const Message = UiSchema.TaggedEnum({ Changed: {} });
 
 export const Access = Html.component({
   name: "Access",
@@ -97,7 +142,6 @@ export const Access = Html.component({
   .make({
     init: () => null,
     update: {
-      SignedIn: ($, { url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
       Changed: ($) => $.run(address.push({ params: { id: $.props.id } }).pipe(Command.asNoop)),
     },
     view: (h) => {
@@ -106,36 +150,23 @@ export const Access = Html.component({
       const { id, ip, isChanging, mayOpen, nameservers, server, title, username } = h.props;
       const found = AsyncResult.value(h.queries.abilities);
       const password = Option.getOrNull(Option.map(found, (abilities) => abilities.password));
-      const signedIn = { Done: ({ result }: { readonly result: URL }) => Message.SignedIn({ url: result }) };
       const copied = (key: string, text: string) => (text === "" ? null : Copyable(h, { key, props: { text } }));
 
-      const entrance = Option.match(found, {
+      const shortcuts = Option.match(found, {
         onNone: () =>
           AsyncResult.isFailure(h.queries.abilities)
             ? h.p.class("faint").children(own.unreachable)
             : h.p.class("loading").attr("role", "status").children(words.messages.common.loading),
-        onSome: ({ login, shortcuts }) =>
-          (login || Array.isReadonlyArrayNonEmpty(shortcuts)) &&
-          h.div.class("stack").children(
-            login &&
-              OpenButton(h, {
-                props: { subject: { id, to: null }, label: own.open, look: "main" },
-                onEmit: signedIn,
-              }),
-            Array.isReadonlyArrayNonEmpty(shortcuts) &&
-              h.nav
-                .attr("aria-label", own.shortcuts)
-                .class("row")
-                .children(
-                  ...Array.map(shortcuts, (to) =>
-                    OpenButton(h, {
-                      key: to,
-                      props: { subject: { id, to }, label: own.shortcut[to], look: "text" },
-                      onEmit: signedIn,
-                    }),
-                  ),
-                ),
-          ),
+        onSome: ({ shortcuts: parts }) =>
+          Array.isReadonlyArrayNonEmpty(parts) &&
+          h.nav
+            .attr("aria-label", own.shortcuts)
+            .class("row")
+            .children(
+              ...Array.map(parts, (to) =>
+                OpenPanel(h, { key: to, props: { id, to, label: own.shortcut[to], look: "text" } }),
+              ),
+            ),
       });
 
       const passwordForm = PasswordForm(h, {
@@ -156,7 +187,7 @@ export const Access = Html.component({
 
       return h.section.class("card stack").children(
         h.h2(service.access),
-        mayOpen && entrance,
+        mayOpen && shortcuts,
         Facts(h, [
           [service.username, copied("username", username)],
           [
@@ -196,4 +227,4 @@ export const Access = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetAbilities.layer, SignInToPanel.layer, SetPanelPassword.layer, NewPanelPassword.layer]));
+  .pipe(Component.provide([GetAbilities.layer, SetPanelPassword.layer, NewPanelPassword.layer]));

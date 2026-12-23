@@ -6,7 +6,7 @@ import { Html, HtmlCommand } from "effect/ui/html";
 import { isLatestFirst, type ReplyView } from "#domain/Support";
 
 import { Button } from "./Button.ts";
-import { type About, Note } from "./Control.ts";
+import { type About, nameOf, Note } from "./Control.ts";
 import type * as Fields from "./Fields.ts";
 import type * as Form from "./Form.ts";
 import { Icon } from "./Icon.ts";
@@ -107,12 +107,12 @@ export interface Ready {
 export const quotesIn = <A extends ReplyView>(
   { format, messages }: Wording,
   replies: ReadonlyArray<A>,
-  nameOf: (reply: A) => string,
+  authorOf: (reply: A) => string,
 ): Ready => ({
   title: messages.common.writing.quoteFrom,
   texts: Array.map(isLatestFirst(replies) ? replies : Array.reverse(replies), (reply) => ({
     id: reply.id,
-    name: `${nameOf(reply)} · ${format.instant(reply.createdAt)}`,
+    name: `${authorOf(reply)} · ${format.instant(reply.createdAt)}`,
     glimpse: beginningOf(reply.message),
     text: quoted(reply.message),
   })),
@@ -160,7 +160,10 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
       };
       return h.div.class("field").children(
         h.div.class("row-apart").children(
-          h.label.class("field-label").attr("for", form.id(cell.path)).children(about.label),
+          h.label
+            .class("field-label")
+            .attr("for", form.id(cell.path))
+            .children(...nameOf(h, words, about)),
           h.div
             .class("marks")
             .attrs({ role: "group", "aria-label": own.marks })

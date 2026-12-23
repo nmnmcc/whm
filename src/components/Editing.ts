@@ -58,3 +58,19 @@ export const Editing = <
     },
   });
 };
+
+/** The question that is asked before one of them goes, such as what takes its place. */
+export const Removing = <M, A extends { readonly id: string }, Form extends View.Content<M, any>>(
+  h: Html.H<M>,
+  remove: string | undefined,
+  entries: ReadonlyArray<A>,
+  asking: { readonly title: (entry: A) => string; readonly form: (entry: A) => Form },
+) => {
+  const entry = Option.getOrUndefined(Array.findFirst(entries, ({ id }) => id === remove));
+  return Front(h, {
+    props: { title: entry === undefined ? null : asking.title(entry), name: "remove" },
+    slots: {
+      form: h.div.key(remove ?? "none").children(entry === undefined ? null : asking.form(entry)),
+    },
+  });
+};

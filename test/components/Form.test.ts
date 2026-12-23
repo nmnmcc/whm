@@ -405,6 +405,15 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
     }),
   );
 
+  effect("is sent by a key as well, from every field", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(FeePage, { initial: setup });
+      yield* play.keydown(aliases, "Enter", { ctrl: true });
+      const { sent } = yield* Fees;
+      assert.deepStrictEqual(yield* Ref.get(sent), [setupFee]);
+    }),
+  );
+
   effect("says why it was refused, and holds what was typed", () =>
     Effect.gen(function* () {
       const { answer } = yield* Fees;

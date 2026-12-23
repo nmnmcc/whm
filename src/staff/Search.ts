@@ -212,19 +212,22 @@ export const SearchField = Html.component({
                   key === "Enter" && (ctrl || meta) ? Message.Submitted() : undefined,
                 )
                 .children(
-                  h.div
-                    .class("palette-head")
-                    .children(
-                      Icon(h, "search"),
-                      combobox.input(
-                        h.input.attrs({ type: "search", name: "q", "aria-label": own.label, autofocus: "" }),
-                      ),
-                      h.button
-                        .class("tag")
-                        .attrs({ type: "button", "aria-label": common.close })
-                        .on("click", Message.Closed())
-                        .children("Esc"),
+                  h.div.class("palette-head").children(
+                    Icon(h, "search"),
+                    combobox.input(
+                      h.input.attrs({
+                        type: "search",
+                        name: "q",
+                        "aria-label": own.label,
+                        autofocus: isOpen ? "" : undefined,
+                      }),
                     ),
+                    h.button
+                      .class("tag")
+                      .attrs({ type: "button", "aria-label": common.close })
+                      .on("click", Message.Closed())
+                      .children("Esc"),
+                  ),
                   combobox.empty(h.div.class("palette-empty")).children(typed === "" ? null : said),
                   combobox.list(h.div.class("palette-list")).children(
                     ...Array.map(combobox.groups, ({ items: some, key: group = "" }) =>

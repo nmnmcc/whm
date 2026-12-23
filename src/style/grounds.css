@@ -6,7 +6,8 @@
  *
  * A surface reaches as far beyond the text of the page as its own text is
  * inside of it, so that all text begins at one line. Only the outermost
- * counts: a list in a section is a part of that section.
+ * counts: a list in a section is a part of that section. The website is on
+ * white, and has bands instead.
  */
 
 :root {
@@ -90,7 +91,10 @@
       :is(.form, form.stack) > fieldset,
       dialog,
       [popover],
-      .entrance-page
+      .entrance-page,
+      .landing,
+      .manual,
+      .stage
     )
     *
 ) {

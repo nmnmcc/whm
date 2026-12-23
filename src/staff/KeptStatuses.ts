@@ -8,7 +8,7 @@ import type { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { Editing, Heading } from "#components/Editing";
+import { Editing, Heading, Removing } from "#components/Editing";
 import type { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
@@ -119,25 +119,23 @@ export const KeptStatuses = <
             form: (status) => forms.changing(status, inputs(meanings.of(status.id))),
           },
         }),
-        ...Array.map(
-          Array.filter(all, (status) => status.id === remove),
-          (status) =>
-            h.section
-              .key(status.id)
-              .class("card stack")
-              .children(
-                h.h2(support.succession.remove(nameOf(status))),
-                isOwn(status.id) &&
-                  forms.removing(status.id, (form) =>
-                    Succession(h, reads, form, {
-                      options: Array.map(
-                        Array.filter(all, (other) => other.id !== status.id),
-                        (other) => ({ value: other.id, label: nameOf(other) }),
-                      ),
-                      back,
-                    }),
+        Removing(
+          h,
+          remove,
+          Array.flatMap(all, (status) => (isOwn(status.id) ? [{ id: status.id, name: nameOf(status) }] : [])),
+          {
+            title: ({ name }) => support.succession.remove(name),
+            form: ({ id }) =>
+              forms.removing(id, (form) =>
+                Succession(h, reads, form, {
+                  options: Array.map(
+                    Array.filter(all, (other) => other.id !== id),
+                    (other) => ({ value: other.id, label: nameOf(other) }),
                   ),
+                  back,
+                }),
               ),
+          },
         ),
         Table(h, words, {
           rows: all,

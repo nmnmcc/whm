@@ -175,7 +175,7 @@ export const Orders = Html.component({
               isSide: isQueue,
               href:
                 search.customerId === undefined
-                  ? StaffRoute.Orders.href({ search: { ...search, edit: "new" } })
+                  ? StaffRoute.Orders.href({ search: { ...Struct.omit(search, ["form"]), edit: "new" } })
                   : StaffRoute.NewOrder.href({ params: { id: search.customerId } }),
             }),
             ForWhom(h, { props: { of: "NewOrder", isOpen: search.edit === "new" } }),
@@ -212,17 +212,19 @@ export const Orders = Html.component({
                         {
                           name: titles.Customer,
                           by: "customer",
-                          cell: (row, { customer }) => CustomerLink(row, words, visit, customer),
+                          cell: (row, { customer, placedBy }) =>
+                            row.div.children(
+                              CustomerLink(row, words, visit, customer),
+                              // Most customers place their orders themselves.
+                              placedBy !== null &&
+                                placedBy.as !== "owner" &&
+                                row.div.class("faint small").children(own.orders.placers[placedBy.as](placedBy.name)),
+                            ),
                         },
                         {
                           name: own.orderedOn,
                           by: "placed",
                           cell: (row, { placedOn }) => Day(row, words, placedOn),
-                        },
-                        {
-                          name: own.orders.placedBy,
-                          cell: (_, { placedBy }) =>
-                            placedBy === null ? null : own.orders.placers[placedBy.as](placedBy.name),
                         },
                         {
                           name: titles.Invoice,

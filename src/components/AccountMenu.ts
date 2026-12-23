@@ -31,6 +31,8 @@ const KeepMode = Command.make("KeepMode", { args: { mode: Mode } }, ({ mode }) =
 export const AccountMenu = Html.component({
   name: "AccountMenu",
   props: Schema.Struct({
+    /** What the entries that are added name to close it. */
+    id: Schema.String,
     realm: Realm,
     /** Who is signed in. */
     name: Schema.String,
@@ -73,10 +75,10 @@ export const AccountMenu = Html.component({
         Stayed: () => $.model,
       }),
     view: (h) => {
-      const { about, hasSignOut, links, mode, name, picture } = h.props;
+      const { about, hasSignOut, id, links, mode, name, picture } = h.props;
       const { common } = h.reads.words.messages;
       return Menu(h, {
-        props: { label: common.accountOf(name) },
+        props: { id, label: common.accountOf(name) },
         slots: {
           button: h.span
             .class("account")
@@ -103,7 +105,11 @@ export const AccountMenu = Html.component({
             ),
             h.slots.more,
             hasSignOut &&
-              MenuPart(h, null, MenuButton(h, { label: common.signOut, icon: "logout", onPress: Message.Left() })),
+              MenuPart(
+                h,
+                null,
+                MenuButton(h, { menu: id, label: common.signOut, icon: "logout", onPress: Message.Left() }),
+              ),
           ],
         },
       });

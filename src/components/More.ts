@@ -212,6 +212,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
                 .attrs(entry.isFile === true ? file : {}),
         );
         const groups = Array.dedupe(Array.map(rest, ({ group = "" }) => group));
+        const menu = h.id("menu");
         const item = (entry: Entry) => {
           const { icon, isBad = false, label: what, shortcut } = entry;
           const said = { icon, label: what, shortcut };
@@ -219,6 +220,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
           return "name" in entry
             ? MenuButton(h, {
                 ...said,
+                menu,
                 about: why,
                 isBad,
                 isOff: why !== undefined,
@@ -232,7 +234,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
           ...buttons,
           Array.isReadonlyArrayNonEmpty(rest) &&
             Menu(h, {
-              props: { label, icon: "more" },
+              props: { id: menu, label, icon: "more" },
               slots: {
                 button: null,
                 entries: h.div.children(

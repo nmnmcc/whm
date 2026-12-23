@@ -320,6 +320,7 @@ const Frame = Html.component({
                   .children(LinkButton(h, { label: common.signIn, look: "text", href: CustomerRoute.SignIn.href() }))
               : AccountMenu(h, {
                   props: {
+                    id: h.id("account"),
                     realm: "customer",
                     name: person.name,
                     about: person.email,

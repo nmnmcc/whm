@@ -132,14 +132,14 @@ layer(services)("What visitors find", (test) => {
         { id: "pages.titles.Store", usual: "Store", own: "Our offers" },
       ]);
 
-      const welcome = "pages.home.welcome";
-      World.isWith(yield* Effect.flip(save(welcome, "Welcome")), { rule: "text_places_wrong", detail: "{{1}}" });
-      World.isWith(yield* Effect.flip(save(welcome, "Welcome {{1}} {{2}}")), {
+      const about = "pages.home.about";
+      World.isWith(yield* Effect.flip(save(about, "Products")), { rule: "text_places_wrong", detail: "{{1}}" });
+      World.isWith(yield* Effect.flip(save(about, "Products of {{1}} {{2}}")), {
         rule: "text_places_wrong",
         detail: "{{1}}",
       });
-      yield* save(welcome, "{{1}} says hello");
-      assert.include(yield* asked("/"), " says hello</h1>");
+      yield* save(about, "Everything of {{1}}");
+      assert.match(yield* asked("/"), /content="Everything of [^"{]+"/);
 
       yield* save("pages.titles.Store", "");
       assert.notInclude(yield* asked("/store"), "Our offers");
@@ -161,7 +161,7 @@ layer(services)("What visitors find", (test) => {
       const staff = yield* asStaff("Grace");
       const open = yield* answered("/store", staff);
       assert.strictEqual(open.status, 200);
-      assert.include(open.text, "Only staff see this page");
+      assert.include(open.text, "Closed for customers, open for staff");
       assert.include((yield* answered("/admin", staff)).text, "/admin/settings/maintenance");
 
       yield* World.setRules({ maintenance: true, maintenanceUrl: "https://status.example/" });

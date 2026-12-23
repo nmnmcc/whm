@@ -74,6 +74,8 @@ export const Status = Html.component({
         const listed = (heading: string, entries: ReadonlyArray<NetworkIssueView>) =>
           Array.isReadonlyArrayNonEmpty(entries) &&
           h.section
+            // The servers come later and stand before some of them. What has the focus stays as it is.
+            .key(heading)
             .class("stack")
             .children(h.h2(heading), ...Array.map(entries, (issue) => IssueEntry(h, h.reads, issue)));
         const current = inPhase("current");

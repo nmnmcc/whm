@@ -59,7 +59,10 @@ export const Promotion = Html.component({
           onEmit: { Sent: ({ result }) => Message.Chosen({ promotion: result.promotion }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            return fields.form(fields.optionalText(fields.cell("code"), { label: own.code }), fields.submit(own.apply));
+            return fields.form(
+              fields.optionalText(fields.cell("code"), { label: own.code }),
+              fields.submit(own.apply, "side"),
+            );
           },
         });
       }

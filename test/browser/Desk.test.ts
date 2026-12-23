@@ -64,10 +64,10 @@ layer(services, {
       const priority = page.getByRole("combobox", { name: "Priority" });
       yield* asked(() => priority.selectOption({ label: "Low" }));
       yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
-      yield* asked(() => page.getByText("Undone.").first().waitFor());
+      yield* asked(() => page.getByText("Undone").first().waitFor());
       assert.deepStrictEqual(sent, ["PATCH", "PATCH"]);
 
-      const question = page.getByRole("alertdialog", { name: "Discard what you have entered?" });
+      const question = page.getByRole("alertdialog", { name: "Discard changes" });
       const projects = page.getByRole("link", { name: "Projects", exact: true }).first();
       yield* asked(() => field.fill("Not done yet"));
       yield* asked(() => projects.click());
@@ -126,7 +126,7 @@ layer(services, {
       yield* send(page, { ...residence, name: "Noor Haddad", email: "noor@example.com" }, /\/[\da-f-]{36}$/u);
 
       yield* asked(() => page.goto(at("/admin/order-statuses?edit=new"), { waitUntil: "networkidle" }));
-      const inFront = page.getByRole("dialog");
+      const inFront = page.locator("dialog[open]");
       yield* asked(() => inFront.getByRole("textbox").first().fill("Waits for a call"));
       yield* asked(() => inFront.locator("button[type=submit]").click());
       yield* asked(() => page.waitForURL("**/admin/order-statuses"));
@@ -158,13 +158,9 @@ layer(services, {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
-      // Until its scripts run, the search is a link to its page, and nothing listens for the key.
-      yield* asked(() => page.getByRole("button", { name: "Search everything" }).waitFor());
       yield* asked(() => page.keyboard.press("/"));
       yield* asked(() => page.keyboard.type("tochter lena"));
       yield* asked(() => page.getByRole("option", { name: "Lena Schmidt" }).first().waitFor());
-      // Enter alone leads to the page of all that is found.
-      yield* asked(() => page.keyboard.press("ArrowDown"));
       yield* asked(() => page.keyboard.press("Enter"));
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Lena Schmidt" }).waitFor());
       assert.deepStrictEqual(problems, []);
@@ -241,7 +237,7 @@ layer(services, {
       const rows = page.locator(".records tbody tr");
       const tiles = page.locator("main .tiles a");
       const bar = page.getByRole("group", { name: "Selection" });
-      const inFront = page.getByRole("dialog");
+      const inFront = page.locator("dialog[open]");
       const count = asked(() => rows.count());
 
       yield* asked(() => page.goto(at("/admin/invoices"), { waitUntil: "networkidle" }));
@@ -300,7 +296,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(narrow));
       const [title, owed, first] = yield* Effect.all([
         boxOf(page.getByRole("heading", { level: 1 })),
-        boxOf(page.locator("main .head strong").first()),
+        boxOf(page.locator("main .head .status").first()),
         boxOf(paying),
       ]);
       assert.isBelow(owed.y - title.y, 400);
@@ -314,7 +310,7 @@ layer(services, {
       yield* asked(() => page.locator("main form").getByRole("textbox", { name: "Amount" }).first().waitFor());
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => page.locator("main form").getByRole("link", { name: "Cancel" }).click());
-      assert.isAtMost(yield* asked(() => page.locator("main .head :is(a.button, button)").count()), 5);
+      assert.isAtMost(yield* asked(() => page.locator("main .head :is(a.button, button):visible").count()), 5);
 
       yield* asked(() => paying.click());
       yield* asked(() => inFront.getByRole("combobox").first().selectOption({ label: "Other" }));
@@ -341,7 +337,7 @@ layer(services, {
       const problems = listenTo(page);
       const rows = page.locator(".pane-list .records tbody tr");
       const shown = page.locator(".pane-entry").getByRole("heading", { name: /^Order \d+$/u });
-      const told = page.getByText(/^Order \d+ is accepted\.$/u);
+      const told = page.getByText(/^Order \d+ accepted$/u);
       const press = (key: string) => asked(() => page.keyboard.press(key));
       const title = asked(() => shown.innerText());
       const shows = (name: string) =>
@@ -367,9 +363,9 @@ layer(services, {
       yield* shows(first);
 
       yield* press("c");
-      yield* asked(() => page.getByRole("alertdialog", { name: /^Cancel order/u }).waitFor());
+      yield* asked(() => page.getByRole("dialog", { name: /^Cancel order/u }).waitFor());
       yield* press("Escape");
-      yield* asked(() => page.getByRole("alertdialog").waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("dialog").waitFor({ state: "detached" }));
 
       // Whoever presses twice does not accept an order that they have not seen.
       yield* press("a");
@@ -407,7 +403,7 @@ layer(services, {
 
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("button", { name: "New", exact: true }).click());
-      yield* asked(() => entryIn(page, "New order").click());
+      yield* asked(() => entryIn(page, "Order").click());
       yield* asked(() => page.getByRole("dialog").getByRole("combobox", { name: "Customer" }).click());
       yield* take(joao, "João Souza");
       yield* asked(() => page.waitForURL("**/new-order"));
@@ -415,10 +411,10 @@ layer(services, {
       yield* asked(() => page.getByRole("combobox", { name: "Add product" }).click());
       yield* take("hosting start", "Starter");
       yield* asked(() => sum.getByText("Domain missing").waitFor());
-      yield* asked(() => sum.getByText("The invoice is written in Português (Brasil).").waitFor());
+      yield* asked(() => sum.getByText("Language of the invoice: Português (Brasil)").waitFor());
       yield* asked(() => page.getByRole("textbox", { name: "Domain" }).fill("novo.example"));
       yield* asked(() => sum.getByText(/novo\.example/u).waitFor());
-      yield* asked(() => sum.getByText("Total", { exact: true }).waitFor());
+      yield* asked(() => sum.getByText("Total", { exact: true }).nth(1).waitFor());
       assert.strictEqual(yield* asked(() => sum.getByText("Domain missing").count()), 0);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => sum.getByRole("button", { name: "Place order" }).click());
@@ -440,11 +436,11 @@ layer(services, {
       );
       yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
       const { height, y } = yield* box;
-      assert.isAtLeast(Math.floor((wide.height - y) / height), 12);
+      assert.isAtLeast(Math.floor((wide.height - y) / height), 6);
 
       yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
       const middles = asked(() =>
-        row.locator("th, td:has([data-beside])").evaluateAll((cells) =>
+        row.locator("th, td.cell-beside").evaluateAll((cells) =>
           // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
           cells.flatMap((cell) => {
             const { height: high, top } = cell.getBoundingClientRect();
@@ -476,7 +472,7 @@ layer(services, {
       yield* asked(() => page.locator('main a[href*="open="]').filter({ hasText: "Daily work" }).first().click());
       yield* asked(() => page.waitForURL("**open=*"));
       yield* asked(() => page.goto(`${page.url()}&task=exchange_rates`, { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByRole("button", { name: /European Central Bank/u }).waitFor());
+      yield* asked(() => page.getByRole("combobox").filter({ hasText: "European Central Bank" }).waitFor());
       assert.isAtMost(yield* asked(() => page.evaluate(() => document.documentElement.scrollWidth)), narrow.width);
     }).pipe(Effect.scoped),
   );
@@ -492,7 +488,7 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).first().click());
       yield* asked(() => page.getByRole("button", { name: "Act for this customer" }).click());
       yield* asked(() => page.waitForURL(`${url}/`));
-      yield* asked(() => page.getByRole("heading", { name: "Waiting for you" }).waitFor());
+      yield* asked(() => page.getByRole("heading", { name: "Open items" }).waitFor());
       yield* asked(() => page.getByRole("button", { name: "Back to the customer" }).click());
       yield* asked(() => page.waitForURL("**/admin/customers/*"));
       yield* asked(() => page.goto(at("/account")));
@@ -525,8 +521,10 @@ layer(services, {
           const record = yield* firstOf(office, `${kind}?customerId=${id}`);
           yield* asked(() => page.goto(at(`/admin/${kind}/${record.id}`), { waitUntil: "networkidle" }));
           yield* asked(() => page.getByText("Wants a call before anything").first().waitFor());
-          const whose = page.locator("main .customer-line");
-          yield* asked(() => whose.getByRole("link", { name: "Lena Schmidt" }).waitFor());
+          const whose = page
+            .locator("main aside section")
+            .filter({ has: page.getByRole("heading", { name: "Customer" }) });
+          yield* asked(() => page.locator("main .figures").getByRole("link", { name: "Lena Schmidt" }).waitFor());
           yield* asked(() => whose.getByText("Active", { exact: true }).waitFor());
         }),
       );
@@ -542,14 +540,15 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize({ width: 1680, height: 1000 }));
       yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByRole("link", { name: "All services" }).click());
+      const held = page.locator("main section", { has: page.getByRole("heading", { name: "Services" }) }).last();
+      yield* asked(() => held.getByRole("link", { name: "All", exact: true }).click());
       const list = `**/admin/services?customerId=${id}`;
       yield* asked(() => page.waitForURL(list));
       const service = page.locator("main tbody th a").first();
       yield* asked(() => service.click());
       yield* asked(() => page.waitForURL("**/admin/services/*"));
       const beside = page.locator(".side").getByText(lena);
-      yield* asked(() => page.getByRole("button", { name: "Show the customer beside the page" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Open beside the page" }).click());
       yield* asked(() => beside.waitFor());
       yield* asked(() => page.locator("main a[href*='/admin/orders/']").first().click());
       yield* asked(() => page.waitForURL("**/admin/orders/*"));

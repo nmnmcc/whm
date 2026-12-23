@@ -565,6 +565,9 @@ div.empty {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: var(--gap-l);
 }
+.overview-all .tiles {
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
 .tiles-l {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }
@@ -620,7 +623,7 @@ div.empty {
 }
 
 /* A box to tick, and beside it what is done by that. */
-div.tick {
+.with-box {
   display: flex;
   gap: 0.75rem;
   align-items: start;
@@ -661,6 +664,12 @@ div.tick {
   }
   & :is(th, td):first-child {
     padding-inline-start: 1rem;
+  }
+  & time {
+    white-space: nowrap;
+  }
+  & .row {
+    gap: 0 0.75rem;
   }
   & .number {
     overflow-wrap: normal;
@@ -872,6 +881,7 @@ div.tick {
       grid-column: -2;
       grid-row: 1;
       max-inline-size: 11rem;
+      padding: 0;
       font: 400 var(--size-16) var(--face);
       text-align: end;
     }
@@ -1201,6 +1211,7 @@ summary {
   display: -webkit-box;
   max-inline-size: var(--measure);
   overflow: hidden;
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -1406,6 +1417,7 @@ summary {
 
 /* Numbers as bars. */
 .chart {
+  container: chart / inline-size;
   display: grid;
   gap: 0.75rem;
   min-inline-size: 0;
@@ -1442,6 +1454,21 @@ summary {
   &.chart-dense > ol {
     column-gap: 3px;
   }
+  /* Where the names do not fit below their bars, only the first and the last are seen. The others are read out all the same. */
+  &.chart-dense > ol {
+    --first: start;
+    --last: end;
+    --rest: hidden;
+    --rest-size: 0;
+  }
+  @container chart (width < 45rem) {
+    & > ol:has(> :nth-child(5)) {
+      --first: start;
+      --last: end;
+      --rest: hidden;
+      --rest-size: 0;
+    }
+  }
   & li {
     display: grid;
     grid-template: var(--height) auto / minmax(0, 1fr);
@@ -1476,16 +1503,16 @@ summary {
   & ol:not(:hover) > li:has(.chart-hot) .chart-value {
     opacity: 1;
   }
-  &.chart-dense li:not(:first-child, :last-child) .chart-name {
-    visibility: hidden;
-    inline-size: 0;
+  & li:not(:first-child, :last-child) .chart-name {
+    inline-size: var(--rest-size, auto);
+    overflow: var(--rest, visible);
   }
-  /* They are wider than their bars, and reach into the chart. */
-  &.chart-dense li:first-child .chart-name {
-    justify-self: start;
+  /* They are wider than their bars then, and reach into the chart. */
+  & li:first-child .chart-name {
+    justify-self: var(--first, stretch);
   }
-  &.chart-dense li:last-child .chart-name {
-    justify-self: end;
+  & li:last-child .chart-name {
+    justify-self: var(--last, stretch);
   }
 }
 .chart-bars {
@@ -1619,9 +1646,4 @@ summary {
 /* What the page says before its script is there. */
 #app:has(~ .early) [aria-busy="true"] {
   cursor: progress;
-}
-@media (scripting: none) {
-  .early > [data-told="stuck"] {
-    display: flex !important;
-  }
 }

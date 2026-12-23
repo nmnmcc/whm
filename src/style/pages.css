@@ -82,7 +82,10 @@
   padding-block-end: var(--gap-s);
 }
 
-/* What a role may do. */
+/* What a role may do. Two areas stand beside each other, so that all of them are in view. */
+.form:has(.permissions) {
+  max-inline-size: 64rem;
+}
 .permissions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
@@ -94,7 +97,7 @@
   column-gap: var(--gap-m);
   align-content: start;
   align-items: center;
-  padding-block: 0.75rem;
+  padding-block: 0.5rem;
   border-block-start: 1px solid var(--line);
 
   & > .unfold {
@@ -667,6 +670,11 @@
 @media (width < 600px) {
   .sum {
     display: contents;
+  }
+  .sum-lines {
+    margin-inline: calc(-1 * var(--margin));
+    padding: 1rem var(--margin);
+    background: var(--surface);
   }
   .sum-bar {
     position: sticky;

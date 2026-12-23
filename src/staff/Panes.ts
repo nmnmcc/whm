@@ -78,6 +78,8 @@ export const Panes = <M, L extends View.Children<M>[number], E extends View.Chil
           : h.div
               .key("entry")
               .class("pane-entry", isOffered && "pane-none")
+              // It can be longer than the window, and is scrolled by itself then, with the keys as well.
+              .attr("tabindex", isEarly ? undefined : "0")
               .children(
                 h.div
                   .class("pane-back")

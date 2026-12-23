@@ -60,6 +60,10 @@ const AddForm = Form.make("AddForm", {
 
 export const PictureForm = Html.component({
   name: "PictureForm",
+  props: Schema.Struct({
+    /** Whether the page is there for it, and not for something that has pictures. */
+    isMain: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -76,7 +80,7 @@ export const PictureForm = Html.component({
           const fields = Fields.of(h, words, form);
           return fields.form(
             fields.files(fields.cell("enclosures"), { label: texts.titles.Pictures }),
-            fields.submit(own.add),
+            fields.submit(own.add, h.props.isMain ? "main" : "side"),
           );
         },
       });

@@ -107,8 +107,7 @@ export const Renewals = Html.component({
                     },
                   })
                 : h.p(own.none),
-              h.h2(own.due),
-              DueInvoices(h, { props: { id } }),
+              h.section.class("stack").children(h.h2(own.due), DueInvoices(h, { props: { id } })),
             ),
         });
       });

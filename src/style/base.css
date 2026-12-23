@@ -224,6 +224,16 @@ dialog,
 [hidden] {
   display: none !important;
 }
+/* A part that has nothing to show now takes no room among others. */
+:where(div, section, ul, ol):empty:where(:is(.stack, .form, .beside, .message) > *) {
+  display: none;
+}
+/* Where no script runs, none can show it. */
+@media (scripting: none) {
+  .early > [data-told="stuck"] {
+    display: flex !important;
+  }
+}
 
 /* Only heard. */
 .unseen {

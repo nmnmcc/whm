@@ -889,10 +889,13 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         );
     },
     /** The end of a form that stands beside what it changes: one way on, and one back. */
-    finish: (label: string, back: string) =>
+    finish: (label: string, back: string, look?: Look) =>
       h.div
         .class("stack")
-        .children(Outcome(h, words, form.submission), Finish(h, words, back, Submit(h, label, form.submission), label)),
+        .children(
+          Outcome(h, words, form.submission),
+          Finish(h, words, back, Submit(h, label, form.submission, look), label),
+        ),
     code,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,

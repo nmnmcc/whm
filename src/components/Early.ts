@@ -141,8 +141,28 @@ export type UnsentMark = "data-unsent";
     hold([...standing().filter(({ to }) => to !== control), press]);
   };
 
+  /** Whether a field is another than the page came with. */
+  const isChanged = (field: Field | HTMLSelectElement): boolean => {
+    if (field instanceof HTMLSelectElement) {
+      const [first, ...others] = field.options;
+      return field.value !== (others.find((option) => option.defaultSelected) ?? first)?.value;
+    }
+    return field.matches("[type=checkbox], [type=radio]")
+      ? field instanceof HTMLInputElement && field.checked !== field.defaultChecked
+      : field.value !== field.defaultValue;
+  };
+
   /** Fills a field in as somebody would. */
-  const refill = (field: Field): Deed => {
+  const refill = (field: Field | HTMLSelectElement): Deed => {
+    if (field instanceof HTMLInputElement && field.matches("[type=checkbox], [type=radio]")) {
+      const { checked } = field;
+      // Of several that exclude each other, the one that is chosen now says all.
+      return deed(field, (there) => {
+        if (there instanceof HTMLInputElement && there.checked !== checked && (checked || there.type === "checkbox")) {
+          there.click();
+        }
+      });
+    }
     const { value } = field;
     const files = field instanceof HTMLInputElement ? field.files : null;
     return deed(field, (there) => {
@@ -151,7 +171,7 @@ export type UnsentMark = "data-unsent";
         if (there === field || !(there instanceof HTMLInputElement)) return;
         there.files = files;
       } else {
-        if (!isField(there) || there.value === value) return;
+        if (!(isField(there) || there instanceof HTMLSelectElement) || there.value === value) return;
         there.value = value;
       }
       for (const type of ["input", "change"]) there.dispatchEvent(new Event(type, { bubbles: true }));
@@ -168,12 +188,12 @@ export type UnsentMark = "data-unsent";
   const noted = (): ReadonlyArray<Deed> => {
     const inFront = document.querySelectorAll<HTMLElement>("#app :popover-open");
     const unfolded = document.querySelectorAll<HTMLElement>("#app details[open]");
-    const fields = document.querySelectorAll<Field>("#app :is(input, textarea)");
+    const fields = document.querySelectorAll<Field | HTMLSelectElement>("#app :is(input, select, textarea)");
     const focused = document.activeElement?.closest<HTMLElement>("#app *") ?? null;
     return [
       ...[...inFront].map((part) => deed(part, reopen)),
       ...[...unfolded].map((part) => deed(part, (there) => there.setAttribute("open", ""))),
-      ...[...fields].filter((field) => field.value !== field.defaultValue).map(refill),
+      ...[...fields].filter(isChanged).map(refill),
       ...(focused === null
         ? []
         : [deed(focused, (there) => document.activeElement === document.body && there.focus())]),

@@ -118,11 +118,14 @@ export const MailAccountInputs = <M>(
   {
     back,
     departments,
+    isWaiting = false,
     site,
   }: {
     /** Who may get its mails as tickets, or nothing if the account is only there to send. */
     readonly departments: ReadonlyArray<typeof DepartmentView.Type> | null;
     readonly site: Pick<SiteView, "url">;
+    /** Whether the provider is asked first, which matters more than what stands here. */
+    readonly isWaiting?: boolean;
     /** Where the page is without the form for a new account. One that is there already has nothing. */
     readonly back?: string;
   },
@@ -216,7 +219,8 @@ export const MailAccountInputs = <M>(
       isStored: !isNew,
     }),
   ] as const;
-  const save = back === undefined ? fields.save() : fields.finish(words.messages.common.save, back);
+  const save =
+    back === undefined ? fields.save(isWaiting ? "side" : "main") : fields.finish(words.messages.common.save, back);
   if (departments === null) return fields.form(...account, save);
 
   return fields.sheet(

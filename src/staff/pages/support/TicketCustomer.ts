@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Part } from "#components/Record";
 import { Facts, Status } from "#components/Show";
-import { DomainBadge, ServiceBadge } from "#components/Status";
+import { CustomerBadge, DomainBadge, ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { type CustomerId, UserId } from "#domain/Ids";
 import type { StaffInvoiceFilter } from "#domain/Invoices";
@@ -78,12 +78,13 @@ export const TicketCustomer = Html.component({
       const { customer, userId } = h.props;
       const { activities, domains, found, invoices, services } = h.queries;
       const { format, messages } = words;
-      const { customer: about, fields: labels } = texts.customers;
+      const { customer: about, fields: labels, list } = texts.customers;
       const { titles } = texts;
       const search = { customerId: customer.id };
       const faint = (text: string) => h.div.class("faint small").children(text);
 
-      const balances = visit.sees("Invoices") ? Option.getOrNull(AsyncResult.value(found)) : null;
+      const known = Option.getOrNull(AsyncResult.value(found));
+      const balances = visit.sees("Invoices") ? known : null;
 
       return h.div.class("stack stack-l").children(
         Part(
@@ -91,6 +92,7 @@ export const TicketCustomer = Html.component({
           { title: titles.Customer },
           Facts(h, [
             [labels.name, CustomerLink(h, words, visit, customer)],
+            [list.status, known === null ? null : CustomerBadge(h, words, known.status)],
             [labels.unpaid, balances === null ? null : format.money(balances.unpaid)],
             [labels.credit, balances === null ? null : format.money(balances.credit)],
           ]),

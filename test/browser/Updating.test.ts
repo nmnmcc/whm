@@ -40,9 +40,10 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   const pressed = yield* Ref.make(0);
   const filled = yield* Ref.make(0);
   const front = page.locator("dialog[open]");
+  const within = page.locator('ol[aria-label="First steps"], dialog[open]');
   const press = (role: "button" | "link", name: string) =>
     Effect.andThen(
-      asked(() => page.getByRole(role, { name }).click()),
+      asked(() => within.getByRole(role, { name }).click()),
       Ref.update(pressed, Number.increment),
     );
   const choose = (name: string, choice: string) =>
@@ -85,7 +86,7 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   yield* fill("group.name.en", "Web hosting");
   yield* fill("price", "9.90");
   yield* press("button", "Put on sale");
-  yield* asked(() => page.getByText("No required steps open.").waitFor());
+  yield* asked(() => page.getByText("No required steps open").waitFor());
   assert.strictEqual(new URL(page.url()).pathname, "/admin/first-steps");
   return { pressed: yield* Ref.get(pressed), filled: yield* Ref.get(filled) };
 });

@@ -268,7 +268,7 @@ export const Cart = Html.component({
               .class("sum-bar")
               .children(
                 Total(h, words, quoted.value, h.queries.quote),
-                LinkButton(h, { label: own.checkOut, href: CustomerRoute.Checkout.href() }),
+                LinkButton(h, { label: own.checkOut, look: "main", href: CustomerRoute.Checkout.href() }),
               ),
         ] as const;
 

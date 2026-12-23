@@ -182,12 +182,12 @@ of your pages, are always below.
 - **Write mail** on the page of a customer is for one of them. The same on the page of a service, a domain or an invoice
   is for its customer, and the text can insert what there is to say about it. A mail about an invoice has its files with
   it, as the mails of wsctl do.
-- **Customers → Mailings → Mailings → Mailings → Mailing** is for all, for a group, for those with a product, or for
+- **Customers → Mailings → Mailing** is for all, for a group, for those with a product, or for
   those on a server. Use it for news of works on one server. Before you send it, the page says how many get it, and who
   some of them are.
-- **Customers → Mailings → Mailings → Mailings → Campaigns** is for many, chosen by conditions, sent in portions that
+- **Customers → Mailings → Campaigns** is for many, chosen by conditions, sent in portions that
   you can stop.
-- **Customers → Mailings → Mailings → Mailings → Follow-ups** go out by themselves, some days before or after something.
+- **Customers → Mailings → Follow-ups** go out by themselves, some days before or after something.
 - Tick some in **Customers → Customers**, and **Write mail** goes to those.
 - **Write to customers** in the list of orders is for those who placed the orders that you chose there.
 
@@ -243,7 +243,7 @@ the place of **Service ready**, as its farewell the one of **Service ended**.
 Mark the mail with **News or offer** if it is one. Then only those get it who have said that they want such mails, and
 each has a link to unsubscribe. The law of many countries demands both. Closed accounts never get any of these mails.
 
-Each customer gets the text in their language, and where that is missing, the first one. **Send it to me** sends you the text
+Each customer gets the text in their language, and where that is missing, the first one. **Send test mail** sends you the text
 of one language with your own name in it.
 
 ### Conditions

@@ -49,7 +49,7 @@ export const Pictures = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.div.class("card").children(PictureForm(h, {})),
+            h.div.class("card").children(PictureForm(h, { props: { isMain: true } })),
             Loaded(h, words, h.queries.pictures, (pictures) =>
               h.div.class("stack").children(
                 Table(h, words, {

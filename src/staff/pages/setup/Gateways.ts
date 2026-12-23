@@ -94,7 +94,7 @@ export const Gateways = Html.component({
                     none: own.way.ownCurrency,
                     options: Array.map(currencies, ({ code }) => ({ value: code, label: code })),
                   }),
-                  fields.finish(words.messages.common.save, StaffRoute.Gateways.href()),
+                  fields.finish(words.messages.common.save, StaffRoute.Gateways.href(), "side"),
                 );
               },
             }),

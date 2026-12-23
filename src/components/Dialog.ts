@@ -38,8 +38,8 @@ export const Dialog = <M, C extends View.Children<M>>(
     .modal(isOpen)
     .on("cancel", onClosed)
     .children(
-      h.div
-        .class("front-head")
-        .children(h.h2(title), IconButton(h, { icon: "close", label: common.close, isBare: true, onPress: onClosed })),
+      h.div.class("front-head").children(h.h2(title)),
       ...children,
+      // It stands beside the title, and comes last: the focus goes to what the window is for.
+      IconButton(h, { icon: "close", label: common.close, isBare: true, onPress: onClosed }),
     );

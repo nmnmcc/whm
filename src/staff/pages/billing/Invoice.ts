@@ -337,7 +337,7 @@ export const Invoice = Html.component({
                         onEmit: { Written: ({ id }) => Message.Written({ id }) },
                       })
                     : forms(open);
-              return h.article.class("stack stack-l").children(Head(h, head), writing);
+              return h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), writing);
             }
             const isLate = status === "unpaid" && dueOn < today;
             return h.div.class("as-is").children(

@@ -186,5 +186,5 @@ Each text can be written in several languages, and the document takes the one it
 made-up invoice with what was saved last. Whatever you change here shows on all documents, also on those of the past,
 since wsctl keeps what an invoice says and draws it when somebody asks for the file.
 
-Who files invoices or passes them on takes many in one: **Billing → Invoices → Invoices as one PDF** asks for the days,
+Who files invoices or passes them on takes many in one: **Invoices as one PDF** in the menu of **Billing → Invoices** asks for the days,
 the payment method and the status, and says how many there are. One file can have 500.

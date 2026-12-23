@@ -335,7 +335,7 @@ textarea {
   & > [type="checkbox"]:not([role="switch"]) {
     border-radius: min(var(--corner), 5px);
 
-    &:is(:checked, [data-partly]) {
+    &:is(:checked, :indeterminate) {
       border-color: var(--inverse);
       background: var(--inverse);
     }
@@ -345,7 +345,7 @@ textarea {
       background: var(--on-inverse);
       clip-path: polygon(14% 54%, 23% 45%, 43% 65%, 79% 23%, 88% 31%, 44% 83%);
     }
-    &[data-partly]::before {
+    &:indeterminate::before {
       display: block;
       clip-path: inset(44% 12%);
     }
@@ -411,24 +411,28 @@ textarea {
   background: var(--key);
   overflow: clip;
 
-  & > label {
+  & > * {
     position: relative;
     display: grid;
     place-items: center;
     min-inline-size: var(--control);
     min-block-size: var(--control);
-    padding-inline: 0.75rem;
+    padding: 0 0.75rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
     cursor: pointer;
   }
-  & > label:hover {
+  & > :hover {
     background: var(--key-hover);
   }
-  & > label:has(:checked) {
+  & > :is(:has(:checked), [aria-pressed="true"]) {
     background: var(--inverse);
     color: var(--on-inverse);
     font-weight: 700;
   }
-  & > label:has(:focus-visible) {
+  & > :is(:has(:focus-visible), :focus-visible) {
     outline: 3px solid var(--focus);
     outline-offset: -3px;
   }
@@ -515,15 +519,21 @@ dialog::backdrop {
     font: 700 var(--size-32) var(--face);
     letter-spacing: -0.015em;
   }
-  & > .icon-button {
-    margin-block-start: 0.0625rem;
-    margin-inline-end: -0.5rem;
-
-    & > .icon {
-      inline-size: 1.5rem;
-      block-size: 1.5rem;
-    }
-  }
+}
+.front-head > .icon-button {
+  margin-inline-end: -0.5rem;
+}
+.front > .front-head {
+  padding-inline-end: 3rem;
+}
+.front > .icon-button {
+  position: absolute;
+  inset-block-start: 2.0625rem;
+  inset-inline-end: 1.5rem;
+}
+:is(.front, .front-head) > .icon-button > .icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
 }
 @keyframes from-end {
   from {
@@ -566,10 +576,10 @@ dialog::backdrop {
     & > h2 {
       font: 700 var(--size-24) var(--face);
     }
-    & > .icon-button {
-      margin-block-start: -0.5rem;
-      margin-inline-end: -0.75rem;
-    }
+  }
+  .front > .icon-button {
+    inset-block-start: 0.75rem;
+    inset-inline-end: 0.25rem;
   }
   .panel {
     padding: 1.25rem 1rem;

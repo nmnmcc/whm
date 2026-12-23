@@ -230,7 +230,7 @@ layer(services)("A page", (test) => {
       const partly = yield* asked("en").pipe(without("announcements"));
       assert.strictEqual(partly.status, 500);
       assert.include(partly.text, "<html");
-      assert.include(partly.text, "name the code 4f2a1b3c.");
+      assert.include(partly.text, catalogs.en.denial.broken("4f2a1b3c"));
       assert.include(logged, "4f2a1b3c");
       const groups = yield* inquiry(Search.find({ q: "4f2a1b3c" })).pipe(asAdmin(yield* addAdmin("Finder")));
       World.isWith(groups[0]?.entries[0], { _tag: "Mistake", trace });

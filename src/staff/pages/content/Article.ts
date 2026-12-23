@@ -141,7 +141,7 @@ export const Article = Html.component({
                       }),
                     ),
                   ),
-                  h.div.class("card").children(PictureForm(h, {})),
+                  h.div.class("card").children(PictureForm(h, { props: { isMain: false } })),
                   RemoveButton(h, {
                     props: {
                       subject: id,

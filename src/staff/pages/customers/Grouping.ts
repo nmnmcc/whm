@@ -53,17 +53,18 @@ export const Grouping = Html.component({
     },
     view: (h) => {
       const { list } = h.reads.texts.customers;
+      const menu = h.id("menu");
       return Menu(h, {
-        props: { label: list.join, icon: "team", look: "text" },
+        props: { id: menu, label: list.join, icon: "team", look: "text" },
         slots: {
           button: null,
           entries: MenuPart(
             h,
             null,
             ...Array.map(h.props.groups, ({ id, name }) =>
-              MenuButton(h, { label: name, onPress: Message.Picked({ groupId: id }) }).key(id),
+              MenuButton(h, { menu, label: name, onPress: Message.Picked({ groupId: id }) }).key(id),
             ),
-            MenuButton(h, { label: list.noGroup, onPress: Message.Picked({ groupId: null }) }).key("none"),
+            MenuButton(h, { menu, label: list.noGroup, onPress: Message.Picked({ groupId: null }) }).key("none"),
           ),
         },
       });

@@ -148,11 +148,11 @@ layer(Server.layer.pipe(Layer.provideMerge(Changes.layer), Layer.provideMerge(Wo
         yield* blocked({});
         const page = yield* ask("/", "203.0.113.9", "de-AT");
         assert.strictEqual(page.status, 403);
-        assert.include(page.text, "Ihrem Netz");
+        assert.include(page.text, "diesem Netz");
         const answer = yield* ask("/api/store", "203.0.113.9", "de-AT");
         assert.strictEqual(answer.status, 403);
         assert.include(answer.text, `"blocked"`);
-        assert.include(answer.text, "Ihrem Netz");
+        assert.include(answer.text, "diesem Netz");
         assert.strictEqual(yield* statusFor("203.0.114.9"), 200);
       }),
     );

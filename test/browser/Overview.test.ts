@@ -166,9 +166,7 @@ layer(services, {
   it.effect("tick at a line by hand what the operator has decided about taxes", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
-      const forProspect = asked(() => page.getByRole("combobox").first().click()).pipe(
-        Effect.andThen(asked(() => page.getByRole("option").last().click())),
-      );
+      const forProspect = asked(() => page.getByRole("combobox").first().selectOption({ label: "Without an account" }));
       const taxed = page.getByLabel("Taxable", { exact: true });
       yield* asked(() => page.goto(at("/admin/quotes/new")));
       yield* forProspect;
@@ -196,7 +194,7 @@ layer(services, {
       yield* asked(() => page.getByLabel("Purpose").fill("Website"));
       // All of it is in view as long as nobody opens what goes beyond.
       assert.strictEqual(yield* asked(() => page.evaluate(() => document.documentElement.scrollHeight)), wide.height);
-      const readOnly = page.getByRole("radio", { name: "Read only" });
+      const readOnly = page.getByRole("button", { name: "Read only" });
       const billing = page.getByRole("radiogroup", { name: "Billing" });
       const level = (name: string) => billing.getByRole("radio", { name });
       assert.isTrue(yield* asked(() => level("Nothing").isChecked()));
@@ -207,9 +205,9 @@ layer(services, {
       yield* asked(() => level("Change").click());
       // What goes further is said where it is closed, too, and is gone with the change.
       yield* asked(() => page.locator("summary", { hasText: "Refund payments" }).waitFor());
-      assert.isFalse(yield* asked(() => readOnly.isChecked()));
+      assert.strictEqual(yield* asked(() => readOnly.getAttribute("aria-pressed")), "false");
       yield* asked(() => level("See").click());
-      assert.isTrue(yield* asked(() => readOnly.isChecked()));
+      assert.strictEqual(yield* asked(() => readOnly.getAttribute("aria-pressed")), "true");
       yield* asked(() => page.getByRole("button", { name: "Create key" }).click());
 
       const command = page.locator("code", { hasText: "curl" }).locator(".copyable > span").first();

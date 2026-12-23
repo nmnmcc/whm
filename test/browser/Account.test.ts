@@ -40,10 +40,10 @@ layer(services, {
       yield* asked(() => page.locator("main form").getByRole("radio").first().click());
       yield* leave;
       const question = page.getByRole("alertdialog");
-      yield* asked(() => question.getByRole("button").first().click());
+      yield* asked(() => question.getByRole("button", { name: "キャンセル" }).click());
       assert.strictEqual(new URL(page.url()).pathname, at("/tickets/new"));
       yield* leave;
-      yield* asked(() => question.getByRole("button").last().click());
+      yield* asked(() => question.getByRole("button", { name: "破棄する" }).click());
       yield* asked(() => page.waitForURL("**/services"));
 
       yield* asked(() => page.locator(".bar-end .menu-open").click());
@@ -92,7 +92,7 @@ layer(services, {
       yield* asked(() => page.getByRole("searchbox").fill(""));
       yield* asked(() => page.waitForURL("**/tickets"));
       yield* asked(() => rows.first().waitFor());
-      const views = page.locator("main .views a");
+      const views = page.locator("main .views button");
       yield* asked(() => views.last().click());
       yield* asked(() => page.waitForURL("**/tickets?turn=closed"));
       yield* asked(() => views.first().click());
@@ -229,12 +229,12 @@ layer(services, {
       yield* asked(() => front.locator("button[type=submit]").click());
       const code = yield* asked(() => front.locator("li code").first().innerText());
       // Once the codes are kept, the list says what is different now.
-      yield* asked(() => front.locator("button:has-text('Guardei')").click());
+      yield* asked(() => front.locator("button:has-text('Guardados')").click());
       yield* asked(() => page.waitForURL(`${url}/account/security`));
-      yield* asked(() => page.locator("main a[href*='edit=passkeys']", { hasText: "Work laptop" }).waitFor());
+      yield* asked(() => page.locator("main li:has(a[href*='edit=passkeys'])", { hasText: "Work laptop" }).waitFor());
 
       yield* fresh;
-      yield* asked(() => page.getByRole("button", { name: "Sign in with a passkey" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Passkey" }).click());
       yield* asked(() => page.waitForURL(`${url}/`));
 
       yield* fresh;
@@ -243,7 +243,7 @@ layer(services, {
       yield* asked(() => page.locator("main [name=email]").fill(joao));
       yield* asked(() => page.locator("main [name=password]").fill(password));
       yield* asked(() => page.locator("main form button[type=submit]").click());
-      yield* asked(() => page.getByText("No passkey was used.").waitFor());
+      yield* asked(() => page.getByText("No passkey used").waitFor());
       yield* send(page, { code }, `${url}/`);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

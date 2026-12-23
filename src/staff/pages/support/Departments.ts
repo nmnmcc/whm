@@ -3,7 +3,7 @@ import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Editing, Heading } from "#components/Editing";
+import { Editing, Heading, Removing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -139,28 +139,22 @@ export const Departments = Html.component({
                       }),
                   },
                 }),
-                ...Array.map(
-                  Array.filter(departments, ({ id }) => id === h.props.route.search.remove),
-                  ({ id, name }) =>
-                    h.section
-                      .key(id)
-                      .class("card stack")
-                      .children(
-                        h.h2(texts.support.succession.remove(words.translate(name))),
-                        RemoveForm(h, {
-                          props: { subject: id, initial: { successor: null } },
-                          onEmit: { Sent: () => Message.Saved() },
-                          view: (form) =>
-                            Succession(h, h.reads, form, {
-                              options: departmentsIn(
-                                words,
-                                Array.filter(departments, (other) => other.id !== id),
-                              ),
-                              back: StaffRoute.Departments.href(),
-                            }),
+                Removing(h, h.props.route.search.remove, departments, {
+                  title: ({ name }) => texts.support.succession.remove(words.translate(name)),
+                  form: ({ id }) =>
+                    RemoveForm(h, {
+                      props: { subject: id, initial: { successor: null } },
+                      onEmit: { Sent: () => Message.Saved() },
+                      view: (form) =>
+                        Succession(h, h.reads, form, {
+                          options: departmentsIn(
+                            words,
+                            Array.filter(departments, (other) => other.id !== id),
+                          ),
+                          back: StaffRoute.Departments.href(),
                         }),
-                      ),
-                ),
+                    }),
+                }),
                 Table(h, words, {
                   rows: departments,
                   key: ({ id }) => id,

@@ -25,7 +25,7 @@ import {
   String,
 } from "effect";
 import { Command, Component, UiSchema, type View } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Html, HtmlKeyboard } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 import { FormFocusInvalid } from "effect/ui/kit";
 
@@ -269,6 +269,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     Sent: { result: command.success, values: Values },
     Failed: { failure: Failure },
   });
+  /** Whoever writes sends without a way to the button. */
+  const sending = HtmlKeyboard.shortcuts([
+    { key: "Enter", mod: true, message: Message.Pressed(), whileTyping: true, whileModal: true },
+  ]);
   /** The form for the controls within it, which tell it what people change. */
   const Within = Component.sharedKey({ name, schema: Schema.Null, message: Message, receives: ["Changed"] });
   const Control = Html.component({
@@ -445,7 +449,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           b
             .ref(Root)
             .attrs({ method: "post", novalidate: "", [unsentMark]: p.props.kept?.name })
-            .on("submit", Message.Pressed()),
+            .on("submit", Message.Pressed())
+            .on("keydown", sending, { preventDefault: true }),
         ),
         control: ((h, key, draw) =>
           Control(h, {

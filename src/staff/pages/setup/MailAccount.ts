@@ -130,7 +130,8 @@ export const MailAccount = Html.component({
               Loaded(h, words, h.queries.departments, (departments) =>
                 EditForm(h, {
                   props: { subject: id, initial: filled(account) },
-                  view: (form) => MailAccountInputs(h, words, texts, form, { departments, site: visit.site }),
+                  view: (form) =>
+                    MailAccountInputs(h, words, texts, form, { departments, isWaiting: !isOpen, site: visit.site }),
                 }),
               ),
             ),

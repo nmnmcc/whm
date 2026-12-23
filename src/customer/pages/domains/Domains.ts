@@ -129,16 +129,16 @@ export const Domains = Html.component({
                             : { text: common.notFound, add: null },
                         columns: [
                           {
-                            name: null,
-                            cell: ({ id, name }) =>
-                              fields.member(ticked, id, { label: format.host(name), isBare: true }),
-                          },
-                          {
                             name: own.domain,
                             cell: ({ id, name }) =>
-                              h.a
-                                .attr("href", CustomerRoute.Domain.href({ params: { id } }))
-                                .children(format.host(name)),
+                              h.div
+                                .class("with-box")
+                                .children(
+                                  fields.member(ticked, id, { label: format.host(name), isBare: true }),
+                                  h.a
+                                    .attr("href", CustomerRoute.Domain.href({ params: { id } }))
+                                    .children(format.host(name)),
+                                ),
                           },
                           { name: own.status, cell: ({ status }) => DomainBadge(h, words, status) },
                           {

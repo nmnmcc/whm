@@ -293,12 +293,12 @@ const ticking = <M>(
       type: "checkbox",
       name,
       required: isRequired ? "" : undefined,
-      "data-partly": isPartly ? "" : undefined,
       "aria-invalid": hasProblem ? "true" : undefined,
       "aria-describedby": noteId,
     })
     .disabled(isOff)
     .checked(isChecked)
+    .prop("indeterminate", isPartly)
     .on("change", ({ checked }) => onToggle(checked));
 
 /** A box to tick, with its name beside it. */

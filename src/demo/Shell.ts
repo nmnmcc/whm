@@ -280,24 +280,21 @@ const Shell = Html.component({
         .onMount(Window({ ...model[side], passed: model.passed }));
 
     return h.div.class("stage").children(
-      h.nav
-        .class("stage-places")
-        .attr("aria-label", words.title)
-        .children(
-          h.h1(Sign(h), h.span.class("unseen").children(brand)),
-          Views(
-            h,
-            words.title,
-            Array.map(Struct.keys(places), (value) => ({
-              label: words[value],
-              count: value === "mails" && letters.length > 0 ? `${letters.length}` : undefined,
-              isCurrent: value === place,
-              onPress: Message.Chose({ place: value }),
-            })),
-          ),
-          IconButton(h, { icon: "phone", label: words.phone.title }).attr("popovertarget", "phone"),
-          IconButton(h, { icon: "info", label: words.help }).attr("popovertarget", "about"),
+      h.header.class("stage-places").children(
+        h.h1(Sign(h), h.span.class("unseen").children(brand)),
+        Views(
+          h,
+          words.title,
+          Array.map(Struct.keys(places), (value) => ({
+            label: words[value],
+            count: value === "mails" && letters.length > 0 ? `${letters.length}` : undefined,
+            isCurrent: value === place,
+            onPress: Message.Chose({ place: value }),
+          })),
         ),
+        IconButton(h, { icon: "phone", label: words.phone.title }).attr("popovertarget", "phone"),
+        IconButton(h, { icon: "info", label: words.help }).attr("popovertarget", "about"),
+      ),
       h.section
         .class("stage-time")
         .attr("aria-label", words.time)

@@ -286,7 +286,7 @@ export const ServerAccounts = Html.component({
                     {
                       name: own.lost.service,
                       cell: ({ service }) =>
-                        h.div.class("row").children(
+                        h.div.class("with-box").children(
                           fields.member(services, service.id, {
                             label: service.domain === null ? translate(service.product) : format.host(service.domain),
                             isBare: true,

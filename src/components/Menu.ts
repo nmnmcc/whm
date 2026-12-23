@@ -16,6 +16,8 @@ const Message = UiSchema.TaggedEnum({ Toggled: { isOpen: Schema.Boolean }, Used:
 export const Menu = Html.component({
   name: "Menu",
   props: Schema.Struct({
+    /** What its entries name to close it. */
+    id: Schema.String,
     /** What its button is called. */
     label: Schema.String,
     /** What the button looks like: that of an icon alone if it has no words, or what the slot holds. */
@@ -33,8 +35,7 @@ export const Menu = Html.component({
     Used: () => ({ isOpen: false }),
   },
   view: (h, { isOpen }) => {
-    const { icon, label, look } = h.props;
-    const id = h.id("menu");
+    const { icon, id, label, look } = h.props;
     const isBare = look === undefined;
     return h.div.class("menu").children(
       h.button
@@ -55,7 +56,7 @@ export const Menu = Html.component({
         .attrs({ id, role: "group", "aria-label": label })
         .popover("auto", isOpen)
         .on("toggle", ({ open }) => Message.Toggled({ isOpen: open }))
-        // Whatever was pressed in it has been chosen.
+        // Links lead away, and what is chosen is chosen. Buttons close it themselves, as nobody else hears of their press.
         .on("click", Message.Used())
         .children(
           // At the lower edge of a small window it covers its button, so it says what it is and how to close it.
@@ -106,13 +107,24 @@ export const MenuButton = <M>(
   {
     isBad = false,
     isOff = false,
+    menu,
     onPress,
     ...said
-  }: Said & { readonly onPress: M; readonly isBad?: boolean; readonly isOff?: boolean },
+  }: Said & {
+    /** The ID of the menu that it is in. The browser closes that and gives the focus back to its button. */
+    readonly menu: string;
+    readonly onPress: M;
+    readonly isBad?: boolean;
+    readonly isOff?: boolean;
+  },
 ) => {
-  const entry = h.button
-    .class("menu-entry", isBad && "menu-bad")
-    .attrs({ type: "button", "aria-disabled": isOff ? "true" : undefined, "aria-keyshortcuts": said.shortcut });
+  const entry = h.button.class("menu-entry", isBad && "menu-bad").attrs({
+    type: "button",
+    popovertarget: menu,
+    popovertargetaction: "hide",
+    "aria-disabled": isOff ? "true" : undefined,
+    "aria-keyshortcuts": said.shortcut,
+  });
   return (isOff ? entry : entry.on("click", () => onPress)).children(...inside(h, said));
 };
 

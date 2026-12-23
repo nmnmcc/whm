@@ -74,12 +74,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
         const { page, problems } = yield* arriving(lena, { viewport });
         yield* go(page, "/services");
         yield* asked(() => page.getByRole("link", { name: "Starter" }).click());
-        const entrance = page.getByRole("button", { name: "Open the control panel" });
+        const entrance = page.getByRole("button", { name: "Control panel" });
         yield* asked(() => entrance.waitFor());
         assert.isTrue(yield* isInSight(page, entrance));
-        assert.deepStrictEqual(yield* asked(() => page.locator(outstanding).allInnerTexts()), [
-          "Open the control panel",
-        ]);
+        assert.deepStrictEqual(yield* asked(() => page.locator(outstanding).allInnerTexts()), ["Control panel"]);
         assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
         yield* asked(() => entrance.click());
         yield* asked(() => page.waitForURL("https://127.0.0.1:*/cpsess/**"));
@@ -93,7 +91,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const inFront = page.getByRole("dialog");
       yield* go(page, "/services");
       yield* asked(() => page.getByRole("link", { name: "Starter" }).click());
-      yield* follow(page, "Make a mailbox");
+      yield* follow(page, "New mailbox");
       yield* asked(() => inFront.getByRole("textbox", { name: "Name before @toechter.example" }).fill("orders"));
       yield* asked(() => inFront.getByRole("textbox", { name: /^Password/u }).fill(password));
       yield* asked(() => inFront.getByRole("button", { name: "Create mailbox" }).click());
@@ -101,9 +99,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => inFront.waitFor({ state: "detached" }));
 
       yield* press(page, "More actions");
-      yield* asked(() => entryIn(page, "Cancel this service").click());
+      yield* asked(() => entryIn(page, "Cancel service").click());
       yield* asked(() => inFront.getByRole("button", { name: "Cancel service" }).click());
-      yield* asked(() => page.getByText("This service ends on").waitFor());
+      yield* asked(() => page.getByText("Deletion with all data on").waitFor());
       yield* asked(() => inFront.waitFor({ state: "detached" }));
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
@@ -114,13 +112,15 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const { page, problems } = yield* arriving(lena);
       yield* go(page, "/domains");
       yield* follow(page, "schmidt-und-toechter.org");
-      yield* asked(() => page.getByText("We do not know which ones it has").waitFor());
+      yield* asked(() => page.locator("main").getByText("Unknown", { exact: true }).waitFor());
       assert.strictEqual(yield* asked(() => page.locator("main form:visible").count()), 0);
-      yield* follow(page, "Change name servers");
-      yield* press(page, "Enter our name servers");
+      yield* follow(page, "Edit name servers");
+      yield* press(page, "Use the standard ones");
       yield* press(page, "Save");
       yield* asked(() => page.locator("main").getByText("ns1.example.net").waitFor());
-      yield* asked(() => page.getByText("We do not know which ones it has").waitFor({ state: "detached" }));
+      yield* asked(() => page.locator("main").getByText("Unknown", { exact: true }).waitFor({ state: "detached" }));
+      // What is told in passing lies over the end of the page for a while.
+      yield* asked(() => page.locator(".toasts .toast").first().waitFor({ state: "detached" }));
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );
@@ -132,9 +132,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* follow(page, "schmidt-und-toechter.org");
       yield* press(page, "Renew");
       yield* asked(() => page.waitForURL("**/cart"));
-      yield* asked(() => page.getByRole("combobox", { name: "For how long" }).selectOption({ label: "for 2 years" }));
-      yield* asked(() => page.getByRole("combobox", { name: "For how long" }).getByText("for 2 years").waitFor());
-      yield* follow(page, "Go to checkout");
+      yield* asked(() => page.getByRole("combobox", { name: "Term" }).selectOption("2"));
+      yield* asked(() => page.locator("main").getByText("2 years").first().waitFor({ state: "attached" }));
+      yield* follow(page, "Checkout");
       yield* press(page, "Order and pay");
       yield* asked(() => page.waitForURL(/\/(orders|invoices)\//));
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);

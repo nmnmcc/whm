@@ -289,6 +289,7 @@ export const OrderWork = Html.component({
 
       const accepting = (order: StaffOrderView) => {
         const waiting = waitingIn(order);
+        const ways = h.id("ways");
         const looks = { label: orders.deeds.accept, onPress: Message.Accepted({ isEverything: false }) };
         return h.div
           .key("accept")
@@ -299,7 +300,7 @@ export const OrderWork = Html.component({
               : h.div.class("split").children(
                   Button(h, { ...looks, look: "main" }),
                   Menu(h, {
-                    props: { label: own.ways.title, icon: "down" },
+                    props: { id: ways, label: own.ways.title, icon: "down" },
                     slots: {
                       button: null,
                       entries: MenuPart(
@@ -307,11 +308,13 @@ export const OrderWork = Html.component({
                         null,
                         Array.some(waiting, ({ waitsFor }) => waitsFor !== "acceptance") &&
                           MenuButton(h, {
+                            menu: ways,
                             label: own.ways.everything,
                             icon: "check",
                             onPress: Message.Accepted({ isEverything: true }),
                           }),
                         MenuButton(h, {
+                          menu: ways,
                           label: own.ways.choose,
                           icon: "settings",
                           onPress: Message.Began({ form: "accept" }),

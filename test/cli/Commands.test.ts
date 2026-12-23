@@ -235,7 +235,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
           values ('daily work', uuidv7(), now() + interval '1 hour') returning subject`,
       );
       const busy = yield* run(["work"], env);
-      assert.match(busy.err, /^This is being worked on at the moment\. Please try again in a few minutes\.$/m);
+      assert.match(busy.err, /^Already in progress$/m);
       assert.strictEqual(busy.code, 65);
       assert.strictEqual((yield* run(["work", "remindd"], env)).code, 64);
     }),

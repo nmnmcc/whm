@@ -145,8 +145,11 @@ const inStillness = <A>(page: Page, look: () => Promise<A>) =>
 /** These are meant to be moved sideways: figures to compare, code, a line of views or of days, and heads of columns. */
 const moved = ".scroll:has(> :is(.list-fixed, .prices)), pre, .views, .scroll-days, .records thead tr";
 
-/** What was typed or chosen may be longer than its field. What is cut on purpose says all of it when it is pointed at. */
-const partial = "input, select, textarea, .cut[title]";
+/**
+ * What was typed or chosen may be longer than its field. What is cut on purpose says all of it when it is pointed at. The
+ * symbol beside a form for signing in is larger than its side.
+ */
+const partial = "input, select, textarea, .cut[title], .entrance-side";
 
 /** What people see only a part of. */
 const cuts = Effect.fnUntraced(function* (page: Page) {
@@ -213,7 +216,8 @@ export const untrueFields = Effect.fn("untrueFields")(function* (page: Page) {
   yield* asked(() => page.evaluate(empty));
   yield* settled(page);
   const found = yield* asked(() =>
-    page.locator(`form:not([method=get]) :is(${typed}, select:enabled)`).evaluateAll((all) =>
+    // What takes one word at a time has no button, and leaves nothing blank.
+    page.locator(`form:not([method=get]):has(button) :is(${typed}, select:enabled)`).evaluateAll((all) =>
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       all.map((field) => {
         const isField =
@@ -333,6 +337,19 @@ const covered = (page: Page) =>
     }),
   );
 
+/** The first of what reaches beyond the edge of the window. */
+const beyond = (page: Page) =>
+  asked(() =>
+    page.locator("body *").evaluateAll((all) => {
+      const { clientWidth } = document.documentElement;
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      const found = all.find(
+        (element) => element.checkVisibility() && element.getBoundingClientRect().right > clientWidth,
+      );
+      return found?.outerHTML ?? "";
+    }),
+  );
+
 /** The program that shows a mail has the landmarks and the heading around it. */
 const ofPrograms = {
   "landmark-one-main": { enabled: false },
@@ -370,6 +387,6 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
       Array.union(coveredWhenWide, yield* covered(page)),
       (html) => `lies below something else: ${String.takeLeft(200)(html)}`,
     ),
-    ...(overflow === true ? ["does not fit on a small screen"] : []),
+    ...(overflow === true ? [`does not fit on a small screen: ${String.takeLeft(200)(yield* beyond(page))}`] : []),
   ];
 });

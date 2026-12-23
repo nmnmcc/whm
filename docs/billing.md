@@ -493,8 +493,8 @@ customer an invoice for the amount, which becomes credit once it is paid.
 Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
 PayPal, and never at wsctl. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for
 renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add with Stripe** and the
-like on their page of payment methods. Staff do the same for a customer on the page of the customer, under **Billing →
-Payment methods**, on a page of the provider, except for PayPal: only the customer can sign in to their PayPal account
+like on their page of payment methods. Staff do the same for a customer on the page of the customer, in **Payment
+methods** under **Billing**, on a page of the provider, except for PayPal: only the customer can sign in to their PayPal account
 to approve it. While nothing keeps payment methods, customers do not have this page in their navigation, and it says
 that each invoice is paid by itself.
 

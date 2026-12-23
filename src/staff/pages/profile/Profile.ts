@@ -114,7 +114,7 @@ export const Profile = Html.component({
                     const fields = Fields.of(h, words, form);
                     return fields.form(
                       fields.files(fields.cell("enclosures"), { label: own.picture, hint: own.pictureHint }),
-                      fields.submit(own.pictureSave),
+                      fields.submit(own.pictureSave, "side"),
                     );
                   },
                 }),

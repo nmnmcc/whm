@@ -70,7 +70,7 @@ export const ProjectTalk = Html.component({
                 ],
               }),
               customer !== null && fields.checkbox(toCustomer, { label: own.toCustomer }),
-              fields.submit(own.post),
+              fields.submit(own.post, "side"),
             );
           },
         }),

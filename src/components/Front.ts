@@ -48,7 +48,8 @@ const Window = Html.component({
         h.reads.words,
         { title: h.props.title ?? "", isOpen: h.props.title !== null, onClosed: Message.Closed() },
         h.slots.form,
-        Question(h, { props: { of: "front" } }),
+        // A page can have several, and only the one that is open is asked about.
+        h.props.title !== null && Question(h, { props: { of: "front" } }),
       ),
   })
   .pipe(Component.provide(Close.layer));

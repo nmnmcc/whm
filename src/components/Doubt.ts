@@ -41,10 +41,12 @@ export const Doubting = <M>(
     words,
     { title: question, isOpen, isQuestion: true, onClosed },
     consequence !== undefined && h.p(consequence),
-    h.div
-      .class("finish")
-      .children(
-        Button(h, { label, look: isBad ? "bad" : "main", onPress: onConfirmed }),
-        Button(h, { label: wayBack(words.messages.common, label), onPress: onClosed }).attr("autofocus", ""),
+    h.div.class("finish").children(
+      Button(h, { label, look: isBad ? "bad" : "main", onPress: onConfirmed }),
+      // While it is closed it asks for nothing, or the page that somebody comes to would not get the focus.
+      Button(h, { label: wayBack(words.messages.common, label), onPress: onClosed }).attr(
+        "autofocus",
+        isOpen ? "" : undefined,
       ),
+    ),
   );

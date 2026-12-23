@@ -238,7 +238,7 @@ export const Hook = Html.component({
                       props: { subject, initial: leadingTo[channel] },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
-                        return fields.form(...DestinationInputs(fields, texts, form.whole), fields.save());
+                        return fields.form(...DestinationInputs(fields, texts, form.whole), fields.save("side"));
                       },
                     }),
                   ),

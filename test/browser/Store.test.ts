@@ -40,7 +40,7 @@ layer(services, {
       yield* signIn(office, url, "staff", staffEmail);
       const desk = yield* opened(office);
       yield* asked(() => desk.goto(at(`/admin${invoice}`)));
-      yield* asked(() => desk.getByText("Record payment").click());
+      yield* asked(() => desk.getByRole("link", { name: "Record payment", exact: true }).click());
       const receipt = desk.getByRole("dialog");
       yield* asked(() => receipt.locator("[name=reference]").fill("BACS 1"));
       yield* asked(() => receipt.locator("button[type=submit]").click());
@@ -64,14 +64,14 @@ layer(services, {
       // There is one way on, whatever else can be done with the cart.
       const filled = page.locator("main .button-main");
       yield* asked(() => filled.first().waitFor());
-      assert.deepStrictEqual(yield* asked(() => filled.allInnerTexts()), ["Go to checkout"]);
+      assert.deepStrictEqual(yield* asked(() => filled.allInnerTexts()), ["Checkout"]);
       yield* follow(page, at("/checkout"));
       const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
       const cart = yield* kept;
       // What was filled in for a new account is not needed any more, and what belongs to the order stays.
       yield* asked(() => page.locator('main form [name="account.email"]').fill(lena));
       yield* asked(() => page.locator('main form [name="order.notes"]').fill("As before, please."));
-      yield* asked(() => page.getByRole("link", { name: "I have an account" }).click());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Sign in", exact: true }).click());
       const dialog = page.getByRole("dialog");
       yield* asked(() => dialog.locator("[name=email]").fill(lena));
       yield* asked(() => dialog.locator("[name=password]").fill(password));
@@ -117,7 +117,7 @@ layer(services, {
       yield* Effect.forEach([at("/cart"), at("/checkout")], (address) =>
         Effect.gen(function* () {
           yield* asked(() => page.goto(address));
-          yield* Effect.forEach(["Find a domain", "See the store"], (name) =>
+          yield* Effect.forEach(["Find domain", "Store"], (name) =>
             asked(() => page.locator("main .empty").getByRole("link", { name, exact: true }).waitFor()),
           );
         }),
@@ -130,7 +130,7 @@ layer(services, {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide }));
       yield* asked(() => page.goto(at("/store/web-hosting"), { waitUntil: "networkidle" }));
-      assert.deepStrictEqual(yield* asked(() => page.locator("main .plan .button-main").allInnerTexts()), [
+      assert.deepStrictEqual(yield* asked(() => page.locator("main .plan .button").allInnerTexts()), [
         "Choose Trial",
         "Choose Starter",
         "Choose Business",
@@ -206,11 +206,10 @@ layer(services, {
       const country = page.getByRole("combobox", { name: "Land" });
       yield* asked(() => page.goto(at("/register"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => country.inputValue()), "");
-      yield* asked(() => country.click());
-      assert.strictEqual(yield* asked(() => page.getByRole("option").first().innerText()), "Japan");
+      assert.strictEqual(yield* asked(() => country.locator("option:not([value=''])").first().textContent()), "Japan");
       const abroad = yield* opened(yield* visitor(browser, { baseURL: url, locale: "de-AT" }));
       yield* asked(() => abroad.goto(at("/register"), { waitUntil: "networkidle" }));
-      assert.strictEqual(yield* asked(() => abroad.getByRole("combobox", { name: "Land" }).inputValue()), "Österreich");
+      assert.strictEqual(yield* asked(() => abroad.getByRole("combobox", { name: "Land" }).inputValue()), "AT");
     }).pipe(Effect.scoped),
   );
 
@@ -234,11 +233,11 @@ layer(services, {
         ),
       );
       yield* asked(() => page.goto(at("/domain-search"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByRole("textbox", { name: "A name, or a few words" }).fill("tokyo ramen shop"));
+      yield* asked(() => page.getByRole("textbox", { name: "Name or words" }).fill("tokyo ramen shop"));
       yield* asked(() => page.getByRole("button", { name: "Search", exact: true }).click());
       const proposed = page.locator("main tbody").getByText(long, { exact: true });
       yield* asked(() => proposed.waitFor());
-      yield* asked(() => page.getByRole("combobox", { name: "Length" }).selectOption("Up to 10 characters"));
+      yield* asked(() => page.getByRole("combobox", { name: "Length" }).selectOption({ label: "Up to 10 characters" }));
       yield* asked(() => proposed.waitFor({ state: "detached", timeout: 5000 }));
     }).pipe(Effect.scoped),
   );

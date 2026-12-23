@@ -164,7 +164,7 @@ export const ForYou = Html.component({
           .key(id)
           .children(
             h.div
-              .class("tick")
+              .class("with-box")
               .children(
                 box({ _tag: "Todo", id, status }, title),
                 h.div(
@@ -205,7 +205,7 @@ export const ForYou = Html.component({
           .key(id)
           .children(
             h.div
-              .class("tick")
+              .class("with-box")
               .children(
                 box({ _tag: "Mention", id }, name),
                 h.div(

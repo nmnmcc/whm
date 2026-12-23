@@ -813,8 +813,11 @@
 
     & > .pane-entry {
       position: sticky;
-      inset-block-start: calc(var(--bar) + 1.5rem);
-      max-block-size: calc(100dvb - var(--bar) - 3rem);
+      inset-block-start: calc(var(--bar) + 0.5rem);
+      max-block-size: calc(100dvb - var(--bar) - 1rem);
+      /* What stands on a ground of its own reaches beyond the text. */
+      margin: -1rem;
+      padding: 1rem;
       overflow-y: auto;
     }
     & > .pane-none {

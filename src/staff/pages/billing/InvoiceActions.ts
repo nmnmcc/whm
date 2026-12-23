@@ -161,10 +161,11 @@ const PayButton = Html.component({
     const { texts, words } = h.reads;
     const own = texts.billing.invoice;
     const { methods, sum } = h.props;
+    const ways = h.id("ways");
     return h.div.class("split").children(
       Button(h, { label: own.enter, look: "main", isBusy: isCharging, onPress: PayMessage.Entered() }),
       Menu(h, {
-        props: { label: own.moreWays, icon: "down" },
+        props: { id: ways, label: own.moreWays, icon: "down" },
         slots: {
           button: null,
           entries: MenuPart(
@@ -172,6 +173,7 @@ const PayButton = Html.component({
             null,
             ...Array.map(methods, ({ id, label }) =>
               MenuButton(h, {
+                menu: ways,
                 label: own.charge(label),
                 icon: "payment",
                 isOff: isCharging,

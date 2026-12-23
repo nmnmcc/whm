@@ -25,7 +25,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Ask } from "../support/Ask.ts";
-import { Access } from "./Access.ts";
+import { Access, Entrance } from "./Access.ts";
 import { Addons } from "./Addons.ts";
 import { CancelForm } from "./CancelForm.ts";
 import { GetService } from "./GetService.ts";
@@ -135,6 +135,7 @@ export const Service = Html.component({
                   title: page.title(h.h1),
                   state: ServiceBadge(h, words, status),
                   actions: [
+                    hasPanel && may("services.access") && Entrance(h, { props: { id } }),
                     canChange &&
                       LinkButton(h, {
                         label: upgrade.link,

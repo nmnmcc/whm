@@ -272,12 +272,13 @@ const Frame = Html.component({
             Array.isReadonlyArrayNonEmpty(made) &&
               h.div.class("create").children(
                 Menu(h, {
-                  props: { label: frame.create, icon: "add", look: "side" },
+                  props: { id: h.id("create"), label: frame.create, icon: "add", look: "side" },
                   slots: { button: null, entries: [making(made), making(entered)] },
                 }),
               ),
             AccountMenu(h, {
               props: {
+                id: h.id("account"),
                 realm: "staff",
                 name: session.name,
                 about: Array.contains(session.permissions, "all")
@@ -297,6 +298,7 @@ const Frame = Html.component({
                   h,
                   null,
                   MenuButton(h, {
+                    menu: h.id("account"),
                     label: frame.keys.title,
                     icon: "board",
                     end: "⌘ /",
