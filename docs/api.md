@@ -276,7 +276,7 @@ Wait for as many seconds as `Retry-After` has. The other two headers are those o
 [a draft of the IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/): this may be done 30 times in 3600
 seconds, and there is another try in 87. Tries come back one by one, not all at once.
 
-A body can have 2 MiB, apart from attachments.
+A body can have 2 MiB, apart from attachments and the files of [an import](moving-in.md#by-a-program).
 
 To learn of changes, let wsctl [tell your program](notifications.md#for-programs) of them. Asking from time to time
 works as well: an answer that has not changed costs wsctl very little.

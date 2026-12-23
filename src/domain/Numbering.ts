@@ -1,5 +1,5 @@
 /** How documents are numbered. */
-import { Array, pipe, Predicate, Schema, String } from "effect";
+import { Array, Option, pipe, Predicate, Schema, String } from "effect";
 
 import type { CalendarDate } from "./CalendarDate.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -37,16 +37,27 @@ export const Series = Schema.Struct({
 }).check(fitting("format", "number_period", namesPeriod));
 export type Series = typeof Series.Type;
 
-/** A number as documents show it. */
-export const write = ({ format }: Pick<Series, "format">, number: number, day: CalendarDate): string => {
+const fill = (format: string, number: string, day: CalendarDate): string => {
   const [year, month = "", date = ""] = String.split("-")(day);
   return pipe(
     format,
     String.replaceAll("{YEAR}", year),
     String.replaceAll("{MONTH}", month),
     String.replaceAll("{DAY}", date),
-    String.replaceAll("{NUMBER}", `${number}`),
+    String.replaceAll("{NUMBER}", number),
   );
+};
+
+/** A number as documents show it. */
+export const write = ({ format }: Pick<Series, "format">, number: number, day: CalendarDate): string =>
+  fill(format, `${number}`, day);
+
+/** The number that a document shows, if it could be one of these sequences on that day. */
+export const read = ({ format }: Pick<Series, "format">, written: string, day: CalendarDate): Option.Option<number> => {
+  const [before, after = ""] = String.split("\0")(fill(format, "\0", day));
+  const isLike = String.startsWith(before)(written) && String.endsWith(after)(written);
+  const digits = String.slice(before.length, written.length - after.length)(written);
+  return isLike && /^[1-9]\d{0,11}$/.test(digits) ? Option.some(Number(digits)) : Option.none();
 };
 
 /** How much of a day two days have in common if numbers count on from one to the other. */

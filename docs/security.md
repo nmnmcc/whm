@@ -120,6 +120,10 @@ Nobody can choose
 
 This counts for customers, their contacts and staff. Passwords that were chosen before stay as they are.
 
+A customer who [comes from another system](moving-in.md) goes on with the password from there, if that system hashed it with
+bcrypt, as those written in PHP do, with argon2id or with PBKDF2. wsctl hashes it anew as soon as they sign in with it. With
+any other hash they choose a new password.
+
 Staff can have a link sent to choose a new password, as customers can, with **Password reset by mail for staff**. Switch
 that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
 Administrators**, or you use the [command line](operating.md#locked-out).
@@ -515,6 +519,7 @@ wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 | [Custom fields](fields.md) of the account, its services and its tickets, passwords among them                     | Go. What was printed on an invoice stays on it                      |                                                                |
 | Mails that were sent or came in, notes, files, quotes, orders and projects                                        | Go                                                                  |                                                                |
 | Services and domains with their passwords, transfer codes and registrants                                         | Go from wsctl only                                                  | [Nothing on servers is ended](#what-erasing-does-not-do)       |
+| By which IDs [another system](moving-in.md) knew the account and what belonged to it                              | Stay for what stays, without what the file said of it               | So that an import does not bring back who was erased           |
 | Drafts, pro forma invoices without a payment, and work that was not invoiced                                      | Go                                                                  | They were never in the books                                   |
 | Payment methods                                                                                                   | Go, and a job has the payment provider forget them                  |                                                                |
 | Disputes that are decided, with their evidence                                                                    | Go                                                                  | What they took back is among the payments                      |

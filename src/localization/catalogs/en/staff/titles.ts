@@ -171,7 +171,7 @@ export const titles = {
   Failures: "Failed work",
   Mistakes: "Errors of wsctl",
   Calendar: "Calendar",
-  Todos: "To-do",
+  Todos: "To-do list",
   Board: "Board",
   Notebook: "Notebook",
   NewTodo: "New to-do",

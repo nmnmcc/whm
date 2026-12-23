@@ -2,7 +2,7 @@
  * The places of countries, by the data that Google's libaddressinput maintains. Only the data of the package is used:
  * its own formatter refuses addresses that it thinks are wrong, and people know their address better.
  */
-import { Array, Brand, Effect, Function, Option, pipe, Result, Schema } from "effect";
+import { Array, Brand, Effect, Function, Option, pipe, Result, Schema, String } from "effect";
 
 import type { Address } from "#domain/Address";
 import { Refused } from "#domain/Errors";
@@ -103,6 +103,26 @@ export function verifyArea<A extends Located>(place: A | null): Effect.Effect<Pl
     ? Effect.succeed({ ...place, country: knownCountry(place.country), area: knownArea(place.area) })
     : Effect.fail(new Refused({ rule: "address_area_unknown" }));
 }
+
+const folded = (name: string): string => String.toLowerCase(String.trim(name));
+
+/**
+ * An address with its area by the code that its country has for it, whichever of the names of the area was written. What
+ * is none of its areas is left out.
+ */
+export const located = <A extends Located>(place: A): Placed<A> => {
+  const { areas } = placeOf(place.country);
+  const found = Array.findFirst(areas, ({ code, latinName, name }) =>
+    Array.some([code, name, latinName ?? name], (each) => folded(each) === folded(place.area)),
+  );
+  const area = Array.isReadonlyArrayEmpty(areas)
+    ? place.area
+    : Option.getOrElse(
+        Option.map(found, ({ code }) => code),
+        () => "",
+      );
+  return { ...place, country: knownCountry(place.country), area: knownArea(area) };
+};
 
 /** Answers whoever a domain is for, with an address whose area is one of its country. */
 export const verifyRegistrant = (registrant: Registrant): Effect.Effect<PlacedRegistrant, Refused> =>

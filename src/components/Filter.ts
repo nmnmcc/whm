@@ -8,6 +8,7 @@ import { Command, Component, Subscription, UiSchema, type View } from "effect/ui
 import { Html } from "effect/ui/html";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import { inAddress, type Sorting } from "#domain/Page";
 import { SpanName, usualSpans } from "#domain/Spans";
 
 import { Button, IconButton } from "./Button.ts";
@@ -35,12 +36,14 @@ const Part = Schema.TaggedUnion({
     /** What is shown without a choice, if that is not everything. */
     none: Schema.UndefinedOr(Schema.String),
   },
+  /** The order that the list is in. On a wide screen the heads of its columns have that. */
+  Order: { now: Schema.String, columns: Schema.Array(Schema.Struct({ by: Schema.String, label: Schema.String })) },
 });
 type Part = typeof Part.Type;
 
-/** What the address has of it: one name, or two for the ends of a span. */
+/** What the address has of it that leaves something out of the list: one name, or two for the ends of a span. */
 const entriesOf = (part: Part): ReadonlyArray<{ readonly name: string; readonly value: string | undefined }> =>
-  part._tag === "Span" ? [part.from, part.until] : [part];
+  part._tag === "Order" ? [] : part._tag === "Span" ? [part.from, part.until] : [part];
 
 interface Named<A extends string> {
   readonly label: string;
@@ -68,6 +71,13 @@ export const FilterChoice = <A extends string>({
   readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
   readonly none?: string;
 }): Part => ({ _tag: "Choice", none, ...choice });
+
+/** The columns by which the list can be put in order, with their names. */
+export const FilterOrder = <By extends string>({ now }: Sorting<By>, names: Readonly<Record<By, string>>): Part => ({
+  _tag: "Order",
+  now: inAddress(now),
+  columns: Array.map(Record.toEntries<string, string>(names), ([by, label]) => ({ by, label })),
+});
 
 const Message = UiSchema.TaggedEnum({
   Typed: { name: Schema.String, text: Schema.String },
@@ -243,6 +253,20 @@ const Bar = Html.component({
           choice(name, label, { none, options, value }, (picked) =>
             Message.Chosen({ patch: { [name]: picked }, byDays }),
           ),
+        Order: ({ columns, now }) =>
+          named(
+            "order",
+            common.order.label,
+            Select(h, {
+              ...field("order", common.order.label),
+              value: now,
+              options: Array.flatMap(columns, ({ by, label }) => [
+                { value: inAddress({ by, isDescending: false }), label: common.order.ascending(label) },
+                { value: inAddress({ by, isDescending: true }), label: common.order.descending(label) },
+              ]),
+              onPick: (order) => Message.Chosen({ patch: { order }, byDays }),
+            }),
+          ).class("filter-order"),
       });
       const texts = Array.filter(parts, ({ _tag }) => _tag === "Text");
       const others = Array.filter(parts, ({ _tag }) => _tag !== "Text");
@@ -250,23 +274,28 @@ const Bar = Html.component({
       const isNarrowed = Array.some(Array.flatMap(parts, entriesOf), ({ value }) => value !== undefined);
       return h.div
         .class("filter")
-        .attrs({ role: "search", "data-open": isUnfolded || isAlone ? "" : undefined })
+        .attr("role", "search")
         .children(
-          ...Array.map(texts, part),
-          !isAlone &&
-            h.div
-              .class("filter-more")
-              .children(
-                IconButton(h, { icon: "filter", label: common.filter, onPress: Message.Unfolded() }).attr(
-                  "aria-expanded",
-                  `${isUnfolded}`,
-                ),
-              ),
-          ...Array.map(others, part),
-          isNarrowed &&
-            h.div
-              .class("filter-end")
-              .children(Button(h, { label: common.clearAll, look: "text", onPress: Message.Emptied() })),
+          h.div
+            .class("filter-fields")
+            .attr("data-open", isUnfolded || isAlone ? "" : undefined)
+            .children(
+              ...Array.map(texts, part),
+              !isAlone &&
+                h.div
+                  .class("filter-more")
+                  .children(
+                    IconButton(h, { icon: "filter", label: common.filter, onPress: Message.Unfolded() }).attr(
+                      "aria-expanded",
+                      `${isUnfolded}`,
+                    ),
+                  ),
+              ...Array.map(others, part),
+              isNarrowed &&
+                h.div
+                  .class("filter-end")
+                  .children(Button(h, { label: common.clearAll, look: "text", onPress: Message.Emptied() })),
+            ),
         );
     },
   })

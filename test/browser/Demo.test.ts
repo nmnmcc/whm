@@ -83,7 +83,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.getByRole("heading", { level: 1, name: /請求書/u }).waitFor());
 
       yield* asked(() => places.filter({ hasText: "Staff" }).click());
-      yield* asked(() => office.getByRole("heading", { level: 1, name: "Overview" }).waitFor());
+      yield* asked(() => office.getByRole("heading", { level: 1, name: "To do" }).waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

@@ -25,6 +25,7 @@ import { inquiry, known, ofAccount, operation, present } from "#server/Operation
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
+import * as Users from "#server/Users";
 
 import * as World from "../support/world.ts";
 
@@ -96,6 +97,19 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* answer(signIn({ password: other })), "credentials_wrong");
       assert.strictEqual(yield* answer(signIn({ email: Email.make("nobody@example.com") })), "credentials_wrong");
       assert.strictEqual(yield* answer(register()), "users_email_taken");
+    }),
+  );
+
+  test.effect("sign in with a password that another system hashed, which is hashed anew then", () =>
+    Effect.gen(function* () {
+      const taken = Redacted.make("rasmuslerdorf");
+      const hash = "$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a";
+      yield* operation(Users.add({ email: ada, language: "en", name: "Ada Lovelace", passwordHash: hash }));
+      assert.strictEqual(yield* answer(signIn({ password: other })), "credentials_wrong");
+      assert.strictEqual((yield* person).passwordHash, hash);
+      assert.strictEqual(yield* answer(signIn({ password: taken })), "done");
+      assert.match((yield* person).passwordHash ?? "", /^\$argon2id\$/);
+      assert.strictEqual(yield* answer(signIn({ password: taken })), "done");
     }),
   );
 

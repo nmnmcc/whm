@@ -35,6 +35,8 @@ export const CreditReason = Schema.TaggedUnion({
   /** Time paid for that a cheaper plan does not need. */
   Downgraded: { service: Schema.String },
   Commission: {},
+  /** It was there in another system before. */
+  Imported: {},
   /** In the words of the staff. */
   Adjusted: { note: Schema.String },
 });

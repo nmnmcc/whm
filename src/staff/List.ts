@@ -44,6 +44,8 @@ export interface Column<A, By> {
   readonly by?: By;
   /** Numbers stand at the end, so that their digits are below each other. */
   readonly isNumber?: boolean;
+  /** Whether it says of a row what the last column says too. A block on a narrow screen has that once. */
+  readonly isSaid?: (row: A) => boolean;
 }
 
 type Draw = (h: H, chosen: ReadonlyArray<string> | null) => View.Content<Message, Scope.Scope>;
@@ -232,10 +234,14 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                         .children(name(row)),
                   ...(about?.(within, row) ?? []),
                 ),
-                ...Array.map(columns, ({ cell, isNumber = false, name: column }, index) =>
+                ...Array.map(columns, ({ cell, isNumber = false, isSaid, name: column }, index) =>
                   within.td
                     .key(column)
-                    .class(isNumber && "number", index === columns.length - 1 && "cell-beside")
+                    .class(
+                      isNumber && "number",
+                      index === columns.length - 1 && "cell-beside",
+                      isSaid?.(row) === true && "cell-said",
+                    )
                     .attr("data-name", column)
                     .children(cell(within, row)),
                 ),

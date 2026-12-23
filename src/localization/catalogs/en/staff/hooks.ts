@@ -282,6 +282,7 @@ export const hooks = {
     BackupKeyMade: "Key for backups made",
     BackupMade: "Backup made",
     BackupTaken: "Backup downloaded",
+    ImportDone: "Records taken over from another system",
     VersionChanged: "wsctl updated",
   },
 };

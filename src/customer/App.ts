@@ -13,7 +13,7 @@ import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Ways } from "#components/Missing";
 import { Page } from "#components/Page";
-import { Whereabouts } from "#components/Place";
+import { Around, Path } from "#components/Place";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
 import { SignOut } from "#components/SignOut";
@@ -357,11 +357,7 @@ const Frame = Html.component({
         Ways(h, {
           props: waysOn,
           view: () =>
-            main.children(
-              Whereabouts(h, words, Navigation.placeOf(texts, places, route)),
-              unconfirmed,
-              show(h, words, route),
-            ),
+            main.children(Path(h, words, Navigation.above(texts, places, route)), unconfirmed, show(h, words, route)),
         }),
         foot,
         Confirm(h, { props: { realm: "customer" } }),
@@ -385,6 +381,7 @@ export const App = Component.provide(Frame, [
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
   Rights,
+  Around,
   Basket.Basket,
   Basket.layer,
   {

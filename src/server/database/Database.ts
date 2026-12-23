@@ -118,6 +118,8 @@ export class Database extends Context.Service<
     readonly transaction: <A, E, R>(
       operation: Effect.Effect<A, E, R>,
     ) => Effect.Effect<A, Exclude<E, Failure> | Refused, Exclude<R, Writer>>;
+    /** Has the rules looked at now that otherwise wait for the end of the transaction, as for one that is to be undone. */
+    readonly hold: Effect.Effect<void, Failure, Writer>;
   }
 >()("wsctl/server/database/Database") {
   static readonly layer = Layer.effect(
@@ -143,6 +145,7 @@ export class Database extends Context.Service<
             Effect.catch(explain),
             changing,
           ),
+        hold: Effect.asVoid(Effect.andThen(Writer, sql`set constraints all immediate`)),
       });
     }),
   );

@@ -130,6 +130,7 @@ export const kinds = {
     country: "Country",
     vatNumber: "Text",
     proforma: "Answer",
+    past: "Answer",
     status: "InvoiceStatus",
     issuedOn: "Day",
     dueOn: "Day",
@@ -149,6 +150,7 @@ export const kinds = {
     customer: "Text",
     email: "Text",
     proforma: "Answer",
+    past: "Answer",
     status: "InvoiceStatus",
     issuedOn: "Day",
     description: "Text",
@@ -247,6 +249,7 @@ export const kinds = {
     currency: "Text",
     amount: "Money",
     fee: "Money",
+    past: "Answer",
   },
 } as const satisfies Readonly<Record<string, Readonly<Record<string, Filterable>>>>;
 

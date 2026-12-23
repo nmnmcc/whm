@@ -16,7 +16,7 @@ import { Leave } from "#components/Leave";
 import { Menu, MenuButton, MenuLink, MenuPart } from "#components/Menu";
 import { Ways } from "#components/Missing";
 import { Page } from "#components/Page";
-import { Whereabouts } from "#components/Place";
+import { Around, Path } from "#components/Place";
 import { Figures } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { Sign } from "#components/Sign";
@@ -337,32 +337,36 @@ const Frame = Html.component({
           Rights(h, {
             props: { granted: session.permissions, usual: usualOn(route) },
             view: () =>
-              Ways(h, {
-                props: waysOn,
+              Around(h, {
+                props: { shared: isOpenToThem ? Navigation.sharedBy(texts, here, route) : null },
                 view: () =>
-                  main.class(hasColumn && "content-setup").children(
-                    Whereabouts(h, words, Navigation.placeOf(texts, here, route)),
-                    hasColumn && SetupColumn(h, { props: { route } }),
-                    isOpenToThem
-                      ? show(h, words, route)
-                      : Page(h, {
-                          key: "forbidden",
-                          props: { title: common.forbiddenPage },
-                          view: (page) =>
-                            h.section.class("stack stack-l").children(
-                              page.title(h.h1),
-                              Figures(h, [
-                                [
-                                  frame.forbidden.needed,
-                                  words.format.list(
-                                    Array.map(needsOf(route._tag), (needed) => neededName(texts, needed)),
-                                  ),
-                                ],
-                                [frame.forbidden.address, path],
-                              ]),
-                            ),
-                        }),
-                  ),
+                  Ways(h, {
+                    props: waysOn,
+                    view: () =>
+                      main.class(hasColumn && "content-setup").children(
+                        Path(h, words, Navigation.above(texts, here, route)),
+                        hasColumn && SetupColumn(h, { props: { route } }),
+                        isOpenToThem
+                          ? show(h, words, route)
+                          : Page(h, {
+                              key: "forbidden",
+                              props: { title: common.forbiddenPage },
+                              view: (page) =>
+                                h.section.class("stack stack-l").children(
+                                  page.title(h.h1),
+                                  Figures(h, [
+                                    [
+                                      frame.forbidden.needed,
+                                      words.format.list(
+                                        Array.map(needsOf(route._tag), (needed) => neededName(texts, needed)),
+                                      ),
+                                    ],
+                                    [frame.forbidden.address, path],
+                                  ]),
+                                ),
+                            }),
+                      ),
+                  }),
               }),
           }),
         ),
@@ -385,6 +389,7 @@ const Provided = Component.provide(Frame, [
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
   Rights,
+  Around,
   Side,
   Address.layer,
   GetCounts.layer,
