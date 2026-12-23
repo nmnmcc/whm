@@ -251,11 +251,19 @@ export const reopen = Effect.fn("Ledger.reopen")(function* (invoice: Invoice, du
   return yield* extend(invoice, due);
 });
 
+/** Money that moved by itself, and neither pays back another nor takes it out of the books or puts it back. */
+export const byItself = {
+  refundOf: { isNull: true },
+  strikeOf: { isNull: true },
+  restoreOf: { isNull: true },
+} as const;
+
 /** The entry of a gateway under some name, which is one at most, as the database sees to. */
 export const called = (gateway: string, name: string) => ({
   gateway,
   reference: name,
   strikeOf: { isNull: true as const },
+  restoreOf: { isNull: true as const },
   OR: [{ adminId: { isNull: true as const } }, { isStruck: false }],
 });
 
@@ -374,7 +382,11 @@ const enter = Effect.fn("Ledger.enter")(function* ({
   reference: name,
   taken,
   ...entry
-}: Payment & { readonly refundOf?: TransactionId; readonly strikeOf?: TransactionId }) {
+}: Payment & {
+  readonly refundOf?: TransactionId;
+  readonly strikeOf?: TransactionId;
+  readonly restoreOf?: TransactionId;
+}) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
@@ -430,6 +442,13 @@ export const receive = Effect.fn("Ledger.receive")(function* (invoice: Invoice, 
   return true;
 });
 
+/** Has what no invoice got of some money become credit, or only notes it. */
+const keepRest = Effect.fnUntraced(function* (entered: Transaction, rest: Amount.Amount, asCredit: boolean) {
+  const { gateway, reference: name } = entered;
+  yield* auditAccount({ _tag: "MoneyReceived", amount: yield* accountMoney(rest), gateway, reference: name });
+  if (asCredit) yield* grant(rest, { _tag: "Received", payment: name }, entered.id);
+});
+
 /**
  * Books a payment for several invoices, or for none. Each gets what there is
  * left to pay for it, one after the other, until the money is used up. The
@@ -452,16 +471,7 @@ export const distribute = Effect.fn("Ledger.distribute")(function* (
     yield* give(entered, invoice, part);
     rest = Amount.subtract(rest, part);
   }
-  if (rest > 0) {
-    const { gateway } = entered;
-    yield* auditAccount({
-      _tag: "MoneyReceived",
-      amount: yield* accountMoney(rest),
-      gateway,
-      reference: entered.reference,
-    });
-    if (asCredit) yield* grant(rest, { _tag: "Received", payment: entered.reference }, entered.id);
-  }
+  if (rest > 0) yield* keepRest(entered, rest, asCredit);
   return Option.some(entered.id);
 });
 
@@ -727,13 +737,36 @@ export const strike = Effect.fn("Ledger.strike")(function* (payment: Booked, fee
   return struck;
 });
 
-/** Money of the account that moved by itself, and neither pays back another nor takes it out of the books. */
+/**
+ * Puts a payment back into the books that was taken out of them, as its money
+ * has come back today. Each invoice gets again what it gave, whatever has
+ * become of it since, and what was credit is credit again.
+ */
+export const restore = Effect.fn("Ledger.restore")(function* (payment: Transaction) {
+  const writer = yield* Writer;
+  const struck = yield* known(
+    writer.query.transactions.findFirst({
+      where: { strikeOf: payment.id, isStruck: false },
+      with: { allocations: { orderBy: { invoiceId: "asc" } }, credit: { columns: { id: true } } },
+    }),
+  );
+  const amount = Amount.negate(struck.amount);
+  const { gateway, id, reference: name } = payment;
+  const back = yield* enter({ gateway, reference: name, amount, taken: takingOf(payment, amount), restoreOf: id });
+  for (const { amount: part, invoiceId } of struck.allocations) {
+    yield* give(back, yield* invoiceOf(invoiceId), Amount.negate(part));
+  }
+  const rest = Amount.sum(amount, Amount.sumAll(Array.map(struck.allocations, Struct.get("amount"))));
+  if (rest > 0) yield* keepRest(back, rest, Array.isReadonlyArrayNonEmpty(struck.credit));
+});
+
+/** Money of the account that moved by itself. */
 export const movementOf = Effect.fn("Ledger.movementOf")(function* (id: TransactionId) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   return yield* asked(
     writer.query.transactions.findFirst({
-      where: { id, customerId: customer.id, refundOf: { isNull: true }, strikeOf: { isNull: true } },
+      where: { id, customerId: customer.id, ...byItself },
       with: withShares,
     }),
   );

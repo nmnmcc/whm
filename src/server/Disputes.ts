@@ -3,7 +3,8 @@
  * provider. The provider tells where a dispute stands; staff answer it with
  * evidence, or give it up. When it is lost, the money has gone back, and the
  * payment leaves the books as it does when staff strike it: the invoices that
- * it paid are owed again, and what they were for is due again.
+ * it paid are owed again, and what they were for is due again. If it is won
+ * after that, the payment is back.
  */
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Struct } from "effect";
@@ -43,16 +44,27 @@ const takeBack = Effect.fnUntraced(function* (dispute: Dispute, fee: Amount.Amou
   yield* writer.update(tables.disputes).set({ strikeId: struck.id }).where(eq(tables.disputes.id, dispute.id));
 });
 
-/** Notes what a provider tells of a dispute, in the account of the payment. */
+const withStrike = { strike: { columns: { isStruck: true } } } as const;
+
+/** Whether the payment has left the books because the dispute was lost, and is not back since. */
+const isTakenBack = ({ strike }: { readonly strike: { readonly isStruck: boolean } | null }) =>
+  strike !== null && !strike.isStruck;
+
+/** Notes what a provider tells of a dispute, in the account of the payment, which leaves the books if `canTakeBack`. */
 const note = Effect.fnUntraced(function* (
   gateway: GatewayName,
   event: Disputed,
   transactionId: Dispute["transactionId"],
+  canTakeBack: boolean,
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { disputes } = tables;
-  const before = yield* writer.query.disputes.findFirst({ where: { gateway, reference: event.reference } });
+  const before = yield* writer.query.disputes.findFirst({
+    where: { gateway, reference: event.reference },
+    with: withStrike,
+  });
+  const wasTakenBack = before !== undefined && isTakenBack(before);
   const payment = yield* Ledger.movementOf(transactionId);
   const inBooks = (money: Money) => Ledger.inCurrencyOf(payment, money);
   const state = { reason: event.reason, state: event.state, dueBy: event.dueBy };
@@ -81,9 +93,10 @@ const note = Effect.fnUntraced(function* (
   if (before !== undefined && before.state !== event.state) {
     yield* auditAccount({ _tag: "DisputeChanged", reference, state: event.state });
   }
-  if (event.state === "lost" && event.takesBack && dispute.strikeId === null) {
+  if (event.state === "lost" && event.takesBack && canTakeBack && !wasTakenBack) {
     yield* takeBack(dispute, yield* Ledger.feeIn(event.fee, reference, inBooks));
   }
+  if (event.state === "won" && wasTakenBack) yield* Ledger.restore(payment);
 });
 
 /** Notes what a provider tells of a dispute. One about a payment that the books do not have is not found. */
@@ -97,7 +110,15 @@ export const record = Effect.fn("Disputes.record")(function* (gateway: GatewayNa
   );
   // A bank debit that failed before it arrived was never booked, and nothing is taken back of it.
   if (payment === undefined) return;
-  yield* operation(withAccount(payment.customerId)(note(gateway, event, payment.id)));
+  const noted = (canTakeBack: boolean) =>
+    operation(withAccount(payment.customerId)(note(gateway, event, payment.id, canTakeBack)));
+  yield* noted(true).pipe(
+    // The credit that came of the payment is spent. The dispute is noted all the same, and staff decide about the money.
+    Effect.catchIf(
+      (error) => error._tag === "Refused" && error.rule === "customers_credit_covers",
+      () => noted(false),
+    ),
+  );
 });
 
 type Named = Dispute & { readonly customer: typeof CustomerName.Type & { readonly money: Money["currency"] } };
@@ -143,6 +164,7 @@ const find = (id: DisputeId) =>
         where: { id },
         with: {
           customer: { ...ofCustomer, columns: { ...ofCustomer.columns, email: true, address: true } },
+          ...withStrike,
           payment: {
             columns: { id: true, reference: true, amount: true, isStruck: true },
             with: {
@@ -182,7 +204,7 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
     submittedAt: found.submittedAt,
     isAnsweredHere: Option.exists(opened, (gateway) => gateway.answer !== undefined),
     link: Option.getOrNull(Option.flatMapNullishOr(opened, (gateway) => gateway.disputesPage?.href)),
-    isTakenBack: found.strikeId !== null,
+    isTakenBack: isTakenBack(found),
   } satisfies DisputeView;
 });
 

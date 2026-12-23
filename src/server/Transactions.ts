@@ -1,6 +1,6 @@
 /** Money that moved: the list of it, and what staff note of it by hand. */
 import { and, eq, exists, gte, inArray, lte, or, sql } from "drizzle-orm";
-import { Array, Effect, Option, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -218,13 +218,15 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
         },
         refunds: Ledger.withShares.refunds,
         refunded: true,
-        strike: true,
+        strikes: true,
         struck: true,
+        restores: true,
+        restored: true,
         takenIn: true,
       },
     }),
   );
-  const { admin, allocations, amount, credit, customer: payer, fee, refunded, refunds, strike, struck } = found;
+  const { admin, allocations, amount, credit, customer: payer, fee, refunds, restores, strikes } = found;
   const { rate, takenAmount, takenIn } = found;
   const { credit: balance, money: currency, ...customer } = payer;
   const kind = kindOf(found);
@@ -254,8 +256,9 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
           : Amount.zero,
     })),
     related: pipe(
-      [refunded, struck, ...refunds, strike],
+      [found.refunded, found.struck, found.restored, ...refunds, ...strikes, ...restores],
       Array.filter(Predicate.isNotNull),
+      Array.sortBy(Order.mapInput(Order.String, Struct.get("id"))),
       Array.map((other) => movementFrom(other, other.amount)),
     ),
     taken:

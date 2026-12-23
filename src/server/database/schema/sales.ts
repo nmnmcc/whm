@@ -898,7 +898,11 @@ export const transactions = snakeCase.table(
     strikeOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
-    /** Whether another one takes it out of the books. A trigger keeps this. */
+    /** The payment that it puts back into the books after it was taken out, as a dispute was won after all. */
+    restoreOf: uuid()
+      .$type<TransactionId>()
+      .references((): AnyPgColumn => transactions.id),
+    /** Whether another one takes it out of the books, or undoes that it takes one out. A trigger keeps this. */
     isStruck: boolean().notNull().default(false),
     note: text().notNull().default(""),
     /** What the processor took or gave back, if it was another currency than the customer's. */
@@ -924,13 +928,18 @@ export const transactions = snakeCase.table(
     // Whoever has noted something wrong can note it again under the same name.
     uniqueIndex("transactions_reference_taken")
       .on(t.gateway, t.reference)
-      .where(sql`${t.strikeOf} is null and (${t.adminId} is null or not ${t.isStruck})`),
+      .where(sql`${t.strikeOf} is null and ${t.restoreOf} is null and (${t.adminId} is null or not ${t.isStruck})`),
     index().on(t.customerId, t.id),
     index().on(t.refundOf),
-    uniqueIndex("transactions_struck_once").on(t.strikeOf),
+    index().on(t.strikeOf),
+    uniqueIndex("transactions_struck_once")
+      .on(t.strikeOf)
+      .where(sql`not ${t.isStruck}`),
+    index().on(t.restoreOf),
     index().on(t.paidOn),
     check("transactions_amount", sql`${t.amount} <> 0 and (${t.refundOf} is null or ${t.amount} < 0)`),
-    check("transactions_kind", sql`${t.refundOf} is null or ${t.strikeOf} is null`),
+    check("transactions_kind", sql`num_nonnulls(${t.refundOf}, ${t.strikeOf}, ${t.restoreOf}) <= 1`),
+    check("transactions_restore", sql`${t.restoreOf} is null or ${t.amount} > 0`),
   ],
 );
 

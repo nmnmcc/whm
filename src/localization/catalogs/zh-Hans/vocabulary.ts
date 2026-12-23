@@ -154,7 +154,7 @@ export const vocabulary: Messages["vocabulary"] = {
     refunded: "已退款",
   },
   documentKind: { invoice: "账单", proforma: "形式账单", credit_note: "贷项通知单", debit_note: "借项通知单" },
-  transactionKind: { payment: "收款", payout: "付款", refund: "退款", strike: "冲销" },
+  transactionKind: { payment: "收款", payout: "付款", refund: "退款", strike: "冲销", restore: "撤销冲销" },
   standing: { billed: "已计费", withdrawn: "已撤回", waived: "已免除" },
   hold: { Payment: "付款处理中", Collections: "已委托催收" },
   disputeState: { answer: "待答复", waits: "等待中", won: "已胜诉", lost: "已败诉" },

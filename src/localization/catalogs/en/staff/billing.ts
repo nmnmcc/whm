@@ -380,7 +380,7 @@ export const billing = {
     acceptConsequence: "The customer keeps the money, and the payment leaves the books. This cannot be undone.",
     takenBack: "The payment has left the books. The invoices that it paid are to be paid again.",
     notTakenBack:
-      "The dispute is lost, but the payment is still in the books, as some of it went back before or the customer took back only a part. Decide on the payment what becomes of it.",
+      "The dispute is lost, but the payment is still in the books: some of it went back before, the customer took back only a part, or the credit that came of it is spent. Decide on the payment what becomes of it.",
     evidenceTitle: "Evidence",
     evidence: {
       productDescription: { label: "What was sold", hint: "The service, its plan and how it was delivered." },

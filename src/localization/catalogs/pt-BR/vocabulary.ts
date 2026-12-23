@@ -169,6 +169,7 @@ export const vocabulary: Messages["vocabulary"] = {
     payout: "Pagamento enviado",
     refund: "Reembolso",
     strike: "Estorno de lançamento",
+    restore: "Estorno desfeito",
   },
   standing: { billed: "Cobrado", withdrawn: "Retirado", waived: "Isento" },
   hold: { Payment: "Pagamento em andamento", Collections: "Em cobrança externa" },

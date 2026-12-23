@@ -34,7 +34,7 @@ import type {
   Withdrawal,
 } from "#domain/Invoices";
 import { pageOf, size } from "#domain/Page";
-import type { ReceivedPayment, WaysToPay, WayToPay } from "#domain/Payments";
+import { kindOf, type ReceivedPayment, type WaysToPay, type WayToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 import type { CurrencyCode } from "#domain/Text";
 import { resolve, type Translated } from "#domain/Translated";
@@ -274,7 +274,7 @@ const refundableOf = (
   { customer, ...invoice }: Found,
   { invoiceId, transaction }: Pick<Found["allocations"][number], "invoiceId" | "transaction">,
 ) =>
-  Predicate.isNotNull(transaction.refundOf) || Predicate.isNotNull(transaction.strikeOf)
+  kindOf(transaction) !== "payment"
     ? Amount.zero
     : pipe(
         Ledger.leftOf(transaction).parts,

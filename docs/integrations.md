@@ -828,8 +828,8 @@ a payment of nothing. Each kept payment method has a customer of its own at Moll
 is removed.
 
 A refund is booked when Mollie has paid it, some hours after it was asked for. A chargeback cannot be answered through
-Mollie: it takes the payment back as a lost [dispute](billing.md#disputes-and-payments-taken-back), which shows **Won** if
-Mollie reverses it. Mollie tells balances only to an access token of an organization, not to an API key, so **Billing →
+Mollie: it takes the payment back as a lost [dispute](billing.md#disputes-and-payments-taken-back), which is **Won** if
+Mollie reverses it, and then the payment is back. Mollie tells balances only to an access token of an organization, not to an API key, so **Billing →
 Balances** does not show them.
 
 The card numbers are typed into the page of Mollie alone. Mollie does not name a self-assessment of the card industry for its
@@ -905,7 +905,7 @@ and New Zealand dollars; customers choose the way of debit where their bank and 
 A debit that the bank refuses is unpaid again, and the customer gets a mail. One that fails after GoCardless said it had
 arrived, and one that the customer takes back at their bank, take the payment back as a lost
 [dispute](billing.md#disputes-and-payments-taken-back), which nobody can answer. If the bank cancels such a chargeback
-later, the dispute shows **Won**, and staff enter the payment again. A mandate that the customer cancels at their bank is
+later, the dispute is **Won**, and the payment is back. A mandate that the customer cancels at their bank is
 removed from the kept payment methods. A refund is booked when GoCardless has paid it.
 
 ### Providers in China

@@ -23,18 +23,19 @@ import {
 import { Language } from "#domain/Language";
 import { GatewayName, type ModuleInput } from "#domain/Modules";
 import { convert, type Money } from "#domain/Money";
-import type {
-  Checkout,
-  Element,
-  Keepers,
-  Keeping as KeepingView,
-  KeptOutcome,
-  PayMethodEdit,
-  PayMethodView,
-  Refund,
-  Side,
-  Unpaid,
-  WayToPay,
+import {
+  type Checkout,
+  type Element,
+  type Keepers,
+  type Keeping as KeepingView,
+  kindOf,
+  type KeptOutcome,
+  type PayMethodEdit,
+  type PayMethodView,
+  type Refund,
+  type Side,
+  type Unpaid,
+  type WayToPay,
 } from "#domain/Payments";
 import type { CurrencyCode } from "#domain/Text";
 
@@ -852,7 +853,7 @@ export const returnable = Effect.fn("Payments.returnable")(function* (invoice: L
   });
   const payments = Array.filter(
     Array.map(shares, Struct.get("transaction")),
-    (payment) => payment.amount > 0 && payment.refundOf === null && payment.strikeOf === null,
+    (payment) => kindOf(payment) === "payment",
   );
   const isModule = yield* providerNamed;
   const able = yield* Effect.filter(payments, ({ gateway }) =>
@@ -889,7 +890,7 @@ const refundThroughGateway = Effect.fnUntraced(function* (
         const { customer } = yield* Account;
         const found = yield* asked(
           read.query.transactions.findFirst({
-            where: { id, refundOf: { isNull: true }, strikeOf: { isNull: true } },
+            where: { id, ...Ledger.byItself },
             with: { ...Ledger.withShares, credit: { columns: { id: true } }, takenIn: true },
           }),
         );

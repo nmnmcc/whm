@@ -184,13 +184,19 @@ export type PaymentLink = typeof PaymentLink.Type;
 export const kindOf = ({
   amount,
   refundOf,
+  restoreOf,
   strikeOf,
 }: {
   readonly amount: number;
   readonly refundOf: TransactionId | null;
+  readonly restoreOf: TransactionId | null;
   readonly strikeOf: TransactionId | null;
-}): TransactionKind =>
-  strikeOf !== null ? "strike" : refundOf !== null ? "refund" : amount > 0 ? "payment" : "payout";
+}): TransactionKind => {
+  if (strikeOf !== null) return "strike";
+  if (restoreOf !== null) return "restore";
+  if (refundOf !== null) return "refund";
+  return amount > 0 ? "payment" : "payout";
+};
 
 /** Money that moved for an invoice. The amount is the part of the invoice, and negative if it went back. */
 export const PaymentView = Schema.Struct({
@@ -246,7 +252,7 @@ export const TransactionView = Schema.Struct({
   /** The administrator who noted it. Without one, a processor told of it. */
   admin: Schema.NullOr(Schema.String),
   createdAt: Schema.DateTimeUtc,
-  /** What was paid back of it, what took it out of the books, or what it pays back itself. */
+  /** What was paid back of it, what took it out of the books or put it back, or what it is about itself. */
   related: Schema.Array(PaymentView),
   /** What the processor took, if it was another currency. */
   taken: Schema.NullOr(Taken),

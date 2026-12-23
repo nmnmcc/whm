@@ -51,15 +51,16 @@ export const ofCustomer = Effect.gen(function* () {
   const going = (table: typeof services | typeof domains | typeof quotes, condition: SQL) =>
     sql`(select jsonb_build_object('going', count(*) filter (where ${condition}), 'all', count(*))
       from ${table} where ${table.customerId} = ${id})`;
-  // Money that stays: a struck payment and its strike are left out together.
+  // Money that stays: a struck payment and its strike are left out together, and so is what undoes a strike.
   const kept = (aggregate: SQL) =>
     sql`(select coalesce(${aggregate}, 0) from ${transactions}
-      where ${transactions.customerId} = ${id} and ${transactions.strikeOf} is null and not ${transactions.isStruck})`;
+      where ${transactions.customerId} = ${id} and num_nonnulls(${transactions.strikeOf}, ${transactions.restoreOf}) = 0
+        and not ${transactions.isStruck})`;
   // What a payment provider kept of a payment that a dispute took back stays a cost, with what it kept for the dispute.
   const fees = sql`(select coalesce(sum(${transactions.fee}), 0) from ${transactions}
     where ${transactions.customerId} = ${id} and (${transactions.strikeOf} is null and not ${transactions.isStruck}
       or exists (select from ${disputes} where ${disputes.strikeId} is not null
-        and ${transactions.id} in (${disputes.transactionId}, ${disputes.strikeId}))))`;
+        and ${disputes.transactionId} in (${transactions.id}, ${transactions.strikeOf}))))`;
   const age = sql`age(${today}::date, ${dayIn(customers.createdAt, zone)})`;
   const [found] = yield* Stream.runCollect(
     stream(sql`select jsonb_build_object(

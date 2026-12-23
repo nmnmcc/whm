@@ -100,7 +100,7 @@ export const Counter = Schema.Literals([...DocumentKind.literals, "ticket"]);
 export type Counter = typeof Counter.Type;
 
 /** What moved money, or took a movement out of the books that never was one. */
-export const TransactionKind = Schema.Literals(["payment", "payout", "refund", "strike"]);
+export const TransactionKind = Schema.Literals(["payment", "payout", "refund", "strike", "restore"]);
 export type TransactionKind = typeof TransactionKind.Type;
 
 /** What corrects an invoice that was issued: it takes something back, or adds something. */

@@ -2,13 +2,21 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Redacted, Ref, String } from "effect";
 
+import * as Amount from "#domain/Amount";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
+import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Disputes from "#server/Disputes";
 import type { Event } from "#server/modules/Gateway";
-import { inquiry, known } from "#server/Operation";
+import { inquiry, known, ofAccount } from "#server/Operation";
+import * as Totals from "#server/Totals";
+import * as Transactions from "#server/Transactions";
 
 import * as World from "../support/world.ts";
+
+/** What Stripe tells of $10 that were paid as `pi_1`. */
+const payment = (payableId: InvoiceId) =>
+  ({ _tag: "Paid", payableId, reference: "pi_1", amount: World.dollars(1000), fee: null, kept: null }) as const;
 
 /** A customer whose order of a service for $10 was paid through Stripe as `pi_1`. */
 const paid = Effect.gen(function* () {
@@ -16,14 +24,7 @@ const paid = Effect.gen(function* () {
   const { invoice } = yield* World.order(customerId, {
     products: [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))],
   });
-  yield* World.tell({
-    _tag: "Paid",
-    payableId: invoice.id,
-    reference: "pi_1",
-    amount: World.dollars(1000),
-    fee: null,
-    kept: null,
-  });
+  yield* World.tell(payment(invoice.id));
   yield* World.work;
   return { customerId, invoiceId: invoice.id };
 });
@@ -91,6 +92,116 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       );
       const { isTakenBack } = yield* inquiry(Disputes.view((yield* disputeOf(customerId)).id));
       assert.isFalse(isTakenBack);
+    }),
+  );
+
+  test.effect("that are won after they were lost bring the payment back, and what it paid for", () =>
+    Effect.gen(function* () {
+      const { customerId, invoiceId } = yield* paid;
+      const { read } = yield* Database;
+      const nextDue = Effect.map(known(read.query.services.findFirst()), (service) => service.nextDue);
+      const viewNow = Effect.flatMap(disputeOf(customerId), ({ id }) => inquiry(Disputes.view(id)));
+      const counted = Effect.gen(function* () {
+        const [sums] = yield* inquiry(Transactions.sums({ customerId }));
+        const { fees, received } = yield* inquiry(ofAccount(customerId)(Totals.ofCustomer));
+        const amounts: ReadonlyArray<number | undefined> = [
+          sums?.received.amount,
+          sums?.paidOut.amount,
+          received.amount,
+          fees.amount,
+        ];
+        return amounts;
+      });
+      const lost = disputed({ state: "lost", dueBy: null, fee: World.dollars(150) });
+      const won = disputed({ state: "won", dueBy: null });
+
+      yield* World.setDay("2025-01-20");
+      yield* World.tell(lost);
+      World.isWith(yield* viewNow, { isTakenBack: true });
+      assert.strictEqual(yield* nextDue, "2025-01-15");
+      assert.deepStrictEqual(yield* counted, [0, 0, 0, 150]);
+
+      // Whoever tells of the payment once more does not say that it is back.
+      yield* World.setDay("2025-01-21");
+      yield* World.tell(payment(invoiceId), lost);
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 0, status: "unpaid" });
+
+      yield* World.tell(payment(invoiceId), won);
+      yield* World.tell(won);
+      World.isWith(yield* viewNow, { isTakenBack: false, state: "won" });
+      World.isWith(yield* World.invoiceNow(invoiceId), { paid: 1000, status: "paid", paidOn: "2025-01-21" });
+      assert.strictEqual(yield* nextDue, "2025-02-15");
+      assert.deepStrictEqual(yield* counted, [1000, 0, 1000, 150]);
+      const { payments } = yield* inquiry(Billing.staffView(invoiceId));
+      assert.deepStrictEqual(
+        Array.map(payments, ({ amount, isStruck, kind, refundable }) => [kind, amount, isStruck, refundable]),
+        [
+          ["payment", 1000, false, 1000],
+          ["strike", -1000, true, 0],
+          ["restore", 1000, false, 0],
+        ],
+      );
+
+      // The payment is as it was: it can go back at the provider, or be lost once more.
+      yield* World.tell(lost);
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 0, status: "unpaid" });
+      yield* World.tell(won);
+      yield* World.tell({ _tag: "Refunded", payment: "pi_1", reference: "re_1", amount: World.dollars(1000) });
+      World.isWith(yield* World.invoiceNow(invoiceId), { status: "refunded", paid: 0 });
+      assert.deepStrictEqual(yield* counted, [1000, 1000, 1000, 300]);
+    }),
+  );
+
+  test.effect("that are won too late to pay the invoice give the money as credit", () =>
+    Effect.gen(function* () {
+      const { customerId, invoiceId } = yield* paid;
+      yield* World.tell(disputed({ state: "lost" }));
+      yield* World.pay({ id: invoiceId, customerId }, "transfer");
+      yield* World.tell(disputed({ state: "won" }));
+      World.isWith(yield* World.invoiceNow(invoiceId), { status: "paid" });
+      assert.strictEqual(yield* World.creditOf(customerId), 1000);
+    }),
+  );
+
+  test.effect("are noted once and end the same, whoever tells of them at the same time", () =>
+    Effect.gen(function* () {
+      const { customerId, invoiceId } = yield* paid;
+      const lost = disputed({ state: "lost" });
+      const won = disputed({ state: "won" });
+      yield* World.tell(lost);
+      yield* Effect.all(
+        Array.map([won, won, won], (event) => World.tell(event)),
+        { concurrency: "unbounded" },
+      );
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 1000, status: "paid" });
+      yield* Effect.all(
+        Array.map([lost, won, lost, won, lost], (event) => World.tell(event)),
+        { concurrency: "unbounded" },
+      );
+      const { state } = yield* disputeOf(customerId);
+      assert.deepStrictEqual(
+        yield* invoiceState(invoiceId),
+        state === "won" ? { paid: 1000, status: "paid" } : { paid: 0, status: "unpaid" },
+      );
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
+    }),
+  );
+
+  test.effect("leave the payment to staff if it became credit that is spent", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.tell(
+        payment(yield* World.onAccount(customerId, Billing.buyCredit({ amount: Amount.Positive.make(1000) }))),
+      );
+      const plan = yield* World.addProduct({ prices: { monthly: 700 } });
+      const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      yield* World.tell(disputed({ state: "lost" }));
+      yield* World.tell(disputed({ state: "lost" }));
+      const { id, state } = yield* disputeOf(customerId);
+      assert.strictEqual(state, "lost");
+      World.isWith(yield* inquiry(Disputes.view(id)), { isTakenBack: false });
+      assert.strictEqual(yield* World.creditOf(customerId), 300);
+      assert.deepStrictEqual(yield* invoiceState(invoice.id), { paid: 0, status: "paid" });
     }),
   );
 
