@@ -18,19 +18,13 @@ import type { StoreTexts } from "./Shelf.ts";
 const decode = Schema.decodeUnknownResult(Schema.toType(Cart), { reportInput: true });
 
 /** What is in the basket as it is ordered, or why it is no order, such as that it is too much for one. */
-export const cartOf = ({
-  domains,
-  items,
-  promotion,
-  renewals,
-  renewedServices,
-}: Contents): Result.Result<Cart, Problem.Problem> =>
+export const cartOf = ({ domains, items, promotion, renewals }: Contents): Result.Result<Cart, Problem.Problem> =>
   Result.mapError(
     decode({
       products: Array.map(items, ({ product }) => product),
       domains,
       renewals: renewedOf(renewals),
-      renewedServices: Array.map(renewedServices, ({ id }) => id),
+      renewedServices: [],
       promotion,
     }),
     ({ issue }): Problem.Problem =>
@@ -40,15 +34,11 @@ export const cartOf = ({
 export type Asked = AsyncResult.AsyncResult<CartQuote, Failure>;
 
 /** The price, unless it is the one of another cart that was there before. */
-export const quotedFor = (
-  result: Asked,
-  { domains, items, renewals, renewedServices }: Contents,
-): Option.Option<CartQuote> =>
+export const quotedFor = (result: Asked, { domains, items, renewals }: Contents): Option.Option<CartQuote> =>
   AsyncResult.isSuccess(result) &&
   result.value.products.length === items.length &&
   result.value.domains.length === domains.length &&
-  result.value.renewals.length === renewals.length &&
-  result.value.renewedServices.length === renewedServices.length
+  result.value.renewals.length === renewals.length
     ? Option.some(result.value)
     : Option.none();
 
@@ -111,7 +101,7 @@ export const Total = <M>(h: Html.H<M>, words: Wording, quote: CartQuote, { waiti
 export const Ordered = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
   Parts(h, words, quote.currency, {
     lines: Array.flatMap<Priced, Priced["lines"][number]>(
-      [...quote.products, ...quote.domains, ...quote.renewals, ...quote.renewedServices],
+      [...quote.products, ...quote.domains, ...quote.renewals],
       ({ lines }) => lines,
     ),
   });

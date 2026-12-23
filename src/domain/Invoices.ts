@@ -1,5 +1,5 @@
 /** Invoices as customers and staff see them, and as staff write them. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -13,7 +13,8 @@ import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
-import { PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
+import { KeptMethod, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
+import { Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Charged } from "./Tax.ts";
@@ -253,6 +254,26 @@ export const InvoiceMerger = Schema.Struct({
   invoices: Schema.Array(InvoiceId).check(Schema.isMinLength(2), Schema.isMaxLength(50), Schema.isUnique()),
 });
 export type InvoiceMerger = typeof InvoiceMerger.Type;
+
+/** What is to be paid of an invoice, whether that happens by itself, and what happens if it does not. */
+export const OwedInvoice = Schema.Struct({
+  ...Struct.pick(InvoiceEntry.fields, ["id", "number", "dueOn", "balance", "hold"]),
+  about: Purchases,
+  /** What is charged for it by itself, and when. Nothing if the customer pays it by hand. */
+  charge: Schema.NullOr(Schema.Struct({ day: CalendarDate, method: KeptMethod })),
+  /** The day on which the first service on it is suspended if nobody pays until then. */
+  suspendsOn: Schema.NullOr(CalendarDate),
+});
+export type OwedInvoice = typeof OwedInvoice.Type;
+
+/** What the account owes. */
+export const Owed = Schema.Struct({
+  /** What can be paid now. Left out is what a payment is under way for. */
+  balance: Money,
+  /** The unpaid invoices, those that are due first before the others. */
+  invoices: Schema.Array(OwedInvoice),
+});
+export type Owed = typeof Owed.Type;
 
 /** The lines of a draft that move to another one. */
 export const InvoiceSplit = Schema.Struct({

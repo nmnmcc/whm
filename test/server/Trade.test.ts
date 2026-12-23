@@ -12,7 +12,7 @@ import type { CustomerId } from "#domain/Ids";
 import { Placed, Placement } from "#domain/Orders";
 import { Page } from "#domain/Page";
 import { InvoiceName } from "#domain/Reference";
-import { ServiceEntry, ServiceView } from "#domain/Services";
+import { OwnServiceEntry, ServiceView } from "#domain/Services";
 import { CartQuote } from "#domain/Store";
 import { Email } from "#domain/Text";
 import { ChangeQuote, ServiceOption } from "#domain/Upgrades";
@@ -104,7 +104,7 @@ const served = Effect.gen(function* () {
   assert.strictEqual(invoice.total, quote.total);
   yield* World.pay(invoice, "order");
   yield* World.work;
-  const service = yield* onlyOne((yield* read(Page(ServiceEntry))("/services", cookie)).entries);
+  const service = yield* onlyOne((yield* read(Page(OwnServiceEntry))("/services", cookie)).entries);
   const domain = yield* onlyOne((yield* read(Page(DomainEntry))("/domains", cookie)).entries);
   assert.deepStrictEqual([service.status, domain.status], ["active", "active"]);
   return { cookie, plan, placed, service, domain };

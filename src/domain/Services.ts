@@ -9,6 +9,7 @@ import { Choices } from "./Choice.ts";
 import { FilledField } from "./CustomFields.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
+import { CertificateState } from "./Hosted.ts";
 import { CancelRequestId, CustomerId, DomainId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
@@ -227,6 +228,35 @@ export const ServiceEntry = Schema.Struct({
   nextDue: Schema.NullOr(CalendarDate),
 });
 export type ServiceEntry = typeof ServiceEntry.Type;
+
+/** How much of its space a service uses, as its panel told last. */
+export const Space = Schema.Struct({
+  day: CalendarDate,
+  usedMegabytes: Megabytes,
+  /** Nothing if there is no limit. */
+  limitMegabytes: Schema.NullOr(Megabytes),
+});
+export type Space = typeof Space.Type;
+
+/** A line in the list of the services of the reader: a service with its add-ons, and how it does. */
+export const OwnServiceEntry = Schema.Struct({
+  ...ServiceEntry.fields,
+  /** Whether it is a website: hosting that has a domain. */
+  isWebsite: Schema.Boolean,
+  /** The add-ons that it has, by their names. */
+  addons: Schema.Array(TranslatedLine),
+  /** What it costs with its add-ons again and again, for each cycle in which some of that is billed. */
+  prices: Schema.Array(Schema.Struct({ cycle: Recurring, price: Money })),
+  /** Nothing if its panel does not tell. */
+  space: Schema.NullOr(Space),
+  /** The certificate that its website showed last. Nothing before the first look. */
+  certificate: Schema.NullOr(Schema.Struct({ state: CertificateState, validUntil: Schema.NullOr(Schema.DateTimeUtc) })),
+  /** How the customer wants it to end, if that was asked for. */
+  cancellation: Schema.NullOr(CancelKind),
+  /** Whether its panel can be signed in to from here. */
+  signsIn: Schema.Boolean,
+});
+export type OwnServiceEntry = typeof OwnServiceEntry.Type;
 
 /** What was chosen for an option of the product. */
 export const ChosenOption = Schema.Struct({

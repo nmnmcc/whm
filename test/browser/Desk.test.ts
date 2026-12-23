@@ -577,7 +577,7 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).first().click());
       yield* asked(() => page.getByRole("button", { name: "Act for this customer" }).click());
       yield* asked(() => page.waitForURL(`${url}/`));
-      yield* asked(() => page.getByRole("heading", { name: "Open items" }).waitFor());
+      yield* asked(() => page.getByRole("heading", { name: "Renewals" }).waitFor());
       yield* asked(() => page.getByRole("button", { name: "Back to the customer" }).click());
       yield* asked(() => page.waitForURL("**/admin/customers/*"));
       yield* asked(() => page.goto(at("/account")));

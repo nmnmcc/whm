@@ -5,8 +5,10 @@ import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Several } from "#components/Several";
 import { Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
@@ -14,10 +16,8 @@ import { BillableState } from "#domain/Billables";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
-import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
-import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { planText } from "./BillableFields.ts";
@@ -74,7 +74,6 @@ export const Billables = Html.component({
                 Several(
                   h,
                   words,
-                  texts,
                   {
                     rows: billables.entries,
                     name: ({ description }) => description,
@@ -99,7 +98,7 @@ export const Billables = Html.component({
                         ];
                       }),
                   },
-                  List(h, words, texts, {
+                  List(h, words, {
                     label: titles.Billables,
                     rows: billables.entries,
                     name: ({ description }) => description,

@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const billing: CustomerTexts["billing"] = {
@@ -7,6 +8,16 @@ export const billing: CustomerTexts["billing"] = {
     pay: "付款",
     empty: "没有账单",
     together: "合并付款",
+  },
+  owed: {
+    title: "未付账单",
+    empty: "没有未付账单",
+    number: "编号",
+    contents: "内容",
+    due: "到期",
+    charge: "自动扣款",
+    suspension: "暂停日期",
+    late: (days: Count): string => `逾期 ${days.text} 天`,
   },
   invoice: {
     title: (number: string) => `账单 ${number}`,

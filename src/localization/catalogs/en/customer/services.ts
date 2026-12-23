@@ -85,13 +85,6 @@ export const services = {
     addon: "Add-on",
     available: "Available",
   },
-  renewals: {
-    title: "Renew",
-    empty: "Nothing to renew",
-    period: "Next period",
-    all: "Add all to cart",
-    put: (name: string) => `Add to cart: ${name}`,
-  },
   cancel: {
     title: "Cancel service",
     kind: "End",

@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Hue } from "#domain/Vocabulary";
 
-import { IconButton, LinkIconButton } from "./Button.ts";
+import { IconButton, LinkIconButton, type Look } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
 import { Opening } from "./Opening.ts";
 import type { Wording } from "./Words.ts";
@@ -55,6 +55,8 @@ export const Tag = <M>(h: Html.H<M>, hue: Hue | null, name: string) =>
 interface Way {
   readonly label: string;
   readonly href: string;
+  /** It stands out where nothing else on the page does. */
+  readonly look?: Look;
 }
 
 /** What stands where there is nothing yet: what would be there, and the way to the first one. */

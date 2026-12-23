@@ -5,12 +5,12 @@ import { Html } from "effect/ui/html";
 
 import { Doubt } from "#components/Doubt";
 import * as More from "#components/More";
+import * as Several from "#components/Several";
 import { OrderId } from "#domain/Ids";
 import type { WithdrawnStatus } from "#domain/Orders";
 import { Refusals } from "#domain/Several";
 
 import { commands } from "../../Client.ts";
-import * as Several from "../../Several.ts";
 
 class Accept extends UiHttpApi.CommandService<Accept>()("staff/AcceptOrders", {
   ...commands,

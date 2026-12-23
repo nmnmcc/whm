@@ -11,6 +11,7 @@ import { and, asc, count, eq, inArray } from "drizzle-orm";
 import {
   Array,
   Effect,
+  HashSet,
   Number,
   Option,
   Order,
@@ -170,7 +171,7 @@ const heldOf = ({ domain, id, moduleData, username }: Services.Service): Panel.H
  * A service with its panel. A service without a module or a server is at no
  * panel: there is nothing to do for it, or staff do it.
  */
-const panelOf = Effect.fnUntraced(function* (service: Services.Service) {
+const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Service, "productId" | "serverId">>(service: S) {
   const { read } = yield* Database;
   const { module, moduleSettings } = (yield* Services.productOf(service)) ?? { module: null, moduleSettings: {} };
   const server = Predicate.isNull(service.serverId)
@@ -887,6 +888,23 @@ export const abilities = Effect.fn("Provisioning.abilities")(function* (subject:
       }),
     ),
   );
+});
+
+/** Which of some services have a panel that someone can be signed in to. Those of one plan at one server are alike. */
+export const openTo = Effect.fn("Provisioning.openTo")(function* (
+  services: ReadonlyArray<Pick<Services.Service, "id" | "productId" | "serverId" | "status">>,
+) {
+  const alike = Array.groupBy(
+    Array.filter(services, ({ status }) => isRunningService(status)),
+    ({ productId, serverId }): string => `${productId} ${serverId}`,
+  );
+  const opened = yield* Effect.forEach(Record.values(alike), (group) =>
+    panelOf(group[0]).pipe(
+      Effect.map(({ place }) => (place?.panel.login === undefined ? [] : group)),
+      Effect.catchTag("ModuleError", () => Effect.succeed([])),
+    ),
+  );
+  return HashSet.fromIterable(Array.map(Array.flatten(opened), Struct.get("id")));
 });
 
 /** Does to a machine what its module offers, such as restarting it. */

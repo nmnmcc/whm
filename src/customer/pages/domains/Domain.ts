@@ -93,7 +93,7 @@ export const Domain = Html.component({
         Option.map(from === null ? Array.head(offers) : Option.none(), ({ years }) =>
           Array.some(basket.contents.renewals, (renewed) => renewed.domainId === domainId)
             ? LinkButton(h, { label: texts.store.cart.inside, href: CustomerRoute.Cart.href() })
-            : Button(h, { label: renewals.now, onPress: Message.Renewed({ renewal: { domainId, name, years } }) }),
+            : Button(h, { label: list.renew, onPress: Message.Renewed({ renewal: { domainId, name, years } }) }),
         ),
       );
 

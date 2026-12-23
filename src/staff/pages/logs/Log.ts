@@ -5,12 +5,11 @@ import type { Html } from "effect/ui/html";
 
 import type { IconName } from "#components/Icon";
 import { LineItem } from "#components/Lines";
+import { opensBeside } from "#components/Panes";
 import { Empty } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-
-import { opensBeside } from "../../Panes.ts";
 
 interface Reads {
   readonly words: Wording;

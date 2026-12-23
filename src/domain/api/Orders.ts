@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { OrderId } from "../Ids.ts";
-import { OrderEntry, OrderFilter, OrderView, Placed, Placement } from "../Orders.ts";
+import { OrderEntry, OrderFilter, OrderView, Placed, Placement, RenewalOrder } from "../Orders.ts";
 import { PaidOrder } from "../Others.ts";
 import { Page } from "../Page.ts";
 import { AreaOfCustomer, CustomerAccess, HumanCheck, NeedsOfCustomer, ProvenHuman } from "./Access.ts";
@@ -21,6 +21,14 @@ export class OrdersApi extends HttpApiGroup.make("orders")
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["checkout"])
       .annotate(NeedsOfCustomer, "orders"),
+    /**
+     * Orders the renewal of domains and services of the account before they are invoiced, and answers with the invoice
+     * to pay. A renewal of a domain that is invoiced already is billed by the order instead.
+     */
+    HttpApiEndpoint.post("renew", "/renewals", { payload: RenewalOrder, success: Placed, error: limited }).annotate(
+      NeedsOfCustomer,
+      "orders",
+    ),
     /** An order. */
     HttpApiEndpoint.get("get", "/orders/:id", { params: { id: OrderId }, success: OrderView, error }),
     /**

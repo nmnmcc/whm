@@ -100,6 +100,7 @@ import {
   type TicketInput,
   TicketNumber,
   type TicketTurn,
+  type TicketTurns,
   type TicketView,
   usesDays,
 } from "#domain/Support";
@@ -945,6 +946,9 @@ const says = (
   return sql`exists (select from (select ${words} as words) as spoken where ${found})`;
 };
 
+const meaningsOf = (turn: TicketTurns): ReadonlyArray<TicketMeaning> =>
+  turn === "pending" ? [...meanings.yours, ...meanings.open] : meanings[turn];
+
 /** The tickets of the account, those that wait for the customer first. */
 export const list = Effect.fn("Support.list")(function* ({ before, search, turn }: OwnTicketFilter = {}) {
   const { read } = yield* Database;
@@ -955,7 +959,7 @@ export const list = Effect.fn("Support.list")(function* ({ before, search, turn 
     where: {
       AND: [
         { customerId: customer.id },
-        turn === undefined ? {} : { state: { meaning: { in: [...meanings[turn]] } } },
+        turn === undefined ? {} : { state: { meaning: { in: [...meaningsOf(turn)] } } },
         { RAW: (ticket) => given(says(search, ticket)) },
         before === undefined ? {} : behind(ownPlaces, before),
       ],
@@ -984,17 +988,6 @@ export const ownCounts = Effect.fn("Support.ownCounts")(function* ({ search }: O
     ),
   ) satisfies OwnTicketCounts;
 });
-
-/** The tickets of the account in which the next word is with its customer, those with the latest answers first. */
-export const awaitingCustomer = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  return yield* read.query.tickets.findMany({
-    where: { customerId: customer.id, state: { meaning: "resting" } },
-    columns: { id: true, number: true, subject: true, lastReplyAt: true },
-    orderBy: { lastReplyAt: "desc", id: "desc" },
-  });
-}).pipe(Effect.withSpan("Support.awaitingCustomer"));
 
 /** A ticket with its messages, with those that only staff see if they are asked for. */
 const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for the requester") {

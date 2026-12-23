@@ -48,8 +48,8 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
-  // On a narrow screen it stands beside the name of its row. What can be done with the row stands below.
-  const last = Option.getOrUndefined(Array.findLastIndex(all, ({ name }) => name !== null));
+  // On a narrow screen it stands beside the name of its row: what can be done with it, or else what it comes to.
+  const last = all.length - 1;
   return empty !== undefined && Array.isReadonlyArrayEmpty(rows)
     ? Empty(h, { ...empty, text: empty.text ?? common.nothing })
     : h.div.class("scroll").children(

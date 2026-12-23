@@ -13,9 +13,9 @@ import * as Domains from "#server/Domains";
 import * as Invoices from "#server/Invoices";
 import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnServices from "#server/OwnServices";
 import { type KnownArea, type KnownCountry, verifyArea } from "#server/Places";
 import * as Reports from "#server/Reports";
-import * as Services from "#server/Services";
 import * as Store from "#server/Store";
 import * as TaxRules from "#server/TaxRules";
 import * as Upgrades from "#server/Upgrades";
@@ -106,7 +106,7 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
         [10_000, 11_900, 11_900, 10_000, 11_900],
       );
 
-      const services = yield* inquiry(ofAccount(id)(Services.list({})));
+      const services = yield* inquiry(ofAccount(id)(OwnServices.list({})));
       const domains = yield* inquiry(ofAccount(id)(Domains.list({})));
       assert.deepStrictEqual(
         Array.map([...services.entries, ...domains.entries], ({ recurring }) => recurring),

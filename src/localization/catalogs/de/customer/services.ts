@@ -86,13 +86,6 @@ export const services: CustomerTexts["services"] = {
     addon: "Zusatzleistung",
     available: "Erhältlich",
   },
-  renewals: {
-    title: "Verlängern",
-    empty: "Nichts zu verlängern",
-    period: "Nächster Zeitraum",
-    all: "Alle in den Warenkorb",
-    put: (name: string) => `In den Warenkorb: ${name}`,
-  },
   cancel: {
     title: "Dienst kündigen",
     kind: "Ende",

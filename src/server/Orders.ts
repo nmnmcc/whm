@@ -21,6 +21,7 @@ import {
   type PaymentState,
   type Placement,
   type Placer,
+  type RenewalOrder,
   type StaffOrderFilter,
   type StaffOrderView,
 } from "#domain/Orders";
@@ -54,6 +55,7 @@ import * as Payments from "./Payments.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Provisioning from "./Provisioning.ts";
+import { aboutDomain, aboutService, purchasesIn, ofPurchase } from "./Purchases.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
@@ -358,6 +360,17 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   return { order, invoice };
 });
 
+/** Orders what a customer renews where it stands. */
+export const renew = ({ renewals, renewedServices, ...agreed }: RenewalOrder) =>
+  place({
+    cart: { products: [], domains: [], renewals, renewedServices, promotion: null },
+    registrant: null,
+    gateway: null,
+    notes: "",
+    referrer: null,
+    ...agreed,
+  });
+
 /**
  * The paid orders that the statistics of the operator have yet to learn of,
  * which they learn of now. A browser that fails to tell them does not try
@@ -463,13 +476,26 @@ export const list = Effect.fn("Orders.list")(function* ({ before, status }: Orde
   const found = yield* read.query.orders.findMany({
     where: { id: after(before), customerId: customer.id, status: given(status) },
     columns: { id: true, number: true, status: true, total: true, placedOn: true },
-    with: { invoice: ofInvoice },
+    with: {
+      invoice: { ...ofInvoice, with: { items: ofPurchase } },
+      services: { ...ofService, where: { parentId: { isNull: true } }, orderBy: { id: "asc" } },
+      domains: { columns: { id: true, name: true }, orderBy: { id: "asc" } },
+    },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
   const money = Struct.pick(currency, ["code", "decimals"]);
   return pageOf(
-    Array.map(found, ({ total: amount, ...order }): OrderEntry => ({ ...order, total: { amount, currency: money } })),
+    Array.map(found, ({ domains, invoice, services, total: amount, ...order }): OrderEntry => ({
+      ...order,
+      invoice: invoice === null ? null : Struct.omit(invoice, ["items"]),
+      total: { amount, currency: money },
+      // What an order renews is only on its invoice.
+      about: purchasesIn(invoice?.items ?? [], [
+        ...Array.map(services, aboutService),
+        ...Array.map(domains, aboutDomain),
+      ]),
+    })),
   );
 });
 

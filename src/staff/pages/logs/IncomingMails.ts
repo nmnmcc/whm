@@ -8,6 +8,7 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import type { IconName } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Status, Facts, Moment, type Mood, Pager } from "#components/Show";
@@ -18,7 +19,6 @@ import { MailOutcome } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
-import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

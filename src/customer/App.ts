@@ -2,6 +2,7 @@
 import { Array, Option, pipe, Schema } from "effect";
 import { Command, Component, Head, Router, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
+import { ToasterRelay } from "effect/ui/kit";
 
 import { AccountMenu } from "#components/AccountMenu";
 import * as Address from "#components/Address";
@@ -17,6 +18,7 @@ import { Around, Path } from "#components/Place";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
 import { SignOut } from "#components/SignOut";
+import { Undo } from "#components/Undo";
 import * as Unsent from "#components/Unsent";
 import { Views } from "#components/Views";
 import { catalog, Words } from "#components/Words";
@@ -45,6 +47,8 @@ const Message = UiSchema.TaggedEnum({
   ChoseMode: { mode: Mode },
   SignedOut: {},
   StoppedActing: {},
+  /** What was just done, by the name under which it was told. */
+  TookBack: { id: Schema.String },
 });
 
 /** A link of the bar, with the pages behind it, which the menu of a small window shows as well. */
@@ -86,6 +90,7 @@ const Frame = Html.component({
         session === null ? StaffRoute.Customers.href() : StaffRoute.Customer.href({ params: { id: session.id } });
       return $.run(Leave.make({ to }).pipe(Command.asNoop));
     },
+    TookBack: ($, { id }) => $.run(Undo.make({ id }).pipe(Command.asNoop)),
   },
   subscriptions: ({ model }) => [
     Router.subscription(CustomerRoute, model.route, (route) => Message.ChangedRoute({ route })),
@@ -139,12 +144,8 @@ const Frame = Html.component({
       session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
     );
 
-    /** The first page has it among what else waits for them. */
     const unconfirmed =
-      hasUnconfirmedAddress(visit) &&
-      route._tag !== "VerifyEmail" &&
-      (route._tag !== "Home" || session === null) &&
-      UnconfirmedAddress(h, { props: {} });
+      hasUnconfirmedAddress(visit) && route._tag !== "VerifyEmail" && UnconfirmedAddress(h, { props: {} });
 
     const main = h.main.class("content").id("content");
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
@@ -253,8 +254,9 @@ const Frame = Html.component({
             href: href(),
           }));
 
-    return Telling(h, words, () =>
+    const shop = () =>
       h.div.class("shop").children(
+        ToasterRelay(h, {}),
         skip,
         h.header.class("bar").children(
           brand,
@@ -361,8 +363,8 @@ const Frame = Html.component({
         }),
         foot,
         Confirm(h, { props: { realm: "customer" } }),
-      ),
-    );
+      );
+    return Telling(h, words, shop, (id) => Message.TookBack({ id }));
   },
   head: ({ model: { mode }, props: { visit } }) => [
     Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
@@ -391,4 +393,5 @@ export const App = Component.provide(Frame, [
   Unsent.layer,
   Address.layer,
   TellPaid.layer,
+  Undo.layer,
 ]);

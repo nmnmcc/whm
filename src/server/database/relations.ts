@@ -306,6 +306,11 @@ export const relations = defineRelations(schema, (r) => ({
     meters: r.many.meters(),
     unread: r.one.unreadServices({ from: r.services.id, to: r.unreadServices.serviceId }),
     lines: r.many.invoiceItems(),
+    usageDays: r.many.usageDays(),
+    look: r.one.hostedLooks({ from: r.services.id, to: r.hostedLooks.serviceId }),
+  },
+  usageDays: {
+    service: r.one.services({ from: r.usageDays.serviceId, to: r.services.id, optional: false }),
   },
   meters: {
     product: r.one.products({ from: r.meters.productId, to: r.products.id, optional: false }),
