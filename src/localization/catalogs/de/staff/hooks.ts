@@ -299,6 +299,7 @@ export const hooks: StaffTexts["hooks"] = {
     ExtensionsChanged: "Mehrere Domainendungen zugleich geändert",
     ApplicationSecretRenewed: "Neues Geheimnis einer Anwendung erzeugt",
     EntryLinksAllowed: "Links in Konten erlaubt oder verboten",
+    MailsSwitched: "E-Mail-Versand angehalten oder wieder aufgenommen",
     NumberAdvanced: "Nummern von Dokumenten weitergesetzt",
     TextReworded: "Text von wsctl umformuliert",
     FileHomeChanged: "Ablage von Dateien geändert",

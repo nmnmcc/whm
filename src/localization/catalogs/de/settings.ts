@@ -508,10 +508,6 @@ export const settings: Messages["settings"] = {
       label: "Höchstgröße von Downloads",
       help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor wsctl muss Anfragen dieser Größe durchlassen.",
     },
-    sendMails: {
-      label: "E-Mails senden",
-      help: "Andernfalls schreibt wsctl sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
-    },
     copyOfAll: {
       label: "Kopie aller E-Mails",
       help: "Jede E-Mail geht auch an diese Adresse, ohne dass es jemand sieht. Passwörter und Links, mit denen man in ein Konto kommt, fehlen darin.",

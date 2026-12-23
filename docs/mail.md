@@ -12,9 +12,13 @@ then is in **Reports → Failed work**.
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your mail
 server asks for. wsctl does not sign mails itself. **Reports → Health** says when a domain has no record for SPF or DMARC.
 
-Switch off **Send mails** in **Setup → Mails** to stop all of them, for example while you move your customers to wsctl.
+**Setup → Mails** begins with the way that they take: from which address and through which server, when the last one was
+sent, and how many of the last seven days did not get away. **Send a test to me** sends you one on that way, and shows
+what the mail server says if it does not take it.
+
+Switch off **Send mails** there to stop all of them, for example while you move your customers to wsctl. It acts at once.
 Until you switch it on again, mails are only written down in **Reports → Sent mails**, as **Held back**. They are not
-sent later. The links to reset a password are held back as well.
+sent later. The links to reset a password are held back as well. Only the test still arrives.
 
 ## What is sent, and to whom
 

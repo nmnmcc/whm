@@ -99,7 +99,6 @@ export const titles = {
   Categories: "Help categories",
   NetworkIssues: "Network issues",
   Products: "Products",
-  NewProduct: "New product",
   Product: "Product",
   ProductGroups: "Product groups",
   Addons: "Add-ons",

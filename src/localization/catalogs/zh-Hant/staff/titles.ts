@@ -100,7 +100,6 @@ export const titles: StaffTexts["titles"] = {
   Categories: "說明分類",
   NetworkIssues: "網路事件",
   Products: "產品",
-  NewProduct: "新增產品",
   Product: "產品",
   ProductGroups: "產品群組",
   Addons: "附加服務",

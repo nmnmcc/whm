@@ -54,11 +54,15 @@ export const Setup = Html.component({
                     about: hub.about[name],
                     icon,
                     href: href(),
-                    contents: pipe(
-                      Struct.keys(sectionOf),
-                      Array.filter((rule) => sectionOf[rule] === name),
-                      Array.map((rule) => settings.setting[rule].label),
-                    ),
+                    contents: [
+                      // The switch for all mails is there, too, but in no form.
+                      ...(name === "mails" ? [setup.sending.label] : []),
+                      ...pipe(
+                        Struct.keys(sectionOf),
+                        Array.filter((rule) => sectionOf[rule] === name),
+                        Array.map((rule) => settings.setting[rule].label),
+                      ),
+                    ],
                   })),
                 })),
               },

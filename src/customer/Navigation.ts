@@ -58,7 +58,7 @@ export const open: Readonly<Record<MenuPage, { readonly icon: string; readonly h
 
 /** Whether a page is there for whoever visits. */
 export const isOpenTo = (page: MenuPage, session: CustomerSession | null, site: SiteView): boolean =>
-  page !== "Status" || mayRead(site.networkReaders, session !== null);
+  page === "Status" ? mayRead(site.networkReaders, session !== null) : page === "DomainSearch" ? site.domains : true;
 
 /** The area of each page that is in one. */
 const areaOf: Partial<Record<Tag, Area>> = {

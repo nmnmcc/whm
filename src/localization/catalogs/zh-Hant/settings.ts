@@ -415,7 +415,6 @@ export const settings: Messages["settings"] = {
       label: "下載檔案的大小上限",
       help: "適用於員工提供給客戶的檔案。wsctl 前端的網頁伺服器也必須允許這麼大的請求通過。",
     },
-    sendMails: { label: "寄送郵件", help: "關閉後，wsctl 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
     copyOfAll: {
       label: "所有郵件的副本",
       help: "每封郵件也會寄到此地址，收件人看不到。密碼以及可進入帳戶的連結不會包含在內。",

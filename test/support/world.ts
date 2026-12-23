@@ -539,7 +539,7 @@ export const progressAt = (reference: string, progress: AccessPoint.Progress) =>
 const mailer = (outside: Outer) => {
   const { letters, returned, routes } = outside;
   return Mailer.of({
-    isReal: true,
+    usual: { address: "mail.example.com:587", from: Email.make("billing@example.com") },
     check: ({ from }) => called(outside, `check ${from}`),
     send: (route, letter) =>
       Effect.gen(function* () {

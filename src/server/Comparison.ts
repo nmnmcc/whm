@@ -30,7 +30,7 @@ import { agree } from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import type { ProductGroupId, ProductId, ServerId } from "#domain/Ids";
 import { type PanelName, planNamed, planSetting } from "#domain/Modules";
-import { Email, Slug, slugOf } from "#domain/Text";
+import { Email } from "#domain/Text";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
@@ -355,17 +355,8 @@ const dueOf = (
 const groupFor = Effect.fnUntraced(function* (chosen: ProductGroupId | null, name: string) {
   if (Predicate.isNotNull(chosen)) return chosen;
   const { settings } = yield* Office;
-  return yield* ProductGroups.add({
-    name: { [settings.language]: name },
-    slug: yield* slugFor(name),
-    headline: {},
-    hidden: true,
-    traits: [],
-    recommendation: null,
-  });
+  return yield* ProductGroups.addNamed({ [settings.language]: name }, true);
 });
-
-const slugFor = (name: string) => Effect.orDie(Schema.decodeEffect(Slug)(slugOf(name) || "plan"));
 
 /** A product for the accounts of a plan, which only staff give to customers. */
 const productFor = Effect.fnUntraced(function* (
@@ -375,41 +366,16 @@ const productFor = Effect.fnUntraced(function* (
 ) {
   const { settings } = yield* Office;
   const { code } = yield* Currencies.standard;
-  const fees = [{ currency: code, price, setupFee: Amount.zero }];
   const named = planNamed(module, plan);
-  return yield* Products.add({
-    place: { groupId, slug: yield* Products.freeSlug(yield* slugFor(plan)), traits: {} },
+  return yield* Products.addPlain({
+    groupId,
     name: { [settings.language]: plan },
-    description: {},
     kind: "hosting",
     delivery: named === null ? { _tag: "Staff" } : { _tag: "Account", plan: named, serverGroup: "" },
-    suspendsParent: false,
-    quantities: "one",
-    payment: Cycle.isRecurring(cycle)
-      ? {
-          _tag: "Recurring",
-          prices: Array.map(fees, (fee) => ({ ...fee, cycle })),
-          billingDay: null,
-          chargeNextDays: 0,
-          periods: null,
-          renewAhead: null,
-        }
-      : cycle === "onetime"
-        ? { _tag: "Onetime", prices: Array.map(fees, (fee) => ({ ...fee, cycle })) }
-        : { _tag: "Free" },
-    setup: "payment",
     requireDomain: false,
-    stock: null,
-    taxable: true,
     hidden: true,
-    retired: false,
-    welcomeTemplateId: null,
-    termDays: null,
-    farewellTemplateId: null,
-    upgrades: [],
-    addons: [],
-    parents: [],
-    optionGroups: [],
+    cycle,
+    prices: [{ currency: code, price }],
   });
 });
 

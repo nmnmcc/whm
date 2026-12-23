@@ -267,6 +267,7 @@ export const needsOfEvent = {
   ExchangeRatesTaken: "settings",
   ApplicationSecretRenewed: "settings",
   EntryLinksAllowed: "settings",
+  MailsSwitched: "settings",
   NumberAdvanced: "settings",
   TextReworded: "settings",
   FileHomeChanged: "settings",

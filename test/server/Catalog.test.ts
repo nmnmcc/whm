@@ -1,13 +1,13 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Redacted, Schema, Struct } from "effect";
 
-import { Amount, zero } from "#domain/Amount";
+import { Amount, Price, zero } from "#domain/Amount";
 import type { OptionGroupId, ProductGroupId } from "#domain/Ids";
 import { ProductId } from "#domain/Ids";
 import type { OptionGroupInput, OptionInput } from "#domain/Options";
 import type { PaidCycle } from "#domain/Prices";
 import { type ProductGroupInput, ProductGroupView } from "#domain/ProductGroups";
-import { type ProductInput, ProductView } from "#domain/Products";
+import { type ProductInput, type ProductStart, ProductView } from "#domain/Products";
 import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CountryCode, CurrencyCode, Extension, HostName, Line, Slug } from "#domain/Text";
@@ -387,11 +387,54 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
           { name: "Shared", module: "cpanel" },
           { name: "Shared", module: "plesk" },
         ],
+        panels: ["cpanel", "plesk"],
         welcomeTemplates: [{ id: welcome, name: "Servers" }],
         registrars: ["namesilo", "resellerclub"],
         customerGroups: [],
         extensionCategories: [],
       });
+    }),
+  );
+
+  test.effect("sells a product by little more than its name and price, in a group that may be new as well", () =>
+    Effect.gen(function* () {
+      const few: ProductStart = {
+        name: { en: "Starter" },
+        group: { _tag: "New", name: { en: "Web hosting" } },
+        kind: "hosting",
+        plan: null,
+        price: Price.make(500),
+        cycle: "annually",
+      };
+      const start = (values: Partial<ProductStart> = {}) =>
+        Effect.flatMap(operation(Products.start({ ...few, ...values })), (id) => inquiry(Products.view(id)));
+      const first = yield* start();
+      World.isWith(first, { hidden: false, retired: false, requireDomain: true, delivery: { _tag: "Staff" } });
+      assert(first.payment._tag === "Recurring");
+      assert.deepStrictEqual(
+        Array.map(first.payment.prices, ({ currency, cycle, price }) => [currency, cycle, price]),
+        [
+          ["JPY", "annually", 750],
+          [World.usd, "annually", 500],
+        ],
+      );
+      const groups = yield* inquiry(ProductGroups.list);
+      const group = Array.findFirst(groups, ({ id }) => id === first.place?.groupId);
+      World.isWith(Option.getOrThrow(group), { slug: "web-hosting", hidden: false, products: 1 });
+
+      // Nobody has to think of another address, whatever is there already and whatever the name is made of.
+      const again = yield* start({ cycle: "onetime", kind: "other" });
+      World.isWith(again, { requireDomain: false });
+      assert.strictEqual(again.payment._tag, "Onetime");
+      assert.strictEqual(again.place?.slug, "starter-2");
+      assert(first.place !== null);
+      const third = yield* start({
+        name: { ja: "★" },
+        group: { _tag: "Existing", id: first.place.groupId },
+        plan: { name: "hestiacp", settings: { package: Line.make("small"), ip: "" } },
+      });
+      assert.deepStrictEqual(third.place, { groupId: first.place.groupId, slug: Slug.make("new"), traits: {} });
+      World.isWith(third.delivery, { _tag: "Account", serverGroup: "" });
     }),
   );
 

@@ -291,6 +291,7 @@ export const hooks: StaffTexts["hooks"] = {
     ExtensionsChanged: "已同時修改多個網域後綴",
     ApplicationSecretRenewed: "已為應用程式產生新密鑰",
     EntryLinksAllowed: "已允許或禁止進入帳戶的連結",
+    MailsSwitched: "已停止或恢復寄送郵件",
     NumberAdvanced: "已調高單據編號",
     TextReworded: "已改寫 wsctl 的文字",
     FileHomeChanged: "已變更檔案的存放位置",

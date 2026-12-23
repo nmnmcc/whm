@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, HashMap, Record, Ref, Schema, String, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
@@ -198,6 +199,31 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       assert.deepStrictEqual(inFrench.name, { text: "Large", language: "en" });
       assert.deepStrictEqual(inFrench.description, { text: "", language: "fr" });
     }),
+  );
+
+  test.effect(
+    "offers to register and to transfer a domain with a product only as long as it sells domains for that",
+    () =>
+      Effect.gen(function* () {
+        const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { requireDomain: true } });
+        const slug = Slug.make("plan-1");
+        const sources = Effect.map(inquiry(Store.product(slug, guest)), Struct.get("sources"));
+        assert.deepStrictEqual(yield* sources, ["register", "transfer", "own"]);
+        const changed = (values: Partial<typeof tables.products.$inferInsert>) =>
+          operation(
+            Writer.use((writer) => writer.update(tables.products).set(values).where(eq(tables.products.id, product))),
+          );
+        yield* changed({ kind: "server" });
+        assert.deepStrictEqual(yield* sources, ["own"]);
+        yield* changed({ kind: "hosting" });
+
+        yield* operation(Writer.use((writer) => writer.update(tables.tldPrices).set({ transfer: null })));
+        assert.deepStrictEqual(yield* sources, ["register", "own"]);
+        yield* operation(Extensions.remove(Extension.make(".com")));
+        assert.deepStrictEqual(yield* sources, ["own"]);
+        yield* changed({ requireDomain: false });
+        assert.deepStrictEqual(yield* sources, []);
+      }),
   );
 
   test.effect("shows a hidden product to who knows its address, with what can still be chosen", () =>

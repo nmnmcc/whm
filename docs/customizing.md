@@ -81,7 +81,8 @@ the sum and the button stay at the lower edge.
 
 **Setup → Menu and foot** has what stands around every page for customers:
 
-- **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order.
+- **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order. **Find a
+  domain** is only there once you sell a [domain extension](first-steps.md#8-domains).
 - **Links at the bottom of every page**, such as a legal notice. The terms and the privacy policy come there by themselves once
   you enter their addresses under **Setup → Company**.
 - **Your accounts elsewhere**: each shows as the sign of its network.

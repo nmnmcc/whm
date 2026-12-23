@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, type Context, DateTime, Duration, Effect, Layer, Redacted, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { isRequired } from "#domain/Health";
+import { stepsLeft } from "#domain/Health";
 import { DailyRunId } from "#domain/Ids";
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
@@ -139,12 +139,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
 
   test.effect("is not asked for before customers can come, which takes some steps", () =>
     Effect.gen(function* () {
-      const left = Effect.map(inquiry(Health.firstSteps), (steps) =>
-        Array.map(
-          Array.filter(steps, ({ isDone, step }) => !isDone && isRequired(step)),
-          Struct.get("step"),
-        ),
-      );
+      const left = Effect.map(inquiry(Health.firstSteps), stepsLeft);
       const settings = { keepMethods: false, publishableKey: "" };
       yield* operation(Payments.saveGateway({ name: "stripe", enabled: false, settings }));
       assert.deepStrictEqual(yield* left, ["company", "payment", "product"]);

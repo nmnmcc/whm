@@ -50,6 +50,8 @@ export const SiteView = Schema.Struct({
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   termsUrl: Schema.NullOr(Schema.String),
+  /** Whether the store sells domains. */
+  domains: Schema.Boolean,
   /** Whether only staff see the pages for customers at the moment. */
   isClosed: Schema.Boolean,
   /** Which files are accepted, by what they are for. */

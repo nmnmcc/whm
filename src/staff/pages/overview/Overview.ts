@@ -9,7 +9,7 @@ import { Page } from "#components/Page";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { type Arrangement, Part, type PartLook } from "#domain/Arrangement";
-import { isRequired } from "#domain/Health";
+import { stepsLeft } from "#domain/Health";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -74,7 +74,7 @@ export const Overview = Html.component({
 
       const left = pipe(
         AsyncResult.value(h.queries.steps),
-        Option.map(Array.countBy((one) => !one.isDone && isRequired(one.step))),
+        Option.map((steps) => stepsLeft(steps).length),
         Option.getOrElse(() => 0),
       );
       const isLate = Option.exists(AsyncResult.value(h.queries.counts), ({ daily }) => daily.isLate);
