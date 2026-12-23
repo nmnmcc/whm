@@ -1262,6 +1262,9 @@ if you allow it for that affiliate. It can be paid out after the **Waiting perio
 themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
 each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
 
+They earn for the services of an order, and not for add-ons and domains. A link counts for 90 days in the browser in which it
+was opened, for every order in that time. If somebody has followed several, the last one counts.
+
 A commission follows its payment:
 
 - If the customer gets a part back, by a refund or a credit note, the same part of a share goes back. A fixed commission stays

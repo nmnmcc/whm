@@ -910,7 +910,6 @@ export const collect = Effect.fn("Payments.collect")(function* (id: PayableId, m
   return yield* chargeNow({ customerId: yield* Payables.ownerOf(id), id }, methodId, "unscheduled");
 });
 
-/** The payments of an invoice through which an amount can go back to where it came from, and how much of it through each. */
 /**
  * Whether a payment came through a payment provider that is loaded, and not
  * by a way that staff noted, such as a transfer or a cheque, whose name may
@@ -921,6 +920,7 @@ const providerNamed = Effect.gen(function* () {
   return (gateway: string): gateway is GatewayName => Schema.is(GatewayName)(gateway) && modules.has(gateway);
 });
 
+/** The payments of an invoice through which an amount can go back to where it came from, and how much of it through each. */
 export const returnable = Effect.fn("Payments.returnable")(function* (invoice: Ledger.Invoice, amount: Amount.Amount) {
   const { read } = yield* Database;
   const shares = yield* read.query.allocations.findMany({

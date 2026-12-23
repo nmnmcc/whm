@@ -176,9 +176,9 @@ export interface DocumentWords {
   readonly net: string;
   readonly tax: (name: string, rate: string, base: string) => string;
   readonly gross: string;
-  /** A tax that the prices contain. */
   /** The tax that the states of the European Union charge, as invoices name it. */
   readonly valueAddedTax: string;
+  /** A tax that the prices contain. */
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
   /** Several of the same. */
   readonly times: (count: string, what: string) => string;

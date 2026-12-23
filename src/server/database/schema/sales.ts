@@ -765,7 +765,6 @@ export const creditedItems = snakeCase.table(
   (t) => [primaryKey({ columns: [t.correctionId, t.itemId] }), index().on(t.itemId)],
 );
 
-/** A line of a bill. Its kind says which of the things it may name it pays for. */
 /** Something that staff want to be paid for and that is no service. */
 export const billables = snakeCase.table(
   "billables",
@@ -790,6 +789,7 @@ export const billables = snakeCase.table(
   ],
 );
 
+/** A line of a bill. Its kind says which of the things it may name it pays for. */
 export const invoiceItems = snakeCase.table(
   "invoice_items",
   {
