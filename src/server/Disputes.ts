@@ -28,6 +28,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
 import { mailStaff } from "./Jobs.ts";
+import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import type { Event } from "./modules/Gateway.ts";
@@ -242,15 +243,15 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   } satisfies DisputeView;
 });
 
-/** Whose a dispute is, for staff who may see those of every customer. */
-const ownerOf = (id: DisputeId) =>
-  inquiry(
-    Database.use(({ read }) =>
-      asked(
-        read.query.disputes.findFirst({ where: { id }, columns: { customerId: true, gateway: true, reference: true } }),
-      ),
-    ),
-  );
+/** A dispute about which staff can still do something at its provider. */
+const answerable = Effect.fnUntraced(function* (id: DisputeId) {
+  const { read } = yield* Database;
+  const dispute = yield* inquiry(asked(read.query.disputes.findFirst({ where: { id } })));
+  return dispute.state === "answer" ? dispute : yield* Ledger.refuse("dispute_not_answerable");
+});
+
+/** Two of the staff do not tell the provider different things at the same time. */
+const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, id: DisputeId) => exclusively(`dispute:${id}`)(effect);
 
 /** Books what the provider answers about a dispute that staff acted on. */
 const books = Effect.fnUntraced(function* (gateway: GatewayName, events: ReadonlyArray<Event>) {
@@ -264,15 +265,12 @@ const books = Effect.fnUntraced(function* (gateway: GatewayName, events: Readonl
 
 /** Gives the provider evidence for the bank, and sends it if `submit` is set. After that, it changes no more. */
 export const answer = Effect.fn("Disputes.answer")(function* (id: DisputeId, evidence: Evidence, submit: boolean) {
-  const { customerId, gateway, reference } = yield* ownerOf(id);
+  const { customerId, gateway, reference, submittedAt } = yield* answerable(id);
   const { answer: answering } = yield* operation(Modules.formerGateway(gateway));
-  const { state, submittedAt } = yield* inquiry(
-    Database.use(({ read }) => asked(read.query.disputes.findFirst({ where: { id } }))),
+  if (answering === undefined || submittedAt !== null) return yield* Ledger.refuse("dispute_not_answerable");
+  const events = yield* answering(reference, evidence, submit).pipe(
+    Modules.logged(gateway, submit ? "submit evidence" : "save evidence", reference, customerId),
   );
-  if (answering === undefined || state !== "answer" || submittedAt !== null) {
-    return yield* Ledger.refuse("dispute_not_answerable");
-  }
-  const events = yield* answering(reference, evidence, submit);
   yield* operation(
     withAccount(customerId)(
       Effect.gen(function* () {
@@ -287,14 +285,14 @@ export const answer = Effect.fn("Disputes.answer")(function* (id: DisputeId, evi
     ),
   );
   return yield* books(gateway, events);
-});
+}, alone);
 
 /** Gives a dispute up: the payer keeps the money, and the payment leaves the books. */
 export const accept = Effect.fn("Disputes.accept")(function* (id: DisputeId) {
-  const { customerId, gateway, reference } = yield* ownerOf(id);
+  const { customerId, gateway, reference } = yield* answerable(id);
   const { accept: accepting } = yield* operation(Modules.formerGateway(gateway));
   if (accepting === undefined) return yield* Ledger.refuse("dispute_not_answerable");
-  const events = yield* accepting(reference);
+  const events = yield* accepting(reference).pipe(Modules.logged(gateway, "accept dispute", reference, customerId));
   yield* operation(withAccount(customerId)(auditAccount({ _tag: "DisputeAccepted", reference })));
   return yield* books(gateway, events);
-});
+}, alone);

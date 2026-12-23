@@ -1,6 +1,6 @@
 /** Payments that customers dispute, what staff answer, and what a lost dispute takes back. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Redacted, Ref, String, Struct } from "effect";
+import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type CustomerId, InvoiceId } from "#domain/Ids";
@@ -13,6 +13,7 @@ import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Totals from "#server/Totals";
 import * as Transactions from "#server/Transactions";
 
+import { answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** What Stripe tells of $10 that were paid as `pi_1`. */
@@ -312,6 +313,38 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       const { id } = yield* disputeOf(customerId);
       yield* Disputes.accept(id);
       assert.include(yield* Ref.get(calls), "accept du_1");
+    }),
+  );
+
+  test.effect("are acted on by one of the staff at a time, which the log of modules has", () =>
+    Effect.gen(function* () {
+      const { customerId } = yield* paid;
+      yield* World.tell(disputed());
+      const { id } = yield* disputeOf(customerId);
+      const { evidence } = yield* inquiry(Disputes.view(id));
+      const [isAsked, isAnswered] = yield* Effect.all([Deferred.make<void>(), Deferred.make<void>()]);
+      const accept = () =>
+        Deferred.succeed(isAsked, undefined).pipe(
+          Effect.andThen(Deferred.await(isAnswered)),
+          Effect.as([disputed({ state: "lost" })]),
+        );
+      yield* Effect.gen(function* () {
+        const first = yield* Effect.forkChild(Disputes.accept(id));
+        yield* Deferred.await(isAsked);
+        assert.strictEqual(yield* answerOf(Disputes.answer(id, evidence, true)), "action_in_progress");
+        assert.strictEqual(yield* answerOf(Disputes.accept(id)), "action_in_progress");
+        yield* Deferred.succeed(isAnswered, undefined);
+        yield* Fiber.join(first);
+        assert.strictEqual(yield* answerOf(Disputes.accept(id)), "dispute_not_answerable");
+      }).pipe(World.stripeWith({ accept }));
+      World.isWith(yield* disputeOf(customerId), { state: "lost" });
+      const logged = yield* Database.use(({ read }) =>
+        read.query.moduleLogs.findMany({
+          where: { module: "stripe" },
+          columns: { action: true, request: true, customerId: true, failed: true },
+        }),
+      );
+      assert.deepStrictEqual(logged, [{ action: "accept dispute", request: "du_1", customerId, failed: false }]);
     }),
   );
 });
