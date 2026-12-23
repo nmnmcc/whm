@@ -2,7 +2,7 @@
  * Quotes, which staff write for customers and for people who may become
  * customers. One that is accepted becomes an invoice, once.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, between, eq, isNull, ne, or } from "drizzle-orm";
 import { Array, DateTime, Effect, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -39,7 +39,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
-import { mail, mailCustomer } from "./Jobs.ts";
+import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountWording, asked, audit, first, known, Office, withAccount } from "./Operation.ts";
 import { verifyArea } from "./Places.ts";
@@ -201,6 +201,56 @@ export const remove = Effect.fn("Quotes.remove")((id: QuoteId) =>
   ),
 );
 
+const tellReader = ({ customerId, id }: Quote, _tag: "QuoteDelivered" | "QuoteEnding") =>
+  Predicate.isNull(customerId)
+    ? mail({ _tag: "Prospect", quoteId: id }, { _tag, quoteId: id })
+    : mailCustomer(customerId, { _tag, quoteId: id });
+
+/** The day until which quotes end so soon that their readers are reminded of them, or nothing if they never are. */
+const reminding = Effect.map(Office, ({ settings, today }) =>
+  Predicate.isNull(settings.remindQuotes) ? null : CalendarDate.addDays(today, settings.remindQuotes),
+);
+
+/** Whether a quote can be accepted for so few more days that its reader is reminded of it. */
+const isEnding = Effect.fnUntraced(function* ({ validUntil }: Pick<Quote, "validUntil">) {
+  const { today } = yield* Office;
+  const until = yield* reminding;
+  return until !== null && validUntil >= today && validUntil <= until;
+});
+
+/** The quotes of which their readers are to be reminded. */
+export const unreminded = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const until = yield* reminding;
+  if (until === null) return [];
+  return yield* read
+    .select({ id: quotes.id })
+    .from(quotes)
+    .where(
+      and(
+        eq(quotes.stage, "delivered"),
+        between(quotes.validUntil, today, until),
+        or(isNull(quotes.remindedOf), ne(quotes.remindedOf, quotes.validUntil)),
+      ),
+    )
+    .orderBy(quotes.id);
+}).pipe(Effect.withSpan("Quotes.unreminded"));
+
+/** Reminds the reader of a quote that it ends soon, unless it was answered or changed meanwhile. */
+export const remind = Effect.fn("Quotes.remind")((id: QuoteId) =>
+  withQuote(
+    id,
+    Effect.fnUntraced(function* (quote) {
+      const isDue = quote.stage === "delivered" && quote.remindedOf !== quote.validUntil && (yield* isEnding(quote));
+      if (!isDue) return;
+      const writer = yield* Writer;
+      yield* writer.update(quotes).set({ remindedOf: quote.validUntil }).where(eq(quotes.id, id));
+      yield* tellReader(quote, "QuoteEnding");
+    }),
+  ),
+);
+
 /** Shows a quote to whom it is for, and tells them. One that was declined can be offered again. */
 export const send = Effect.fn("Quotes.send")((id: QuoteId) =>
   withQuote(
@@ -210,11 +260,10 @@ export const send = Effect.fn("Quotes.send")((id: QuoteId) =>
       const { today } = yield* Office;
       if (CalendarDate.isBefore(quote.validUntil, today)) return yield* Ledger.refuse("quote_expired");
       const writer = yield* Writer;
-      yield* writer.update(quotes).set({ stage: "delivered" }).where(eq(quotes.id, id));
-      const message = { _tag: "QuoteDelivered", quoteId: id } as const;
-      yield* Predicate.isNull(quote.customerId)
-        ? mail({ _tag: "Prospect", quoteId: id }, message)
-        : mailCustomer(quote.customerId, message);
+      // Whoever has a few days only reads that now.
+      const remindedOf = (yield* isEnding(quote)) ? quote.validUntil : null;
+      yield* writer.update(quotes).set({ stage: "delivered", remindedOf }).where(eq(quotes.id, id));
+      yield* tellReader(quote, "QuoteDelivered");
       return yield* audit({ _tag: "QuoteDelivered", ...nameOf(quote) }, quote.customerId);
     }),
   ),
@@ -330,13 +379,14 @@ export const accept = Effect.fn("Quotes.accept")(function* (id: QuoteId, read: Q
   const { today } = yield* Office;
   const quote = yield* open(id);
   yield* unlessChanged(quote, read);
-  return CalendarDate.isBefore(quote.validUntil, today)
-    ? yield* Ledger.refuse("quote_expired")
-    : yield* fulfil(quote, { notify: true });
+  if (CalendarDate.isBefore(quote.validUntil, today)) return yield* Ledger.refuse("quote_expired");
+  yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: id, stage: "accepted" });
+  return yield* fulfil(quote, { notify: true });
 });
 
 export const decline = Effect.fn("Quotes.decline")(function* (id: QuoteId) {
   yield* close(yield* open(id), { stage: "lost" });
+  yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: id, stage: "lost" });
 });
 
 const ofMoney = { columns: { code: true, decimals: true } } as const;

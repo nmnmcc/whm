@@ -65,6 +65,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "0 から 100 までのパーセントを入力してください。",
   single_line: "1行で入力してください。",
   six_weeks: "一度に表示できるのは 6 週間までです。",
+  rising_steps: "最初の段階は 0 から、以降の各段階は前の段階より大きい値から始めてください。",
   slug: "文字と数字、その間のハイフンだけが使えます。",
   some_action: "実行する内容を 1 つ以上選んでください。",
   some_language: "少なくとも1つの言語で入力してください。",

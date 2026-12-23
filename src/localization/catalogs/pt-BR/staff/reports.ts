@@ -32,13 +32,19 @@ export const reports: StaffTexts["reports"] = {
   },
   exports: {
     about:
-      "Seus clientes, domínios, faturas, serviços ou pagamentos como tabela para uma planilha, com as colunas e os filtros que você escolher.",
+      "O que há no wsctl, como clientes, serviços ou faturas, em forma de tabela para uma planilha, com as colunas e os filtros que você escolher.",
     empty: "Monte uma tabela com o que você precisa e baixe-a de novo quando quiser.",
     kind: "O que ela lista",
     kinds: {
       customers: "Clientes",
       domains: "Domínios",
       invoices: "Faturas",
+      lines: "Linhas das faturas",
+      corrections: "Notas de crédito e de débito",
+      orders: "Pedidos",
+      quotes: "Orçamentos",
+      billables: "Itens faturáveis",
+      commissions: "Comissões dos afiliados",
       services: "Serviços",
       transactions: "Pagamentos e reembolsos",
     },

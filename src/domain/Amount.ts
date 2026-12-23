@@ -2,7 +2,7 @@
  * Money: a whole number of a currency's minor unit (cents of USD, yen of JPY).
  *
  * Division is the only operation that can lose something, and all of it
- * happens in `scale`, which rounds half away from zero as invoices and tax
+ * happens in `quotient`, which rounds half away from zero as invoices and tax
  * authorities expect. An amount that does not fit in a safe integer is a
  * defect, never a silently wrong number.
  */
@@ -38,15 +38,17 @@ export const max = Order.max(byAmount);
 
 const magnitude = (n: bigint): bigint => (n < 0n ? -n : n);
 
-/** `self × numerator ÷ denominator`, rounded half away from zero. */
-export const scale = (self: Amount, numerator: number, denominator: number): Amount => {
-  const product = BigInt(self) * BigInt(numerator);
-  const divisor = BigInt(denominator);
-  const quotient = magnitude(product) / magnitude(divisor);
-  const remainder = magnitude(product) % magnitude(divisor);
-  const rounded = 2n * remainder >= magnitude(divisor) ? quotient + 1n : quotient;
-  return Amount.make(globalThis.Number(product < 0n === divisor < 0n ? rounded : -rounded));
+/** `numerator ÷ denominator`, rounded half away from zero, for what is no whole number of amounts until then. */
+export const quotient = (numerator: bigint, denominator: bigint): Amount => {
+  const divisor = magnitude(denominator);
+  const whole = magnitude(numerator) / divisor;
+  const rounded = 2n * (magnitude(numerator) % divisor) >= divisor ? whole + 1n : whole;
+  return Amount.make(globalThis.Number(numerator < 0n === denominator < 0n ? rounded : -rounded));
 };
+
+/** `self × numerator ÷ denominator`, rounded half away from zero. */
+export const scale = (self: Amount, numerator: number, denominator: number): Amount =>
+  quotient(BigInt(self) * BigInt(numerator), BigInt(denominator));
 
 /**
  * Splits `self` in proportion to `weights` into parts that add up to exactly

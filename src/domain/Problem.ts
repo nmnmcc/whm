@@ -61,6 +61,7 @@ const shapes = {
   promotion_code: "letters, digits, hyphens and underscores",
   readable: "well-formed text",
   return_address: "an https address without #, or one with http on the same computer",
+  rising_steps: "steps of which the first begins at 0 and each other one beyond the one before",
   same_length: "account numbers that all have the same length",
   script: "code without <script> around it",
   second_code: "a code of six digits or a recovery code",

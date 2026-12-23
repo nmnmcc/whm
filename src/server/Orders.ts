@@ -523,7 +523,7 @@ const mentioning = Effect.fnUntraced(function* (search: string) {
 /** The orders that match, in the order that staff ask for. */
 export const staffList = Effect.fn("Orders.staffList")(function* (filter: StaffOrderFilter) {
   const { read } = yield* Database;
-  const { customerId, labelId, network, payment, search, status } = filter;
+  const { customerId, labelId, network, payment, promotionId, search, status } = filter;
   const { admins, currencies, customerGroups, customers, invoices, orderLabels, orders, users } = tables;
   const sequence = inSequence(OrderSequence, filter, orders.id, {
     customer: customers.name,
@@ -563,6 +563,7 @@ export const staffList = Effect.fn("Orders.staffList")(function* (filter: StaffO
         status === undefined ? undefined : eq(orders.status, status),
         customerId === undefined ? undefined : eq(orders.customerId, customerId),
         labelId === undefined ? undefined : eq(orders.labelId, labelId),
+        promotionId === undefined ? undefined : eq(orders.promotionId, promotionId),
         payment === undefined ? undefined : paying[payment],
         network === undefined ? undefined : isFrom(orders.ip, network),
         search === undefined ? undefined : yield* mentioning(search),

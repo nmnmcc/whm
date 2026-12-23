@@ -78,12 +78,6 @@ the password of the service, and the customer who asked sees it once.
 
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
 
-Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
-service shows what it uses now and the most of the last 30 days. The report **Fullest accounts** in **Reports** has every service that
-answered in the last week, those nearest to their limits first. A server that does not answer is written in the log of
-wsctl, and asked again the next day. Without **Look at servers every minute** in **Setup → Automation**, servers are not
-asked for this either.
-
 If a server has a certificate that it made itself, switch off **Check its certificate** for it. wsctl then speaks to it
 only through the one certificate that you trust. Until there is one, the page of the server shows the SHA-256 fingerprint
 of the certificate that the server shows, and **Trust this certificate** takes it. Compare it first with what the server
@@ -429,6 +423,30 @@ and the limits: memory, swap, disk, processor, block I/O weight, databases, addi
 
 When the product or an option changes, the limits change with it; the egg, the image, the startup command and the
 variables stay those that the server was made with.
+
+### What services use
+
+Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
+service shows what it uses now and the most of the last 30 days. The report **Fullest accounts** in **Reports** has every service that
+answered in the last week, those nearest to their limits first. Without **Look at servers every minute** in
+**Setup → Automation**, only what follows is asked for.
+
+What is [paid for by its use](billing.md#paying-by-use) is asked for every four hours, whatever that setting says. One of these
+times is in the hour before midnight, as most panels begin to count traffic anew with the month.
+
+- **Traffic** is what a counter shows. What it shows more than the last time was used in between. If it shows less, it has
+  begun anew, and all that it shows is new. What went through between the last answer and that moment cannot be known, and
+  is not billed. What a counter shows the first time is not billed either, unless wsctl has just made the account.
+- **Disk space** is that of the last answer of each day.
+- A server that does not answer is asked again as [any other work](operating.md#work-in-the-background) is, and then with the
+  next turn. No traffic is lost by that, as its counter goes on, and a day without an answer does not count for the average of
+  the disk space. An account that its panel does not tell of does not stop the others.
+- If two days pass in which nobody has told what a service uses that is paid for by its use, **Reports → Health** says so.
+  Until an answer comes, there is nothing to invoice.
+
+What a panel tells is in the table above. Hetzner counts traffic by its own billing period, and a new one is noticed as any counter that begins anew. For what
+no panel tells, a program of yours can report what it has measured, with `PUT` to `/api/staff/services/{id}/readings`. It is
+kept in the same way, so report what a counter shows, and not what came since the last time.
 
 ### Whose user it is
 
@@ -1005,6 +1023,10 @@ says that a balance can take up to three hours to appear, tells it only to an ap
 and does not always tell what is available. What a provider answers instead is shown in its words.
 
 ### If notifications do not arrive
+
+Each notification that arrives is written into **Reports → Module calls** with the payment and what wsctl has done: `Booked.`,
+`Known already.` for one that the provider repeats, `Noted.` for what moves no money, and `Not booked.`, which has an entry of
+its own with the reason. One that is about nothing in wsctl is written at most once an hour.
 
 A notification that wsctl turns away, mostly because a secret is wrong, is written into **Reports → Module calls** as
 `notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of

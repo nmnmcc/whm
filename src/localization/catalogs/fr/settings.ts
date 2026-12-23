@@ -194,6 +194,10 @@ export const settings: Messages["settings"] = {
       help: "Un service n’est pas facturé de nouveau tant qu’une facture antérieure reste impayée. Les périodes manquées suivent ensuite, une par jour. Sinon, chaque période est facturée à son échéance.",
     },
     remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
+    remindQuotes: {
+      label: "Rappeler les devis en attente",
+      help: "Un e-mail rappelle un devis resté sans réponse, ce nombre de jours avant son dernier jour.",
+    },
     billOnRegistrationDay: {
       label: "Facturer au jour de l’inscription",
       help: "Chaque client paie ses services le jour du mois où il s’est inscrit. Ce réglage prime sur le jour de facturation d’un produit et ne concerne ni les domaines ni les options supplémentaires.",
@@ -458,7 +462,7 @@ export const settings: Messages["settings"] = {
     },
     commission: {
       label: "Commission",
-      help: "Un pourcentage de chaque paiement ou un montant fixe dans la devise par défaut. S’applique aux clients qui adhèrent à partir de maintenant.",
+      help: "Un pourcentage de chaque paiement ou un montant fixe dans la devise par défaut. S’applique à tous ceux avec qui rien d’autre n’a été convenu.",
     },
     commissionMaturesAfter: {
       label: "Délai d’attente",

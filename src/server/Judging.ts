@@ -1,5 +1,5 @@
 /** What staff want to know of an order before they accept it: what is unusual about it, and what the internet says of its names. */
-import { and, between, eq, ne, sql } from "drizzle-orm";
+import { and, between, eq, inArray, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, pipe, Predicate, Struct } from "effect";
 import type { IpNetwork } from "effect/net";
 
@@ -14,6 +14,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { isFrom } from "./database/Search.ts";
 import * as Hosted from "./Hosted.ts";
+import * as Ledger from "./Ledger.ts";
 import { asked, inquiry } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 import * as Registration from "./Registration.ts";
@@ -90,8 +91,8 @@ const inPayment = Effect.fnUntraced(function* ({ customer }: Judged, invoiceId: 
     activities,
     and(
       eq(activities.customerId, customer.id),
-      eq(sql`${activity} ->> '_tag'`, "ChargeFailed"),
-      eq(sql`${activity} ->> 'invoiceId'`, invoiceId),
+      inArray(sql`${activity} ->> '_tag'`, ["ChargeFailed", "PaymentFailed"]),
+      Ledger.isAbout(activity, invoiceId),
     ),
   );
   const home = customer.address?.country;

@@ -22,7 +22,7 @@ export const profile: StaffTexts["profile"] = {
       "Nur über das, was die Rolle zu sehen erlaubt. Anfragen werden allen in der Abteilung gemeldet und, sobald sie jemandem zugewiesen sind, nur noch dieser Person.",
     notice: {
       tickets: "Neue Nachrichten in Anfragen",
-      orders: "Neue Bestellungen",
+      orders: "Neue Bestellungen und Antworten auf Angebote",
       cancellations: "Kündigungen aus der Kundschaft",
       todos: "Arbeiten an Domains, die wsctl Ihnen überlässt",
       summary: "Zusammenfassung der täglichen Arbeiten",

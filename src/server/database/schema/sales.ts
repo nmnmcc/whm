@@ -52,6 +52,7 @@ import type {
   InvoiceItemId,
   JointPaymentId,
   MailId,
+  MeterId,
   OrderId,
   OrderLabelId,
   PayableId,
@@ -67,8 +68,10 @@ import type {
   UpgradeId,
   UserId,
 } from "#domain/Ids";
+import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
+import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import type { GatewayName, RegistrarName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
@@ -99,7 +102,7 @@ import {
 import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { currencies, cycle, products, promotions, servers, tlds } from "./catalog.ts";
+import { currencies, cycle, metric, products, promotions, servers, tlds } from "./catalog.ts";
 import { customers, users } from "./customers.ts";
 import { admins, documentKind } from "./system.ts";
 
@@ -376,6 +379,10 @@ export const services = snakeCase.table(
     terminatedOn: day(),
     /** Why it is suspended, if it is. */
     suspension: json(Suspension),
+    /** What its use may cost in a month, if its customer has said so. */
+    usageLimit: json(UsageLimit),
+    /** The day on which its use came to that the last time. */
+    limitReachedOn: day(),
     overdueExempt: boolean().notNull().default(false),
     /** The last day on which it is not suspended for not paying. */
     spareUntil: day(),
@@ -420,9 +427,10 @@ export const services = snakeCase.table(
 );
 
 /**
- * What a service used of its server on a day, as its panel told it. Sizes are
- * in megabytes; traffic is what the panel counts for its current period,
- * usually the month. A limit that is none is null.
+ * What a service used of its server on a day, by what is measured. The sizes
+ * are in megabytes, as panels tell them. No reading is charged twice or lost,
+ * as each day belongs to one meter and does not change once that is closed
+ * (see the migration "metering_rules").
  */
 export const usageDays = snakeCase.table(
   "usage_days",
@@ -431,20 +439,78 @@ export const usageDays = snakeCase.table(
       .$type<ServiceId>()
       .notNull()
       .references(() => services.id, { onDelete: "cascade" }),
+    metric: metric().notNull(),
     day: day().notNull(),
-    /** Null if the panel does not tell. */
-    diskMegabytes: integer(),
-    diskLimit: integer(),
-    /** Null if the panel does not tell. */
-    trafficMegabytes: integer(),
-    trafficLimit: integer(),
+    /** What was there when the panel was asked last on that day, or what went through since it was asked before. */
+    amount: bigint({ mode: "number" }).notNull(),
+    /** Where the counter of the panel stood for what goes through. It begins anew at times, usually with the month. */
+    counter: bigint({ mode: "number" }),
+    /** What the panel allows. A limit that is none is null. */
+    quota: bigint({ mode: "number" }),
   },
   (t) => [
-    primaryKey({ columns: [t.serviceId, t.day] }),
+    primaryKey({ columns: [t.serviceId, t.metric, t.day] }),
     index().on(t.day),
-    check("usage_days_sizes", sql`${t.diskMegabytes} >= 0 and ${t.trafficMegabytes} >= 0`),
+    check("usage_days_amounts", sql`${t.amount} >= 0 and coalesce(${t.counter} >= 0, true)`),
   ],
 );
+
+/**
+ * What counts what a service uses of one thing: from a day on, until the month
+ * is over, its plan changes or it ends. Then it is closed with what that costs,
+ * which the line of an invoice bills. The meters of a service follow each
+ * other without a gap, and no two count the same day.
+ */
+export const meters = snakeCase.table(
+  "meters",
+  {
+    id: id<MeterId>(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    metric: metric().notNull(),
+    /** The plan whose prices it has, and how many of it. */
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id),
+    quantity: integer().notNull(),
+    startsOn: day().notNull(),
+    /** The first day that it does not count. None while it is running. */
+    endsOn: day(),
+    /** What is agreed for its days, in the currency of the customer. */
+    tariff: json(Tariff).notNull(),
+    /** How its sum came about, once it is closed. */
+    statement: json(Statement),
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    /** The highest warning that the customer has got for it, in percent of what is included. */
+    warned: integer().$type<Warning>(),
+  },
+  (t) => [
+    index().on(t.serviceId, t.metric, t.startsOn),
+    uniqueIndex("meters_one_running")
+      .on(t.serviceId, t.metric)
+      .where(sql`${t.endsOn} is null`),
+    check("meters_closed", sql`num_nonnulls(${t.endsOn}, ${t.statement}, ${t.amount}) in (0, 3)`),
+    check("meters_amount", sql`${t.amount} >= 0`),
+    check(
+      "meters_month",
+      sql`${t.endsOn} > ${t.startsOn} and ${t.endsOn} <= date_trunc('month', ${t.startsOn}::timestamp) + interval '1 month'`,
+    ),
+  ],
+);
+
+/** Services whose panels did not tell what they use when they were asked last. */
+export const unreadServices = snakeCase.table("unread_services", {
+  serviceId: uuid()
+    .$type<ServiceId>()
+    .primaryKey()
+    .references(() => services.id, { onDelete: "cascade" }),
+  /** When they were first asked in vain. */
+  since: instant().notNull(),
+  trouble: json(Trouble).notNull(),
+});
 
 /** The links in the panel of a service to pages here, by the tokens that the panel shows. They change each time. */
 export const panelEntries = snakeCase.table(
@@ -816,6 +882,10 @@ export const invoiceItems = snakeCase.table(
     upgradeId: uuid()
       .$type<UpgradeId>()
       .references(() => upgrades.id, { onDelete: "set null" }),
+    /** The meter whose sum it bills. */
+    meterId: uuid()
+      .$type<MeterId>()
+      .references(() => meters.id, { onDelete: "set null" }),
     billableId: uuid()
       .$type<BillableId>()
       .references(() => billables.id),
@@ -840,6 +910,10 @@ export const invoiceItems = snakeCase.table(
     index().on(t.domainExtraId),
     index().on(t.upgradeId),
     index().on(t.billableId),
+    // Whatever happens at once, nothing that was used is billed twice.
+    uniqueIndex("invoice_items_meter_once")
+      .on(t.meterId)
+      .where(sql`${t.standing} <> 'withdrawn'`),
     // A line names what it is for when it is written (see the migration "records_deleted"), and forgets it only with the
     // record, which changes nothing that the invoice says.
     check("invoice_items_service", sql`${t.serviceId} is null or ${t.kind} in ('service', 'setup', 'promo')`),
@@ -852,6 +926,7 @@ export const invoiceItems = snakeCase.table(
     ),
     check("invoice_items_domain_extra", sql`${t.domainExtraId} is null or ${t.kind}::text = 'domain_extra'`),
     check("invoice_items_upgrade", sql`${t.upgradeId} is null or ${t.kind} = 'upgrade'`),
+    check("invoice_items_meter", sql`${t.meterId} is null or ${t.kind}::text = 'usage'`),
     check("invoice_items_billable", sql`${t.billableId} is null or ${t.kind} = 'manual'`),
     check("invoice_items_funds", sql`${t.kind} <> 'funds' or (not ${t.taxable} and ${t.amount} > 0)`),
     check(
@@ -1154,6 +1229,8 @@ export const quotes = snakeCase.table(
     /** Goes up with each change of what it says. Whoever accepts the quote has read this one. */
     version: integer().notNull().default(1),
     validUntil: day().notNull(),
+    /** The last day of which its reader was reminded. If it moves, they are reminded again. */
+    remindedOf: day(),
     introduction: text().notNull().default(""),
     notes: text().notNull().default(""),
     staffNotes: text().notNull().default(""),
@@ -1217,9 +1294,10 @@ export const affiliates = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     code: text().notNull(),
-    commission: json(Charge).notNull(),
-    /** Whether renewals earn commission too. */
-    recurring: boolean().notNull(),
+    /** What was agreed with them, or nothing if they earn what all others do. */
+    commission: json(Charge),
+    /** Whether it was agreed that renewals earn commission too. */
+    recurring: boolean().notNull().default(false),
     visitors: bigint({ mode: "number" }).notNull().default(0),
     /** The last day of the month about which they were told what it brought. */
     toldUntil: day(),
@@ -1227,7 +1305,11 @@ export const affiliates = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique("affiliates_one_per_customer").on(t.customerId), unique().on(t.code)],
+  (t) => [
+    unique("affiliates_one_per_customer").on(t.customerId),
+    unique().on(t.code),
+    check("affiliates_agreed", sql`${t.commission} is not null or not ${t.recurring}`),
+  ],
 );
 
 /** A service bought through an affiliate. */

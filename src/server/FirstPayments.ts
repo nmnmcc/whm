@@ -2,11 +2,11 @@
 import { Effect, Predicate } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
+import { during, named } from "#localization/Counted";
 
 import type * as Domains from "./Domains.ts";
 import type * as Invoices from "./Invoices.ts";
 import { accountWording, Office } from "./Operation.ts";
-import * as Pricing from "./Pricing.ts";
 import { itemName } from "./Reference.ts";
 import * as Services from "./Services.ts";
 
@@ -23,7 +23,7 @@ export const forService = Effect.fn("FirstPayments.forService")(function* (servi
   return {
     kind: "service",
     serviceId: id,
-    description: Pricing.during(wording, Pricing.named(wording, name, service), period),
+    description: during(wording, named(wording, name, service), period),
     amount: firstAmount,
     taxable: product?.taxable ?? custom?.taxable ?? true,
     period,

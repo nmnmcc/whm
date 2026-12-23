@@ -511,6 +511,10 @@ It charges what a customer owes: renewals, and invoices that staff wrote. It doe
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.
 
+What came of each attempt to pay stands in the log of the invoice, which the [API](api.md) gives with everything else that
+happened to it: when a customer went on to a provider, which kept payment method was charged with how much, by whom, and what
+the provider said if it failed. A customer reads only that the latest attempt failed, and with which payment method.
+
 Each charge tells the provider who started it, as banks want to know: the customer, who pays an invoice on its page with
 a kept payment method, or you, when wsctl charges by itself or staff charge one.
 [Integrations](integrations.md#payment-providers) says what each provider is told. A mandate kept at Mollie is charged
@@ -631,8 +635,9 @@ A service is suspended when
 - neither the customer nor the group is marked as **Never suspended for not paying**, nor the service as **Never suspend it
   for not paying**, or with a day until which it is not suspended.
 
-What has no time of its own counts from the day by which its invoice is due: a service that is paid for once, and a change of
-plan that was made and whose payment [was taken back](#what-comes-back-with-a-payment). The service is suspended for either.
+What has no time of its own counts from the day by which its invoice is due: a service that is paid for once, what a service
+[has used](#paying-by-use), and a change of plan that was made and whose payment [was taken
+back](#what-comes-back-with-a-payment). The service is suspended for any of them.
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
@@ -868,6 +873,11 @@ when it came back.
 Authorize.net tells nothing of chargebacks, nor of bank payments that come
 back: when your bank takes a payment back, **Take out of the books** on the page of the payment books it out.
 
+The answer to a dispute begins with a draft from the records: what was sold, the name, the mail address and the address of the
+customer, since when, and until when, they had what the invoices are for, and the latest hundred things that they did in their
+account, each with its time and the address that it came from. Orders, tickets and sign-ins are among them. Read it before you send it,
+as the bank shows it to the customer.
+
 Who sees disputes, who answers them and who gives them up are three permissions of their own: **See disputed payments**,
 **Answer disputes with evidence** and **Give up disputes**.
 
@@ -1052,6 +1062,84 @@ A product says in **Quantity** what it means to order several:
 
 Each unit is taken off the **Stock**. What is ordered and never delivered is put back.
 
+## Paying by use
+
+A product can also cost something for how much of its server a service uses. That comes on top of the price of the product,
+which can be 0. Two things are measured, in gigabytes of 1024 megabytes:
+
+| What           | What a month comes to                                      | What it costs                                                                                            |
+| -------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Disk space** | the average of all days for which the panel gave an answer | the price is for a whole month. A service that has run on 10 of 31 days pays 10/31 of it                 |
+| **Traffic**    | all that went through                                      | each gigabyte costs the same whenever it went through. The first month includes as much as any other one |
+
+There is no page for this yet: prices and limits are set [through the API](api.md). This makes a terabyte of traffic a
+part of the product, and has each gigabyte beyond it cost 0.05 €, or 0.03 € beyond five terabytes:
+
+```bash
+curl --request PUT "$WSCTL/api/staff/products/$PRODUCT/usage-prices" --header "Authorization: Bearer $KEY" --json '[
+  {
+    "metric": "traffic",
+    "included": 1000000,
+    "scheme": "graduated",
+    "steps": [
+      { "from": 0, "prices": [{ "currency": "EUR", "price": 50000 }] },
+      { "from": 5000000, "prices": [{ "currency": "EUR", "price": 30000 }] }
+    ]
+  }
+]'
+```
+
+- **Quantities** are in thousandths of a gigabyte, and **prices** in ten-thousandths of the smallest unit of the currency, so
+  that a gigabyte can cost a part of a cent.
+- A **step** begins beyond its number of all that is used in the month, with what is included. With `graduated`, the units
+  of each step cost what that step says. With `reached`, all of them cost what the last step says that was reached.
+- Every step needs a price in your default currency. What has none in another currency follows the exchange rate.
+- Who has [several in one service](#quantities) has what is included as many times. The steps stay where they are.
+- What a plan costs by use is shown with the product and with a change of plan, at the price of that customer.
+
+**It is invoiced after the month.** With the daily work of the first, wsctl adds up the month and puts the sum on an
+invoice, together with whatever else is due on that day, and that whatever the billing cycle of the service. The invoice
+says how the sum comes about, so that everybody can check it with a pocket calculator:
+
+```text
+Traffic: Web hosting – example.com (1–31 Mar 2026)
+· Used: 1,250 GB, included: 1,000 GB
+· 250 GB × €0.05 = €12.50
+```
+
+- Each step is rounded to the smallest unit of the currency, and the rounded amounts are added up.
+- The discount of a [customer group](#customer-groups) is in the price of a gigabyte already. [Promotions](#discounts) and
+  commissions of affiliates are for what the product costs, not for its use.
+- What came to nothing is not on the invoice. An invoice for use alone is due after 14 days, and one that is not paid
+  [suspends](#suspension-and-deletion) the service from its due day on.
+- **Prices are agreed for a month.** New ones hold from the next month on, for everybody who has the product, and so does a
+  price for something that cost nothing until now. New orders and changes of plan have them at once. Tell your customers
+  in time.
+- **If the plan or the quantity changes**, both parts of the month are added up on their own. Of traffic, each includes the
+  share of its days, and its steps begin so much earlier.
+- **When a service ends**, its panel is asked a last time before the account is deleted, and the last day counts. If the
+  panel cannot be reached, the account stays until it can. What was used is invoiced with the next daily work.
+- **Nothing is billed twice.** A month that is added up is closed: an answer that comes later counts for the next one. If the
+  invoice is cancelled and its time is to be billed again, the use of that month is on the next invoice, as it was. If you
+  let it go, it is gone.
+- A service whose use is unpaid cannot [go to another customer](#another-customer-takes-over). When you [close an
+  account](#closing-an-account), what is not invoiced yet is let go.
+
+**Customers get a mail** when they have used 80 percent of what a month includes, and when they have used all of it. They
+can set a **limit** in money for each service, and staff can do so for them:
+
+```bash
+curl --request PUT "$WSCTL/api/staff/services/$SERVICE/usage-limit" --header "Authorization: Bearer $KEY" --json '{
+  "amount": 2000,
+  "stops": true
+}'
+```
+
+As soon as the use of a month costs that much, without taxes, the customer gets a mail. If the limit `stops`, the service is
+suspended instead until the month is over, or until somebody raises the limit or lifts it with `null`. wsctl learns of what
+is used only [every four hours](integrations.md#what-services-use), so it can cost some more than the limit says, and all of it
+is invoiced.
+
 ## Add-ons
 
 An add-on is a product that is sold with others instead of standing in the store by itself. So it has all that a product
@@ -1104,9 +1192,18 @@ sold. A service takes its add-ons and options along, and both take the time that
   setup fees, add-ons and domains. It is taken off when something is invoiced. Whoever joins a group pays less from the next
   invoice on, and whoever leaves it pays the full price again.
 - **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a
-  lower one, or waive the setup fee. They do not lower domains, and add-ons only if they name them. They can be limited to
-  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles. All accounts that
-  one person owns count as one customer.
+  lower one, or waive the setup fee. Add-ons get cheaper only if they are named. They can be limited to
+  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles, and with the
+  [API](api.md) to customers who have an active service (`presentCustomersOnly`) and to groups of customers (`groups`). All accounts that
+  one person owns count as one customer. Whoever cannot use a code reads why: it has not begun, is over, was used by them
+  already, is for a first order or for other customers, or for other products or another cycle. A code that is used up is as unknown as one that
+  never was.
+- With the API, a promotion can be for domains instead of products (`domains`): for some extensions or all, for registrations, for
+  transfers or both, and for some numbers of years. It lowers what the order costs. Renewals cost what they always do, and so do
+  names for which the registry asks more.
+- With the API, up to 1000 codes can be made at once, each for one order, such as for a mailing or for a partner. All begin with the
+  word that you choose, and nobody can guess the rest. The list of promotions finds them by it, and tells which are planned,
+  running and over. The list of orders finds those with one code (`promotionId`).
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
 
@@ -1242,7 +1339,8 @@ Some reports look ahead or compare:
 Staff write a quote for a customer or for somebody without an account, and send it with a day until which it can be accepted.
 Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
 a product** fills in a line with the name, the description and the price of a product. **Notes for the staff** are seen by
-nobody else. The quote goes out as a mail with the PDF.
+nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
+**Remind of open quotes** in **Setup → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
 When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the recipient
 needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless staff accept the quote
@@ -1259,9 +1357,11 @@ the changed quote before they can accept it, so nobody accepts what they have no
 
 ## Affiliates
 
-With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
+With **Affiliate program** on, customers can get a link of their own, or staff make them affiliates through the [API](api.md). When someone orders through it, they earn a
 **Commission**: a share of the price without taxes or a fixed amount, for the first payment of each service, or for renewals too
-if you allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
+if you allow it. What you agree with an affiliate on their page holds for all that they bring. For all others, a product can have
+a commission of its own or none, as there is less left of a certificate than of a server. The [API](api.md) sets it, and the
+page has no field for it yet. What the settings say is for the rest, and changes for all of them at once. A commission can be paid out after the **Waiting period**. Staff pay it out, as credit or by
 themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
 each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
 

@@ -84,15 +84,18 @@ import {
 } from "./Jobs.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
+import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
 import { troubleOf } from "./Trouble.ts";
+import * as Usage from "./Usage.ts";
 import * as Users from "./Users.ts";
 import * as Withdrawals from "./Withdrawals.ts";
 
@@ -273,7 +276,7 @@ const exchangeRates = atOnce({
 const renewals = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
-    const { billables, customers, domains, services } = tables;
+    const { billables, customers, domains, meters, services } = tables;
     const { today } = yield* Office;
     const last = yield* Renewals.horizon;
     const begins = ({ cycle, nextInvoice }: typeof services) =>
@@ -309,11 +312,27 @@ const renewals = part({
             .from(billables)
             .where(and(eq(billables.customerId, customers.id), Billables.isDue(billables, today))),
         ),
+      )
+      .union(
+        having(
+          read
+            .select({ one: sql`1` })
+            .from(services)
+            .innerJoin(meters, eq(meters.serviceId, services.id))
+            .where(and(eq(services.customerId, customers.id), Metering.isUnbilled(meters, read))),
+        ),
       );
   }),
   about: ({ id }) => ({ customerId: id }),
   act: ({ id }) => withAccount(id)(Renewals.invoice),
   made: Array.map(({ id }) => ({ invoiceId: id })),
+});
+
+/** What services use costs something by the month, so each month that is over is closed before anything is billed. */
+const meterTurns = part({
+  find: Metering.turning,
+  about: ({ id }) => ({ serviceId: id }),
+  act: ({ customerId, id }) => withAccount(customerId)(Metering.beginMonth(id)),
 });
 
 /** What premium names cost follows the margin and the rates of the day, before anything is billed for them. */
@@ -603,6 +622,7 @@ const unpaidFor = (after: number, today: CalendarDate.CalendarDate) => {
       { nextDue: since },
       { nextDue: { isNull: true }, lines: { kind: "service", ...isOwed } } as const,
       { upgrades: { applied: true, lines: isOwed } },
+      { meters: { lines: isOwed } },
     ],
   };
 };
@@ -837,13 +857,16 @@ const taxIds = atOnce({
   }),
 });
 
-/** Servers with running services, whose panels are asked what each of them uses, unless servers are left alone. */
+/**
+ * Servers with running services, whose panels are asked what each of them uses. If servers are left alone, only those
+ * are where something costs what is used of it.
+ */
 const busyServers = Effect.gen(function* () {
   const { read } = yield* Database;
   const { servers, services } = tables;
   const { settings } = yield* Office;
-  if (!settings.watchServers) return [];
-  return yield* read
+  if (!settings.watchServers) return yield* Usage.metered;
+  const busy = yield* read
     .select({ id: servers.id })
     .from(servers)
     .where(
@@ -854,15 +877,14 @@ const busyServers = Effect.gen(function* () {
           .where(and(inArray(services.status, RunningServiceStatus.literals), eq(services.serverId, servers.id))),
       ),
     );
+  return Array.map(busy, Struct.get("id"));
 });
 
 const usage = atOnce({
   due: Effect.map(busyServers, ({ length }) => onlyCounted(length)),
   act: Effect.gen(function* () {
-    const { servers, today } = yield* inquiry(
-      Effect.all({ servers: busyServers, today: Effect.map(Office, Struct.get("today")) }),
-    );
-    yield* Effect.forEach(servers, ({ id }) => operation(askUsage(id, today)), { discard: true });
+    const servers = yield* inquiry(busyServers);
+    yield* Effect.forEach(servers, (id) => operation(askUsage(id)), { discard: true });
     return servers.length;
   }),
 });
@@ -871,6 +893,16 @@ const followUps = part({
   find: FollowUps.due,
   about: ({ customerId }) => ({ customerId }),
   act: FollowUps.send,
+});
+
+/** Quotes that end soon. They are for customers and for others, so that they are only counted. */
+const quoteReminders = atOnce({
+  due: Effect.map(Quotes.unreminded, ({ length }) => onlyCounted(length)),
+  act: Effect.gen(function* () {
+    const found = yield* inquiry(Quotes.unreminded);
+    yield* Effect.forEach(found, ({ id }) => operation(Quotes.remind(id)), { discard: true });
+    return found.length;
+  }),
 });
 
 /** Affiliates learn once a month what the last one brought, if it brought anything. */
@@ -1010,12 +1042,14 @@ const parts = {
   tax_rates: taxRates,
   exchange_rates: exchangeRates,
   reprice: premiumPrices,
+  meter: meterTurns,
   invoice: renewals,
   lapse: missingPayments,
   charge: charges,
   warn_card: endingMethods,
   forget_card: endedMethods,
   remind: reminders,
+  remind_quote: quoteReminders,
   late_fee: lateFees,
   give_up: unpaidInvoices,
   end: cancellations,

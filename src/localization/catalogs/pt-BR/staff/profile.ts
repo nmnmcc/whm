@@ -22,7 +22,7 @@ export const profile: StaffTexts["profile"] = {
       "Só sobre o que a função permite ver. Um chamado é avisado a todo o departamento e, depois que tem um responsável, somente a ele.",
     notice: {
       tickets: "Novas mensagens em chamados",
-      orders: "Novos pedidos",
+      orders: "Novos pedidos e respostas a orçamentos",
       cancellations: "Cancelamentos pedidos por clientes",
       todos: "Trabalho em domínios que o wsctl deixa para você",
       summary: "Resumo das tarefas diárias",

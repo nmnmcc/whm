@@ -4,12 +4,14 @@ import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, String, Struct
 
 import * as Amount from "#domain/Amount";
 import { type CustomerId, InvoiceId } from "#domain/Ids";
+import { asThemselves } from "#server/Actor";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Disputes from "#server/Disputes";
 import * as Logs from "#server/Logs";
 import type { Event } from "#server/modules/Gateway";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Sessions from "#server/Sessions";
 import * as Totals from "#server/Totals";
 import * as Transactions from "#server/Transactions";
 
@@ -283,9 +285,13 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
       const { customerId } = yield* paid;
+      const owner = yield* World.ownerOf(customerId);
+      yield* operation(Sessions.begin(owner)).pipe(asThemselves(owner, "203.0.113.9"));
       yield* World.tell(disputed());
       const { id } = yield* disputeOf(customerId);
       const { evidence, isAnsweredHere, link } = yield* inquiry(Disputes.view(id));
+      assert.strictEqual(evidence.serviceDate, "15 Jan 2025");
+      assert.match(evidence.accessActivityLog, /^\d{4}-\d{2}-\d{2}T[\d:.]+Z, 203\.0\.113\.9, .+\n$/);
       assert.isTrue(isAnsweredHere);
       assert.strictEqual(link, "https://pay.example/disputes");
       assert.strictEqual(evidence.customerName, "Ada Lovelace");
@@ -340,7 +346,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       World.isWith(yield* disputeOf(customerId), { state: "lost" });
       const logged = yield* Database.use(({ read }) =>
         read.query.moduleLogs.findMany({
-          where: { module: "stripe" },
+          where: { module: "stripe", action: { ne: "notification" } },
           columns: { action: true, request: true, customerId: true, failed: true },
         }),
       );

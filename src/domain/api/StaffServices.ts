@@ -6,6 +6,7 @@ import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
+import { UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { NewPassword, ShownPassword } from "../Password.ts";
@@ -22,6 +23,7 @@ import {
   SignInTo,
   StaffServiceEntry,
   StaffServiceFilter,
+  StaffServiceUse,
   StaffServiceView,
   Usage,
   UsageDay,
@@ -88,6 +90,31 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
     /** What it used on each of the last 30 days on which its panel was asked. */
     HttpApiEndpoint.get("usageDays", "/services/:id/usage-days", { params, success: Schema.Array(UsageDay), error }),
+    /**
+     * What it uses in this month, and has used, of what is paid for by how much of it is used, what that costs, and
+     * whether its panel does not tell.
+     */
+    HttpApiEndpoint.get("metering", "/services/:id/metering", { params, success: StaffServiceUse, error }),
+    /** Asks its panel now what it uses, and keeps the answer as the daily work does. */
+    HttpApiEndpoint.post("readUsage", "/services/:id/readings", { params, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
+    /**
+     * Keeps what somebody else has measured, for what a panel does not tell. Of traffic it is what a counter shows,
+     * which may begin anew at any time: what it shows more than the last time was used since then, and all of it if it
+     * shows less.
+     */
+    HttpApiEndpoint.put("reportUsage", "/services/:id/readings", { params, payload: Usage, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
+    /** Sets what its use may cost in a month, as its customer can, or lifts that limit with `null`. */
+    HttpApiEndpoint.put("limitUsage", "/services/:id/usage-limit", {
+      params,
+      payload: Schema.NullOr(UsageLimit),
+      error,
+    }).annotate(NeedsOfStaff, "services.change"),
     /** Answers with a link that signs in to the panel, or a part of it, once. */
     HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
       params,

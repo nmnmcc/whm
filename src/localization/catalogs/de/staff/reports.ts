@@ -32,13 +32,19 @@ export const reports: StaffTexts["reports"] = {
   },
   exports: {
     about:
-      "Ihre Kunden, Domains, Rechnungen, Dienste oder Zahlungen als Tabelle für eine Tabellenkalkulation, mit den Spalten und Filtern, die Sie wählen.",
+      "Was in wsctl steht, etwa Kunden, Dienste oder Rechnungen, als Tabelle für eine Tabellenkalkulation, mit den Spalten und Filtern, die Sie wählen.",
     empty: "Stellen Sie eine Tabelle mit dem zusammen, was Sie brauchen, und laden Sie sie jederzeit neu herunter.",
     kind: "Was sie auflistet",
     kinds: {
       customers: "Kunden",
       domains: "Domains",
       invoices: "Rechnungen",
+      lines: "Posten der Rechnungen",
+      corrections: "Rechnungskorrekturen und Nachbelastungen",
+      orders: "Bestellungen",
+      quotes: "Angebote",
+      billables: "Abrechenbare Posten",
+      commissions: "Provisionen im Partnerprogramm",
       services: "Dienste",
       transactions: "Zahlungen und Erstattungen",
     },

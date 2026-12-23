@@ -25,6 +25,7 @@ import { forget, Jobs } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import * as Ledger from "./Ledger.ts";
 import { isProven, proof } from "./Logins.ts";
+import * as Metering from "./Metering.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import {
   Account,
@@ -223,6 +224,7 @@ const end = Effect.fnUntraced(function* () {
     .update(services)
     .set({ status: "cancelled", terminatedOn: sql`coalesce(${services.terminatedOn}, ${today})` })
     .where(and(eq(services.customerId, customerId), inArray(services.status, [...OpenServiceStatus.literals])));
+  yield* Metering.letGo;
   yield* writer
     .update(domains)
     .set({ status: "cancelled" })

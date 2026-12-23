@@ -334,12 +334,13 @@ layer(Post.layer, { buildPerTest: true })("Custom fields of products", (test) =>
       yield* define(ada, field("color", { shape: { _tag: "Tick" } }), { _tag: "Product", productId: large });
       const { id } = yield* World.addCustomer();
       const service = yield* ordered(id, small, { answers: { project: text("Loom"), color: text("red") } });
-      yield* operation(Services.update(service.id, { productId: large }));
+      yield* World.onAccount(id, Services.update(service.id, { productId: large }));
       assert.deepStrictEqual(yield* keptWith(service.id), [
         ["color", false],
         ["project", "Loom"],
       ]);
-      yield* operation(
+      yield* World.onAccount(
+        id,
         Services.update(service.id, { productId: null, custom: { name: { en: "By hand" }, taxable: false } }),
       );
       const { read } = yield* Database;

@@ -1,14 +1,15 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Option, Order, Redacted, Schema, Struct } from "effect";
 
 import { Amount, Price, zero } from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
 import type { OptionGroupId, ProductGroupId } from "#domain/Ids";
 import { ProductId } from "#domain/Ids";
 import type { OptionGroupInput, OptionInput } from "#domain/Options";
 import type { PaidCycle } from "#domain/Prices";
 import { type ProductGroupInput, ProductGroupView } from "#domain/ProductGroups";
 import { type ProductInput, type ProductStart, ProductView } from "#domain/Products";
-import { PromotionCode, type PromotionInput } from "#domain/Promotions";
+import { PromotionCode, type PromotionInput, type PromotionState } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CountryCode, CurrencyCode, Extension, HostName, Line, Slug } from "#domain/Text";
 import * as Catalog from "#server/Catalog";
@@ -19,6 +20,7 @@ import * as tables from "#server/database/schema/index";
 import * as Extensions from "#server/Extensions";
 import { inquiry, known, Office, operation } from "#server/Operation";
 import * as Options from "#server/Options";
+import * as Orders from "#server/Orders";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
 import * as Promotions from "#server/Promotions";
@@ -154,13 +156,22 @@ const summer: PromotionInput = {
   renewals: null,
   cycles: [],
   products: [],
+  domains: null,
   startsOn: null,
   endsOn: null,
   maxUses: null,
   oncePerCustomer: false,
   newCustomersOnly: false,
+  presentCustomersOnly: false,
+  groups: [],
   notes: "",
 };
+
+/** The codes of the promotions that are planned, running or over. */
+const codesOf = (state: PromotionState) =>
+  Effect.map(inquiry(Promotions.list({ state })), ({ entries }) =>
+    Array.sort(Array.map(entries, Struct.get("code")), Order.String),
+  );
 
 layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
   test.effect("keeps what is in use, and logs only what happened", () =>
@@ -304,6 +315,38 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       assert.deepStrictEqual((yield* inquiry(Promotions.list({ search: "winter" }))).entries, []);
       World.isWith(yield* inquiry(Promotions.view(id)), { products: [product], maxUses: null });
       assert.strictEqual(yield* refusalOf(Promotions.remove(id)), "in_use");
+    }),
+  );
+
+  test.effect("makes many codes at once for one order each, and tells which promotions run", () =>
+    Effect.gen(function* () {
+      const customer = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { code: _, maxUses: __, ...alike } = summer;
+      const batch = { prefix: PromotionCode.make("FAIR"), count: 3, promotion: alike };
+      const [used, ...others] = yield* operation(Promotions.addAll(batch));
+      assert.isDefined(used);
+      assert.lengthOf(Array.dedupe([used, ...others]), 3);
+      assert.match(used, /^FAIR-[A-Z2-9]{10}$/);
+      yield* World.order(customer.id, { products: [World.cartProduct(product)], promotion: used });
+      yield* operation(
+        Promotions.add({
+          ...summer,
+          code: PromotionCode.make("LATER"),
+          startsOn: CalendarDate.addDays(World.begin, 1),
+        }),
+      );
+      yield* operation(
+        Promotions.add({ ...summer, code: PromotionCode.make("PAST"), endsOn: CalendarDate.addDays(World.begin, -1) }),
+      );
+      assert.deepStrictEqual(yield* codesOf("planned"), ["LATER"]);
+      assert.deepStrictEqual(yield* codesOf("ended"), [used, "PAST"]);
+      assert.deepStrictEqual(yield* codesOf("running"), Array.sort(others, Order.String));
+
+      const [entry] = (yield* inquiry(Promotions.list({ search: used }))).entries;
+      assert.isDefined(entry);
+      const withCode = yield* inquiry(Orders.staffList({ promotionId: entry.id }));
+      assert.lengthOf(withCode.entries, 1);
     }),
   );
 

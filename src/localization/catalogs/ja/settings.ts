@@ -179,6 +179,10 @@ export const settings: Messages["settings"] = {
       help: "以前の請求書が未払いの間は、同じサービスの新しい請求書を発行しません。未請求の期間は、その後 1 日に 1 期間ずつ請求します。オフの場合は、期間ごとに通常どおり請求します。",
     },
     remindDaysBefore: { label: "支払い期限の前にお知らせする", help: "未払いの請求書をメールでお知らせします。" },
+    remindQuotes: {
+      label: "未回答の見積書をお知らせする",
+      help: "有効期限の指定した日数前に、まだ回答のない見積書をメールでお知らせします。",
+    },
     billOnRegistrationDay: {
       label: "登録日に合わせて請求する",
       help: "お客様が登録した日を、毎月のお支払い日にします。商品の請求日より優先されます。ドメインと追加オプションには適用されません。",
@@ -437,7 +441,7 @@ export const settings: Messages["settings"] = {
     },
     commission: {
       label: "報酬",
-      help: "支払いごとの割合、または既定の通貨での定額です。今後参加する顧客に適用されます。",
+      help: "支払いごとの割合、または既定の通貨での定額です。個別の取り決めがないすべての参加者に適用されます。",
     },
     commissionMaturesAfter: {
       label: "確定までの期間",

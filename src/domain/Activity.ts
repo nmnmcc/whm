@@ -201,7 +201,12 @@ export const Activity = Schema.TaggedUnion({
   TransactionEdited: { reference: Text },
   /** Several invoices can be paid at once. */
   InvoicesGathered: { invoices: Text, amount: Money },
-  ChargeFailed: { ...Invoice, gateway: Text, reason: Text },
+  /** Somebody went on to pay at a provider, which tells later what came of it. */
+  PaymentBegun: { ...Invoice, gateway: Text, amount: Money },
+  /** What was tried at a provider did not go through, as it says itself. */
+  PaymentFailed: { ...Invoice, gateway: Text, reason: Text },
+  /** The kept payment method has its name. A bank debit that failed later than it was made has none. */
+  ChargeFailed: { ...Invoice, gateway: Text, method: Text, amount: Money, reason: Text },
   /**
    * A refund that the provider took has failed after all. What was booked for it stays. The provider's reference of the
    * refund tells one failure that it repeats from another.
@@ -253,6 +258,10 @@ export const Activity = Schema.TaggedUnion({
   MailboxMade: { ...Service, address: Text },
   CancellationRequested: { ...Service, kind: CancelKind },
   CancellationDismissed: Service,
+  /** Without a limit it was lifted. */
+  UsageLimitSet: { ...Service, limit: Schema.NullOr(Money) },
+  /** Somebody else than its panel has told what it uses. */
+  UsageReported: Service,
   DueDayMoved: { ...Service, due: CalendarDate },
   UpgradeApplied: Service,
   /** It was made for an account that its server had already. */
@@ -444,6 +453,8 @@ export const Activity = Schema.TaggedUnion({
   TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },
+  /** Staff made many codes for promotions at once. */
+  PromotionCodesMade: { prefix: Text, count: Schema.Int },
   /** Staff made the prices of extensions from what a registrar asks for them. */
   PricesAdopted: { registrar: Text, extensions: Schema.Int },
   /** Staff changed the same of several extensions at once. */
