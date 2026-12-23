@@ -193,7 +193,7 @@ export const Service = Html.component({
             (service.panel !== null || visit.may("services.commands")) &&
             Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),
           // Only the domains of services that run are looked at.
-          status === "active" && domain !== null && ServiceLook(h, { props: { id } }),
+          status === "active" && domain !== null && visit.site.looksAtDomains && ServiceLook(h, { props: { id } }),
           Array.isReadonlyArrayNonEmpty(options) &&
             h.section.class("stack").children(
               h.h2(own.options),
@@ -228,6 +228,7 @@ export const Service = Html.component({
               Table(h, words, {
                 rows: addons,
                 key: (addon) => addon.id,
+                empty: { add: null },
                 columns: [
                   {
                     name: titles.Service,

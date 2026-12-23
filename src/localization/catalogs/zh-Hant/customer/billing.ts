@@ -67,6 +67,7 @@ export const billing: CustomerTexts["billing"] = {
   },
   payMethods: {
     intro: "付款平台為您保管這些付款方式。帳單到期時，會從預設扣款的付款方式中扣款。",
+    perInvoice: "您可以在支付每張帳單時選擇付款方式。系統不會儲存付款方式供下次使用。",
     empty: "尚未儲存任何付款方式。您可以新增一個，或以卡片或銀行帳戶支付帳單，以便下次使用。",
   },
   corrections: { about: "它們用於調整已開立帳單的應付金額。", reason: "原因", empty: "您的帳單沒有此類單據。" },

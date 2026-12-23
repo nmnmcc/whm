@@ -1,18 +1,26 @@
 /**
- * The domains of hosting services as the internet sees them: whether their
- * names lead to the server of their service, and which certificate their
- * websites show. Each is looked at once a day, in groups of a few, and what was
+ * Domains as the internet sees them: where their names lead, whether that is
+ * the server of their hosting service, and which certificate their websites
+ * show. Each name is looked at once a day, in groups of a few, and what was
  * seen is kept until the next look.
  */
-import { and, eq, isNotNull, notExists } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Predicate, Struct } from "effect";
+import { and, eq, inArray, isNotNull, notExists } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Predicate, Schema, String, Struct } from "effect";
 import * as Dns from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
 
-import { type HostedFilter, type HostedLook, type Leading, type StaffHostedLook, stateOf } from "#domain/Hosted";
-import type { ServiceId } from "#domain/Ids";
+import {
+  type DomainLook,
+  type HostedFilter,
+  type HostedLook,
+  type Leading,
+  type StaffHostedLook,
+  stateOf,
+} from "#domain/Hosted";
+import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
-import type { HostName } from "#domain/Text";
+import { HostName } from "#domain/Text";
+import { LiveDomainStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -24,66 +32,109 @@ import { Account, asked, audit, operation } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
 
-/** How many domains a job looks at. A job that fails is tried again with no more than these. */
+/** How many names a job looks at. A job that fails is tried again with no more than these. */
 const group = 20;
 
-/** The running hosting services that have a domain. */
-export const hosted = Database.use(({ read }) =>
+/** So many addresses and name servers of one name are kept. */
+const most = 20;
+
+/** Has some names looked at, in groups. */
+const orderLooks = Effect.fnUntraced(function* (names: ReadonlyArray<HostName>) {
+  const jobs = yield* Jobs;
+  yield* Effect.forEach(
+    Array.chunksOf(Array.dedupe(names), group),
+    (some) => jobs.offer({ _tag: "Look", names: some }),
+    { discard: true },
+  );
+});
+
+/** The running hosting services that have a name. */
+const hostedServices = Database.use(({ read }) =>
   read.query.services.findMany({
     where: { status: "active", domain: { isNotNull: true } },
-    columns: { id: true },
+    columns: { id: true, domain: true },
     orderBy: { id: "asc" },
   }),
-);
+).pipe(Effect.map(Array.flatMap(({ domain, id }) => (Predicate.isNull(domain) ? [] : [{ id, name: domain }]))));
 
-/** Has the domains of all running hosting services looked at, in groups, and answers how many there are. */
-export const orderLooks = Effect.gen(function* () {
-  const jobs = yield* Jobs;
-  const { hostedLooks, services } = tables;
-  // What was seen of services that ended, or that have no domain now, is of no use any more.
-  yield* Writer.use((writer) =>
-    writer.delete(hostedLooks).where(
+/** Whose names are looked at once a day: the running hosting services, and the registered domains. */
+export const watched = Effect.all({
+  hosted: hostedServices,
+  registered: Database.use(({ read }) =>
+    read.query.domains.findMany({
+      where: { status: { in: [...LiveDomainStatus.literals] } },
+      columns: { id: true, name: true },
+      orderBy: { id: "asc" },
+    }),
+  ),
+});
+
+/** Forgets what was seen of services that ended, or that have no name now, and of names that nobody has here any more. */
+const forget = Effect.gen(function* () {
+  const writer = yield* Writer;
+  const { domains, hostedLooks, looks, services } = tables;
+  yield* writer.delete(hostedLooks).where(
+    notExists(
+      writer
+        .select({ id: services.id })
+        .from(services)
+        .where(and(eq(services.id, hostedLooks.serviceId), eq(services.status, "active"), isNotNull(services.domain))),
+    ),
+  );
+  yield* writer.delete(looks).where(
+    and(
+      notExists(
+        writer.select({ id: hostedLooks.serviceId }).from(hostedLooks).where(eq(hostedLooks.domain, looks.name)),
+      ),
       notExists(
         writer
-          .select({ id: services.id })
-          .from(services)
-          .where(
-            and(eq(services.id, hostedLooks.serviceId), eq(services.status, "active"), isNotNull(services.domain)),
-          ),
+          .select({ id: domains.id })
+          .from(domains)
+          .where(and(eq(domains.name, looks.name), inArray(domains.status, LiveDomainStatus.literals))),
       ),
     ),
   );
-  const found = yield* hosted;
-  yield* Effect.forEach(
-    Array.chunksOf(Array.map(found, Struct.get("id")), group),
-    (serviceIds) => jobs.offer({ _tag: "Look", serviceIds }),
-    { discard: true },
-  );
-  return found.length;
-}).pipe(Effect.withSpan("Hosted.orderLooks"));
+});
+
+/** Has the names of all running hosting services and of all registered domains looked at, and answers of how many. */
+export const daily = Effect.gen(function* () {
+  yield* forget;
+  const { hosted, registered } = yield* watched;
+  const all = [...hosted, ...registered];
+  yield* orderLooks(Array.map(all, Struct.get("name")));
+  return all.length;
+}).pipe(Effect.withSpan("Hosted.daily"));
 
 /** Has all hosted domains looked at now, as after a move of many websites. Once an hour is enough for that. */
 export const lookAgain = Effect.gen(function* () {
   yield* Limits.allow(["hosted looks"], { limit: 1, window: "1 hour" });
-  const services = yield* orderLooks;
-  yield* audit({ _tag: "HostedLooksOrdered", services });
+  const services = yield* hostedServices;
+  yield* orderLooks(Array.map(services, Struct.get("name")));
+  yield* audit({ _tag: "HostedLooksOrdered", services: services.length });
 }).pipe(Effect.withSpan("Hosted.lookAgain"));
+
+/** The records of one type that a name has. That it has none is an answer, too. */
+const recordsOf = <T extends Dns.RecordType>(name: HostName, type: T) =>
+  Dns.Dns.use((dns) => dns.resolve(name, type)).pipe(
+    Effect.catchIf(
+      ({ reason }) => reason === "NotFound",
+      () => Effect.succeed([]),
+    ),
+  );
 
 /** The addresses of a name, those of IPv4 first. Nothing if nobody could tell. */
 export const addressesOf = (name: HostName) =>
-  Effect.gen(function* () {
-    const dns = yield* Dns.Dns;
-    const ofType = (type: "A" | "AAAA") =>
-      dns.resolve(name, type).pipe(
-        Effect.map(Array.map(({ address }) => NetAddress.formatIp(address))),
-        Effect.catchIf(
-          ({ reason }) => reason === "NotFound",
-          () => Effect.succeed([]),
-        ),
-      );
-    const [v4, v6] = yield* Effect.all([ofType("A"), ofType("AAAA")], { concurrency: 2 });
-    return Option.some([...v4, ...v6]);
-  }).pipe(Effect.catchTag("DnsError", () => Effect.succeedNone));
+  Effect.all([recordsOf(name, "A"), recordsOf(name, "AAAA")], { concurrency: 2 }).pipe(
+    Effect.map(([v4, v6]) => Array.map([...v4, ...v6], ({ address }) => NetAddress.formatIp(address))),
+    Effect.option,
+  );
+
+/** The name servers of a name. Nothing if nobody could tell. */
+const nameserversOf = (name: HostName) =>
+  recordsOf(name, "NS").pipe(
+    Effect.map((records) => Array.filterMap(records, ({ host }) => Schema.decodeResult(HostName)(host))),
+    Effect.option,
+  );
 
 /** Where a name leads that has these addresses, if the server of its service has those. */
 export const leadingOf = (found: Option.Option<ReadonlyArray<string>>, own: ReadonlyArray<string>): Leading =>
@@ -97,62 +148,73 @@ export const leadingOf = (found: Option.Option<ReadonlyArray<string>>, own: Read
           : "elsewhere",
   });
 
+/** The addresses by which the server of a service is known: those entered for it, and those of its own name. */
+const ownOf = Effect.fnUntraced(function* (
+  ip: string,
+  server: { readonly hostname: HostName; readonly ip: string } | null,
+) {
+  const found = Predicate.isNull(server) ? Option.none() : yield* addressesOf(server.hostname);
+  return Array.filter([ip, server?.ip ?? "", ...Option.getOrElse(found, () => [])], String.isNonEmpty);
+});
+
 /**
- * Looks at the domain of one service, and keeps what was seen. A service
- * without one is passed over. The servers that are asked are those of
- * customers and may never answer, so no transaction waits for them.
+ * Looks at a name, and keeps what was seen of it, and whether it leads to the
+ * servers of the services that have it. The servers that are asked are those
+ * of customers and may never answer, so no transaction waits for them.
  */
-const lookAt = Effect.fnUntraced(function* (serviceId: ServiceId) {
+const lookAt = Effect.fnUntraced(function* (name: HostName) {
   const { read } = yield* Database;
-  const service = yield* read.query.services.findFirst({
-    where: { id: serviceId },
-    columns: { id: true, domain: true, ip: true },
+  const services = yield* read.query.services.findMany({
+    where: { domain: name, status: "active" },
+    columns: { id: true, ip: true },
     with: { server: { columns: { hostname: true, ip: true } } },
+    orderBy: { id: "asc" },
   });
-  const domain = service?.domain ?? null;
-  if (Predicate.isNull(domain) || service === undefined) return;
-  const { server } = service;
-  // A server is known by the addresses entered for it and by those of its own name.
-  const serverAddresses = Predicate.isNull(server) ? Option.none() : yield* addressesOf(server.hostname);
-  const own = Array.filter(
-    [service.ip, server?.ip ?? "", ...Option.getOrElse(serverAddresses, () => [])],
-    (address) => address !== "",
-  );
-  const found = yield* addressesOf(domain);
+  const [found, nameservers] = yield* Effect.all([addressesOf(name), nameserversOf(name)], { concurrency: 2 });
   const addresses = Option.getOrElse(found, () => []);
   const certificates = yield* Certificates;
   const certificate = yield* Option.match(Array.head(addresses), {
     onNone: () => Effect.succeed(missing("no_address")),
-    onSome: (address) => certificates.read(domain, address),
+    onSome: (address) => certificates.read(name, address),
   });
+  const leads = yield* Effect.forEach(services, ({ id: serviceId, ip, server }) =>
+    Effect.map(ownOf(ip, server), (own) => ({ serviceId, domain: name, leading: leadingOf(found, own) })),
+  );
   const now = yield* DateTime.now;
   const look = {
-    serviceId,
-    domain,
+    name,
     checkedAt: now,
-    addresses: Array.take(addresses, 20),
-    leading: leadingOf(found, own),
+    addresses: Array.take(addresses, most),
+    nameservers: Option.getOrNull(Option.map(nameservers, Array.take(most))),
     certificate,
     certificateState: stateOf(certificate, now),
   };
   yield* operation(
-    Writer.use((writer) =>
-      writer
-        .insert(tables.hostedLooks)
-        .values(look)
-        .onConflictDoUpdate({ target: tables.hostedLooks.serviceId, set: look }),
-    ),
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const { hostedLooks, looks } = tables;
+      yield* writer.insert(looks).values(look).onConflictDoUpdate({ target: looks.name, set: look });
+      yield* Effect.forEach(
+        leads,
+        (lead) =>
+          writer.insert(hostedLooks).values(lead).onConflictDoUpdate({ target: hostedLooks.serviceId, set: lead }),
+        { discard: true },
+      );
+    }),
   );
 });
 
-/** Looks at the domains of some services, a few at once. */
-export const look = (serviceIds: ReadonlyArray<ServiceId>) =>
-  Effect.forEach(serviceIds, lookAt, { concurrency: 4, discard: true });
+/** Looks at some names, a few at once. */
+export const look = (names: ReadonlyArray<HostName>) =>
+  Effect.forEach(names, lookAt, { concurrency: 4, discard: true });
 
-const lookOf = (serviceId: ServiceId) =>
-  Effect.map(
-    Database.use(({ read }) => read.query.hostedLooks.findFirst({ where: { serviceId } })),
-    (found): HostedLook | null => found ?? null,
+const lookOfService = (serviceId: ServiceId) =>
+  Database.use(({ read }) => read.query.hostedLooks.findFirst({ where: { serviceId }, with: { look: true } })).pipe(
+    Effect.map((found): HostedLook | null => {
+      if (found === undefined) return null;
+      const { look: seen, ...hosted } = found;
+      return { ...hosted, ...Struct.omit(seen, ["name"]) };
+    }),
   );
 
 /** What was seen of the domain of a service of the account, if it was looked at. */
@@ -162,15 +224,43 @@ export const ofService = Effect.fn("Hosted.ofService")(function* (serviceId: Ser
   yield* asked(
     read.query.services.findFirst({ where: { id: serviceId, customerId: customer.id }, columns: { id: true } }),
   );
-  return yield* lookOf(serviceId);
+  return yield* lookOfService(serviceId);
 });
 
 /** What was seen of the domain of any service, for staff. */
 export const staffOfService = Effect.fn("Hosted.staffOfService")(function* (serviceId: ServiceId) {
   const { read } = yield* Database;
   yield* asked(read.query.services.findFirst({ where: { id: serviceId }, columns: { id: true } }));
-  return yield* lookOf(serviceId);
+  return yield* lookOfService(serviceId);
 });
+
+/** What was seen of a domain, if it was looked at. With a customer, only of one that is theirs. */
+const lookOfDomain = Effect.fnUntraced(function* (id: DomainId, customer?: CustomerId) {
+  const { read } = yield* Database;
+  const { customerId, name } = yield* asked(
+    read.query.domains.findFirst({
+      where: { id, customerId: given(customer) },
+      columns: { name: true, customerId: true },
+    }),
+  );
+  const seen = yield* read.query.looks.findFirst({ where: { name }, columns: { name: false } });
+  if (seen === undefined) return null;
+  const hosting = yield* read.query.hostedLooks.findFirst({
+    where: { domain: name, service: { customerId } },
+    columns: { leading: true },
+    orderBy: { serviceId: "desc" },
+  });
+  return { ...seen, leading: hosting?.leading ?? null } satisfies DomainLook;
+});
+
+/** What was seen of a domain of the account, if it was looked at. */
+export const ofDomain = Effect.fn("Hosted.ofDomain")(function* (id: DomainId) {
+  const { customer } = yield* Account;
+  return yield* lookOfDomain(id, customer.id);
+});
+
+/** What was seen of any domain, for staff. */
+export const staffOfDomain = Effect.fn("Hosted.staffOfDomain")((id: DomainId) => lookOfDomain(id));
 
 /** The hosted domains as they were seen, those of the newest services first. */
 export const list = Effect.fn("Hosted.list")(function* ({ before, show }: HostedFilter) {
@@ -180,9 +270,10 @@ export const list = Effect.fn("Hosted.list")(function* ({ before, show }: Hosted
     where: {
       serviceId: after(before),
       leading: given(show === "astray" ? { in: ["elsewhere", "nowhere"] } : undefined),
-      certificateState: given(show === "certificates" ? { ne: "valid" } : undefined),
+      look: given(show === "certificates" ? { certificateState: { ne: "valid" } } : undefined),
     },
     with: {
+      look: { columns: { name: false } },
       service: {
         columns: { id: true },
         with: { customer: ofPayer, server: { columns: { name: true } } },
@@ -192,7 +283,8 @@ export const list = Effect.fn("Hosted.list")(function* ({ before, show }: Hosted
     limit: size + 1,
   });
   return pageOf(
-    Array.map(found, ({ service, ...seen }): StaffHostedLook => ({
+    Array.map(found, ({ look: seen, service, ...hosted }): StaffHostedLook => ({
+      ...hosted,
       ...seen,
       customer: payerFrom(service.customer, taxation).customer,
       server: service.server?.name ?? null,

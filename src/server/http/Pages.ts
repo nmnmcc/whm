@@ -10,6 +10,7 @@ import { type Route, Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
 import { Confirmer } from "#components/Confirming";
+import type { Marks, Told } from "#components/Early";
 import { within } from "#components/Leave";
 import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
@@ -23,6 +24,7 @@ import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
 import { CustomerVisit, type Reading, type SiteView, StaffVisit } from "#domain/Site";
+import type { SharedMessages } from "#localization/Messages";
 import { App as StaffApp } from "#staff/App";
 import { StaffClient } from "#staff/Client";
 import { pages as staffPages } from "#staff/Pages";
@@ -56,6 +58,8 @@ interface Page {
   readonly rendered: HtmlServer.Rendered<unknown>;
   /** The visit in JSON, from which the browser makes the same page. */
   readonly visit: string;
+  /** The words of whoever reads it, for what is told before any script of the page runs. */
+  readonly common: SharedMessages["common"];
 }
 
 /** What is known of a page before anything is looked up for it. */
@@ -137,14 +141,36 @@ const addressesOf = (asked: URL): string => {
   );
 };
 
-const documentOf = ({ rendered, visit }: Page, head: string): string =>
+/** Names the time zone of a page for the script that asks for it again where it is another. It has to come before that. */
+const zoneOf = ({ isOwnTime, timeZone }: Reading): string =>
+  isOwnTime ? "" : `<meta name="${"wsctl-time-zone" satisfies Marks["timeZone"]}" content="${escaped(timeZone)}">`;
+
+const told = (name: Told, text: string) =>
+  `<div class="md-snackbar" data-told="${name}" hidden><p class="md-snackbar__message">${text}</p></div>`;
+
+/**
+ * What the page tells until it is taken over, in the place where it tells things later: that what was pressed is still
+ * to be done, or that nothing ever will be. It comes after the page, whose first link is the one that skips to its content.
+ */
+const noticeOf = ({ early, retry }: SharedMessages["common"]): string =>
+  Array.join(
+    [
+      `<div id="${"early" satisfies Marks["notice"]}" class="early md-snackbar-viewport" role="status">`,
+      told("held", escaped(early.held)),
+      told("stuck", `${escaped(early.stuck)} <a href="">${escaped(retry)}</a>`),
+      "</div>",
+    ],
+    "",
+  );
+
+const documentOf = ({ common, rendered, visit }: Page, head: string): string =>
   Array.join(
     [
       `<!doctype html><html ${rendered.htmlAttributes}><head><meta charset="utf-8">`,
       `<meta name="viewport" content="width=device-width, initial-scale=1">`,
       rendered.head,
       head,
-      `</head><body ${rendered.bodyAttributes}><div id="app">${rendered.html}</div>`,
+      `</head><body ${rendered.bodyAttributes}><div id="app">${rendered.html}</div>${noticeOf(common)}`,
       inScript("visit", visit),
       inScript("state", HtmlServer.serializeState(rendered.state)),
       `</body></html>`,
@@ -216,6 +242,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const captcha = yield* Captcha.admitted;
     const wanted = [`/${route._tag}.ts`, `/${reading.language}/${side.folder}/index.ts`];
     const head = [
+      zoneOf(reading),
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
       isOpen && isKnown ? addressesOf(new URL(here, url)) : "",
       Look.tags(url, settings),
@@ -333,17 +360,15 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
           others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
           words: settings.ownWords[language] ?? {},
         };
+        const catalog = CustomerTexts.reworded(visit, catalogs[language]);
         return yield* Effect.all({
           rendered: HtmlServer.renderToHtml(
             App,
-            Effect.map(Router.props(CustomerRoute), (props) => ({
-              ...props,
-              visit,
-              ...CustomerTexts.reworded(visit, catalogs[language]),
-            })),
+            Effect.map(Router.props(CustomerRoute), (props) => ({ ...props, visit, ...catalog })),
             whole,
           ),
           visit: Effect.orDie(encodeCustomerVisit(visit)),
+          common: Effect.succeed(catalog.shared.common),
         });
       }),
   }),
@@ -375,17 +400,15 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     folder: "staff",
     render: (seen: { readonly session: StaffSession | null } & Visit, { taxWrittenLines }) => {
       const visit: StaffVisit = { ...seen, taxWrittenLines };
+      const catalog = catalogs[visit.reading.language];
       return Effect.all({
         rendered: HtmlServer.renderToHtml(
           StaffApp,
-          Effect.map(Router.props(StaffRoute), ({ route }) => ({
-            route,
-            visit,
-            ...catalogs[visit.reading.language],
-          })),
+          Effect.map(Router.props(StaffRoute), ({ route }) => ({ route, visit, ...catalog })),
           whole,
         ),
         visit: Effect.orDie(encodeStaffVisit(visit)),
+        common: Effect.succeed(catalog.shared.common),
       });
     },
   }),
@@ -403,8 +426,15 @@ export const layer = HttpRouter.use((router) =>
     yield* router.add("GET", "/admin", forStaff);
     yield* router.add("GET", "/admin/*", forStaff);
     yield* router.add("GET", StaffRoute.routes.Installation.path, forStaff, { redactedParams: ["token"] });
-    // A form was sent before the script of the page ran. Its page comes again.
+    // A browser that runs no scripts sends a form of a page by itself. It stays where it is then, with all that is filled
+    // in. Whoever comes from another site by such a form, as from a payment, sees the page that they were sent to.
     const { url } = yield* Site;
-    yield* router.add("POST", "/*", (request) => Effect.succeed(elsewhere(within(asked(url, request), "/"), 303)));
+    yield* router.add("POST", "/*", (request) =>
+      Effect.succeed(
+        request.headers["sec-fetch-site"] === "same-origin"
+          ? HttpServerResponse.empty({ status: 204 })
+          : elsewhere(within(asked(url, request), "/"), 303),
+      ),
+    );
   }),
 );

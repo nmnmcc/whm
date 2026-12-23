@@ -18,6 +18,7 @@ export const QuoteLines = <M>(h: Html.H<M>, words: Wording, quote: QuoteView) =>
   return Table(h, words, {
     rows,
     key: ({ place }) => place,
+    empty: { add: null },
     columns: [
       {
         name: document.description,

@@ -66,8 +66,9 @@ const PanelAccount = Schema.Struct({
   since: Schema.optionalKey(CalendarDate.CalendarDate),
 });
 
-/** Accounts that the panel has had for years. */
+/** Accounts that were made at the panel by hand. */
 const earlier: ReadonlyArray<readonly [username: string, account: typeof PanelAccount.Type]> = [
+  ["toechter", { plan: "starter", isSuspended: false, domain: HostName.make("toechter.example") }],
   [
     "kissaten",
     {
@@ -99,7 +100,7 @@ const earlier: ReadonlyArray<readonly [username: string, account: typeof PanelAc
   ],
 ];
 
-/** Puts the accounts on the panel that it had before wsctl came. */
+/** Puts the accounts on the panel that wsctl did not make. */
 export const putEarlier = Effect.gen(function* () {
   const { accounts } = yield* Elsewhere;
   yield* Effect.forEach(earlier, ([username, account]) => Effect.orDie(accounts.set(username, account)));

@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { HostedLookFacts } from "#components/HostedLook";
+import { LookFacts } from "#components/HostedLook";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
@@ -31,7 +31,7 @@ export const ServiceLook = Html.component({
       const { words } = h.reads;
       return h.section.class("stack").children(
         h.h2(words.messages.registry.hosted.title),
-        Loaded(h, words, h.queries.look, (look) => HostedLookFacts(h, words, look)),
+        Loaded(h, words, h.queries.look, (look) => LookFacts(h, words, look)),
       );
     },
   })

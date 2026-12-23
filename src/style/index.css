@@ -616,6 +616,22 @@
     inset-block-start: -5rem;
   }
 
+  /* What a page tells before its scripts have started stands where they tell things later, above the bar at the bottom. */
+  .early {
+    z-index: 10;
+  }
+  .early a {
+    color: var(--md-sys-color-inverse-primary);
+  }
+  #app:has(~ .early) [aria-busy="true"] {
+    cursor: progress;
+  }
+  @media (scripting: none) {
+    .early > [data-told="stuck"] {
+      display: flex !important;
+    }
+  }
+
   /* What destroys something has the colour of errors, whatever the button looks like. */
   .danger {
     --md-sys-color-primary: var(--md-sys-color-error);
@@ -2989,7 +3005,8 @@
     .office:has(.office-bar) {
       padding-block-end: 4rem;
     }
-    .window:has(.office-bar) {
+    .window:has(.office-bar),
+    #app:has(.office-bar) ~ .early {
       --md-snackbar-bottom: 5rem;
     }
   }

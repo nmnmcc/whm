@@ -60,6 +60,7 @@ export const Transactions = Html.component({
                 Table(h, words, {
                   rows: transactions.entries,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     {
                       name: document.day,

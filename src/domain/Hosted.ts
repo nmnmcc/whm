@@ -1,6 +1,6 @@
 /**
- * The domains of hosting services as the internet sees them: where their names
- * lead, and which certificate their websites show.
+ * Domains as the internet sees them: where their names lead, and which
+ * certificate their websites show.
  */
 import { DateTime, Duration, Schema } from "effect";
 
@@ -57,19 +57,29 @@ export const stateOf = (certificate: Certificate, now: DateTime.Utc): Certificat
   return DateTime.isLessThan(validUntil, DateTime.addDuration(now, soon)) ? "expiring" : "valid";
 };
 
-/** What was seen of a hosted domain when it was looked at last. */
-export const HostedLook = Schema.Struct({
-  serviceId: ServiceId,
-  domain: HostName,
+/** What was seen of a name when it was looked at last. */
+const seen = {
   checkedAt: Schema.DateTimeUtc,
-  /** The addresses that its name has, those of IPv4 first. */
+  /** The addresses that it has, those of IPv4 first. */
   addresses: Schema.Array(Schema.String),
-  leading: Leading,
+  /** The name servers that it has itself, which a part of a domain does not. Nothing if nobody could tell. */
+  nameservers: Schema.NullOr(Schema.Array(HostName)),
   certificate: Certificate,
   /** How the certificate stood when it was read. */
   certificateState: CertificateState,
-});
+};
+
+/** What was seen of the domain of a hosting service. */
+export const HostedLook = Schema.Struct({ serviceId: ServiceId, domain: HostName, ...seen, leading: Leading });
 export type HostedLook = typeof HostedLook.Type;
+
+/** What was seen of a domain, whether or not its website is here. */
+export const DomainLook = Schema.Struct({
+  ...seen,
+  /** Whether it leads to the server of the hosting service that its customer has for it. Nothing if there is none. */
+  leading: Schema.NullOr(Leading),
+});
+export type DomainLook = typeof DomainLook.Type;
 
 export const StaffHostedLook = Schema.Struct({
   ...HostedLook.fields,

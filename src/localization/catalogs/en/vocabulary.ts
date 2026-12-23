@@ -348,7 +348,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "Expiry notices for domains sent",
     renew: "Paid renewals of domains ordered again",
     findings: "Differences found at registrars reported",
-    look: "Hosted domains looked at",
+    look: "Domains looked at",
     rest: "Inactive customers marked",
     tax_ids: "Tax numbers checked again",
     usage: "Servers asked for the usage of their services",
@@ -396,7 +396,7 @@ export const vocabulary: Messages["vocabulary"] = {
     daily: "Daily work",
     move: "Move files",
     backup: "Back up",
-    look: "Look at hosted domains",
+    look: "Look at domains",
   },
   fileKind: {
     attachments: "Files of tickets and projects",

@@ -107,7 +107,7 @@ export const Credit = Html.component({
                   Table(h, words, {
                     rows: credit.entries,
                     key: ({ id }) => id,
-                    empty: own.empty,
+                    empty: { text: own.empty, add: null },
                     columns: [
                       {
                         name: own.reason,

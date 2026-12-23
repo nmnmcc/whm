@@ -93,6 +93,7 @@ export const JointPayment = Html.component({
               Table(h, words, {
                 rows: joint.invoices,
                 key: ({ id }) => id,
+                empty: { add: null },
                 columns: [
                   {
                     name: list.invoice,

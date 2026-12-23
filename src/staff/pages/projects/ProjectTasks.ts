@@ -155,7 +155,7 @@ export const ProjectTasks = Html.component({
         Table(h, words, {
           rows: tasks,
           key: (task) => task.id,
-          empty: own.empty,
+          empty: { text: own.empty, add: null },
           columns: [
             {
               name: own.title,

@@ -162,6 +162,7 @@ export const Filing = Html.component({
                   ),
                 ),
             h.form
+              .attr("method", "post")
               // One word is no page of its own, so the key that sends a form adds it.
               .on("submit", Message.Ended())
               .children(

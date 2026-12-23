@@ -19,6 +19,7 @@ export const services: CustomerTexts["services"] = {
     suspendedWith: "この追加オプションは、対象のサービスとともに停止されています。",
     toInvoices: "未払いの請求書を見る",
     parent: "追加先のサービス",
+    billing: "プランとお支払い",
     endsOn: (day: string) =>
       `このサービスは${day}に終了し、すべてのデータとともに削除されます。必要なものは事前に保存してください。`,
     endsNow: "このサービスはすべてのデータとともに削除中です。",
@@ -28,14 +29,14 @@ export const services: CustomerTexts["services"] = {
     lastDay: "終了日",
     since: "ご利用開始日",
     order: "ご注文",
-    serverTitle: "接続情報",
+    access: "アクセス方法",
+    password: "パスワード",
     server: "サーバー",
     ip: "IP アドレス",
     username: "ユーザー名",
     nameservers: "ネームサーバー",
   },
   panel: {
-    title: "コントロールパネル",
     open: "コントロールパネルを開く",
     shortcuts: "コントロールパネルの各機能",
     shortcut: {
@@ -46,6 +47,7 @@ export const services: CustomerTexts["services"] = {
       backups: "バックアップ",
       domains: "ドメイン",
     },
+    usage: "使用量",
     disk: "ディスク使用量",
     traffic: "転送量",
     of: (used: string, limit: string) => `${used} / ${limit}`,
@@ -80,6 +82,12 @@ export const services: CustomerTexts["services"] = {
     newPasswordConsequence:
       "現在のパスワードは使えなくなります。新しいパスワードは一度しか表示されないため、控えておいてください。",
   },
+  look: {
+    astray: (domain) => `${domain} にアクセスしても、このサービスにはつながりません。`,
+    enter:
+      "ドメインの登録先で、次のネームサーバーを設定してください。変更が行き渡るまで 1 日ほどかかることがあります。",
+    record: (address) => `ネームサーバーを変えない場合は、代わりに A レコードを ${address} に向けてください。`,
+  },
   addons: {
     title: "追加オプション",
     addon: "追加オプション",
@@ -91,7 +99,7 @@ export const services: CustomerTexts["services"] = {
     empty: "現在更新できるサービスはありません。",
     period: "次の期間",
     all: "すべてカートに入れる",
-    put: (name: string) => `${name}をカートに入れる`,
+    put: (name: string) => `カートに入れる：${name}`,
   },
   cancel: {
     title: "このサービスを解約する",

@@ -120,7 +120,7 @@ export const DailyWork = Html.component({
               // Of all of the work, what there was nothing to do for is only in the way of the rest.
               rows: run.tasks === null ? Array.filter(counts, ({ done, failed }) => done + failed > 0) : counts,
               key: ({ task }) => task,
-              empty: run.progress === "over" ? own.nothing : own.nothingYet,
+              empty: { text: run.progress === "over" ? own.nothing : own.nothingYet, add: null },
               columns: [
                 {
                   name: own.what,
@@ -165,7 +165,7 @@ export const DailyWork = Html.component({
               Table(h, words, {
                 rows: entries.entries,
                 key: (one) => one.id,
-                empty: messages.common.nothing,
+                empty: { text: messages.common.nothing, add: null },
                 columns: [
                   { name: own.what, cell: ({ task }) => vocabulary.dailyTask[task] },
                   { name: own.subject, cell: ({ subject }) => subject && SubjectLink(h, words, visit, subject) },

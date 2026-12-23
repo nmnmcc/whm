@@ -20,6 +20,7 @@ export const services: CustomerTexts["services"] = {
     suspendedWith: "Diese Zusatzleistung ist zusammen mit dem Dienst gesperrt, für den sie ist.",
     toInvoices: "Offene Rechnungen anzeigen",
     parent: "Zusatzleistung für",
+    billing: "Tarif und Abrechnung",
     endsOn: (day: string) =>
       `Dieser Dienst endet am ${day} und wird dann mit allen Daten gelöscht. Sichern Sie vorher, was Sie noch brauchen.`,
     endsNow: "Dieser Dienst wird gerade mit allen Daten gelöscht.",
@@ -29,14 +30,14 @@ export const services: CustomerTexts["services"] = {
     lastDay: "Endet am",
     since: "Seit",
     order: "Bestellung",
-    serverTitle: "Zugangsdaten",
+    access: "Ihr Zugang",
+    password: "Passwort",
     server: "Server",
     ip: "IP-Adresse",
     username: "Benutzername",
     nameservers: "Nameserver",
   },
   panel: {
-    title: "Verwaltungsoberfläche",
     open: "Verwaltungsoberfläche öffnen",
     shortcuts: "Bereiche des Control Panels",
     shortcut: {
@@ -47,6 +48,7 @@ export const services: CustomerTexts["services"] = {
       backups: "Sicherungen",
       domains: "Domains",
     },
+    usage: "Verbrauch",
     disk: "Speicherplatz",
     traffic: "Datenverkehr",
     of: (used: string, limit: string) => `${used} von ${limit}`,
@@ -81,6 +83,13 @@ export const services: CustomerTexts["services"] = {
     newPasswordConsequence:
       "Das bisherige Passwort gilt dann nicht mehr. Notieren Sie das neue, denn es wird nur einmal angezeigt.",
   },
+  look: {
+    astray: (domain) => `Wer ${domain} aufruft, erreicht diesen Dienst nicht.`,
+    enter:
+      "Tragen Sie diese Nameserver dort ein, wo die Domain registriert ist. Es kann einen Tag dauern, bis das überall ankommt.",
+    record: (address) =>
+      `Sollen die Nameserver bleiben, wie sie sind, lassen Sie stattdessen den A-Eintrag auf ${address} zeigen.`,
+  },
   addons: {
     title: "Zusatzleistungen",
     addon: "Zusatzleistung",
@@ -92,7 +101,7 @@ export const services: CustomerTexts["services"] = {
     empty: "Im Moment gibt es nichts zu verlängern.",
     period: "Nächster Zeitraum",
     all: "Alle in den Warenkorb",
-    put: (name: string) => `${name} in den Warenkorb`,
+    put: (name: string) => `In den Warenkorb: ${name}`,
   },
   cancel: {
     title: "Diesen Dienst kündigen",

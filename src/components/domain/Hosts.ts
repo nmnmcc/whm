@@ -82,7 +82,7 @@ export const Hosts = Html.component({
             : Table(h, words, {
                 rows: hosts,
                 key: ({ label }) => label,
-                empty: own.none,
+                empty: { text: own.none, add: null },
                 columns: [
                   { name: own.name, cell: ({ label }) => `${label}.${domain}` },
                   {

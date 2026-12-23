@@ -39,6 +39,7 @@ export const domains: CustomerTexts["domains"] = {
       `O domínio é renovado automaticamente: ${amount} por ${years}, com vencimento em ${day}.`,
     premium: "O registro cobra mais por este nome do que por outros. Ele é renovado ano a ano, por um preço próprio.",
     isOff: "O domínio não é renovado. Quando expirar, outra pessoa poderá registrá-lo.",
+    from: (day) => `Você pode renová-lo por conta própria a partir de ${day}.`,
     turnOn: "Renovar automaticamente",
     turnOff: "Não renovar",
     question: (name: string) => `Deixar ${name} expirar?`,
@@ -75,6 +76,9 @@ export const domains: CustomerTexts["domains"] = {
   },
   nameservers: {
     title: "Servidores de nomes",
+    change: "Alterar servidores de nomes",
+    unknown: "Não sabemos quais são.",
+    ours: "Preencher com os nossos servidores de nomes",
     names: "Nomes de host, um por linha",
     hint: "No mínimo dois. Uma alteração pode levar um dia para chegar a todos.",
   },

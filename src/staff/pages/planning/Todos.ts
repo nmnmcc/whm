@@ -105,14 +105,15 @@ export const Todos = Html.component({
           fields.finish(common.save, StaffRoute.Todos.href()),
         );
 
+      const add = {
+        label: texts.titles.NewTodo,
+        href: StaffRoute.Todos.href({ search: { ...filter, edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.Todos },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: texts.titles.NewTodo,
-              href: StaffRoute.Todos.href({ search: { ...filter, edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.p(own.intro),
             Filter(
               h,
@@ -170,7 +171,7 @@ export const Todos = Html.component({
                   Table(h, words, {
                     rows: todos.entries,
                     key: ({ id }) => id,
-                    empty: own.none,
+                    empty: { text: own.none, add: null },
                     columns: [
                       {
                         name: own.what,

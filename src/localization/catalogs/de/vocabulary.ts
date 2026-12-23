@@ -359,7 +359,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "Ablaufhinweise für Domains gesendet",
     renew: "Bezahlte Domainverlängerungen erneut beauftragt",
     findings: "Bei Registraren gefundene Abweichungen gemeldet",
-    look: "Gehostete Domains geprüft",
+    look: "Domains geprüft",
     rest: "Inaktive Kundenkonten markiert",
     tax_ids: "Steuernummern erneut geprüft",
     usage: "Server nach dem Verbrauch ihrer Dienste gefragt",
@@ -407,7 +407,7 @@ export const vocabulary: Messages["vocabulary"] = {
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",
     backup: "Sicherung erstellen",
-    look: "Gehostete Domains prüfen",
+    look: "Domains prüfen",
   },
   fileKind: {
     attachments: "Dateien von Anfragen und Projekten",

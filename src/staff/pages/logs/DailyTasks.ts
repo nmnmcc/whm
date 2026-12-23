@@ -95,7 +95,7 @@ export const DailyTasks = Html.component({
                 Table(h, words, {
                   rows,
                   key: ({ place }) => String(place),
-                  empty: own.dueNothing,
+                  empty: { text: own.dueNothing, add: null },
                   columns: [
                     { name: own.subject, cell: ({ subject }) => SubjectLink(h, words, visit, subject) },
                     { name: own.now, cell: ({ subject }) => subjectStatus(words, subject) },

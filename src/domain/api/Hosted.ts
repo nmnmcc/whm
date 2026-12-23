@@ -1,10 +1,10 @@
-/** The domains of hosting services as the internet sees them: where their names lead, and their certificates. */
+/** Domains as the internet sees them: where their names lead, and their certificates. */
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { HostedFilter, HostedLook, StaffHostedLook } from "../Hosted.ts";
-import { ServiceId } from "../Ids.ts";
+import { DomainLook, HostedFilter, HostedLook, StaffHostedLook } from "../Hosted.ts";
+import { DomainId, ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -14,6 +14,16 @@ const params = { id: ServiceId };
 
 /** What was seen of the domain of a service when it was looked at last. Nothing before the first look. */
 const look = HttpApiEndpoint.get("look", "/services/:id/look", { params, success: Schema.NullOr(HostedLook), error });
+
+/**
+ * What was seen of a domain when it was looked at last: its name servers, where it leads, and the certificate of its
+ * website, wherever that is. Nothing before the first look.
+ */
+export const lookOfDomain = HttpApiEndpoint.get("look", "/domains/:id/look", {
+  params: { id: DomainId },
+  success: Schema.NullOr(DomainLook),
+  error,
+});
 
 /**
  * The domains of the services of the account as the internet sees them: where their names lead, and their

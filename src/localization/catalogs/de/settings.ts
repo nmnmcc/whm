@@ -644,9 +644,9 @@ export const settings: Messages["settings"] = {
       label: "Server jede Minute prüfen",
       help: "Ob sie antworten und was ihre Statusadresse meldet, so wie es bei jedem Server unter „Server“ eingerichtet ist. Ohne dies wird kein Server gefragt.",
     },
-    lookAtHostedDomains: {
-      label: "Gehostete Domains täglich prüfen",
-      help: "Wohin ihre Namen führen und welches Zertifikat ihre Websites zeigen. Ohne dies wird nichts gefragt, und was zuvor gesehen wurde, bleibt stehen.",
+    lookAtDomains: {
+      label: "Domains täglich prüfen",
+      help: "Wohin die Namen von Hosting-Diensten und registrierten Domains führen, welche Nameserver sie haben und welches Zertifikat ihre Websites zeigen. Ohne dies wird nichts gefragt, und was zuvor gesehen wurde, bleibt stehen.",
     },
     bookAccounts: {
       label: "Konten der Buchhaltung",

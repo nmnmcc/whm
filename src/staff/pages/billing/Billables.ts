@@ -70,6 +70,7 @@ export const Billables = Html.component({
                 Table(h, words, {
                   rows: billables.entries,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     {
                       name: titles.Billable,

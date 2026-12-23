@@ -94,6 +94,7 @@ export const Extras = Html.component({
           Table(h, words, {
             rows: offers,
             key: ({ extra }) => extra,
+            empty: { add: null },
             columns: [
               {
                 name: own.extra,
@@ -133,6 +134,7 @@ export const Extras = Html.component({
           Table(h, words, {
             rows: extras,
             key: ({ extra }) => extra,
+            empty: { add: null },
             columns: [
               { name: own.extra, cell: ({ extra }) => named(extra) },
               {

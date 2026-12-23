@@ -27,15 +27,17 @@ export const OptionGroups = Html.component({
       const { texts, words } = h.reads;
       const { catalog: common, titles } = texts;
       const { number } = words.format;
+      const add = { label: titles.NewOptionGroup, href: StaffRoute.NewOptionGroup.href() };
       return Page(h, {
         props: { title: titles.OptionGroups },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: titles.NewOptionGroup, href: StaffRoute.NewOptionGroup.href() }),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.groups, (groups) =>
               Table(h, words, {
                 rows: groups,
                 key: ({ id }) => id,
+                empty: { add },
                 columns: [
                   {
                     name: common.name,

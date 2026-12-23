@@ -14,6 +14,7 @@ import * as Identities from "./Identities.ts";
 import { shown } from "./look/Address.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
+import * as Payments from "./Payments.ts";
 import { Site } from "./Site.ts";
 
 const logoOf = ({ lookFiles: { darkLogo, logo } }: Settings, url: URL): SiteView["logo"] =>
@@ -32,9 +33,10 @@ export const siteView = (settings: Settings) =>
       Identities.offered,
       CustomFields.askedFields({ _tag: "Customers" }, "first"),
       Modules.named,
+      Payments.keepers,
       Extensions.areSold,
     ]),
-    ([currencies, { source, url: address }, signInWith, signUpFields, modules, domains]): SiteView => ({
+    ([currencies, { source, url: address }, signInWith, signUpFields, modules, keepers, domains]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
       companyCountry: companyCountry(settings),
@@ -59,6 +61,8 @@ export const siteView = (settings: Settings) =>
       cancellation: settings.cancellation,
       afterOrder: settings.afterOrder,
       renewAhead: settings.renewAhead,
+      keepsPayMethods: Array.isReadonlyArrayNonEmpty(keepers),
+      looksAtDomains: settings.lookAtDomains,
       jointPayments: settings.jointPayments,
       projects: settings.projects,
       projectsShown: settings.projects && settings.projectsShown !== null,

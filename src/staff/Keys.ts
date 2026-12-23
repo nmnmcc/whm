@@ -48,6 +48,7 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
   return Table(h, words, {
     rows: keys,
     key: ({ id }) => id,
+    empty: { add: null },
     columns: [
       { name: own.description, cell: ({ description }) => description },
       ...(hasOwners ? [{ name: setup.keys.admin, cell: ({ admin }: ApiKeyView) => admin.name }] : []),

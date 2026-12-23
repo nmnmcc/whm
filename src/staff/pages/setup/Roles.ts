@@ -89,11 +89,12 @@ export const Roles = Html.component({
         );
       };
 
+      const add = { label: own.add, href: StaffRoute.Roles.href({ search: { edit: "new" } }) };
       return Page(h, {
         props: { title: titles.Roles },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.Roles.href({ search: { edit: "new" } }) }),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.roles, (roles) =>
               h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, roles, {
@@ -121,6 +122,7 @@ export const Roles = Html.component({
                 Table(h, words, {
                   rows: roles,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: setup.name,

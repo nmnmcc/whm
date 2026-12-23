@@ -47,11 +47,12 @@ export const Extensions = Html.component({
       const [currency] = visit.site.currencies;
       const price = (amount: Amount | null) =>
         amount === null || currency === undefined ? "" : words.format.money({ amount, currency });
+      const add = { label: titles.NewExtension, href: StaffRoute.NewExtension.href() };
       return Page(h, {
         props: { title: titles.Extensions },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: titles.NewExtension, href: StaffRoute.NewExtension.href() }),
+            Heading(h, page.title(h.h1), add),
             h.div.class("row").children(
               LinkButton(h, {
                 label: titles.ExtensionCosts,
@@ -75,6 +76,7 @@ export const Extensions = Html.component({
                 Table(h, words, {
                   rows: extensions,
                   key: ({ extension }) => extension,
+                  empty: { add },
                   columns: [
                     {
                       name: own.extension,

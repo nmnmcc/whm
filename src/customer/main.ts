@@ -7,22 +7,13 @@ import { Confirmer } from "#components/Confirming";
 import { PictureRoute } from "#components/Pictures";
 import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
-import {
-  askAgain,
-  baseOf,
-  container,
-  embedded,
-  http,
-  isInOwnTime,
-  logging,
-  replaceWhenOutdated,
-  storage,
-} from "#components/Start";
+import { baseOf, container, embedded, http, logging, orStuck, storage, takeOver } from "#components/Start";
 import { CustomerVisit } from "#domain/Site";
 import { StaffRoute } from "#staff/routes";
 
 import { App } from "./App.ts";
 import { CustomerClient } from "./Client.ts";
+import { pages } from "./Pages.ts";
 import { CustomerRoute } from "./routes.ts";
 import { load, reworded } from "./Texts.ts";
 
@@ -30,7 +21,6 @@ import "../style/index.css";
 
 const page = Effect.gen(function* () {
   const visit = yield* embedded("visit", CustomerVisit);
-  if (!(yield* isInOwnTime(visit.reading))) return yield* Effect.as(askAgain, Layer.empty);
   const base = baseOf(visit.site);
   // Some links lead to the other side.
   yield* Effect.sync(() => {
@@ -42,7 +32,8 @@ const page = Effect.gen(function* () {
   const taken = Effect.gen(function* () {
     const state = yield* embedded("state", Schema.Record(Schema.String, Schema.Unknown));
     const props = Effect.map(Router.props(CustomerRoute), ({ route }) => ({ route, visit, ...catalog }));
-    yield* replaceWhenOutdated(yield* HtmlHydrate.hydrateEffect(App, props, yield* container, state));
+    const { route } = yield* props;
+    yield* takeOver(pages, route, HtmlHydrate.hydrateEffect(App, props, yield* container, state));
   });
   const clients = Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer).pipe(
     Layer.provide(http(base, catalog.shared.common)),
@@ -53,4 +44,4 @@ const page = Effect.gen(function* () {
   );
 });
 
-Layer.unwrap(page).pipe(Layer.provide(logging), Layer.launch, Effect.runFork);
+Layer.unwrap(page).pipe(Layer.provide(logging), Layer.launch, orStuck, Effect.runFork);

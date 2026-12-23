@@ -50,18 +50,19 @@ export const Hooks = Html.component({
           Array.map((text, index) => h.div.key(`${index}`).class("small").children(text)),
         );
 
+      const add = { label: titles.NewHook, href: StaffRoute.NewHook.href() };
       return Page(h, {
         props: { title: titles.Hooks },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: titles.NewHook, href: StaffRoute.NewHook.href() }),
+            Heading(h, page.title(h.h1), add),
             h.p(own.intro),
             h.p(h.a.attrs({ href: addressIn(visit.site, openapiPath), rel: "external" }).children(own.manual)),
             Loaded(h, words, h.queries.hooks, (hooks) =>
               Table(h, words, {
                 rows: hooks,
                 key: ({ id }) => id,
-                empty: own.none,
+                empty: { text: own.none, add: null },
                 columns: [
                   {
                     name: setup.name,

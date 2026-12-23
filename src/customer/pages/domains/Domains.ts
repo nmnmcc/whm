@@ -84,6 +84,7 @@ export const Domains = Html.component({
       const { list: own, years: yearsOf } = texts.domains;
       const { before, ...search } = h.props.route.search;
       const mayOrder = visit.session !== null && mayAccess(visit.session, "orders");
+      const find = { label: own.find, icon: "search", href: CustomerRoute.DomainSearch.href() };
       return Page(h, {
         props: { title: texts.titles.Domains },
         view: (page) =>
@@ -98,12 +99,7 @@ export const Domains = Html.component({
                     color: "outlined",
                     href: CustomerRoute.Renewals.href(),
                   }),
-                  LinkButton(h, {
-                    label: own.find,
-                    icon: "search",
-                    color: "tonal",
-                    href: CustomerRoute.DomainSearch.href(),
-                  }),
+                  LinkButton(h, { ...find, color: "tonal" }),
                 ),
             ),
             Filter(
@@ -133,7 +129,10 @@ export const Domains = Html.component({
                       Table(h, words, {
                         rows: domains.entries,
                         key: ({ id }) => id,
-                        empty: search.search === undefined && search.status === undefined ? own.empty : common.notFound,
+                        empty:
+                          search.search === undefined && search.status === undefined
+                            ? { text: own.empty, add: mayOrder ? find : null }
+                            : { text: common.notFound, add: null },
                         columns: [
                           {
                             name: null,

@@ -99,7 +99,7 @@ export const Affiliate = Html.component({
               Table(h, words, {
                 rows: found.entries,
                 key: ({ id }) => id,
-                empty: own.noCommissions,
+                empty: { text: own.noCommissions, add: null },
                 columns: [
                   { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                   {
@@ -163,7 +163,7 @@ export const Affiliate = Html.component({
               Table(h, words, {
                 rows: found.entries,
                 key: ({ id }) => id,
-                empty: own.noPayouts,
+                empty: { text: own.noPayouts, add: null },
                 columns: [
                   { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                   { name: document.reference, cell: ({ reference }) => reference ?? own.asCredit },

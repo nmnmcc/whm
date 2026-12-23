@@ -9,7 +9,7 @@ import { Choices } from "./Choice.ts";
 import { FilledField } from "./CustomFields.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
-import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
+import { CancelRequestId, CustomerId, DomainId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
@@ -231,7 +231,8 @@ export const ServiceView = Schema.Struct({
   endsOn: Schema.NullOr(CalendarDate),
   username: Schema.String,
   ip: Schema.String,
-  server: Schema.NullOr(Schema.Struct({ hostname: HostName, nameservers: Schema.Array(HostName) })),
+  /** Where it is, with the address of shared accounts, and the name servers that a domain needs that leads there. */
+  server: Schema.NullOr(Schema.Struct({ hostname: HostName, ip: Schema.String, nameservers: Schema.Array(HostName) })),
   suspension: Schema.NullOr(Suspension),
   choices: Choices,
   /** The custom fields of its product with what was filled in, as far as the reader sees them. */
@@ -243,8 +244,8 @@ export const ServiceView = Schema.Struct({
   addons: Schema.Array(ServiceEntry),
   /** How the customer wants it to end, if that was asked for. */
   cancellation: Schema.NullOr(CancelKind),
-  /** Whether the customer has its domain here too, and it renews itself. */
-  isDomainRenewed: Schema.Boolean,
+  /** The registration of its domain, if the customer has that here too, and whether it renews itself. */
+  registration: Schema.NullOr(Schema.Struct({ id: DomainId, autoRenew: Schema.Boolean })),
 });
 export type ServiceView = typeof ServiceView.Type;
 

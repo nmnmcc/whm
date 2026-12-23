@@ -1,5 +1,5 @@
 /** The pages for customers and visitors. Every link is printed from here, so that none leads to nowhere. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
 import { AnnouncementFilter } from "#domain/Content";
@@ -63,6 +63,10 @@ const SecurityPart = Schema.Literals([
   "applications",
 ]);
 export type SecurityPart = typeof SecurityPart.Type;
+
+/** The forms of a service, which stand in front of its page. */
+const ServiceForm = Schema.Literals(["password", "mailbox", "cancel"]);
+export type ServiceForm = typeof ServiceForm.Type;
 
 export const CustomerRoute = Route.union({
   Home: Route.make("/"),
@@ -135,12 +139,18 @@ export const CustomerRoute = Route.union({
   }),
 
   Services: Route.make("/services", { search: ServiceFilter.fields }),
-  Service: Route.make("/services/:id", { params: { id: ServiceId } }),
+  Service: Route.make("/services/:id", {
+    params: { id: ServiceId },
+    search: { form: Schema.optionalKey(ServiceForm) },
+  }),
   ServiceRenewals: Route.make("/renewals"),
   ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
   Domains: Route.make("/domains", { search: DomainFilter.fields }),
-  Renewals: Route.make("/domains/renewals", { search: RenewableFilter.fields }),
-  Domain: Route.make("/domains/:id", { params: { id: DomainId } }),
+  Renewals: Route.make("/domains/renewals", { search: Struct.pick(RenewableFilter.fields, ["search"]) }),
+  Domain: Route.make("/domains/:id", {
+    params: { id: DomainId },
+    search: { edit: Schema.optionalKey(Schema.Literal("nameservers")) },
+  }),
   DomainPart: Route.make("/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
   Projects: Route.make("/projects", { search: { before: Schema.optionalKey(ProjectId) } }),
   Project: Route.make("/projects/:id", { params: { id: ProjectId } }),

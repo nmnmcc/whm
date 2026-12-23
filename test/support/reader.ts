@@ -40,6 +40,8 @@ const site: SiteView = {
   cancellation: true,
   afterOrder: "invoice",
   renewAhead: false,
+  keepsPayMethods: true,
+  looksAtDomains: true,
   jointPayments: true,
   projects: false,
   projectsShown: false,

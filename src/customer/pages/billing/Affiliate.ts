@@ -84,7 +84,7 @@ const Earnings = Html.component({
             Table(h, words, {
               rows: commissions.entries,
               key: ({ id }) => id,
-              empty: own.noCommissions,
+              empty: { text: own.noCommissions, add: null },
               columns: [
                 {
                   name: own.product,
@@ -124,7 +124,7 @@ const Earnings = Html.component({
             Table(h, words, {
               rows: payouts.entries,
               key: ({ id }) => id,
-              empty: own.noPayouts,
+              empty: { text: own.noPayouts, add: null },
               columns: [
                 { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                 { name: document.reference, cell: ({ reference }) => reference ?? own.asCredit },
