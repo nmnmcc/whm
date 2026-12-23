@@ -36,12 +36,14 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "前往客户页面",
     states: {
       sent: "已发送",
+      returned: "已退回",
       failed: "未发送",
       withheld: "已暂缓",
     },
     search: "主题或地址",
     none: "选择一封邮件以阅读。",
     advice: {
+      returned: "邮件已发送，但被邮件服务器退回。以下是服务器给出的原因。没有人读到这封邮件，请向客户索取其他地址。",
       failed: "邮件服务器未接受该邮件。若 wsctl 已放弃发送，可在“失败的任务”中重试。",
       withheld: "应发送时邮件发送已停用，之后也不会补发。",
     },
@@ -68,6 +70,7 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "由程序发出，例如外出自动回复。",
+      returned: "邮件服务器通知，您的一封邮件无法送达。原因已记录在该邮件中。",
       own: "来自您自己的地址。",
       filtered: "属于不想收到的邮件。",
       too_many: "该发件人在短时间内发来了过多邮件。",

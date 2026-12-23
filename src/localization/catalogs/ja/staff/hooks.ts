@@ -294,6 +294,7 @@ export const hooks: StaffTexts["hooks"] = {
     ApplicationWithdrawn: "アプリケーションの許可の取り消し",
     PhonePinMade: "電話用 PIN の作成",
     PhonePinCompared: "スタッフによる電話用 PIN の確認",
+    MailReturned: "メールの不達",
     VisitorBlocked: "ログイン失敗によるネットワークのブロック",
     PricesAdopted: "レジストラからのドメイン拡張子の価格の取り込み",
     ExtensionsChanged: "複数のドメイン拡張子の一括変更",

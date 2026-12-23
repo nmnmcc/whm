@@ -38,12 +38,15 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "Aller à la fiche du client",
     states: {
       sent: "Envoyé",
+      returned: "Retourné",
       failed: "Non envoyé",
       withheld: "Retenu",
     },
     search: "Objet ou adresse",
     none: "Choisissez un e-mail pour le lire.",
     advice: {
+      returned:
+        "Il a été envoyé, mais un serveur de messagerie l’a retourné. Voici sa réponse. Personne n’a lu cet e-mail : demandez une autre adresse au client.",
       failed:
         "Le serveur de messagerie ne l’a pas accepté. Si wsctl a abandonné, l’envoi peut être relancé parmi les tâches en échec.",
       withheld: "L’envoi était arrêté à ce moment-là. Il ne sera pas envoyé plus tard.",
@@ -72,6 +75,8 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "Un programme l’a écrit, par exemple une réponse d’absence.",
+      returned:
+        "Un serveur de messagerie signale qu’un de vos e-mails n’a pas pu être remis. La raison figure maintenant auprès de cet e-mail.",
       own: "Il provient de l’une de vos propres adresses.",
       filtered: "Il est indésirable.",
       too_many: "Trop d’e-mails sont arrivés de cette adresse en peu de temps.",

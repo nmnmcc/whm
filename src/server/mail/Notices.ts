@@ -25,7 +25,8 @@ const lasting = Duration.days(30);
 /** More than that nobody quotes, and a stranger can write what they like into headers. */
 const mostMarks = 20;
 
-const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+/** An ID in a text. */
+export const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const written = new RegExp(`(${uuid})\\.(${uuid})\\.([\\w-]+)@`, "g");
 
 const textOf = ({ mailId, ticketId }: Pick<Mark, "mailId" | "ticketId">, reader: Email) =>

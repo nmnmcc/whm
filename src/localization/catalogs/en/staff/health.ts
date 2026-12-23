@@ -13,6 +13,7 @@ export const health = {
       JobsWaiting: "Jobs are done in time",
       MailsOnlyLogged: "A mail server is set up",
       MailsNotSent: "Mails leave",
+      MailsReturned: "Mails arrive",
       WorkFailed: "No work was given up",
       SystemSilent: "Other systems answer",
       HookFailing: "Notifications arrive",
@@ -45,6 +46,11 @@ export const health = {
       plural(mails, {
         one: `${mails.text} mail of the last seven days did not leave.`,
         other: `${mails.text} mails of the last seven days did not leave.`,
+      }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        one: `${mails.text} mail of the last seven days came back.`,
+        other: `${mails.text} mails of the last seven days came back.`,
       }),
     WorkFailed: (jobs: Count) =>
       plural(jobs, {

@@ -297,6 +297,7 @@ export const hooks: StaffTexts["hooks"] = {
     ApplicationWithdrawn: "Zulassung einer Anwendung widerrufen",
     PhonePinMade: "PIN für das Telefon erzeugt",
     PhonePinCompared: "PIN für das Telefon vom Team geprüft",
+    MailReturned: "Eine E-Mail ist zurückgekommen",
     VisitorBlocked: "Netz nach fehlgeschlagenen Anmeldungen gesperrt",
     PricesAdopted: "Preise von Domainendungen von einem Registrar übernommen",
     ExtensionsChanged: "Mehrere Domainendungen zugleich geändert",

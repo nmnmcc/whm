@@ -37,12 +37,15 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "Zum Kundenkonto",
     states: {
       sent: "Gesendet",
+      returned: "Zurückgekommen",
       failed: "Nicht gesendet",
       withheld: "Zurückgehalten",
     },
     search: "Betreff oder Adresse",
     none: "Wählen Sie eine E-Mail, um sie zu lesen.",
     advice: {
+      returned:
+        "Sie wurde gesendet, aber ein Mailserver hat sie zurückgegeben. Das ist seine Begründung. Niemand hat diese E-Mail gelesen: Fragen Sie nach einer anderen Adresse.",
       failed:
         "Der Mailserver hat sie nicht angenommen. Hat wsctl aufgegeben, lässt sich der Versand unter den fehlgeschlagenen Aufgaben wiederholen.",
       withheld: "Der Versand war angehalten, als sie anstand. Sie wird nicht nachträglich gesendet.",
@@ -71,6 +74,8 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "Ein Programm hat sie geschrieben, etwa eine Abwesenheitsnotiz.",
+      returned:
+        "Ein Mailserver meldet, dass eine E-Mail von Ihnen nicht zugestellt werden konnte. Der Grund steht jetzt bei jener E-Mail.",
       own: "Sie kommt von einer Ihrer eigenen Adressen.",
       filtered: "Sie ist unerwünscht.",
       too_many: "Von dieser Adresse kamen in kurzer Zeit zu viele E-Mails.",

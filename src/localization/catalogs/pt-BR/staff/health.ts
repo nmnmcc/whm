@@ -13,6 +13,7 @@ export const health: StaffTexts["health"] = {
       JobsWaiting: "As tarefas são feitas a tempo",
       MailsOnlyLogged: "Um servidor de e-mail está configurado",
       MailsNotSent: "Os e-mails são enviados",
+      MailsReturned: "Os e-mails chegam",
       WorkFailed: "Nenhuma tarefa foi abandonada",
       SystemSilent: "Os outros sistemas respondem",
       HookFailing: "As notificações chegam",
@@ -47,6 +48,12 @@ export const health: StaffTexts["health"] = {
         one: `${mails.text} e-mail dos últimos sete dias não foi enviado.`,
         many: `${mails.text} e-mails dos últimos sete dias não foram enviados.`,
         other: `${mails.text} e-mails dos últimos sete dias não foram enviados.`,
+      }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        one: `${mails.text} e-mail dos últimos sete dias foi devolvido.`,
+        many: `${mails.text} e-mails dos últimos sete dias foram devolvidos.`,
+        other: `${mails.text} e-mails dos últimos sete dias foram devolvidos.`,
       }),
     WorkFailed: (jobs: Count) =>
       plural(jobs, {

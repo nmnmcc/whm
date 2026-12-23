@@ -38,12 +38,15 @@ export const logs = {
     toCustomer: "Go to the customer",
     states: {
       sent: "Sent",
+      returned: "Came back",
       failed: "Not sent",
       withheld: "Held back",
     },
     search: "Subject or address",
     none: "Choose a mail to read it.",
     advice: {
+      returned:
+        "It was sent, but a mail server has given it back. This is what it said. Nobody has read this mail: ask the customer for another address.",
       failed: "The mail server did not take it. If wsctl has given up, it can be tried again under failed work.",
       withheld: "Mails were stopped when it was due. It is not sent later.",
     },
@@ -71,6 +74,7 @@ export const logs = {
     },
     reasons: {
       automatic: "A program wrote it, such as an out-of-office reply.",
+      returned: "A mail server says that a mail of yours could not be delivered. The reason is now at that mail.",
       own: "It comes from an address of your own.",
       filtered: "It is unwanted mail.",
       too_many: "The sender has written too many mails within a short time.",

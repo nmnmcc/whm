@@ -81,10 +81,11 @@ const stateOf = Effect.gen(function* () {
         .where(and(eq(emailLogs.mailId, recipients.mailId), isNotNull(outcome))),
     );
   return sql<ReceiptState>`case when ${recipients.skipped} then 'skipped' when ${recipients.orderedAt} is null then 'waiting'
-    when ${having(emailLogs.error)} then 'failed' when ${having(emailLogs.sentAt)} then 'sent' else 'ordered' end`;
+    when ${having(emailLogs.error)} then 'failed' when ${having(emailLogs.returned)} then 'returned'
+    when ${having(emailLogs.sentAt)} then 'sent' else 'ordered' end`;
 });
 
-const nobody: CampaignProgress = { waiting: 0, ordered: 0, sent: 0, failed: 0, skipped: 0 };
+const nobody: CampaignProgress = { waiting: 0, ordered: 0, sent: 0, returned: 0, failed: 0, skipped: 0 };
 
 export const find = Effect.fn("Campaigns.find")(function* (id: CampaignId) {
   const { read } = yield* Database;
@@ -132,7 +133,7 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
   const ids = Array.map(page.entries, Struct.get("id"));
   const named = yield* read.query.customers.findMany({ ...ofName, where: { id: { in: ids } } });
   const mails = yield* read.query.emailLogs.findMany({
-    columns: { id: true, mailId: true, error: true },
+    columns: { id: true, mailId: true, error: true, returned: true },
     where: { mailId: { in: Array.map(page.entries, Struct.get("mailId")) } },
     orderBy: { id: "asc" },
   });
@@ -140,14 +141,17 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
     ...page,
     entries: Array.flatMap(page.entries, ({ id: customerId, mailId, state: became }): ReadonlyArray<Receipt> => {
       const own = Array.filter(mails, (mail) => mail.mailId === mailId);
-      const mail = Array.findFirst(own, ({ error }) => error !== null).pipe(Option.orElse(() => Array.head(own)));
+      const mail = Array.findFirst(own, ({ error }) => error !== null).pipe(
+        Option.orElse(() => Array.findFirst(own, ({ returned }) => returned !== null)),
+        Option.orElse(() => Array.head(own)),
+      );
       return Array.map(
         Array.filter(named, (customer) => customer.id === customerId),
         (customer) => ({
           id: customerId,
           customer,
           state: became,
-          error: Option.getOrNull(Option.map(mail, Struct.get("error"))),
+          error: Option.getOrNull(Option.map(mail, ({ error, returned }) => error ?? returned)),
           mailId: Option.getOrNull(Option.map(mail, Struct.get("id"))),
         }),
       );

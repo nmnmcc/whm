@@ -37,12 +37,15 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "Ir para o cliente",
     states: {
       sent: "Enviado",
+      returned: "Devolvido",
       failed: "Não enviado",
       withheld: "Retido",
     },
     search: "Assunto ou endereço",
     none: "Escolha um e-mail para lê-lo.",
     advice: {
+      returned:
+        "Ele foi enviado, mas um servidor de e-mail o devolveu. Esta é a resposta dele. Ninguém leu este e-mail: peça outro endereço ao cliente.",
       failed: "O servidor de e-mail não o aceitou. Se o wsctl desistiu, dá para tentar de novo em Tarefas com falha.",
       withheld: "O envio estava parado na hora. Ele não será enviado depois.",
     },
@@ -70,6 +73,8 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "Foi escrito por um programa, como uma resposta de ausência.",
+      returned:
+        "Um servidor de e-mail avisa que um e-mail seu não pôde ser entregue. O motivo agora está junto daquele e-mail.",
       own: "Veio de um dos seus próprios endereços.",
       filtered: "É um e-mail indesejado.",
       too_many: "O remetente enviou e-mails demais em pouco tempo.",

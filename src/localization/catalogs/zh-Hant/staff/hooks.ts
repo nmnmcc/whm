@@ -289,6 +289,7 @@ export const hooks: StaffTexts["hooks"] = {
     ApplicationWithdrawn: "已撤回應用程式的授權",
     PhonePinMade: "已產生電話 PIN 碼",
     PhonePinCompared: "員工已核對電話 PIN 碼",
+    MailReturned: "郵件被退回",
     VisitorBlocked: "登入失敗後已封鎖網路",
     PricesAdopted: "已從註冊商採用網域後綴價格",
     ExtensionsChanged: "已同時修改多個網域後綴",

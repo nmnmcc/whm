@@ -517,6 +517,15 @@ export const mail: Messages["mail"] = {
         "Chaque minute, wsctl essaie de joindre le serveur depuis la machine où il fonctionne. Le dernier résultat se trouve ici :\n{{link}}",
       ),
     },
+    StaffMailReturned: {
+      subject: "E-mail à {{email}} retourné",
+      body: paragraphs(
+        "L’e-mail « {{subject}} » n’a pas pu être remis à {{email}}.",
+        given("customer", "Client : {{customer}}"),
+        "Réponse du serveur de messagerie : {{reason}}",
+        "Personne ne lit sans doute ce qui est envoyé à cette adresse. Les autres e-mails qui en reviennent ne vous sont pas signalés pendant un mois. L’e-mail se trouve ici :\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Trop de connexions échouées avec {{email}}",
       body: paragraphs(
@@ -555,6 +564,7 @@ export const mail: Messages["mail"] = {
     see_project: "Voir le projet",
     see_quote: "Voir le devis",
     see_service: "Voir le service",
+    see_mail: "Voir l’e-mail",
     see_servers: "Voir les serveurs",
     see_statement: "Voir le relevé",
     see_ticket: "Ouvrir la demande",

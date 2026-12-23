@@ -31,6 +31,8 @@ export const Finding = Schema.TaggedUnion({
   MailsNotSent: { mails: Schema.Int },
   /** A domain that mails come from, and what other mail servers do not find there. */
   SenderUnproven: { domain: Schema.String, lacks: Schema.Array(SenderProof) },
+  /** Mails of the last days that mail servers have given back. That there are none is not known, so it is never fine. */
+  MailsReturned: { mails: Schema.Int },
   WorkFailed: { jobs: Schema.Int },
   /** A panel, registrar or payment provider that did not answer the last time, and how often it did not on this day. */
   SystemSilent: { module: Schema.String, calls: Schema.Int },

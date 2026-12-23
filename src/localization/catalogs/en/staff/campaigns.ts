@@ -65,6 +65,7 @@ export const campaigns = {
     waiting: "Waiting",
     ordered: "On its way",
     sent: "Sent",
+    returned: "Came back",
     failed: "Failed",
     skipped: "Left out",
   },

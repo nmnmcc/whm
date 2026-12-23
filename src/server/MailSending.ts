@@ -28,15 +28,20 @@ export const way = Effect.gen(function* () {
   return usual === null ? MailWay.cases.Nowhere.make({}) : MailWay.cases.Server.make(usual);
 }).pipe(Effect.withSpan("MailSending.way"));
 
-/** How many mails of the last seven days did not get away. */
-export const failed = Effect.gen(function* () {
+/** How many mails of the last seven days have a word on what went wrong. */
+const lately = Effect.fnUntraced(function* (trouble: typeof emailLogs.error) {
   const { read } = yield* Database;
   const { now } = yield* Office;
   return yield* read.$count(
     emailLogs,
-    and(isNotNull(emailLogs.error), gt(emailLogs.createdAt, DateTime.subtract(now, { days: 7 }))),
+    and(isNotNull(trouble), gt(emailLogs.createdAt, DateTime.subtract(now, { days: 7 }))),
   );
 });
+
+/** How many of them did not get away. */
+export const failed = lately(emailLogs.error);
+/** How many of them came back. */
+export const returned = lately(emailLogs.returned);
 
 export const state = Effect.gen(function* () {
   // With time, what did not get away is too long ago to tell of.

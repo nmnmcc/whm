@@ -32,6 +32,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   address: ["info@example.org"],
   affiliate: ["Grace Hopper"],
   amount: [money],
+  checks: [["web"], ["web", "mail"]],
   correction: [null, { kind: "credit_note", number: "CN-9" }],
   count: [1, 1200],
   backup: ["wsctl-20261221T030000Z"],
@@ -91,6 +92,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   quote: ["QUO-3"],
   rate: [25_500],
   reason: ["insufficient funds"],
+  recipient: ["ann@example.com"],
   record: RecordKind.literals,
   reference: ["ch_9"],
   refund: ["re_5"],
@@ -149,6 +151,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
 const inWords = HashSet.make(
   "_tag",
   "action",
+  "checks",
   "day",
   "document",
   "extra",

@@ -397,6 +397,7 @@ export const activity: Messages["activity"] = (format) => ({
   EntryLinksAllowed: ({ on }) =>
     on ? "自動でログインするリンクを許可しました" : "自動でログインするリンクを拒否しました",
   MailsSwitched: ({ on }) => (on ? "メールの送信を再開しました" : "すべてのメールの送信を停止しました"),
+  MailReturned: ({ reason, recipient, subject }) => `${recipient} 宛のメール「${subject}」が不達：${reason}`,
   VisitorBlocked: ({ network }) => `ログイン失敗が続いたため、${network} からのスタッフのログインを一時的に停止`,
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,

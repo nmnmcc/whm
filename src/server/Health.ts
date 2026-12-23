@@ -134,6 +134,7 @@ const looked = Effect.gen(function* () {
   const { late } = yield* Jobs.use(({ backlog }) => backlog);
   const daily = yield* DailyHistory.state;
   const mails = yield* MailSending.failed;
+  const returned = yield* MailSending.returned;
   const work = yield* read.$count(failures);
   const hooks = yield* read.query.hooks.findMany({
     where: { enabled: true, failingSince: { isNotNull: true } },
@@ -161,6 +162,7 @@ const looked = Effect.gen(function* () {
           ? []
           : [{ _tag: "MailServerClosed", address: server.address, detail: server.trouble }],
     MailsNotSent: mails > 0 ? [{ _tag: "MailsNotSent", mails }] : way === "Nowhere" ? null : [],
+    MailsReturned: returned > 0 ? [{ _tag: "MailsReturned", mails: returned }] : null,
     SenderUnproven: Array.isReadonlyArrayEmpty(senders)
       ? null
       : Array.map(

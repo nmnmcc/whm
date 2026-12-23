@@ -13,6 +13,7 @@ export const health: StaffTexts["health"] = {
       JobsWaiting: "任务按时处理",
       MailsOnlyLogged: "已设置邮件服务器",
       MailsNotSent: "邮件正常发出",
+      MailsReturned: "邮件能够送达",
       WorkFailed: "没有被放弃的任务",
       SystemSilent: "外部系统有响应",
       HookFailing: "通知正常送达",
@@ -38,6 +39,10 @@ export const health: StaffTexts["health"] = {
     MailsOnlyLogged:
       "尚未设置邮件服务器。邮件只会写入程序的日志。请添加一个用于发送的邮件账户，或请运行 wsctl 的人设置 WSCTL_SMTP_HOST。",
     MailsNotSent: (mails: Count) => plural(mails, { other: `最近七天有 ${mails.text} 封邮件未能发出。` }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        other: `最近七天有 ${mails.text} 封邮件被退回。`,
+      }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `有 ${jobs.text} 个任务已被放弃。` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, { other: `${name} 上次没有响应，一天内共 ${calls.text} 次。` }),

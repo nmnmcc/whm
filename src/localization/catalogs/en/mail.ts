@@ -514,6 +514,15 @@ export const mail: Messages["mail"] = {
         "wsctl tries every minute to connect to the server from the machine on which it runs. What it found last is here:\n{{link}}",
       ),
     },
+    StaffMailReturned: {
+      subject: "Mail to {{email}} came back",
+      body: paragraphs(
+        "The mail “{{subject}}” could not be delivered to {{email}}.",
+        given("customer", "Customer: {{customer}}"),
+        "The mail server says: {{reason}}",
+        "Mails to this address are probably not read by anybody. You are not told of others that come back from there within a month. The mail is here:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Too many failed sign-ins as {{email}}",
       body: paragraphs(
@@ -552,6 +561,7 @@ export const mail: Messages["mail"] = {
     see_project: "View project",
     see_quote: "View quote",
     see_service: "View service",
+    see_mail: "View mail",
     see_servers: "View servers",
     see_statement: "View statement",
     see_ticket: "Open ticket",

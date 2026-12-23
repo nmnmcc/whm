@@ -63,6 +63,7 @@ sent later. The links to reset a password are held back as well. Only the test s
 | To staff: named in a note                                                 | A colleague has named them with an `@`                                                                                       |
 | To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                                                                                 |
 | To staff: server no longer available, or available again                  | wsctl [looks at the server every minute](content.md#how-the-servers-are)                                                     |
+| To staff: mail came back                                                  | A mail to somebody outside of the staff [could not be delivered](#mails-that-come-back)                                      |
 | To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
 | To staff: e-invoice delivered or failed                                   | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not              |
 
@@ -77,7 +78,7 @@ staff write to somebody by hand goes in any case. Mails about domains still go t
 them, as a domain can be lost if nobody reads them.
 
 **Staff** choose in their profile what they get mails about: messages in tickets, new orders, cancellations and changed
-details of customers, failed tasks, servers that no longer answer, work on domains that is left to them, a summary of the daily work, differences
+details of customers, failed tasks, servers that no longer answer, mails to customers that come back, work on domains that is left to them, a summary of the daily work, differences
 at registrars, and [too many failed sign-ins](security.md#blocked-networks). Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.
 
@@ -197,6 +198,26 @@ Every mail that a customer got is under **Mails** of the customer. **Send again*
 went to, after you have changed it if you want. What was secret in it, such as a link to sign in, is not kept, so it is not
 sent either.
 
+### Mails that come back
+
+A mail server that takes a mail and cannot deliver it after all writes a report to the sender. wsctl understands these reports
+if it [reads the mailbox](#from-a-mailbox) of the address from which it sends, or is [handed](#from-the-mail-server) what
+arrives there. Otherwise a mail that came back counts as sent, as wsctl cannot know better.
+
+- The mail is then **Came back** in **Reports → Sent mails**, with what the server said, and so it is with the notices of a domain
+  and in a [campaign](#campaigns).
+- Whoever chose **Mails to customers that come back** in their profile gets a mail about it, unless another mail to the same
+  address came back within the last 30 days. Mails of campaigns are only counted there.
+- **Reports → Health** says how many came back in the last seven days.
+- The event **A mail came back** can [tell a program](notifications.md).
+
+wsctl still sends to such an address, as only you can find out whether it is wrong or the mailbox was full. Ask the customer
+for another one: nobody reads the invoices that go there.
+
+A report is known by its form, which RFC 3464 describes, and by the ID of the mail that it is about. What servers write in
+other forms, and reports of mails that wsctl did not send, are **Ignored** among the received mails. That a mail is only late
+is not noted.
+
 ### Templates of your own
 
 What you write again and again, write once in **Setup → Templates of your own**. Say first what it is about, as that decides
@@ -244,9 +265,9 @@ afterwards does not get it, and who closes the account or does not want news any
 out.
 
 It then goes out in portions: **Customers at once**, and after **Minutes until the next ones** the next. The page of the
-campaign says how many are waiting, on their way, sent, failed and left out, and for each customer what became of the mail
+campaign says how many are waiting, on their way, sent, [came back](#mails-that-come-back), failed and left out, and for each customer what became of the mail
 and why it failed. You can **Pause** and **Go on**, or **End early**, after which nobody else gets it. **Send the failed ones
-again** offers the same mail once more to those who did not get it, and nobody gets it twice. **Make a copy** starts a new
+again** offers the same mail once more to those for whom it did not get away, and nobody gets it twice. **Make a copy** starts a new
 draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.
 
 ### Follow-ups
@@ -417,7 +438,7 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - **New ticket** and **Answer** lead to the ticket. There, **Whole mail** leads back, for example to what was left out below
   an answer.
 - **Waits in a ticket**: its sender [has no part there](#mails-from-others).
-- **Ignored**: a program wrote it, it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
+- **Ignored**: a program wrote it, it says that a mail of yours [came back](#mails-that-come-back), it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
 - **Refused**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
 

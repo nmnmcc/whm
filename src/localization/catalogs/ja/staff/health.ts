@@ -13,6 +13,7 @@ export const health: StaffTexts["health"] = {
       JobsWaiting: "処理が時間どおりに進んでいる",
       MailsOnlyLogged: "メールサーバーが設定されている",
       MailsNotSent: "メールが送信されている",
+      MailsReturned: "メールが届いている",
       WorkFailed: "断念した処理がない",
       SystemSilent: "外部システムが応答している",
       HookFailing: "通知が届いている",
@@ -40,6 +41,10 @@ export const health: StaffTexts["health"] = {
       "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。送信用のメールアカウントを追加するか、wsctl の運用担当者に WSCTL_SMTP_HOST を設定してもらってください。",
     MailsNotSent: (mails: Count) =>
       plural(mails, { other: `過去 7 日間のメール ${mails.text} 通が送信できませんでした。` }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        other: `過去 7 日間のメール ${mails.text} 通が不達で返送されました。`,
+      }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `${jobs.text} 件の処理を断念しました。` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, {

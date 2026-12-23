@@ -994,6 +994,20 @@ const abouts = {
       },
     };
   }),
+  StaffMailReturned: Effect.fnUntraced(function* ({ logId: id }) {
+    const { read } = yield* Database;
+    const { customer, recipient, returned, subject } = yield* asked(
+      read.query.emailLogs.findFirst({
+        columns: { recipient: true, returned: true, subject: true },
+        where: { id },
+        with: { customer: { columns: { name: true } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffMailPage(id);
+    return {
+      facts: () => ({ customer: customer?.name ?? "", email: recipient, subject, reason: returned ?? "", link }),
+    };
+  }),
   StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name }) {
     const { href: link } = yield* Site.staffServersPage;
     const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ name, checks });

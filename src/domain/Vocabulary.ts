@@ -334,7 +334,7 @@ export const MailOutcome = Schema.Literals(["opened", "answered", "held", "ignor
 export type MailOutcome = typeof MailOutcome.Type;
 
 /** Why a mail is of no use. */
-export const IgnoredMail = Schema.Literals(["automatic", "own", "filtered", "too_many", "dismissed"]);
+export const IgnoredMail = Schema.Literals(["automatic", "returned", "own", "filtered", "too_many", "dismissed"]);
 export type IgnoredMail = typeof IgnoredMail.Type;
 
 /** Why a mail is not accepted. */
@@ -361,6 +361,7 @@ export const StaffNotice = Schema.Literals([
   "cancellations",
   "customers",
   "failures",
+  "mails",
   "servers",
   "todos",
   "summary",

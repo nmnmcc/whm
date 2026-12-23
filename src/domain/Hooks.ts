@@ -216,6 +216,7 @@ export const needsOfEvent = {
   ConsentGiven: "customers",
   ConsentWithdrawn: "customers",
   EmailChanged: "customers",
+  MailReturned: "customers",
   EmailVerified: "customers",
   TaxIdConfirmed: "customers",
   TaxIdUnknown: "customers",

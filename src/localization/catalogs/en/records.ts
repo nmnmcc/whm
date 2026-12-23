@@ -346,6 +346,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhonePinCompared: ({ isRight }) => (isRight ? "The right telephone PIN was said" : "A wrong telephone PIN was said"),
   EntryLinksAllowed: ({ on }) => (on ? "Allowed links that sign in" : "Refused links that sign in"),
   MailsSwitched: ({ on }) => (on ? "Let mails go out again" : "Stopped all mails"),
+  MailReturned: ({ reason, recipient, subject }) => `The mail “${subject}” to ${recipient} came back: ${reason}`,
   VisitorBlocked: ({ network }) =>
     `Nobody can sign in as staff from ${network} for a while after too many failed attempts`,
   ActingBegun: () => "Began to act for the customer",

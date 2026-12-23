@@ -515,6 +515,15 @@ export const mail: Messages["mail"] = {
         "wsctl versucht jede Minute von seinem eigenen Rechner aus, den Server zu erreichen. Das letzte Ergebnis finden Sie hier:\n{{link}}",
       ),
     },
+    StaffMailReturned: {
+      subject: "E-Mail an {{email}} zurückgekommen",
+      body: paragraphs(
+        "Die E-Mail „{{subject}}“ konnte nicht an {{email}} zugestellt werden.",
+        given("customer", "Kundenkonto: {{customer}}"),
+        "Antwort des Mailservers: {{reason}}",
+        "Vermutlich liest niemand, was an diese Adresse geht. Weitere E-Mails, die von dort zurückkommen, werden Ihnen einen Monat lang nicht gemeldet. Hier finden Sie die E-Mail:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Zu viele Fehlversuche bei der Anmeldung als {{email}}",
       body: paragraphs(
@@ -553,6 +562,7 @@ export const mail: Messages["mail"] = {
     see_project: "Projekt ansehen",
     see_quote: "Angebot ansehen",
     see_service: "Dienst ansehen",
+    see_mail: "E-Mail ansehen",
     see_servers: "Server ansehen",
     see_statement: "Kontoauszug ansehen",
     see_ticket: "Anfrage öffnen",

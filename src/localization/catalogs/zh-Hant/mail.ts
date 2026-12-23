@@ -468,6 +468,15 @@ export const mail: Messages["mail"] = {
       subject: "{{event}}",
       body: paragraphs("{{event}}", "wsctl 每分鐘都會從其所在的機器嘗試連線到該伺服器。最新結果請見：\n{{link}}"),
     },
+    StaffMailReturned: {
+      subject: "寄往 {{email}} 的郵件被退回",
+      body: paragraphs(
+        "郵件「{{subject}}」無法送達 {{email}}。",
+        given("customer", "客戶：{{customer}}"),
+        "郵件伺服器的答覆：{{reason}}",
+        "寄往該地址的郵件很可能沒有人閱讀。一個月內，該地址再有郵件退回，將不再通知您。郵件詳情：\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "以 {{email}} 登入失敗次數過多",
       body: paragraphs(
@@ -506,6 +515,7 @@ export const mail: Messages["mail"] = {
     see_project: "查看專案",
     see_quote: "查看報價單",
     see_service: "查看服務",
+    see_mail: "查看郵件",
     see_servers: "查看伺服器",
     see_statement: "查看對帳單",
     see_ticket: "開啟工單",

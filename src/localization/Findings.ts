@@ -28,6 +28,7 @@ export const findingText = (
     MailsOnlyLogged: () => own.MailsOnlyLogged,
     MailServerClosed: ({ address, detail }) => own.MailServerClosed(address, detail),
     MailsNotSent: ({ mails }) => own.MailsNotSent(format.count(mails)),
+    MailsReturned: ({ mails }) => own.MailsReturned(format.count(mails)),
     SenderUnproven: ({ domain, lacks }) => own.SenderUnproven(domain, format.list(lacks)),
     WorkFailed: ({ jobs }) => own.WorkFailed(format.count(jobs)),
     SystemSilent: ({ calls, module }) => own.SystemSilent(moduleName(module, naming), format.count(calls)),

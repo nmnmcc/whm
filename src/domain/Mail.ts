@@ -43,15 +43,21 @@ export const StaffMailEntry = Schema.Struct({
   sentAt: Schema.NullOr(Schema.DateTimeUtc),
   /** Why it is not sent. Without a reason the operator had stopped all mails. */
   error: Schema.NullOr(Schema.String),
+  /** Why a mail server gave it back after it had been sent, so that nobody has it. */
+  returned: Schema.NullOr(Schema.String),
 });
 export type StaffMailEntry = typeof StaffMailEntry.Type;
 
-/** Whether a mail has left. One is withheld while the operator has stopped all mails. */
-export const MailState = Schema.Literals(["sent", "failed", "withheld"]);
+/** Whether a mail has left, and has not come back. One is withheld while the operator has stopped all mails. */
+export const MailState = Schema.Literals(["sent", "returned", "failed", "withheld"]);
 export type MailState = typeof MailState.Type;
 
-export const mailStateOf = ({ error, sentAt }: Pick<StaffMailEntry, "error" | "sentAt">): MailState =>
-  sentAt !== null ? "sent" : error !== null ? "failed" : "withheld";
+export const mailStateOf = ({
+  error,
+  returned,
+  sentAt,
+}: Pick<StaffMailEntry, "error" | "returned" | "sentAt">): MailState =>
+  returned !== null ? "returned" : sentAt !== null ? "sent" : error !== null ? "failed" : "withheld";
 
 export const StaffMailFilter = Schema.Struct({
   /** Part of a subject or of an address. */

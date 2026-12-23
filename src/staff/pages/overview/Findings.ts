@@ -24,6 +24,10 @@ const placeOf = Finding.match({
   MailsOnlyLogged: () => ({ tag: "Mails" as const, href: StaffRoute.Mails.href() }),
   MailServerClosed: () => null,
   MailsNotSent: () => ({ tag: "Mails" as const, href: StaffRoute.Mails.href() }),
+  MailsReturned: () => ({
+    tag: "Mails" as const,
+    href: StaffRoute.Mails.href({ search: { state: "returned" } }),
+  }),
   SenderUnproven: () => null,
   WorkFailed: () => ({ tag: "Failures" as const, href: StaffRoute.Failures.href() }),
   SystemSilent: () => ({ tag: "ModuleCalls" as const, href: StaffRoute.ModuleCalls.href() }),

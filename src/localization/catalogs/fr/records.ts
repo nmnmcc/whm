@@ -429,6 +429,7 @@ export const activity: Messages["activity"] = (format) => ({
     isRight ? "Le bon code téléphonique a été donné" : "Un mauvais code téléphonique a été donné",
   EntryLinksAllowed: ({ on }) => (on ? "A autorisé les liens de connexion" : "A refusé les liens de connexion"),
   MailsSwitched: ({ on }) => (on ? "A repris l’envoi des e-mails" : "A suspendu tous les e-mails"),
+  MailReturned: ({ reason, recipient, subject }) => `E-mail « ${subject} » à ${recipient} retourné : ${reason}`,
   VisitorBlocked: ({ network }) =>
     `Connexion à l’espace de l’équipe bloquée un moment depuis ${network} après trop d’échecs`,
   ActingBegun: () => "Début d’une intervention au nom du client",

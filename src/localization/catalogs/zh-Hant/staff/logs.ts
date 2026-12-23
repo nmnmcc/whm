@@ -36,12 +36,14 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "前往客戶頁面",
     states: {
       sent: "已傳送",
+      returned: "已退回",
       failed: "未傳送",
       withheld: "已暫緩",
     },
     search: "主旨或地址",
     none: "選擇一封郵件以閱讀。",
     advice: {
+      returned: "郵件已傳送，但被郵件伺服器退回。以下是伺服器給出的原因。沒有人讀到這封郵件，請向客戶索取其他地址。",
       failed: "郵件伺服器未接受該郵件。若 wsctl 已放棄傳送，可在「失敗的工作」中重試。",
       withheld: "應傳送時郵件傳送已停用，之後也不會補發。",
     },
@@ -68,6 +70,7 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "由程式寄出，例如外出自動回覆。",
+      returned: "郵件伺服器通知，您的一封郵件無法送達。原因已記錄在該郵件中。",
       own: "來自您自己的地址。",
       filtered: "屬於不想收到的郵件。",
       too_many: "該寄件人在短時間內寄來了過多郵件。",

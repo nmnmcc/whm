@@ -386,6 +386,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhonePinCompared: ({ isRight }) => (isRight ? "报出的电话 PIN 码正确" : "报出的电话 PIN 码错误"),
   EntryLinksAllowed: ({ on }) => (on ? "允许了直接登录的链接" : "拒绝了直接登录的链接"),
   MailsSwitched: ({ on }) => (on ? "恢复了邮件发送" : "停止了所有邮件"),
+  MailReturned: ({ reason, recipient, subject }) => `发往 ${recipient} 的邮件“${subject}”被退回：${reason}`,
   VisitorBlocked: ({ network }) => `失败次数过多，暂时禁止从 ${network} 登录员工后台`,
   ActingBegun: () => "开始代客户操作",
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,

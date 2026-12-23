@@ -417,6 +417,7 @@ export const activity: Messages["activity"] = (format) => ({
     isRight ? "O PIN de telefone informado estava certo" : "O PIN de telefone informado estava errado",
   EntryLinksAllowed: ({ on }) => (on ? "Permitiu links que conectam" : "Recusou links que conectam"),
   MailsSwitched: ({ on }) => (on ? "Retomou o envio de e-mails" : "Suspendeu todos os e-mails"),
+  MailReturned: ({ reason, recipient, subject }) => `E-mail “${subject}” para ${recipient} devolvido: ${reason}`,
   VisitorBlocked: ({ network }) =>
     `Acesso da equipe bloqueado por um tempo a partir de ${network} após tentativas demais sem sucesso`,
   ActingBegun: () => "Início de ações em nome do cliente",

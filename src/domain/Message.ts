@@ -18,6 +18,7 @@ import {
   DeliveryId,
   DisputeId,
   DomainId,
+  EmailLogId,
   FailureId,
   HookDeliveryId,
   InvoiceId,
@@ -197,6 +198,8 @@ export const Message = Schema.TaggedUnion({
   StaffDispute: { disputeId: DisputeId },
   /** An e-invoice, or one of its credit and debit notes, was delivered through Peppol, or could not be. */
   StaffDelivery: { deliveryId: DeliveryId, state: DeliveryState.pick(["delivered", "failed"]) },
+  /** A mail to somebody outside of the staff could not be delivered. */
+  StaffMailReturned: { logId: EmailLogId },
   /** A server no longer takes connections where it is looked at, or does again. */
   StaffServer: { name: Schema.String, checks: Schema.NonEmptyArray(ServerCheck), isAnswering: Schema.Boolean },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
@@ -229,6 +232,7 @@ export const noticeOf = {
   StaffSummary: "summary",
   StaffDispute: "disputes",
   StaffDelivery: "einvoices",
+  StaffMailReturned: "mails",
   StaffServer: "servers",
   StaffVisitorBlocked: "security",
   StaffDomains: "domains",
@@ -312,6 +316,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffEvent: "staff",
   StaffDispute: "staff",
   StaffDelivery: "staff",
+  StaffMailReturned: "staff",
   StaffServer: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",

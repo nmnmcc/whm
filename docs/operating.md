@@ -156,7 +156,7 @@ The tabs of **Overview** after the first page are for the staff themselves. Ever
 ## Watching it
 
 **Reports → Health** is the page to open first. It says what is not well, with the way to where you see more: a server does
-not [answer](content.md#how-the-servers-are), the daily work did not run, jobs wait, no mail server is set up or mails did not leave, work was given up, a panel, registrar or
+not [answer](content.md#how-the-servers-are), the daily work did not run, jobs wait, no mail server is set up, mails did not leave or [came back](mail.md#mails-that-come-back), work was given up, a panel, registrar or
 payment provider does not answer, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has ended, something
 is in test mode, wsctl has not made a
 [backup](#backups-by-wsctl) for more than 26 hours although you have set where they go, or somebody who may do everything
