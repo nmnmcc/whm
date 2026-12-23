@@ -23,6 +23,7 @@ import * as Invoices from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import { verifyRegistrant } from "./Places.ts";
+import { abilitiesOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
@@ -110,7 +111,8 @@ export const enterDomain = Effect.fn("Entering.enterDomain")(function* (input: N
   if (!offered) return yield* refuse("domain_not_offered");
   const registrant = yield* verifyRegistrant(values.registrant);
   if (Predicate.isNotNull(language) && !isInternational(name)) return yield* refuse("domain_language");
-  if (!Array.every(agreedExtras, ({ extra }) => canHave(registrar, extra)))
+  const abilities = yield* abilitiesOf(registrar);
+  if (!Array.every(agreedExtras, ({ extra }) => canHave(abilities, extra)))
     return yield* refuse("domain_extra_not_offered");
   const { id } = yield* known(
     first(

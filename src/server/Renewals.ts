@@ -253,10 +253,13 @@ interface Term {
  * What is charged for renewing a domain after its expiry. Once a renewal is
  * paid the fee is too, although the registrar may still be busy with it.
  */
-const feeNow = (domain: Domains.Domain, extension: Pricing.OfferedExtension): Option.Option<LateTerm> =>
+const feeNow = (domain: Domains.Domain, extension: Pricing.OfferedExtension) =>
   Domains.awaitsRenewal(domain)
-    ? Option.none()
-    : Array.findFirst(Domains.lateTerms(domain, extension), ({ fee, stage }) => stage === domain.status && fee > 0);
+    ? Effect.succeedNone
+    : Effect.map(
+        Domains.lateTerms(domain, extension),
+        Array.findFirst(({ fee, stage }) => stage === domain.status && fee > 0),
+      );
 
 /** What a renewal of a domain costs: its years, its extras during them, and a fee if it has expired. */
 const domainLines = Effect.fnUntraced(function* (
@@ -269,7 +272,7 @@ const domainLines = Effect.fnUntraced(function* (
   const { terms, wording } = buyer;
   const taxed = { taxable: settings.taxDomains };
   const { extras, id, name } = domain;
-  const late = feeNow(domain, extension);
+  const late = yield* feeNow(domain, extension);
   const kept = Array.filter(
     extras,
     ({ endsOn, recurringAmount, status: state }) =>
@@ -319,16 +322,16 @@ const mostYears = 10;
  * price, or from when on. There are none if it is too late, or if nobody has
  * ever said what it costs.
  */
-const offersFor = (
+const offersFor = Effect.fnUntraced(function* (
   domain: Domains.Domain,
   extension: Pricing.OfferedExtension,
   { terms }: Pricing.Buyer,
   { settings, today }: Pick<Office["Service"], "settings" | "today">,
-) => {
+) {
   const { expiresOn, nextDue, recurringAmount, status, years: usual } = domain;
   const taxed = { taxable: settings.taxDomains };
   const isInTime =
-    status === "active" || Array.some(Domains.lateTerms(domain, extension), ({ stage }) => stage === status);
+    status === "active" || Array.some(yield* Domains.lateTerms(domain, extension), ({ stage }) => stage === status);
   // The price list says nothing about a name for which the registry wants more.
   const prices = Predicate.isNull(domain.premium) ? extension.prices : [];
   const listed = Array.flatMap(prices, ({ renew, years }) =>
@@ -355,7 +358,7 @@ const offersFor = (
           ({ years }) => CalendarDate.addYears(nextDue, years) <= CalendarDate.addYears(today, mostYears),
         ),
       };
-};
+});
 
 const termFrom = ({ nextDue: start }: Domains.Domain, { amount, years }: Pick<Term, "amount" | "years">): Term => ({
   amount,
@@ -386,8 +389,8 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ id, search
     entries,
     Effect.fnUntraced(function* (domain) {
       const extension = yield* extensionOf(domain);
-      const { from, offers } = offersFor(domain, extension, buyer, office);
-      const fee = Option.map(feeNow(domain, extension), (term) =>
+      const { from, offers } = yield* offersFor(domain, extension, buyer, office);
+      const fee = Option.map(yield* feeNow(domain, extension), (term) =>
         charged(term.fee, buyer.terms, { taxable: office.settings.taxDomains }),
       );
       return {
@@ -428,7 +431,7 @@ export const shortest = Effect.fn("Renewals.shortest")(function* (ids: ReadonlyA
         Effect.succeed(Array.findFirst(found, (one) => one.id === id).pipe(Option.getOrUndefined)),
       );
       const { offers } = isLiveDomain(domain.status)
-        ? offersFor(domain, yield* extensionOf(domain), buyer, office)
+        ? yield* offersFor(domain, yield* extensionOf(domain), buyer, office)
         : { offers: [] };
       return { id, name: domain.name, years: Option.getOrNull(Option.map(Array.head(offers), Struct.get("years"))) };
     }),
@@ -454,7 +457,7 @@ export const priced = Effect.fn("Renewals.priced")(function* (renewals: Cart["re
       const domain = Array.findFirst(domains, ({ id }) => id === domainId);
       if (Option.isNone(domain)) return yield* new Refused({ rule: "domain_not_renewable", part });
       const extension = yield* extensionOf(domain.value);
-      const { offers } = offersFor(domain.value, extension, buyer, office);
+      const { offers } = yield* offersFor(domain.value, extension, buyer, office);
       const offer = Array.findFirst(offers, (one) => one.years === years);
       if (Option.isNone(offer)) return yield* new Refused({ rule: "domain_not_renewable", part });
       const term = termFrom(domain.value, offer.value);
@@ -992,7 +995,7 @@ export const expire = Effect.fn("Renewals.expire")(function* (id: DomainId) {
   const { expiresOn, status } = domain;
   if (!isLiveDomain(status) || Predicate.isNull(expiresOn) || Domains.awaitsRenewal(domain)) return;
   const buyer = yield* Pricing.buyerOf(customer);
-  const late = Domains.lateTerms(domain, yield* Pricing.findExtension(buyer, domain.extension));
+  const late = yield* Domains.lateTerms(domain, yield* Pricing.findExtension(buyer, domain.extension));
   const stage = stageAfter(late, CalendarDate.daysUntil(expiresOn, today));
   if (Option.isNone(stage)) yield* Domains.ended(domain, "expired");
   else if (stage.value.stage !== status) yield* enter(domain, stage.value, buyer);

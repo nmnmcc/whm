@@ -6,7 +6,7 @@ import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import type { Cycle } from "#domain/Cycle";
 import type { ProductGroupId, ProductId } from "#domain/Ids";
-import { PanelName, PanelPlan } from "#domain/Modules";
+import { PanelPlan } from "#domain/Modules";
 import { convert } from "#domain/Money";
 import type { Prices } from "#domain/Prices";
 import {
@@ -33,6 +33,7 @@ import {
   recommendations,
   services,
 } from "./database/schema/index.ts";
+import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import { ownTemplate } from "./Templates.ts";
@@ -69,15 +70,10 @@ export const list = Database.use(({ read }) =>
 );
 
 const Plan = Schema.toCodecJson(PanelPlan);
-const StoredPlan = Schema.Struct({ name: PanelName, settings: Schema.Json });
 
-const planColumns = Effect.fnUntraced(function* (plan: PanelPlan) {
-  const { name, settings } = yield* Schema.encodeEffect(Plan)(plan).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(StoredPlan)),
-    Effect.orDie,
-  );
-  return { module: name, moduleSettings: settings };
-});
+/** What a product tells its panel, which says what is wrong with it now, and not when the first account is made. */
+const planColumns = ({ name, settings }: PanelPlan) =>
+  Effect.map(Modules.checkedPlan(name, settings), (moduleSettings) => ({ module: name, moduleSettings }));
 
 /** What each way to deliver a product sets. The others are cleared. */
 const deliveryColumns = (delivery: Delivery) => {

@@ -1,10 +1,10 @@
 /** The values of reports as their readers see them. */
-import { Array, Predicate, Record, Result, Schema } from "effect";
+import { Array, Predicate, Record, Result } from "effect";
 
 import { CreditReason } from "#domain/Credit";
 import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
 import { endonyms } from "#domain/Language";
-import { type NamedModules, PanelName, panels, RegistrarName, registrars } from "#domain/Modules";
+import type { ModuleKind, NamedModules } from "#domain/Modules";
 import type { PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
 import { Suspension } from "#domain/Suspension";
@@ -14,34 +14,29 @@ import type { Messages } from "./Messages.ts";
 import { shownText } from "./Shown.ts";
 import type { Words } from "./Words.ts";
 
-const isPanel = Schema.is(PanelName);
-const isRegistrar = Schema.is(RegistrarName);
-
 /** What names modules: those that plugins bring, and the language of the reader. */
 export interface Naming {
   readonly modules: NamedModules;
   readonly translate: (text: Translated) => string;
 }
 
-/** The payment providers that were ever set up, to choose from. */
-export const gatewayChoices = ({ modules, translate }: Naming) =>
-  Array.filterMap(Record.toEntries(modules), ([value, { kind, label }]) =>
-    kind === "gateway" ? Result.succeed({ value, label: translate(label) }) : Result.failVoid,
-  );
+const choicesAmong =
+  (wanted: ModuleKind) =>
+  ({ modules, translate }: Naming) =>
+    Array.filterMap(Record.toEntries(modules), ([value, { kind, label }]) =>
+      kind === wanted ? Result.succeed({ value, label: translate(label) }) : Result.failVoid,
+    );
 
-/**
- * What people call a panel, a registrar, or a module of a plugin. One whose
- * plugin is gone is called by the name that is stored.
- */
+/** The payment providers that were ever set up, to choose from. */
+export const gatewayChoices = choicesAmong("gateway");
+
+/** The same of the registrars, for the staff. */
+export const registrarChoices = choicesAmong("registrar");
+
+/** What people call a module of a plugin. One whose plugin is gone is called by the name that is stored. */
 export const moduleName = (name: string, { modules, translate }: Naming): string => {
   const brought = modules[name];
-  return brought !== undefined
-    ? translate(brought.label)
-    : isRegistrar(name)
-      ? registrars[name].label
-      : isPanel(name)
-        ? panels[name].label
-        : name;
+  return brought === undefined ? name : translate(brought.label);
 };
 
 /** The name that the operator gave a way to pay in the language of the reader, if it has one there. */

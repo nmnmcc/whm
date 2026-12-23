@@ -57,7 +57,6 @@ import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
 import {
   type Event,
-  Gateways,
   type Holder,
   type Keeping,
   type Kept,
@@ -84,6 +83,7 @@ import {
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import { verifyArea } from "./Places.ts";
+import { Registry } from "./plugins/Registry.ts";
 import * as PaymentTokens from "./security/PaymentTokens.ts";
 import { Vault } from "./security/Vault.ts";
 import { forwardPage, keptPage, notificationsPage, payMethodsPage, returnPage } from "./Site.ts";
@@ -916,7 +916,7 @@ export const collect = Effect.fn("Payments.collect")(function* (id: PayableId, m
  * look the same.
  */
 const providerNamed = Effect.gen(function* () {
-  const modules = yield* Gateways;
+  const { gateway: modules } = yield* Registry;
   return (gateway: string): gateway is GatewayName => Schema.is(GatewayName)(gateway) && modules.has(gateway);
 });
 
@@ -1070,7 +1070,7 @@ export const available = remembering<ReadonlyArray<GatewayName>>()(
 
 /** Ways to pay as customers see them, in their order. */
 export const seen = (names: ReadonlyArray<GatewayName>) =>
-  Effect.map(Effect.all([Ways.list, Gateways]), ([all, modules]) =>
+  Effect.map(Effect.all([Ways.list, Registry]), ([all, { gateway: modules }]) =>
     Array.filterMap(all, ({ gateway, name }) => {
       const module = modules.get(gateway);
       return module !== undefined && Array.contains(names, gateway)

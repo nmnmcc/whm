@@ -10,15 +10,16 @@ import { questionsWith } from "#domain/RegistryFields";
 import { Assortment } from "#domain/Selling";
 import { CartQuote } from "#domain/Store";
 import { Email, HostName } from "#domain/Text";
+import { Registrars } from "#plugin/Testing";
 import * as Domains from "#server/Domains";
 import * as Management from "#server/Management";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Selling from "#server/Selling";
 import * as Store from "#server/Store";
 
-import { valuesOf } from "../support/registrars.ts";
 import * as World from "../support/world.ts";
 
+const { valuesOf } = Registrars;
 const exact = { onExcessProperty: "error" } as const;
 const american = HostName.make("example.us");
 const australian = HostName.make("example.com.au");

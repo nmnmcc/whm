@@ -27,7 +27,7 @@ import { HandAction, type ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isPaying } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
-import { type MachineAction, type PanelName, type Shortcut, shortcutsOf } from "#domain/Modules";
+import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
 import { type NewMailbox, type PanelAbilities, PanelWork } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
@@ -49,9 +49,9 @@ import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
-import { logged } from "./Modules.ts";
+import { logged, panelInUse } from "./Modules.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
-import * as Panel from "./modules/Panel.ts";
+import type * as Panel from "./modules/Panel.ts";
 import {
   Account,
   asked,
@@ -66,6 +66,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
+import * as Registry from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
@@ -170,7 +171,6 @@ const heldOf = ({ domain, id, moduleData, username }: Services.Service): Panel.H
  */
 const panelOf = Effect.fnUntraced(function* (service: Services.Service) {
   const { read } = yield* Database;
-  const drivers = yield* Panel.Panels;
   const { module, moduleSettings } = (yield* Services.productOf(service)) ?? { module: null, moduleSettings: {} };
   const server = Predicate.isNull(service.serverId)
     ? undefined
@@ -178,7 +178,10 @@ const panelOf = Effect.fnUntraced(function* (service: Services.Service) {
   const place =
     server === undefined || Predicate.isNull(module)
       ? undefined
-      : { module, panel: yield* drivers[module].open(yield* serverOf(server), moduleSettings) };
+      : {
+          module,
+          panel: yield* (yield* Registry.panelOf(module)).driver.open(yield* serverOf(server), moduleSettings),
+        };
   return { service, place, byHand: Predicate.isNull(module) };
 });
 
@@ -330,8 +333,10 @@ const perform = <A, E1, R1, E2, R2>(subject: Subject, action: Action<A, E1, R1, 
  * A name for an account: what can be recognized of the domain, and a few
  * random characters, so that it meets no other account of the panel.
  */
-const usernameFor = Effect.fnUntraced(function* (module: PanelName, domain: string | null) {
-  const { [module]: driver } = yield* Panel.Panels;
+const usernameFor = Effect.fnUntraced(function* (
+  { reservedPrefixes, usernameLength }: Panel.Nature,
+  domain: string | null,
+) {
   const plain = pipe(
     domain ?? "",
     String.replace(/^www\.(?=.*\.)/, ""),
@@ -340,15 +345,15 @@ const usernameFor = Effect.fnUntraced(function* (module: PanelName, domain: stri
   );
   const { settings } = yield* Office;
   const isReserved = (name: string) =>
-    String.isEmpty(name) || Array.some(driver.reservedPrefixes, (prefix) => String.startsWith(prefix)(name));
+    String.isEmpty(name) || Array.some(reservedPrefixes, (prefix) => String.startsWith(prefix)(name));
   if (settings.accountNames === "random") {
     // It begins with a letter, as names of a domain do.
-    const length = Math.min(8, driver.usernameLength);
+    const length = Math.min(8, usernameLength);
     const name = (yield* Tokens.text(1, Tokens.letters)) + (yield* Tokens.text(length - 1, Tokens.lettersAndDigits));
     return isReserved(name) ? String.slice(0, length)(`u${name}`) : name;
   }
   const suffix = yield* Tokens.text(4, Tokens.lettersAndDigits);
-  return String.slice(0, driver.usernameLength - suffix.length)(isReserved(plain) ? `u${plain}` : plain) + suffix;
+  return String.slice(0, usernameLength - suffix.length)(isReserved(plain) ? `u${plain}` : plain) + suffix;
 });
 
 /** Puts the servers with room in the order in which they take new services. */
@@ -457,13 +462,14 @@ const assign = Effect.fnUntraced(function* (service: Services.Service) {
   const { settings } = yield* Office;
   const product = yield* Services.productOf(service);
   if (product === undefined || Predicate.isNull(product.module)) return;
+  const { nature } = yield* panelInUse(product.module);
   // An add-on is best at the server of the service that it is for.
   const preferred = Predicate.isNull(service.parentId)
     ? null
     : (yield* Services.serviceFrom(service.parentId)).serverId;
   yield* Services.update(service.id, {
     serverId: service.serverId ?? (yield* takeServer(product.module, product.serverGroup, preferred)),
-    username: service.username === "" ? yield* usernameFor(product.module, service.domain) : service.username,
+    username: service.username === "" ? yield* usernameFor(nature, service.domain) : service.username,
     password:
       service.password ??
       (yield* vault.seal(
@@ -800,15 +806,18 @@ const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
 export const abilities = Effect.fn("Provisioning.abilities")(function* (subject: Subject) {
   return yield* running(subject).pipe(
     Effect.flatMap(({ module, panel }) =>
-      Effect.map(Effect.filter(Struct.keys(panel.act ?? {}), mayDo), (actions): PanelAbilities => ({
-        login: panel.login !== undefined,
-        mailboxes: panel.addMailbox !== undefined,
-        listsMailboxes: panel.mailboxes !== undefined,
-        shortcuts: panel.login === undefined ? [] : shortcutsOf(module),
-        usage: panel.usage !== undefined,
-        password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
-        actions,
-      })),
+      Effect.gen(function* () {
+        const { nature } = yield* Registry.panelOf(module);
+        return {
+          login: panel.login !== undefined,
+          mailboxes: panel.addMailbox !== undefined,
+          listsMailboxes: panel.mailboxes !== undefined,
+          shortcuts: panel.login === undefined ? [] : nature.shortcuts,
+          usage: panel.usage !== undefined,
+          password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
+          actions: yield* Effect.filter(Struct.keys(panel.act ?? {}), mayDo),
+        } satisfies PanelAbilities;
+      }),
     ),
     Effect.catchTag(["ModuleError", "Refused"], () =>
       Effect.succeed({
@@ -845,7 +854,8 @@ export const act = Effect.fn("Provisioning.act")(function* (subject: Subject, ac
 /** A link that signs someone in to the panel of a service. */
 export const login = Effect.fn("Provisioning.login")(function* (subject: Subject, to: Shortcut | null) {
   const { module, panel, service } = yield* running(subject);
-  if (panel.login === undefined || (to !== null && !Array.contains(shortcutsOf(module), to))) {
+  const { nature } = yield* Registry.panelOf(module);
+  if (panel.login === undefined || (to !== null && !Array.contains(nature.shortcuts, to))) {
     return yield* refuse("module_unavailable");
   }
   const url = yield* panel
@@ -881,9 +891,9 @@ export const usageUnlogged = Effect.fn("Provisioning.usageUnlogged")((subject: S
 /** A server with its driver. */
 const reach = Effect.fnUntraced(function* (id: ServerId) {
   const { read } = yield* Database;
-  const drivers = yield* Panel.Panels;
   const server = yield* inquiry(asked(read.query.servers.findFirst({ where: { id } })));
-  return { driver: drivers[server.module], server: yield* serverOf(server) };
+  const { driver } = yield* Registry.panelOf(server.module);
+  return { driver, server: yield* serverOf(server) };
 });
 
 /** Signs whoever asks in to the panel of a server, as the user of wsctl there. */

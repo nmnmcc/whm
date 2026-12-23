@@ -13,6 +13,7 @@ import {
 } from "effect/http";
 
 import { Fingerprint } from "#domain/Servers";
+import type { HostName } from "#domain/Text";
 
 import { calls, measured } from "../Measures.ts";
 import { ModuleError, unreachable } from "./ModuleError.ts";
@@ -22,7 +23,7 @@ import { ModuleError, unreachable } from "./ModuleError.ts";
  * others are for panels whose certificate is not valid, such as one that they
  * signed themselves: each takes only the certificate that staff trust, and
  * none while there is none. `outward` is for addresses that someone typed in,
- * and goes only where `Reach` admits. They share no connection.
+ * and never goes to a server that is visited. They share no connection.
  */
 export class Http extends Context.Service<
   Http,
@@ -32,6 +33,13 @@ export class Http extends Context.Service<
     readonly outward: HttpClient.HttpClient;
   }
 >()("wsctl/server/modules/Http") {}
+
+/**
+ * The host of a server that staff have set up, while a panel is asked about
+ * it. Such a server is reached wherever it is, also in the network of the
+ * operator, and every other address only where `Reach` admits.
+ */
+export const Visited = Context.Reference<HostName | null>("wsctl/server/modules/Visited", { defaultValue: () => null });
 
 /** The client for a server, by whether its certificate has to be valid and else which one is trusted. */
 export const clientFor = (

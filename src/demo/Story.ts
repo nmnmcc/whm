@@ -11,7 +11,7 @@ import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NetworkIssueInput } from "#domain/Content";
 import { Agreed } from "#domain/Discount";
-import { ModuleInput, RegistrarInput } from "#domain/Modules";
+import { ModuleInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
 import { CurrencyCode, Slug } from "#domain/Text";
@@ -231,7 +231,7 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
   yield* putEarlier;
   yield* setup.saveSettings({ payload: { dailyHour: 0 } });
   yield* setup.saveRegistrar({
-    payload: yield* given(RegistrarInput, {
+    payload: yield* given(ModuleInput, {
       name: "namesilo",
       enabled: true,
       settings: { sandbox: true, apiKey: Redacted.make("played") },

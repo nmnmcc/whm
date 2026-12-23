@@ -9,7 +9,7 @@ import { Array, Effect, Predicate, Schema } from "effect";
 import type { DomainAction } from "#domain/Activity";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import type { DomainJob } from "#domain/Job";
-import { Ability, isAble } from "#domain/Modules";
+import { Ability } from "#domain/Modules";
 
 import { Actor } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
@@ -18,8 +18,9 @@ import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
-import type { Registrar } from "./modules/Registrar.ts";
+import type { Nature, Registrar } from "./modules/Registrar.ts";
 import { auditAccount, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
+import { abilitiesOf, registrarOf } from "./plugins/Registry.ts";
 
 /** A domain and whose it is. One that belongs to someone else is not found. */
 export interface Subject {
@@ -28,10 +29,14 @@ export interface Subject {
 }
 
 /** The registrar of a domain. Without one staff do what is to be done. */
-const registrarOf = ({ registrar: name }: Domains.Domain) =>
+const registrarAt = ({ registrar: name }: Domains.Domain) =>
   Predicate.isNull(name)
     ? refuse("module_unavailable")
-    : Effect.map(Modules.registrar(name), (opened) => ({ name, opened }));
+    : Effect.map(Effect.all([registrarOf(name), Modules.registrar(name)]), ([{ nature }, opened]) => ({
+        name,
+        nature,
+        opened,
+      }));
 
 /** What only some registrars can do. Nobody is offered it elsewhere, so its absence here is the mistake of a driver. */
 export const offered = <A>(extra: A | undefined) =>
@@ -50,8 +55,9 @@ export const allow = (action: DomainAction) =>
       return yield* refuse("only_staff");
     }
     yield* inState(action)(domain);
-    const isOffered = !Schema.is(Ability)(action) || isAble(domain.registrar, action);
-    return isOffered ? undefined : yield* refuse("module_unavailable");
+    if (!Schema.is(Ability)(action)) return undefined;
+    const abilities = yield* abilitiesOf(domain.registrar);
+    return abilities === null || !Array.contains(abilities, action) ? yield* refuse("module_unavailable") : undefined;
   });
 
 interface Action<P, A, E1, R1, E2, R2> {
@@ -77,7 +83,7 @@ export const perform = <P, A, E1, R1, E2, R2>(
         }),
       ),
     );
-    const { name: module, opened } = yield* registrarOf(domain);
+    const { name: module, opened } = yield* registrarAt(domain);
     const answer = yield* ask(opened, prepared).pipe(Modules.logged(module, name, domain.name, domain.customerId));
     // Another customer may have taken it over in the meantime.
     yield* operation(
@@ -97,11 +103,11 @@ export const consult = Effect.fn("Registrars.consult")(function* <A, E, R>(
   { customerId, id }: Subject,
   action: string,
   check: (domain: Domains.Domain) => Effect.Effect<unknown, E, R>,
-  ask: (registrar: Registrar, domain: Domains.Domain) => Effect.Effect<A, ModuleError>,
+  ask: (registrar: Registrar, domain: Domains.Domain, nature: Nature) => Effect.Effect<A, ModuleError>,
 ) {
   const domain = yield* inquiry(ofAccount(customerId)(Effect.tap(Domains.domainOf(id), check)));
-  const { name: module, opened } = yield* registrarOf(domain);
-  return yield* ask(opened, domain).pipe(Modules.logged(module, action, domain.name, domain.customerId));
+  const { name: module, nature, opened } = yield* registrarAt(domain);
+  return yield* ask(opened, domain, nature).pipe(Modules.logged(module, action, domain.name, domain.customerId));
 });
 
 /** A domain of the account, as whoever does something with it finds it. */

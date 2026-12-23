@@ -14,6 +14,10 @@ type Brought = ModuleKind | "listener";
 const ended: Record<Brought, string> = {
   gateway: "Customers can no longer pay through it. Payments under way still arrive and can be refunded.",
   authority: "It is no longer asked about VAT numbers.",
+  panel: "Nothing new is set up on the servers of its panels. What is there already goes on as before.",
+  registrar:
+    "No new domains are registered through it. wsctl no longer reaches the domains that are there, so they are not renewed either.",
+  accessPoint: "E-invoices are no longer delivered through it.",
   listener: "It no longer acts on what happens in wsctl.",
 };
 
@@ -391,6 +395,7 @@ export const setup = {
     empty: "There is no server yet. Without one, staff set up every service themselves.",
     panel: "Panel",
     panelHint: "It cannot be changed later.",
+    noPanels: "No plugin that brings a panel is switched on. Switch one on under Setup → Plugins.",
     group: "Group",
     groupHint:
       "A product can be set up on any server of a group. How the group fills is said below the list of servers.",
@@ -410,28 +415,6 @@ export const setup = {
     port: "Port",
     usualPort: "The usual one",
     username: "User name",
-    keyInstead: "Leave it empty to use a secret key.",
-    secretKey: "Secret key",
-    secretKeyHint: "Made on the server with “plesk bin secret_key --create”.",
-    tokenName: "Name of the API token",
-    tokenNameHint: "With its user, such as root@pam!billing.",
-    token: "API token",
-    apiKey: "API key",
-    apiKeyHint: "In Virtualizor under API Credentials > List API Pairs.",
-    apiPassword: "API password",
-    apiId: "API ID",
-    apiIdHint: "In SolusVM under Configuration > API Access, added for the IP address of this server.",
-    password: "Password",
-    passwordHint: "Better a login key than the password of the account.",
-    email: "E-mail address",
-    apiKeyInstead: "Leave it empty to use an API key.",
-    interworxKeyHint: "Made in NodeWorx under NodeWorx › API Key, with its first and last line.",
-    accessKey: "Access key",
-    hestiaKeyHint: "Made by the first administrator under Access Keys, for all commands.",
-    masterAdministrator: "The master administrator, such as root. Virtualmin lets nobody else use its remote API.",
-    organisationId: "Organisation ID",
-    organisationIdHint: "The ID of your own organisation in Enhance, to which the customers belong.",
-    enhanceTokenHint: "An access token with the role SuperAdmin, made in the control panel of Enhance.",
     verified: "Check its certificate",
     verifiedHint:
       "Switch this off only for a certificate that the server made itself. wsctl then asks you whether you trust the one that it shows.",
@@ -569,11 +552,6 @@ export const setup = {
     doesNothing: "Nothing yet",
   },
   modules: {
-    about: {
-      namecheap: "You need an API key there, and have to let this server in.",
-      namesilo: "You need an API key there.",
-      resellerclub: "You need an account as a reseller there, and an API key.",
-    },
     unset: "Not set up yet",
     inUse: "In use",
     way: {
@@ -730,7 +708,14 @@ export const setup = {
     version: (version: string) => `Version ${version}`,
     on: "On",
     off: "Off",
-    kind: { plugin: "Plugin", gateway: "Payment provider", authority: "Tax authority" },
+    kind: {
+      plugin: "Plugin",
+      gateway: "Payment provider",
+      authority: "Tax authority",
+      panel: "Panel",
+      registrar: "Registrar",
+      accessPoint: "Access point",
+    },
     /** What it is told of, by the names that hooks have for it. */
     hears: (events: string): string => `Acts on: ${events}`,
     failed: (time: string) => `A call failed on ${time}`,
@@ -758,10 +743,6 @@ export const setup = {
     use: "Deliver e-invoices through it",
     useHint:
       "Each document is handed over when it is issued. Whether it arrived is asked until it has. One that could not be delivered is in Failed work, from where it can be sent again.",
-    about: {
-      einvoicebe:
-        "An access point in Belgium with a documented API. A sandbox company there sends every document to its own e-mail address instead of through Peppol.",
-    },
   },
   /** Who can make an account. */
   registration: {

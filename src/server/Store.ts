@@ -377,26 +377,29 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) 
   const found = yield* Pricing.findExtensions(buyer);
   const taxed = { taxable: settings.taxDomains };
   const shown = (price: Amount | null) => (Predicate.isNull(price) ? null : charged(price, buyer.terms, taxed));
-  return pipe(
-    found,
-    Array.map(({ late, prices, ...extension }): StoreExtension => ({
-      extension: extension.tld,
-      ...Struct.pick(extension, ["authCodeRequired", "label", "shortest", "longest"]),
-      international: Pricing.isInternationalAt(settings, extension.registrar),
-      categories: Array.map(extension.categories, Struct.get("id")),
-      extras: Array.map(Pricing.extrasAt(extension.registrar, extension), ({ extra, price }) => ({
-        extra,
-        price: charged(price, buyer.terms, taxed),
-      })),
-      late: Array.map(late, (term) => ({ ...term, fee: charged(term.fee, buyer.terms, taxed) })),
-      prices: Array.map(prices, ({ register, renew, transfer, years }) => ({
-        years,
-        register: shown(register),
-        transfer: shown(transfer),
-        renew: shown(renew),
-      })),
-    })),
-    Array.filter(({ prices }) => prices.length > 0),
+  const sold = Array.filter(found, ({ prices }) => prices.length > 0);
+  return yield* Effect.forEach(
+    sold,
+    Effect.fnUntraced(function* ({ late, prices, ...extension }) {
+      const { registrar } = extension;
+      return {
+        extension: extension.tld,
+        ...Struct.pick(extension, ["authCodeRequired", "label", "shortest", "longest"]),
+        international: yield* Pricing.isInternationalAt(settings, registrar),
+        categories: Array.map(extension.categories, Struct.get("id")),
+        extras: Array.map(yield* Pricing.extrasAt(registrar, extension), ({ extra, price }) => ({
+          extra,
+          price: charged(price, buyer.terms, taxed),
+        })),
+        late: Array.map(late, (term) => ({ ...term, fee: charged(term.fee, buyer.terms, taxed) })),
+        prices: Array.map(prices, ({ register, renew, transfer, years }) => ({
+          years,
+          register: shown(register),
+          transfer: shown(transfer),
+          renew: shown(renew),
+        })),
+      } satisfies StoreExtension;
+    }),
   );
 });
 

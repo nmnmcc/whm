@@ -18,6 +18,7 @@ import {
   HashSet,
   Layer,
   Option,
+  Predicate,
   Record,
   Redacted,
   Ref,
@@ -49,7 +50,7 @@ import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
-import { type MachineAction, notificationsPath, type PanelPlan } from "#domain/Modules";
+import { type MachineAction, notificationsPath } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { Kept, MoneyMoved } from "#domain/MoneyMoved";
 import type { Person } from "#domain/Person";
@@ -82,14 +83,13 @@ import * as Ledger from "#server/Ledger";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
-import * as AccessPoint from "#server/modules/AccessPoint";
+import type * as AccessPoint from "#server/modules/AccessPoint";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
-import * as Gateway from "#server/modules/Gateway";
+import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import { ModuleError, refused } from "#server/modules/ModuleError";
-import * as Panel from "#server/modules/Panel";
-import * as Registrar from "#server/modules/Registrar";
+import type * as Panel from "#server/modules/Panel";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
@@ -97,7 +97,9 @@ import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { verifyArea } from "#server/Places";
 import { bundled } from "#server/plugins/Bundled";
+import * as Enrolment from "#server/plugins/Enrolment";
 import * as Loader from "#server/plugins/Loader";
+import { Registry } from "#server/plugins/Registry";
 import { Postman } from "#server/Postman";
 import * as Registration from "#server/Registration";
 import { Releases } from "#server/Releases";
@@ -298,91 +300,86 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
     ]),
 });
 
+/** What a product says of its accounts under a name of its settings. */
+const settingIn = (settings: Schema.Json, name: string): string => {
+  const said = Predicate.hasProperty(settings, name) ? settings[name] : "";
+  return Predicate.isString(said) ? said : "";
+};
+
+const actingAt = (outside: Outer) => {
+  const acting = (action: MachineAction) => (account: Panel.Account) => changeAccount(outside, action, account, {});
+  return {
+    start: acting("start"),
+    shutdown: acting("shutdown"),
+    reboot: acting("reboot"),
+    reinstall: acting("reinstall"),
+  };
+};
+
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
-const machines = (outside: Outer) =>
-  Panel.define("proxmox", {
-    usernameLength: 8,
-    reservedPrefixes: [],
-    test: () => called(outside, "test"),
-    open: (_, { guest }) => {
-      const acting = (action: MachineAction) => (account: Panel.Account) => changeAccount(outside, action, account, {});
-      return {
-        ...played(outside, guest),
-        usage: () =>
-          Effect.as(answering(outside), {
-            diskMegabytes: 1536.4,
-            diskLimit: 20_480,
-            trafficMegabytes: null,
-            trafficLimit: null,
-          }),
-        act: {
-          start: acting("start"),
-          shutdown: acting("shutdown"),
-          reboot: acting("reboot"),
-          reinstall: acting("reinstall"),
-        },
-      };
-    },
-  });
+const machines = (outside: Outer): Panel.PanelDriver => ({
+  test: () => called(outside, "test"),
+  open: (_, settings) =>
+    Effect.succeed({
+      ...played(outside, settingIn(settings, "guest")),
+      usage: () =>
+        Effect.as(answering(outside), {
+          diskMegabytes: 1536.4,
+          diskLimit: 20_480,
+          trafficMegabytes: null,
+          trafficLimit: null,
+        }),
+      act: actingAt(outside),
+    }),
+});
 
 /** Machines in a cloud that chooses their passwords itself. */
-const cloud = (outside: Outer) =>
-  Panel.define("hetzner", {
-    usernameLength: 8,
-    test: () => called(outside, "test"),
-    open: (_, { serverType }) => {
-      const acting = (action: MachineAction) => (account: Panel.Account) => changeAccount(outside, action, account, {});
-      return {
-        ...Struct.omit(played(outside, serverType), ["setPassword", "addMailbox"]),
-        newPassword: (account) =>
-          Effect.as(
-            changeAccount(outside, "new password", account, { password: chosenElsewhere }),
-            Redacted.make(chosenElsewhere),
-          ),
-        act: {
-          start: acting("start"),
-          shutdown: acting("shutdown"),
-          reboot: acting("reboot"),
-          reinstall: acting("reinstall"),
-        },
-      };
-    },
-  });
+const cloud = (outside: Outer): Panel.PanelDriver => ({
+  test: () => called(outside, "test"),
+  open: (_, settings) =>
+    Effect.succeed({
+      ...Struct.omit(played(outside, settingIn(settings, "serverType")), ["setPassword", "addMailbox"]),
+      newPassword: (account) =>
+        Effect.as(
+          changeAccount(outside, "new password", account, { password: chosenElsewhere }),
+          Redacted.make(chosenElsewhere),
+        ),
+      act: actingAt(outside),
+    }),
+});
 
 /** The password that the cloud chooses. */
 export const chosenElsewhere = "Chosen-By-The-Cloud-7";
 
-const panel = (outside: Outer) =>
-  Panel.define("cpanel", {
-    usernameLength: 8,
-    reservedPrefixes: ["test"],
-    test: () => called(outside, "test"),
-    signIn: ({ username }) => Effect.as(called(outside, `sign in ${username}`), new URL("https://whm.example/session")),
-    accounts: () =>
-      Effect.andThen(
-        called(outside, "list"),
-        Effect.map(Ref.get(outside.accounts), (all) =>
-          Array.map(Array.fromIterable(all), ([username, account]): Panel.Listed => ({
-            id: username,
-            username,
-            domain: Option.getOrNull(Schema.decodeUnknownOption(HostName)(account.domain)),
-            name: "",
-            company: "",
-            email: account.email ?? null,
-            plan: account.package,
-            ip: "",
-            suspended: account.isSuspended,
-            since: account.since ?? null,
-            reseller: account.reseller ?? null,
-            data: {},
-          })),
-        ),
+const panel = (outside: Outer): Panel.PanelDriver => ({
+  test: () => called(outside, "test"),
+  signIn: ({ username }) => Effect.as(called(outside, `sign in ${username}`), new URL("https://whm.example/session")),
+  accounts: () =>
+    Effect.andThen(
+      called(outside, "list"),
+      Effect.map(Ref.get(outside.accounts), (all) =>
+        Array.map(Array.fromIterable(all), ([username, account]): Panel.Listed => ({
+          id: username,
+          username,
+          domain: Option.getOrNull(Schema.decodeUnknownOption(HostName)(account.domain)),
+          name: "",
+          company: "",
+          email: account.email ?? null,
+          plan: account.package,
+          ip: "",
+          suspended: account.isSuspended,
+          since: account.since ?? null,
+          reseller: account.reseller ?? null,
+          data: {},
+        })),
       ),
-    open: (_, { package: plan }) => ({
-      ...played(outside, plan),
+    ),
+  open: (_, settings) =>
+    Effect.succeed({
+      ...played(outside, settingIn(settings, "package")),
       links: (account, links) => changeAccount(outside, "links", account, { links }),
     }),
-  });
+});
 
 const registry = (outside: Outer) => ({
   get: (name: HostName) => Effect.map(Ref.get(outside.domains), HashMap.get(name)),
@@ -479,46 +476,44 @@ const authority = (outside: Outer): Authority.Authority => ({
     }),
 });
 
-const accessPoint = (outside: Outer) =>
-  AccessPoint.define("einvoicebe", () => ({
-    trial: called(outside, "trial access point"),
-    upload: (ubl) =>
-      Effect.gen(function* () {
-        yield* called(outside, "upload");
-        const reference = `doc-${(yield* Ref.get(outside.peppol)).length + 1}`;
-        yield* Ref.update(
-          outside.peppol,
-          Array.append({ reference, ubl, route: null, progress: { state: "waiting" } as const }),
-        );
-        return reference;
-      }),
-    send: (reference, route) =>
-      Effect.andThen(
-        called(outside, `send ${reference}`),
-        Ref.update(
-          outside.peppol,
-          Array.map((handed) =>
-            handed.reference === reference &&
-            (handed.progress.state === "waiting" || handed.progress.state === "failed")
-              ? { ...handed, route, progress: { state: "transit" } as const }
-              : handed,
-          ),
+const accessPoint = (outside: Outer): AccessPoint.AccessPoint => ({
+  trial: called(outside, "trial access point"),
+  upload: (ubl) =>
+    Effect.gen(function* () {
+      yield* called(outside, "upload");
+      const reference = `doc-${(yield* Ref.get(outside.peppol)).length + 1}`;
+      yield* Ref.update(
+        outside.peppol,
+        Array.append({ reference, ubl, route: null, progress: { state: "waiting" } as const }),
+      );
+      return reference;
+    }),
+  send: (reference, route) =>
+    Effect.andThen(
+      called(outside, `send ${reference}`),
+      Ref.update(
+        outside.peppol,
+        Array.map((handed) =>
+          handed.reference === reference && (handed.progress.state === "waiting" || handed.progress.state === "failed")
+            ? { ...handed, route, progress: { state: "transit" } as const }
+            : handed,
         ),
       ),
-    progress: (reference) =>
-      Effect.andThen(
-        called(outside, `progress ${reference}`),
-        Effect.map(Ref.get(outside.peppol), (all) =>
-          Option.match(
-            Array.findFirst(all, (handed) => handed.reference === reference),
-            {
-              onNone: () => ({ state: "failed", detail: "Unknown document" }) as const,
-              onSome: Struct.get("progress"),
-            },
-          ),
+    ),
+  progress: (reference) =>
+    Effect.andThen(
+      called(outside, `progress ${reference}`),
+      Effect.map(Ref.get(outside.peppol), (all) =>
+        Option.match(
+          Array.findFirst(all, (handed) => handed.reference === reference),
+          {
+            onNone: () => ({ state: "failed", detail: "Unknown document" }) as const,
+            onSome: Struct.get("progress"),
+          },
         ),
       ),
-  }));
+    ),
+});
 
 /** Has the access point say what became of a document. */
 export const progressAt = (reference: string, progress: AccessPoint.Progress) =>
@@ -643,7 +638,7 @@ const reaching = Layer.effect(
 /** Plugins that a test wants besides those that come with wsctl. */
 export const Others = Context.Reference<ReadonlyArray<Plugin>>("wsctl/test/Others", { defaultValue: () => [] });
 
-const candidate = (plugin: Plugin): Loader.Candidate => ({
+export const candidate = (plugin: Plugin): Loader.Candidate => ({
   source: "npm",
   origin: `wsctl-${plugin.name}`,
   version: "1.0.0",
@@ -651,56 +646,46 @@ const candidate = (plugin: Plugin): Loader.Candidate => ({
   exported: Result.succeed(plugin),
 });
 
+const installedHere = Effect.map(Others, (others) => [...bundled, ...Array.map(others, candidate)]);
+
+/** The template of the database knows the drivers that come with wsctl, and a test may want more. */
+const enrolled = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const client = yield* SqlClient.SqlClient;
+    if ((yield* Others).length > 0) yield* client.withTransaction(Enrolment.run(yield* installedHere));
+  }),
+);
+
 /**
- * The plugins that come with wsctl, with Stripe and the VIES played. The bank
- * transfer is the real one, as it speaks to nobody.
+ * The plugins that come with wsctl, with Stripe, the VIES, the registrars, the
+ * access point and three panels played. The bank transfer is the real one, as
+ * it speaks to nobody.
  */
 const plugins = Loader.playing(
-  Effect.map(Others, (others) => [...bundled, ...Array.map(others, candidate)]),
-  Effect.map(Outside, (outside) => ({
-    gateways: { stripe: gateway(outside) },
-    authorities: { vies: authority(outside) },
-  })),
+  installedHere,
+  Effect.map(Outside, (outside) => {
+    const panels: Readonly<Record<string, Panel.PanelDriver>> = {
+      cpanel: panel(outside),
+      hetzner: cloud(outside),
+      proxmox: machines(outside),
+    };
+    return {
+      gateway: { stripe: gateway(outside) },
+      authority: { vies: authority(outside) },
+      panel: ({ driver, name }) => panels[name] ?? driver,
+      registrar: registrarsOf(play(registry(outside))),
+      accessPoint: { einvoicebe: accessPoint(outside) },
+    };
+  }),
 ).pipe(Layer.provideMerge(reaching));
 
-const absent = { open: () => Effect.die("This module has no part in the test.") };
-
 const outer = Layer.mergeAll(
-  Layer.effect(
-    Panel.Panels,
-    Effect.map(Outside, (outside) => {
-      const other = { ...absent, usernameLength: 8, reservedPrefixes: [], test: () => Effect.void };
-      return {
-        cpanel: panel(outside),
-        directadmin: other,
-        enhance: other,
-        hestiacp: other,
-        hetzner: cloud(outside),
-        interworx: other,
-        plesk: other,
-        proxmox: machines(outside),
-        pterodactyl: other,
-        solusvm1: other,
-        solusvm2: other,
-        virtualizor: other,
-        virtualmin: other,
-      };
-    }),
-  ),
-  Layer.effect(
-    Registrar.Registrars,
-    Effect.map(Outside, (outside) => registrarsOf(play(registry(outside)))),
-  ),
   Layer.effect(
     Registries,
     Effect.map(Outside, (outside) => registriesOf(registry(outside))),
   ),
   plugins,
   Layer.unwrap(Effect.map(Outside, ({ websites }) => Internet.layer(Ref.get(websites)))),
-  Layer.effect(
-    AccessPoint.AccessPoints,
-    Effect.map(Outside, (outside) => ({ einvoicebe: accessPoint(outside) })),
-  ),
   Layer.effect(
     StandardRates,
     Effect.map(Outside, (outside) => ({
@@ -845,7 +830,7 @@ const furnish = Effect.gen(function* () {
  * The connections live in real time. Otherwise each day that a test skips
  * would run their timers once for every minute of it.
  */
-const database = Layer.effectContext(TestClock.withLive(Layer.build(TestDatabase.layer)));
+const database = Layer.effectContext(TestClock.withLive(Layer.build(Layer.provideMerge(enrolled, TestDatabase.layer))));
 
 const limits = Layer.effectContext(
   TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
@@ -1178,16 +1163,15 @@ export const tell = Effect.fnUntraced(function* (...events: typeof Reported.Type
 export const stripeWith =
   (changes: Partial<Gateway.Gateway>) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(Gateway.Gateways, (modules) =>
-      Effect.flatMap(Effect.orDie(Effect.fromNullishOr(modules.get("stripe"))), (stripe) =>
-        Effect.provideService(
-          effect,
-          Gateway.Gateways,
-          new Map(modules).set("stripe", {
+    Effect.flatMap(Registry, (modules) =>
+      Effect.flatMap(Effect.orDie(Effect.fromNullishOr(modules.gateway.get("stripe"))), (stripe) =>
+        Effect.provideService(effect, Registry, {
+          ...modules,
+          gateway: new Map(modules.gateway).set("stripe", {
             ...stripe,
             open: (stored) => Effect.map(stripe.open(stored), (opened) => ({ ...opened, ...changes })),
           }),
-        ),
+        }),
       ),
     );
 
@@ -1290,7 +1274,7 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
   });
 
 /** A running virtual machine of a new customer, on a server of its own at a panel of machines. */
-const machineAt = (plan: PanelPlan, hostname: string) =>
+const machineAt = (plan: { readonly name: string; readonly settings: Schema.JsonObject }, hostname: string) =>
   Effect.gen(function* () {
     yield* operation(
       Effect.gen(function* () {

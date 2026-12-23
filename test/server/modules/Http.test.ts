@@ -10,7 +10,8 @@ import { HttpClientRequest, HttpServer, HttpServerRequest, HttpServerResponse } 
 import { IpNetwork } from "effect/net";
 
 import { Fingerprint } from "#domain/Servers";
-import { exchange, Http } from "#server/modules/Http";
+import { HostName } from "#domain/Text";
+import { exchange, Http, Visited } from "#server/modules/Http";
 import * as Undici from "#server/modules/Undici";
 import { Reach } from "#server/security/Reach";
 
@@ -36,7 +37,7 @@ const portOf = (server: ReturnType<typeof createServer>) =>
 
 // Another part of the program has a client of its own, which neither of these may be.
 const clients = Undici.layer.pipe(
-  Layer.provide(Layer.succeed(Reach, Reach.within([]))),
+  Layer.provide(Layer.succeed(Reach, Reach.within([IpNetwork.fromStringUnsafe("127.0.0.0/8")]))),
   Layer.provideMerge(NodeHttpClient.layerUndici),
 );
 
@@ -142,12 +143,12 @@ layer(reaching([]), { excludeTestServices: true })("Addresses that someone typed
 });
 
 // A plugin runs with the rights of wsctl: what it may reach is decided by wsctl, whatever client it takes.
-const ofPlugins = Undici.guarded.pipe(
+const closed = Undici.layer.pipe(
   Layer.provide(Layer.succeed(Reach, Reach.within([]))),
   Layer.provideMerge(NodeHttpClient.layerUndici),
 );
 
-layer(ofPlugins, { excludeTestServices: true })("The requests of plugins", (test) => {
+layer(closed, { excludeTestServices: true })("The requests of drivers", (test) => {
   test.effect("do not lead into the own network, not even to a server whose certificate is trusted", () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -157,6 +158,27 @@ layer(ofPlugins, { excludeTestServices: true })("The requests of plugins", (test
           const { detail } = yield* Effect.flip(exchange(client, request));
           assert.strictEqual(detail, barred);
         }
+      }),
+    ),
+  );
+
+  test.effect("reach a server there while a panel is asked about it, and nothing else beside it", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { outward, pinned } = yield* Http;
+        const port = yield* portOf(yield* fresh);
+        const at = (host: string) => HttpClientRequest.get(`https://${host}:${port}/`);
+        const visiting = Effect.provideService(Visited, HostName.make("127.0.0.1"));
+        const { text } = yield* visiting(exchange(pinned(fingerprint), at("127.0.0.1")));
+        assert.strictEqual(text, "yes");
+        for (const [client, host] of [
+          [pinned(fingerprint), "localhost"],
+          [outward, "127.0.0.1"],
+        ] as const) {
+          const { detail } = yield* visiting(Effect.flip(exchange(client, at(host))));
+          assert.strictEqual(detail, barred, host);
+        }
+        assert.strictEqual((yield* Effect.flip(exchange(pinned(fingerprint), at("127.0.0.1")))).detail, barred);
       }),
     ),
   );

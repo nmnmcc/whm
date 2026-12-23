@@ -29,7 +29,7 @@ import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import { type DomainFees, type DomainPrices, fits, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { CustomerGroupId, CustomerId, OptionValueId, ProductId, ServiceId } from "#domain/Ids";
-import { canHave, isAble, type RegistrarName } from "#domain/Modules";
+import { canHave, type RegistrarName } from "#domain/Modules";
 import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
 import type { OwnDomainFees } from "#domain/Selling";
@@ -51,6 +51,7 @@ import * as tables from "./database/schema/index.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { first, known, Office } from "./Operation.ts";
+import { abilitiesOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
 import { standing } from "./Promotions.ts";
 import * as Services from "./Services.ts";
@@ -611,17 +612,20 @@ export const findExtension = (buyer: Pick<Buyer, "currency" | "groupId">, extens
 export const isInternationalAt = (
   { internationalNames }: Pick<Settings, "internationalNames">,
   registrar: RegistrarName | null,
-): boolean => internationalNames && (registrar === null || isAble(registrar, "idn"));
+) =>
+  Effect.map(
+    abilitiesOf(registrar),
+    (abilities) => internationalNames && (abilities === null || Array.contains(abilities, "idn")),
+  );
 
 /** What the domains of an extension can have beside their name at a registrar, with what a year of it costs before any discount. */
-export const extrasAt = (
-  registrar: RegistrarName | null,
-  { fees }: Pick<OfferedExtension, "fees">,
-): ReadonlyArray<{ readonly extra: DomainExtra; readonly price: Amount.Amount }> =>
-  Array.flatMap(DomainExtra.literals, (extra) => {
-    const price = fees[extra];
-    return Predicate.isNull(price) || !canHave(registrar, extra) ? [] : [{ extra, price }];
-  });
+export const extrasAt = (registrar: RegistrarName | null, { fees }: Pick<OfferedExtension, "fees">) =>
+  Effect.map(abilitiesOf(registrar), (abilities) =>
+    Array.flatMap(DomainExtra.literals, (extra) => {
+      const price = fees[extra];
+      return Predicate.isNull(price) || !canHave(abilities, extra) ? [] : [{ extra, price }];
+    }),
+  );
 
 /** The line for an extra of a domain during a period. */
 export const extraLine = Effect.fnUntraced(function* (
@@ -691,7 +695,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   // A transfer brings a name that its registry has already, of any length and whichever registrar has it.
   if (item.kind === "register" && !fits(item.name, tld)) return yield* refuse("domain_misfit");
   const takesInternational =
-    item.kind === "register" ? isInternationalAt(settings, tld.registrar) : settings.internationalNames;
+    item.kind === "register" ? yield* isInternationalAt(settings, tld.registrar) : settings.internationalNames;
   if (isInternational(item.name) && !takesInternational) return yield* refuse("domain_ascii_only");
   const premium = Option.getOrNull(HashMap.get(premiums, item.name));
   if (Predicate.isNotNull(premium) && item.years > 1) return yield* refuse("premium_yearly");
@@ -706,7 +710,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     return yield* refuse("auth_code_required");
   }
   const period = { start: today, end: CalendarDate.addYears(today, item.years) };
-  const offeredExtras = extrasAt(tld.registrar, tld);
+  const offeredExtras = yield* extrasAt(tld.registrar, tld);
   const extras = yield* Effect.forEach(item.extras, (extra) =>
     Option.match(
       Array.findFirst(offeredExtras, (one) => one.extra === extra),

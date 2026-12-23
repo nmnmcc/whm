@@ -1,0 +1,586 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "147abaf2-b301-4c89-884f-528a53c5c2d6",
+  "prevIds": [
+    "30196653-4c4e-4da9-a617-3b645d0bd6b3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_module_panels_name_fkey",
+        "n|fk|public.products.products_module_panels_name_fkey",
+        "e|fk|public.products.products_module_panels_name_fkey",
+        "n|con|public.products.products_module_panels_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.panels",
+        "n|sch|public",
+        "n|col|public.products.module",
+        "n|col|public.panels.name",
+        "e|uniqueness|public.panels.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|fk|public.servers.servers_module_panels_name_fkey",
+        "n|fk|public.servers.servers_module_panels_name_fkey",
+        "e|fk|public.servers.servers_module_panels_name_fkey",
+        "n|con|public.servers.servers_module_panels_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|tbl|public.panels",
+        "n|sch|public",
+        "n|col|public.servers.module",
+        "n|col|public.panels.name",
+        "e|uniqueness|public.panels.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tlds"
+      ],
+      "writes": [
+        "s|fk|public.tlds.tlds_registrar_registrars_name_fkey",
+        "n|fk|public.tlds.tlds_registrar_registrars_name_fkey",
+        "e|fk|public.tlds.tlds_registrar_registrars_name_fkey",
+        "n|con|public.tlds.tlds_registrar_registrars_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "n|tbl|public.registrars",
+        "n|sch|public",
+        "n|col|public.tlds.registrar",
+        "n|col|public.registrars.name",
+        "e|uniqueness|public.registrars.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|fk|public.customers.customers_gateway_gateways_name_fkey",
+        "n|fk|public.customers.customers_gateway_gateways_name_fkey",
+        "e|fk|public.customers.customers_gateway_gateways_name_fkey",
+        "n|con|public.customers.customers_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.customers.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pay_methods"
+      ],
+      "writes": [
+        "s|fk|public.pay_methods.pay_methods_gateway_gateways_name_fkey",
+        "n|fk|public.pay_methods.pay_methods_gateway_gateways_name_fkey",
+        "e|fk|public.pay_methods.pay_methods_gateway_gateways_name_fkey",
+        "n|con|public.pay_methods.pay_methods_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.pay_methods.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deliveries"
+      ],
+      "writes": [
+        "s|fk|public.deliveries.deliveries_access_point_access_points_name_fkey",
+        "n|fk|public.deliveries.deliveries_access_point_access_points_name_fkey",
+        "e|fk|public.deliveries.deliveries_access_point_access_points_name_fkey",
+        "n|con|public.deliveries.deliveries_access_point_access_points_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deliveries",
+        "n|sch|public",
+        "n|tbl|public.access_points",
+        "n|sch|public",
+        "n|col|public.deliveries.access_point",
+        "n|col|public.access_points.name",
+        "e|uniqueness|public.access_points.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|fk|public.domains.domains_registrar_registrars_name_fkey",
+        "n|fk|public.domains.domains_registrar_registrars_name_fkey",
+        "e|fk|public.domains.domains_registrar_registrars_name_fkey",
+        "n|con|public.domains.domains_registrar_registrars_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|tbl|public.registrars",
+        "n|sch|public",
+        "n|col|public.domains.registrar",
+        "n|col|public.registrars.name",
+        "e|uniqueness|public.registrars.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|fk|public.domains.domains_ordered_from_registrars_name_fkey",
+        "n|fk|public.domains.domains_ordered_from_registrars_name_fkey",
+        "e|fk|public.domains.domains_ordered_from_registrars_name_fkey",
+        "n|con|public.domains.domains_ordered_from_registrars_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|tbl|public.registrars",
+        "n|sch|public",
+        "n|col|public.domains.ordered_from",
+        "n|col|public.registrars.name",
+        "e|uniqueness|public.registrars.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|fk|public.domains.domains_gateway_gateways_name_fkey",
+        "n|fk|public.domains.domains_gateway_gateways_name_fkey",
+        "e|fk|public.domains.domains_gateway_gateways_name_fkey",
+        "n|con|public.domains.domains_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.domains.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|fk|public.invoices.invoices_gateway_gateways_name_fkey",
+        "n|fk|public.invoices.invoices_gateway_gateways_name_fkey",
+        "e|fk|public.invoices.invoices_gateway_gateways_name_fkey",
+        "n|con|public.invoices.invoices_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.invoices.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|fk|public.services.services_gateway_gateways_name_fkey",
+        "n|fk|public.services.services_gateway_gateways_name_fkey",
+        "e|fk|public.services.services_gateway_gateways_name_fkey",
+        "n|con|public.services.services_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.services.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ways"
+      ],
+      "writes": [
+        "s|fk|public.ways.ways_gateway_gateways_name_fkey",
+        "n|fk|public.ways.ways_gateway_gateways_name_fkey",
+        "e|fk|public.ways.ways_gateway_gateways_name_fkey",
+        "n|con|public.ways.ways_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.ways.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "deliveries"
+      ],
+      "writes": [
+        "s|ck|public.deliveries.deliveries_asked",
+        "n|ck|public.deliveries.deliveries_asked",
+        "e|ck|public.deliveries.deliveries_asked",
+        "n|con|public.deliveries.deliveries_asked"
+      ],
+      "reads": [
+        "n|tbl|public.deliveries",
+        "n|sch|public",
+        "n|col|public.deliveries.state",
+        "n|col|public.deliveries.access_point"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "deliveries"
+      ],
+      "writes": [
+        "s|ck|public.deliveries.deliveries_reference"
+      ],
+      "reads": [
+        "n|tbl|public.deliveries",
+        "n|sch|public",
+        "n|col|public.deliveries.access_point",
+        "n|col|public.deliveries.reference",
+        "e|col|public.deliveries.access_point",
+        "e|col|public.deliveries.reference"
+      ],
+      "sqlHash": "71755725c73f7f86"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_module_panels_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "module"
+        ],
+        "schemaTo": "public",
+        "tableTo": "panels",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_module_panels_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "module"
+        ],
+        "schemaTo": "public",
+        "tableTo": "panels",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "tlds_registrar_registrars_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "registrar"
+        ],
+        "schemaTo": "public",
+        "tableTo": "registrars",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_gateway_gateways_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "gateway"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gateways",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "pay_methods_gateway_gateways_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "gateway"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gateways",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deliveries",
+        "name": "deliveries_access_point_access_points_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "access_point"
+        ],
+        "schemaTo": "public",
+        "tableTo": "access_points",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "domains_registrar_registrars_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "registrar"
+        ],
+        "schemaTo": "public",
+        "tableTo": "registrars",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "domains_ordered_from_registrars_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ordered_from"
+        ],
+        "schemaTo": "public",
+        "tableTo": "registrars",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "domains_gateway_gateways_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "gateway"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gateways",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_gateway_gateways_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "gateway"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gateways",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_gateway_gateways_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "gateway"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gateways",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ways",
+        "name": "ways_gateway_gateways_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "gateway"
+        ],
+        "schemaTo": "public",
+        "tableTo": "gateways",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deliveries",
+        "name": "deliveries_asked",
+        "value": "\"state\" <> 'transit' or \"access_point\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"deliveries\",\"deliveries_reference\"]",
+      "set": {
+        "value": "\"access_point\" is null or \"reference\" is not null"
+      }
+    }
+  ]
+}

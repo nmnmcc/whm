@@ -14,6 +14,7 @@ import { Printer } from "#server/documents/Printer";
 import { Assets } from "#server/http/Assets";
 import * as Installations from "#server/Installations";
 import { Mailer } from "#server/mail/Mailer";
+import * as Enrolment from "#server/plugins/Enrolment";
 import * as Installed from "#server/plugins/Installed";
 import * as Tables from "#server/plugins/Tables";
 
@@ -32,7 +33,9 @@ const unseen = Layer.mergeAll(
 
 const migrated = Effect.gen(function* () {
   yield* migrations;
-  yield* Tables.migrations(yield* Installed.bundledHere, migrate);
+  const bundled = yield* Installed.bundledHere;
+  yield* Tables.migrations(bundled, migrate);
+  yield* Enrolment.run(bundled);
 });
 
 const furnished = Effect.gen(function* () {

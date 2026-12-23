@@ -324,7 +324,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
       }),
     );
     const prices = { currency: payer.money.code, groupId: payer.groupId };
-    const late = Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
+    const late = yield* Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
     const { href } = yield* Site.domainPage(id);
     const { due } = payerFrom(payer, yield* Taxes.now);
     const renewal = due(domain.recurringAmount, { taxable: settings.taxDomains });
@@ -1047,7 +1047,7 @@ const aboutDispute = Effect.fnUntraced(function* (id: DisputeId) {
   );
   const { href: link } = yield* Site.staffDisputePage(id);
   const { code, decimals } = customer.money;
-  const modules = yield* Modules.named;
+  const modules = yield* Modules.namedOpenly;
   return {
     dueBy,
     reason,

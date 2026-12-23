@@ -10,6 +10,9 @@ const plural = pluralOf("zh-Hans");
 const ended = {
   gateway: "客户将无法再通过它付款。处理中的付款仍会入账，并可退款。",
   authority: "不再向它查询增值税号。",
+  panel: "不再在其面板的服务器上开通新账户。已有的账户照常运行。",
+  registrar: "不再通过它注册新域名。wsctl 也无法再访问已有的域名，因此不会为其续费。",
+  accessPoint: "不再通过它送达电子账单。",
   listener: "它不再响应 wsctl 中发生的事件。",
 };
 
@@ -378,6 +381,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "还没有服务器。没有服务器时，所有服务都由员工自行开通。",
     panel: "控制面板",
     panelHint: "以后无法更改。",
+    noPanels: "没有启用任何提供控制面板的插件。请在“配置”→“插件”中启用一个。",
     group: "分组",
     groupHint: "产品可在分组内的任一服务器上开通。分组的分配方式见服务器列表下方。",
     location: "数据中心",
@@ -395,28 +399,6 @@ export const setup: StaffTexts["setup"] = {
     port: "端口",
     usualPort: "默认端口",
     username: "用户名",
-    keyInstead: "留空则使用密钥登录。",
-    secretKey: "密钥",
-    secretKeyHint: "在服务器上用“plesk bin secret_key --create”生成。",
-    tokenName: "API 令牌名称",
-    tokenNameHint: "包含其用户，例如 root@pam!billing。",
-    token: "API 令牌",
-    apiKey: "API 密钥",
-    apiKeyHint: "位于 Virtualizor 的 API Credentials > List API Pairs。",
-    apiPassword: "API 密码",
-    apiId: "API ID",
-    apiIdHint: "在 SolusVM 的 Configuration > API Access 中为本服务器的 IP 地址添加。",
-    password: "密码",
-    passwordHint: "建议使用登录密钥，而不是账户密码。",
-    email: "电子邮箱",
-    apiKeyInstead: "留空则使用 API 密钥登录。",
-    interworxKeyHint: "在 NodeWorx 的“NodeWorx › API Key”中生成，请连同第一行和最后一行一起填写。",
-    accessKey: "访问密钥",
-    hestiaKeyHint: "由首个管理员在“Access Keys”中生成，并允许所有命令。",
-    masterAdministrator: "主管理员，例如 root。Virtualmin 的远程 API 仅限主管理员使用。",
-    organisationId: "组织 ID",
-    organisationIdHint: "您在 Enhance 中自己的组织的 ID，客户均属于该组织。",
-    enhanceTokenHint: "在 Enhance 控制面板中创建、角色为 SuperAdmin 的访问令牌。",
     verified: "验证证书",
     verifiedHint: "仅当服务器使用自签名证书时才关闭。关闭后，wsctl 会请您确认是否信任服务器出示的证书。",
     forCustomers: "客户会得到的信息",
@@ -546,11 +528,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "尚未使用",
   },
   modules: {
-    about: {
-      namecheap: "您需要那里的 API 密钥，并允许此服务器访问。",
-      namesilo: "您需要那里的 API 密钥。",
-      resellerclub: "您需要那里的经销商账户和 API 密钥。",
-    },
     unset: "尚未设置",
     inUse: "使用中",
     way: {
@@ -696,7 +673,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `版本 ${version}`,
     on: "已启用",
     off: "已停用",
-    kind: { plugin: "插件", gateway: "支付平台", authority: "税务机关" },
+    kind: {
+      plugin: "插件",
+      gateway: "支付平台",
+      authority: "税务机关",
+      panel: "控制面板",
+      registrar: "注册商",
+      accessPoint: "接入点",
+    },
     hears: (events) => `响应的事件：${events}`,
     failed: (time: string) => `${time} 有一次调用失败`,
     switchOff: "停用",
@@ -721,10 +705,6 @@ export const setup: StaffTexts["setup"] = {
     use: "通过它送达电子账单",
     useHint:
       "每份单据在开具时即被移交。之后会一直查询是否已送达，直到送达为止。未能送达的单据列在“失败的任务”中，可从那里重新发送。",
-    about: {
-      einvoicebe:
-        "位于比利时、API 有公开文档的接入点。那里的沙盒公司会把每份单据发送到自己的电子邮件地址，而不是通过 Peppol 发送。",
-    },
   },
   registration: {
     open: "所有人",
