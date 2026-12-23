@@ -18,7 +18,10 @@ import { OpenServiceStatus, type ServerCheck } from "#domain/Vocabulary";
 import { Database, Writer } from "./database/Database.ts";
 import { serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import { panelInUse } from "./Modules.ts";
+import type { PanelModule } from "./modules/Panel.ts";
 import { asked, audit, first, known } from "./Operation.ts";
+import { panelOf } from "./plugins/Registry.ts";
 import { changedSecret } from "./security/Kept.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -86,7 +89,12 @@ const saveChecks = Effect.fnUntraced(function* (serverId: ServerId, checks: Read
     .onConflictDoNothing();
 });
 
+/** Only a panel that takes a key by itself can do without a user name. */
+const admits = ({ access }: PanelModule["nature"], username: string) =>
+  username !== "" || access.key !== null ? Effect.void : refuse("servers_username");
+
 export const add = Effect.fn("Servers.add")(function* ({ checks, secret, ...input }: ServerInput) {
+  yield* admits((yield* panelInUse(input.module)).nature, input.username);
   const writer = yield* Writer;
   const sealed = yield* Vault.use((vault) => vault.seal("server", secret));
   const { id } = yield* known(
@@ -107,12 +115,13 @@ export const edit = Effect.fn("Servers.edit")(function* (id: ServerId, { checks,
   const before = yield* asked(
     first(
       writer
-        .select({ hostname: servers.hostname, port: servers.port })
+        .select({ hostname: servers.hostname, module: servers.module, port: servers.port })
         .from(servers)
         .where(eq(servers.id, id))
         .for("update"),
     ),
   );
+  yield* admits((yield* panelOf(before.module)).nature, input.username);
   const isSamePlace = before.hostname === input.hostname && before.port === input.port;
   const changed = yield* changedSecret("server", secret, isSamePlace);
   yield* known(
@@ -166,9 +175,14 @@ export const saveGroup = Effect.fn("Servers.saveGroup")(function* ({ filling: ch
   yield* audit({ _tag: "RecordSaved", record: "serverGroup", name });
 });
 
-/** Deletes a server that no service was ever set up on. */
+/** Deletes a server on which nothing is set up any more. */
 export const remove = Effect.fn("Servers.remove")(function* (id: ServerId) {
   const writer = yield* Writer;
+  // Services that have ended stay in the records, and have nothing on the server any more.
+  yield* writer
+    .update(services)
+    .set({ serverId: null })
+    .where(and(eq(services.serverId, id), notInArray(services.status, [...OpenServiceStatus.literals])));
   const { name } = yield* asked(
     first(writer.delete(servers).where(eq(servers.id, id)).returning({ name: servers.name })),
   );

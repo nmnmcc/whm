@@ -3,7 +3,7 @@
  * option and each of its values has a price table of its own, so those that
  * are there already are opened one by one.
  */
-import { Array, Match, pipe } from "effect";
+import { Array, Match, Option, pipe } from "effect";
 import { UiHttpApi, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -11,9 +11,10 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Badge } from "#components/Show";
 import type { Wording } from "#components/Words";
+import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
 import { OptionGroupId } from "#domain/Ids";
-import { addonPrefix, isLimit, optionNamesOf, PanelName } from "#domain/Modules";
+import { addonPrefix, isLimit } from "#domain/Modules";
 import { OptionGroupInput, type OptionInput, type ValueInput } from "#domain/Options";
 import type { InEach } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -46,7 +47,7 @@ export const EditForm = Form.about("EditForm", OptionGroupId, {
 export const filled = Form.filled(OptionGroupInput);
 
 type Values = typeof OptionGroupInput.Encoded;
-type Option = typeof OptionInput.Encoded;
+type Choice = typeof OptionInput.Encoded;
 type Value = typeof ValueInput.Encoded;
 
 export const blank: Values = { name: {}, description: {}, products: [], options: [] };
@@ -57,7 +58,7 @@ const blankOptions = {
   select: { ...common, kind: "select", values: [blankValue] },
   toggle: { ...common, kind: "toggle", moduleValue: "", prices: [] },
   quantity: { ...common, kind: "quantity", minimum: 0, maximum: null, prices: [] },
-} as const satisfies { readonly [Kind in Option["kind"]]: Option };
+} as const satisfies { readonly [Kind in Choice["kind"]]: Choice };
 
 /** Which of the options and values are open, by their IDs. */
 export interface Opening<M> {
@@ -70,7 +71,11 @@ export const OptionGroupInputs = <M>(
   words: Wording,
   texts: StaffTexts,
   form: Fields.Parts<Values>,
-  { currencies, ...shelves }: Shelves & { readonly currencies: ReadonlyArray<CurrencyView> },
+  {
+    currencies,
+    others,
+    ...shelves
+  }: Shelves & { readonly currencies: ReadonlyArray<CurrencyView>; readonly others: CatalogChoices },
   { open, toggled }: Opening<M>,
 ) => {
   const fields = Fields.of(h, words, form);
@@ -154,7 +159,7 @@ export const OptionGroupInputs = <M>(
       );
 
   /** What only the options of one kind have. */
-  const particulars = (cell: Form.Cell<Option, Values>) => {
+  const particulars = (cell: Form.Cell<Choice, Values>) => {
     const { path, set } = cell;
     return Match.value(cell.value).pipe(
       Match.discriminatorsExhaustive("kind")({
@@ -211,23 +216,35 @@ export const OptionGroupInputs = <M>(
    */
   const names = (current: string) => {
     const products = fields.cell("products").value;
-    const panels = pipe(
+    const chosen = pipe(
       shelves.products,
       Array.filter(({ id }) => Array.contains(products, id)),
       Array.flatMap(({ module }) => (module === null ? [] : [module])),
       Array.dedupe,
     );
     const offered = pipe(
-      Array.isReadonlyArrayNonEmpty(panels) ? panels : PanelName.literals,
-      Array.flatMap(optionNamesOf),
-      Array.dedupe,
-      Array.flatMap((name) =>
+      others.panels,
+      Array.filter(({ enabled, name }) =>
+        Array.isReadonlyArrayNonEmpty(chosen) ? Array.contains(chosen, name) : enabled,
+      ),
+      Array.flatMap(({ fields: settings, options }) =>
+        Array.map(options, (name) => ({
+          name,
+          // Two panels may have a setting of one name. The first of them says what it is.
+          label: Option.map(
+            Array.findFirst(settings, (setting) => setting.name === name),
+            ({ label }) => words.translate(label),
+          ),
+        })),
+      ),
+      Array.dedupeWith((one, other) => one.name === other.name),
+      Array.flatMap(({ label, name }) =>
         name === addonPrefix
           ? Array.makeBy(fields.cell("options").value.length, (index) => ({
               value: `${addonPrefix}${index + 1}`,
               label: `${modules.addons} ${words.format.number(index + 1)}`,
             }))
-          : [{ value: name, label: isLimit(name) ? modules.limit[name] : modules.setting[name] }],
+          : [{ value: name, label: isLimit(name) ? modules.limit[name] : Option.getOrElse(label, () => name) }],
       ),
     );
     // A name that was given before stays possible.
@@ -239,7 +256,7 @@ export const OptionGroupInputs = <M>(
     ];
   };
 
-  const option = (cell: Form.Cell<Option, Values>) =>
+  const option = (cell: Form.Cell<Choice, Values>) =>
     h.div.class("stack").children(
       h.div.class("form").children(
         fields.translated(Form.at(cell, "name"), { label: catalog.name }),
@@ -254,7 +271,7 @@ export const OptionGroupInputs = <M>(
     );
 
   const options = fields.cell("options");
-  const add = (kind: Option["kind"], label: string) =>
+  const add = (kind: Choice["kind"], label: string) =>
     form.changes(h.button.class("button"), Form.added(options, blankOptions[kind])).children(label);
 
   return fields.sections(

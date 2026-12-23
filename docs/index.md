@@ -42,10 +42,10 @@ If you come from another billing system, look here first.
   the past, payments, tickets and passwords [come along](moving-in.md). Products, prices, payment methods, custom fields and
   files do not. Reading a WHMCS was never tried with a real one, there is no page for an import yet, and no other system
   is read by itself.
-- **Plugins bring payment providers and tax authorities, and nothing else yet.** There are no templates. A panel or a
-  registrar that is missing has to be added to the source: [Contributing](contributing.md) says how, and [Writing a
-  plugin](plugins.md) how a provider or an authority is added. The [look, the words, the menu and the start
-  page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
+- **Plugins bring what wsctl speaks to, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
+  access point that is missing can be [added](plugins.md) without a change of wsctl, and a plugin can act on what happens.
+  It cannot add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
+  start page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate

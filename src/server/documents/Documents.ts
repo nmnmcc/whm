@@ -39,9 +39,8 @@ import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
 import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
 import * as Modules from "../Modules.ts";
-import type { Authorities } from "../modules/Authority.ts";
-import type { Gateways } from "../modules/Gateway.ts";
 import { Account, accountWording, asked, inquiry, Office, officeWording, ofAccount } from "../Operation.ts";
+import type { Registry } from "../plugins/Registry.ts";
 import * as Quotes from "../Quotes.ts";
 import type { Vault } from "../security/Vault.ts";
 import type { Storage } from "../stores/Storage.ts";
@@ -262,7 +261,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
   const payments = Array.map(allocations, ({ amount, transaction }) => movementFrom(transaction, amount));
   const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const { format, messages } = wording;
-  const naming = { modules: yield* Modules.named, translate: wording.translate };
+  const naming = { modules: yield* Modules.namedOpenly, translate: wording.translate };
   const { document } = messages;
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
   const policy = Corrections.policyOf(invoice);
@@ -654,12 +653,12 @@ export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer 
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
-    const services = yield* Effect.context<Authorities | Database | Gateways | Printer | Storage | Vault>();
+    const services = yield* Effect.context<Database | Printer | Registry | Storage | Vault>();
     const some = (
       made: Effect.Effect<
         ReadonlyArray<Enclosure>,
         NotFound | Failure,
-        Authorities | Database | Gateways | Office | Printer | Storage | Vault
+        Database | Office | Printer | Registry | Storage | Vault
       >,
     ) =>
       inquiry(
@@ -674,11 +673,7 @@ export const enclosures = Layer.effect(
         Effect.provide(services),
       );
     const one = (
-      pdf: Effect.Effect<
-        Enclosure,
-        NotFound | Failure,
-        Authorities | Database | Gateways | Office | Printer | Storage | Vault
-      >,
+      pdf: Effect.Effect<Enclosure, NotFound | Failure, Database | Office | Printer | Registry | Storage | Vault>,
     ) => some(Effect.map(pdf, Array.of));
     const invoiceOf = ({ invoiceId }: { readonly invoiceId: InvoiceId }) =>
       some(Effect.flatMap(invoiceSheet(invoiceId), filesOf));

@@ -9,7 +9,7 @@ import { Page } from "#components/Page";
 import { Badge } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { panels } from "#domain/Modules";
+import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -60,7 +60,7 @@ export const Servers = Html.component({
                     cell: ({ id, name }) => h.a.attr("href", StaffRoute.Server.href({ params: { id } })).children(name),
                   },
                   { name: own.hostname, cell: ({ hostname }) => hostname },
-                  { name: own.panel, cell: ({ module }) => panels[module].label },
+                  { name: own.panel, cell: ({ module }) => moduleName(module, words.naming) },
                   { name: own.group, cell: ({ groupName }) => groupName, needsName: true },
                   { name: own.location, cell: ({ location }) => location, needsName: true },
                   { name: setup.state, cell: (server) => ServerState(h, texts, server) },

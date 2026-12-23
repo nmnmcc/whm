@@ -12,11 +12,12 @@ import { type KeptOutcome, Side, type Unpaid } from "#domain/Payments";
 import { catalogs } from "#localization/Catalogs";
 
 import { escaped } from "../Markup.ts";
-import { Gateways, type Visitor } from "../modules/Gateway.ts";
+import type { Visitor } from "../modules/Gateway.ts";
 import { isRefusal } from "../modules/ModuleError.ts";
 import { inquiry } from "../Operation.ts";
 import { pageOf } from "../Payables.ts";
 import * as Payments from "../Payments.ts";
+import { Registry } from "../plugins/Registry.ts";
 import { payMethodsPage, Site } from "../Site.ts";
 
 const answer = (status: number) => Effect.succeed(HttpServerResponse.empty({ status }));
@@ -113,7 +114,7 @@ const notified = Effect.gen(function* () {
   const url = new URL(`.${notificationsPath(gateway)}`, (yield* Site).url);
   url.search = new URL(path, url).search;
   yield* Payments.notified(gateway, { url, headers, body }, ip);
-  const taken = (yield* Gateways).get(gateway)?.nature.taken ?? null;
+  const taken = (yield* Registry).gateway.get(gateway)?.nature.taken ?? null;
   return taken === null ? HttpServerResponse.empty() : HttpServerResponse.text(taken.body, { contentType: taken.type });
 }).pipe(
   Effect.catchTags({

@@ -12,8 +12,8 @@ import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ways } from "./database/schema/index.ts";
 import { labelOf } from "./Modules.ts";
-import { Gateways } from "./modules/Gateway.ts";
 import { audit, officeWording } from "./Operation.ts";
+import { Registry } from "./plugins/Registry.ts";
 
 /** A way about which the operator has decided nothing. */
 const usual = (gateway: GatewayName): WayView => ({ gateway, name: {}, position: 0, atOrder: true, convertsTo: null });
@@ -27,7 +27,10 @@ const byPosition = Order.mapInput(Order.Number, Struct.get<WayView, "position">(
  */
 export const list = remembering<ReadonlyArray<WayView>>()(
   "ways",
-  Effect.all([Gateways, Database.use(({ read }) => read.query.ways.findMany())]).pipe(
+  Effect.all([
+    Effect.map(Registry, Struct.get("gateway")),
+    Database.use(({ read }) => read.query.ways.findMany()),
+  ]).pipe(
     Effect.map(([modules, decided]) =>
       Array.sort(
         Array.map(Array.fromIterable(modules.keys()), (gateway) =>
@@ -48,7 +51,10 @@ export const of = (gateway: GatewayName) =>
   );
 
 export const save = Effect.fn("Ways.save")(function* (gateway: GatewayName, settings: WaySettings) {
-  const module = yield* Effect.fromOption(Option.fromNullishOr((yield* Gateways).get(gateway)), () => new NotFound());
+  const module = yield* Effect.fromOption(
+    Option.fromNullishOr((yield* Registry).gateway.get(gateway)),
+    () => new NotFound(),
+  );
   const writer = yield* Writer;
   yield* writer
     .insert(ways)

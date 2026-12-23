@@ -28,7 +28,7 @@ import type { PremiumCosts } from "#domain/Costs";
 import { type Ideas, inTurns, namesNear, type WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFacts, Information } from "#domain/Domains";
 import type { DomainJob } from "#domain/Job";
-import { isAble, type RegistrarName } from "#domain/Modules";
+import type { RegistrarName } from "#domain/Modules";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { type Extension, extensionOf, type HostName } from "#domain/Text";
 import type { HandWork } from "#domain/Todos";
@@ -46,6 +46,7 @@ import * as Modules from "./Modules.ts";
 import { isRefusal, ModuleError, refused } from "./modules/ModuleError.ts";
 import type { Premium } from "./modules/Registrar.ts";
 import { inquiry, Office, operation } from "./Operation.ts";
+import { registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
 import { allow, consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
@@ -460,8 +461,8 @@ interface Wish {
 /** How many extensions suggestions have if the operator does not choose them. */
 const usualExtensions = 4;
 
-const canSuggest = (registrar: RegistrarName | null): registrar is RegistrarName =>
-  Predicate.isNotNull(registrar) && isAble(registrar, "suggestions");
+const canSuggest = (registrar: RegistrarName) =>
+  Effect.map(registrarOf(registrar), ({ nature }) => Array.contains(nature.abilities, "suggestions"));
 
 /**
  * Names that are free and come near to what someone looks for. Registrars that
@@ -486,8 +487,12 @@ export const suggest = Effect.fn("Registration.suggest")(function* ({ extensions
   const extensionsAt = (isTheirs: (registrar: RegistrarName | null) => boolean) =>
     Array.flatMap(askable, ({ registrar, tld }) => (isTheirs(registrar) ? [tld] : []));
 
+  const proposers = yield* Effect.filter(
+    Array.dedupe(Array.filter(Array.map(askable, Struct.get("registrar")), Predicate.isNotNull)),
+    canSuggest,
+  );
   const proposed = yield* Effect.forEach(
-    Array.dedupe(Array.filter(Array.map(askable, Struct.get("registrar")), canSuggest)),
+    proposers,
     (name) =>
       Modules.registrar(name).pipe(
         Effect.flatMap((registrar) => offered(registrar.suggestions)),
@@ -505,7 +510,11 @@ export const suggest = Effect.fn("Registration.suggest")(function* ({ extensions
     { concurrency: "unbounded" },
   );
   const byHand = extensionsAt(Predicate.isNull);
-  const near = namesNear(wanted, extensionsAt(Predicate.not(canSuggest)), ideas);
+  const near = namesNear(
+    wanted,
+    extensionsAt((registrar) => registrar === null || !Array.contains(proposers, registrar)),
+    ideas,
+  );
   const names = Array.dedupe(Array.filter(inTurns([...proposed, near]), suits));
   const [atRegistrars, atRegistries] = Array.partition(names, (name) =>
     Array.some(byHand, (tld) => Option.contains(extensionOf(name), tld)) ? Result.fail(name) : Result.succeed(name),

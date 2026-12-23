@@ -3,28 +3,27 @@
  * what those that are gone left behind. Switching a plugin off ends what it is
  * asked for, and keeps its settings and tables.
  */
-import { and, eq, inArray, like, max, or } from "drizzle-orm";
-import { Array, Effect, Option, Record, Result, Schema, String } from "effect";
+import { and, eq, inArray, max } from "drizzle-orm";
+import { Array, Effect, Option, Record, Schema, String } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { NotFound } from "#domain/Errors";
 import { ModuleName } from "#domain/Modules";
-import { type PluginsView, type Remains, schemaOf } from "#domain/Plugins";
+import { type PluginsView, Remains, schemaOf } from "#domain/Plugins";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
-import { Authorities } from "./modules/Authority.ts";
-import { Gateways } from "./modules/Gateway.ts";
 import { audit, operation } from "./Operation.ts";
 import { Listeners, Plugins } from "./plugins/Loader.ts";
+import { Registry } from "./plugins/Registry.ts";
 import { recordOf, recordsSchema } from "./plugins/Tables.ts";
 
-/** What stored settings name: a plugin, or a module of one. */
-const kindOf = (key: string): Option.Option<Remains> => {
-  const [kind, name = ""] = String.split(key, ":");
-  return kind === "plugin" || kind === "gateway" || kind === "authority" ? Option.some({ kind, name }) : Option.none();
-};
+const StoredKey = Schema.TemplateLiteralParser([Remains.fields.kind, ":", ModuleName]);
+
+/** What stored settings name: a plugin, or a module of one. Those of the company name neither. */
+const namedBy = (key: string): Option.Option<Remains> =>
+  Option.map(Schema.decodeUnknownOption(StoredKey)(key), ([kind, , name]) => ({ kind, name }));
 
 const Recorded = Schema.Array(Schema.Struct({ name: Schema.String }));
 
@@ -43,10 +42,9 @@ const migrated = Effect.gen(function* () {
 export const list = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* Plugins;
-  const gateways = yield* Gateways;
-  const authorities = yield* Authorities;
+  const registry = yield* Registry;
   const listeners = yield* Listeners;
-  const names = [...gateways.keys(), ...authorities.keys()];
+  const names = Array.flatMap(found, ({ modules }) => Array.map(modules, ({ name }) => name));
   const failures = yield* Effect.orDie(
     read
       .select({ module: tables.moduleLogs.module, at: max(tables.moduleLogs.createdAt) })
@@ -60,38 +58,15 @@ export const list = Effect.gen(function* () {
       ...plugin,
       enabled,
       hears: listeners.get(plugin.name)?.hears ?? [],
-      modules: [
-        ...Array.filterMap(plugin.gateways, (name) =>
-          Result.fromNullishOr(gateways.get(name), () => undefined).pipe(
-            Result.map(({ label }) => ({ name, kind: "gateway" as const, label, failedAt: failedAt[name] ?? null })),
-          ),
-        ),
-        ...Array.filterMap(plugin.authorities, (name) =>
-          Result.fromNullishOr(authorities.get(name), () => undefined).pipe(
-            Result.map(({ label }) => ({ name, kind: "authority" as const, label, failedAt: failedAt[name] ?? null })),
-          ),
-        ),
-      ],
+      modules: Array.map(plugin.modules, (module) => ({ ...module, failedAt: failedAt[module.name] ?? null })),
     })),
   );
-  const stored = yield* Effect.orDie(
-    read
-      .select({ key: tables.settings.key })
-      .from(tables.settings)
-      .where(
-        or(
-          like(tables.settings.key, "plugin:%"),
-          like(tables.settings.key, "gateway:%"),
-          like(tables.settings.key, "authority:%"),
-        ),
-      ),
-  );
+  const stored = yield* Effect.orDie(read.select({ key: tables.settings.key }).from(tables.settings));
   const recorded = yield* migrated;
   const loaded = new Set(Array.map(found, ({ name }) => name));
-  const isThere = ({ kind, name }: Remains) =>
-    kind === "plugin" ? loaded.has(name) : (kind === "gateway" ? gateways : authorities).has(name);
+  const isThere = ({ kind, name }: Remains) => (kind === "plugin" ? loaded : registry[kind]).has(name);
   const left: ReadonlyArray<Remains> = [
-    ...Array.getSomes(Array.map(stored, ({ key }) => kindOf(key))),
+    ...Array.getSomes(Array.map(stored, ({ key }) => namedBy(key))),
     ...Array.map(recorded, (plugin): Remains => ({ kind: "plugin", name: plugin })),
   ];
   const remains = Array.dedupeWith(

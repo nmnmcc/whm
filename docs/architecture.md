@@ -18,7 +18,9 @@ pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/) describe e
 | `src/localization`               | Languages, formats and all texts                                                               |
 | `src/server`                     | What wsctl does: one module per topic, such as `Invoices.ts` or `Provisioning.ts`              |
 | `src/server/database`            | The tables, and how queries and transactions run                                               |
-| `src/server/modules`             | The drivers for panels, registrars, payment providers and tax authorities                      |
+| `src/server/modules`             | What each kind of driver has to do, and how it reaches other systems                           |
+| `src/server/plugins`             | How plugins are loaded, and the one registry of all drivers                                    |
+| `src/plugin`, `plugins`          | What plugins are written with, and those that come with wsctl: every driver is in one          |
 | `src/server/stores`              | Where files lie, on the machine, in buckets or on SFTP servers, and how they move              |
 | `src/server/http`                | The handlers of the API, and the rendering of pages                                            |
 | `src/customer`, `src/staff`      | The pages of the two sides                                                                     |
@@ -74,6 +76,17 @@ A call to another system has three steps:
 A lease in the database keeps two processes from working on the same service, domain or invoice. A driver only talks to its
 system. It does not know invoices or rules, and it must cope with being asked twice, as an answer can get lost.
 
+## Drivers
+
+Every driver comes from a plugin, those of wsctl too. `plugins/Loader.ts` checks what the plugins say they bring, and
+`plugins/Registry.ts` holds the drivers by kind and name. Nothing else knows which there are: what a panel or a registrar can
+do is read from the driver, and its settings from its schema.
+
+The database knows them as well. `wsctl migrate` writes the panels, registrars, payment providers and access points that the
+plugins bring into a table for each kind (`plugins/Enrolment.ts`), and servers, products, extensions, domains and payment
+methods refer to those. So no record that wsctl still has to act upon can name a driver that is not there, and a plugin
+[cannot go](plugins.md#on-off-and-gone) while one does. What is history, such as a payment or a call, keeps the name alone.
+
 ## Rules in the database
 
 The migration named `ledger` in `drizzle` has what must hold whatever the code above does: entries of money are never
@@ -93,6 +106,9 @@ knows what it has brought. It names no record by a reference, as something may b
 
 Invoices and payments of the past have a mark of their own, which `Books.ts` and the reports go by. The triggers let such an invoice in
 finished, with a number that is in no sequence, and from then on guard it like any other.
+
+Which registrars and payment providers there are, an import reads from the tables that records [refer to](#drivers). So a name that the
+database would refuse is a fault of its line, and a trial finds it.
 
 A reader for another system, such as `imports/Whmcs.ts`, only writes such files. So whatever it gets wrong can be seen and
 corrected before anything is taken over.

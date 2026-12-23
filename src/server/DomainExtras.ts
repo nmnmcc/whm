@@ -25,6 +25,7 @@ import { registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, accountMoney, accountWording, auditAccount, known, Office } from "./Operation.ts";
+import { abilitiesOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
 
 const { domainExtras } = tables;
@@ -55,7 +56,7 @@ const offered = Effect.fnUntraced(function* (domain: Domains.Domain) {
   const taxed = { taxable: settings.taxDomains };
   return yield* Effect.forEach(
     Array.filter(
-      Pricing.extrasAt(domain.registrar, extension),
+      yield* Pricing.extrasAt(domain.registrar, extension),
       ({ extra }) => !Array.some(domain.extras, (held) => held.extra === extra && isKept(held)),
     ),
     Effect.fnUntraced(function* ({ extra, price }) {
@@ -251,7 +252,7 @@ export const settle = Effect.fn("DomainExtras.settle")(function* (id: DomainId, 
     Effect.fnUntraced(function* ({ agreed: recurringAmount, extra }) {
       const held = Array.findFirst(domain.extras, (one) => one.extra === extra);
       if (Option.isSome(held)) return yield* update(held.value.id, { recurringAmount });
-      if (!canHave(domain.registrar, extra)) return yield* refuse("domain_extra_not_offered");
+      if (!canHave(yield* abilitiesOf(domain.registrar), extra)) return yield* refuse("domain_extra_not_offered");
       yield* Domains.addExtra(id, { extra, recurringAmount }, "active");
       return yield* follow(domain, extra, true);
     }),

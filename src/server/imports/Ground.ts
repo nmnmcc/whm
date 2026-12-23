@@ -8,14 +8,12 @@ import { Array, Effect, Function, Option, Record, Result, String, Struct } from 
 import type { CustomerId } from "#domain/Ids";
 import { type ImportFault, type ImportFile, ImportKind } from "#domain/Imports";
 import { Language } from "#domain/Language";
-import { RegistrarName } from "#domain/Modules";
 import type { Translated } from "#domain/Translated";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as Logins from "../Logins.ts";
-import { Gateways } from "../modules/Gateway.ts";
 import { readIn, type Row, type Tables } from "./Reading.ts";
 
 /** Whether a column has one of some values, of which there can be more than a query may have parameters. */
@@ -87,7 +85,6 @@ const byId = <A extends { readonly id: string }>(records: ReadonlyArray<A>): Rea
 /** What the operator has set up that records of another system can be told to be. */
 const catalog = Effect.gen(function* () {
   const { read } = yield* Database;
-  const gateways = yield* Gateways;
   const groups = yield* read
     .select({ id: tables.customerGroups.id, name: tables.customerGroups.name })
     .from(tables.customerGroups);
@@ -102,6 +99,9 @@ const catalog = Effect.gen(function* () {
     columns: { code: true, decimals: true, isDefault: true },
   });
   const extensions = yield* read.query.tlds.findMany({ columns: { tld: true } });
+  // Records refer to the drivers that the database knows, and it knows those of every plugin that is there.
+  const registrars = yield* read.select({ name: tables.registrars.name }).from(tables.registrars);
+  const gateways = yield* read.select({ name: tables.gateways.name }).from(tables.gateways);
   return {
     group: byName(groups, ({ name }) => [name]),
     product: byName(products, ({ name, slug }) => [...Array.fromNullishOr(slug), ...inEveryLanguage(name)]),
@@ -113,8 +113,8 @@ const catalog = Effect.gen(function* () {
     /** That of customers of whom no currency is told. */
     ownCurrency: Array.findFirst(currencies, Struct.get("isDefault")),
     extension: byName(extensions, ({ tld }) => [tld]),
-    registrar: byName(RegistrarName.literals, (name) => [name]),
-    gateway: byName(Array.fromIterable(gateways.keys()), (name) => [name]),
+    registrar: byName(Array.map(registrars, Struct.get("name")), (name) => [name]),
+    gateway: byName(Array.map(gateways, Struct.get("name")), (name) => [name]),
   };
 });
 

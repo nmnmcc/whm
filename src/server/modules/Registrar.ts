@@ -1,17 +1,17 @@
 /** What wsctl asks of a company that registers domains. */
-import { Context, Effect, type Redacted, type Schema } from "effect";
+import type { Effect, Redacted } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
 import type { Information, Verification } from "#domain/Domains";
-import { type abilities, type RegistrarName, registrars, type RegistrarSettings } from "#domain/Modules";
+import type { Ability } from "#domain/Modules";
 import type { RecordedContacts, Role } from "#domain/Registrant";
 import type { RegistryField, RegistryValues } from "#domain/RegistryFields";
 import type { Extension, HostName, NameLanguage } from "#domain/Text";
-import type { Forward, Forwarding, Host, Zone, ZoneRecord } from "#domain/Zone";
+import type { Forward, Forwarding, Host, RecordKind, Zone, ZoneRecord } from "#domain/Zone";
 
 import type { PlacedRegistrant } from "../Places.ts";
-import { discreet, settingsIn } from "./Discretion.ts";
+import type { AccountModule } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
 /** Whoever a domain is for in each role, with addresses in areas of their countries. */
@@ -71,7 +71,9 @@ export interface ExtensionCosts {
 }
 
 /** What every registrar can do. */
-interface Basics {
+export interface Basics {
+  /** Whether it is the sandbox of the registrar, in which nothing is registered in truth. */
+  readonly isTest?: boolean;
   readonly check: (names: ReadonlyArray<HostName>) => Effect.Effect<ReadonlyArray<Availability>, ModuleError>;
   /**
    * Registers a domain. An answer may get lost and the call be repeated, so a
@@ -91,8 +93,8 @@ interface Basics {
   readonly setLock: (name: HostName, isLocked: boolean) => Effect.Effect<void, ModuleError>;
 }
 
-/** What only some can do, each under the name of the ability that `abilities` lists. */
-interface Extras {
+/** What only some can do, each under the name of its ability. */
+export interface Extras {
   /** The code that allows the transfer to another registrar. Nothing if the registrar mails it to the registrant. */
   readonly authCode: (name: HostName) => Effect.Effect<Redacted.Redacted | null, ModuleError>;
   readonly contacts: {
@@ -146,36 +148,20 @@ interface Extras {
   ) => Effect.Effect<ReadonlyArray<HostName>, ModuleError>;
 }
 
-type Offered<Name extends RegistrarName> = Extract<(typeof abilities)[Name][number], keyof Extras>;
-
 /** A registrar, opened with the account of the operator. */
 export interface Registrar extends Basics, Partial<Extras> {}
-
-/** One that does what it is listed with. */
-type Able<Name extends RegistrarName> = Basics &
-  Pick<Extras, Offered<Name>> &
-  Readonly<Partial<Record<Exclude<keyof Extras, Offered<Name>>, never>>>;
 
 /** What the registries of some extensions ask beside the contacts, by the extension, such as `.co.uk`. */
 export type Asked = Readonly<Record<string, ReadonlyArray<RegistryField>>>;
 
-/** How the core reaches a registrar of any kind. */
-export interface RegistrarDriver {
-  /** Known without opening it, as people are asked long before a registrar is. */
+/** What a registrar is, apart from its account. It is known without opening it, as people are asked long before a registrar is. */
+export interface Nature {
+  /** What it can do that others cannot, as far as wsctl makes use of it. Pages show no more. */
+  readonly abilities: ReadonlyArray<Ability>;
+  /** The kinds of records that it keeps. It cannot hold others, and whoever edits a zone is not offered them. */
+  readonly recordKinds: ReadonlyArray<RecordKind>;
   readonly fields: Asked;
-  readonly open: (settings: Schema.Json) => Effect.Effect<Registrar, ModuleError>;
 }
 
-/** Makes a driver whose settings are checked before it sees them. */
-export const define = <Name extends RegistrarName>(
-  name: Name,
-  fields: Asked,
-  open: (settings: RegistrarSettings<Name>) => Able<Name>,
-): RegistrarDriver => ({
-  fields,
-  open: (settings) => Effect.map(settingsIn(registrars[name].settings, settings), (own) => discreet(open(own), own)),
-});
-
-export class Registrars extends Context.Service<Registrars, Readonly<Record<RegistrarName, RegistrarDriver>>>()(
-  "wsctl/server/modules/Registrars",
-) {}
+/** A company that registers domains, of a plugin. */
+export type RegistrarModule = AccountModule<Nature, Registrar>;

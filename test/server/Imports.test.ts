@@ -2,6 +2,7 @@
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { hashSync } from "bcryptjs";
+import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Layer, Order, Record, Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 import { HttpEffect } from "effect/http";
 
@@ -14,7 +15,7 @@ import type { Settings } from "#domain/Settings";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
 import * as Books from "#server/Books";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { enclosures, invoicePdf } from "#server/documents/Documents";
 import * as Erasure from "#server/Erasure";
@@ -715,6 +716,30 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       World.isWith(grace, { name: "Grace", credit: 123_450 });
       assert.strictEqual(DateTime.formatIsoDate(DateTime.makeUnsafe(ken?.createdAt ?? 0)), "2019-04-01");
       World.isWith(yield* read.query.services.findFirst(), { status: "active", recurringAmount: 1000 });
+    }),
+  );
+
+  it.effect("names only registrars and payment providers that the database knows", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      // As if their plugins were there and `wsctl migrate` had not run since.
+      yield* operation(
+        Writer.use((writer) =>
+          Effect.andThen(
+            writer.delete(tables.registrars).where(eq(tables.registrars.name, "namecheap")),
+            writer.delete(tables.gateways).where(eq(tables.gateways.name, "mollie")),
+          ),
+        ),
+      );
+      const customers = [{ ...customer, gateway: "Mollie" }];
+      const domains = Array.map(everything.domains ?? [], (domain) => ({ ...domain, registrar: "Namecheap" }));
+      const tried = yield* run({ customers, domains }, trial);
+      assert.deepEqual(problems(tried), [["domains:2 registrar", "Unassigned"]]);
+      const done = yield* run({ customers, domains }, inEarnest, {
+        values: { domains: { registrar: { Namecheap: "namesilo" } } },
+      });
+      assert.deepEqual(problems(done), []);
+      assert.deepEqual(done.entries[0]?.remarks, [{ _tag: "LeftOut", column: "gateway" }]);
     }),
   );
 

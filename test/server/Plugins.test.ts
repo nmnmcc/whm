@@ -130,20 +130,7 @@ layer(World.layer, { buildPerTest: true })("Plugins", (test) => {
   test.effect("are listed in their order with what each brings, and are on until staff switch one off", () =>
     Effect.gen(function* () {
       const { plugins, remains } = yield* Plugins.list;
-      assert.deepStrictEqual(Array.map(plugins, Struct.get("name")), [
-        "bank-transfer",
-        "stripe",
-        "paypal",
-        "gocardless",
-        "mollie",
-        "authorize-net",
-        "alipay",
-        "alipay-global",
-        "wechat-pay",
-        "unionpay",
-        "vies",
-        "hmrc",
-      ]);
+      assert.deepStrictEqual(Array.map(plugins, Struct.get("origin")), Array.map(bundled, Struct.get("origin")));
       assert.deepStrictEqual(remains, []);
       const stripe = yield* pluginNamed("stripe");
       World.isWith(stripe, { source: "bundled", origin: "@nmnmcc/wsctl-stripe", enabled: true });

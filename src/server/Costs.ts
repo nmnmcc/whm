@@ -6,7 +6,7 @@ import type { Amount } from "#domain/Amount";
 import * as Costs from "#domain/Costs";
 import { NotFound } from "#domain/Errors";
 import { overYears } from "#domain/Extensions";
-import { type RegistrarName, registrars } from "#domain/Modules";
+import type { RegistrarName } from "#domain/Modules";
 import type { Extension } from "#domain/Text";
 
 import { last } from "./Catalog.ts";
@@ -26,7 +26,7 @@ type Currency = Effect.Success<typeof Currencies.list>[number];
 const listOf = Effect.fnUntraced(function* (name: RegistrarName) {
   const registrar = yield* Modules.registrar(name);
   const prices = yield* offered(registrar.prices);
-  return yield* prices.pipe(Modules.logged(name, "prices", registrars[name].label, null));
+  return yield* prices.pipe(Modules.logged(name, "prices", "", null));
 });
 
 const currenciesOf = ({ register, renew, restore, transfer }: ExtensionCosts) =>
@@ -165,7 +165,7 @@ export const adopt = Effect.fn("Costs.adopt")(function* (name: RegistrarName, in
           ),
         );
       }
-      return yield* audit({ _tag: "PricesAdopted", registrar: registrars[name].label, extensions: chosen.length });
+      return yield* audit({ _tag: "PricesAdopted", registrar: yield* Modules.nameOf(name), extensions: chosen.length });
     }),
   );
 });

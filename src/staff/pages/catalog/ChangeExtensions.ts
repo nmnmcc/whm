@@ -12,10 +12,10 @@ import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { ExtensionsChange } from "#domain/Extensions";
-import { registrars } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { DomainExtra } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -92,7 +92,7 @@ export const ChangeExtensions = Html.component({
               options: [
                 kept,
                 { value: "none", label: extensionTexts.noRegistrar },
-                ...Array.map(choices.registrars, (name) => ({ value: name, label: registrars[name].label })),
+                ...Array.map(choices.registrars, (name) => ({ value: name, label: moduleName(name, words.naming) })),
               ],
             },
           ),
@@ -202,7 +202,10 @@ export const ChangeExtensions = Html.component({
                     label: extensionTexts.registrar,
                     name: "registrar",
                     value: registrar,
-                    options: Array.map(choices.registrars, (value) => ({ value, label: registrars[value].label })),
+                    options: Array.map(choices.registrars, (value) => ({
+                      value,
+                      label: moduleName(value, words.naming),
+                    })),
                   }),
                   FilterChoice({
                     label: extensionTexts.categories,

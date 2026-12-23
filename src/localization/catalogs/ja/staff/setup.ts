@@ -10,6 +10,10 @@ const plural = pluralOf("ja");
 const ended = {
   gateway: "顧客はこのプラグインを通じて支払えなくなります。処理中の支払いは引き続き受け付け、返金もできます。",
   authority: "VAT 番号の照会は行われなくなります。",
+  panel: "このパネルのサーバーには新しいアカウントが作成されなくなります。すでにあるものはこれまでどおり動作します。",
+  registrar:
+    "このプラグインを通じた新しいドメインの登録は行われなくなります。既存のドメインにもアクセスできなくなるため、更新もされません。",
+  accessPoint: "電子請求書はこのプラグインを通じて配信されなくなります。",
   listener: "wsctl での出来事に反応しなくなります。",
 };
 
@@ -380,6 +384,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "サーバーはまだありません。サーバーがない場合、すべてのサービスをスタッフが設定します。",
     panel: "コントロールパネル",
     panelHint: "あとから変更することはできません。",
+    noPanels: "コントロールパネルを提供するプラグインがすべて無効です。［設定］→［プラグイン］で有効にしてください。",
     group: "グループ",
     groupHint:
       "商品はグループ内のいずれかのサーバーに設定されます。グループの割り当て方法はサーバー一覧の下で設定します。",
@@ -399,28 +404,6 @@ export const setup: StaffTexts["setup"] = {
     port: "ポート",
     usualPort: "標準",
     username: "ユーザー名",
-    keyInstead: "シークレットキーを使う場合は空欄にします。",
-    secretKey: "シークレットキー",
-    secretKeyHint: "サーバーで「plesk bin secret_key --create」を実行して作成します。",
-    tokenName: "API トークンの名前",
-    tokenNameHint: "ユーザーを含めて入力します（例：root@pam!billing）。",
-    token: "API トークン",
-    apiKey: "API キー",
-    apiKeyHint: "Virtualizor の API Credentials > List API Pairs にあります。",
-    apiPassword: "API パスワード",
-    apiId: "API ID",
-    apiIdHint: "SolusVM の Configuration > API Access で、このサーバーの IP アドレスに対して追加します。",
-    password: "パスワード",
-    passwordHint: "アカウントのパスワードよりも、ログインキーをおすすめします。",
-    email: "メールアドレス",
-    apiKeyInstead: "API キーを使う場合は空欄にします。",
-    interworxKeyHint: "NodeWorx の「NodeWorx › API Key」で作成します。最初の行と最後の行も含めて入力します。",
-    accessKey: "アクセスキー",
-    hestiaKeyHint: "最初の管理者が「Access Keys」で、すべてのコマンドを許可して作成します。",
-    masterAdministrator: "root などのマスター管理者です。Virtualmin のリモート API はマスター管理者しか使えません。",
-    organisationId: "組織 ID",
-    organisationIdHint: "Enhance でのご自身の組織の ID です。顧客はこの組織に属します。",
-    enhanceTokenHint: "Enhance のコントロールパネルで、SuperAdmin ロールを付けて作成したアクセストークンです。",
     verified: "証明書を確認する",
     verifiedHint:
       "サーバーが自己署名証明書を使う場合にのみオフにしてください。オフにすると、サーバーが提示する証明書を信頼するかどうかを wsctl が確認します。",
@@ -556,11 +539,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "まだ何もしていません",
   },
   modules: {
-    about: {
-      namecheap: "API キーと、このサーバーの接続許可が必要です。",
-      namesilo: "API キーが必要です。",
-      resellerclub: "リセラーアカウントと API キーが必要です。",
-    },
     unset: "未設定",
     inUse: "使用中",
     way: {
@@ -712,7 +690,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `バージョン ${version}`,
     on: "有効",
     off: "無効",
-    kind: { plugin: "プラグイン", gateway: "決済サービス", authority: "税務当局" },
+    kind: {
+      plugin: "プラグイン",
+      gateway: "決済サービス",
+      authority: "税務当局",
+      panel: "コントロールパネル",
+      registrar: "レジストラ",
+      accessPoint: "アクセスポイント",
+    },
     hears: (events) => `反応する出来事：${events}`,
     failed: (time: string) => `${time} に呼び出しが失敗しました`,
     switchOff: "無効にする",
@@ -737,10 +722,6 @@ export const setup: StaffTexts["setup"] = {
     use: "このアクセスポイントで電子請求書を配信する",
     useHint:
       "各書類は発行と同時に引き渡されます。届いたかどうかは、届くまで確認します。配信できなかったものは［失敗した処理］に表示され、そこから再送できます。",
-    about: {
-      einvoicebe:
-        "API が公開されているベルギーのアクセスポイントです。サンドボックスの会社は、すべての書類を Peppol ではなく自社のメールアドレスに送信します。",
-    },
   },
   registration: {
     open: "誰でも",

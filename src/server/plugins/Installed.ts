@@ -11,7 +11,6 @@ import {
   Config,
   Effect,
   FileSystem,
-  Layer,
   Option,
   Path,
   Predicate,
@@ -24,7 +23,6 @@ import {
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import packageJson from "../../../package.json" with { type: "json" };
-import * as Undici from "../modules/Undici.ts";
 import * as Variables from "../Variables.ts";
 import { bundled } from "./Bundled.ts";
 import * as Loader from "./Loader.ts";
@@ -177,10 +175,9 @@ export const all = Effect.map(
 
 /**
  * All of them, loaded. Every command that touches the installation loads them,
- * as whatever it does is ordered to be told to those that wait for it. They
- * reach only what the guard admits, whatever client they take.
+ * as whatever it does is ordered to be told to those that wait for it.
  */
-export const layer = Loader.layer(all).pipe(Layer.provide(Undici.guarded));
+export const layer = Loader.layer(all);
 
 /** What pnpm has to know where plugins are installed: their peers are not, as they get those of wsctl. */
 const settings = `autoInstallPeers: false

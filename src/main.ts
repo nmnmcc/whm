@@ -236,6 +236,14 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
           Flag.withDefault(false),
           Flag.withDescription("One that brings a payment provider"),
         ),
+        panel: Flag.Boolean("panel").pipe(
+          Flag.withDefault(false),
+          Flag.withDescription("One that brings a panel or a hypervisor"),
+        ),
+        registrar: Flag.Boolean("registrar").pipe(
+          Flag.withDefault(false),
+          Flag.withDescription("One that brings a registrar"),
+        ),
       },
       ({ name, ...brings }) =>
         Effect.gen(function* () {
@@ -243,7 +251,7 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
           if (kind === undefined || Array.isReadonlyArrayNonEmpty(others)) {
             return yield* new Ending.Ended({
               code: Ending.codes.usage,
-              says: "Say what it is to bring: either --authority or --gateway.",
+              says: "Say what it is to bring: one of --authority, --gateway, --panel and --registrar.",
             });
           }
           const path = yield* Path.Path;

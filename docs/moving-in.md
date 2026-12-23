@@ -108,6 +108,9 @@ and `copies` with the kinds of mail that are copied to the contact, separated by
 It can have `registrar`, `years`, `firstAmount`, `expiresOn`, `paidUntil`, `endedOn`, `autoRenew`, `nameservers` separated by spaces,
 `gateway` and `notes`. A domain is registered for its customer, who therefore needs an address and a telephone number.
 
+A `registrar` and a `gateway` go by the names that their [plugins](plugins.md) give them, such as `namesilo` and `stripe`. A
+plugin that does not come with wsctl has to be installed before the import.
+
 What is paid until a day that has passed, and is on no unpaid invoice of the files, is invoiced by the next daily work for all of
 the time since. The report says so beside each.
 
@@ -192,7 +195,7 @@ These are refused most often:
 - **An address that is there already.** Somebody has an account here with the e-mail address of a customer of the
   files. As anybody could have signed up with it, the customer is only given to that person if they have [shown that the
   address is theirs](security.md#whose-an-address-is) or came with an import from the same system.
-- **A name that nothing has here**: a product, a server, a group, a department. Set it up, or say in the plan what stands for it.
+- **A name that nothing has here**: a product, a server, a group, a department, a registrar. Set it up, or say in the plan what stands for it.
 - **A number that is there already**, or twice in the files.
 - **Amounts that do not come to the total.**
 

@@ -28,6 +28,7 @@ import { catalogs } from "#localization/Catalogs";
 import { refusalText } from "#localization/Refusals";
 import { complaintOf } from "#server/database/Database";
 import { ModuleError } from "#server/modules/ModuleError";
+import { StillNeeded } from "#server/plugins/Enrolment";
 import { Unready } from "#server/Requirements";
 import { NoWayBack, Unchanged } from "#server/Versions";
 
@@ -96,6 +97,10 @@ const knownEnd = (error: unknown): Option.Option<Ended> => {
     );
   }
   if (error instanceof Unchanged) {
+    const why = Cause.squash(error.cause);
+    if (why instanceof StillNeeded) {
+      return Option.some(new Ended({ code: codes.configuration, says: `${why.message}\nEverything is as it was.` }));
+    }
     return Option.some(
       new Ended({
         code: codes.mistake,

@@ -15,8 +15,7 @@ import { CurrencyCode, Extension, HostName } from "#domain/Text";
 import { isComingDomain } from "#domain/Vocabulary";
 import { Forward, Host, ZoneRecord } from "#domain/Zone";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
-import * as Registrar from "#server/modules/Registrar";
-import { askedBy } from "#server/modules/registrars/Attributes";
+import type * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 
 /** What the registrar knows of a domain. */
@@ -225,17 +224,13 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
   };
 };
 
-/** The registrars that wsctl knows, each played with what it can do. */
+/** The registrars that come with wsctl, each played with what it can do. */
 export const registrarsOf = (all: ReturnType<typeof play>) =>
-  Registrar.Registrars.of({
-    namecheap: Registrar.define("namecheap", askedBy.namecheap, () =>
-      Struct.omit(all, ["authCode", "release", "removal", "suggestions", "verification"]),
-    ),
-    namesilo: Registrar.define("namesilo", askedBy.namesilo, () =>
-      Struct.omit(all, ["release", "removal", "suggestions"]),
-    ),
-    resellerclub: Registrar.define("resellerclub", askedBy.resellerclub, () => Struct.omit(all, ["forwards"])),
-  });
+  ({
+    namecheap: Struct.omit(all, ["authCode", "release", "removal", "suggestions", "verification"]),
+    namesilo: Struct.omit(all, ["release", "removal", "suggestions"]),
+    resellerclub: Struct.omit(all, ["forwards"]),
+  }) satisfies Record<string, Registrar.Registrar>;
 
 /** A domain as an RDAP server describes it (RFC 9083). */
 const described = (

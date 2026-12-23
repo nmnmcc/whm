@@ -98,8 +98,8 @@ export const SiteView = Schema.Struct({
   projects: Schema.Boolean,
   projectsShown: Schema.Boolean,
   /**
-   * The payment providers and tax authorities of plugins that were ever set
-   * up, which payments and answers name. Those that never were stay unnamed.
+   * The names of modules that were ever set up, which payments and answers
+   * name. Those of panels, registrars and access points reach the staff alone.
    */
   modules: NamedModules,
   /** What accounts receive of their documents unless they choose, and what they can choose. */
