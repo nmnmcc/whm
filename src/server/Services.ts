@@ -8,6 +8,7 @@ import type { Choices } from "#domain/Choice";
 import type { Answers, FieldKey } from "#domain/CustomFields";
 import * as Cycle from "#domain/Cycle";
 import type { CustomerId, ServiceId } from "#domain/Ids";
+import type { UsageLimit } from "#domain/Metering";
 import { MachineAction } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import {
@@ -24,6 +25,7 @@ import {
   type StaffServiceEntry,
   type StaffServiceFilter,
   type StaffServiceView,
+  type Usage,
 } from "#domain/Services";
 import type { Taxation } from "#domain/TaxRules";
 import {
@@ -46,9 +48,11 @@ import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import * as Metering from "./Metering.ts";
 import * as Newcomers from "./Newcomers.ts";
 import {
   Account,
+  accountMoney,
   accountWording,
   asked,
   auditAccount,
@@ -166,8 +170,12 @@ export type Values = Partial<typeof tables.services.$inferInsert>;
 
 export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values) {
   const writer = yield* Writer;
-  yield* writer.update(tables.services).set(values).where(eq(tables.services.id, id));
+  const { services } = tables;
+  const isMetered = "productId" in values || "quantity" in values || "status" in values;
+  const before = isMetered ? yield* known(first(writer.select().from(services).where(eq(services.id, id)))) : undefined;
+  yield* writer.update(services).set(values).where(eq(services.id, id));
   if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
+  if (before !== undefined) yield* Metering.follow(id, before);
 });
 
 type Dates = Pick<Service, "completesOn" | "endsOn" | "nextDue">;
@@ -206,6 +214,7 @@ export const relieve = Effect.fn("Services.relieve")(function* (lines: ReadonlyA
       OR: [
         { id: { in: named(({ serviceId }) => serviceId) } },
         { upgrades: { id: { in: named(({ upgradeId }) => upgradeId) } } },
+        { meters: { id: { in: named(({ meterId }) => meterId) } } },
       ],
     },
   });
@@ -244,20 +253,24 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
   }
 });
 
-/** The unpaid lines about a service: its own, and those of its upgrades, with whether these were made already. */
+/**
+ * The unpaid lines about a service: its own, those of its upgrades, with whether these were made already, and those of
+ * what it has used.
+ */
 export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: ServiceId) {
   const { read } = yield* Database;
-  const { invoiceItems: items, invoices, upgrades } = tables;
+  const { invoiceItems: items, invoices, meters, upgrades } = tables;
   return yield* read
     .select({ ...getColumns(items), dueOn: invoices.dueOn, hold: invoices.hold, applied: upgrades.applied })
     .from(items)
     .innerJoin(invoices, eq(invoices.id, items.invoiceId))
     .leftJoin(upgrades, eq(upgrades.id, items.upgradeId))
+    .leftJoin(meters, eq(meters.id, items.meterId))
     .where(
       and(
         eq(invoices.status, "unpaid"),
         eq(items.standing, "billed"),
-        or(eq(items.serviceId, id), eq(upgrades.serviceId, id)),
+        or(eq(items.serviceId, id), eq(upgrades.serviceId, id), eq(meters.serviceId, id)),
       ),
     );
 });
@@ -269,13 +282,14 @@ export const isMade = ({ applied }: Pick<Unpaid, "applied">): boolean => applied
 /**
  * Since when a line of an unpaid invoice is late, if the service has what it is
  * for. The time of a service is late since the day up to which that is paid.
- * What has no time of its own, such as a service that is paid for once or a
- * change that was made, is late when its invoice is.
+ * What has no time to come, such as a service that is paid for once, a change
+ * that was made or what was used, is late when its invoice is.
  */
 export const lateSince = (
   { nextDue }: Pick<Service, "nextDue">,
   { applied, dueOn, kind }: Pick<Unpaid, "applied" | "dueOn" | "kind">,
-): CalendarDate.CalendarDate | null => (kind === "service" ? (nextDue ?? dueOn) : isMade({ applied }) ? dueOn : null);
+): CalendarDate.CalendarDate | null =>
+  kind === "service" ? (nextDue ?? dueOn) : kind === "usage" || isMade({ applied }) ? dueOn : null;
 
 /**
  * The day on which the daily work suspends the first service of an unpaid
@@ -295,10 +309,10 @@ export const suspensionFor = Effect.fn("Services.suspensionFor")(function* ({
   if (Predicate.isNull(suspendAfter) || (yield* termsOf(customer)).overdueExempt) return null;
   const lines = yield* read.query.invoiceItems.findMany({
     where: { invoiceId: id, standing: "billed" },
-    with: { service: true, upgrade: { with: { service: true } } },
+    with: { service: true, upgrade: { with: { service: true } }, meter: { with: { service: true } } },
   });
-  const days = Array.flatMap(lines, ({ kind, service: own, upgrade }) => {
-    const service = own ?? upgrade?.service;
+  const days = Array.flatMap(lines, ({ kind, meter, service: own, upgrade }) => {
+    const service = own ?? upgrade?.service ?? meter?.service;
     if (service?.status !== "active" || service.overdueExempt) return [];
     const { spareUntil } = service;
     const since = lateSince(service, { applied: upgrade?.applied ?? null, dueOn, kind });
@@ -324,10 +338,13 @@ export const retract = Effect.fn("Services.retract")(function* (id: ServiceId, l
 export const rebill = ({ id, nextInvoice }: Pick<Service, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
   Predicate.isNull(nextInvoice) ? Effect.void : update(id, { nextInvoice: Invoices.resumeAt(nextInvoice, lines) });
 
-/** Takes what is unpaid for a service off its invoices. Should it be billed again, that resumes where it stopped. */
+/**
+ * Takes what is unpaid for a service off its invoices. Should it be billed again, that resumes where it stopped. What
+ * it has used is owed for in any case.
+ */
 export const unbill = Effect.fn("Services.unbill")(function* (service: Service) {
   const { messages } = yield* accountWording;
-  const lines = yield* unpaidLines(service.id);
+  const lines = Array.filter(yield* unpaidLines(service.id), ({ kind }) => kind !== "usage");
   yield* Invoices.unbill(lines, messages.invoice.serviceEnds);
   yield* rebill(
     service,
@@ -398,6 +415,21 @@ export const dismissCancellation = Effect.fn("Services.dismissCancellation")(fun
   const { cancelRequests } = tables;
   yield* writer.delete(cancelRequests).where(and(eq(cancelRequests.serviceId, id), eq(cancelRequests.done, false)));
   yield* auditAccount({ _tag: "CancellationDismissed", ...(yield* reference(service)) });
+});
+
+/** Decides what the use of a service may cost in a month. */
+export const limitUsage = Effect.fn("Services.limitUsage")(function* (id: ServiceId, usageLimit: UsageLimit | null) {
+  const service = yield* serviceOf(id);
+  yield* Metering.setLimit(id, usageLimit);
+  const limit = Predicate.isNull(usageLimit) ? null : yield* accountMoney(usageLimit.amount);
+  yield* auditAccount({ _tag: "UsageLimitSet", ...(yield* reference(service)), limit });
+});
+
+/** Keeps what staff or another program say that a service uses. */
+export const reportUsage = Effect.fn("Services.reportUsage")(function* (id: ServiceId, usage: Usage) {
+  const service = yield* serviceOf(id);
+  yield* Metering.report(id, usage);
+  yield* auditAccount({ _tag: "UsageReported", ...(yield* reference(service)) });
 });
 
 /** How the record of a service says what it is. */

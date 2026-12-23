@@ -1,43 +1,27 @@
 /**
- * What services use of their servers, kept day by day. The daily work has
- * each server asked once a day; what a panel does not tell is not kept.
- * Charging for what is used beyond a limit reads it from here.
+ * What services use of their servers, kept day by day. The panel of each is
+ * asked: once a day, and several times where something is paid for by how much
+ * of it is used. What a panel does not tell is not kept.
  */
-import { and, asc, between, eq } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Predicate } from "effect";
+import { and, asc, between, countDistinct, eq, exists, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { Array, Cause, DateTime, Effect, Option, Predicate, Ref, Result, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Refused } from "#domain/Errors";
 import type { ServerId, ServiceId } from "#domain/Ids";
-import type { Usage, UsageDay } from "#domain/Services";
+import type { UsageDay } from "#domain/Services";
 import type { Span } from "#domain/Spans";
-import { RunningServiceStatus } from "#domain/Vocabulary";
+import { LiveServiceStatus, type Metric, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { inquiry, Office, operation } from "./Operation.ts";
+import { askUsage } from "./Jobs.ts";
+import type { ModuleError } from "./modules/ModuleError.ts";
+import { inquiry, Office, office, operation } from "./Operation.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Services from "./Services.ts";
-
-const megabytes = (size: number | null) => (size === null ? null : Math.round(size));
-
-/** Keeps what a service used on a day. Asked again on the same day, the panel's newer answer counts. */
-export const record = Effect.fn("Usage.record")(function* (
-  serviceId: ServiceId,
-  day: CalendarDate.CalendarDate,
-  usage: Usage,
-) {
-  const writer = yield* Writer;
-  const values = {
-    diskMegabytes: megabytes(usage.diskMegabytes),
-    diskLimit: megabytes(usage.diskLimit),
-    trafficMegabytes: megabytes(usage.trafficMegabytes),
-    trafficLimit: megabytes(usage.trafficLimit),
-  };
-  yield* writer
-    .insert(tables.usageDays)
-    .values({ serviceId, day, ...values })
-    .onConflictDoUpdate({ target: [tables.usageDays.serviceId, tables.usageDays.day], set: values });
-});
+import { troubleOf } from "./Trouble.ts";
 
 /** The days of a span on which a service was asked, the earliest first. */
 export const during = Effect.fn("Usage.during")(function* (serviceId: ServiceId, { from, until }: Span) {
@@ -48,15 +32,19 @@ export const during = Effect.fn("Usage.during")(function* (serviceId: ServiceId,
     .from(usageDays)
     .where(and(eq(usageDays.serviceId, serviceId), between(usageDays.day, from, until)))
     .orderBy(asc(usageDays.day));
-  return Array.map(rows, ({ serviceId: _service, ...day }): UsageDay => day);
-});
-
-/** The largest of the sizes that the panel told. */
-const most = (sizes: ReadonlyArray<number | null>): number | null =>
-  Array.match(Array.filter(sizes, Predicate.isNotNull), {
-    onEmpty: () => null,
-    onNonEmpty: (told) => Array.max(told, Order.Number),
+  const days = Array.dedupe(Array.map(rows, ({ day }) => day));
+  return Array.map(days, (day): UsageDay => {
+    const of = (metric: Metric) => Array.findFirst(rows, (row) => row.day === day && row.metric === metric);
+    const [disk, traffic] = [Option.getOrUndefined(of("disk")), Option.getOrUndefined(of("traffic"))];
+    return {
+      day,
+      diskMegabytes: disk?.amount ?? null,
+      diskLimit: disk?.quota ?? null,
+      trafficMegabytes: traffic?.counter ?? null,
+      trafficLimit: traffic?.quota ?? null,
+    };
   });
+});
 
 /** What a service used on each of the last 30 days on which its panel was asked. */
 export const lately = Effect.fn("Usage.lately")(function* (serviceId: ServiceId) {
@@ -65,44 +53,139 @@ export const lately = Effect.fn("Usage.lately")(function* (serviceId: ServiceId)
   return yield* during(serviceId, { from: CalendarDate.addDays(today, -29), until: today });
 });
 
-/**
- * The most that a service used of each in a span, with the limits of its last
- * day there. Nothing if it was never asked then.
- */
-export const highest = (serviceId: ServiceId, span: Span) =>
-  Effect.map(during(serviceId, span), (days): Option.Option<Usage> =>
-    Array.isReadonlyArrayNonEmpty(days)
-      ? Option.some({
-          diskMegabytes: most(Array.map(days, ({ diskMegabytes }) => diskMegabytes)),
-          diskLimit: Array.lastNonEmpty(days).diskLimit,
-          trafficMegabytes: most(Array.map(days, ({ trafficMegabytes }) => trafficMegabytes)),
-          trafficLimit: Array.lastNonEmpty(days).trafficLimit,
-        })
-      : Option.none(),
-  );
+/** Writes down that nobody can tell what services use, and why. It stays known since when. */
+const miss = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>, cause: Cause.Cause<unknown>) {
+  if (!Array.isReadonlyArrayNonEmpty(ids)) return;
+  const writer = yield* Writer;
+  const { now: since } = yield* Office;
+  const trouble = troubleOf(cause);
+  const { unreadServices: unread } = tables;
+  yield* writer
+    .insert(unread)
+    .values(Array.map(ids, (serviceId) => ({ serviceId, since, trouble })))
+    .onConflictDoUpdate({ target: unread.serviceId, set: { trouble } });
+});
+
+/** How many accounts of a server are asked about at the same time. */
+const together = 4;
 
 /**
- * Asks the panel of a server what each of its running services uses, and keeps
- * it for the day. One that does not answer is left out; the others are kept.
+ * Asks the panel of a server what each of its services uses, and keeps that.
+ * One that it does not tell of keeps no other from it. If the panel does not
+ * answer at all, nobody is asked for the rest, and all of it is tried again.
  */
-export const readServer = Effect.fn("Usage.readServer")(function* (serverId: ServerId, day: CalendarDate.CalendarDate) {
+export const readServer = Effect.fn("Usage.readServer")(function* (serverId: ServerId) {
   const { read } = yield* Database;
-  const services = yield* inquiry(
+  const found = yield* inquiry(
     read.query.services.findMany({
-      where: { serverId, status: { in: [...RunningServiceStatus.literals] } },
+      where: {
+        serverId,
+        OR: [
+          { status: { in: [...RunningServiceStatus.literals] } },
+          { status: { in: [...LiveServiceStatus.literals] }, meters: { endsOn: { isNull: true } } },
+        ],
+      },
       columns: { id: true, customerId: true },
+      with: { meters: { where: { endsOn: { isNull: true } }, columns: { id: true } } },
+      orderBy: { id: "asc" },
     }),
   );
+  const missed = ({ id }: (typeof found)[number], error: ModuleError | Refused) =>
+    operation(miss([id], Cause.fail(error)));
+  // What a panel has no word for is only missed where it costs something.
+  const missedIfCounted = (service: (typeof found)[number], error: ModuleError | Refused) =>
+    Array.isReadonlyArrayNonEmpty(service.meters) ? missed(service, error) : Effect.void;
   yield* Effect.forEach(
-    services,
-    (subject) =>
-      pipe(
-        Provisioning.usageUnlogged(subject),
-        Effect.flatMap((usage) => operation(record(subject.id, day, usage))),
-        Effect.catchTag(["ModuleError", "Refused"], (error) =>
-          Effect.logWarning("What a service uses could not be read", { service: subject.id, error }),
-        ),
+    found,
+    (service) =>
+      Provisioning.measure(service).pipe(
+        Effect.catchTags({
+          NotFound: () => Effect.void,
+          // It may have ended since the list was made.
+          Refused: (error) => (error.rule === "service_not_active" ? Effect.void : missedIfCounted(service, error)),
+          ModuleError: (error) =>
+            error.reason === "Unreachable"
+              ? Effect.fail(error)
+              : error.reason === "Unsupported"
+                ? missedIfCounted(service, error)
+                : missed(service, error),
+        }),
       ),
-    { discard: true },
+    { concurrency: together, discard: true },
+  ).pipe(Effect.tapError((error) => operation(miss(Array.map(found, Struct.get("id")), Cause.fail(error)))));
+});
+
+/** The servers of services of which something is paid for by how much of it is used. */
+export const metered = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { meters, services } = tables;
+  const found = yield* read
+    .selectDistinct({ id: services.serverId })
+    .from(services)
+    .innerJoin(meters, and(eq(meters.serviceId, services.id), isNull(meters.endsOn)))
+    .where(inArray(services.status, LiveServiceStatus.literals));
+  return Array.filterMap(found, ({ id }) => Result.fromNullishOr(id, () => undefined));
+}).pipe(Effect.withSpan("Usage.metered"));
+
+/** How many hours lie between two readings of what costs something. */
+const every = 4;
+
+/**
+ * Has what costs something read again and again. Counters begin anew at
+ * midnight at the end of a month, and what they said last is lost with that, so
+ * one of the readings is in the hour before.
+ */
+export const orderReadings = Effect.map(Ref.make<string | null>(null), (last) =>
+  Effect.gen(function* () {
+    const { now, settings, today } = yield* office;
+    const hour = DateTime.getPart(DateTime.setZone(now, settings.timeZone), "hour");
+    const turn = `${today} ${Math.floor((hour + 1) / every)}`;
+    if ((yield* Ref.get(last)) === turn) return;
+    yield* operation(Effect.flatMap(metered, Effect.forEach(askUsage, { discard: true })));
+    yield* Ref.set(last, turn);
+  }).pipe(Effect.withSpan("Usage.orderReadings")),
+);
+
+/** For how many days nobody has to tell what costs something. */
+const patience = 2;
+
+/** The number of services of which nobody has told lately how much of what costs something they use, if any cost that. */
+export const untold = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const { meters, services, usageDays } = tables;
+  const day = CalendarDate.addDays(today, -patience);
+  const earlier = alias(meters, "earlier");
+  const isSame = ({ metric, serviceId }: typeof earlier | typeof usageDays) =>
+    and(eq(serviceId, meters.serviceId), eq(metric, meters.metric));
+  const isDue = exists(
+    read
+      .select({ one: sql`1` })
+      .from(earlier)
+      .where(and(isSame(earlier), lt(earlier.startsOn, day))),
   );
+  const isTold = exists(
+    read
+      .select({ one: sql`1` })
+      .from(usageDays)
+      .where(and(isSame(usageDays), gte(usageDays.day, day))),
+  );
+  const [found] = yield* read
+    .select({
+      all: countDistinct(meters.serviceId),
+      untold: sql`count(distinct ${meters.serviceId}) filter (where ${isDue} and not ${isTold})`.mapWith(
+        globalThis.Number,
+      ),
+    })
+    .from(meters)
+    .innerJoin(services, eq(services.id, meters.serviceId))
+    .where(isNull(meters.endsOn));
+  return found === undefined || found.all === 0 ? null : found.untold;
+}).pipe(Effect.withSpan("Usage.untold"));
+
+/** Whether nobody could tell what a service uses when its panel was asked last. */
+export const silence = Effect.fn("Usage.silence")(function* (serviceId: ServiceId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.unreadServices.findFirst({ where: { serviceId } });
+  return Predicate.isUndefined(found) ? null : Struct.pick(found, ["since", "trouble"]);
 });

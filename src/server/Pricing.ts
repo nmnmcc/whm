@@ -44,7 +44,7 @@ import {
   type Slug,
 } from "#domain/Text";
 import { DomainExtra, isBilledService, OpenServiceStatus } from "#domain/Vocabulary";
-import { counted } from "#localization/Counted";
+import { during, named } from "#localization/Counted";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -302,28 +302,42 @@ const findPromotion = Effect.fn("Pricing.findPromotion")(function* (
   where: { readonly code: PromotionCode } | { readonly id: typeof tables.promotions.$inferSelect.id },
 ) {
   const { read } = yield* Database;
-  return yield* read.query.promotions.findFirst({ where, with: { products: { columns: { id: true } } } });
+  return yield* read.query.promotions.findFirst({
+    where,
+    with: { groups: { columns: { id: true } }, products: { columns: { id: true } } },
+  });
 });
 
 /** What a promotion takes off, and from what. One that staff only think about has no record yet. */
 export interface Promotion extends Pick<
   typeof tables.promotions.$inferSelect,
-  "code" | "cycles" | "discount" | "recurring"
+  "code" | "cycles" | "discount" | "domains" | "recurring"
 > {
   readonly id: typeof tables.promotions.$inferSelect.id | null;
   readonly products: ReadonlyArray<Pick<Product, "id">>;
 }
 
-/** Whether a promotion is for a product in a cycle. One for all products is for those in the store, not for add-ons. */
+/** Whether a promotion is for a product. One for all products is for those in the store, not for add-ons. */
+const names = (
+  { domains, products }: Pick<Promotion, "domains" | "products">,
+  product: Pick<Product, "groupId" | "id">,
+): boolean =>
+  domains === null &&
+  (products.length === 0 ? Predicate.isNotNull(product.groupId) : Array.some(products, ({ id }) => id === product.id));
+
+/** Whether something is one of those that are listed. None listed means all. */
+const among = <A>(all: ReadonlyArray<A>, one: A): boolean => all.length === 0 || Array.contains(all, one);
+
+/** Whether a promotion is for a domain as somebody wants to have it. */
+const namesDomain = ({ domains }: Pick<Promotion, "domains">, { kind, years }: CartDomain, tld: Extension): boolean =>
+  domains !== null && among(domains.extensions, tld) && among(domains.kinds, kind) && among(domains.years, years);
+
+/** Whether a promotion is for a product in a cycle. */
 const covers = (
-  promotion: Pick<Promotion, "cycles" | "products">,
+  promotion: Pick<Promotion, "cycles" | "domains" | "products">,
   product: Pick<Product, "groupId" | "id">,
   cycle: Cycle.Cycle,
-): boolean =>
-  (promotion.products.length === 0
-    ? Predicate.isNotNull(product.groupId)
-    : Array.some(promotion.products, ({ id }) => id === product.id)) &&
-  (promotion.cycles.length === 0 || Array.contains(promotion.cycles, cycle));
+): boolean => names(promotion, product) && (promotion.cycles.length === 0 || Array.contains(promotion.cycles, cycle));
 
 /** What a discount takes off a quantity: off each the same. */
 const offAll = (discount: Discount.Discount, { each, quantity }: Pick<Listed, "each" | "quantity">): Discount.Fees =>
@@ -336,23 +350,37 @@ export const lockPromotion = Effect.fn("Pricing.lockPromotion")(function* (code:
   yield* writer.select({ id: promotions.id }).from(promotions).where(eq(promotions.code, code)).for("update");
 });
 
-/** The promotion with a code, if the buyer can use it today. */
+/**
+ * The promotion with a code, if the buyer can use it today. Whoever has a code
+ * is told why they cannot. One that was used often enough is as good as one
+ * that does not exist.
+ */
 const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: PromotionCode, buyer: Buyer) {
   const { read } = yield* Database;
   const { today } = yield* Office;
   const promotion = yield* findPromotion({ code });
-  if (
-    promotion === undefined ||
-    !Discount.isIn(promotion.discount, buyer.currency) ||
-    (Predicate.isNotNull(promotion.startsOn) && CalendarDate.isBefore(today, promotion.startsOn)) ||
-    (Predicate.isNotNull(promotion.endsOn) && CalendarDate.isAfter(today, promotion.endsOn))
-  ) {
+  if (promotion === undefined || !Discount.isIn(promotion.discount, buyer.currency)) {
     return yield* refuse("promotion_not_valid");
   }
+  const { endsOn, startsOn } = promotion;
+  if (Predicate.isNotNull(startsOn) && CalendarDate.isBefore(today, startsOn)) {
+    return yield* refuse("promotion_not_begun");
+  }
+  if (Predicate.isNotNull(endsOn) && CalendarDate.isAfter(today, endsOn)) return yield* refuse("promotion_over");
   const { orders } = tables;
   const uses = yield* read.$count(orders, and(standing, eq(orders.promotionId, promotion.id)));
   if (Predicate.isNotNull(promotion.maxUses) && uses >= promotion.maxUses) return yield* refuse("promotion_not_valid");
-  if (Predicate.isNotNull(buyer.id)) {
+  if (Predicate.isNull(buyer.id)) {
+    // Whoever is not signed in may be one of them, and has to show that first.
+    if (promotion.presentCustomersOnly) return yield* refuse("promotion_present_customers");
+    if (promotion.groups.length > 0) return yield* refuse("promotion_other_customers");
+  } else {
+    if (promotion.groups.length > 0) {
+      const { groupId } = yield* known(
+        read.query.customers.findFirst({ where: { id: buyer.id }, columns: { groupId: true } }),
+      );
+      if (!Array.some(promotion.groups, ({ id }) => id === groupId)) return yield* refuse("promotion_other_customers");
+    }
     // A person can open as many accounts as they like, and remains one customer.
     const buying = alias(tables.customers, "buying");
     const accounts = read
@@ -361,11 +389,16 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: Pr
       .innerJoin(buying, eq(buying.ownerId, tables.customers.ownerId))
       .where(eq(buying.id, buyer.id));
     const own = and(standing, inArray(orders.customerId, accounts));
-    if (
-      (promotion.newCustomersOnly && (yield* read.$count(orders, own)) > 0) ||
-      (promotion.oncePerCustomer && (yield* read.$count(orders, and(own, eq(orders.promotionId, promotion.id)))) > 0)
-    ) {
-      return yield* refuse("promotion_not_valid");
+    if (promotion.newCustomersOnly && (yield* read.$count(orders, own)) > 0) {
+      return yield* refuse("promotion_new_customers");
+    }
+    const { services } = tables;
+    const running = and(eq(services.status, "active"), inArray(services.customerId, accounts));
+    if (promotion.presentCustomersOnly && (yield* read.$count(services, running)) === 0) {
+      return yield* refuse("promotion_present_customers");
+    }
+    if (promotion.oncePerCustomer && (yield* read.$count(orders, and(own, eq(orders.promotionId, promotion.id)))) > 0) {
+      return yield* refuse("promotion_once");
     }
   }
   return promotion;
@@ -434,20 +467,6 @@ export const join = (
         }
       : { amount: price },
 });
-
-/** The words of a line, with the period it pays for. */
-export const during = ({ messages, format }: Wording, what: string, period: Cycle.Period | undefined) =>
-  period === undefined ? what : messages.invoice.during(what, format.period(period));
-
-/** What a line is for: a product, how many of it, and the domain it is for. */
-export const named = (
-  wording: Wording,
-  name: string,
-  { domain, quantity }: Pick<CartProduct, "domain" | "quantity">,
-) => {
-  const all = counted(wording, name, quantity);
-  return Predicate.isNull(domain) ? all : wording.messages.invoice.named(all, wording.format.host(domain));
-};
 
 /** Prices one service of a product. */
 const priced = Effect.fn("Pricing.product")(function* (
@@ -674,6 +693,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   premiums: Effect.Success<ReturnType<typeof premiumsOf>>,
   item: WantedDomain,
   buyer: Buyer,
+  promotion: Promotion | undefined,
 ) {
   const { settings, today } = yield* Office;
   const { format, messages } = buyer.wording;
@@ -705,7 +725,18 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   // Staff can sell it at prices of their own.
   const fees = item.fees ?? { first: full, renewal: Discount.agree(price.renew ?? full) };
   const what = { taxable: settings.taxDomains };
-  const amount = Discount.charged(fees.first, buyer.terms, what);
+  // What the registry asks more for costs the operator more as well.
+  const applied =
+    premium === null && promotion !== undefined && namesDomain(promotion, item, tld.tld) ? promotion : undefined;
+  const off =
+    applied === undefined
+      ? Amount.zero
+      : Discount.off(applied.discount, { price: fees.first, setup: Amount.zero }).price;
+  const amount = Discount.charged(Amount.subtract(fees.first, off), buyer.terms, what);
+  const description = { register: messages.invoice.registration, transfer: messages.invoice.transfer }[item.kind](
+    format.host(item.name),
+    format.count(item.years),
+  );
   if (item.kind === "transfer" && tld.authCodeRequired && Predicate.isNull(item.authCode)) {
     return yield* refuse("auth_code_required");
   }
@@ -735,13 +766,14 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     premium: premium?.costs ?? null,
     firstAmount: amount,
     recurringAmount: fees.renewal,
+    isDiscounted: off > 0,
     period,
     line: {
       kind: ({ register: "domain_register", transfer: "domain_transfer" } as const)[item.kind],
-      description: { register: messages.invoice.registration, transfer: messages.invoice.transfer }[item.kind](
-        format.host(item.name),
-        format.count(item.years),
-      ),
+      description:
+        applied === undefined || off === 0
+          ? description
+          : `${description}\n· ${messages.invoice.promotion(applied.code, format.host(item.name))}`,
       amount,
       ...what,
       period,
@@ -895,19 +927,23 @@ export const cart = Effect.fn("Pricing.cart")(function* (
   const products = yield* Effect.forEach(given.products, (item, index) =>
     pricedItem(item, found, wanted, buyer, promotion).pipe(about(`products.${index}`)),
   );
-  const isUsed = Array.some(
-    products,
-    ({ addons, isDiscounted }) => isDiscounted || Array.some(addons, Struct.get("isDiscounted")),
-  );
-  if (promotion !== undefined && !isUsed) return yield* refuse("promotion_not_valid").pipe(about("promotion"));
   const extensions = yield* findExtensions(
     buyer,
     Array.getSomes(Array.map(given.domains, ({ name }) => extensionOf(name))),
   );
   const premiums = yield* premiumsOf(given.domains, buyer);
   const domains = yield* Effect.forEach(given.domains, (item, index) =>
-    pricedDomain(extensions, premiums, item, buyer).pipe(about(`domains.${index}`)),
+    pricedDomain(extensions, premiums, item, buyer, promotion).pipe(about(`domains.${index}`)),
   );
+  const isUsed =
+    Array.some(domains, Struct.get("isDiscounted")) ||
+    Array.some(products, ({ addons, isDiscounted }) => isDiscounted || Array.some(addons, Struct.get("isDiscounted")));
+  if (promotion !== undefined && !isUsed) {
+    // Of what it is for, there may be something in another cycle.
+    const isNamed = Array.some(found, (product) => names(promotion, product));
+    const others = promotion.domains === null ? "promotion_other_products" : "promotion_other_domains";
+    return yield* refuse(isNamed ? "promotion_other_cycle" : others).pipe(about("promotion"));
+  }
   const lines = [
     ...Array.flatMap(products, linesOf),
     ...Array.flatMap(domains, ({ extras, line }) => [line, ...Array.map(extras, Struct.get("line"))]),

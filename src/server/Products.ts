@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-o
 import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
+import type { ProductCommissionChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import type { Cycle } from "#domain/Cycle";
 import type { ProductGroupId, ProductId } from "#domain/Ids";
@@ -37,6 +38,7 @@ import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import { ownTemplate } from "./Templates.ts";
+import * as UsagePrices from "./UsagePrices.ts";
 
 /** Where a product stands in the store, unless it is an add-on. */
 const placeOf = ({ groupId, slug }: Pick<typeof products.$inferSelect, "groupId" | "slug">): Place | null =>
@@ -349,13 +351,36 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
 });
 
 /** Makes a copy of a product, which nobody sees in the store until staff have changed what shall differ. */
+/** What affiliates earn with a product, if it is not what they earn with the others. */
+export const commission = Effect.fn("Products.commission")(function* (id: ProductId) {
+  const { read } = yield* Database;
+  return yield* asked(read.query.products.findFirst({ where: { id }, columns: { commission: true } }));
+});
+
+/** Sets what affiliates earn with a product from now on. */
+export const setCommission = Effect.fn("Products.setCommission")(function* (
+  id: ProductId,
+  choice: ProductCommissionChoice,
+) {
+  const writer = yield* Writer;
+  const { name } = yield* asked(
+    first(writer.update(products).set(choice).where(eq(products.id, id)).returning({ name: products.name })),
+  );
+  yield* logged("RecordSaved", "product", name);
+});
+
 export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductId) {
   const { id: _, place, ...original } = yield* view(id);
-  return yield* add({
+  const copy = yield* add({
     ...original,
     place: Predicate.isNull(place) ? null : { ...place, slug: yield* freeSlug(products, place.slug) },
     hidden: true,
   });
+  const byUse = yield* UsagePrices.view(id);
+  if (Array.isReadonlyArrayNonEmpty(byUse)) yield* UsagePrices.save(copy, byUse);
+  const earned = yield* commission(id);
+  if (Predicate.isNotNull(earned.commission)) yield* setCommission(copy, earned);
+  return copy;
 });
 
 /** Deletes a product that nobody has ever ordered. */

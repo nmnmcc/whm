@@ -22,6 +22,7 @@ import * as Proration from "#domain/Proration";
 import type { DueDayMove, RenewalChoice, RenewalFilter, RenewalOffer, UpcomingRenewals } from "#domain/Renewals";
 import type { Renewed as Kind } from "#domain/Settings";
 import { BilledServiceStatus, isBilledService, isLiveDomain, LiveDomainStatus } from "#domain/Vocabulary";
+import { during, named } from "#localization/Counted";
 
 import * as Billables from "./Billables.ts";
 import { Database } from "./database/Database.ts";
@@ -29,6 +30,7 @@ import { given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Metering from "./Metering.ts";
 import {
   Account,
   accountMoney,
@@ -175,7 +177,7 @@ const pricedPeriods = Effect.fnUntraced(function* (
   const endsOn = yield* Services.lastDayOf(service);
   const first = yield* Upgrades.nextRenewal(service.id);
   const item = { custom, product: product ?? null };
-  const name = Pricing.named(wording, wording.translate(itemName(item)), service);
+  const name = named(wording, wording.translate(itemName(item)), service);
   const { taxable } = itemTaxable(item);
   return yield* Effect.forEach(periods, (period, index) =>
     Effect.map(agreedPrice(service, product, buyer, first + index), ({ isNew, price }): Renewal => {
@@ -190,7 +192,7 @@ const pricedPeriods = Effect.fnUntraced(function* (
         line: {
           kind: "service",
           serviceId: service.id,
-          description: Pricing.during(wording, name, paidFor),
+          description: during(wording, name, paidFor),
           amount: isCut ? Proration.before(full, period, endsOn) : full,
           taxable,
           period: paidFor,
@@ -757,8 +759,8 @@ const renew = Effect.fnUntraced(function* <E, R>(
       due: pipe(
         lines,
         Array.map(({ kind, period }) =>
-          Predicate.isUndefined(period)
-            ? // What is not renewed has no day of its own.
+          Predicate.isUndefined(period) || kind === "usage"
+            ? // What is not paid for in advance has no day of its own.
               CalendarDate.addDays(today, usualDays)
             : // A domain is lost if its renewal is late, so it can be due some days earlier.
               CalendarDate.addDays(
@@ -790,7 +792,7 @@ const invoiceToday = Effect.fnUntraced(function* (announced: boolean) {
       ),
     },
     periodsToday,
-    yield* Billables.dueToday,
+    [...(yield* Metering.dueToday), ...(yield* Billables.dueToday)],
     announced,
   );
 });
@@ -898,11 +900,7 @@ export const moveDueDay = Effect.fn("Renewals.moveDueDay")(function* (id: Servic
         kind: "service",
         moves: true,
         serviceId: id,
-        description: Pricing.during(
-          wording,
-          Pricing.named(wording, wording.translate(itemName(item)), service),
-          period,
-        ),
+        description: during(wording, named(wording, wording.translate(itemName(item)), service), period),
         amount,
         taxable,
         period,

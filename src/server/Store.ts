@@ -56,6 +56,7 @@ import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIds from "./TaxIds.ts";
+import * as UsagePrices from "./UsagePrices.ts";
 import * as Whois from "./Whois.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -365,6 +366,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
       Array.getSomes,
     ),
     addons: Array.getSomes(Array.map(found.addons, (addon) => addonOf(addon, entry.offers, buyer))),
+    usage: yield* UsagePrices.offersFor(found, buyer),
   } satisfies StoreProduct;
 });
 

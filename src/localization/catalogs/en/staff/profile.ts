@@ -19,7 +19,7 @@ export const profile = {
       "Only about what the role lets one see. Every colleague in a department hears of its tickets. Once a ticket is given to someone, it is told to them alone.",
     notice: {
       tickets: "New messages in tickets",
-      orders: "New orders",
+      orders: "New orders and answers to quotes",
       cancellations: "Cancellations that customers ask for",
       todos: "Work on domains that wsctl leaves to you",
       summary: "A summary of the daily work",

@@ -21,7 +21,6 @@ import * as Pricing from "./Pricing.ts";
 import * as Promotions from "./Promotions.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
-import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
 import * as Store from "./Store.ts";
 import * as Upgrades from "./Upgrades.ts";
@@ -119,6 +118,7 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
     code: PromotionCode.make("-"),
     cycles: [],
     products: [],
+    domains: null,
   } satisfies Pricing.Promotion;
 });
 
@@ -143,7 +143,7 @@ const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
   if (reduction._tag === "Code") return reduction.code;
   const { today } = yield* Office;
   const { discount, recurring, renewals } = reduction;
-  const code = PromotionCode.make(yield* Tokens.text(10, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"));
+  const code = yield* Promotions.secretCode;
   yield* Promotions.add({
     code,
     discount,
@@ -151,11 +151,14 @@ const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
     renewals,
     cycles: [],
     products: [],
+    domains: null,
     startsOn: today,
     endsOn: today,
     maxUses: 1,
     oncePerCustomer: false,
     newCustomersOnly: false,
+    presentCustomersOnly: false,
+    groups: [],
     notes: "",
   });
   return code;

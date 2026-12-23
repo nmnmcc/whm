@@ -30,13 +30,19 @@ export const reports = {
   },
   exports: {
     about:
-      "Your customers, domains, invoices, services or payments as a table for a spreadsheet, with the columns and filters that you choose.",
+      "What wsctl holds, such as your customers, services or invoices, as a table for a spreadsheet, with the columns and filters that you choose.",
     empty: "Put together a table of what you need, and download it again whenever you want it.",
     kind: "What it lists",
     kinds: {
       customers: "Customers",
       domains: "Domains",
       invoices: "Invoices",
+      lines: "Lines of invoices",
+      corrections: "Credit and debit notes",
+      orders: "Orders",
+      quotes: "Quotes",
+      billables: "Billable items",
+      commissions: "Commissions of affiliates",
       services: "Services",
       transactions: "Payments and refunds",
     },

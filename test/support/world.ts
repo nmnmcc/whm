@@ -50,6 +50,7 @@ import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
+import type { UsagePrices } from "#domain/Metering";
 import { type MachineAction, notificationsPath } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { Kept, MoneyMoved } from "#domain/MoneyMoved";
@@ -58,6 +59,7 @@ import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
+import type { Usage } from "#domain/Services";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { Plugin } from "#plugin/Plugin";
@@ -113,6 +115,7 @@ import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
 import * as TaxIds from "#server/TaxIds";
+import * as UsagePricing from "#server/UsagePrices";
 import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
@@ -142,6 +145,8 @@ export interface PanelAccount {
   readonly since?: CalendarDate;
   readonly reseller?: string;
   readonly links: ReadonlyArray<Panel.Link>;
+  /** What a panel of machines says of its use, or why it says nothing. */
+  readonly usage?: Usage | ModuleError;
 }
 
 interface Waiting {
@@ -322,12 +327,14 @@ const machines = (outside: Outer): Panel.PanelDriver => ({
   open: (_, settings) =>
     Effect.succeed({
       ...played(outside, settingIn(settings, "guest")),
-      usage: () =>
-        Effect.as(answering(outside), {
-          diskMegabytes: 1536.4,
-          diskLimit: 20_480,
-          trafficMegabytes: null,
-          trafficLimit: null,
+      usage: ({ username }) =>
+        Effect.gen(function* () {
+          yield* answering(outside);
+          const { usage } = Option.getOrElse(HashMap.get(yield* Ref.get(outside.accounts), username), () => ({
+            usage: undefined,
+          }));
+          if (Schema.is(ModuleError)(usage)) return yield* usage;
+          return usage ?? { diskMegabytes: 1536.4, diskLimit: 20_480, trafficMegabytes: null, trafficLimit: null };
         }),
       act: actingAt(outside),
     }),
@@ -1176,7 +1183,9 @@ export const stripeWith =
     );
 
 export const invoiceNow = (id: InvoiceId) =>
-  Database.use(({ read }) => known(read.query.invoices.findFirst({ where: { id }, with: { items: true } })));
+  Database.use(({ read }) =>
+    known(read.query.invoices.findFirst({ where: { id }, with: { items: { orderBy: { id: "asc" } } } })),
+  );
 
 export const serviceNow = (id: ServiceId) =>
   Database.use(({ read }) => known(read.query.services.findFirst({ where: { id } })));
@@ -1194,7 +1203,7 @@ export const unpaid = (customerId: CustomerId) =>
   Database.use(({ read }) =>
     read.query.invoices.findMany({
       where: { customerId, status: "unpaid" },
-      with: { items: true },
+      with: { items: { orderBy: { id: "asc" } } },
       orderBy: { id: "asc" },
     }),
   );
@@ -1273,8 +1282,17 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
     return service;
   });
 
-/** A running virtual machine of a new customer, on a server of its own at a panel of machines. */
-const machineAt = (plan: { readonly name: string; readonly settings: Schema.JsonObject }, hostname: string) =>
+/** What a product says of its panel and of the accounts there. */
+interface PlanOfPanel {
+  readonly name: string;
+  readonly settings: Schema.JsonObject;
+}
+
+/**
+ * A running virtual machine of a new customer, on a server of its own at a panel of machines. Its product may cost
+ * something by how much is used.
+ */
+const machineAt = (plan: PlanOfPanel, hostname: string, usage: UsagePrices = []) =>
   Effect.gen(function* () {
     yield* operation(
       Effect.gen(function* () {
@@ -1295,29 +1313,46 @@ const machineAt = (plan: { readonly name: string; readonly settings: Schema.Json
       prices: { monthly: 1000 },
       values: { module: plan.name, moduleSettings: plan.settings },
     });
+    if (Array.isReadonlyArrayNonEmpty(usage)) yield* operation(UsagePricing.save(product, usage));
     const { id } = yield* running(customerId, product);
     return { customerId, id };
   });
 
-export const runningMachine = machineAt(
-  {
-    name: "proxmox",
-    settings: {
-      node: "pve1",
-      guest: "lxc",
-      template: "local:vztmpl/debian-12.tar.zst",
-      clone: null,
-      cores: 2,
-      memoryMegabytes: 2048,
-      diskGigabytes: 20,
-      storage: "local-zfs",
-      bridge: "vmbr0",
-      cloudInit: false,
-      start: true,
-    },
+/** A plan of virtual machines, whose panel tells what they use. */
+export const container: PlanOfPanel = {
+  name: "proxmox",
+  settings: {
+    node: "pve1",
+    guest: "lxc",
+    template: "local:vztmpl/debian-12.tar.zst",
+    clone: null,
+    cores: 2,
+    memoryMegabytes: 2048,
+    diskGigabytes: 20,
+    storage: "local-zfs",
+    bridge: "vmbr0",
+    cloudInit: false,
+    start: true,
   },
-  "pve.example.net",
-);
+};
+
+export const runningMachine = machineAt(container, "pve.example.net");
+
+/** The same with prices for what it uses. */
+export const meteredMachine = (usage: UsagePrices) => machineAt(container, "pve.example.net", usage);
+
+/** Has the panel of a service say what it uses, or why it does not. */
+export const tellUse = Effect.fn("World.tellUse")(function* (id: ServiceId, usage: Partial<Usage> | ModuleError) {
+  const { accounts } = yield* Outside;
+  const { username } = yield* serviceNow(id);
+  const told = Schema.is(ModuleError)(usage)
+    ? usage
+    : { diskMegabytes: null, diskLimit: null, trafficMegabytes: null, trafficLimit: null, ...usage };
+  yield* Ref.update(
+    accounts,
+    HashMap.modify(username, (account) => ({ ...account, usage: told })),
+  );
+});
 
 /** A running machine in a cloud that chooses its passwords itself. */
 export const runningCloudMachine = machineAt(

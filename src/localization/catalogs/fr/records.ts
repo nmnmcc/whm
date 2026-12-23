@@ -29,6 +29,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renouvellement de ${domain} pour ${years(n)}`,
   change: (from, to) => `Passage de ${from} à ${to}`,
   changedOptions: (name) => `Changement des options de ${name}`,
+  usage: (metric, what) => `${metric} : ${what}`,
+  used: {
+    average: (used, included) => `Moyenne des jours : ${used}${included === null ? "" : `, inclus : ${included}`}`,
+    sum: (used, included) => `Consommé : ${used}${included === null ? "" : `, inclus : ${included}`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × ${part} du mois`} = ${amount}`,
   quote: (number, subject) => `Devis ${number} : ${subject}`,
   deposit: (share, what) => `Acompte (${share}) : ${what}`,
   rest: (share, what) => `Solde (${share}) : ${what}`,
@@ -53,6 +60,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Paiement en retard",
   WithParent: () => "Suspendu avec le service dont il dépend",
+  Limit: () => "La consommation de ce mois a atteint la limite fixée",
   Staff: ({ note }) => (note === "" ? "Décision de notre équipe" : note),
 };
 
@@ -184,8 +192,12 @@ export const activity: Messages["activity"] = (format) => ({
     `Remboursement de ${format.money(amount)} du paiement ${reference} de la facture ${number}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `Conversion en crédit de ${format.money(amount)} du paiement ${reference} de la facture ${number}`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) =>
-    `Échec du prélèvement de la facture ${number} via ${gateway} : ${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `Début du paiement de ${format.money(amount)} pour la facture ${number} via ${gateway}`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) =>
+    `Échec du paiement de la facture ${number} via ${gateway} : ${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `Échec du prélèvement de ${format.money(amount)} pour la facture ${number} via ${gateway}${method === "" ? "" : ` (${method})`} : ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `Échec du remboursement ${refund} du paiement ${payment} via ${gateway} : ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
@@ -252,6 +264,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Demande de résiliation du service ${service} à l’échéance`,
     })[kind],
   CancellationDismissed: ({ service }) => `Abandon de la résiliation du service ${service}`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `Suppression de la limite de consommation du service ${service}`
+      : `Consommation du service ${service} limitée à ${format.money(limit)} par mois`,
+  UsageReported: ({ service }) => `Consommation du service ${service} communiquée`,
   DueDayMoved: ({ service, due }) =>
     `Facturation des jours du service ${service} jusqu’à sa nouvelle échéance, le ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changement de formule du service ${service}`,
@@ -441,6 +458,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
   TextReworded: ({ language, text }) => `Texte des pages modifié (${endonyms[language]}) : ${text}`,
   RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
+  PromotionCodesMade: ({ prefix, count }) =>
+    `Création de ${plural(format.count(count), { one: `${format.number(count)} code promotionnel`, many: `${format.number(count)} de codes promotionnels`, other: `${format.number(count)} codes promotionnels` })} au préfixe ${prefix}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Reprise des prix de ${registrar} pour ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, many: `${format.number(extensions)} d’extensions`, other: `${format.number(extensions)} extensions` })}`,
   ExtensionsChanged: ({ extensions }) =>

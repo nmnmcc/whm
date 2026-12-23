@@ -13,7 +13,8 @@ import type { ClockTime } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Period } from "#domain/Cycle";
 import type { Language } from "#domain/Language";
-import type { Money } from "#domain/Money";
+import { finerDecimals, type Quantity, type UnitPrice } from "#domain/Metering";
+import type { Currency, Money } from "#domain/Money";
 import * as Phone from "#domain/Phone";
 import * as Rate from "#domain/Rate";
 import type { Span } from "#domain/Spans";
@@ -66,6 +67,12 @@ const isNumeric = (text: string): text is `${number}` => Option.isSome(Number.pa
 const utc = { timeZone: "UTC" } as const;
 const midnight = (day: CalendarDate.CalendarDate): number => Date.parse(`${day}T00:00:00Z`);
 
+/** How many decimals a currency has, and how many more are written where they are needed. */
+interface Digits {
+  readonly decimals: number;
+  readonly finer: number;
+}
+
 const build = (reader: Reader) => {
   const locale = localeOf(reader);
   const timeZone = DateTime.zoneToString(reader.timeZone);
@@ -77,6 +84,7 @@ const build = (reader: Reader) => {
   const kilobytes = new Intl.NumberFormat(locale, { style: "unit", unit: "kilobyte" });
   const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
   const gigabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 });
+  const quantities = new Intl.NumberFormat(locale, { style: "unit", unit: "gigabyte", maximumFractionDigits: 3 });
   const minutes = new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "long" });
   const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
   const instants = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
@@ -90,18 +98,18 @@ const build = (reader: Reader) => {
   /** Amounts with the sign of their currency, or without one. */
   const amounts = kept(
     50,
-    ({ decimals, sign }: { readonly decimals: number; readonly sign: CurrencyCode | null }) => `${sign} ${decimals}`,
-    ({ decimals, sign }) =>
+    ({ decimals, finer, sign }: Digits & { readonly sign: CurrencyCode | null }) => `${sign} ${decimals} ${finer}`,
+    ({ decimals, finer, sign }) =>
       new Intl.NumberFormat(locale, {
         ...(sign === null ? { useGrouping: false } : { style: "currency", currency: sign }),
         minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
+        maximumFractionDigits: decimals + finer,
       }),
   );
-  const written = (amount: Amount.Amount, decimals: number, sign: CurrencyCode | null): string => {
+  const written = (amount: Amount.Amount, digits: Digits, sign: CurrencyCode | null): string => {
     // Decimal text keeps every digit of an amount, which a floating-point number does not.
-    const text = Amount.format(amount, decimals);
-    return isNumeric(text) ? amounts({ decimals, sign }).format(text) : text;
+    const text = Amount.format(amount, digits.decimals + digits.finer);
+    return isNumeric(text) ? amounts({ ...digits, sign }).format(text) : text;
   };
   return {
     locale,
@@ -138,9 +146,14 @@ const build = (reader: Reader) => {
     rate: (rate: Rate.Rate): string => percents.format(rate / Rate.whole),
     /** A percentage without its sign, in a field to fill in. */
     percentage: (rate: Rate.Rate): string => plain.format((rate / Rate.whole) * 100),
-    money: ({ amount, currency }: Money): string => written(amount, currency.decimals, currency.code),
+    money: ({ amount, currency: { code, decimals } }: Money): string => written(amount, { decimals, finer: 0 }, code),
+    /** What a unit costs of what is paid for by how much is used, with as many decimals as that needs. */
+    unitPrice: (price: UnitPrice, { code, decimals }: Currency): string =>
+      written(Amount.Amount.make(price), { decimals, finer: finerDecimals }, code),
+    /** How much of something was used. */
+    quantity: (quantity: Quantity): string => quantities.format(quantity / 1000),
     /** An amount where its currency is said elsewhere, such as in a field to fill in. */
-    amount: ({ amount, currency }: Money): string => written(amount, currency.decimals, null),
+    amount: ({ amount, currency: { decimals } }: Money): string => written(amount, { decimals, finer: 0 }, null),
     day: (day: CalendarDate.CalendarDate): string => days.format(midnight(day)),
     /** How long some days are, such as "30 days". */
     days: (count: number): string =>

@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Number, Schema, Stream, String } from "effect";
+import { Array, Effect, Number, Result, Schema, Stream, String } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -20,6 +20,7 @@ import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Transactions from "#server/Transactions";
 
+import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const euro = CurrencyCode.make("EUR");
@@ -63,6 +64,9 @@ const vat: Tax.Policy = {
   reverseCharge: false,
 };
 
+/** The same at another rate. */
+const at = (rate: number): Tax.Policy => ({ ...vat, tax1: { ...vat.tax1, rate: Rate.Rate.make(rate) } });
+
 const party = { name: "", company: "", taxId: "", country: CountryCode.make("DE"), address: [] };
 
 const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable });
@@ -79,7 +83,12 @@ interface Issued {
 }
 
 /** An invoice of the 15th of January with its own taxes. */
-const taxedInvoice = (customerId: CustomerId, lines: ReadonlyArray<Tax.Line>, policy: Tax.Policy) =>
+const taxedInvoice = (
+  customerId: CustomerId,
+  lines: ReadonlyArray<Tax.Line>,
+  policy: Tax.Policy,
+  buyer: Partial<typeof party> = {},
+) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -96,7 +105,7 @@ const taxedInvoice = (customerId: CustomerId, lines: ReadonlyArray<Tax.Line>, po
               dueOn: World.begin,
               language: "de",
               seller: party,
-              buyer: party,
+              buyer: { ...party, ...buyer },
               ...totals,
               tax1Name: policy.tax1.name,
               tax2Name: policy.tax2.name,
@@ -241,6 +250,63 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
         '129,00;"S";"";;;"";1360;1400;"";1501;"pi_INV-1";"";;"Zahlung zu Rechnung INV-1"',
         '3,00;"S";"";;;"";4970;1360;"";1501;"pi_INV-1";"";;"Gebühr für Zahlung pi_INV-1"',
       ]);
+
+      // Whoever takes the file reads what is to be booked by hand.
+      const dollars = (value: number) => ({ amount: amount(value), currency: { code: World.usd, decimals: 2 } });
+      const { batch } = yield* inquiry(Journal.view(january));
+      assert.deepStrictEqual(batch, {
+        documents: 1,
+        total: amount(12_900),
+        omissions: 3,
+        omitted: [
+          { day: World.begin, kind: "Invoiced", document: "INV-2", amount: dollars(5000), reason: "currency" },
+          { day: World.begin, kind: "Paid", document: "pi_INV-2", amount: dollars(5000), reason: "currency" },
+          { day: World.begin, kind: "Invoiced", document: "INV-3", amount: euros(2400), reason: "two_taxes" },
+        ],
+      });
+    }),
+  );
+
+  test.effect("keep the taxes of other countries apart, and tell DATEV where they are owed", () =>
+    Effect.gen(function* () {
+      const [belgium, greece, netherlands] = [CountryCode.make("BE"), CountryCode.make("GR"), CountryCode.make("NL")];
+      yield* World.setRules({
+        companyAddress: addressIn("DE"),
+        bookAccounts: {
+          ...accounts,
+          revenue: [
+            { rate: 21_000, account: "8320" },
+            { rate: 21_000, country: "BE", account: "8321" },
+            { rate: 24_000, country: "GR", account: "8324" },
+          ],
+        },
+        datev: { consultant: 29_098, client: 55_003, yearBegins: 1 },
+      });
+      const { id } = yield* customerInEuros;
+      yield* taxedInvoice(id, [line(10_000)], at(21_000), { country: belgium });
+      yield* taxedInvoice(id, [line(10_000)], at(21_000), { country: netherlands });
+      yield* taxedInvoice(id, [line(10_000)], at(24_000), { country: greece });
+      const owed = { ...at(0), reverseCharge: true };
+      yield* taxedInvoice(id, [line(10_000)], owed, { country: belgium, taxId: "BE 0123.456.749" });
+
+      const [, titles = "", ...rows] = String.split(yield* datevOf(january), "\r\n");
+      const wanted = [
+        "Umsatz (ohne Soll/Haben-Kz)",
+        "Gegenkonto (ohne BU-Schlüssel)",
+        "EU-Land u. UStID (Bestimmung)",
+        "EU-Steuersatz (Bestimmung)",
+      ];
+      const told = Array.map(Array.filter(rows, String.isNonEmpty), (row) =>
+        Array.filterMap(Array.zip(String.split(titles, ";"), String.split(row, ";")), ([title, field]) =>
+          Array.contains(wanted, title) ? Result.succeed(field) : Result.failVoid,
+        ),
+      );
+      assert.deepStrictEqual(told, [
+        ["121,00", "8321", '"BE"', "21,00"],
+        ["121,00", "8320", '""', ""],
+        ["124,00", "8324", '"EL"', "24,00"],
+        ["100,00", "8338", '"BE0123456749"', ""],
+      ]);
     }),
   );
 
@@ -255,7 +321,12 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
       yield* World.setRules({ bookAccounts: accounts, datev: { consultant: 29_098, client: 55_003, yearBegins: 7 } });
       const summer = { from: CalendarDate.make("2025-06-01"), until: CalendarDate.make("2025-07-31") };
       assert.strictEqual(yield* ruleOf(datevOf(summer)), "datev_span_in_two_years");
-      assert.deepStrictEqual(yield* inquiry(Journal.view(summer)), { span: summer, isSetUp: true, datev: "two_years" });
+      assert.deepStrictEqual(yield* inquiry(Journal.view(summer)), {
+        span: summer,
+        isSetUp: true,
+        datev: "two_years",
+        batch: null,
+      });
 
       yield* taxedInvoice(id, [line(10_000)], { ...vat, tax1: { name: {}, rate: Rate.Rate.make(7000) } });
       World.isWith(yield* Effect.flip(journalOf(january)), {

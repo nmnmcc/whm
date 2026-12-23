@@ -71,6 +71,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "Enter a percentage from 0 to 100.",
   single_line: "This must be a single line.",
   six_weeks: "At most six weeks can be shown at once.",
+  rising_steps: "The first step begins at 0, and each other one beyond the one before.",
   slug: "Use only letters and digits, with hyphens between them.",
   some_action: "Please choose something to do.",
   some_language: "Enter this in at least one language.",

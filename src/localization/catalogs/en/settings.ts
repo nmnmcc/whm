@@ -200,6 +200,10 @@ export const settings: Messages["settings"] = {
       label: "Remind before the due date",
       help: "A mail reminds of an invoice that is still unpaid.",
     },
+    remindQuotes: {
+      label: "Remind of open quotes",
+      help: "So many days before its last day, a mail reminds of a quote that was not answered.",
+    },
     overdueNoticeDays: {
       label: "Overdue notices",
       help: "On each of these days, such as 1, 3 and 7, a notice is sent. Without any day, nothing is sent.",
@@ -437,7 +441,7 @@ export const settings: Messages["settings"] = {
     },
     commission: {
       label: "Commission",
-      help: "A percentage of each payment, or a fixed amount in the default currency. Applies to customers who join from now on.",
+      help: "A percentage of each payment, or a fixed amount in the default currency. Applies to everyone with whom nothing else was agreed.",
     },
     commissionMaturesAfter: {
       label: "Waiting period",

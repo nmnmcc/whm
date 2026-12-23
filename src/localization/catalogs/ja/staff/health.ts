@@ -16,6 +16,7 @@ export const health: StaffTexts["health"] = {
       MailsReturned: "メールが届いている",
       WorkFailed: "断念した処理がない",
       SystemSilent: "外部システムが応答している",
+      UseUnknown: "サービスの使用量がわかっている",
       HookFailing: "通知が届いている",
       KeyEnding: "まもなく期限が切れる API キーがない",
       TestMode: "決済サービスとレジストラが本番で動いている",
@@ -49,6 +50,10 @@ export const health: StaffTexts["health"] = {
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, {
         other: `${name} から最後の呼び出しへの応答がありませんでした。1 日以内に ${calls.text} 回ありました。`,
+      }),
+    UseUnknown: (services: Count) =>
+      plural(services, {
+        other: `従量課金のサービス ${services.text} 件について、2 日前から使用量がわかりません。サーバーから使用量を取得できるまで、その分は請求できません。`,
       }),
     HookFailing: (name: string, moment: string) => `通知「${name}」は ${moment} から届いていません。`,
     KeyEnding: {

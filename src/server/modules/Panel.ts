@@ -132,6 +132,11 @@ export interface Panel {
   readonly addMailbox?: (account: Held, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
   /** The mailboxes of the account, of all its domains. */
   readonly mailboxes?: (account: Held) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
+  /**
+   * What the account uses of its server. A product can have a price for it. So
+   * traffic is what a counter of the panel shows, which grows until it begins
+   * anew, and never what came since the last call.
+   */
   readonly usage?: (account: Held) => Effect.Effect<Usage, ModuleError>;
   /** A link that signs the customer in, once. */
   readonly login?: (account: Held, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;

@@ -5,6 +5,7 @@ import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { CustomerId, OptionId, OptionValueId, ProductId, ServiceId, UpgradeId } from "./Ids.ts";
+import { UsageOffer } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, ProductName, ServiceName } from "./Reference.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
@@ -49,6 +50,8 @@ export const ChangeQuote = Schema.Struct({
   due: Money,
   /** The time that is paid for. */
   period: Schema.NullOr(Period),
+  /** What it costs from then on by how much of it is used, on top of the price. */
+  usage: Schema.Array(UsageOffer),
 });
 export type ChangeQuote = typeof ChangeQuote.Type;
 

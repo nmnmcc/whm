@@ -167,6 +167,10 @@ export const settings: Messages["settings"] = {
       help: "服务仍有未付账单时，不再为其开具新账单。漏开的周期随后每天补开一个。关闭后，每个周期都会按时开具账单。",
     },
     remindDaysBefore: { label: "在到期日前提醒", help: "用邮件提醒尚未支付的账单。" },
+    remindQuotes: {
+      label: "提醒未答复的报价单",
+      help: "在有效期最后一天之前的指定天数，用邮件提醒尚未答复的报价单。",
+    },
     billOnRegistrationDay: {
       label: "按注册日计费",
       help: "每位客户在其注册日对应的每月日期为服务付款。此设置优先于产品的计费日，不适用于域名和附加服务。",
@@ -371,7 +375,7 @@ export const settings: Messages["settings"] = {
     affiliates: { label: "推广计划", help: "他人通过客户的链接下单时，客户可获得佣金。" },
     commission: {
       label: "佣金",
-      help: "每笔付款的百分比，或以默认货币计的固定金额。适用于今后加入的客户。",
+      help: "每笔付款的百分比，或以默认货币计的固定金额。适用于所有未另行约定的参与者。",
     },
     commissionMaturesAfter: { label: "等待期", help: "付款有时会被退款，因此佣金在等待期之后才能提取。" },
     minimumPayout: { label: "最低提取金额", help: "佣金达到该金额后，客户才能提取。以默认货币计。" },

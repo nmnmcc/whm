@@ -4,14 +4,17 @@ import { Array, Effect, Exit, Schema, Stream, String } from "effect";
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { columnsIn, ExportInput } from "#domain/Exports";
+import { columnsIn, ExportInput, ExportKind } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
+import * as Rate from "#domain/Rate";
+import * as Billables from "#server/Billables";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Exports from "#server/Exports";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { inquiry, operation } from "#server/Operation";
+import * as Quotes from "#server/Quotes";
 
 import * as World from "../support/world.ts";
 
@@ -30,7 +33,7 @@ const keep = (input: typeof ExportInput.Encoded) =>
   Effect.flatMap(Schema.decodeEffect(ExportInput)(input), (decoded) => operation(Exports.add(decoded)));
 
 /** The rows of the file of an export with some columns and filters. */
-const rowsOf = (kind: "customers" | "invoices") =>
+const rowsOf = (kind: ExportKind) =>
   Effect.fnUntraced(function* (columns: ReadonlyArray<string>, filters: (typeof ExportInput.Encoded)["filters"] = []) {
     const { text } = yield* fileOf(yield* keep({ name: "Some", kind, columns, filters }));
     return Array.drop(Array.dropRight(String.split(text, "\r\n"), 1), 1);
@@ -122,7 +125,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
       const { invoice } = yield* World.order(buyer.id, { products: [World.cartProduct(productId)] });
       yield* World.pay(invoice, "A-1");
       yield* Effect.forEach(
-        ["customers", "domains", "invoices", "services", "transactions"] as const,
+        ExportKind.literals,
         (kind) =>
           Effect.gen(function* () {
             const columns = Array.map(columnsIn(kind), ([column]) => column);
@@ -166,10 +169,61 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
       assert.deepStrictEqual(yield* inFile(["total"]), ["10.00"]);
       assert.deepStrictEqual(yield* inFile(["total", "adjusted", "paid", "balance"]), ["10.00,-2.00,3.00,5.00"]);
       assert.deepStrictEqual(yield* inFile(["number", "proforma", "status"]), ["INV-1,No,Unpaid"]);
+      // A credit note takes away from the invoices, and the line says how much of it that was.
+      assert.deepStrictEqual(yield* rowsOf("corrections")(["kind", "invoice", "reason", "total"]), [
+        "Credit note,INV-1,Not delivered,-2.00",
+      ]);
+      assert.deepStrictEqual(yield* rowsOf("lines")(["number", "description", "amount", "credited"]), [
+        "INV-1,Work,10.00,2.00",
+      ]);
       const drafts = [{ column: "status", test: "is", value: "draft" }] as const;
       assert.deepStrictEqual(yield* inFile(["status", "total"], drafts), ["Draft,7.00"]);
       const proformas = [{ column: "proforma", test: "is", value: "true" }] as const;
       assert.deepStrictEqual(yield* inFile(["number", "proforma", "balance"], proformas), ["PF-1,Yes,5.00"]);
+    }),
+  );
+
+  test.effect("have what customers pay for work and what quotes come to, as their pages say it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ann");
+      const item = { taxable: true, plan: { _tag: "Held" } } as const;
+      const rate = Amount.Amount.make(8005);
+      yield* World.onAccount(
+        id,
+        Effect.andThen(
+          Billables.add({ ...item, description: "Help", worth: { _tag: "Hours", hours: 1.25, rate } }),
+          Billables.add({ ...item, description: "Move", worth: { _tag: "Fixed", amount: Amount.Amount.make(500) } }),
+        ),
+      );
+      assert.deepStrictEqual(yield* rowsOf("billables")(["description", "hours", "invoice", "amount"]), [
+        "Help,1.25,,100.06",
+        "Move,,,5.00",
+      ]);
+
+      const line = {
+        description: "Setup",
+        details: "",
+        quantity: 3,
+        unitPrice: Amount.Amount.make(333),
+        discount: Rate.Rate.make(Rate.whole / 10),
+        taxable: true,
+      };
+      const values = {
+        subject: "A new website",
+        validUntil: CalendarDate.make("2025-02-01"),
+        introduction: "",
+        notes: "",
+        staffNotes: "",
+        deposit: null,
+        lines: [line],
+      };
+      yield* operation(Quotes.create({ ...values, recipient: { _tag: "Customer", id } }));
+      // 9.99 less 1.00 of discount.
+      assert.deepStrictEqual(yield* rowsOf("quotes")(["customer", "stage", "subtotal"]), ["Ann,Draft,8.99"]);
+
+      const { id: buyer } = yield* World.addCustomer("Lena");
+      yield* World.running(buyer, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      assert.deepStrictEqual(yield* rowsOf("orders")(["customer", "status", "total"]), ["Lena,Accepted,10.00"]);
     }),
   );
 

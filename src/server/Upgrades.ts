@@ -30,7 +30,7 @@ import type {
   StaffUpgradeFilter,
   UpgradeFilter,
 } from "#domain/Upgrades";
-import { counted } from "#localization/Counted";
+import { counted, during, named } from "#localization/Counted";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -45,6 +45,7 @@ import { ofInvoice, ofPayer, ofProduct, ofService, payerFrom, serviceName } from
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
+import * as UsagePrices from "./UsagePrices.ts";
 
 /**
  * The number of the next renewal of a service: its lines so far, of which the
@@ -248,6 +249,7 @@ const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced)
     charge: yield* accountMoney(priced.charge),
     due: yield* invoiced(situation, priced.due, priced.product),
     period: priced.period ?? null,
+    usage: yield* UsagePrices.offersFor(priced.product, situation.buyer),
   } satisfies ChangeQuote;
 });
 
@@ -418,7 +420,7 @@ const describe = Effect.fnUntraced(function* (service: Services.Service, old: Pr
     to.product.id === old.id && to.cycle === service.cycle && isAsMany
       ? invoice.changedOptions(wording.translate(old.name))
       : invoice.change(name(old, service), name(to.product, to));
-  return Pricing.during(wording, Pricing.named(wording, what, { domain: service.domain, quantity: 1 }), to.period);
+  return during(wording, named(wording, what, { domain: service.domain, quantity: 1 }), to.period);
 });
 
 /** Orders a change. It is made when its invoice is paid, or at once if nothing is due. */

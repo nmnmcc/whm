@@ -21,7 +21,7 @@ export const profile: StaffTexts["profile"] = {
       "役割で閲覧できる内容だけが通知されます。お問い合わせは部署の全員に通知され、担当者が決まった後はその担当者だけに通知されます。",
     notice: {
       tickets: "お問い合わせの新しいメッセージ",
-      orders: "新規注文",
+      orders: "新しい注文と見積書への回答",
       cancellations: "顧客からの解約申請",
       todos: "手作業が必要なドメインの処理",
       summary: "日次処理の結果",

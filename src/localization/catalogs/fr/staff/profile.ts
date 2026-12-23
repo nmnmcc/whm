@@ -22,7 +22,7 @@ export const profile: StaffTexts["profile"] = {
       "Seulement sur ce que le rôle permet de voir. Une demande est signalée à tout le service d’assistance puis, dès qu’elle est attribuée, à cette seule personne.",
     notice: {
       tickets: "Nouveaux messages dans les demandes",
-      orders: "Nouvelles commandes",
+      orders: "Nouvelles commandes et réponses aux devis",
       cancellations: "Résiliations demandées par les clients",
       todos: "Opérations sur des domaines que wsctl vous laisse faire",
       summary: "Résumé des tâches quotidiennes",

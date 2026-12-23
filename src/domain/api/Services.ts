@@ -7,6 +7,7 @@ import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
+import { ServiceUse, UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { NewPassword, ShownPassword } from "../Password.ts";
@@ -70,6 +71,17 @@ export class ServicesApi extends HttpApiGroup.make("services")
     }).annotate(NeedsOfCustomer, "services.change"),
     /** How much of the service is used. */
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error: limited }),
+    /** What it uses in this month, and has used, of what is paid for by how much of it is used, and what that costs. */
+    HttpApiEndpoint.get("metering", "/services/:id/metering", { params, success: ServiceUse, error }),
+    /**
+     * Sets what its use may cost in a month, or lifts that limit with `null`. A service that was suspended for it runs
+     * again, unless its use has come to the new one already.
+     */
+    HttpApiEndpoint.put("limitUsage", "/services/:id/usage-limit", {
+      params,
+      payload: Schema.NullOr(UsageLimit),
+      error,
+    }).annotate(NeedsOfCustomer, "services.change"),
     /** Answers with a link that signs the customer in to the panel, or a part of it, once. */
     HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
       params,

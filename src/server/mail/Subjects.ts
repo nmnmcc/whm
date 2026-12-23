@@ -14,12 +14,13 @@ import type {
   CancelRequestId,
   CorrectionId,
   CustomerId,
-  DomainId,
   DisputeId,
+  DomainId,
   InvoiceId,
   OrderId,
   PayableId,
   ProjectId,
+  QuoteId,
   ServiceId,
   TicketId,
   TicketReplyId,
@@ -27,8 +28,10 @@ import type {
 import { IssuedStatus } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
+import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import type { QuoteView } from "#domain/Quotes";
+import * as Rate from "#domain/Rate";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
@@ -61,6 +64,7 @@ import * as GuestKeys from "../GuestKeys.ts";
 import { linesOf, tellingOf } from "../hooks/Telling.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
+import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
@@ -165,6 +169,21 @@ const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
       }),
     };
   });
+
+/** A quote that its reader can accept. */
+const aboutOpenQuote = Effect.fnUntraced(function* ({ quoteId: id }: { readonly quoteId: QuoteId }) {
+  const { own: quote } = yield* Quotes.find(id);
+  if (quote.stage !== "delivered") return yield* new NotFound();
+  const { href } = yield* Site.quotePage(id);
+  return {
+    facts: (wording: Wording, { customerId }: Reader) => ({
+      ...termsOf(quote, wording),
+      validUntil: wording.format.day(quote.validUntil),
+      // Only who has an account can open the page.
+      link: customerId === null ? "" : href,
+    }),
+  };
+});
 
 const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly payableId: PayableId }) {
   const invoices = Array.filter(
@@ -618,6 +637,35 @@ const abouts = {
       }),
     };
   }),
+  UsageWarning: Effect.fnUntraced(function* ({ meterId, percent }) {
+    const { read } = yield* Database;
+    const meter = yield* asked(read.query.meters.findFirst({ where: { id: meterId, endsOn: { isNull: true } } }));
+    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(meter.serviceId);
+    const statement = yield* ofAccount(service.customerId)(Metering.toDate(meter));
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        metric: wording.messages.vocabulary.metric[meter.metric],
+        share: wording.format.rate(Rate.Rate.make((percent * Rate.whole) / 100)),
+        used: wording.format.quantity(statement.used ?? Quantity.make(0)),
+        included: wording.format.quantity(statement.included),
+      }),
+    };
+  }),
+  UsageLimitReached: Effect.fnUntraced(function* ({ serviceId }) {
+    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+    const { usageLimit } = service;
+    // The customer may have thought better of it.
+    if (usageLimit === null) return yield* new NotFound();
+    const { cost } = yield* ofAccount(service.customerId)(Metering.overview(serviceId));
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        amount: wording.format.money(cost),
+        limit: wording.format.money({ ...cost, amount: usageLimit.amount }),
+      }),
+    };
+  }),
   CancellationReceived: ({ requestId }) => aboutCancellation(requestId),
   // A product can have a farewell of its own, which is written with the same words as its welcome.
   ServiceEnded: Effect.fnUntraced(function* ({ serviceId }) {
@@ -647,19 +695,8 @@ const abouts = {
     Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({ ticket, facts: (_, reader) => factsOf(reader) })),
   MailRefused: ({ reason, subject }) =>
     Effect.succeed({ facts: ({ messages }) => ({ subject, reason: messages.mail.refusal[reason] }) }),
-  QuoteDelivered: Effect.fnUntraced(function* ({ quoteId: id }) {
-    const { own: quote } = yield* Quotes.find(id);
-    if (quote.stage !== "delivered") return yield* new NotFound();
-    const { href } = yield* Site.quotePage(id);
-    return {
-      facts: (wording, { customerId }) => ({
-        ...termsOf(quote, wording),
-        validUntil: wording.format.day(quote.validUntil),
-        // Only who has an account can open the page.
-        link: customerId === null ? "" : href,
-      }),
-    };
-  }),
+  QuoteDelivered: aboutOpenQuote,
+  QuoteEnding: aboutOpenQuote,
   QuoteAccepted: Effect.fnUntraced(function* ({ quoteId: id }) {
     const { read } = yield* Database;
     const { own: quote } = yield* Quotes.find(id);
@@ -944,6 +981,20 @@ const abouts = {
         domain: service.domain === null ? "" : format.host(service.domain),
         end: messages.vocabulary.cancelKind[kind],
         reason,
+        link,
+      }),
+    };
+  }),
+  StaffQuoteAnswered: Effect.fnUntraced(function* ({ quoteId, stage }) {
+    const { own: quote, buyer } = yield* Quotes.find(quoteId);
+    const { href: link } = yield* Site.staffQuotePage(quoteId);
+    return {
+      facts: ({ format, messages }) => ({
+        quote: quote.number,
+        subject: quote.subject,
+        customer: buyer.name,
+        event: messages.vocabulary.quoteStage[stage],
+        total: format.money(money(quote.total, quote.currency)),
         link,
       }),
     };

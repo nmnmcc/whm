@@ -9,7 +9,6 @@ import { Base64Url } from "effect/encoding";
 import { PersistedQueue } from "effect/persistence";
 import { SqlClient } from "effect/sql";
 
-import type { CalendarDate } from "#domain/CalendarDate";
 import {
   type ActivityId,
   type AdminId,
@@ -253,9 +252,9 @@ export const askAuthority = (customerId: CustomerId, number: string) =>
 export const askAuthorityAll = (authority: AuthorityName) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "TaxIds", authority }, { id: `taxIds:${authority}` }));
 
-/** Has the panel of a server asked what its services use on a day, unless that is about to happen already. */
-export const askUsage = (serverId: ServerId, day: CalendarDate) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "Usage", serverId, day }, { id: `usage:${serverId}:${day}` }));
+/** Has the panel of a server asked what its services use, unless that is about to happen already. */
+export const askUsage = (serverId: ServerId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Usage", serverId }, { id: `usage:${serverId}` }));
 
 /** Has the tax rules follow the rates that are published. */
 export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));

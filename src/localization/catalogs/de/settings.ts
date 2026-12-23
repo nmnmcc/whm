@@ -206,6 +206,10 @@ export const settings: Messages["settings"] = {
       label: "Vor der Fälligkeit erinnern",
       help: "Eine E-Mail erinnert an eine Rechnung, die noch offen ist.",
     },
+    remindQuotes: {
+      label: "An offene Angebote erinnern",
+      help: "So viele Tage vor dem letzten Tag erinnert eine E-Mail an ein Angebot, auf das noch niemand geantwortet hat.",
+    },
     overdueNoticeDays: {
       label: "Mahnungen",
       help: "An jedem dieser Tage, zum Beispiel 1, 3 und 7, wird gemahnt. Ohne Tage wird nichts gesendet.",
@@ -452,7 +456,7 @@ export const settings: Messages["settings"] = {
     },
     commission: {
       label: "Provision",
-      help: "Ein Anteil jeder Zahlung oder ein fester Betrag in der Standardwährung. Gilt für alle, die ab jetzt beitreten.",
+      help: "Ein Anteil jeder Zahlung oder ein fester Betrag in der Standardwährung. Gilt für alle, mit denen nichts anderes vereinbart ist.",
     },
     commissionMaturesAfter: {
       label: "Wartezeit",
