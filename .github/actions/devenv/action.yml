@@ -1,0 +1,10 @@
+name: devenv
+description: Installs Nix, and devenv from the nixpkgs that devenv.lock names.
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+    # The shell is made of the same nixpkgs, which takes a while to unpack and is then there.
+    - name: Install devenv
+      shell: bash
+      run: nix profile add "github:NixOS/nixpkgs/$(jq --raw-output .nodes.nixpkgs.locked.rev devenv.lock)#devenv"

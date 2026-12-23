@@ -8,24 +8,23 @@ permissions:
   contents: read
 
 jobs:
+  # It needs nothing but Node.js, so it does not wait for the browsers and the database of devenv.
   check:
     name: Format, types, lint and vulnerabilities
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          name: devenv
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
-      - name: pnpm check
-        run: devenv shell -- pnpm check
+          node-version: 26
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
       - name: Known vulnerabilities
-        run: devenv shell -- pnpm audit --prod
+        run: pnpm audit --prod
 
   # The tests run against a real database, the whole of wsctl in a real browser. One machine took most of an hour for
   # them, so each of these takes its share of the files.
@@ -41,12 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
-        with:
-          name: devenv
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
+      - uses: ./.github/actions/devenv
       - name: devenv test
         run: devenv test
         env:
@@ -63,12 +57,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
-        with:
-          name: devenv
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
+      - uses: ./.github/actions/devenv
       - name: Build the image
         run: docker build --file Containerfile --tag wsctl:test .
       - name: devenv test
