@@ -21,8 +21,9 @@ export const drawn = Effect.fn("Passage.drawn")(function* (written: string, { is
   });
   const { failures, html } = yield* HtmlServer.renderToHtml(Drawn, {}, { static: true });
   yield* Effect.forEach(failures, ({ cause }) => Effect.die(Cause.squash(cause)), { discard: true });
-  // It is the only comment there can be, and only means something to a page with a script.
-  return new Passage({ text, html: String.replaceAll(/<!--.*?-->/g, "")(html) });
+  // These comments mark for a page with a script where a part begins and ends. What a marker names has no `-`, `<` or
+  // `>`, and what somebody wrote is escaped, so nothing else is taken away.
+  return new Passage({ text, html: String.replaceAll(/<!--[[\]][^<>-]*-->/g, "")(html) });
 });
 
 interface Written {

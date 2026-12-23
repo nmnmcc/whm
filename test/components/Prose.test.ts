@@ -96,7 +96,7 @@ describe("Prose", () => {
       for (const name of names)
         assert.strictEqual(
           yield* drawn(escaped(name)),
-          p(pipe(name, String.replace("<", "&lt;"), String.replace(">", "&gt;"))),
+          p(pipe(name, String.replaceAll("<", "&lt;"), String.replaceAll(">", "&gt;"))),
         );
     }),
   );

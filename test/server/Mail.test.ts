@@ -382,6 +382,8 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       const { html, text } = yield* shown;
       assert.include(html, "Use <strong>port 465</strong>.");
+      // What marks a part for the scripts of a page is of no use in a mail.
+      assert.notMatch(html, /<!--[[\]]/u);
       // Links have the colour of the operator as well.
       assert.match(html, /<a href="https:\/\/a\.example\/help"[^>]*>Help<\/a> &lt;b&gt;/u);
       assert.include(text, message);
