@@ -1,30 +1,26 @@
 /** The business rules of the operator, one section at a time. */
 import { Array, Match, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, UiSchema, type View } from "effect/ui";
+import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Leave } from "#components/Leave";
 import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
 import { blankAddress, languages, OwnZoneField } from "#components/Profile";
-import { Head } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
-import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
-import type { Charge } from "#domain/Charge";
 import { Format, Untaxed } from "#domain/Electronic";
 import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
-import { AccountNames, isGuarded, Renewed, type Section, type Settings as Rules, usualSeries } from "#domain/Settings";
+import { AccountNames, isGuarded, Section, type Settings as Rules, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -37,23 +33,25 @@ import { Visit } from "../../Visit.ts";
 import { readersIn } from "../content/ArticleFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
-import { DueDates, Letterhead, TaxExample } from "./Consequences.ts";
+import { ChargeFields } from "./ChargeFields.ts";
+import { Letterhead, TaxExample } from "./Consequences.ts";
 import { documentFields, SampleDocument } from "./DocumentFields.ts";
 import { frameFields, frontFields } from "./FrontFields.ts";
 import { lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
-import { GetSettings } from "./Parts.ts";
+import { GetSettings, GetSettingsDraft } from "./Parts.ts";
 import {
   filled,
   identityFields,
   SafeguardsForm,
-  SaveSafeguards,
-  SaveSettings,
+  DraftSafeguards,
+  DraftSettings,
   saying,
   SectionForm,
   type Values,
 } from "./SectionForm.ts";
+import { SectionHead } from "./SectionHead.ts";
 import { webFields } from "./WebFields.ts";
 
 type Accounts = NonNullable<Values["bookAccounts"]>;
@@ -82,16 +80,11 @@ const blankAccounts: Accounts = {
   fees: "",
   grants: "",
 };
-type Off = typeof Charge.Encoded;
-
-/** A fee or a commission that nobody has thought about yet. */
-const blank: Readonly<Record<Off["_tag"], Off>> = {
-  Share: { _tag: "Share", rate: noNumber },
-  Fixed: { _tag: "Fixed", amount: noNumber },
-};
-
 type Unit = keyof StaffTexts["setup"]["settings"]["units"];
 type From = keyof StaffTexts["setup"]["settings"]["from"];
+
+/** What happens to an unpaid invoice on which day has a page of its own. */
+const Listed = Schema.Literals(Array.filter(Section.literals, (section) => section !== "flow"));
 
 /** The sections with what is written and drawn. The others are lists of numbers, choices and switches. */
 const written: ReadonlyArray<Section> = [
@@ -112,8 +105,6 @@ const few = 3;
 
 const anchorOf = (group: string) => `group-${group}`;
 
-const Message = UiSchema.TaggedEnum({ ChangedLook: {} });
-
 /** The groups among the parts of a section. Each has its name as its key. */
 const groupsAmong = <Name extends string>(names: ReadonlyArray<Name>, parts: ReadonlyArray<unknown>) =>
   Array.flatMap(parts, (part) =>
@@ -122,41 +113,39 @@ const groupsAmong = <Name extends string>(names: ReadonlyArray<Name>, parts: Rea
 
 export const Settings = Html.component({
   name: "Settings",
-  props: Schema.Struct({ route: StaffRoute.subset(["Settings"]) }),
+  props: Schema.Struct({ section: Listed }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     settings: { query: GetSettings, args: () => ({}) },
+    draft: { query: GetSettingsDraft, args: () => ({}) },
     departments: { query: ListDepartments, args: () => ({}) },
   },
 })
   .make({
     init: () => null,
-    update: {
-      // The page is still drawn with the style sheet from before.
-      ChangedLook: ($) => $.run(Leave.make({ to: StaffRoute.print($.props.route) }).pipe(Command.asNoop)),
-    },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { settings: labels, setup, titles } = texts;
       const own = setup.settings;
       const { vocabulary } = words.messages;
-      const { section } = h.props.route.params;
+      const { section } = h.props;
+      const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
-
+      const changes = Option.match(AsyncResult.value(h.queries.draft), {
+        onNone: () => [],
+        onSome: (draft) => draft.changes,
+      });
       const isWritten = Array.contains(written, section);
       const unitOf = (unit: Unit, value: number) => own.units[unit](words.format.count(value));
 
       /** The rules of the section, those that belong together in a group. */
-      const groupsOf = (
-        form: Fields.Parts<Values>,
-        fields: Fields.Fields<typeof Message.Type, Values>,
-        currency: Currency,
-      ) => {
+      const groupsOf = (form: Fields.Parts<Values>, fields: Fields.Fields<never, Values>, currency: Currency) => {
         const { cell } = fields;
         const said = saying(texts);
-        const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
+        const group = <C extends View.Children<never>>(name: keyof typeof own.groups, ...children: C) =>
           fields
             .group(name, { label: own.groups[name] }, ...children)
             .attr("id", anchorOf(name))
@@ -179,7 +168,6 @@ export const Settings = Html.component({
         /** The same for what can be switched off. */
         const possibly = (
           name:
-            | "cancelInvoicesAfter"
             | "cancelOrdersAfter"
             | "closeTicketsAfter"
             | "deleteActivitiesAfter"
@@ -187,40 +175,13 @@ export const Settings = Html.component({
             | "deleteMailsAfter"
             | "deleteTicketsAfter"
             | "eraseAccountsAfter"
-            | "remindDaysBefore"
-            | "remindQuotes"
-            | "suspendAfter"
-            | "terminateAfter",
+            | "remindQuotes",
           start: number,
           unit: Unit,
           from?: From,
         ) =>
           fields.switched(cell(name), { ...said(name), start }, (counts) =>
             counted(counts, unit, from === undefined ? {} : { from }),
-          );
-
-        /** A fee or a commission. */
-        const charge = (cells: Form.Cell<Off, Values>) =>
-          h.div.class("stack").children(
-            fields.segments(
-              {
-                path: `${cells.path}._tag`,
-                value: cells.value._tag,
-                set: (kind) => cells.set(blank[kind]),
-              },
-              {
-                label: own.kind,
-                options: [
-                  { value: "Share", label: own.share },
-                  { value: "Fixed", label: own.fixed },
-                ],
-              },
-            ),
-            Match.valueTags(cells.value, {
-              Share: (share) => fields.rate(Form.at({ ...cells, value: share }, "rate"), { label: own.rate }),
-              Fixed: (fixed) =>
-                fields.amount(Form.at({ ...cells, value: fixed }, "amount"), currency, { label: own.amount }),
-            }),
           );
 
         const restarts = Array.map(Restart.literals, (value) => ({
@@ -248,8 +209,6 @@ export const Settings = Html.component({
             value !== null && format({ path, set, value }),
           ];
         };
-        const daysFor = cell("invoiceDaysFor");
-
         return {
           company: () => [
             group("identity", ...identityFields(h, words, texts, fields, visit.reading.region)),
@@ -292,31 +251,13 @@ export const Settings = Html.component({
             ),
             group(
               "issue",
-              counted(cell("invoiceDaysBefore"), "days", { ...said("invoiceDaysBefore"), from: "beforeDue" }),
               fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
-              // Most operators invoice every cycle alike. Days of their own are seen.
-              Unfold(
-                h,
-                said("invoiceDaysFor").label,
-                h.div.class("stack").children(
-                  ...Array.map(Renewed.literals, (kind) => {
-                    const days = Form.at(daysFor, kind);
-                    return fields.optionalInteger(days, {
-                      label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
-                      none: own.asAbove,
-                      unit: unitOf("days", days.value ?? noNumber),
-                      hint: own.from.beforeDue,
-                    });
-                  }),
-                ),
-              ).attr("open", Array.some(Renewed.literals, (kind) => daysFor.value[kind] !== null) ? "" : undefined),
               fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
               fields.checkbox(cell("groupLines"), said("groupLines")),
               fields.checkbox(cell("applyCredit"), said("applyCredit")),
             ),
             group(
               "collect",
-              possibly("remindDaysBefore", 7, "days", "beforeDue"),
               possibly("remindQuotes", 3, "days", "beforeLast"),
               fields.checkbox(cell("renewAhead"), said("renewAhead")),
               renewAhead &&
@@ -329,45 +270,11 @@ export const Settings = Html.component({
             ),
             group(
               "kept",
-              counted(cell("chargeDaysBefore"), "days", { ...said("chargeDaysBefore"), from: "beforeDue" }),
-              fields.switched(cell("chargeAgain"), { ...said("chargeAgain"), start: { every: 3, times: 3 } }, (again) =>
-                h.div
-                  .class("stack")
-                  .children(
-                    counted(Form.at(again, "every"), "days", { label: own.againEvery }),
-                    counted(Form.at(again, "times"), "times", { label: own.againTimes }),
-                  ),
-              ),
               fields.checkbox(cell("payMethodsRemovable"), said("payMethodsRemovable")),
               fields.switched(cell("endingNoticeDay"), { label: said("endingNoticeDay").label, start: 1 }, (day) =>
                 fields.integer(day, { label: own.dayOfMonth, hint: said("endingNoticeDay").hint }),
               ),
               fields.checkbox(cell("keepExpiredMethods"), said("keepExpiredMethods")),
-            ),
-            group(
-              "late",
-              fields.integers(cell("overdueNoticeDays"), {
-                ...said("overdueNoticeDays"),
-                none: setup.never,
-                // It stands behind several numbers.
-                unit: unitOf("days", noNumber),
-              }),
-              fields.switched(
-                cell("lateFee"),
-                { ...said("lateFee"), start: { after: noNumber, fee: blank.Share, minimum: null } },
-                (fee) =>
-                  h.div.class("stack").children(
-                    charge(Form.at(fee, "fee")),
-                    // A share of a small invoice may be less than what it costs to ask for it.
-                    fee.value.fee._tag === "Share" &&
-                      fields.optionalAmount(Form.at(fee, "minimum"), currency, {
-                        label: own.lateFeeMinimum,
-                        hint: own.lateFeeMinimumHint,
-                      }),
-                    counted(Form.at(fee, "after"), "days", { from: "afterDue" }),
-                  ),
-              ),
-              possibly("cancelInvoicesAfter", 30, "days", "afterDue"),
             ),
             group(
               "credit",
@@ -402,12 +309,6 @@ export const Settings = Html.component({
               }),
               fields.integer(cell("panelPasswordLength"), said("panelPasswordLength")),
               fields.checkbox(cell("panelPasswordSigns"), said("panelPasswordSigns")),
-            ),
-            group(
-              "unpaid",
-              possibly("suspendAfter", 3, "days", "afterDue"),
-              fields.checkbox(cell("unsuspendWhenPaid"), said("unsuspendWhenPaid")),
-              possibly("terminateAfter", 30, "days", "afterDue"),
             ),
             group(
               "customers",
@@ -634,7 +535,11 @@ export const Settings = Html.component({
             fields.checkbox(cell("affiliates"), said("affiliates")),
             ...(affiliates
               ? [
-                  fields.group("commission", said("commission"), charge(cell("commission"))),
+                  fields.group(
+                    "commission",
+                    said("commission"),
+                    ChargeFields(h, texts, fields, cell("commission"), currency),
+                  ),
                   group(
                     "payout",
                     counted(cell("commissionMaturesAfter"), "days", said("commissionMaturesAfter")),
@@ -833,8 +738,6 @@ export const Settings = Html.component({
       const besides = (values: Values, { companyAddress }: Pick<Rules, "companyAddress">, currency: Currency) =>
         Match.value(section).pipe(
           Match.when("company", () => Letterhead(h, texts, values)),
-          Match.when("invoices", () => DueDates(h, words, texts, values, "services")),
-          Match.when("services", () => DueDates(h, words, texts, values, "invoices")),
           Match.when("taxes", () =>
             h.aside.class("card stack stays").children(
               values.taxes &&
@@ -864,9 +767,10 @@ export const Settings = Html.component({
         props: { title: labels.section[section] },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1) }),
-            Loaded(h, words, h.queries.settings, (now) =>
-              h.div.class("stack stack-l").children(
+            SectionHead(h, words, texts, { title: page.title(h.h1), section, changes }),
+            Loaded(h, words, needed, ({ draft: { rules }, settings }) => {
+              const now = { ...settings, ...rules };
+              return h.div.class("stack stack-l").children(
                 section === "mails" && MailSending(h, {}),
                 // The first one is the default one, in which the operator thinks.
                 Option.match(Array.head(visit.site.currencies), {
@@ -898,15 +802,22 @@ export const Settings = Html.component({
                             .children(fields.sheet(...parts, fields.save()), aside),
                         );
                       },
-                      ...(section === "look" ? { onEmit: { Sent: () => Message.ChangedLook() } } : {}),
                     }),
                 }),
                 section === "look" && LookFiles(h, {}),
                 section === "documents" && SampleDocument(h, texts, visit.site, words.language),
-              ),
-            ),
+              );
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer, SaveSafeguards.layer, ListDepartments.layer]));
+  .pipe(
+    Component.provide([
+      GetSettings.layer,
+      GetSettingsDraft.layer,
+      DraftSettings.layer,
+      DraftSafeguards.layer,
+      ListDepartments.layer,
+    ]),
+  );

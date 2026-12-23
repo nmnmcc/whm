@@ -168,6 +168,29 @@ the arrows choose, and Enter opens. It knows
 Parts of words are enough, and capitals and accents do not matter. Everyone finds only what their role may see, and tickets
 only of their departments. If you press Enter before something is chosen, or have no scripts, a page with more results comes.
 
+## Changing the settings
+
+What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
+Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. The first
+page of **Settings** and every page of rules say how much waits, and **Publish** there leads to the draft. It has a line for
+each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
+**Discard** all of them. The rules with a tick are published together:
+
+- A rule that does not fit another, such as services that would be terminated before they are suspended, is an error. It cannot
+  be published until one of both is changed, and the others can.
+- The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first. Whoever
+  publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
+
+Each time a **Version** of all rules is kept, with its day, whoever published it, and your **Note** on what it is about. The page
+**Versions** shows for each what it changed and how it differs from what holds now. **Restore** has some or all of that as it
+was, which makes a new version and leaves the old ones as they are. It changes the rules and nothing that was done by them: a mail
+that has gone out and a service that was terminated stay so. **Undo** in the message after you published does the same for what
+has just been changed.
+
+Some of what is under **Settings** is no rule but a list, such as currencies, tax rules, departments, mail accounts, roles and
+page texts, and the files of the look. That holds as soon as it is saved, and is in no version. So does what the first steps
+ask for, and what [another program](api.md) saves, which makes a version as well.
+
 ## What the staff plan
 
 The other pages of **Workbench** are for the staff themselves. Everyone who can sign in as staff has them:

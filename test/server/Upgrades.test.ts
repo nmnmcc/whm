@@ -111,7 +111,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
 
   test.effect("that nobody has paid for lapse when the renewal is billed", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ invoiceDaysBefore: 5 });
+      yield* World.setRules({ invoiceDaysBefore: { months: 5, years: 5, domains: 5 } });
       const { id } = yield* World.addCustomer();
       const { small, big } = yield* plans;
       const service = yield* World.running(id, small);
@@ -256,7 +256,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       yield* World.pay(order, "options");
       World.isWith(yield* World.serviceNow(service.id), { recurringAmount: 1600, choices: choose(3) });
 
-      yield* World.setRules({ invoiceDaysBefore: 5 });
+      yield* World.setRules({ invoiceDaysBefore: { months: 5, years: 5, domains: 5 } });
       yield* World.setDay("2025-02-05");
       const added = yield* orderAddon(id, service.id, backups);
       World.isWith(added, { total: 90 + 45 });

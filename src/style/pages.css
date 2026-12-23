@@ -786,7 +786,7 @@
     min-inline-size: 0;
     block-size: 4.5rem;
     padding-inline: 1rem;
-    font-size: var(--size-20);
+    font: 400 var(--size-20) var(--face);
   }
   & > .button {
     block-size: auto;
@@ -797,7 +797,7 @@
   @media (width < 600px) {
     & > .box {
       block-size: 3.5rem;
-      font-size: var(--size-16);
+      font: 400 var(--size-16) var(--face);
     }
     & > .button {
       min-inline-size: 0;

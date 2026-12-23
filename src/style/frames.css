@@ -370,6 +370,15 @@
     font: 400 var(--size-14) var(--face);
   }
 }
+/* What is waiting there, and the version that holds. */
+.setup-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding-block: 1.25rem 0.5rem;
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+}
 /* Beside the menu and the places there is room for one column. */
 @media (width < 1440px) {
   .content-setup .beside {
@@ -1196,7 +1205,7 @@
 
   & > a {
     min-inline-size: 0;
-    font: 700 var(--size-128) / 1.06 var(--face);
+    font: 700 var(--size-128) var(--face);
     letter-spacing: -0.03em;
     overflow-wrap: anywhere;
     text-decoration: none;
@@ -1220,14 +1229,14 @@
   }
 }
 .entrance-long > a {
-  font-size: var(--size-64);
+  font: 700 var(--size-64) var(--face);
 }
 @media (width < 1200px) {
   .entrance-page > :is(.content, .foot) {
     padding-inline: 3rem;
   }
   .entrance-customer > a {
-    font-size: var(--size-64);
+    font: 700 var(--size-64) var(--face);
   }
 }
 @media (width < 840px) {

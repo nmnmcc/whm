@@ -27,6 +27,13 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     settings: () => inquiry(Settings.view),
     saveSettings: ({ payload }) => operation(Settings.save(payload)),
     saveSafeguards: ({ payload }) => operation(Settings.save(payload)),
+    settingsDraft: () => inquiry(Settings.drafted),
+    draftSettings: ({ payload }) => operation(Settings.draft(payload)),
+    draftSafeguards: ({ payload }) => operation(Settings.draft(payload)),
+    undoDraft: ({ params }) => operation(Settings.undo(params.rule)),
+    discardDraft: () => operation(Settings.undo(null)),
+    settingsVersions: ({ query }) => inquiry(Settings.versions(query)),
+    settingsVersion: ({ params }) => inquiry(Settings.version(params.number)),
 
     numbers: () => inquiry(Numbers.list()),
     advanceNumber: ({ params, payload }) => operation(Numbers.advance(params.document, payload)),

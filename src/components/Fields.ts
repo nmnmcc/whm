@@ -16,6 +16,7 @@ import { Button, IconButton, type Look } from "./Button.ts";
 import {
   type About,
   BareCheck,
+  BareSwitch,
   Check,
   FieldSet,
   Note,
@@ -790,6 +791,20 @@ export const of = <M, Whole extends object>(
       value !== null && h.div.class("switched-needs").children(needs({ path, value, set })),
     );
 
+  /** The switch of something that can be done without, in a row of a table that has its name and what it needs elsewhere. */
+  const rowSwitch = <A>(
+    { path, set, value }: Form.Cell<A | null, Whole>,
+    { label, start }: { readonly label: string; readonly start: A },
+  ) =>
+    form.control(h, `${path}-isOn`, (within, tell) =>
+      BareSwitch(within, {
+        label,
+        name: `${path}-isOn`,
+        isChecked: value !== null,
+        onToggle: (isOn) => tell(set(isOn ? start : null)),
+      }),
+    );
+
   /** A choice of one among few, all of which are seen, as the fields below depend on it. It is demanded if none is made at first. */
   const radios = <A extends string | null>(
     cell: Form.Cell<A, Whole>,
@@ -949,6 +964,7 @@ export const of = <M, Whole extends object>(
     everyone,
     drawn,
     switched,
+    rowSwitch,
     radios,
     optionalRadios,
     segments,

@@ -198,7 +198,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       yield* Effect.forEach(editable, (path) =>
         Effect.gen(function* () {
           const { body } = yield* answerOf(`/staff${path}`, admin);
-          assert.strictEqual(yield* statusOf(`/staff${path}`, admin, "PUT", body), 204, path);
+          assert.include([200, 204], yield* statusOf(`/staff${path}`, admin, "PUT", body), path);
         }),
       );
     }),

@@ -50,6 +50,7 @@ import type { DailyRunId } from "#domain/Ids";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
 import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
+import { renewedAs } from "#domain/Settings";
 import type { Trouble } from "#domain/Trouble";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
@@ -282,7 +283,7 @@ const renewals = part({
     const { today } = yield* Office;
     const last = yield* Renewals.horizon;
     const begins = ({ cycle, nextInvoice }: typeof services) =>
-      or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), lte(nextInvoice, last(each)))));
+      or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), lte(nextInvoice, last(renewedAs(each))))));
     const having = (query: Parameters<typeof exists>[0]) =>
       read.select({ id: customers.id }).from(customers).where(exists(query));
     const isRunning = sql`${services.status} in ('active', 'suspended')`;

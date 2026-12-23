@@ -1,10 +1,11 @@
 /** Lists of things that have the same columns. The first column names the thing of each row. */
-import { Array, Option } from "effect";
+import { Array, Equal, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { Sum } from "#localization/Sums";
 
+import { BareCheck } from "./Control.ts";
 import { Empty, type Nothing } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
@@ -20,15 +21,45 @@ export interface Column<A, C> {
 
 type Cell<M> = View.Children<M>[number];
 
+/** A box before each row, and one above them for all. */
+export interface Choosing<M, A> {
+  readonly chosen: ReadonlyArray<A>;
+  readonly onChosen: (rows: ReadonlyArray<A>) => M;
+  /** Those that nobody can choose, such as one that is wrong, have a box all the same. */
+  readonly isOff?: (row: A) => boolean;
+  readonly name: (row: A) => string;
+}
+
 /** Rows of which there may be none come with what is said then. */
 type Rows<A> =
   | { readonly rows: Array.NonEmptyReadonlyArray<A>; readonly empty?: never }
   | { readonly rows: ReadonlyArray<A>; readonly empty: Nothing };
 
+const AllChosen = <M, A>(
+  h: Html.H<M>,
+  { several }: Wording["messages"]["common"],
+  rows: ReadonlyArray<A>,
+  { chosen, isOff = () => false, onChosen }: Choosing<M, A>,
+) => {
+  // Some that are chosen may be in another part of the list, and stay so.
+  const elsewhere = Array.difference(chosen, rows);
+  const here = Array.intersection(chosen, rows);
+  const open = Array.filter(rows, (row) => !isOff(row));
+  const isAll = open.length > 0 && here.length === open.length;
+  return BareCheck(h, {
+    label: isAll ? several.none : several.all,
+    isChecked: isAll,
+    isPartly: !isAll && here.length > 0,
+    isOff: open.length === 0,
+    onToggle: (isChecked) => onChosen(isChecked ? [...elsewhere, ...open] : elsewhere),
+  });
+};
+
 export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
   {
+    choosing,
     columns,
     current,
     empty,
@@ -39,6 +70,7 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   }: Rows<A> & {
     readonly key: (row: A) => string;
     readonly columns: { readonly [Index in keyof Cells]: Column<A, Cells[Index]> };
+    readonly choosing?: Choosing<M, A>;
     /** The key of the row that the page tells more about. */
     readonly current?: string | undefined;
     /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
@@ -50,12 +82,14 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
   // On a narrow screen it stands beside the name of its row: what can be done with it, or else what it comes to.
   const last = all.length - 1;
+  const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
   return empty !== undefined && Array.isReadonlyArrayEmpty(rows)
     ? Empty(h, { ...empty, text: empty.text ?? common.nothing })
     : h.div.class("scroll").children(
         h.table.class("list", isFixed && "list-fixed").children(
           h.thead(
             h.tr(
+              choosing !== undefined && h.td.class("tick").children(AllChosen(h, common, rows, choosing)),
               ...Array.map(all, ({ isNumber, name }, index) =>
                 name === null
                   ? h.td.key(`${index}`)
@@ -71,8 +105,23 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
             ...Array.map(rows, (row) =>
               h.tr
                 .key(key(row))
+                .class(isChosen(row) && "row-chosen")
                 .attr("aria-current", key(row) === current ? "true" : undefined)
                 .children(
+                  choosing !== undefined &&
+                    h.td.class("tick").children(
+                      BareCheck(h, {
+                        label: common.several.choose(choosing.name(row)),
+                        isChecked: isChosen(row),
+                        isOff: choosing.isOff?.(row) ?? false,
+                        onToggle: (isChecked) =>
+                          choosing.onChosen(
+                            isChecked
+                              ? [...choosing.chosen, row]
+                              : Array.filter(choosing.chosen, (one) => !Equal.equals(one, row)),
+                          ),
+                      }),
+                    ),
                   ...Array.map(all, (column, index) =>
                     (index === 0 ? h.th.attr("scope", "row") : h.td)
                       .key(`${index}`)

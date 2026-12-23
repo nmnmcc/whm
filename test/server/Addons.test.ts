@@ -167,7 +167,11 @@ layer(World.layer, { buildPerTest: true })("An add-on", (test) => {
   test.effect("that is not paid is suspended alone, or with its service if that does not run without", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      yield* World.setRules({ invoiceDaysBefore: 5, suspendAfter: 3, terminateAfter: null });
+      yield* World.setRules({
+        invoiceDaysBefore: { months: 5, years: 5, domains: 5 },
+        suspendAfter: 3,
+        terminateAfter: null,
+      });
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const license = yield* onSale(plan, { suspendsParent: true });
       const mail = yield* onSale(plan, account);
