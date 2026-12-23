@@ -63,7 +63,7 @@ export const Pattern = Schema.String.check(
 
 /** Whether a whole text is as a pattern describes it. */
 export const isMatch = (pattern: string, text: string): boolean =>
-  Option.match(compile(pattern), { onNone: () => false, onSome: (expression) => expression.testExact(text) });
+  Option.exists(compile(pattern), (expression) => expression.testExact(text));
 
 /** A choice: what is kept, as modules and registries know it, and what people read if that is something else. */
 export const Choice = Schema.Struct({ value: Line, text: inEach(Line) });

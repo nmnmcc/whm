@@ -13,10 +13,7 @@ const day = /^\d{4}-\d{2}-\d{2}$/;
 
 const exists = (text: string): boolean =>
   day.test(text) &&
-  Option.match(DateTime.make(`${text}T00:00:00Z`), {
-    onNone: () => false,
-    onSome: (instant) => DateTime.formatIsoDateUtc(instant) === text,
-  });
+  Option.exists(DateTime.make(`${text}T00:00:00Z`), (instant) => DateTime.formatIsoDateUtc(instant) === text);
 
 export const CalendarDate = Schema.String.check(Schema.makeFilter(exists, expects("date"))).pipe(
   Schema.brand("CalendarDate"),

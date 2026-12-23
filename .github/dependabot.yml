@@ -10,6 +10,9 @@ updates:
     ignore:
       # It has to fit the browsers of devenv.lock, with which devenv-update.yml moves it.
       - dependency-name: playwright-core
+      # From 0.6 it is PostgreSQL 19, while @effect/sql-pglite keeps to 0.5: two of them do not load each other's parts.
+      - dependency-name: "@electric-sql/pglite"
+        versions: [">=0.6"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
