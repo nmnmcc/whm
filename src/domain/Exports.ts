@@ -110,6 +110,7 @@ export const kinds = {
     email: "Text",
     country: "Country",
     vatNumber: "Text",
+    proforma: "Answer",
     status: "InvoiceStatus",
     issuedOn: "Day",
     dueOn: "Day",
@@ -118,7 +119,9 @@ export const kinds = {
     subtotal: "Money",
     taxes: "Money",
     total: "Money",
+    adjusted: "Money",
     paid: "Money",
+    balance: "Money",
   },
   services: {
     product: "Text",

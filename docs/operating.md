@@ -289,6 +289,10 @@ there on the day it is downloaded. The columns keep the order of the page. Each 
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
 which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
 
+Drafts and pro forma invoices are no invoices yet, so that a file of invoices leaves them out and no sum contains them. For a
+file of drafts, filter by **Status**, and for one of pro forma invoices by **Pro forma invoice**. **Total** is what an
+invoice was written for, **Credit and debit notes** what changed about that since, and **Balance due** what is still to be paid.
+
 The file is written for the spreadsheet of whoever downloads it: in their language, with their decimal sign, and with a
 semicolon between the fields where the decimal sign is a comma. Days are written as 2026-12-31, which every spreadsheet reads
 as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel

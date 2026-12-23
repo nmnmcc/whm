@@ -47,6 +47,8 @@ interface Query<Kind extends ExportKind> {
   /** The tables, joined so that each row is one record of the kind, and with the currency of its customer. */
   readonly from: SQL;
   readonly order: SQL;
+  /** Rows of another nature, by the column that tells them apart. Without a filter of that column they are left out. */
+  readonly apart?: Readonly<Partial<Record<ExportColumn<Kind>, SQL>>>;
 }
 
 const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => {
@@ -55,6 +57,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
   const owned = (table: Table, owner: SQLWrapper) => sql`from ${table}
     join ${customers} on ${customers.id} = ${owner}
     join ${currencies} on ${currencies.code} = ${customers.currency}`;
+  const isProforma = sql`(${invoices.number} is not null and not ${invoices.isFinal})`;
   return {
     customers: {
       columns: {
@@ -97,6 +100,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         number: invoices.number,
         country: sql`${invoices.buyer} ->> 'country'`,
         vatNumber: sql`${invoices.buyer} ->> 'taxId'`,
+        proforma: isProforma,
         status: invoices.status,
         issuedOn: invoices.issuedOn,
         dueOn: invoices.dueOn,
@@ -104,10 +108,16 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         subtotal: money(sql`${invoices.subtotal}`),
         taxes: money(sql`${invoices.tax1} + ${invoices.tax2}`),
         total: money(sql`${invoices.total}`),
+        // Credit notes make it less, and debit notes more.
+        adjusted: money(sql`${invoices.adjusted}`),
         paid: money(sql`${invoices.paid} + ${invoices.credit}`),
+        balance: money(sql`case ${invoices.status} when 'unpaid'
+          then ${invoices.payable} - ${invoices.paid} - ${invoices.credit} else 0 end`),
       },
       from: owned(invoices, invoices.customerId),
       order: sql`${invoices.issuedOn}, ${invoices.id}`,
+      // Neither they nor drafts, which have no number, are invoices, and they would be in every sum of them.
+      apart: { proforma: isProforma, status: sql`${invoices.number} is null` },
     },
     services: {
       columns: {
@@ -191,7 +201,9 @@ const rowsOf = Effect.fnUntraced(function* (
       ),
     ),
   );
-  const all = [...conditions, ...only];
+  const apart: Readonly<Record<string, SQL>> = query.apart ?? {};
+  const hidden = Record.filter(apart, (_, column) => !Array.some(filters, (filter) => filter.column === column));
+  const all = [...conditions, ...Array.map(Record.values(hidden), (isApart) => sql`not (${isApart})`), ...only];
   const where = Array.isReadonlyArrayNonEmpty(all) ? sql`where ${sql.join(all, sql` and `)}` : sql``;
   return yield* tableOf(columnsOf(kind, columns), values, sql`${query.from} ${where} order by ${query.order}`);
 });

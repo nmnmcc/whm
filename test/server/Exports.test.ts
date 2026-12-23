@@ -3,10 +3,13 @@ import { Array, Effect, Exit, Schema, Stream, String } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { columnsIn, ExportInput } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
+import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Exports from "#server/Exports";
+import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { inquiry, operation } from "#server/Operation";
 
@@ -26,13 +29,14 @@ const fileOf = (id: ExportId, language: "en" | "de" = "en") =>
 const keep = (input: typeof ExportInput.Encoded) =>
   Effect.flatMap(Schema.decodeEffect(ExportInput)(input), (decoded) => operation(Exports.add(decoded)));
 
-/** The first column of each row of the file of an export of customers with some filters. */
-const namesOf = (filters: (typeof ExportInput.Encoded)["filters"]) =>
-  Effect.gen(function* () {
-    const id = yield* keep({ name: "Some", kind: "customers", columns: ["customer"], filters });
-    const { text } = yield* fileOf(id);
+/** The rows of the file of an export with some columns and filters. */
+const rowsOf = (kind: "customers" | "invoices") =>
+  Effect.fnUntraced(function* (columns: ReadonlyArray<string>, filters: (typeof ExportInput.Encoded)["filters"] = []) {
+    const { text } = yield* fileOf(yield* keep({ name: "Some", kind, columns, filters }));
     return Array.drop(Array.dropRight(String.split(text, "\r\n"), 1), 1);
   });
+
+const namesOf = (filters: (typeof ExportInput.Encoded)["filters"]) => rowsOf("customers")(["customer"], filters);
 
 const isTaken = (columns: ReadonlyArray<string>, filters: ReadonlyArray<object> = []) =>
   Exit.isSuccess(decode({ name: "Some", kind: "domains", columns, filters }));
@@ -129,6 +133,43 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
           }),
         { discard: true },
       );
+    }),
+  );
+
+  test.effect("of invoices mix nothing into a sum that is no invoice, and tell what is left to pay", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const write = Effect.fnUntraced(function* (amount: number, isPublished: boolean) {
+        const line = { description: "Work", amount: Amount.Amount.make(amount), taxable: false };
+        const written = Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
+        const id = yield* World.onAccount(customerId, written);
+        if (isPublished) yield* World.onAccount(customerId, Invoices.publish(id, false));
+        return id;
+      });
+      yield* write(700, false);
+      const id = yield* write(1000, true);
+      yield* World.pay({ id, customerId }, "A-1", 300);
+      const { lines } = yield* inquiry(Billing.staffView(id));
+      yield* World.onAccount(
+        customerId,
+        Billing.credit(id, {
+          lines: Array.map(lines, (line) => ({ id: line.id, amount: Amount.Positive.make(200) })),
+          reason: "Not delivered",
+          time: null,
+          notify: false,
+        }),
+      );
+      yield* World.setRules({ proformaNumbers: { format: "PF-{NUMBER}", restarts: "never" } });
+      yield* write(500, true);
+
+      const inFile = rowsOf("invoices");
+      assert.deepStrictEqual(yield* inFile(["total"]), ["10.00"]);
+      assert.deepStrictEqual(yield* inFile(["total", "adjusted", "paid", "balance"]), ["10.00,-2.00,3.00,5.00"]);
+      assert.deepStrictEqual(yield* inFile(["number", "proforma", "status"]), ["INV-1,No,Unpaid"]);
+      const drafts = [{ column: "status", test: "is", value: "draft" }] as const;
+      assert.deepStrictEqual(yield* inFile(["status", "total"], drafts), ["Draft,7.00"]);
+      const proformas = [{ column: "proforma", test: "is", value: "true" }] as const;
+      assert.deepStrictEqual(yield* inFile(["number", "proforma", "balance"], proformas), ["PF-1,Yes,5.00"]);
     }),
   );
 
