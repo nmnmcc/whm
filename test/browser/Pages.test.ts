@@ -1045,6 +1045,9 @@ layer(services, {
       // A line of the invoice may be long, and is told whole wherever it is corrected.
       yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
       yield* asked(() => page.getByRole("menuitem", { name: "Issue a credit note" }).click());
+      const taken = page.getByRole("group", { name: "What is taken back?" });
+      // Of several lines, none is ticked at first.
+      yield* asked(() => taken.getByRole("checkbox").first().check());
       yield* asked(() => page.locator("main form").getByRole("textbox", { name: "Amount" }).first().waitFor());
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => page.locator("main form").getByRole("link", { name: "Cancel" }).click());
