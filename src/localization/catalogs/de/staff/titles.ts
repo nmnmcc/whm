@@ -153,6 +153,8 @@ export const titles: StaffTexts["titles"] = {
   OwnTemplate: "Eigene Vorlage",
   Admins: "Administrationskonten",
   Roles: "Rollen",
+  NewRole: "Neue Rolle",
+  Role: "Rolle",
   ApiKeys: "API-Schlüssel",
   Reports: "Berichte",
   Report: "Bericht",

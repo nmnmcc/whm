@@ -11,7 +11,7 @@ export const texts = Plugin.texts({
       [name]: {
         label: "Acme",
         about: "VAT numbers that begin with GB",
-        settings: { apiKey: { label: "API key", hint: "Where to find it at Acme." } },
+        settings: { apiKey: { label: "API key", hint: "Account › API keys" } },
       },
     },
   },

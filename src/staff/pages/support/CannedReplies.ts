@@ -80,15 +80,13 @@ export const CannedReplies = Html.component({
 
       const inputs = (form: Fields.Parts<typeof CannedReplyInput.Encoded>) => {
         const fields = Fields.of(h, words, form);
-        const message = fields.cell("message");
         return fields.form(
           fields.text(fields.cell("category"), { label: own.category }),
           fields.text(fields.cell("name"), { label: own.name }),
-          fields.writing(message, {
+          fields.translated(fields.cell("message"), {
             label: own.message,
             rows: 8,
-            isOwn: true,
-            ready: [placeholdersIn(words, texts, placeholders)],
+            markdown: [placeholdersIn(words, texts, placeholders)],
           }),
           fields.finish(common.save, StaffRoute.CannedReplies.href()),
         );
@@ -110,7 +108,7 @@ export const CannedReplies = Html.component({
                     title: own.add,
                     form: () =>
                       AddForm(h, {
-                        props: { subject: null, initial: { category: "", name: "", message: "" } },
+                        props: { subject: null, initial: { category: "", name: "", message: {} } },
                         onEmit: { Sent: () => Message.Saved() },
                         view: inputs,
                       }),
@@ -138,7 +136,7 @@ export const CannedReplies = Html.component({
                     { name: own.category, cell: ({ category }) => category },
                     {
                       name: own.message,
-                      cell: ({ message }) => h.div.class("glimpse faint").children(message),
+                      cell: ({ message }) => h.div.class("glimpse faint").children(words.translate(message)),
                     },
                     {
                       name: null,

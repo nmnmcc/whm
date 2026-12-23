@@ -12,6 +12,9 @@ import { vocabulary } from "./vocabulary.ts";
 
 const plural = pluralOf("en");
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "Unknown device") : `${browser} on ${system}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Invoice ${number} – ${company}`,
   keeping: (company) => `Payment method for ${company}`,
@@ -353,8 +356,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Created new recovery codes",
   RecoveryCodeUsed: () => "Used a recovery code",
   SecondStepsRemoved: () => "Removed two-step sign-in",
-  SignedIn: () => "Signed in",
-  SignInFailed: () => "Failed to sign in",
+  SignedIn: ({ device: from }) => `Signed in: ${device(from)}`,
+  SignInFailed: ({ device: from }) => `Failed to sign in: ${device(from)}`,
+  SessionsEnded: ({ name, sessions }) =>
+    `Signed ${name} out in ${plural(format.count(sessions), { one: `${format.number(sessions)} place`, other: `${format.number(sessions)} places` })}`,
   EntryLinkMade: ({ name }) => `Created a sign-in link for ${name}`,
   PhonePinMade: () => "Created a telephone PIN",
   IdentityConnected: ({ name }) => `Connected an account at ${name}`,
@@ -362,6 +367,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `Allowed the application ${name}`,
   ApplicationWithdrawn: ({ name }) => `Revoked the access of ${name}`,
   ApplicationSecretRenewed: ({ name }) => `Renewed the secret of ${name}`,
+  SigningKeyReplaced: () => "Replaced the signing key for applications",
   PhonePinCompared: ({ isRight }) => (isRight ? "Telephone PIN correct" : "Telephone PIN wrong"),
   EntryLinksAllowed: ({ on }) => (on ? "Allowed sign-in links" : "Disallowed sign-in links"),
   MailsSwitched: ({ on }) => (on ? "Resumed all mails" : "Stopped all mails"),
@@ -391,6 +397,15 @@ export const activity: Messages["activity"] = (format) => ({
   TaxRateChanged: ({ before, country, rate }) =>
     `Tax rate of ${format.country(country)} changed from ${format.rate(before)} to ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `Retried a failed job: ${vocabulary.task[task]} (${subject})`,
+  WorkAssigned: ({ from, kind, subject, to }) => {
+    const work = `${vocabulary.queueKind[kind]} (${subject})`;
+    if (to === null) return from === null ? `Left work to everyone: ${work}` : `Took work from ${from}: ${work}`;
+    return from === null ? `Gave work to ${to}: ${work}` : `Passed work from ${from} to ${to}: ${work}`;
+  },
+  WorkScheduled: ({ dueOn, kind, subject }) =>
+    dueOn === null
+      ? `Removed the due day of work: ${vocabulary.queueKind[kind]} (${subject})`
+      : `Set the due day of work to ${format.day(dueOn)}: ${vocabulary.queueKind[kind]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Dismissed a failed job: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null
@@ -504,6 +519,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "tax rule",
   template: "mail template",
   ticketRule: "ticket rule",
+  ticketView: "ticket list",
   ticketStatus: "ticket status",
   tld: "domain extension",
   todo: "to-do",

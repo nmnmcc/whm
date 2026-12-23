@@ -1,5 +1,5 @@
 /** Finds what staff look for among all records, as far as they may see them. */
-import { and, type SQL, sql } from "drizzle-orm";
+import { and, inArray, type SQL, sql } from "drizzle-orm";
 import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Order, Schema, Stream, String, Struct } from "effect";
 
@@ -12,17 +12,22 @@ import {
   MistakeId,
   OrderId,
   PayMethodId,
+  ProjectId,
   QuoteId,
+  ServerId,
   ServiceId,
   TicketId,
   TransactionId,
 } from "#domain/Ids";
+import { type Related, RelatedKind } from "#domain/Matter";
 import { grants } from "#domain/Permission";
 import { type Found, type Hit, HitKind, isEnough, needsOfHit, type Search } from "#domain/Search";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { closeness, matching, searchable } from "./database/Search.ts";
+import { asked } from "./Operation.ts";
+import * as Projects from "./Projects.ts";
 import { ofCustomer, ofInvoice, ofName, ofOrder, ofProduct, serviceName } from "./Reference.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
@@ -35,7 +40,9 @@ const {
   mistakes,
   orders,
   payMethods,
+  projects,
   quotes,
+  servers,
   services,
   tickets,
   transactions,
@@ -48,6 +55,8 @@ type Hits<H extends Hit> = ReadonlyArray<readonly [id: string, hit: H]>;
 interface Place<H extends Hit, E, R> {
   readonly table: AnyPgTable & { readonly id: PgColumn };
   readonly text: SQL;
+  /** Which of them someone sees who may see the kind. Without it, that is all of them. */
+  readonly isSeen?: Effect.Effect<SQL | undefined, E, R>;
   readonly load: (ids: Ids) => Effect.Effect<Hits<H>, E, R>;
 }
 const place = <H extends Hit, E, R>(where: Place<H, E, R>) => where;
@@ -165,6 +174,7 @@ export const places = {
   Ticket: place({
     table: tickets,
     text: searchable.ticket(tickets),
+    isSeen: Support.isSeen,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.tickets.findMany({
@@ -176,6 +186,32 @@ export const places = {
         ticket.id,
         { _tag: "Ticket", ...ticket, status, requester: customer?.name ?? guestName ?? "" },
       ]);
+    }),
+  }),
+  Project: place({
+    table: projects,
+    text: searchable.project(projects),
+    isSeen: Projects.isSeen,
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.projects.findMany({
+        where: { id: { in: Array.map(ids, (id) => ProjectId.make(id)) } },
+        columns: { id: true, title: true },
+        with: { customer: ofName, state: Projects.state },
+      });
+      return Array.map(found, ({ state: status, ...project }) => [project.id, { _tag: "Project", ...project, status }]);
+    }),
+  }),
+  Server: place({
+    table: servers,
+    text: searchable.server(servers),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.servers.findMany({
+        where: { id: { in: Array.map(ids, (id) => ServerId.make(id)) } },
+        columns: { id: true, name: true, hostname: true },
+      });
+      return Array.map(found, (server) => [server.id, { _tag: "Server", ...server }]);
     }),
   }),
   Payment: place({
@@ -220,6 +256,48 @@ export const places = {
   }),
 };
 
+/** Which records of a kind the one who asks sees, if not all of them. */
+const seenOf = (kind: HitKind) => {
+  const where = places[kind];
+  return "isSeen" in where && where.isSeen !== undefined ? where.isSeen : Effect.undefined;
+};
+
+/** Shows some records of a kind by their IDs, as far as the one who asks may see them. */
+export const shown = Effect.fn("Search.shown")(function* (kind: HitKind, ids: Ids) {
+  const { permissions } = yield* self;
+  if (Array.isReadonlyArrayEmpty(ids) || !grants(permissions, needsOfHit[kind])) return HashMap.empty<string, Hit>();
+  const { read } = yield* Database;
+  const { load, table } = places[kind];
+  const isSeen = yield* seenOf(kind);
+  const seen =
+    isSeen === undefined
+      ? ids
+      : Array.map(
+          yield* read
+            .select({ id: sql<string>`${table.id}` })
+            .from(table)
+            .where(and(inArray(table.id, [...ids]), isSeen)),
+          Struct.get("id"),
+        );
+  return HashMap.fromIterable<string, Hit>(yield* load(seen));
+});
+
+/** The same for records of any kind. */
+export const shownAll = Effect.fn("Search.shownAll")(function* (related: ReadonlyArray<Related>) {
+  const groups = Array.groupBy(related, ({ _tag }) => _tag);
+  const found = yield* Effect.forEach(
+    RelatedKind.literals,
+    (kind) => shown(kind, Array.dedupe(Array.map(groups[kind] ?? [], ({ id }) => id))),
+    { concurrency: 3 },
+  );
+  return Array.reduce(found, HashMap.empty<string, Hit>(), (all, some) => HashMap.union(all, some));
+});
+
+/** A record that the one who asks may see. It is not there for anybody else. */
+export const see = Effect.fn("Search.see")(function* ({ _tag, id }: Related) {
+  return yield* asked(Effect.map(shown(_tag, [id]), (found) => Option.getOrUndefined(HashMap.get(found, id))));
+});
+
 const Candidate = Schema.Struct({ kind: HitKind, id: Schema.String, closeness: Schema.Int });
 const decode = Schema.decodeUnknownEffect(Candidate);
 
@@ -229,14 +307,16 @@ const most = 1000;
 /** The best of each kind, in one query, as it is asked again with every letter. */
 const best = Effect.fnUntraced(function* (search: string, each: number, kinds: ReadonlyArray<HitKind>) {
   const { stream } = yield* Database;
-  const seen = Array.contains(kinds, "Ticket") ? yield* Support.isSeen : undefined;
-  const queries = Array.map(kinds, (kind) => {
-    const { table, text } = places[kind];
-    const isMeant = and(matching(search, text), kind === "Ticket" ? seen : undefined);
-    return sql`(select ${kind}::text as kind, id, closeness from (
+  const queries = yield* Effect.forEach(
+    kinds,
+    Effect.fnUntraced(function* (kind) {
+      const { table, text } = places[kind];
+      const isMeant = and(matching(search, text), yield* seenOf(kind));
+      return sql`(select ${kind}::text as kind, id, closeness from (
       select ${table.id} as id, ${closeness(search, text)} as closeness from ${table} where ${isMeant} limit ${most}
     ) as candidates order by closeness, id desc limit ${each + 1})`;
-  });
+    }),
+  );
   const rows = yield* Stream.runCollect(stream(sql.join(queries, sql` union all `)));
   return yield* Effect.orDie(Effect.forEach(rows, (row) => decode(row)));
 });

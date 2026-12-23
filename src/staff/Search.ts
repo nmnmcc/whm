@@ -58,6 +58,8 @@ const icons: Readonly<Record<HitKind, IconName>> = {
   Order: "order",
   Quote: "file",
   Ticket: "ticket",
+  Project: "board",
+  Server: "server",
   Payment: "payment",
   Card: "payment",
   Mistake: "bug",

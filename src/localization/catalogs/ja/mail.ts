@@ -65,6 +65,14 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合は、第三者がお客様の名前でログインできるおそれがあります。至急、新しいパスワードを設定し、当社までご連絡ください。",
       ),
     },
+    NewSignIn: {
+      subject: "{{company}} への新しいログイン",
+      body: letter(
+        "これまで {{company}} で使われたことのないブラウザーから、お客様の名前でログインがありました。",
+        "日時：{{at}}\n端末：{{device}}\nネットワークアドレス：{{origin}}",
+        "ご本人によるログインの場合、お手続きは必要ありません。お心当たりがない場合は、至急、新しいパスワードを設定し、ほかのすべての場所でログアウトしてください。\n{{link}}",
+      ),
+    },
     AddressChanged: {
       subject: "メールアドレスが変更されました",
       body: letter(
@@ -447,6 +455,24 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffReplyDue: {
+      subject: "回答期限 {{dueBy}}：{{subject}}",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} の回答期限は {{dueBy}} です。回答をお待ちいただいている {{customer}} 様からのメッセージは次のとおりです。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffAnswerUnsent: {
+      subject: "未送信の回答：{{subject}}",
+      body: paragraphs(
+        "{{customer}} 様からのお問い合わせ {{ticket}} への回答は送信されませんでした。下書きとして残っています。",
+        "理由：{{reason}}",
+        "お問い合わせの最新のメッセージは次のとおりです。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "更新：{{subject}}",
       body: paragraphs(
@@ -575,6 +601,14 @@ export const mail: Messages["mail"] = {
         "このアドレスに送ったメールは、誰にも読まれていない可能性があります。同じアドレスからほかのメールが返送されても、1 か月間はお知らせしません。メールはこちらです。\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "キャンペーンの停止：{{event}}",
+      body: paragraphs(
+        "キャンペーン「{{event}}」の配信が止まっています。",
+        "理由：{{reason}}",
+        "問題を解決したら、こちらから開始または再開できます。\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "{{email}} でのログイン失敗が続いています",
       body: paragraphs(
@@ -615,11 +649,13 @@ export const mail: Messages["mail"] = {
     see_quote: "見積書を表示",
     see_service: "サービスを表示",
     see_mail: "メールを表示",
+    see_campaign: "キャンペーンを開く",
     see_servers: "サーバーを表示",
     see_statement: "取引明細を表示",
     see_ticket: "お問い合わせを開く",
     see_todo: "タスクを開く",
     sign_in: "ログイン",
+    see_sign_ins: "ログイン状況を確認する",
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,
@@ -643,6 +679,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
   fault: "wsctl の内部エラー。詳細はプログラムのログ",
+  undelivered: (failed, of) => `${of} 件中 ${failed} 件のメールが未達`,
   renewal: {
     automatic: (price) => `更新料のお支払いが確認でき次第、更新されます。更新料は ${price} です。`,
     paid: "更新料はお支払い済みで、まもなく更新されます。お手続きは必要ありません。",

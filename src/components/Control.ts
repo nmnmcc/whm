@@ -383,11 +383,14 @@ export const Segments = <M, A extends string>(
 export const SearchInput = <M>(
   h: Html.H<M>,
   {
+    input = h.input,
     label,
     name = "search",
     onUpdate,
     value,
   }: {
+    /** The field, where something else puts the focus into it. */
+    readonly input?: Html.H<M>["input"];
     readonly label: string;
     readonly name?: string;
     readonly value: string;
@@ -395,7 +398,7 @@ export const SearchInput = <M>(
   },
 ) =>
   h.label.class("box").children(
-    h.input
+    input
       .attrs({ type: "search", name, placeholder: label, "aria-label": label, autocomplete: "off" })
       .value(value)
       .on("input", (typing) => onUpdate(typing.value)),

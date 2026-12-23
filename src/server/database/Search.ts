@@ -3,6 +3,7 @@ import { type AnyColumn, and, EmptyFilter, or, type SQL, sql, type SQLWrapper } 
 import { Array, pipe, String } from "effect";
 import { IpNetwork } from "effect/net";
 
+import type { CalendarDate } from "#domain/CalendarDate";
 import { toAscii } from "#domain/Text";
 
 /** A pattern for `like` that finds a text anywhere, in which `%` and `_` mean themselves. */
@@ -27,6 +28,9 @@ type Columns<Name extends string> = Readonly<Record<Name, AnyColumn>>;
 
 /** What each kind of record is found by. The table has an index of the same, in which the database finds parts of words. */
 export const searchable = {
+  /** All that an entry of the log says, without what its parts are called. */
+  activity: ({ activity }: Columns<"activity">) =>
+    folded(sql`jsonb_path_query_array(${activity}, 'strict $.** ? (@.type() == "string")')::text`),
   affiliate: ({ code }: Columns<"code">) => joined(code),
   billable: ({ description }: Columns<"description">) => joined(description),
   contact: ({ email, name, phone }: Columns<"email" | "name" | "phone">) => joined(name, email, phone),
@@ -36,10 +40,13 @@ export const searchable = {
   invoice: ({ number }: Columns<"number">) => joined(number),
   mistake: ({ trace }: Columns<"trace">) => joined(trace),
   order: ({ number }: Columns<"number">) => joined(number),
+  /** Whoever looks for a project knows what it is called. */
+  project: ({ title }: Columns<"title">) => joined(title),
   payMethod: ({ label }: Columns<"label">) => joined(label),
   promotion: ({ code }: Columns<"code">) => joined(code),
   quote: ({ number, prospect, subject }: Columns<"number" | "prospect" | "subject">) =>
     joined(number, subject, sql`${prospect} ->> 'name'`, sql`${prospect} ->> 'email'`),
+  server: ({ hostname, ip, name }: Columns<"hostname" | "ip" | "name">) => joined(name, hostname, ip),
   service: ({ domain, ip, username }: Columns<"domain" | "ip" | "username">) => joined(domain, username, ip),
   ticket: ({ guestEmail, guestName, number, subject }: Columns<"guestEmail" | "guestName" | "number" | "subject">) =>
     joined(number, subject, guestName, guestEmail),
@@ -76,6 +83,22 @@ export const closeness = (search: string, text: SQL): SQL => {
 /** Whether an address is in a network. */
 export const isFrom = (ip: SQLWrapper, network: IpNetwork.IpNetwork): SQL =>
   sql`${ip} <<= ${IpNetwork.format(network)}::inet`;
+
+/**
+ * Whether a moment is on one of some days, on the clocks of a zone. Without a
+ * first or a last one there is no end on that side. Written so that an index
+ * on the column is of use.
+ */
+export const within = (
+  moment: SQLWrapper,
+  { from, until, zone }: { readonly from?: CalendarDate; readonly until?: CalendarDate; readonly zone: string },
+): SQL =>
+  sql`(${moment} >= ${from ?? "-infinity"}::date::timestamp at time zone ${zone}
+    and ${moment} < (${until ?? "infinity"}::date + 1)::timestamp at time zone ${zone})`;
+
+/** Whether something names one of some records. */
+export const naming = (names: SQLWrapper, ids: ReadonlyArray<string>): SQL =>
+  sql`${names} ?| ${sql.param([...ids])}::text[]`;
 
 /** A part of a filter, which lets everything through if it was left out. */
 export const given = <A>(part: A | undefined) => (part === undefined ? EmptyFilter : part);

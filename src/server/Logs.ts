@@ -1,29 +1,47 @@
-/** What staff look up about the past: who did what, what other systems were asked, and which work was given up. */
-import { eq, sql } from "drizzle-orm";
-import { Array, Effect } from "effect";
+/** What staff look up about the past: who did what, and what other systems were asked. */
+import { and, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
+import { Array, DateTime, Effect } from "effect";
 
-import type { CustomerId, FailureId } from "#domain/Ids";
+import { EventName, isOf } from "#domain/Hooks";
+import type { CustomerId } from "#domain/Ids";
 import type {
   ActivityEntry,
   ActivityFilter,
-  FailureEntry,
-  FailureFilter,
   MistakeEntry,
   MistakeFilter,
   ModuleLogEntry,
   ModuleLogFilter,
 } from "#domain/Logs";
+import type { LogFilter } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
-import { isHandWork } from "#domain/Todos";
 
-import { Database, Writer } from "./database/Database.ts";
-import * as tables from "./database/schema/index.ts";
-import { after, containing, given, matching, searchable } from "./database/Search.ts";
-import { Jobs } from "./Jobs.ts";
-import * as JobStore from "./JobStore.ts";
-import { asked, audit, first } from "./Operation.ts";
+import { Database } from "./database/Database.ts";
+import { after, containing, given, isFrom, matching, naming, searchable, within } from "./database/Search.ts";
+import { Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
-import * as Todos from "./Todos.ts";
+
+/** What each log says of an entry, whatever it is a log of. */
+interface Kept {
+  readonly createdAt: SQLWrapper;
+  /** The IDs of the records that the entry is about. */
+  readonly names: SQLWrapper;
+  /** Whose account it is about, where the log knows it. */
+  readonly customerId?: SQLWrapper;
+}
+
+/** Whether an entry is meant, as far as every log is asked alike. */
+export const inLog = Effect.fnUntraced(function* (filter: LogFilter) {
+  const { settings } = yield* Office;
+  const zone = DateTime.zoneToString(settings.timeZone);
+  const { about, from, until } = filter;
+  return ({ createdAt, customerId, names }: Kept) =>
+    and(
+      about === undefined
+        ? undefined
+        : or(naming(names, [about]), customerId === undefined ? undefined : sql`${customerId} = ${about}`),
+      from === undefined && until === undefined ? undefined : within(createdAt, { ...filter, zone }),
+    );
+});
 
 /** Finds the one who did something, whichever of these it was. */
 export const whoActed = {
@@ -51,16 +69,15 @@ export const entryOf = ({ admin, user, ...shown }: Found): ActivityEntry => ({
   name: nameOf({ admin, user }),
 });
 
-/** What was done, the latest first. */
-export const activities = Effect.fn("Logs.activities")(function* ({
-  actor,
-  adminId,
-  before,
-  customerId,
-  program,
-  userId,
-}: ActivityFilter) {
+/** What was done, the latest first: anything, or only what is of some kinds. */
+export const activities = Effect.fn("Logs.activities")(function* (
+  filter: ActivityFilter,
+  kinds?: ReadonlyArray<EventName>,
+) {
   const { read } = yield* Database;
+  const { actor, adminId, area, before, customerId, event, network, program, search, userId } = filter;
+  const isMeant = yield* inLog(filter);
+  const events = area === undefined ? undefined : Array.filter(EventName.literals, (name) => isOf(area, name));
   const found = yield* read.query.activities.findMany({
     ...entry,
     where: {
@@ -70,6 +87,17 @@ export const activities = Effect.fn("Logs.activities")(function* ({
       program: given(program),
       actor: given(actor),
       ...(adminId === undefined ? {} : { actorId: adminId }),
+      RAW: (logged) =>
+        given(
+          and(
+            isMeant(logged),
+            matching(search, searchable.activity(logged)),
+            events === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, events),
+            kinds === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, kinds),
+            event === undefined ? undefined : sql`${logged.activity} ->> '_tag' = ${event}`,
+            network === undefined ? undefined : isFrom(sql`nullif(${logged.ip}, '')::inet`, network),
+          ),
+        ),
     },
     limit: size + 1,
   });
@@ -90,14 +118,18 @@ export const consents = Effect.fn("Logs.consents")(function* (customerId: Custom
 });
 
 /** What panels, registrars and processors were asked, the latest first. */
-export const calls = Effect.fn("Logs.calls")(function* ({ before, module, only, search }: ModuleLogFilter) {
+export const calls = Effect.fn("Logs.calls")(function* (filter: ModuleLogFilter) {
   const { read } = yield* Database;
+  const { before, module, only, search } = filter;
+  const isMeant = yield* inLog(filter);
   const like = { ilike: containing(search ?? "") };
   const found = yield* read.query.moduleLogs.findMany({
+    columns: { names: false },
     where: {
       id: after(before),
       module: given(module),
       failed: given(only === undefined ? undefined : true),
+      RAW: (call) => given(isMeant(call)),
       ...(search === undefined || search === ""
         ? {}
         : { OR: [{ action: like }, { request: like }, { response: like }] }),
@@ -117,45 +149,4 @@ export const mistakes = Effect.fn("Logs.mistakes")(function* ({ before, search }
     limit: size + 1,
   });
   return pageOf<MistakeEntry>(found);
-});
-
-/** The jobs that were given up, the latest first. Listing them never opens a sealed job. */
-export const failures = Effect.fn("Logs.failures")(function* ({ before }: FailureFilter) {
-  const { read } = yield* Database;
-  const found = yield* read.query.failures.findMany({
-    columns: { id: true, task: true, subject: true, matter: true, trouble: true, createdAt: true },
-    where: { id: after(before) },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-  return pageOf<FailureEntry>(found);
-});
-
-/** Takes a job off the list. */
-const take = Effect.fnUntraced(function* (id: FailureId) {
-  const writer = yield* Writer;
-  return yield* asked(first(writer.delete(tables.failures).where(eq(tables.failures.id, id)).returning()));
-});
-
-/** Has a job done again that was given up. */
-export const retry = Effect.fn("Logs.retry")(function* (id: FailureId) {
-  const jobs = yield* Jobs;
-  const { job: sealed, task, subject } = yield* take(id);
-  const job = yield* JobStore.open(sealed);
-  yield* jobs.offer(job);
-  yield* audit({ _tag: "JobRetried", task, subject });
-});
-
-/** The same with all of them, as after a server was away for an hour. */
-export const retryAll = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const found = yield* read.query.failures.findMany({ columns: { id: true }, orderBy: { id: "asc" } });
-  yield* Effect.forEach(found, ({ id }) => retry(id), { discard: true });
-}).pipe(Effect.withSpan("Logs.retryAll"));
-
-/** Does without a job that was given up. */
-export const dismiss = Effect.fn("Logs.dismiss")(function* (id: FailureId) {
-  const { matter, task, subject } = yield* take(id);
-  if (matter?._tag === "Domain" && isHandWork(task)) yield* Todos.finish(matter.id, [task]);
-  yield* audit({ _tag: "JobDismissed", task, subject });
 });

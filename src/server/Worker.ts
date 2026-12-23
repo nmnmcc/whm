@@ -8,8 +8,9 @@ import { Array, Cause, Duration, Effect, Exit, Layer, Option, Schedule, Schema }
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
-import { Job, type ServiceJob, type Trouble } from "#domain/Job";
+import { Job, type ServiceJob } from "#domain/Job";
 import { isHandWork } from "#domain/Todos";
+import type { Trouble } from "#domain/Trouble";
 
 import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";
@@ -19,6 +20,7 @@ import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
+import * as DomainWork from "./DomainWork.ts";
 import * as Failures from "./Failures.ts";
 import * as Courier from "./hooks/Courier.ts";
 import * as Hosted from "./Hosted.ts";
@@ -35,11 +37,11 @@ import * as Listening from "./plugins/Listening.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
+import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
-import * as Todos from "./Todos.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
 import * as Watching from "./Watching.ts";
@@ -185,7 +187,7 @@ const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
       if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return null;
       const id = yield* Failures.record(job, subject, trouble);
       if (job._tag === "Registrar" && isHandWork(job.work))
-        yield* Todos.leave(yield* findDomain(job.domainId), job.work);
+        yield* DomainWork.leave(yield* findDomain(job.domainId), job.work);
       return id;
     }),
   );
@@ -249,14 +251,19 @@ const work = Effect.fnUntraced(function* (lane: Lane) {
 });
 
 /**
- * Does something every minute, once wsctl is set up. Until then nobody has said in which time zone a day begins, and
+ * Does something again and again, once wsctl is set up. Until then nobody has said in which time zone a day begins, and
  * there is nobody to do anything for.
  */
-const everyMinute = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string) =>
-  onItsOwn(Effect.when(effect, Installations.isSetUp), problem).pipe(
-    Effect.repeat(Schedule.spaced(Duration.minutes(1))),
-    Effect.forkScoped,
-  );
+const every =
+  (pause: Duration.Duration) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string) =>
+    onItsOwn(Effect.when(effect, Installations.isSetUp), problem).pipe(
+      Effect.repeat(Schedule.spaced(pause)),
+      Effect.forkScoped,
+    );
+const everyMinute = every(Duration.minutes(1));
+/** Somebody waits for this to happen. */
+const everyMoment = every(Duration.seconds(5));
 
 /** Does jobs as long as the program runs. */
 export const layer = Layer.effectDiscard(
@@ -272,6 +279,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Campaigns.advance, "No campaign went on");
     yield* everyMinute(Peppol.orderLooks, "No access point was ordered to be asked about deliveries");
     yield* everyMinute(Automation.run, "The planned work was not done");
+    yield* everyMoment(Sendings.run, "The answers that wait were not sent");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
   }),

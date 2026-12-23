@@ -3,12 +3,20 @@ import { Array, Effect, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
-import { noAction, type TicketPlanInput, type TicketRuleInput } from "#domain/Automation";
+import { noAction, type TicketPlanInput } from "#domain/Automation";
 import type { AdminId, TicketId } from "#domain/Ids";
+import { Rate } from "#domain/Rate";
+import { Tag } from "#domain/Text";
+import type { TicketCondition, TicketConditions } from "#domain/TicketConditions";
+import type { TicketRuleInput } from "#domain/TicketRules";
 import * as Automation from "#server/Automation";
+import { Writer } from "#server/database/Database";
+import { customerGroups, customers, tickets } from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
-import { inquiry, operation } from "#server/Operation";
+import { first, inquiry, known, operation } from "#server/Operation";
+import * as RuleTrial from "#server/RuleTrial";
 import * as Support from "#server/Support";
+import { ofOpenTickets } from "#server/TicketConditions";
 import * as TicketStatuses from "#server/TicketStatuses";
 
 import {
@@ -37,19 +45,37 @@ const office = Effect.gen(function* () {
   return { id, desk: yield* addDepartment("Desk"), admin: yield* addAdmin("Grace") };
 });
 
+/** What is left alone for an hour, and is as is said besides. */
+const alone = (...of: ReadonlyArray<TicketCondition>): TicketConditions => ({
+  needs: "all",
+  of: [{ _tag: "Silence", isNot: false, minutes: 60, inWorkTime: false }, ...of],
+});
+
+const isNot = false;
+
+const inverse = (condition: TicketCondition) => ({ ...condition, isNot: true });
+
+const isPriority = (priority: "high" | "low" | "medium"): TicketConditions => ({
+  needs: "all",
+  of: [{ _tag: "Priority", isNot, priorities: [priority] }],
+});
+
 const ruleWith = ({
+  conditions = alone(),
   does,
+  enabled = true,
   name = "Left alone",
   tells,
-  when,
 }: {
   readonly name?: string;
-  readonly when?: Partial<TicketRuleInput["when"]>;
+  readonly enabled?: boolean;
+  readonly conditions?: TicketConditions;
   readonly does?: Partial<TicketRuleInput["does"]>;
   readonly tells?: Partial<TicketRuleInput["tells"]>;
 }): TicketRuleInput => ({
   name,
-  when: { departmentIds: [], statuses: [], priorities: [], silentMinutes: 60, ...when },
+  enabled,
+  conditions,
   does: { ...noAction, ...does },
   tells: { adminIds: [], department: false, ...tells },
 });
@@ -84,10 +110,10 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       yield* TestClock.adjust("1 minute");
       const boss = yield* addAdmin("Edsger");
       yield* addRule({
-        when: { statuses: ["open", "customer_reply"] },
+        conditions: alone({ _tag: "Status", isNot, ticketStatuses: ["open", "customer_reply"] }),
         does: {
           priority: "high",
-          assigneeId: admin,
+          assignment: { _tag: "Person", adminId: admin },
           note: "Nobody **cares**.",
           answer: "Dear {{name}}, we are at it.",
         },
@@ -138,8 +164,16 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
       const sales = yield* addDepartment("Sales");
-      yield* addRule({ name: "Sales", when: { departmentIds: [sales] }, does: { pinned: true } });
-      yield* addRule({ name: "Low", when: { priorities: ["low"] }, does: { priority: "medium" } });
+      yield* addRule({
+        name: "Sales",
+        conditions: alone({ _tag: "Department", isNot, departments: [sales] }),
+        does: { pinned: true },
+      });
+      yield* addRule({
+        name: "Low",
+        conditions: alone({ _tag: "Priority", isNot, priorities: ["low"] }),
+        does: { priority: "medium" },
+      });
       yield* addRule({ name: "All", does: { note: "Still here" } });
       const [one, other] = [yield* open(id, desk), yield* open(id, sales)];
       const guest = yield* openAsGuest(desk);
@@ -254,9 +288,9 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       yield* plan(admin, ticket, { does: { ...noAction, priority: "high" } });
       yield* TestClock.adjust("2 hours");
       yield* Automation.run;
-      const [first] = (yield* staffView(admin, ticket)).plans;
-      World.isWith(first, { state: "planned" });
-      assert.isNotNull(first?.trouble);
+      const [stuck] = (yield* staffView(admin, ticket)).plans;
+      World.isWith(stuck, { state: "planned" });
+      assert.isNotNull(stuck?.trouble);
       yield* TestClock.adjust("59 minutes");
       yield* Automation.run;
       assert.deepStrictEqual(yield* statesOf(admin, ticket), ["planned", "planned"]);
@@ -288,7 +322,10 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       const { admin, desk, id } = yield* office;
       const gone = yield* addStatus("Gone", "held");
       const kept = yield* addStatus("Kept", "waiting");
-      yield* addRule({ when: { statuses: [gone, kept] }, does: { status: gone } });
+      yield* addRule({
+        conditions: alone({ _tag: "Status", isNot, ticketStatuses: [gone, kept] }),
+        does: { status: gone },
+      });
       const { id: ticket } = yield* open(id, desk);
       yield* answer(admin, ticket, { status: gone });
       yield* plan(admin, ticket, { does: { ...noAction, status: gone } });
@@ -297,7 +334,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       yield* operation(TicketStatuses.remove(gone, { successor: kept }));
       assert.strictEqual(yield* status(ticket), kept);
       const [rule] = yield* inquiry(Automation.ruleList);
-      assert.deepStrictEqual(rule?.when.statuses, [kept]);
+      assert.deepStrictEqual(rule?.conditions, alone({ _tag: "Status", isNot, ticketStatuses: [kept, kept] }));
       assert.strictEqual(rule?.does.status, kept);
       assert.strictEqual((yield* staffView(admin, ticket)).plans[0]?.does.status, kept);
     }),
@@ -315,16 +352,224 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
     }),
   );
 
+  test.effect("is about whatever its conditions say, all of them or any", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      yield* TestClock.adjust("1 minute");
+      const product = yield* World.addProduct({ prices: { monthly: 500 } });
+      const group = yield* operation(
+        Writer.use((writer) =>
+          known(
+            first(
+              writer
+                .insert(customerGroups)
+                .values({ name: "Agencies", discount: Rate.make(0) })
+                .returning(),
+            ),
+          ),
+        ),
+      );
+      const { id: ticket, number } = yield* open(id, desk);
+      yield* operation(Filing.edit(ticket, { tags: [Tag.make("dns")], priority: "high" })).pipe(asAdmin(admin));
+      /** Whether the ticket is meant now. */
+      const isMeant = (conditions: TicketConditions) =>
+        operation(
+          Effect.gen(function* () {
+            const writer = yield* Writer;
+            const found = yield* writer
+              .select({ id: tickets.id })
+              .from(tickets)
+              .where((yield* ofOpenTickets(conditions))(tickets));
+            return Array.contains(Array.map(found, Struct.get("id")), ticket);
+          }),
+        );
+      const holds = (condition: TicketCondition) => isMeant({ needs: "all", of: [condition] });
+      const right: ReadonlyArray<TicketCondition> = [
+        { _tag: "Department", isNot, departments: [desk] },
+        { _tag: "Status", isNot, ticketStatuses: ["open"] },
+        { _tag: "Meaning", isNot, meanings: ["waiting", "done"] },
+        { _tag: "Priority", isNot, priorities: ["high"] },
+        { _tag: "Unassigned", isNot },
+        { _tag: "Tag", isNot, tags: [Tag.make("ssl"), Tag.make("dns")] },
+        { _tag: "Language", isNot, languages: ["en"] },
+        { _tag: "Source", isNot, sources: ["web"] },
+        { _tag: "Words", isNot, words: ["nothing", question.subject] },
+      ];
+      const wrong: ReadonlyArray<TicketCondition> = [
+        { _tag: "Assignee", isNot, admins: [admin] },
+        { _tag: "Group", isNot, groups: [group.id] },
+        { _tag: "Product", isNot, products: [product] },
+        { _tag: "Words", isNot, words: ["100%_"] },
+        { _tag: "Answered", isNot },
+        { _tag: "Late", isNot },
+        { _tag: "Open", isNot, atLeast: 2 },
+        { _tag: "Silence", isNot, minutes: 1, inWorkTime: false },
+        { _tag: "Age", isNot, minutes: 1, inWorkTime: true },
+      ];
+      yield* Effect.forEach(right, (condition) =>
+        Effect.gen(function* () {
+          assert.isTrue(yield* holds(condition), condition._tag);
+          assert.isFalse(yield* holds(inverse(condition)), condition._tag);
+        }),
+      );
+      yield* Effect.forEach(wrong, (condition) =>
+        Effect.gen(function* () {
+          assert.isFalse(yield* holds(condition), condition._tag);
+          assert.isTrue(yield* holds(inverse(condition)), condition._tag);
+        }),
+      );
+      const [one] = right;
+      const [other] = wrong;
+      const both = Array.fromNullishOr(one).concat(Array.fromNullishOr(other));
+      assert.isFalse(yield* isMeant({ needs: "all", of: both }));
+      assert.isTrue(yield* isMeant({ needs: "any", of: both }));
+
+      // Time passes, a colleague of the customer's group answers, and they ask for more.
+      yield* operation(Writer.use((writer) => writer.update(customers).set({ groupId: group.id })));
+      yield* open(id, desk);
+      yield* TestClock.adjust("2 minutes");
+      yield* operation(Filing.edit(ticket, { assigneeId: admin })).pipe(asAdmin(admin));
+      yield* Effect.forEach(
+        Array.filter(wrong, ({ _tag }) => Array.contains(["Assignee", "Group", "Open", "Silence", "Age"], _tag)),
+        (condition) => Effect.map(holds(condition), (is) => assert.isTrue(is, condition._tag)),
+      );
+      yield* answer(admin, ticket);
+      assert.isTrue(yield* holds({ _tag: "Answered", isNot }));
+      // What staff say is not what somebody has asked.
+      assert.isFalse(yield* holds({ _tag: "Words", isNot, words: ["works now"] }));
+      yield* reply(id, number, "It fails again.");
+      assert.isTrue(yield* holds({ _tag: "Words", isNot, words: ["FAILS"] }));
+    }),
+  );
+
+  test.effect("gives tickets to the staff of a department in turn, or to whoever has the fewest", () =>
+    Effect.gen(function* () {
+      const { desk, id } = yield* office;
+      const [ann, ben] = [yield* addAdmin("Ann", [desk]), yield* addAdmin("Ben", [desk])];
+      yield* TestClock.adjust("1 minute");
+      const turn = yield* addRule({ conditions: { needs: "all", of: [] }, does: { assignment: { _tag: "InTurn" } } });
+      const next = Effect.gen(function* () {
+        const { id: ticket } = yield* open(id, desk);
+        yield* TestClock.adjust("1 minute");
+        yield* Automation.run;
+        const { assignee } = yield* staffView(ann, ticket);
+        return { ticket, assignee: assignee?.name };
+      });
+      const given = yield* Effect.all([next, next, next]);
+      // Grace belongs to no department, so that she only gets what nobody else is there for.
+      assert.deepStrictEqual(Array.map(given, Struct.get("assignee")), ["Ann", "Ben", "Ann"]);
+      yield* operation(
+        Automation.editRule(
+          turn,
+          ruleWith({ conditions: { needs: "all", of: [] }, does: { assignment: { _tag: "FewestOpen" } } }),
+        ),
+      );
+      const [one] = given;
+      yield* answer(ben, one.ticket, { status: "closed" });
+      yield* operation(Filing.edit(one.ticket, { assigneeId: ben })).pipe(asAdmin(ben));
+      // Each has one that is open, and Ben has had none for longer. Then Ann has fewer.
+      assert.strictEqual((yield* next).assignee, "Ben");
+      assert.strictEqual((yield* next).assignee, "Ann");
+      // Whoever takes care of a ticket keeps it.
+      assert.strictEqual((yield* staffView(ann, one.ticket)).assignee?.name, "Ben");
+    }),
+  );
+
+  test.effect("follows rules in their order, counts what they did, and leaves those that rest", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      yield* TestClock.adjust("1 minute");
+      const second = yield* addRule({
+        name: "Second",
+        conditions: isPriority("low"),
+        does: { tags: [Tag.make("calm")] },
+      });
+      const earlier = yield* addRule({ name: "First", conditions: isPriority("medium"), does: { priority: "low" } });
+      const resting = ruleWith({
+        name: "Rests",
+        enabled: false,
+        does: { pinned: true },
+        conditions: isPriority("low"),
+      });
+      const third = yield* operation(Automation.addRule(resting));
+      yield* operation(Automation.arrangeRules([earlier, second, third]));
+      yield* TestClock.adjust("1 minute");
+      const { id: ticket } = yield* open(id, desk);
+      yield* TestClock.adjust("1 minute");
+      yield* Automation.run;
+      World.isWith(yield* staffView(admin, ticket), { priority: "low", pinned: false, tags: ["calm"] });
+      const rules = yield* inquiry(Automation.ruleList);
+      assert.deepStrictEqual(
+        Array.map(rules, ({ hits, name }) => [name, hits]),
+        [
+          ["First", 1],
+          ["Second", 1],
+          ["Rests", 0],
+        ],
+      );
+      // One that is switched on is not about what was opened while it rested.
+      yield* operation(Automation.editRule(third, { ...resting, enabled: true }));
+      yield* TestClock.adjust("1 minute");
+      yield* Automation.run;
+      assert.isFalse((yield* staffView(admin, ticket)).pinned);
+    }),
+  );
+
+  test.effect("can be tried with the tickets of the past, and changes none of them", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const quick = yield* open(id, desk);
+      yield* TestClock.adjust("10 minutes");
+      yield* answer(admin, quick.id, { status: "closed" });
+      const slow = yield* open(id, desk);
+      yield* TestClock.adjust("2 hours");
+      yield* answer(admin, slow.id, { status: "closed" });
+      const rule = yield* addRule({ does: { priority: "high" } });
+      const before = yield* status(slow.id);
+      const attempt = (conditions: TicketConditions, ruleId: typeof rule | null = rule, days = 7) =>
+        Effect.map(
+          inquiry(RuleTrial.trial({ conditions, ruleId, days })).pipe(asAdmin(admin)),
+          ({ tickets: hits, ...all }) => ({
+            ...all,
+            hits: Array.map(hits, ({ id: ticket, isHit, wasHit }) => [ticket, isHit, wasHit]),
+          }),
+        );
+      const silent = (minutes: number): TicketCondition => ({ _tag: "Silence", isNot, minutes, inWorkTime: true });
+      assert.deepStrictEqual(yield* attempt({ needs: "all", of: [silent(5), { _tag: "Unassigned", isNot }] }), {
+        leftOut: ["Unassigned"],
+        count: 2,
+        countBefore: 1,
+        hits: [
+          [slow.id, true, true],
+          [quick.id, true, false],
+        ],
+      });
+      const words: TicketCondition = { _tag: "Words", isNot, words: ["nowhere"] };
+      assert.strictEqual((yield* attempt({ needs: "all", of: [silent(5), words] })).count, 0);
+      assert.strictEqual((yield* attempt({ needs: "any", of: [silent(60), words] }, null)).count, 1);
+      yield* TestClock.adjust("2 days");
+      assert.strictEqual((yield* attempt({ needs: "all", of: [] }, null, 1)).count, 0);
+      assert.strictEqual(yield* status(slow.id), before);
+      // Nobody reads of the tickets of a department that is not theirs.
+      const outsider = yield* addAdmin("Olga", [yield* addDepartment("Sales")]);
+      const seen = inquiry(RuleTrial.trial({ conditions: { needs: "all", of: [] }, ruleId: null, days: 7 }));
+      assert.strictEqual((yield* seen.pipe(asAdmin(outsider))).count, 0);
+    }),
+  );
+
   test.effect("moves the tickets of a department that goes to another one", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
       const sales = yield* addDepartment("Sales");
-      yield* addRule({ when: { departmentIds: [desk] }, does: { departmentId: desk } });
+      yield* addRule({
+        conditions: alone({ _tag: "Department", isNot, departments: [desk] }),
+        does: { departmentId: desk },
+      });
       const { id: ticket } = yield* open(id, desk);
       yield* operation(Support.removeDepartment(desk, { successor: sales }));
       assert.strictEqual((yield* staffView(admin, ticket)).departmentId, sales);
       const [rule] = yield* inquiry(Automation.ruleList);
-      assert.deepStrictEqual(rule?.when.departmentIds, [sales]);
+      assert.deepStrictEqual(rule?.conditions, alone({ _tag: "Department", isNot, departments: [sales] }));
     }),
   );
 });

@@ -2,9 +2,10 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { TicketPlanInput, TicketRuleInput, TicketRuleView } from "../Automation.ts";
+import { TicketPlanInput } from "../Automation.ts";
 import { TicketBill } from "../Billables.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import {
   AttachmentId,
   CannedReplyId,
@@ -17,9 +18,11 @@ import {
   TicketPlanId,
   TicketReplyId,
   TicketRuleId,
+  TicketViewId,
 } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
+import { ReplyTimesInput, ReplyTimesView } from "../ReplyTimes.ts";
 import {
   Admission,
   CannedReplyInput,
@@ -39,8 +42,8 @@ import {
   TicketCount,
   TicketEditInput,
   TicketFilter,
+  TicketForCustomerInput,
   TicketForGuestInput,
-  TicketInput,
   TicketMerger,
   TicketOwner,
   TicketRemoval,
@@ -48,7 +51,9 @@ import {
   TicketSplit,
 } from "../Support.ts";
 import { Tag } from "../Text.ts";
+import { TicketRuleHits, TicketRuleInput, TicketRuleTrial, TicketRuleView } from "../TicketRules.ts";
 import { TicketStatusEdit, TicketStatusId, TicketStatusInput, TicketStatusView } from "../TicketStatus.ts";
+import { DeskOfColleague, TicketDesk, TicketViewEntry, TicketViewInput } from "../TicketViews.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
@@ -72,10 +77,39 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.get("nextWaiting", "/waiting-ticket", { success: Schema.NullOr(TicketId), error }),
     /** How many tickets that are not done the administrator sees in each status. */
     HttpApiEndpoint.get("counts", "/ticket-counts", { success: Schema.Array(TicketCount), error }),
-    /** Opens a ticket for a customer. */
+    /** What waits for staff among the tickets that the one who asks sees, and for how long. */
+    HttpApiEndpoint.get("desk", "/ticket-desk", { success: TicketDesk, error }),
+    /** What each colleague has to do in these tickets, and has done lately. */
+    HttpApiEndpoint.get("desks", "/ticket-desks", { success: Schema.Array(DeskOfColleague), error }).annotate(
+      NeedsOfStaff,
+      "reports.answers",
+    ),
+    /** The lists of tickets that the one who asks has kept, and those that others have made for them. */
+    HttpApiEndpoint.get("views", "/ticket-views", { success: Schema.Array(TicketViewEntry), error }),
+    /** Keeps a list of tickets. */
+    HttpApiEndpoint.post("addView", "/ticket-views", {
+      payload: TicketViewInput,
+      success: TicketViewId,
+      error,
+    }).annotate(NeedsOfStaff, "support"),
+    /** Changes a list of tickets. */
+    HttpApiEndpoint.put("editView", "/ticket-views/:id", {
+      params: { id: TicketViewId },
+      payload: TicketViewInput,
+      error,
+    }).annotate(NeedsOfStaff, "support"),
+    /** Deletes a list, and none of the tickets in it. */
+    HttpApiEndpoint.delete("removeView", "/ticket-views/:id", { params: { id: TicketViewId }, error }).annotate(
+      NeedsOfStaff,
+      "support",
+    ),
+    /**
+     * Opens a ticket for a customer, who gets the message by mail. If it is `internal`, it is a note, and the customer
+     * hears of the ticket once staff answer in it.
+     */
     HttpApiEndpoint.post("openFor", "/customers/:id/tickets", {
       params: { id: CustomerId },
-      payload: withFiles(TicketInput),
+      payload: withFiles(TicketForCustomerInput),
       success: MadeTicket,
       error,
     })
@@ -141,7 +175,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       success: MadeTicket,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
-    /** Answers in a ticket, or writes a note in it that only staff see. */
+    /** Answers in a ticket, also with a note to colleagues beside it, or writes nothing but such a note. */
     HttpApiEndpoint.post("answer", "/tickets/:id/replies", {
       params,
       payload: withFiles(StaffReplyInput),
@@ -149,6 +183,52 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     })
       .annotate(NeedsOfStaff, "support.change")
       .middleware(UploadLimit),
+    /**
+     * Has an answer sent in half a minute. Until then it can be taken back. If somebody else writes in the ticket before,
+     * it is not sent, but becomes a draft again, and whoever has written it gets a mail.
+     */
+    HttpApiEndpoint.put("answerSoon", "/tickets/:id/sending", {
+      params,
+      payload: withFiles(StaffReplyInput),
+      success: Sending,
+      error,
+    })
+      .annotate(NeedsOfStaff, "support.change")
+      .middleware(UploadLimit),
+    /** Takes back an answer that is not sent yet. It is a draft again, without its files. */
+    HttpApiEndpoint.delete("takeBack", "/tickets/:id/sending", { params, success: DraftView, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
+    /** What was begun in a ticket and is not sent yet, by the one who asks and by their colleagues. */
+    HttpApiEndpoint.get("drafts", "/tickets/:id/drafts", { params, success: Drafts, error }),
+    /** Keeps what the one who asks has written so far. Without any text nothing is kept. An answer takes the draft away. */
+    HttpApiEndpoint.put("saveDraft", "/tickets/:id/draft", { params, payload: DraftInput, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
+    /**
+     * Goes on with what a colleague has begun, who has no draft any more then. It comes below what the one who asks has
+     * written, and is a note if one of the two was.
+     */
+    HttpApiEndpoint.post("takeDraft", "/tickets/:id/draft/takeover", {
+      params,
+      payload: DraftOwner,
+      success: DraftView,
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
+    /**
+     * Says that the one who asks has the ticket open, and answers which colleagues have, too. It holds for two minutes, so
+     * a page says it again every now and then.
+     */
+    HttpApiEndpoint.put("arrive", "/tickets/:id/presence", { params, success: Schema.Array(Present), error }).annotate(
+      NeedsOfStaff,
+      "support",
+    ),
+    /** Says that the one who asks does not have the ticket open any more. */
+    HttpApiEndpoint.delete("leave", "/tickets/:id/presence", { params, error }).annotate(NeedsOfStaff, "support"),
+    /** The tickets that colleagues have open, for a list of tickets. */
+    HttpApiEndpoint.get("present", "/ticket-presence", { success: Schema.Array(PresentInTicket), error }),
     /** Changes what a message in a ticket says, whoever wrote it. */
     HttpApiEndpoint.put("editReply", "/tickets/:id/replies/:replyId", {
       params: reply,
@@ -231,6 +311,16 @@ export class DeskApi extends HttpApiGroup.make("desk")
       query: { successor: Schema.optionalKey(DepartmentId) },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
+    /** Within which time tickets are answered, when somebody is there, who is reminded, and how many answers were in time. */
+    HttpApiEndpoint.get("replyTimes", "/reply-times", { success: ReplyTimesView, error }),
+    /**
+     * Says all of that anew. When an answer to somebody who waits already is due stays as it is. For a department that
+     * is not named, the same holds as for all.
+     */
+    HttpApiEndpoint.put("setReplyTimes", "/reply-times", { payload: ReplyTimesInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** The administrators who can work on tickets, and the departments of each. */
     HttpApiEndpoint.get("colleagues", "/colleagues", { success: Schema.Array(ColleagueView), error }),
     /** The statuses that a ticket can have. */
@@ -258,13 +348,27 @@ export class DeskApi extends HttpApiGroup.make("desk")
       NeedsOfStaff,
       "settings",
     ),
-    /** Adds a rule for tickets. */
+    /** Adds a rule for tickets after all others. It is about the tickets that are opened from then on. */
     HttpApiEndpoint.post("addRule", "/ticket-rules", {
       payload: TicketRuleInput,
       success: TicketRuleId,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
-    /** Changes a rule for tickets. */
+    /** Puts the rules in another order. Each of them looks at what the one before has left. */
+    HttpApiEndpoint.put("arrangeRules", "/ticket-rules", {
+      payload: Schema.UniqueArray(TicketRuleId).check(Schema.isMaxLength(500)),
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /**
+     * Which of the tickets of the last days a rule would have been about, beside what it is about now. It changes
+     * nothing, and nobody gets a mail. Whoever asks sees only the tickets of their departments.
+     */
+    HttpApiEndpoint.post("tryRule", "/ticket-rule-trials", {
+      payload: TicketRuleTrial,
+      success: TicketRuleHits,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "settings"),
+    /** Changes a rule for tickets. It looks anew at those with which it was done. */
     HttpApiEndpoint.put("editRule", "/ticket-rules/:id", {
       params: { id: TicketRuleId },
       payload: TicketRuleInput,

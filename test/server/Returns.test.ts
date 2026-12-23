@@ -169,6 +169,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
           isMarketing: true,
           portion: 2,
           minutes: 5,
+          failureLimit: null,
         }),
       );
       yield* operation(Campaigns.start(id, null));

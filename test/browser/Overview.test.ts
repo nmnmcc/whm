@@ -192,21 +192,19 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "New key" }).click());
       yield* asked(() => page.waitForURL("**/keys/new"));
       yield* asked(() => page.getByLabel("Purpose").fill("Website"));
-      // All of it is in view as long as nobody opens what goes beyond.
-      assert.strictEqual(yield* asked(() => page.evaluate(() => document.documentElement.scrollHeight)), wide.height);
       const readOnly = page.getByRole("button", { name: "Read only" });
-      const billing = page.getByRole("radiogroup", { name: "Billing" });
-      const level = (name: string) => billing.getByRole("radio", { name });
-      assert.isTrue(yield* asked(() => level("Nothing").isChecked()));
+      const box = (name: string) => page.getByRole("checkbox", { name, exact: true });
+      assert.isFalse(yield* asked(() => box("Billing: See").isChecked()));
+      yield* asked(() => box("Refunds").check());
+      // Whoever pays something back has to see it.
+      assert.isTrue(yield* asked(() => box("Billing: See").isChecked()));
+      yield* asked(() => box("Billing: See").uncheck());
+      assert.isFalse(yield* asked(() => box("Refunds").isChecked()));
       yield* asked(() => readOnly.click());
-      assert.isTrue(yield* asked(() => level("See").isChecked()));
-      yield* asked(() => page.locator("summary", { hasText: "Billing" }).click());
-      yield* asked(() => page.getByLabel("Refund payments").check());
-      yield* asked(() => level("Change").click());
-      // What goes further is said where it is closed, too, and is gone with the change.
-      yield* asked(() => page.locator("summary", { hasText: "Refund payments" }).waitFor());
+      assert.isTrue(yield* asked(() => box("Billing: See").isChecked()));
+      yield* asked(() => box("Billing: Change").check());
       assert.strictEqual(yield* asked(() => readOnly.getAttribute("aria-pressed")), "false");
-      yield* asked(() => level("See").click());
+      yield* asked(() => box("Billing: Change").uncheck());
       assert.strictEqual(yield* asked(() => readOnly.getAttribute("aria-pressed")), "true");
       yield* asked(() => page.getByRole("button", { name: "Create key" }).click());
 

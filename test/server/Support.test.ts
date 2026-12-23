@@ -371,7 +371,10 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         inquiry(Support.departmentChoices("guest")),
         inquiry(Support.departmentChoices("customer")),
       ]);
-      assert.deepStrictEqual(choices, [[], [{ id: desk, name: { en: "Desk" }, description: {}, fields: [] }]]);
+      assert.deepStrictEqual(choices, [
+        [],
+        [{ id: desk, name: { en: "Desk" }, description: {}, fields: [], targets: null }],
+      ]);
     }),
   );
 
@@ -478,6 +481,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
             Array.map(Array.take(numbers, 52), (number, index) => ({
               number,
               subject: `Question ${index} of 100%`,
+              source: "web" as const,
               customerId: id,
               departmentId: desk,
               copies: [],

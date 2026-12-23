@@ -9,8 +9,8 @@ import { Array, DateTime, Duration, Number, Option, Order, pipe, String } from "
 import punycode from "punycode/punycode.js";
 
 import * as Amount from "#domain/Amount";
-import type { ClockTime } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { ClockTime } from "#domain/ClockTime";
 import type { Period } from "#domain/Cycle";
 import type { Language } from "#domain/Language";
 import { finerDecimals, type Quantity, type UnitPrice } from "#domain/Metering";

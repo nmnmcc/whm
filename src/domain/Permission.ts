@@ -73,6 +73,23 @@ export const Permission = Schema.Literals([
 ]);
 export type Permission = typeof Permission.Type;
 
+/** The parts of wsctl that permissions are about, in the order in which whoever grants them finds them. */
+export const PermissionArea = Schema.Literals([
+  "customers",
+  "orders",
+  "billing",
+  "services",
+  "support",
+  "projects",
+  "catalog",
+  "content",
+  "reports",
+  "settings",
+  "admins",
+  "logs",
+]);
+export type PermissionArea = typeof PermissionArea.Type;
+
 /** What something may need. Who may see any report gets to the list of them. */
 export const Need = Schema.Union([Permission, Schema.Literal("reports")]);
 export type Need = typeof Need.Type;
@@ -105,6 +122,21 @@ export const looking: ReadonlyArray<Permission> = Array.filter(
 /** Whether someone with these permissions may look and do no more. */
 export const onlyLooks = (permissions: ReadonlyArray<Permission>): boolean =>
   Array.every(permissions, (each) => Array.contains(looking, each));
+
+/**
+ * The same with some more of them, and with what those include, or without some of them and what goes further. So nobody
+ * is left who may change what they may not see.
+ */
+export const turned = (
+  permissions: ReadonlyArray<Permission>,
+  some: ReadonlyArray<Permission>,
+  isOn: boolean,
+): ReadonlyArray<Permission> =>
+  Array.filter(Permission.literals, (each) =>
+    isOn
+      ? Array.contains(permissions, each) || includes(some, each)
+      : Array.contains(permissions, each) && !Array.some(some, (one) => includes([each], one)),
+  );
 
 /** What both of them grant. */
 export const common = (some: ReadonlyArray<Permission>, others: ReadonlyArray<Permission>): ReadonlyArray<Permission> =>

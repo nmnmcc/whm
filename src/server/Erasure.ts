@@ -75,7 +75,7 @@ const together = Effect.fnUntraced(function* (part: (holder: Holder) => Taken) {
   }
 });
 
-/** The records that only tell what happened. Whatever names something that is erased goes with it. */
+/** The records that only tell what happened or is to be done. Whatever names something that is erased goes with it. */
 const logs = [
   tables.activities,
   tables.emailLogs,
@@ -84,6 +84,7 @@ const logs = [
   tables.incomingMails,
   tables.moduleLogs,
   tables.dailyEntries,
+  tables.todos,
 ];
 
 /** Some keys as `mentions` looks for them. */
@@ -654,8 +655,12 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
 /** Has the jobs and mails that name the account that is merged name the one that remains, so that they still go out. */
 const redirectCopies = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { emailLogs, failures } = tables;
+  const { emailLogs, failures, todos } = tables;
   const merged = setOf([mergedId]);
+  yield* writer
+    .update(todos)
+    .set({ about: { _tag: "Customer", id: remainingId } })
+    .where(sql`${todos.about} ->> 'id' = ${mergedId}`);
   yield* writer
     .update(emailLogs)
     .set({ names: sql`replace(${emailLogs.names}::text, ${mergedId}, ${remainingId})::jsonb` })

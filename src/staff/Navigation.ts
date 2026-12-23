@@ -60,7 +60,7 @@ export type Session = Pick<StaffSession, "permissions" | "needsSecondStep">;
 type Hub = StaffTexts["setup"]["hub"];
 
 /** A page on which something is set up. The rules of the operator are one page for each of their sections. */
-interface Place extends Linked {
+export interface Place extends Linked {
   readonly name: Rules | Entry["tag"];
 }
 
@@ -84,8 +84,13 @@ const place = (tag: Entry["tag"], route: { readonly href: () => string }, icon: 
   icon,
 });
 
+export interface SetupGroup {
+  readonly group: keyof Hub["groups"];
+  readonly places: ReadonlyArray<Place>;
+}
+
 /** Everything that is set up, by what it is about. */
-const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly places: ReadonlyArray<Place> }> = [
+const setup: ReadonlyArray<SetupGroup> = [
   {
     group: "connections",
     places: [
@@ -351,7 +356,7 @@ export const pageName = ({ frame, titles }: StaffTexts, { group, tag }: Page): s
   group === undefined ? titles[tag] : frame.groups[group];
 
 /** The places to set something up that an administrator gets to. */
-export const setupFor = (session: Session, site: Installation): typeof setup =>
+export const setupFor = (session: Session, site: Installation): ReadonlyArray<SetupGroup> =>
   Array.filter(
     Array.map(setup, ({ group, places }) => ({
       group,
@@ -464,18 +469,19 @@ export const currentFor = ({ href }: Entry, path: string): "page" | "true" | und
       ? "true"
       : undefined;
 
-/** Whether a page belongs to the setup, whose pages have no place in the menu. */
-const setupOf = (route: StaffRoute, path: string) =>
-  pipe(
+/** Where a page is among those of the setup, which have no place in the menu. */
+export const setupOf = (route: StaffRoute) => {
+  const path = StaffRoute.printPath(route);
+  return pipe(
     setup,
-    Array.findFirst(({ places }) =>
-      Array.some(places, (one) =>
-        one.tag === "Settings" && route._tag === "Settings"
-          ? one.name === route.params.section
-          : currentFor(one, path) !== undefined,
-      ),
+    Array.flatMap(({ group, places }) => Array.map(places, (at) => ({ group, place: at }))),
+    Array.findFirst(({ place: one }) =>
+      one.tag === "Settings" && route._tag === "Settings"
+        ? one.name === route.params.section
+        : currentFor(one, path) !== undefined,
     ),
   );
+};
 
 export interface Here {
   readonly area: Area;
@@ -488,7 +494,7 @@ export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Her
   const path = StaffRoute.printPath(route);
   const isAt = (one: Page) =>
     Array.some([one, ...one.beside], (each) => currentFor(each, path) !== undefined) ||
-    (one.tag === "Setup" && Option.isSome(setupOf(route, path)));
+    (one.tag === "Setup" && Option.isSome(setupOf(route)));
   return pipe(
     sections,
     Array.flatMap(({ area, pages: open }) => Array.map(open, (one) => ({ area, page: one }))),
@@ -509,7 +515,7 @@ export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): 
     Array.findFirst(one.beside, (each) => currentFor(each, path) !== undefined),
     () => one,
   );
-  const group = area === "setup" ? setupOf(route, path) : Option.none();
+  const group = area === "setup" ? setupOf(route) : Option.none();
   const parents = [
     ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
     { label: texts.titles[near.tag], href: near.href() },

@@ -16,6 +16,7 @@ import * as tables from "./database/schema/index.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import type { Concern } from "./Modules.ts";
 import { Account, accountMoney, asked, auditAccount, first, inquiry, known, Office } from "./Operation.ts";
 import { invoicePage, jointPaymentPage } from "./Site.ts";
 
@@ -28,6 +29,16 @@ export const ownerOf = (id: PayableId) =>
   Database.use(({ read }) =>
     read.query.invoices.findFirst({ where: paidWith(id), columns: { customerId: true } }),
   ).pipe(asked, inquiry, Effect.map(Struct.get("customerId")));
+
+/** What a payment is about: whose it is, and all invoices that it is for. */
+export const concernOf = Effect.fn("Payables.concernOf")(function* (id: PayableId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.invoices.findMany({ where: paidWith(id), columns: { id: true, customerId: true } });
+  return {
+    customerId: found[0]?.customerId ?? null,
+    matters: Array.map(found, ({ id: invoiceId }) => ({ _tag: "Invoice", id: invoiceId })),
+  } satisfies Concern;
+}, inquiry);
 
 /** The invoices of the account that are paid with it, beginning with the one that is due first. */
 export const invoicesOf = Effect.fn("Payables.invoicesOf")(function* (id: PayableId, customerId: CustomerId) {

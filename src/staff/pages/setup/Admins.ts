@@ -69,7 +69,7 @@ const { Admins: address } = Router.navigable(StaffRoute);
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 interface Choices {
-  readonly roles: ReadonlyArray<typeof RoleView.Type>;
+  readonly roles: ReadonlyArray<RoleView>;
   readonly departments: ReadonlyArray<typeof DepartmentView.Type>;
 }
 

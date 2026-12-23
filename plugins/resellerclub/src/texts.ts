@@ -12,15 +12,15 @@ export const texts = Plugin.texts({
     label: "ResellerClub",
     about: "Reseller account, API key",
     settings: {
-      resellerId: { label: "Reseller ID", hint: "Shown in your profile in the ResellerClub control panel." },
+      resellerId: { label: "Reseller ID" },
       customerId: {
         label: "Customer ID",
-        hint: "The customer at ResellerClub under which all domains are registered.",
+        hint: "For all domains",
       },
-      sandbox: { label: "Test environment", hint: "Uses test.httpapi.com, which requires a demo account." },
+      sandbox: { label: "Test environment", hint: "test.httpapi.com" },
       apiKey: {
         label: "API key",
-        hint: "In the ResellerClub control panel under Settings > API. Allow the IP address of this server there as well.",
+        hint: "Settings › API",
       },
     },
   }),
@@ -28,12 +28,11 @@ export const texts = Plugin.texts({
     label: "ResellerClub",
     about: "经销商账户、API 密钥",
     settings: {
-      resellerId: { label: "代理商 ID", hint: "显示在 ResellerClub 控制面板的个人资料中。" },
-      customerId: { label: "客户 ID", hint: "ResellerClub 中的客户，所有域名都注册在其名下。" },
-      sandbox: { label: "测试环境", hint: "使用 test.httpapi.com，需要演示账户。" },
+      resellerId: { label: "代理商 ID" },
+      customerId: { label: "客户 ID", hint: "用于所有域名" },
+      sandbox: { label: "测试环境" },
       apiKey: {
         label: "API 密钥",
-        hint: "位于 ResellerClub 控制面板的 Settings > API。请在该处同时允许本服务器的 IP 地址。",
       },
     },
   }),
@@ -41,12 +40,11 @@ export const texts = Plugin.texts({
     label: "ResellerClub",
     about: "經銷商帳戶、API 金鑰",
     settings: {
-      resellerId: { label: "經銷商 ID", hint: "顯示於 ResellerClub 控制面板的個人資料中。" },
-      customerId: { label: "客戶 ID", hint: "ResellerClub 中的客戶，所有網域都註冊在其名下。" },
-      sandbox: { label: "測試環境", hint: "使用 test.httpapi.com，需要示範帳戶。" },
+      resellerId: { label: "經銷商 ID" },
+      customerId: { label: "客戶 ID", hint: "用於所有網域" },
+      sandbox: { label: "測試環境" },
       apiKey: {
         label: "API 金鑰",
-        hint: "位於 ResellerClub 控制面板的 Settings > API。請在該處同時允許此伺服器的 IP 位址。",
       },
     },
   }),
@@ -54,12 +52,11 @@ export const texts = Plugin.texts({
     label: "ResellerClub",
     about: "リセラーアカウント、API キー",
     settings: {
-      resellerId: { label: "リセラー ID", hint: "ResellerClub の管理画面のプロフィールに表示されます。" },
-      customerId: { label: "顧客 ID", hint: "すべてのドメインの登録先となる、ResellerClub 上の顧客です。" },
-      sandbox: { label: "テスト環境", hint: "test.httpapi.com を使います。デモアカウントが必要です。" },
+      resellerId: { label: "リセラー ID" },
+      customerId: { label: "顧客 ID", hint: "すべてのドメイン用" },
+      sandbox: { label: "テスト環境" },
       apiKey: {
         label: "API キー",
-        hint: "ResellerClub の管理画面の Settings > API にあります。このサーバーの IP アドレスも許可してください。",
       },
     },
   }),
@@ -67,15 +64,14 @@ export const texts = Plugin.texts({
     label: "ResellerClub",
     about: "Reseller-Konto, API-Schlüssel",
     settings: {
-      resellerId: { label: "Reseller-ID", hint: "Steht in Ihrem Profil im Control Panel von ResellerClub." },
+      resellerId: { label: "Reseller-ID" },
       customerId: {
         label: "Kundennummer",
-        hint: "Das Kundenkonto bei ResellerClub, unter dem alle Domains registriert werden.",
+        hint: "Für alle Domains",
       },
-      sandbox: { label: "Testumgebung", hint: "Verwendet test.httpapi.com, wofür ein Demokonto nötig ist." },
+      sandbox: { label: "Testumgebung" },
       apiKey: {
         label: "API-Schlüssel",
-        hint: "Im Control Panel von ResellerClub unter Settings > API. Geben Sie dort auch die IP-Adresse dieses Servers frei.",
       },
     },
   }),
@@ -83,18 +79,16 @@ export const texts = Plugin.texts({
     label: "ResellerClub",
     about: "Compte de revendeur, clé API",
     settings: {
-      resellerId: { label: "Numéro de revendeur", hint: "Figure dans votre profil, dans le panneau de ResellerClub." },
+      resellerId: { label: "Numéro de revendeur" },
       customerId: {
         label: "Numéro de client",
-        hint: "Le client chez ResellerClub au nom duquel tous les domaines sont enregistrés.",
+        hint: "Pour tous les domaines",
       },
       sandbox: {
         label: "Environnement de test",
-        hint: "Utilise test.httpapi.com, qui nécessite un compte de démonstration.",
       },
       apiKey: {
         label: "Clé API",
-        hint: "Dans le panneau de ResellerClub, sous Settings > API. Autorisez-y aussi l’adresse IP de ce serveur.",
       },
     },
   }),
@@ -102,15 +96,14 @@ export const texts = Plugin.texts({
     label: "ResellerClub",
     about: "Conta de revendedor, chave de API",
     settings: {
-      resellerId: { label: "ID de revenda", hint: "Aparece no seu perfil no painel da ResellerClub." },
+      resellerId: { label: "ID de revenda" },
       customerId: {
         label: "ID do cliente",
-        hint: "O cliente na ResellerClub em cujo nome todos os domínios são registrados.",
+        hint: "Para todos os domínios",
       },
-      sandbox: { label: "Ambiente de testes", hint: "Usa test.httpapi.com, que exige uma conta de demonstração." },
+      sandbox: { label: "Ambiente de testes" },
       apiKey: {
         label: "Chave de API",
-        hint: "No painel da ResellerClub, em Settings > API. Libere ali também o endereço IP deste servidor.",
       },
     },
   }),

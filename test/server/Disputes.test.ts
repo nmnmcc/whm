@@ -8,7 +8,7 @@ import { asThemselves } from "#server/Actor";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Disputes from "#server/Disputes";
-import * as Logs from "#server/Logs";
+import * as Failures from "#server/Failures";
 import type { Event } from "#server/modules/Gateway";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
@@ -273,7 +273,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       yield* World.setDay("2025-01-16");
       yield* World.tell(payment(invoice.id), disputed({ state: "lost" }));
       assert.lengthOf(yield* World.failures, 1);
-      yield* operation(Logs.retryAll);
+      yield* operation(Failures.retryAll);
       yield* World.work;
       assert.lengthOf(yield* World.failures, 0);
       World.isWith(yield* disputeOf(customerId), { state: "lost" });

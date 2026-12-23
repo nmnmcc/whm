@@ -30,6 +30,8 @@ export const PluginView = Schema.Struct({
       label: Words,
       /** When a call of it failed last, which the log of calls tells about. */
       failedAt: Schema.NullOr(Schema.DateTimeUtc),
+      /** How many calls of it have failed within the last 30 days. */
+      failures: Schema.Int,
     }),
   ),
   /** What it is told of when it has happened. */

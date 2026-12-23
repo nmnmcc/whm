@@ -27,6 +27,7 @@ import { type DomainExtra, isComingDomain, isLiveDomain, RunningServiceStatus } 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import * as DomainWork from "./DomainWork.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -38,7 +39,6 @@ import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Taxes from "./Taxes.ts";
-import * as Todos from "./Todos.ts";
 
 /** What a domain has beside its name. Those that have ended are left out. */
 export type Extra = typeof tables.domainExtras.$inferSelect;
@@ -81,7 +81,7 @@ export const awaitsRenewal = ({ status, expiresOn, nextDue }: Pick<Domain, "expi
 /** Takes off the list of the staff what is not to be done about a domain any more. */
 export const settle = Effect.fnUntraced(function* (id: DomainId) {
   const domain = yield* domainFrom(id);
-  yield* Todos.finish(
+  yield* DomainWork.finish(
     id,
     Array.filter(HandWork.literals, (work) => !isInState(work, domain)),
   );

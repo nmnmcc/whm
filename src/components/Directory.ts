@@ -21,12 +21,19 @@ const Group = Schema.Struct({
     }),
   ),
 });
-type Group = typeof Group.Type;
 
 const Message = UiSchema.TaggedEnum({ Typed: { text: Schema.String } });
 
-/** The places where each of the words stands, and what of their contents has been found. */
-const found = (groups: ReadonlyArray<Group>, text: string): ReadonlyArray<Group> => {
+interface Searched {
+  readonly title: string;
+  readonly contents: ReadonlyArray<string>;
+}
+
+/** The places where each of the words stands, and what of their contents has been found. Without words these are all. */
+export const placesIn = <P extends Searched, Named extends { readonly title: string }>(
+  groups: ReadonlyArray<Named & { readonly places: ReadonlyArray<P> }>,
+  text: string,
+) => {
   const wanted = pipe(text, String.toLowerCase, String.split(/\s+/u), Array.filter(String.isNonEmpty));
   const isIn = (said: string) => {
     const all = String.toLowerCase(said);
@@ -34,7 +41,8 @@ const found = (groups: ReadonlyArray<Group>, text: string): ReadonlyArray<Group>
   };
   return pipe(
     groups,
-    Array.map(({ places, title }) => ({
+    Array.map(({ places, title, ...group }) => ({
+      ...group,
       title,
       places: pipe(
         places,
@@ -65,7 +73,7 @@ export const Directory = Html.component({
   update: { Typed: (_, { text }) => ({ text }) },
   view: (h, { text }) => {
     const { groups, label } = h.props;
-    const shown = found(groups, text);
+    const shown = placesIn(groups, text);
     return h.div.class("stack stack-l").children(
       SearchInput(h, { label, value: text, onUpdate: (next) => Message.Typed({ text: next }) }),
       Array.isReadonlyArrayEmpty(shown)

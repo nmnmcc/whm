@@ -13,6 +13,7 @@ import type { Bucket } from "#domain/Stores";
 import { contentOf, element, elementsAt, elementsIn, write } from "../modules/Elements.ts";
 import { type Answer, exchange, isSuccess, opened } from "../modules/Http.ts";
 import { refused, unreachable } from "../modules/ModuleError.ts";
+import { joined, sizeOf } from "./Bytes.ts";
 import { emptyPayload, encoded, queryOf, sign } from "./Signature.ts";
 import type { Listed, Place } from "./Storage.ts";
 
@@ -53,17 +54,6 @@ const Entry = Schema.Struct({
   LastModified: Schema.DateTimeUtcFromString,
   Size: Schema.FiniteFromString,
 });
-
-const sizeOf = (pieces: ReadonlyArray<Uint8Array>) => Array.reduce(pieces, 0, (size, { length }) => size + length);
-
-const joined = (pieces: ReadonlyArray<Uint8Array>) => {
-  const whole = new Uint8Array(sizeOf(pieces));
-  Array.reduce(pieces, 0, (at, piece) => {
-    whole.set(piece, at);
-    return at + piece.length;
-  });
-  return whole;
-};
 
 /** The parts of an object as they are written: each as large as a part may be, but the last. */
 const partsOf = <E, R>(content: Stream.Stream<Uint8Array, E, R>) =>

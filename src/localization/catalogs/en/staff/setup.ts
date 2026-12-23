@@ -23,6 +23,38 @@ const ended: Record<Brought, string> = {
 export const setup = {
   hub: {
     find: "Search settings",
+    /** How many of what is connected does not work. */
+    broken: (count: Count) =>
+      plural(count, { one: `${count.text} connection failed`, other: `${count.text} connections failed` }),
+    /** What is set at each place now. */
+    now: {
+      mail: (read: string, sending: string) => `Receiving ${read}, sending ${sending}`,
+      parts: (count: Count) => plural(count, { one: `${count.text} part`, other: `${count.text} parts` }),
+      entries: (count: Count) => plural(count, { one: `${count.text} entry`, other: `${count.text} entries` }),
+      /** How many mails have words of the operator. */
+      changed: (count: Count) => plural(count, { one: `${count.text} changed`, other: `${count.text} changed` }),
+      /** From the invoice for a renewal to the last thing that happens if nobody pays it, around the day on which it is due. */
+      around: (before: string, after: string) => `−${before} to +${after} days`,
+      /** The days around the expiry of a domain, such as “−30, −7 and +3”. */
+      notices: (days: string) => `${days} days`,
+      open: "Open",
+      closed: "Closed",
+      listed: "Listed by search engines",
+      unlisted: "Not listed by search engines",
+      untaxed: "No taxes",
+      included: "Prices with taxes",
+      added: "Prices without taxes",
+      required: "Two-step sign-in required for staff",
+      optional: "Two-step sign-in optional for staff",
+      plugins: (on: string, all: string) => `${on} of ${all} on`,
+      closes: (count: Count) =>
+        plural(count, { one: `Closed after ${count.text} hour`, other: `Closed after ${count.text} hours` }),
+      stays: "No automatic closing",
+      sending: "Sending on",
+      notSending: "Sending off",
+      attachments: (days: string) => `Attachments ${days}`,
+      kept: "No deletion",
+    },
     groups: {
       connections: "Connections",
       company: "Company",
@@ -153,18 +185,20 @@ export const setup = {
     },
     accountNames: { domain: "From the domain, with four random characters", random: "Eight random characters" },
     units: {
-      beforeDue: (count: Count) => plural(count, { one: `day before the due date`, other: `days before the due date` }),
-      afterDue: (count: Count) => plural(count, { one: `day after the due date`, other: `days after the due date` }),
       days: (count: Count) => plural(count, { one: `day`, other: `days` }),
       times: (count: Count) => plural(count, { one: `time`, other: `times` }),
       hours: (count: Count) => plural(count, { one: `hour`, other: `hours` }),
-      silent: (count: Count) => plural(count, { one: `hour of silence`, other: `hours of silence` }),
-      beforeLast: (count: Count) =>
-        plural(count, { one: `day before the last one`, other: `days before the last one` }),
-      beforeExpiry: (count: Count) => plural(count, { one: `day before expiry`, other: `days before expiry` }),
-      afterExpiry: (count: Count) => plural(count, { one: `day after expiry`, other: `days after expiry` }),
-      afterPaid: (count: Count) =>
-        plural(count, { one: `month after the last payment`, other: `months after the last payment` }),
+      months: (count: Count) => plural(count, { one: `month`, other: `months` }),
+    },
+    /** From when a number of days, hours or months is counted. */
+    from: {
+      beforeDue: "Before the due date",
+      afterDue: "After the due date",
+      silent: "Without a new message",
+      beforeLast: "Before the last day",
+      beforeExpiry: "Before expiry",
+      afterExpiry: "After expiry",
+      afterPaid: "After the last payment",
     },
     megabytes: "MB",
     untaxed: {
@@ -546,8 +580,17 @@ export const setup = {
     empty: "No tax rules",
   },
   plugins: {
+    type: "Type",
+    from: "Source",
+    version: "Version",
+    /** Its package, or its directory. */
+    packed: "Package",
+    brings: "Provides",
+    /** What it is told of. */
+    hears: "Events",
+    failedAt: "Last failure",
+    failures: "Failures in 30 days",
     source: { bundled: "Included", npm: "npm", directory: "Directory" },
-    version: (version: string) => `Version ${version}`,
     on: "On",
     off: "Off",
     kind: {
@@ -557,12 +600,8 @@ export const setup = {
       panel: "Panel",
       registrar: "Registrar",
       accessPoint: "Access point",
+      listener: "Reacts to events",
     },
-    /** What it is told of, by the names that hooks have for it. */
-    hears: (events: string): string => `Events: ${events}`,
-    failed: (time: string) => `Call failed on ${time}`,
-    switchOff: "Switch off",
-    switchOn: "Switch on",
     offQuestion: (name: string) => `Switch off ${name}`,
     offConsequence: (brought: ReadonlyArray<Brought>): string =>
       Array.join([...Array.map(brought, (one) => ended[one]), "settings and records stay"], "; "),
@@ -717,6 +756,7 @@ export const setup = {
       actor: "Done by",
       amount: "Amount",
       awaitedUntil: "Awaited until",
+      at: "Time",
       balance: "Still to pay",
       change: "Change",
       changes: "Changes",
@@ -728,6 +768,7 @@ export const setup = {
       deposit: "Deposit",
       description: "Description",
       details: "Details",
+      device: "Browser and system",
       domain: "Domain",
       domains: "Domains",
       dueBy: "Answer by",
@@ -758,6 +799,7 @@ export const setup = {
       notice: "Number of the notice",
       opinion: "Question about the help",
       order: "Order number",
+      origin: "Network address",
       owner: "New owner",
       paidOut: "Commission paid out",
       password: "Password",
@@ -845,10 +887,10 @@ export const setup = {
   },
   roles: {
     add: "New role",
-    edit: "Edit role",
     permissions: "Permissions",
-    arrange: "Arrange overview",
-    arrangement: (name: string) => `Overview for ${name}`,
+    role: "Role",
+    staff: "Staff",
+    keys: "API keys",
   },
   keys: {
     admin: "Owner",

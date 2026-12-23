@@ -8,9 +8,9 @@
  */
 import { and, count, eq, gt } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Record, Redacted, Result, Schema, String, Struct } from "effect";
-import { Digest, SecureRandom } from "effect/crypto";
+import { Digest } from "effect/crypto";
 import { Base64, Base64Url } from "effect/encoding";
-import { Jwk, Jwt } from "effect/jose";
+import { Jwt } from "effect/jose";
 
 import type { UserSession } from "#domain/Access";
 import { type ApplicationInput, Scope } from "#domain/Applications";
@@ -26,9 +26,10 @@ import * as SecondSteps from "./SecondSteps.ts";
 import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
+import * as SigningKeys from "./SigningKeys.ts";
 import { consentPage, Site } from "./Site.ts";
 
-const { accessTokens, applications, authorizationCodes, consents, settings, users } = tables;
+const { accessTokens, applications, authorizationCodes, consents, users } = tables;
 
 /** A program changes a code at once. The standard allows ten minutes at most. */
 const lifeOfCode = Duration.minutes(2);
@@ -41,7 +42,6 @@ const lifeOfToken = Duration.hours(1);
 const lifeOfQuestion = Duration.minutes(30);
 
 /** What every program understands. */
-const algorithm = "RS256";
 
 // Who wsctl is to programs, and where they find it.
 
@@ -72,7 +72,7 @@ export const discovery = Effect.gen(function* () {
     response_modes_supported: ["query"],
     grant_types_supported: ["authorization_code"],
     subject_types_supported: ["public"],
-    id_token_signing_alg_values_supported: [algorithm],
+    id_token_signing_alg_values_supported: [SigningKeys.algorithm],
     token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
     code_challenge_methods_supported: ["S256"],
     prompt_values_supported: ["none", "consent"],
@@ -81,43 +81,6 @@ export const discovery = Effect.gen(function* () {
     request_parameter_supported: false,
     request_uri_parameter_supported: false,
   };
-});
-
-// The key with which wsctl signs.
-
-const keyName = "signing_key";
-const StoredKey = Schema.toCodecJson(Schema.Struct({ publicKey: Jwk.PublicJwk, sealed: Schema.Uint8ArrayFromBase64 }));
-const PrivateText = Schema.fromJsonString(Jwk.PrivateJwk);
-
-const storedKeys = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const rows = yield* Effect.orDie(
-    read.select({ value: settings.value }).from(settings).where(eq(settings.key, keyName)),
-  );
-  return yield* Effect.forEach(rows, ({ value }) => Effect.orDie(Schema.decodeEffect(StoredKey)(value)));
-});
-
-/** Makes the key the first time that a program is added. Nothing is signed before. */
-const haveKey = Effect.gen(function* () {
-  if (Array.isReadonlyArrayNonEmpty(yield* storedKeys)) return;
-  const kid = Base64Url.encode(yield* SecureRandom.SecureRandom.use((random) => random.randomBytes(16)));
-  const { privateKey, publicKey } = yield* Effect.orDie(Jwk.generateKeyPair({ algorithm, kid }));
-  const text = yield* Effect.orDie(Schema.encodeEffect(PrivateText)(Redacted.value(privateKey)));
-  const sealed = yield* Vault.use((vault) => vault.seal("signing", Redacted.make(text)));
-  const value = yield* Effect.orDie(Schema.encodeEffect(StoredKey)({ publicKey, sealed }));
-  const writer = yield* Writer;
-  yield* writer.insert(settings).values({ key: keyName, value }).onConflictDoNothing();
-});
-
-/** What programs check the signatures of wsctl with. */
-export const keySet = Effect.map(storedKeys, (stored) => ({ keys: Array.map(stored, ({ publicKey }) => publicKey) }));
-
-const signingKey = Effect.gen(function* () {
-  const [stored] = yield* storedKeys;
-  if (stored === undefined) return yield* Effect.die("Nothing is signed before a program is added");
-  const text = yield* Vault.use((vault) => vault.open("signing", stored.sealed));
-  const jwk = yield* Effect.orDie(Schema.decodeEffect(PrivateText)(Redacted.value(text)));
-  return yield* Effect.orDie(Jwk.importPrivate(Redacted.make(jwk), algorithm));
 });
 
 // The programs, as staff set them up.
@@ -141,7 +104,7 @@ const stored = (input: ApplicationInput) => ({ ...input, address: input.address.
 
 export const add = Effect.fn("Applications.add")(function* (input: ApplicationInput) {
   const writer = yield* Writer;
-  yield* haveKey;
+  yield* SigningKeys.prepare;
   const { digest, token } = yield* Tokens.make;
   const { id } = yield* known(
     first(
@@ -525,7 +488,7 @@ export const exchange = Effect.fn("Applications.exchange")(function* (
             exp: seconds + Duration.toSeconds(lifeOfToken),
             ...(used.nonce === null ? {} : { nonce: used.nonce }),
           },
-          yield* signingKey,
+          yield* SigningKeys.signing,
         ),
       );
       return Result.succeed({

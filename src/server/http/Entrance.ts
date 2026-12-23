@@ -1,36 +1,58 @@
-import { Duration, Effect, type Redacted } from "effect";
+import { Duration, Effect, Option, type Redacted } from "effect";
+import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
 import { Actor } from "#domain/Actor";
-import { CurrentVisitor, customerCookie, staffCookie } from "#domain/api/Access";
+import { CurrentVisitor, customerCookie, knownCookie, staffCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import * as Accounts from "../Accounts.ts";
+import * as Arrivals from "../Arrivals.ts";
 import * as Credentials from "../Credentials.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as FirstOrders from "../FirstOrders.ts";
 import * as Installations from "../Installations.ts";
-import { operation } from "../Operation.ts";
+import { inquiry, office, operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import { told } from "./Orders.ts";
 
 const cookies = { customer: customerCookie, staff: staffCookie };
 
-/** Has the browser keep the token of a session, for as long as the longest one can last. */
-export const keep = (realm: Realm, token: Redacted.Redacted) =>
-  HttpApiBuilder.securitySetCookie(cookies[realm], token, {
+/** Has the browser keep the token of a session, for as long as it can last. */
+export const keep = Effect.fnUntraced(function* (realm: Realm, token: Redacted.Redacted) {
+  const { settings } = yield* office;
+  const { total } = Sessions.lifetimeOf(realm, settings);
+  yield* HttpApiBuilder.securitySetCookie(cookies[realm], token, { path: "/", sameSite: "lax", maxAge: total });
+});
+
+/** With what somebody comes, as their browser tells it. */
+const arrival = Effect.gen(function* () {
+  const { headers } = yield* HttpServerRequest.HttpServerRequest;
+  return yield* Arrivals.read(headers["user-agent"] ?? "", yield* HttpApiBuilder.securityDecode(knownCookie));
+});
+
+/** Has the browser keep who has signed in with it, for as long as browsers keep anything. */
+const recognise = Effect.fnUntraced(function* (token: Redacted.Redacted) {
+  const holder = yield* inquiry(Sessions.holderOf(token));
+  // Whoever came in by a link has not shown who they are.
+  if (Option.isNone(holder) || !(yield* Sessions.isConfirmed(token))) return;
+  yield* HttpApiBuilder.securitySetCookie(knownCookie, yield* Arrivals.noted(yield* arrival, holder.value), {
     path: "/",
     sameSite: "lax",
-    maxAge: realm === "staff" ? Duration.days(7) : Duration.days(90),
+    maxAge: Duration.days(400),
   });
+});
+
+/** Does something that begins a session, which says with what somebody came. */
+export const arriving = Effect.provideServiceEffect(Arrivals.Arrival, arrival);
 
 const forget = (realm: Realm) =>
   HttpApiBuilder.securitySetCookie(cookies[realm], "", { path: "/", sameSite: "lax", maxAge: 0 });
 
 /** Whoever signs in is a stranger until then, even if the browser still has a session of someone. */
 export const asStranger = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.flatMap(CurrentVisitor, ({ ip }) => Effect.provideService(effect, Actor, { _tag: "Guest", ip }));
+  Effect.flatMap(CurrentVisitor, ({ ip }) => Effect.provideService(arriving(effect), Actor, { _tag: "Guest", ip }));
 
 /** Ends the session that the browser still has, before it gets another one or none. */
 const leave = Effect.fnUntraced(function* (realm: Realm) {
@@ -42,6 +64,7 @@ const leave = Effect.fnUntraced(function* (realm: Realm) {
 export const enter = Effect.fnUntraced(function* (realm: Realm, token: Redacted.Redacted) {
   yield* leave(realm);
   yield* keep(realm, token);
+  yield* recognise(token);
 });
 
 export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>

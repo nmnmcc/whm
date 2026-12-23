@@ -24,7 +24,7 @@ import type {
   OrderId,
   ServiceId,
 } from "#domain/Ids";
-import { Trouble } from "#domain/Job";
+import { Trouble } from "#domain/Trouble";
 
 import { day, id, instant, json } from "../columns.ts";
 import { customers } from "./customers.ts";

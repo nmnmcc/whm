@@ -9,15 +9,23 @@ import { Permission } from "./Permission.ts";
 import { Email, Line, Notes, ZoneName } from "./Text.ts";
 import { AfterAnswer, StaffNotice } from "./Vocabulary.ts";
 
-export const RoleInput = Schema.Struct({ name: Line, permissions: Schema.Array(Permission) });
+export const RoleInput = Schema.Struct({
+  name: Line,
+  permissions: Schema.Array(Permission),
+  /** How the first page is for those who have not arranged their own. What it does not name is there as at first. */
+  overview: Arrangement,
+});
 export type RoleInput = typeof RoleInput.Type;
 
 export const RoleView = Schema.Struct({
   ...RoleInput.fields,
   id: RoleId,
-  /** How the first page is for those who have not arranged their own. */
-  overview: Arrangement,
+  /** Who has it. */
+  admins: Schema.Array(Schema.Struct({ id: AdminId, name: Schema.String })),
+  /** How many API keys they have. */
+  keys: Schema.Int,
 });
+export type RoleView = typeof RoleView.Type;
 
 /** What administrators say about themselves. */
 export const StaffProfile = Schema.Struct({

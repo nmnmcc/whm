@@ -94,10 +94,10 @@ import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
-import { AccessPointName, AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
+import { AccessPointName, AuthorityName, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
-import { type Need, neededTo, Permission } from "#domain/Permission";
+import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
 import { ProjectFilter, ProjectStatusId } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
@@ -506,7 +506,14 @@ export const StaffRoute = Route.union({
   Captcha: Route.make("/admin/captcha"),
   IdentityProviders: Route.make("/admin/sign-in-services", { search: { edit: editing(IdentityProviderId) } }),
   Applications: Route.make("/admin/applications", { search: { edit: editing(ApplicationId) } }),
-  Plugins: Route.make("/admin/plugins"),
+  Plugins: Route.make("/admin/plugins", {
+    search: {
+      /** Only those that are on. */
+      only: Schema.optionalKey(Schema.Literal("on")),
+      /** The one that the page tells more about. */
+      open: Schema.optionalKey(ModuleName),
+    },
+  }),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
     params: { message: TemplateName },
@@ -522,15 +529,20 @@ export const StaffRoute = Route.union({
   HookDelivery: Route.make("/admin/hook-deliveries/:id", { params: { id: HookDeliveryId } }),
   OwnTemplates: Route.make("/admin/own-mail-templates"),
   NewOwnTemplate: Route.make("/admin/own-mail-templates/new"),
-  OwnTemplate: Route.make("/admin/own-mail-templates/:id", { params: { id: TemplateId } }),
+  OwnTemplate: Route.make("/admin/own-mail-templates/:id", {
+    params: { id: TemplateId },
+    search: { language: Schema.optionalKey(Language) },
+  }),
   Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
   Roles: Route.make("/admin/roles", {
     search: {
-      edit: editing(RoleId),
-      /** Whose first page is arranged. */
-      arrange: Schema.optionalKey(RoleId),
+      search: Schema.optionalKey(Schema.String),
+      role: Schema.optionalKey(RoleId),
+      area: Schema.optionalKey(PermissionArea),
     },
   }),
+  NewRole: Route.make("/admin/roles/new"),
+  Role: Route.make("/admin/roles/:id", { params: { id: RoleId } }),
   ApiKeys: Route.make("/admin/keys"),
 
   Reports: Route.make("/admin/reports"),
@@ -751,6 +763,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   OwnTemplate: "settings",
   Admins: "admins",
   Roles: "admins",
+  NewRole: "admins.change",
+  Role: "admins",
   ApiKeys: "admins",
   Reports: "any",
   Report: "reports",

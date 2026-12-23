@@ -27,6 +27,7 @@ export type Purpose =
   | "forwarding"
   | "installation"
   | "keeping"
+  | "known"
   | "job"
   | "mail"
   | "passkey"

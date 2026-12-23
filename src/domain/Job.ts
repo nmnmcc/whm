@@ -1,7 +1,6 @@
 /** What wsctl does by itself, later and outside of transactions, and how it fails. */
 import { Schema } from "effect";
 
-import { Rule } from "./Errors.ts";
 import {
   ActivityId,
   AdminId,
@@ -18,6 +17,7 @@ import {
   ServerId,
   ServiceId,
 } from "./Ids.ts";
+import type { Matter } from "./Matter.ts";
 import { Message } from "./Message.ts";
 import { AuthorityName, GatewayName, ModuleName } from "./Modules.ts";
 import { MoneyMoved } from "./MoneyMoved.ts";
@@ -137,16 +137,6 @@ export const Job = Schema.TaggedUnion({
 });
 export type Job = typeof Job.Type;
 
-/** The record that a job is about. */
-export const Matter = Schema.TaggedUnion({
-  Service: { id: ServiceId },
-  Domain: { id: DomainId },
-  Invoice: { id: InvoiceId },
-  Customer: { id: CustomerId },
-  MailAccount: { id: MailAccountId },
-});
-export type Matter = typeof Matter.Type;
-
 /** Every kind of work, by the name under which people read about it. */
 export const Task = Schema.Literals([
   ...ServiceJob.literals,
@@ -215,20 +205,9 @@ export const matterOf = Job.match({
   Look: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   File: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
-  Usage: () => null,
+  Usage: ({ serverId: id }): Matter => ({ _tag: "Server", id }),
   Daily: () => null,
   Move: () => null,
   Backup: () => null,
   Prune: () => null,
 });
-
-/** Why a job was given up. */
-export const Trouble = Schema.TaggedUnion({
-  /** A rule of wsctl stands against it. */
-  Rule: { rule: Rule, detail: Schema.NullOr(Schema.String) },
-  /** Another system did not do it, in its own words. */
-  Elsewhere: { detail: Schema.String },
-  /** Something in wsctl is broken. Its cause may hold a secret, so it is not kept. */
-  Fault: {},
-});
-export type Trouble = typeof Trouble.Type;

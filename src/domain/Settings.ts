@@ -194,6 +194,14 @@ const safeguards = {
   blockStaffFor: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_080 })), 15),
   /** Nobody there is ever kept out. */
   trustedNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
+  /** Where staff and their programs have to be to get in. If no network is named, they get in from anywhere. */
+  staffNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
+
+  /** How long somebody stays signed in who does nothing meanwhile, and how long in any case. */
+  staffIdleMinutes: setting(Schema.Int.check(Schema.isBetween({ minimum: 15, maximum: 10_080 })), 720),
+  staffSessionHours: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 720 })), 168),
+  customerIdleHours: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2160 })), 336),
+  customerSessionDays: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 365 })), 90),
 
   /** Whether search engines may list the pages that everyone can read. */
   indexed: setting(Schema.Boolean, true),
@@ -692,6 +700,11 @@ export const sectionOf: Readonly<
   blockStaffAfter: "security",
   blockStaffFor: "security",
   trustedNetworks: "security",
+  staffNetworks: "security",
+  staffIdleMinutes: "security",
+  staffSessionHours: "security",
+  customerIdleHours: "security",
+  customerSessionDays: "security",
   affiliates: "affiliates",
   commission: "affiliates",
   commissionMaturesAfter: "affiliates",

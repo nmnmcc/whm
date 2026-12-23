@@ -15,7 +15,6 @@ import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
 import * as Judging from "#server/Judging";
-import * as Logs from "#server/Logs";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Selling from "#server/Selling";
@@ -383,7 +382,7 @@ layer(World.layer, { buildPerTest: true })("What accepting an order does", (test
       const failures = (yield* viewOf(order.id)).failures;
       assert.deepStrictEqual(Array.map(failures, Struct.get("id")), [failure]);
       assert.deepStrictEqual((yield* viewOf(other.id)).failures, []);
-      yield* operation(Logs.retry(failure));
+      yield* operation(Failures.retry(failure));
       assert.deepStrictEqual((yield* viewOf(order.id)).failures, []);
     }),
   );

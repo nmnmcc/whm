@@ -15,11 +15,11 @@ export const texts = Plugin.texts({
     settings: {
       projectId: {
         label: "Project ID",
-        hint: "A project of the user whose token wsctl uses. All machines are made in it.",
+        hint: "For all machines",
       },
       planId: { label: "Plan ID" },
       locationId: { label: "Location ID" },
-      osId: { label: "Operating system ID", hint: "The OS image from which machines are made and reinstalled." },
+      osId: { label: "Operating system ID" },
     },
   }),
   "zh-Hans": words({
@@ -27,10 +27,10 @@ export const texts = Plugin.texts({
     about: "虚拟机",
     access: { key: { label: "API 令牌" } },
     settings: {
-      projectId: { label: "项目 ID", hint: "wsctl 所用令牌对应用户的项目。所有机器都在该项目中创建。" },
+      projectId: { label: "项目 ID", hint: "用于所有虚拟机" },
       planId: { label: "方案 ID" },
       locationId: { label: "位置 ID" },
-      osId: { label: "操作系统 ID", hint: "用于创建和重装机器的操作系统镜像。" },
+      osId: { label: "操作系统 ID" },
     },
   }),
   "zh-Hant": words({
@@ -38,10 +38,10 @@ export const texts = Plugin.texts({
     about: "虛擬機器",
     access: { key: { label: "API 權杖" } },
     settings: {
-      projectId: { label: "專案 ID", hint: "wsctl 所用權杖對應使用者的專案。所有機器都在該專案中建立。" },
+      projectId: { label: "專案 ID", hint: "用於所有虛擬機器" },
       planId: { label: "方案 ID" },
       locationId: { label: "位置 ID" },
-      osId: { label: "作業系統 ID", hint: "用於建立及重新安裝機器的作業系統映像檔。" },
+      osId: { label: "作業系統 ID" },
     },
   }),
   ja: words({
@@ -51,11 +51,11 @@ export const texts = Plugin.texts({
     settings: {
       projectId: {
         label: "プロジェクト ID",
-        hint: "wsctl が使うトークンのユーザーのプロジェクトです。すべてのマシンがこのプロジェクトに作成されます。",
+        hint: "すべてのマシン用",
       },
       planId: { label: "プラン ID" },
       locationId: { label: "ロケーション ID" },
-      osId: { label: "OS の ID", hint: "マシンの作成と再インストールに使う OS イメージです。" },
+      osId: { label: "OS の ID" },
     },
   }),
   de: words({
@@ -65,13 +65,12 @@ export const texts = Plugin.texts({
     settings: {
       projectId: {
         label: "Projekt-ID",
-        hint: "Ein Projekt des Benutzerkontos, dessen Token wsctl verwendet. Alle Maschinen werden darin erstellt.",
+        hint: "Für alle Maschinen",
       },
       planId: { label: "Plan-ID" },
       locationId: { label: "Standort-ID" },
       osId: {
         label: "Betriebssystem-ID",
-        hint: "Das Betriebssystem-Image, aus dem Maschinen erstellt und neu installiert werden.",
       },
     },
   }),
@@ -82,13 +81,12 @@ export const texts = Plugin.texts({
     settings: {
       projectId: {
         label: "Identifiant du projet",
-        hint: "Un projet de l’utilisateur dont wsctl utilise le jeton. Toutes les machines y sont créées.",
+        hint: "Pour toutes les machines",
       },
       planId: { label: "Identifiant du plan" },
       locationId: { label: "Identifiant de l’emplacement" },
       osId: {
         label: "Identifiant du système d’exploitation",
-        hint: "L’image de système d’exploitation à partir de laquelle les machines sont créées et réinstallées.",
       },
     },
   }),
@@ -99,13 +97,12 @@ export const texts = Plugin.texts({
     settings: {
       projectId: {
         label: "ID do projeto",
-        hint: "Um projeto do usuário cujo token o wsctl usa. Todas as máquinas são criadas nele.",
+        hint: "Para todas as máquinas",
       },
       planId: { label: "ID do plano" },
       locationId: { label: "ID da localização" },
       osId: {
         label: "ID do sistema operacional",
-        hint: "A imagem de sistema operacional com a qual as máquinas são criadas e reinstaladas.",
       },
     },
   }),

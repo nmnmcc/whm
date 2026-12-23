@@ -2,7 +2,7 @@
 import { DateTime, Match } from "effect";
 
 import type { Denial, Refused } from "#domain/Errors";
-import { Trouble } from "#domain/Job";
+import { Halt, Trouble } from "#domain/Trouble";
 
 import type { Format } from "./Format.ts";
 import type { Messages } from "./Messages.ts";
@@ -17,6 +17,17 @@ export const troubleText = (trouble: Trouble, { mail, rule: rules }: Pick<Messag
     Rule: ({ detail, rule }) => (detail === null ? rules[rule] : `${rules[rule]}\n${detail}`),
     Elsewhere: ({ detail }) => detail,
     Fault: () => mail.fault,
+  });
+
+/** Why a campaign rests or did not begin. */
+export const haltText = (
+  halt: Halt,
+  { format, messages }: { readonly format: Format; readonly messages: Pick<Messages, "mail" | "rule"> },
+): string =>
+  Halt.match(halt, {
+    Failures: ({ detail, failed, of }) =>
+      `${messages.mail.undelivered(format.number(failed), format.number(of))}\n${detail}`,
+    Trouble: ({ trouble }) => troubleText(trouble, messages),
   });
 
 interface Wording {

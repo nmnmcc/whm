@@ -1,0 +1,781 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c45918ba-86d1-4a80-9fbb-bb095bf513dd",
+  "prevIds": [
+    "1c48313f-a094-488d-a131-51c0cd37b733"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ticket_sharing"
+      ],
+      "writes": [
+        "s|enum|public.ticket_sharing",
+        "n|enum|public.ticket_sharing",
+        "e|enum|public.ticket_sharing",
+        "n|type|public.ticket_sharing"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_rule_departments"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_rule_departments",
+        "n|tbl|public.ticket_rule_departments",
+        "e|tbl|public.ticket_rule_departments",
+        "n|rel|public.ticket_rule_departments",
+        "n|type|public.ticket_rule_departments"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_rule_statuses"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_rule_statuses",
+        "n|tbl|public.ticket_rule_statuses",
+        "e|tbl|public.ticket_rule_statuses",
+        "n|rel|public.ticket_rule_statuses",
+        "n|type|public.ticket_rule_statuses"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_rules"
+      ],
+      "writes": [
+        "s|ck|public.ticket_rules.ticket_rules_silent_minutes",
+        "n|ck|public.ticket_rules.ticket_rules_silent_minutes",
+        "e|ck|public.ticket_rules.ticket_rules_silent_minutes",
+        "n|con|public.ticket_rules.ticket_rules_silent_minutes"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public",
+        "e|col|public.ticket_rules.silent_minutes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_plans",
+        "sharing"
+      ],
+      "writes": [
+        "s|col|public.ticket_plans.sharing",
+        "n|col|public.ticket_plans.sharing",
+        "e|col|public.ticket_plans.sharing"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public",
+        "n|enum|public.ticket_sharing"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_plans",
+        "tags"
+      ],
+      "writes": [
+        "s|col|public.ticket_plans.tags",
+        "n|col|public.ticket_plans.tags",
+        "e|col|public.ticket_plans.tags"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rule_runs",
+        "id"
+      ],
+      "writes": [
+        "s|col|public.ticket_rule_runs.id",
+        "n|col|public.ticket_rule_runs.id",
+        "e|col|public.ticket_rule_runs.id"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rule_runs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rule_runs",
+        "ran_at"
+      ],
+      "writes": [
+        "s|col|public.ticket_rule_runs.ran_at",
+        "n|col|public.ticket_rule_runs.ran_at",
+        "e|col|public.ticket_rule_runs.ran_at"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rule_runs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rule_runs",
+        "is_over"
+      ],
+      "writes": [
+        "s|col|public.ticket_rule_runs.is_over",
+        "n|col|public.ticket_rule_runs.is_over",
+        "e|col|public.ticket_rule_runs.is_over"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rule_runs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "enabled"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.enabled",
+        "n|col|public.ticket_rules.enabled",
+        "e|col|public.ticket_rules.enabled"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "position"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.position",
+        "n|col|public.ticket_rules.position",
+        "e|col|public.ticket_rules.position"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "conditions"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.conditions",
+        "n|col|public.ticket_rules.conditions",
+        "e|col|public.ticket_rules.conditions"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "sharing"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.sharing",
+        "n|col|public.ticket_rules.sharing",
+        "e|col|public.ticket_rules.sharing"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public",
+        "n|enum|public.ticket_sharing"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "tags"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.tags",
+        "n|col|public.ticket_rules.tags",
+        "e|col|public.ticket_rules.tags"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "since"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.since",
+        "n|col|public.ticket_rules.since",
+        "e|col|public.ticket_rules.since"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "priorities"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.priorities",
+        "n|col|public.ticket_rules.priorities",
+        "e|col|public.ticket_rules.priorities"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "silent_minutes"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.silent_minutes",
+        "n|col|public.ticket_rules.silent_minutes",
+        "e|col|public.ticket_rules.silent_minutes"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "created_at"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.created_at",
+        "n|col|public.ticket_rules.created_at",
+        "e|col|public.ticket_rules.created_at"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_rule_runs"
+      ],
+      "writes": [
+        "s|pk|public.ticket_rule_runs"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rule_runs",
+        "n|sch|public",
+        "n|col|public.ticket_rule_runs.id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.ticket_rule_runs.rule_id.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_rule_runs",
+        "ticket_rule_runs_done"
+      ],
+      "writes": [
+        "s|idx|public.ticket_rule_runs_done",
+        "n|idx|public.ticket_rule_runs_done",
+        "e|idx|public.ticket_rule_runs_done",
+        "n|rel|public.ticket_rule_runs_done"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rule_runs",
+        "n|sch|public",
+        "n|col|public.ticket_rule_runs.rule_id",
+        "n|col|public.ticket_rule_runs.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_rule_runs",
+        "ticket_rule_runs_rule_id_ran_at_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_rule_runs_rule_id_ran_at_index",
+        "n|idx|public.ticket_rule_runs_rule_id_ran_at_index",
+        "e|idx|public.ticket_rule_runs_rule_id_ran_at_index",
+        "n|rel|public.ticket_rule_runs_rule_id_ran_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rule_runs",
+        "n|sch|public",
+        "n|col|public.ticket_rule_runs.rule_id",
+        "n|col|public.ticket_rule_runs.ran_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_plans"
+      ],
+      "writes": [
+        "s|ck|public.ticket_plans.ticket_plans_given_once",
+        "n|ck|public.ticket_plans.ticket_plans_given_once",
+        "e|ck|public.ticket_plans.ticket_plans_given_once",
+        "n|con|public.ticket_plans.ticket_plans_given_once"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public",
+        "n|col|public.ticket_plans.assignee_id",
+        "n|col|public.ticket_plans.sharing"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_rules"
+      ],
+      "writes": [
+        "s|ck|public.ticket_rules.ticket_rules_given_once",
+        "n|ck|public.ticket_rules.ticket_rules_given_once",
+        "e|ck|public.ticket_rules.ticket_rules_given_once",
+        "n|con|public.ticket_rules.ticket_rules_given_once"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public",
+        "n|col|public.ticket_rules.assignee_id",
+        "n|col|public.ticket_rules.sharing"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_sharing",
+        "values": [
+          "InTurn",
+          "FewestOpen"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "sharing",
+        "type": "ticket_sharing",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "tags",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rule_runs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rule_runs",
+        "name": "ran_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rule_runs",
+        "name": "is_over",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "conditions",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "sharing",
+        "type": "ticket_sharing",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "tags",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rule_runs",
+        "name": "ticket_rule_runs_done",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "rule_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "not \"is_over\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rule_runs",
+        "name": "ticket_rule_runs_rule_id_ran_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "rule_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "ran_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "ticket_plans_given_once",
+        "value": "num_nonnulls(\"assignee_id\", \"sharing\") < 2",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "ticket_rules_given_once",
+        "value": "num_nonnulls(\"assignee_id\", \"sharing\") < 2",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"ticket_rule_departments\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"ticket_rule_statuses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_rule_departments\",\"rule_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_rule_departments\",\"department_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_rule_statuses\",\"rule_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_rule_statuses\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_rules\",\"priorities\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_rules\",\"silent_minutes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_rules\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"ticket_rule_departments\",\"ticket_rule_departments_rule_id_ticket_rules_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"ticket_rule_departments\",\"ticket_rule_departments_department_id_departments_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"ticket_rule_statuses\",\"ticket_rule_statuses_rule_id_ticket_rules_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"ticket_rule_statuses\",\"ticket_rule_statuses_status_ticket_statuses_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"ticket_rule_departments\",\"ticket_rule_departments_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"ticket_rule_statuses\",\"ticket_rule_statuses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ticket_rules\",\"ticket_rules_silent_minutes\"]"
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"ticket_rule_runs\",\"ticket_rule_runs_pkey\"]",
+      "set": {
+        "columns": [
+          "id"
+        ]
+      }
+    }
+  ]
+}

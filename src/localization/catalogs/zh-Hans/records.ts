@@ -9,6 +9,9 @@ import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "未知设备") : `${system} 上的 ${browser}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 账单 ${number}`,
   keeping: (company) => `${company} – 付款方式`,
@@ -143,6 +146,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "税务规则",
   template: "邮件模板",
   ticketRule: "工单规则",
+  ticketView: "工单列表",
   ticketStatus: "工单状态",
   tld: "域名后缀",
   todo: "待办事项",
@@ -392,8 +396,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "生成新的恢复码",
   RecoveryCodeUsed: () => "使用恢复码",
   SecondStepsRemoved: () => "取消两步验证",
-  SignedIn: () => "登录",
-  SignInFailed: () => "登录失败",
+  SignedIn: ({ device: from }) => `登录：${device(from)}`,
+  SignInFailed: ({ device: from }) => `登录失败：${device(from)}`,
+  SessionsEnded: ({ name, sessions }) => `已让 ${name} 在 ${format.number(sessions)} 处退出登录`,
   EntryLinkMade: ({ name }) => `为 ${name} 创建登录链接`,
   PhonePinMade: () => "生成电话 PIN 码",
   IdentityConnected: ({ name }) => `关联 ${name} 账户`,
@@ -401,6 +406,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `授权应用 ${name}`,
   ApplicationWithdrawn: ({ name }) => `撤销对 ${name} 的授权`,
   ApplicationSecretRenewed: ({ name }) => `重新生成 ${name} 的密钥`,
+  SigningKeyReplaced: () => "更换应用签名密钥",
   PhonePinCompared: ({ isRight }) => (isRight ? "电话 PIN 码正确" : "电话 PIN 码错误"),
   EntryLinksAllowed: ({ on }) => (on ? "允许登录链接" : "不再允许登录链接"),
   MailsSwitched: ({ on }) => (on ? "恢复邮件发送" : "停止邮件发送"),
@@ -426,6 +432,15 @@ export const activity: Messages["activity"] = (format) => ({
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
+  WorkAssigned: ({ from, kind, subject, to }) => {
+    const work = `${vocabulary.queueKind[kind]}（${subject}）`;
+    if (to === null) return from === null ? `取消了工作的负责人：${work}` : `取消由 ${from} 负责的工作：${work}`;
+    return from === null ? `将工作分配给 ${to}：${work}` : `将工作从 ${from} 转交给 ${to}：${work}`;
+  },
+  WorkScheduled: ({ dueOn, kind, subject }) =>
+    dueOn === null
+      ? `取消了工作的截止日期：${vocabulary.queueKind[kind]}（${subject}）`
+      : `将工作的截止日期设为 ${format.day(dueOn)}：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "手动启动每日任务" : `手动启动部分每日任务：${dailyTasks(format, tasks)}`,

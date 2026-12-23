@@ -83,7 +83,7 @@ If the holder of the mailbox comes later and asks for a new password, the accoun
 sign in with goes, and so do the applications that had been let in. Only a second step stays, which no link takes away. If
 that is not theirs, delete the person in **Customers → People**.
 
-Staff correct the address of an account on its page, for which they need **Decide who can sign in and who gets mails**. An
+Staff correct the address of an account on its page, for which they need **Sign-in and contacts**. An
 owner who has never signed in gets the invitation at the new address.
 
 In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
@@ -178,15 +178,38 @@ came in by a [link from a portal](api.md#lead-someone-in-from-a-portal) has show
 Passkeys belong to the host name in `WSCTL_URL`. If you move wsctl to another, they do not work there, and people need
 their password, an authenticator or a recovery code.
 
-**Sessions** end by themselves:
+### How long, and where
 
-|           | Without being used | In any case after |
-| --------- | ------------------ | ----------------- |
-| Staff     | 12 hours           | 7 days            |
-| Customers | 14 days            | 90 days           |
+**Sessions** end by themselves. **Settings → Sign-in and security** says when, and what you shorten there counts at once,
+also for those who are signed in already. Before you change it, it is
+
+|           | Without being used | In any case after | What you can choose                           |
+| --------- | ------------------ | ----------------- | --------------------------------------------- |
+| Staff     | 12 hours           | 7 days            | from 15 minutes on, up to 30 days in any case |
+| Customers | 14 days            | 90 days           | from 1 hour on, up to a year in any case      |
 
 The browser keeps a random token in a cookie that scripts cannot read and that is only sent over HTTPS. The database has only
 a digest of it. Whoever changes their password is signed out everywhere else.
+
+After a laptop is stolen, nobody has to wait for that. The [API](api.md) lists everywhere that somebody is signed in, with the
+browser, the system, the network address, when it began and when it was last used, and ends one of them or all others:
+
+| Who                                       | Where                              |
+| ----------------------------------------- | ---------------------------------- |
+| Customers for themselves                  | `/api/sign-in/sessions`            |
+| Staff for themselves                      | `/api/staff/self/sign-in/sessions` |
+| Those who may change administrators       | `/api/staff/admins/{id}/sessions`  |
+| Those who may change how customers get in | `/api/staff/users/{id}/sessions`   |
+
+Whoever signs in with a browser that they have **not used before** gets a mail that names the time, the browser and the
+network address. The first time is no news, and neither is a link from a portal. A browser keeps in a cookie of its own
+who has signed in with it, for 400 days. The cookie is sealed, and lets nobody in. Whoever deletes it gets one more mail.
+
+**Networks from which staff get in** are for whoever wants the side of staff to answer only in the office or in a
+VPN. From anywhere else nobody signs in as staff, no session of
+staff and no API key works, and the pages of staff say only that they are not available there. Customers do not notice. Your own
+address has to be in the list when you save it. If your networks change and nobody gets in any more, the
+[command line](operating.md#locked-out) helps.
 
 **Links** in mails work once: for an hour to reset a password, for a day to confirm an address, for seven days to accept an
 invitation.
@@ -262,8 +285,13 @@ says who allowed or withdrew what. **New secret** gives an application a new sec
 
 Some things wsctl does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
 without a secret such as a page that runs only in the browser, no registration of applications by themselves, and no new
-question for the password when an application asks with `prompt=login` or `max_age`. The signing key is made when you add
-the first application, and is not replaced. Staff do not sign in to these applications as staff.
+question for the password when an application asks with `prompt=login` or `max_age`. Staff do not sign in to these
+applications as staff.
+
+wsctl changes the key with which it signs every 90 days, by itself. The new key stands beside the old one in `/oauth/keys` for a
+day before anything is signed with it, so applications notice nothing. If somebody else may have the key, such as with a stolen
+backup and `WSCTL_SECRET_KEY`, replace it at once with `POST /api/staff/applications/signing-key`: what the old one has signed is
+worth nothing any more, and whoever is signing in to an application at that moment may have to begin again.
 
 ### On the phone
 
@@ -275,20 +303,23 @@ security questions: what can be found out about somebody does not show who they 
 
 ## Roles
 
-A role is a list of permissions, and each administrator has one role. For each part of wsctl there is a permission to
-**See** it, and others go further and include that one:
+A role is a list of permissions, and each administrator has one role. **Settings → Roles** has all roles side by side, with
+those who have them above. The name of a role leads to its page, where a table has a row for each part of wsctl. For each there
+is a permission to **See** it, and others go further and include that one, so ticking one of them ticks **See** as well. Under
+**Changes** stands what is not saved yet, and **Undo** takes one of them back:
 
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
 - **Read only** chooses **See** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
-- For customers: **Close accounts**, **Decide who can sign in and who gets mails**, which covers contacts, owners, addresses and
-  second steps, and **Act as a customer in their account**.
-- For billing: **Refund payments**.
-- For services and domains: **See and set passwords and transfer codes, sign in to panels**, which is also needed to hand one to
-  another customer or to have it stand for another account at a panel, and **Run actions at panels and registrars**, which is also
+- For customers: **Close accounts**, **Sign-in and contacts**, who can sign in and who gets mails, which covers owners, addresses and
+  second steps, and **Act as customer**, which is to be in their account and do there what its owner can.
+- For billing: **Refunds**, **See disputes**, **Answer disputes**, **Give up disputes**, and **Provider balances**, what payment
+  providers hold for you.
+- For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to
+  another customer or to have it stand for another account at a panel, and **Panel and registrar actions**, which is also
   needed to end one at once. The activity log keeps who has looked at a password.
-- For settings: **Sign in to the panels of servers**, as the user that wsctl has there.
-- For projects: **All projects, not only one’s own**, **Create projects**, **Edit projects, their links and the time of others**,
-  and **Bill time worked**. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
+- For settings: **Server panels**, to get into them as the user that wsctl has there.
+- For projects: **All projects**, **Create projects**, **Edit projects**, with their links and the time of others,
+  and **Bill projects**, which has time worked invoiced. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
 - Each report has its own, as some have figures that not everyone should know. The income on the overview belongs to the report
   about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
@@ -494,6 +525,10 @@ If a customer asks for their data or for its deletion, you have to know this:
   systems are deleted after **Keep the module log for**, and the log of the mails that came in after **Keep received
   mails for**.
 
+- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG and WebP lose that when they
+  are attached to a ticket, a project or a mail, or used in a text, and look as before to the last pixel. HEIC, the format of
+  many iPhones, is stored as it comes, and so is every file that staff put up for download or keep with an account.
+
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.
 
 ### Erasing a customer
@@ -514,7 +549,7 @@ wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 | Contacts, sessions, invitations and links to sign in                                                              | Go                                                                  |                                                                |
 | Tickets with all messages and files, also those written without an account from an address that is confirmed      | Go                                                                  |                                                                |
 | [Custom fields](fields.md) of the account, its services and its tickets, passwords among them                     | Go. What was printed on an invoice stays on it                      |                                                                |
-| Mails that were sent or came in, notes, files, quotes, orders and projects                                        | Go                                                                  |                                                                |
+| Mails that were sent or came in, notes, to-dos about them, files, quotes, orders and projects                     | Go                                                                  |                                                                |
 | Services and domains with their passwords, transfer codes and registrants                                         | Go from wsctl only                                                  | [Nothing on servers is ended](#what-erasing-does-not-do)       |
 | By which IDs [another system](moving-in.md) knew the account and what belonged to it                              | Stay for what stays, without what the file said of it               | So that an import does not bring back who was erased           |
 | Drafts, pro forma invoices without a payment, and work that was not invoiced                                      | Go                                                                  | They were never in the books                                   |
@@ -542,8 +577,8 @@ number, and **Erase people who are in no other account** is off as well.
   panels, registrars, payment providers, tax authorities, your mail server and other programs keep, you have to delete there.
 - **It does not reach into backups.** A customer who was erased is back if you restore one from before. Choose how long
   [backups](operating.md#backups) are kept, and erase again after you had to restore one.
-- **It does not read what staff wrote elsewhere**: a note on the board, a to-do, an event in the calendar, or a ticket of another
-  customer. It finds what names the customer by number or by address, and not a name in a sentence. The list of blocked senders stays as
+- **It does not read what staff wrote elsewhere**: a note on the board, a to-do that is about nothing in wsctl, an event in the
+  calendar, or a ticket of another customer. It finds what names the customer by number or by address, and not a name in a sentence. The list of blocked senders stays as
   well, as an address is there so that it stays blocked.
 - **It does not know what a plugin hides.** What a plugin has in a table that refers to the customer goes by itself. Whatever it keeps in
   another way, or elsewhere, it has to forget itself, as [its makers](plugins.md#what-it-keeps-of-customers) are told.

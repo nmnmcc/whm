@@ -23,7 +23,6 @@ export const texts = Plugin.texts({
     settings: {
       plan: {
         label: "Service plan",
-        hint: "Name of an account plan in Virtualmin. A new server gets its features and limits, a change only its limits.",
       },
     },
   }),
@@ -39,7 +38,6 @@ export const texts = Plugin.texts({
     settings: {
       plan: {
         label: "服务方案",
-        hint: "Virtualmin 中账户方案（Account Plan）的名称。新服务器会获得该方案的功能和限制，更改时只应用其限制。",
       },
     },
   }),
@@ -55,7 +53,6 @@ export const texts = Plugin.texts({
     settings: {
       plan: {
         label: "服務方案",
-        hint: "Virtualmin 中帳戶方案（Account Plan）的名稱。新伺服器會取得該方案的功能與限制，變更時只套用其限制。",
       },
     },
   }),
@@ -74,7 +71,6 @@ export const texts = Plugin.texts({
     settings: {
       plan: {
         label: "サービスプラン",
-        hint: "Virtualmin のアカウントプランの名前です。新しいサーバーにはその機能と制限が、変更時には制限だけが適用されます。",
       },
     },
   }),
@@ -93,7 +89,6 @@ export const texts = Plugin.texts({
     settings: {
       plan: {
         label: "Serviceplan",
-        hint: "Name eines Kontoplans (Account Plan) in Virtualmin. Ein neuer Server erhält seine Funktionen und Limits, eine Änderung nur seine Limits.",
       },
     },
   }),
@@ -112,7 +107,6 @@ export const texts = Plugin.texts({
     settings: {
       plan: {
         label: "Plan de service",
-        hint: "Nom d’un plan de compte (Account Plan) dans Virtualmin. Un nouveau serveur en reçoit les fonctionnalités et les limites ; une modification, les limites seulement.",
       },
     },
   }),
@@ -131,7 +125,6 @@ export const texts = Plugin.texts({
     settings: {
       plan: {
         label: "Plano de serviço",
-        hint: "Nome de um plano de conta (Account Plan) no Virtualmin. Um servidor novo recebe os recursos e os limites dele; uma alteração, só os limites.",
       },
     },
   }),

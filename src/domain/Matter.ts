@@ -1,0 +1,56 @@
+/** What something is about: the record behind an entry of a log, a call to another system, a job, a mail or a to-do. */
+import { Schema, Struct } from "effect";
+
+import { CalendarDate } from "./CalendarDate.ts";
+import {
+  CustomerId,
+  DomainId,
+  InvoiceId,
+  MailAccountId,
+  OrderId,
+  ProjectId,
+  QuoteId,
+  ServerId,
+  ServiceId,
+  TicketId,
+  TransactionId,
+} from "./Ids.ts";
+
+export const matters = {
+  /** A customer, and all that they have. */
+  Customer: { id: CustomerId },
+  Service: { id: ServiceId },
+  Domain: { id: DomainId },
+  Invoice: { id: InvoiceId },
+  Order: { id: OrderId },
+  Quote: { id: QuoteId },
+  Ticket: { id: TicketId },
+  Project: { id: ProjectId },
+  Payment: { id: TransactionId },
+  Server: { id: ServerId },
+  MailAccount: { id: MailAccountId },
+};
+
+/** A record that something is about. */
+export const Matter = Schema.TaggedUnion(matters);
+export type Matter = typeof Matter.Type;
+
+/** The records that have a page of their own, where it is read what happened to them. */
+export const Related = Schema.TaggedUnion(Struct.omit(matters, ["MailAccount"]));
+export type Related = typeof Related.Type;
+
+export const RelatedKind = Schema.Literals(Struct.keys(Related.cases));
+export type RelatedKind = typeof RelatedKind.Type;
+
+/** The ID of any record. No two records of wsctl have the same one, whatever they are. */
+export const RecordId = Schema.String.check(Schema.isUUID(7));
+
+/** What can be asked of every log: the record that an entry is about, and the days on which it was written. */
+export const LogFilter = Schema.Struct({
+  /** Only what is about the record with this ID, whatever kind of record it is. */
+  about: Schema.optionalKey(RecordId),
+  /** The first and the last day, on the clocks of the operator. */
+  from: Schema.optionalKey(CalendarDate),
+  until: Schema.optionalKey(CalendarDate),
+});
+export type LogFilter = typeof LogFilter.Type;

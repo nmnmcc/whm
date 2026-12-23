@@ -26,7 +26,7 @@ type Currency = Effect.Success<typeof Currencies.list>[number];
 const listOf = Effect.fnUntraced(function* (name: RegistrarName) {
   const registrar = yield* Modules.registrar(name);
   const prices = yield* offered(registrar.prices);
-  return yield* prices.pipe(Modules.logged(name, "prices", "", null));
+  return yield* prices.pipe(Modules.logged(name, "prices", "", Modules.nothing));
 });
 
 const currenciesOf = ({ register, renew, restore, transfer }: ExtensionCosts) =>

@@ -50,7 +50,11 @@ class ListTags extends UiHttpApi.QueryService<ListTags>()("staff/ListTags", {
 
 /** Whoever looks for something, or for the tickets of a customer, also wants the closed ones. Others see what is open. */
 const searchOf = (search: TicketFilter): TicketFilter =>
-  search.status === undefined && search.search === undefined && search.customerId === undefined
+  search.status === undefined &&
+  search.search === undefined &&
+  search.customerId === undefined &&
+  search.view === undefined &&
+  search.conditions === undefined
     ? { ...search, status: "pending" }
     : search;
 

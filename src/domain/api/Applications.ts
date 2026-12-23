@@ -68,6 +68,13 @@ export class ApplicationsApi extends HttpApiGroup.make("applications")
     HttpApiEndpoint.post("renew", "/applications/:id/secret", { params, success: ApplicationSecret, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /**
+     * Puts a new key into the place of all with which wsctl signs who somebody is, for when somebody else may have them.
+     * Who is signing in at an application right now may have to begin again. Without it, wsctl changes the key every 90 days.
+     */
+    HttpApiEndpoint.post("replaceKey", "/applications/signing-key", { error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
     /** Whoever signed in there with wsctl has to sign in otherwise. */
     HttpApiEndpoint.delete("remove", "/applications/:id", { params, error }).annotate(NeedsOfStaff, "settings.delete"),
   )

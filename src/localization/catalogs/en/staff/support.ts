@@ -168,6 +168,8 @@ export const support = {
   },
   actions: {
     unchanged: "Unchanged",
+    inTurn: "In turn",
+    fewestOpen: "Fewest open tickets",
     pin: "Place in the list",
     pinned: "Pinned",
     unpinned: "Not pinned",
@@ -180,6 +182,7 @@ export const support = {
     add: "New rule",
     edit: "Edit rule",
     name: "Name",
+    enabled: "Active",
     when: "Conditions",
     silent: "Time without a message",
     minutes: "minutes",

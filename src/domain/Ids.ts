@@ -25,6 +25,8 @@ export type ArticleId = typeof ArticleId.Type;
 export const AttachmentId = id().pipe(Schema.brand("AttachmentId"));
 export type AttachmentId = typeof AttachmentId.Type;
 
+export const SessionId = id().pipe(Schema.brand("SessionId"));
+export type SessionId = typeof SessionId.Type;
 export const BlockId = id().pipe(Schema.brand("BlockId"));
 export type BlockId = typeof BlockId.Type;
 
@@ -139,6 +141,10 @@ export type InvoiceItemId = typeof InvoiceItemId.Type;
 
 export const MailAccountId = id().pipe(Schema.brand("MailAccountId"));
 export type MailAccountId = typeof MailAccountId.Type;
+
+/** When somebody is reminded that an answer is due. */
+export const ReplyReminderId = id().pipe(Schema.brand("ReplyReminderId"));
+export type ReplyReminderId = typeof ReplyReminderId.Type;
 
 export const MailFilterId = id().pipe(Schema.brand("MailFilterId"));
 export type MailFilterId = typeof MailFilterId.Type;
@@ -275,6 +281,9 @@ export type ExtensionCategoryId = typeof ExtensionCategoryId.Type;
 
 export const TicketRuleId = id().pipe(Schema.brand("TicketRuleId"));
 export type TicketRuleId = typeof TicketRuleId.Type;
+
+export const TicketViewId = id().pipe(Schema.brand("TicketViewId"));
+export type TicketViewId = typeof TicketViewId.Type;
 
 export const TldPriceId = id().pipe(Schema.brand("TldPriceId"));
 export type TldPriceId = typeof TldPriceId.Type;

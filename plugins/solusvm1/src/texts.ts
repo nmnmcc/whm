@@ -15,7 +15,7 @@ export const texts = Plugin.texts({
       user: {
         name: {
           label: "API ID",
-          hint: "In SolusVM under Configuration > API Access, added for the IP address of this server.",
+          hint: "Configuration › API Access",
         },
         secret: { label: "API key" },
       },
@@ -29,11 +29,11 @@ export const texts = Plugin.texts({
         label: "Node",
         hint: "Empty: a node of the group",
       },
-      nodeGroup: { label: "Node group ID", hint: "Where no node is named, SolusVM chooses one of this group." },
-      planName: { label: "Plan name", hint: "The name of the plan in SolusVM. A machine gets its resources from it." },
+      nodeGroup: { label: "Node group ID", hint: "Without a node" },
+      planName: { label: "Plan name" },
       osTemplate: {
         label: "Operating system template",
-        hint: "Without the extension, such as centos-7-x86_64",
+        hint: "Such as centos-7-x86_64",
       },
       ips: { label: "IPv4 addresses" },
     },
@@ -43,7 +43,7 @@ export const texts = Plugin.texts({
     about: "虚拟机",
     access: {
       user: {
-        name: { label: "API ID", hint: "在 SolusVM 的 Configuration > API Access 中为本服务器的 IP 地址添加。" },
+        name: { label: "API ID" },
         secret: { label: "API 密钥" },
       },
     },
@@ -53,11 +53,11 @@ export const texts = Plugin.texts({
         choices: { openvz: "OpenVZ", xen: "Xen", "xen hvm": "Xen HVM", kvm: "KVM" },
       },
       node: { label: "节点", hint: "留空：节点组中的节点" },
-      nodeGroup: { label: "节点组 ID", hint: "未指定节点时，SolusVM 会从该组中选择一个节点。" },
-      planName: { label: "方案名称", hint: "SolusVM 中方案的名称。机器的资源取自该方案。" },
+      nodeGroup: { label: "节点组 ID", hint: "未指定节点时" },
+      planName: { label: "方案名称" },
       osTemplate: {
         label: "操作系统模板",
-        hint: "不含扩展名，例如 centos-7-x86_64",
+        hint: "例如 centos-7-x86_64",
       },
       ips: { label: "IPv4 地址数" },
     },
@@ -67,7 +67,7 @@ export const texts = Plugin.texts({
     about: "虛擬機器",
     access: {
       user: {
-        name: { label: "API ID", hint: "在 SolusVM 的 Configuration > API Access 中為本伺服器的 IP 位址新增。" },
+        name: { label: "API ID" },
         secret: { label: "API 金鑰" },
       },
     },
@@ -77,11 +77,11 @@ export const texts = Plugin.texts({
         choices: { openvz: "OpenVZ", xen: "Xen", "xen hvm": "Xen HVM", kvm: "KVM" },
       },
       node: { label: "節點", hint: "留空：節點群組中的節點" },
-      nodeGroup: { label: "節點群組 ID", hint: "未指定節點時，SolusVM 會從該群組中選擇一個節點。" },
-      planName: { label: "方案名稱", hint: "SolusVM 中方案的名稱。機器的資源取自該方案。" },
+      nodeGroup: { label: "節點群組 ID", hint: "未指定節點時" },
+      planName: { label: "方案名稱" },
       osTemplate: {
         label: "作業系統範本",
-        hint: "不含副檔名，例如 centos-7-x86_64",
+        hint: "例如 centos-7-x86_64",
       },
       ips: { label: "IPv4 位址數" },
     },
@@ -93,7 +93,6 @@ export const texts = Plugin.texts({
       user: {
         name: {
           label: "API ID",
-          hint: "SolusVM の Configuration > API Access で、このサーバーの IP アドレスに対して追加します。",
         },
         secret: { label: "API キー" },
       },
@@ -106,12 +105,12 @@ export const texts = Plugin.texts({
       node: { label: "ノード", hint: "空欄：グループのノード" },
       nodeGroup: {
         label: "ノードグループ ID",
-        hint: "ノードを指定しない場合、SolusVM がこのグループからノードを選びます。",
+        hint: "ノード未指定時",
       },
-      planName: { label: "プラン名", hint: "SolusVM のプラン名です。マシンのリソースはこのプランから取られます。" },
+      planName: { label: "プラン名" },
       osTemplate: {
         label: "OS のテンプレート",
-        hint: "拡張子なし（例：centos-7-x86_64）",
+        hint: "例：centos-7-x86_64",
       },
       ips: { label: "IPv4 アドレス数" },
     },
@@ -123,7 +122,6 @@ export const texts = Plugin.texts({
       user: {
         name: {
           label: "API-ID",
-          hint: "In SolusVM unter Configuration > API Access, für die IP-Adresse dieses Servers angelegt.",
         },
         secret: { label: "API-Schlüssel" },
       },
@@ -137,14 +135,13 @@ export const texts = Plugin.texts({
         label: "Knoten",
         hint: "Leer: ein Knoten der Gruppe",
       },
-      nodeGroup: { label: "Knotengruppen-ID", hint: "Ist kein Knoten genannt, wählt SolusVM einen aus dieser Gruppe." },
+      nodeGroup: { label: "Knotengruppen-ID", hint: "Ohne Node" },
       planName: {
         label: "Name des Plans",
-        hint: "Der Name des Plans in SolusVM. Eine Maschine erhält daraus ihre Ressourcen.",
       },
       osTemplate: {
         label: "Betriebssystem-Vorlage",
-        hint: "Ohne Dateiendung, zum Beispiel centos-7-x86_64",
+        hint: "Zum Beispiel centos-7-x86_64",
       },
       ips: { label: "IPv4-Adressen" },
     },
@@ -156,7 +153,6 @@ export const texts = Plugin.texts({
       user: {
         name: {
           label: "ID d’API",
-          hint: "Dans SolusVM, sous Configuration > API Access, ajouté pour l’adresse IP de ce serveur.",
         },
         secret: { label: "Clé d’API" },
       },
@@ -172,12 +168,12 @@ export const texts = Plugin.texts({
       },
       nodeGroup: {
         label: "Identifiant du groupe de nœuds",
-        hint: "Si aucun nœud n’est indiqué, SolusVM en choisit un dans ce groupe.",
+        hint: "Sans nœud",
       },
-      planName: { label: "Nom du plan", hint: "Le nom du plan dans SolusVM. Une machine en reçoit ses ressources." },
+      planName: { label: "Nom du plan" },
       osTemplate: {
         label: "Modèle de système d’exploitation",
-        hint: "Sans l’extension, par exemple centos-7-x86_64",
+        hint: "Par exemple centos-7-x86_64",
       },
       ips: { label: "Adresses IPv4" },
     },
@@ -189,7 +185,6 @@ export const texts = Plugin.texts({
       user: {
         name: {
           label: "ID da API",
-          hint: "No SolusVM, em Configuration > API Access, adicionado para o endereço IP deste servidor.",
         },
         secret: { label: "Chave de API" },
       },
@@ -205,12 +200,12 @@ export const texts = Plugin.texts({
       },
       nodeGroup: {
         label: "ID do grupo de nós",
-        hint: "Quando nenhum nó é informado, o SolusVM escolhe um deste grupo.",
+        hint: "Sem nó",
       },
-      planName: { label: "Nome do plano", hint: "O nome do plano no SolusVM. A máquina recebe dele seus recursos." },
+      planName: { label: "Nome do plano" },
       osTemplate: {
         label: "Modelo de sistema operacional",
-        hint: "Sem a extensão, por exemplo centos-7-x86_64",
+        hint: "Por exemplo centos-7-x86_64",
       },
       ips: { label: "Endereços IPv4" },
     },

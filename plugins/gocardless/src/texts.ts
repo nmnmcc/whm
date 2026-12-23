@@ -15,12 +15,11 @@ export const texts = Plugin.texts({
     settings: {
       sandbox: {
         label: "Test environment",
-        hint: "Uses api-sandbox.gocardless.com, which requires a separate account.",
+        hint: "api-sandbox.gocardless.com",
       },
-      accessToken: { label: "Access token", hint: "An access token of GoCardless with read and write access." },
+      accessToken: { label: "Access token", hint: "Read-write access" },
       webhookSecret: {
         label: "Webhook signing secret",
-        hint: "Create a webhook endpoint at GoCardless with the address from above. Then copy its secret.",
       },
     },
   }),
@@ -29,11 +28,10 @@ export const texts = Plugin.texts({
     about: "直接扣款，续费使用同一授权",
     pay: "通过银行直接扣款付款",
     settings: {
-      sandbox: { label: "测试环境", hint: "使用 api-sandbox.gocardless.com，需要单独的账户。" },
-      accessToken: { label: "访问令牌", hint: "具有读写权限的 GoCardless 访问令牌。" },
+      sandbox: { label: "测试环境" },
+      accessToken: { label: "访问令牌" },
       webhookSecret: {
         label: "Webhook 签名密钥",
-        hint: "在 GoCardless 使用上方的地址创建 Webhook 端点，然后复制其密钥。",
       },
     },
   }),
@@ -42,11 +40,10 @@ export const texts = Plugin.texts({
     about: "直接扣款，續費使用同一授權",
     pay: "透過銀行直接扣款付款",
     settings: {
-      sandbox: { label: "測試環境", hint: "使用 api-sandbox.gocardless.com，需要另外的帳戶。" },
-      accessToken: { label: "存取權杖", hint: "具有讀寫權限的 GoCardless 存取權杖。" },
+      sandbox: { label: "測試環境" },
+      accessToken: { label: "存取權杖" },
       webhookSecret: {
         label: "Webhook 簽署密鑰",
-        hint: "在 GoCardless 使用上方的位址建立 Webhook 端點，然後複製其密鑰。",
       },
     },
   }),
@@ -55,14 +52,12 @@ export const texts = Plugin.texts({
     about: "口座振替、更新も同じ依頼書で",
     pay: "口座振替で支払う",
     settings: {
-      sandbox: { label: "テスト環境", hint: "api-sandbox.gocardless.com を使います。別のアカウントが必要です。" },
+      sandbox: { label: "テスト環境" },
       accessToken: {
         label: "アクセストークン",
-        hint: "読み取りと書き込みの権限を持つ GoCardless のアクセストークンです。",
       },
       webhookSecret: {
         label: "Webhook の署名シークレット",
-        hint: "GoCardless で上記のアドレスを使って Webhook のエンドポイントを作成し、そのシークレットをコピーしてください。",
       },
     },
   }),
@@ -73,12 +68,10 @@ export const texts = Plugin.texts({
     settings: {
       sandbox: {
         label: "Testumgebung",
-        hint: "Verwendet api-sandbox.gocardless.com, wofür ein eigenes Konto nötig ist.",
       },
-      accessToken: { label: "Zugriffstoken", hint: "Ein Zugriffstoken von GoCardless mit Lese- und Schreibzugriff." },
+      accessToken: { label: "Zugriffstoken" },
       webhookSecret: {
         label: "Signaturschlüssel des Webhooks",
-        hint: "Legen Sie bei GoCardless einen Webhook-Endpunkt mit der Adresse von oben an. Kopieren Sie dann sein Secret.",
       },
     },
   }),
@@ -89,15 +82,12 @@ export const texts = Plugin.texts({
     settings: {
       sandbox: {
         label: "Environnement de test",
-        hint: "Utilise api-sandbox.gocardless.com, qui demande un compte distinct.",
       },
       accessToken: {
         label: "Jeton d’accès",
-        hint: "Un jeton d’accès de GoCardless avec accès en lecture et en écriture.",
       },
       webhookSecret: {
         label: "Clé de signature du webhook",
-        hint: "Créez chez GoCardless un endpoint de webhook avec l’adresse ci-dessus. Copiez ensuite son secret.",
       },
     },
   }),
@@ -106,14 +96,12 @@ export const texts = Plugin.texts({
     about: "Débito direto, renovações pela mesma autorização",
     pay: "Pagar por débito em conta",
     settings: {
-      sandbox: { label: "Ambiente de testes", hint: "Usa api-sandbox.gocardless.com, que exige uma conta separada." },
+      sandbox: { label: "Ambiente de testes" },
       accessToken: {
         label: "Token de acesso",
-        hint: "Um token de acesso da GoCardless com permissão de leitura e escrita.",
       },
       webhookSecret: {
         label: "Chave de assinatura do webhook",
-        hint: "Crie na GoCardless um endpoint de webhook com o endereço acima. Depois, copie o segredo dele.",
       },
     },
   }),

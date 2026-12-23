@@ -2,12 +2,12 @@
  * What staff do with a ticket besides answering it: who takes care of it, whom
  * it belongs to, what its messages say, and which tickets are one.
  */
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
-import type { AdminId, TicketId, TicketReplyId } from "#domain/Ids";
+import type { TicketId, TicketReplyId } from "#domain/Ids";
 import type {
   CopiesInput,
   TicketRemoval,
@@ -18,16 +18,18 @@ import type {
   TicketsHandling,
   TicketSplit,
 } from "#domain/Support";
+import { withTags } from "#domain/Text";
 import { TicketField } from "#domain/Vocabulary";
 import { statusName } from "#localization/Statuses";
 
+import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Incoming from "./Incoming.ts";
-import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
+import * as Sendings from "./Sendings.ts";
 import {
   askOpinion,
   asStaff,
@@ -42,6 +44,7 @@ import {
   seenBy,
   settle,
   state as stateShown,
+  tellAssignee,
   tellRequester,
   type Ticket,
   update,
@@ -49,7 +52,8 @@ import {
 } from "./Support.ts";
 import * as TicketFields from "./TicketFields.ts";
 
-const { emailLogs, incomingMails, ticketAliases, ticketPlans, ticketReplies, tickets, ticketWatchers } = tables;
+const { emailLogs, incomingMails, ticketAliases, ticketDrafts, ticketPlans, ticketReplies, tickets, ticketWatchers } =
+  tables;
 
 type Described = Readonly<Record<TicketField, string | null>>;
 
@@ -121,15 +125,6 @@ export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, ch
   yield* askOpinion(ticket);
 });
 
-/** Tells an administrator that a colleague has given them a ticket, if they want such mails. */
-export const tellAssignee = Effect.fnUntraced(function* (ticketId: TicketId, assigneeId: AdminId) {
-  const { read } = yield* Database;
-  const { notices } = yield* asked(
-    read.query.admins.findFirst({ where: { id: assigneeId }, columns: { notices: true } }),
-  );
-  if (Array.contains(notices, "tickets")) yield* mailAdmin(assigneeId, { _tag: "StaffAssignment", ticketId });
-});
-
 /** Files a ticket in another way. */
 export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ...values }: TicketEditInput) {
   const { assigneeId, serviceId } = values;
@@ -141,10 +136,10 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ..
           ? new NotFound()
           : ofAccount(ticket.customerId)(checkService(serviceId));
       }
+      const isGiven = Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId;
+      if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
       yield* changing(ticket, Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values));
-      if (Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId && assigneeId !== adminId) {
-        yield* tellAssignee(id, assigneeId);
-      }
+      if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
     }),
     seen,
   );
@@ -321,6 +316,19 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
           .values(Array.map(watching, ({ adminId }) => ({ ticketId: id, adminId })))
           .onConflictDoNothing();
       }
+      yield* Sendings.giveUp(formerIds);
+      // Of what somebody has begun in several of them, the latest stays.
+      const begun = yield* writer
+        .select()
+        .from(ticketDrafts)
+        .where(inArray(ticketDrafts.ticketId, formerIds))
+        .orderBy(desc(ticketDrafts.changedAt));
+      if (Array.isReadonlyArrayNonEmpty(begun)) {
+        yield* writer
+          .insert(ticketDrafts)
+          .values(Array.map(begun, (draft) => ({ ...draft, ticketId: id })))
+          .onConflictDoNothing();
+      }
       yield* writer.delete(tickets).where(inArray(tickets.id, formerIds));
       yield* writer.insert(ticketAliases).values(
         Array.map(others, (other) => ({
@@ -340,7 +348,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
           Option.getOrNull,
         ),
         copies: withCopies([], Array.flatMap(all, Struct.get("copies"))),
-        tags: Array.dedupe(Array.flatMap(all, Struct.get("tags"))),
+        tags: withTags(ticket.tags, Array.flatMap(others, Struct.get("tags"))),
         pinned: Array.some(all, Struct.get("pinned")),
       });
       yield* settle(id);
@@ -373,6 +381,7 @@ export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replie
           "guestName",
           "language",
           "serviceId",
+          "source",
         ]),
         ...values,
         status: last.author === "staff" ? "answered" : "open",

@@ -44,8 +44,8 @@ how long a line can be is a setting of its own. So nobody can stop wsctl with a 
 
 A password is sealed as [every secret](security.md#secrets), and nobody sees it by accident: the pages only show that one is
 there, and it is in no mail, no notification, no list and no file of personal data. Staff see it when they ask for it, and the
-activity log keeps that they did. For that they need the permission **Decide who can sign in and who gets mails** with a customer,
-**See and set passwords and transfer codes, sign in to panels** with a service, and **Change** of **Support** with a ticket.
+activity log keeps that they did. For that they need the permission **Sign-in and contacts** with a customer,
+**Passwords and transfer codes** with a service, and **Change** of **Support** with a ticket.
 
 ## Fields of customers
 

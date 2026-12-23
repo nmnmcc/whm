@@ -424,7 +424,7 @@ export const ProductInputs = <M>(
               {
                 label: own.renewAheadDays,
                 hint: own.renewAheadDaysHint,
-                unit: (days) => texts.setup.settings.units.beforeDue(words.format.count(days)),
+                unit: (days) => texts.setup.settings.units.days(words.format.count(days)),
               },
             ),
         ),

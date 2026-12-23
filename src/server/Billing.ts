@@ -47,7 +47,7 @@ import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing, given } from "./database/Search.ts";
+import { after, containing, given, naming } from "./database/Search.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
@@ -248,8 +248,8 @@ const failureOf = Effect.fnUntraced(function* (id: InvoiceId) {
   const found = yield* read.query.activities.findFirst({
     columns: { activity: true, createdAt: true },
     where: {
-      RAW: ({ activity }) =>
-        sql`${Ledger.isAbout(activity, id)} and ${activity}->>'_tag' in ('ChargeFailed', 'PaymentFailed')`,
+      RAW: ({ activity, names }) =>
+        sql`${naming(names, [id])} and ${activity}->>'_tag' in ('ChargeFailed', 'PaymentFailed')`,
     },
     orderBy: { id: "desc" },
   });
@@ -302,7 +302,7 @@ export const log = Effect.fn("Billing.log")(function* (id: InvoiceId, before?: A
   yield* asked(read.query.invoices.findFirst({ where: { id }, columns: { id: true } }));
   const found = yield* read.query.activities.findMany({
     ...Logs.entry,
-    where: { id: after(before), RAW: ({ activity }) => Ledger.isAbout(activity, id) },
+    where: { id: after(before), RAW: ({ names }) => naming(names, [id]) },
     limit: size + 1,
   });
   return pageOf(Array.map(found, Logs.entryOf));

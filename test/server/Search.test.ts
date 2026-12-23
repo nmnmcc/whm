@@ -104,7 +104,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
 
       const as = (name: string, permissions: ReadonlyArray<Permission>, departments = Array.empty<typeof sales>()) =>
         Effect.gen(function* () {
-          const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions }));
+          const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions, overview: [] }));
           return Desk.asAdmin(yield* Desk.addAdmin(name, departments, { roleId }));
         });
       const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
@@ -144,7 +144,8 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       const plans = Effect.gen(function* () {
         // An empty table is read as a whole otherwise.
         yield* client`set local enable_seqscan = off`;
-        return yield* Effect.forEach(Record.values(Search.places), ({ table, text }) =>
+        // Servers are too few for an index to be of use.
+        return yield* Effect.forEach(Record.values(Record.remove(Search.places, "Server")), ({ table, text }) =>
           Stream.runCollect(
             stream(sql`explain select ${table.id} from ${table} where ${matching("Müller GmbH", text)}`).pipe(
               Stream.mapEffect((row) => Schema.decodeUnknownEffect(Line)(row)),
@@ -163,6 +164,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         "orders_searchable",
         "quotes_searchable",
         "tickets_searchable",
+        "projects_searchable",
         "transactions_searchable",
         "pay_methods_searchable",
         "mistakes_searchable",

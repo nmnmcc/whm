@@ -62,6 +62,14 @@ export const mail: Messages["mail"] = {
         "如果这不是您本人的操作，可能有他人能够以您的名义登录。请立即设置新密码，并与我们联系。",
       ),
     },
+    NewSignIn: {
+      subject: "{{company}} 有新的登录",
+      body: letter(
+        "有人使用您此前未在 {{company}} 用过的浏览器，以您的名义登录。",
+        "时间：{{at}}\n设备：{{device}}\n网络地址：{{origin}}",
+        "如果是您本人，则无需任何操作。如果不是，请立即设置新密码，并在其他所有位置退出登录：\n{{link}}",
+      ),
+    },
     AddressChanged: {
       subject: "您的电子邮箱已更改",
       body: letter(
@@ -418,6 +426,24 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffReplyDue: {
+      subject: "回复期限 {{dueBy}}：{{subject}}",
+      body: paragraphs(
+        "工单 {{ticket}} 须在 {{dueBy}} 前回复。等待回复的消息来自 {{customer}}：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffAnswerUnsent: {
+      subject: "未发送：对“{{subject}}”的回复",
+      body: paragraphs(
+        "您在 {{customer}} 的工单 {{ticket}} 中的回复没有发送，已作为草稿保留在工单中。",
+        "原因：{{reason}}",
+        "工单中的最新消息：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "动态：{{subject}}",
       body: paragraphs("{{actor}} 更新了您关注的工单 {{ticket}}：", "{{event}}", "{{message}}", "{{link}}"),
@@ -526,6 +552,14 @@ export const mail: Messages["mail"] = {
         "发往该地址的邮件很可能没有人阅读。一个月内，该地址再有邮件退回，将不再通知您。邮件详情：\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "邮件活动已停止：{{event}}",
+      body: paragraphs(
+        "邮件活动“{{event}}”没有继续发送。",
+        "原因：{{reason}}",
+        "问题解决后，您可以在此开始或继续发送：\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "以 {{email}} 登录失败次数过多",
       body: paragraphs(
@@ -566,11 +600,13 @@ export const mail: Messages["mail"] = {
     see_quote: "查看报价单",
     see_service: "查看服务",
     see_mail: "查看邮件",
+    see_campaign: "打开邮件活动",
     see_servers: "查看服务器",
     see_statement: "查看对账单",
     see_ticket: "打开工单",
     see_todo: "打开待办事项",
     sign_in: "登录",
+    see_sign_ins: "查看登录情况",
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,
@@ -590,6 +626,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "已采用：", open: "等待您决定：", more: "页面上还有更多。" },
   fault: "wsctl 出错；详情见程序日志",
+  undelivered: (failed, of) => `${of} 封邮件中有 ${failed} 封未送达`,
   renewal: {
     automatic: (price) => `付款后域名即会续费，费用为 ${price}。`,
     paid: "续费款项已支付，我们会为您办理续费，您无需任何操作。",

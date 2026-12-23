@@ -72,7 +72,7 @@ export const auditor = Effect.fn("auditor")(function* () {
   yield* enter(office, "staff", staffEmail);
   const { admins } = office.staff;
   const roleId = yield* admins.addRole({
-    payload: yield* given(RoleInput, { name: "Auditors", permissions: looking }),
+    payload: yield* given(RoleInput, { name: "Auditors", permissions: looking, overview: [] }),
   });
   const email = "nia@example.com";
   yield* admins.add({
