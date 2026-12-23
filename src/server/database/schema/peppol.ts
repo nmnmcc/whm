@@ -29,7 +29,7 @@ export const deliveries = snakeCase.table(
     /** The access point that has it, and its name there, once it was handed over. The name outlives the access point. */
     accessPoint: text()
       .$type<AccessPointName>()
-      .references(() => accessPoints.name, { onDelete: "set null" }),
+      .references(() => accessPoints.name),
     reference: text(),
     /** When the access point is asked again what has become of it, as long as it is on its way. */
     dueAt: instant(),

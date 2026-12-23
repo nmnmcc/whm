@@ -1,0 +1,7 @@
+ALTER TABLE "customers" DROP CONSTRAINT "customers_gateway_gateways_name_fkey", ADD CONSTRAINT "customers_gateway_gateways_name_fkey" FOREIGN KEY ("gateway") REFERENCES "gateways"("name");--> statement-breakpoint
+ALTER TABLE "pay_methods" DROP CONSTRAINT "pay_methods_gateway_gateways_name_fkey", ADD CONSTRAINT "pay_methods_gateway_gateways_name_fkey" FOREIGN KEY ("gateway") REFERENCES "gateways"("name");--> statement-breakpoint
+ALTER TABLE "deliveries" DROP CONSTRAINT "deliveries_access_point_access_points_name_fkey", ADD CONSTRAINT "deliveries_access_point_access_points_name_fkey" FOREIGN KEY ("access_point") REFERENCES "access_points"("name");--> statement-breakpoint
+ALTER TABLE "domains" DROP CONSTRAINT "domains_gateway_gateways_name_fkey", ADD CONSTRAINT "domains_gateway_gateways_name_fkey" FOREIGN KEY ("gateway") REFERENCES "gateways"("name");--> statement-breakpoint
+ALTER TABLE "invoices" DROP CONSTRAINT "invoices_gateway_gateways_name_fkey", ADD CONSTRAINT "invoices_gateway_gateways_name_fkey" FOREIGN KEY ("gateway") REFERENCES "gateways"("name");--> statement-breakpoint
+ALTER TABLE "services" DROP CONSTRAINT "services_gateway_gateways_name_fkey", ADD CONSTRAINT "services_gateway_gateways_name_fkey" FOREIGN KEY ("gateway") REFERENCES "gateways"("name");--> statement-breakpoint
+ALTER TABLE "ways" DROP CONSTRAINT "ways_gateway_gateways_name_fkey", ADD CONSTRAINT "ways_gateway_gateways_name_fkey" FOREIGN KEY ("gateway") REFERENCES "gateways"("name");

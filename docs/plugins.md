@@ -94,14 +94,34 @@ each one that cannot be loaded, with the reasons, and so does [`doctor`](install
   tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Left by
   plugins that are gone**, with **Forget**, which deletes them. What wsctl has booked stays as it is: a payment keeps the
-  name of its provider for ever. The payment methods that customers kept at a provider go with it, as nobody can charge
-  them any more.
+  name of its provider for ever.
 
 A plugin cannot go while something needs it, as a server without its panel or a domain without its registrar could only
 fail. `wsctl migrate` then changes nothing, names what is in the way, and `wsctl serve` does not start: servers and
 products of a panel, extensions and domains of a registrar, invoices on their way through an access point, and whatever is
 still switched on. Install the plugin again, move them elsewhere or let them end, switch it off, and remove it after
-that. Domains and services that have ended keep nothing in the way.
+that.
+
+Other records can do without the plugin, but would lose what they say of it:
+
+- the payment methods that customers keep at a provider, and how customers see it, as you have set it up,
+- that a provider was chosen for a customer, a service, a domain or an invoice,
+- at which registrar a domain was that has ended,
+- to which access point a document was handed.
+
+A plugin can also be gone by mistake, as when its name got lost from `WSCTL_PLUGINS`. So `wsctl migrate` changes nothing
+here either, and says how many there are of each. If the plugin is to go for good, name each of its modules that the
+message names:
+
+```bash
+wsctl migrate --forget our-bank
+```
+
+With Docker, that is `docker compose run --rm migrate migrate --forget our-bank`. The payment methods, and how
+customers see the provider, are then deleted, and the other records name no module any more. Only [going
+back](operating.md#go-back) to the moment before undoes that. The provider does not hear of it, as nobody can speak to it any
+more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
+installed.
 
 Each module of a plugin is set up and switched on by itself, under **Setup**: payment providers, tax authorities,
 registrars and access points each have their page, and a panel is chosen with a new server.
