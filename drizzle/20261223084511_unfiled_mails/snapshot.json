@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8810cc5e-16d3-4ba3-83dd-b5bf4da9cab6",
+  "prevIds": [
+    "5fc8205e-4975-453f-b399-19ab628821b5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "taken_mails",
+        "is_filed"
+      ],
+      "writes": [
+        "s|col|public.taken_mails.is_filed",
+        "n|col|public.taken_mails.is_filed",
+        "e|col|public.taken_mails.is_filed"
+      ],
+      "reads": [
+        "n|tbl|public.taken_mails",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "taken_mails",
+        "name": "is_filed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

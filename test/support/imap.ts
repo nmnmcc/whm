@@ -16,6 +16,8 @@ export interface Mailbox {
   readonly mails: Readonly<Record<string, string>>;
   /** Nothing can be changed in it. */
   readonly isReadOnly?: boolean;
+  /** The numbers of mails that it does not give out. */
+  readonly broken?: ReadonlyArray<number>;
 }
 
 /** What the secret of somebody looks like on its way, in both forms. */
@@ -64,8 +66,11 @@ const serve = Effect.fnUntraced(function* (mailbox: Mailbox) {
           start: globalThis.Number(start),
           length: globalThis.Number(length),
         }));
+        if (Option.isSome(part) && Array.some(mailbox.broken ?? [], (uid) => Array.contains(wanted, uid))) {
+          return ["NO Cannot read it"];
+        }
         return [
-          ...Array.map(wanted, (uid) => {
+          ...Array.map(Array.intersection(wanted, uids), (uid) => {
             const text = here[uid] ?? "";
             return Option.match(part, {
               onNone: () => `* ${numberOf(uid)} FETCH (UID ${uid} RFC822.SIZE ${text.length})`,

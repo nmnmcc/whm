@@ -393,6 +393,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Remettre une facture électronique par Peppol",
     mail: "Envoyer un e-mail",
     mailbox: "Relever une boîte aux lettres",
+    file: "Prendre en charge un e-mail",
     usage: "Relever la consommation des services",
     daily: "Travaux quotidiens",
     move: "Déplacer des fichiers",

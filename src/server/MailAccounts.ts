@@ -37,7 +37,7 @@ import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import { consentReturn } from "./Site.ts";
 
-const { departments, mailAccounts } = tables;
+const { departments, mailAccounts, takenMails } = tables;
 
 export type Account = typeof mailAccounts.$inferSelect;
 /** An account, be it stored or about to be, without what lets wsctl in. */
@@ -220,6 +220,11 @@ export const add = Effect.fn("MailAccounts.add")(function* ({ secret, ...input }
 const staysGranted = (before: Account, { address, service }: Plain): boolean =>
   Predicate.isNotNull(before.grant) && before.address === address && Equal.equals(before.service, service);
 
+/** Whether two settings lead to the same mailbox, however wsctl signs in there. */
+const isSameMailbox = (one: Plain, other: Plain): boolean =>
+  userOf(one.service, one.address) === userOf(other.service, other.address) &&
+  serversOf(one.service).imap?.hostname === serversOf(other.service).imap?.hostname;
+
 export const edit = Effect.fn("MailAccounts.edit")(function* (
   id: MailAccountId,
   { secret, ...input }: MailAccountEdit,
@@ -246,6 +251,8 @@ export const edit = Effect.fn("MailAccounts.edit")(function* (
             .returning({ id: mailAccounts.id }),
         ),
       );
+      // The numbers of its mails mean others in another mailbox.
+      if (!isSameMailbox(before, input)) yield* writer.delete(takenMails).where(eq(takenMails.accountId, id));
       yield* saved(id, input, hasAll);
     }),
   );

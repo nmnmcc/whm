@@ -1,6 +1,7 @@
 /** What wsctl takes out of the mailboxes of the departments, and what it leaves there. */
 import { assert, layer } from "@effect/vitest";
 import { Array, Duration, Effect, Option, Redacted, Ref } from "effect";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import type { MailAccountId } from "#domain/Ids";
@@ -9,9 +10,12 @@ import * as Collecting from "#server/Collecting";
 import { Database } from "#server/database/Database";
 import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
+import { maxAttempts } from "#server/Jobs";
+import * as Logs from "#server/Logs";
 import * as MailAccounts from "#server/MailAccounts";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
+import * as Worker from "#server/Worker";
 
 import { addAdmin, addDepartment, telling } from "../support/desk.ts";
 import { letters } from "../support/mail.ts";
@@ -37,6 +41,8 @@ const arrive = (...mails: ReadonlyArray<Uint8Array>) =>
   );
 const keep = (keeps: boolean) =>
   World.Outside.use(({ mailbox }) => Ref.update(mailbox, (content) => ({ ...content, keeps })));
+const hold = (held: ReadonlyArray<number>, hangsUp: boolean) =>
+  World.Outside.use(({ mailbox }) => Ref.update(mailbox, (content) => ({ ...content, held, hangsUp })));
 const left = World.Outside.use(({ mailbox }) =>
   Effect.map(Ref.get(mailbox), ({ mails }) => Array.map(mails, ({ uid }) => uid)),
 );
@@ -99,7 +105,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       const { id } = yield* account;
       yield* arrive(mail("One"));
       yield* keep(true);
-      yield* Collecting.collect(id);
+      assert.include(yield* Effect.flip(Collecting.collect(id)), { reason: "Refused" }, "the staff are told");
       assert.deepStrictEqual([yield* subjects, yield* left], [["One"], [1]]);
       World.isWith(yield* view(id), { trouble: "Nothing is deleted here." });
       yield* keep(false);
@@ -133,6 +139,106 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       yield* tick;
       assert.deepStrictEqual(yield* subjects, ["One"]);
       World.isWith(yield* view(id), { trouble: null });
+    }),
+  );
+
+  test.effect("goes on with the others if a mail cannot be filed, and tries that one again by itself", () =>
+    Effect.gen(function* () {
+      const { id: accountId } = yield* account;
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`alter table tickets add constraint whole check (subject <> 'Broken')`;
+      yield* arrive(mail("Broken"), mail("Broken"), mail("One"));
+      const rounds = Effect.forEach(Array.range(1, 6), () => Effect.andThen(TestClock.adjust("2 minutes"), tick));
+      yield* rounds;
+      yield* arrive(mail("Two"));
+      yield* TestClock.adjust("2 minutes");
+      yield* tick;
+      assert.deepStrictEqual(yield* subjects, ["One", "Two"]);
+      assert.deepStrictEqual(yield* left, [1, 2]);
+      World.isWith(yield* view(accountId), { trouble: null });
+
+      const broken = { _tag: "File", accountId, validity: 1n, uid: 1, size: mail("Broken").length } as const;
+      yield* Worker.handle(broken, maxAttempts);
+      const [failure] = (yield* inquiry(Logs.failures({}))).entries;
+      World.isWith(failure ?? {}, { task: "file", subject: desk, matter: { _tag: "MailAccount", id: accountId } });
+      yield* sql`alter table tickets drop constraint whole`;
+      yield* operation(Logs.retryAll);
+      yield* World.work;
+      yield* rounds;
+      assert.deepStrictEqual(yield* subjects, ["One", "Two", "Broken"]);
+      assert.deepStrictEqual(yield* left, [2]);
+      // Somebody has deleted the other one there, so that nothing is left to do.
+      yield* World.Outside.use(({ mailbox }) => Ref.update(mailbox, (content) => ({ ...content, mails: [] })));
+      yield* Worker.handle({ ...broken, uid: 2 }, 1);
+      yield* Worker.handle({ ...broken, uid: 2 }, 1);
+      assert.deepStrictEqual((yield* inquiry(Logs.failures({}))).entries, []);
+    }),
+  );
+
+  for (const hangsUp of [false, true]) {
+    const how = hangsUp ? "and hangs up instead" : "and still answers";
+    test.effect(`goes on with the others if the server does not give one out, ${how}`, () =>
+      Effect.gen(function* () {
+        const { id } = yield* account;
+        yield* arrive(mail("One"), mail("Two"));
+        yield* hold([1], hangsUp);
+        yield* Collecting.collect(id);
+        yield* Collecting.collect(id);
+        assert.deepStrictEqual([yield* subjects, yield* left], [["Two"], [1]]);
+        World.isWith(yield* view(id), { trouble: null });
+        yield* hold([], hangsUp);
+        yield* World.work;
+        yield* Collecting.collect(id);
+        assert.deepStrictEqual([yield* subjects, yield* left], [["Two", "One"], []]);
+      }),
+    );
+  }
+
+  test.effect("is read as often as ever even if nothing can be deleted there", () =>
+    Effect.gen(function* () {
+      const { id } = yield* account;
+      const round = Effect.andThen(TestClock.adjust("2 minutes"), tick);
+      yield* keep(true);
+      yield* arrive(mail("One"));
+      yield* round;
+      yield* round;
+      yield* arrive(mail("Two"));
+      yield* round;
+      assert.deepStrictEqual(
+        [yield* subjects, yield* left],
+        [
+          ["One", "Two"],
+          [1, 2],
+        ],
+      );
+      World.isWith(yield* view(id), { trouble: "Nothing is deleted here." });
+      assert.lengthOf((yield* inquiry(Logs.failures({}))).entries, 1, "the staff are told once");
+      // One that stays keeps no other from being deleted.
+      yield* keep(false);
+      yield* hold([1], false);
+      yield* round;
+      assert.deepStrictEqual(yield* left, [1]);
+      World.isWith(yield* view(id), { trouble: World.unreachable.detail });
+    }),
+  );
+
+  test.effect("is read from the beginning if the account leads to another", () =>
+    Effect.gen(function* () {
+      const { departmentId, id } = yield* account;
+      const { service } = yield* view(id);
+      yield* keep(true);
+      yield* arrive(mail("One"));
+      yield* Effect.flip(Collecting.collect(id));
+      const edit = (address: Email) => MailAccounts.edit(id, { address, service, departmentId, sends: false });
+      yield* edit(desk);
+      yield* Effect.flip(Collecting.collect(id));
+      assert.deepStrictEqual(yield* subjects, ["One"], "it is the same mailbox");
+      yield* World.Outside.use(({ mailbox }) => Ref.update(mailbox, (content) => ({ ...content, mails: [] })));
+      yield* arrive(mail("Two"));
+      yield* keep(false);
+      yield* edit(Email.make("other@host.example"));
+      yield* Collecting.collect(id);
+      assert.deepStrictEqual([yield* subjects, yield* left], [["One", "Two"], []]);
     }),
   );
 

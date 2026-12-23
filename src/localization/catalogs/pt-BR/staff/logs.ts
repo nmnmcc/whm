@@ -119,6 +119,7 @@ export const logs: StaffTexts["logs"] = {
         "O plugin não concluiu o que faz depois disso. O que aconteceu no wsctl continua como está. Tente de novo. Se acontecer outra vez, relate a quem desenvolve o plugin, com o que diz o log do programa.",
       mailbox:
         "É a resposta do servidor de e-mail. Os e-mails esperam lá até o wsctl conseguir lê-los. Verifique a conta.",
+      file: "Este e-mail não pôde ser recebido. Ele continua na caixa de correio, e os outros não esperam por ele. Tente de novo quando a causa estiver resolvida. Ou responda na própria caixa de correio, exclua-o lá e dispense este item.",
       wsctl: "Parte do trabalho diário falhou. O log do programa traz os detalhes. Nada é feito duas vezes.",
       store:
         "Essa é a resposta do armazenamento de objetos. Verifique o bucket e as chaves dele. Os arquivos ficam onde estão até poderem ser movidos.",

@@ -403,6 +403,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "E-Rechnung über Peppol zustellen",
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",
+    file: "E-Mail aufnehmen",
     usage: "Verbrauch der Dienste abfragen",
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",

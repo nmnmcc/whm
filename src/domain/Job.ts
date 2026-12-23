@@ -117,6 +117,8 @@ export const Job = Schema.TaggedUnion({
   Deliver: { deliveryId: DeliveryId, invoiceId: InvoiceId },
   /** Takes in what has arrived in a mailbox. */
   Mailbox: { accountId: MailAccountId },
+  /** Takes in one mail that could not be taken in together with the others. */
+  File: { accountId: MailAccountId, validity: Schema.BigIntFromString, uid: Schema.Int, size: Schema.Int },
   /** Asks the panel of a server what each of its services uses on a day. */
   Usage: { serverId: ServerId, day: CalendarDate },
   Daily: { runId: DailyRunId },
@@ -155,6 +157,7 @@ export const Task = Schema.Literals([
   "taxRates",
   "deliver",
   "mailbox",
+  "file",
   "usage",
   "daily",
   "look",
@@ -177,6 +180,7 @@ export const taskOf = Job.match({
   TaxRates: (): Task => "taxRates",
   Deliver: (): Task => "deliver",
   Mailbox: (): Task => "mailbox",
+  File: (): Task => "file",
   Usage: (): Task => "usage",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
@@ -202,6 +206,7 @@ export const matterOf = Job.match({
   TaxRates: () => null,
   Look: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
+  File: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   Usage: () => null,
   Daily: () => null,
   Move: () => null,

@@ -382,6 +382,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Peppol での電子請求書の配信",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
+    file: "メールの取り込み",
     usage: "サービスの使用量を取得",
     daily: "日次処理",
     move: "ファイルを移動",

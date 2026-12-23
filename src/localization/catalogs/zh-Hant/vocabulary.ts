@@ -382,6 +382,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "透過 Peppol 送達電子帳單",
     mail: "寄送郵件",
     mailbox: "讀取信箱",
+    file: "接收郵件",
     usage: "讀取服務用量",
     daily: "每日工作",
     move: "移動檔案",

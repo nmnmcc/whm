@@ -51,6 +51,7 @@ type Outside =
   | "accessPoint"
   | "authority"
   | "backup"
+  | "file"
   | "hook"
   | "mail"
   | "mailbox"
@@ -96,6 +97,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   taxIds: "authority",
   taxRates: "rates",
   mailbox: "mailbox",
+  file: "file",
   usage: "panel",
   look: "wsctl",
   daily: "wsctl",
@@ -133,6 +135,7 @@ const places: Readonly<Record<Outside, Place | null>> = {
   backup: { tag: "Backups", href: StaffRoute.Backups.href() },
   prune: { tag: "Backups", href: StaffRoute.Backups.href() },
   mailbox: null,
+  file: null,
   rates: null,
   wsctl: null,
 };

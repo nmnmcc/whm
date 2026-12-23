@@ -495,9 +495,9 @@ const mailboxes = Mailboxes.of({
   open: () =>
     Effect.succeed({
       validity: 1n,
-      waiting: [],
-      isMore: false,
-      read: () => refused("There is no such mail here."),
+      besides: () => Effect.succeed({ mails: [], isMore: false, gone: [] }),
+      read: () => Effect.succeedNone,
+      isOpen: Effect.succeed(true),
       remove: () => Effect.void,
     }),
 });

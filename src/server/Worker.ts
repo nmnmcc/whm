@@ -92,6 +92,7 @@ const perform = Job.match({
   TaxRates: () => TaxRules.follow,
   Deliver: ({ deliveryId }) => Peppol.deliver(deliveryId),
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
+  File: Collecting.file,
   Usage: ({ day, serverId }) => Usage.readServer(serverId, day),
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
@@ -164,6 +165,7 @@ const subjectOf = Job.match({
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
+  File: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Usage: ({ serverId }) =>
     Database.use(({ read }) => read.query.servers.findFirst({ where: { id: serverId } })).pipe(
       asked,

@@ -121,6 +121,7 @@ export const logs: StaffTexts["logs"] = {
         "Die Erweiterung hat nicht zu Ende gebracht, was sie danach tut. Was in wsctl geschehen ist, bleibt bestehen. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es denen, die die Erweiterung entwickeln, zusammen mit dem, was im Protokoll des Programms steht.",
       mailbox:
         "Das ist die Antwort des Mailservers. Die E-Mails warten dort, bis wsctl sie lesen kann. Prüfen Sie das Konto.",
+      file: "Diese eine E-Mail ließ sich nicht aufnehmen. Sie liegt noch im Postfach, und die anderen warten nicht auf sie. Versuchen Sie es erneut, sobald die Ursache behoben ist. Oder beantworten Sie sie im Postfach, löschen Sie sie dort und verwerfen Sie diesen Eintrag.",
       wsctl:
         "Ein Teil der täglichen Aufgaben ist fehlgeschlagen. Das Protokoll des Programms nennt die Einzelheiten. Erledigtes wird nicht doppelt ausgeführt.",
       store:

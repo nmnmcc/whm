@@ -124,6 +124,8 @@ export const takenMails = snakeCase.table(
     /** The numbers of a mailbox mean something else once this has changed. */
     validity: bigint({ mode: "bigint" }).notNull(),
     uid: bigint({ mode: "number" }).notNull(),
+    /** Whether the database has it, so that it is to be deleted there. Otherwise a job of its own is to take it in. */
+    isFiled: boolean().notNull().default(true),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.validity, t.uid] })],
 );

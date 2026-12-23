@@ -50,6 +50,7 @@ const laneOf = Job.match({
   TaxRates: (): Lane => "upkeep",
   Deliver: (): Lane => "work",
   Mailbox: (): Lane => "intake",
+  File: (): Lane => "intake",
   Usage: (): Lane => "upkeep",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",

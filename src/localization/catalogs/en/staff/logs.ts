@@ -118,6 +118,7 @@ export const logs = {
       plugin:
         "The plugin did not finish what it does after this. What happened in wsctl stays as it is. Try again. If it comes back, report it to the makers of the plugin, with what the log of the program says.",
       mailbox: "That is the answer of the mail server. Mails wait there until wsctl can read them. Check the account.",
+      file: "This one mail could not be taken in. It is still in the mailbox, and the others do not wait for it. Try again once the cause is gone. Or answer it in the mailbox, delete it there, and dismiss this.",
       wsctl:
         "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",
       store:
