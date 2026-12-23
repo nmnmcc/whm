@@ -184,6 +184,16 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       yield* visit("192.0.2.1");
       yield* visit("192.0.2.1");
       yield* visit("192.0.2.2");
+      // Whoever has followed the link of another one counts for this one all the same.
+      const other = yield* World.addCustomer();
+      yield* World.onAccount(other.id, Affiliates.join());
+      const otherView = Effect.flatMap(inquiry(ofAccount(other.id)(Affiliates.view)), Effect.fromNullishOr);
+      yield* visit("192.0.2.1", (yield* otherView).code);
+      assert.strictEqual((yield* otherView).visitors, 1);
+      // Nobody counts while there is no programme.
+      yield* World.setRules({ affiliates: false });
+      yield* visit("192.0.2.4");
+      yield* World.setRules({ affiliates: true });
       assert.isTrue(Schema.is(NotFound)(yield* Effect.flip(visit("192.0.2.3", "nobody"))));
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { visitors: 2 });
     }),

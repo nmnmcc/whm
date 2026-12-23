@@ -39,6 +39,7 @@ import {
   asked,
   auditAccount,
   first,
+  inquiry,
   known,
   Office,
   operation,
@@ -349,15 +350,15 @@ export const staffPayoutList = Effect.fn("Affiliates.staffPayoutList")((id: Affi
   selectPayouts({ id }, filter),
 );
 
-/** Counts someone who has followed the link of an affiliate. A visitor counts once a day. */
+/** Counts someone who has followed the link of an affiliate: once a day for each of them, and only while there is a programme. */
 export const visit = Effect.fn("Affiliates.visit")(function* (code: string) {
   const { read } = yield* Database;
   const { ip } = columns(yield* Actor);
   const { id } = yield* asked(
     Effect.orDie(read.query.affiliates.findFirst({ where: { code }, columns: { id: true } })),
   );
-  const isNew = yield* Limits.isFirst(["affiliate", Limits.visitorOf(ip)], "1 day");
-  if (!isNew) return;
+  const { settings } = yield* inquiry(Office);
+  if (!settings.affiliates || !(yield* Limits.isFirst(["affiliate", id, Limits.visitorOf(ip)], "1 day"))) return;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
