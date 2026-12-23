@@ -61,8 +61,8 @@ const differing = Effect.fnUntraced(function* (plugins: ReadonlyArray<Checked>) 
   return { added: Array.flatMap(each, Struct.get("added")), gone: Array.flatMap(each, Struct.get("gone")) };
 });
 
-/** Drivers that are gone and still needed. */
-class StillNeeded extends Data.TaggedError("StillNeeded")<{ readonly message: string }> {}
+/** Drivers that are gone and still needed. Whoever removed their plugins has to put them back first. */
+export class StillNeeded extends Data.TaggedError("StillNeeded")<{ readonly message: string }> {}
 
 const Needs = Schema.Array(Schema.Struct({ what: Schema.String, times: Schema.Int }));
 

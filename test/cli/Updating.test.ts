@@ -48,6 +48,31 @@ const guestbook = {
     "create schema guestbook;--> statement-breakpoint\ncreate table guestbook.guests (name text not null);",
 };
 
+/** A plugin that brings a registrar. */
+const nameShop = {
+  "package.json": `{
+    "name": "wsctl-name-shop",
+    "version": "1.0.0",
+    "type": "module",
+    "exports": "./index.js",
+    "peerDependencies": { "@nmnmcc/wsctl": "*", "effect": "*" }
+  }`,
+  "index.js": `
+    import { Failure, Plugin, Registrar } from "@nmnmcc/wsctl/plugin";
+    import { Schema } from "effect";
+
+    const settings = Schema.Struct({});
+    const open = () => Failure.unsupported("Nobody sells here.");
+    const words = { label: "Name Shop", about: "Sells names.", settings: {} };
+
+    export default Plugin.make({
+      name: "name-shop",
+      texts: { en: { about: "Sells names.", registrars: { names: words } } },
+      provides: { registrars: { names: Registrar.make({ settings, abilities: [], fields: {}, open }) } },
+    });
+  `,
+};
+
 const write = Effect.fnUntraced(function* (directory: string, written: Readonly<Record<string, string>>) {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -175,6 +200,41 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
         assert.strictEqual((yield* run(["migrate"], env, next)).code, 0);
         assert.strictEqual((yield* run(["rollback", "--yes"], env, next)).code, 0);
         assert.deepStrictEqual(yield* names(env), ["Grace"]);
+      }),
+    patience,
+  );
+
+  it.effect(
+    "does not let a plugin go whose registrar is still in use",
+    () =>
+      Effect.gen(function* () {
+        const files = yield* FileSystem.FileSystem;
+        const plugin = yield* files.makeTempDirectoryScoped();
+        yield* write(plugin, nameShop);
+        const here = yield* release("1.0.0");
+        const without = yield* installedBy(here);
+        const env = { ...without, WSCTL_PLUGINS: plugin };
+        assert.include((yield* run(["serve"], env, here)).err, "name-shop/names");
+        assert.strictEqual((yield* run(["migrate"], env, here)).code, 0);
+        yield* meddle(
+          env,
+          (sql) => sql`insert into settings (key, value) values ('registrar:names', '{"enabled":true,"sealed":""}')`,
+        );
+
+        assert.deepStrictEqual(yield* run(["migrate"], without, here), {
+          out: "",
+          err:
+            "Plugins are gone whose modules are still needed:\n" +
+            "  the registrar names of name-shop (it is switched on)\n" +
+            "Install them again. Then move what needs these modules elsewhere and switch them off, before you remove them.\n" +
+            "Everything is as it was.\n",
+          code: 78,
+        });
+        assert.include((yield* run(["serve"], without, here)).err, "name-shop/names");
+
+        yield* meddle(env, (sql) => sql`delete from settings where key = 'registrar:names'`);
+        assert.strictEqual((yield* run(["migrate"], without, here)).code, 0);
+        yield* serving(without, here);
       }),
     patience,
   );
