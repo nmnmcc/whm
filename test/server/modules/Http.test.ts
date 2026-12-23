@@ -81,6 +81,21 @@ layer(clients, { excludeTestServices: true })("Requests to other systems", (test
       }),
     ),
   );
+
+  test.effect("know a server that they trust on every connection, however soon they come again", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { pinned } = yield* Http;
+        // Whoever comes again may resume the session that was agreed on, and is not shown the certificate then. The name
+        // localhost would hide it: nobody answers at its first address, and the session is lost with that attempt.
+        const request = HttpClientRequest.get(`https://127.0.0.1:${yield* portOf(yield* fresh)}/`, {
+          headers: { connection: "close" },
+        });
+        const answers = yield* Effect.replicateEffect(exchange(pinned(fingerprint), request), 5);
+        assert.deepStrictEqual(Array.map(answers, Struct.get("text")), Array.replicate("yes", 5));
+      }),
+    ),
+  );
 });
 
 /** A server on this machine, and which of its pages were asked for. */

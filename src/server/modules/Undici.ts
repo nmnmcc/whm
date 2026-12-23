@@ -24,7 +24,11 @@ export const clientOf = (
   );
 
 /** How a client connects, with the certificate of the other side checked or not. */
-type Connecting = (options: { readonly rejectUnauthorized: boolean }) => buildConnector.connector;
+type Connecting = (options: {
+  readonly rejectUnauthorized: boolean;
+  /** How many sessions are kept, with which a later connection to the same server is made sooner. */
+  readonly maxCachedSessions?: number;
+}) => buildConnector.connector;
 
 /**
  * Connects to a server that shows the certificate with this fingerprint,
@@ -32,7 +36,8 @@ type Connecting = (options: { readonly rejectUnauthorized: boolean }) => buildCo
  * otherwise, as it is trusted as it is.
  */
 const pinnedTo = (certificate: Fingerprint | null, connecting: Connecting): buildConnector.connector => {
-  const connect = connecting({ rejectUnauthorized: false });
+  // A connection that resumes the session of an earlier one is not shown any certificate, so each begins anew.
+  const connect = connecting({ rejectUnauthorized: false, maxCachedSessions: 0 });
   return (options, callback) =>
     connect(options, (error, socket) => {
       if (error !== null) return callback(error, null);
