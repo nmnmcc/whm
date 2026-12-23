@@ -74,7 +74,8 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       // Somebody who reads Japanese opens the bill that a mail is about.
       yield* asked(() =>
         page
-          .getByRole("button", { name: /請求書.*aoi@example\.com/u })
+          .locator(".mails-list li", { hasText: "aoi@example.com" })
+          .getByRole("button", { name: /請求書/u })
           .first()
           .click(),
       );

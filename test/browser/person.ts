@@ -1,6 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
-import { Array, Cause, Effect, pipe, Record, Schedule, String, Struct } from "effect";
+import { Array, Cause, Effect, MutableRef, pipe, Record, Schedule, String, Struct } from "effect";
 import {
   type Browser,
   type BrowserContext,
@@ -33,12 +33,54 @@ export const visitor = (browser: Browser, options: BrowserContextOptions) =>
   );
 
 /**
+ * Has a page be left only once it is calm: its scripts have begun, and nothing was on its way to it for as long as
+ * Playwright waits, too, before it calls the network idle. What a page asks for once its leaving has begun, WebKit refuses
+ * and calls an error of the page. One that never becomes calm is left all the same.
+ */
+const staying = (page: Page): Page => {
+  const requests = MutableRef.make({ open: 0, last: Number.NEGATIVE_INFINITY });
+  const noting = (change: number) => () =>
+    MutableRef.update(requests, ({ open }) => ({ open: open + change, last: performance.now() }));
+  page.on("request", noting(1));
+  page.on("requestfinished", noting(-1));
+  page.on("requestfailed", noting(-1));
+  const isCalm = Effect.sync(() => {
+    const { last, open } = MutableRef.get(requests);
+    return open === 0 && performance.now() - last > 500;
+  });
+  // The notice goes once the scripts of a page have taken it over. One that is on its way to another page has no answer.
+  const isTaken = asked(() => page.evaluate(`document.querySelector("#early") === null`)).pipe(
+    Effect.catchCause(() => Effect.succeed(false)),
+  );
+  const calm = Effect.zipWith(isTaken, isCalm, (taken, quiet) => taken === true && quiet).pipe(
+    Effect.repeat({ until: (is) => is, schedule: Schedule.spaced("50 millis"), times: 200 }),
+  );
+  const patiently =
+    <Args extends ReadonlyArray<unknown>, A>(leave: (...args: Args) => Promise<A>) =>
+    (...args: Args) =>
+      Effect.runPromise(
+        Effect.andThen(
+          calm,
+          asked(() => leave(...args)),
+        ),
+      );
+  page.goto = patiently(page.goto.bind(page));
+  page.reload = patiently(page.reload.bind(page));
+  page.goBack = patiently(page.goBack.bind(page));
+  page.goForward = patiently(page.goForward.bind(page));
+  return page;
+};
+
+/**
  * A page of somebody, which closes once nobody looks at it any more. Nobody waits for that: a browser that is asked to
  * close a page in the moment in which it shows another document may never answer, and then the page goes with its visitor.
  */
 export const opened = (context: BrowserContext) =>
   Effect.acquireRelease(
-    asked(() => context.newPage()),
+    Effect.map(
+      asked(() => context.newPage()),
+      staying,
+    ),
     (page) => Effect.sync(() => void page.close()),
   );
 
@@ -370,11 +412,7 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
   );
   const coveredWhenWide = yield* covered(page);
   yield* asked(() => page.setViewportSize(narrow));
-  // Charts and the frame of a page take their width from what a script measures once the screen has changed, so only
-  // what stays too wide for a while does not fit.
-  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth")).pipe(
-    Effect.repeat({ while: (isTooWide) => isTooWide === true, schedule: Schedule.spaced("50 millis"), times: 20 }),
-  );
+  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
   return [
     ...Array.flatMap(violations, ({ help, id, nodes }) =>
       pipe(
