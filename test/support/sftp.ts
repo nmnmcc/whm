@@ -66,6 +66,7 @@ export class SftpServer extends Context.Service<
         });
         // A client that does not trust the server breaks off, which is what a test may want to see.
         client.on("error", () => undefined);
+        client.setNoDelay(true);
         client.on("ready", () =>
           client.on("session", (acceptSession) =>
             acceptSession().on("sftp", (acceptSftp) => {
