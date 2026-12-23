@@ -254,7 +254,13 @@ export const rule: Messages["rule"] = {
   price_change_outdated:
     "Seit der Prüfung hat sich etwas geändert. Prüfen Sie noch einmal, was jetzt einen anderen Preis bekäme.",
   product_not_available: "Dieses Produkt ist nicht verfügbar.",
-  promotion_not_valid: "Diesen Aktionscode gibt es nicht, er ist abgelaufen oder gilt nicht für Ihre Bestellung.",
+  promotion_not_valid: "Diesen Aktionscode gibt es nicht, oder er kann nicht mehr eingelöst werden.",
+  promotion_not_begun: "Dieser Aktionscode gilt noch nicht.",
+  promotion_over: "Dieser Aktionscode ist abgelaufen.",
+  promotion_once: "Sie haben diesen Aktionscode bereits eingelöst.",
+  promotion_new_customers: "Dieser Aktionscode gilt nur für die erste Bestellung.",
+  promotion_other_cycle: "Dieser Aktionscode gilt für einen anderen Abrechnungszeitraum.",
+  promotion_other_products: "Dieser Aktionscode gilt nicht für das, was in Ihrer Bestellung ist.",
   renewal_not_offered:
     "Dieser Dienst kann jetzt nicht verlängert werden. Es ist noch zu früh, oder eine Rechnung dafür ist offen.",
   quote_accepted: "Dieses Angebot wurde angenommen und kann nicht mehr geändert werden.",

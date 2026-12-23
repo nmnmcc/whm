@@ -1185,7 +1185,9 @@ sold. A service takes its add-ons and options along, and both take the time that
 - **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a
   lower one, or waive the setup fee. They do not lower domains, and add-ons only if they name them. They can be limited to
   some days, to a number of orders, to one for each customer, to first orders, to products and to cycles. All accounts that
-  one person owns count as one customer.
+  one person owns count as one customer. Whoever cannot use a code reads why: it has not begun, is over, was used by them
+  already, is for a first order, or for other products or another cycle. A code that is used up is as unknown as one that
+  never was.
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
 

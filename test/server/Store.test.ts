@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, HashMap, Record, Ref, Schema, String, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
 import { due } from "#domain/Discount";
@@ -72,6 +73,16 @@ const promotion: PromotionInput = {
   newCustomersOnly: false,
   notes: "",
 };
+
+const addPromotion = (code: string, values: Partial<PromotionInput>) =>
+  operation(Promotions.add({ ...promotion, code: PromotionCode.make(code), ...values }));
+
+/** Why an order of a product cannot have a promotion. */
+const reasonOf = (code: string, product: ProductId) =>
+  Effect.map(
+    Effect.flip(quote({ products: [World.cartProduct(product)], promotion: PromotionCode.make(code) })),
+    (error) => ("rule" in error ? error.rule : error._tag),
+  );
 
 layer(World.layer, { buildPerTest: true })("The store", (test) => {
   test.effect("shows what is for sale in the chosen currency, and nothing that is hidden", () =>
@@ -341,11 +352,32 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const refused = yield* Effect.forEach([id, second.id], (one) =>
         Effect.forEach([once, first], (code) => Effect.flip(quote({ products, promotion: code }, as(one)))),
       );
-      assert.lengthOf(
-        Array.filter(Array.flatten(refused), (error) => "rule" in error && error.rule === "promotion_not_valid"),
-        4,
-      );
+      for (const [ofOnce, ofFirst] of refused) {
+        World.isWith(ofOnce, { rule: "promotion_once", part: "promotion" });
+        World.isWith(ofFirst, { rule: "promotion_new_customers", part: "promotion" });
+      }
       World.isWith(yield* quote({ products, promotion: first }, as(other.id)), { total: 900 });
+    }),
+  );
+
+  test.effect("says why a promotion cannot be used", () =>
+    Effect.gen(function* () {
+      const [named, other] = [
+        yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } }),
+        yield* World.addProduct({ prices: { monthly: 1000 } }),
+      ];
+      yield* addPromotion("SOON", { startsOn: CalendarDate.addDays(World.begin, 1) });
+      yield* addPromotion("GONE", { endsOn: CalendarDate.addDays(World.begin, -1) });
+      yield* addPromotion("YEARS", { products: [named], cycles: ["annually"] });
+      assert.deepStrictEqual(
+        yield* Effect.all([
+          reasonOf("SOON", named),
+          reasonOf("GONE", named),
+          reasonOf("YEARS", named),
+          reasonOf("YEARS", other),
+        ]),
+        ["promotion_not_begun", "promotion_over", "promotion_other_cycle", "promotion_other_products"],
+      );
     }),
   );
 
