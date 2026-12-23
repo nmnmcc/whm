@@ -20,6 +20,8 @@ let
       pkgs.noto-fonts-cjk-sans-static
     ];
   };
+  # With the Java that veraPDF needs anyway. By itself it brings another one, of 600 MB.
+  saxon = pkgs.saxon-he.override { inherit (pkgs) jre; };
   # The rules of Peppol BIS Billing 3.0 as two stylesheets. OpenPEPPOL publishes them without a licence that allows copies,
   # so they are not part of the source. SchXslt, from Maven Central, turns their Schematron into XSLT. Each file is pinned
   # by its hash and fetched once, so that no test depends on whether these sites answer while it runs.
@@ -42,7 +44,7 @@ let
         sha256 = "4f4f21edab7b37f96ad59ae12a344d3510f1092ac46b6d81a4efa0120b73cb58";
       };
     in
-    pkgs.runCommand "peppol-rules-3.1.0" { nativeBuildInputs = [ pkgs.saxon-he ]; } ''
+    pkgs.runCommand "peppol-rules-3.1.0" { nativeBuildInputs = [ saxon ]; } ''
       mkdir $out
       compile() {
         saxon-he "-s:$2" "-xsl:jar:file:${schxslt}!/xslt/2.0/pipeline-for-svrl.xsl" "-o:$out/PEPPOL-EN16931-$1.xsl"
@@ -62,6 +64,8 @@ in
       enable = true;
       install.enable = true;
     };
+    # It is made for TypeScript 5 and brings that along. TypeScript 7 is a language server itself.
+    lsp.enable = false;
   };
 
   packages = [
@@ -71,7 +75,7 @@ in
     pkgs.harfbuzz.dev
     # The tests check electronic invoices against the published schemas and rules, and their PDF against PDF/A.
     pkgs.libxml2.bin
-    pkgs.saxon-he
+    saxon
     pkgs.verapdf
   ];
 
