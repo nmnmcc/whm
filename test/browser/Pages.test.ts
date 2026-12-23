@@ -1072,10 +1072,7 @@ layer(services, {
 
   it.effect("keep a filter that is set to something with a long name on a small screen", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "staff", staffEmail);
-      const page = yield* opened(context);
+      const page = yield* opened(yield* Office);
       yield* asked(() => page.setViewportSize(narrow));
       yield* asked(() => page.goto(at("/admin/daily-work")));
       // The walk through all pages comes here only when the entry that it happens to open has such a task.
