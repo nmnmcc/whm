@@ -7,6 +7,7 @@ import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Status, Facts, Moment, Pager } from "#components/Show";
@@ -19,7 +20,6 @@ import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { modulePlace, type ModulePlace } from "../../Links.ts";
-import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

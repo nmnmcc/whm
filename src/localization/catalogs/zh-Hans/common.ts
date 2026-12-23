@@ -115,6 +115,17 @@ export const common: Common = {
   undone: "已撤销",
   effects: "影响",
   about: (what, name) => `${what}：${name}`,
+  /** Work on several things at once. */
+  several: {
+    all: "全选",
+    none: "取消全选",
+    choose: (name) => `选择 ${name}`,
+    /** In the bar that has what can be done with them. */
+    count: (number) => `已选 ${number} 项`,
+    deed: "所选项目",
+    done: "已完成",
+    refused: "未更改",
+  },
   unsaved: (changes: Count): string => `${changes.text} 处更改`,
   discarding: {
     question: "放弃更改",

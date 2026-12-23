@@ -24,18 +24,7 @@ export const sales = {
   endedOn: "Ended on",
   username: "User name",
   ip: "IP address",
-  /** Work on several things at once. */
-  several: {
-    all: "Select all",
-    none: "Select none",
-    choose: (name: string) => `Select ${name}`,
-    /** In the bar that has what can be done with them. */
-    count: (number: string) => `${number} selected`,
-    deed: "Selection",
-    done: "Done",
-    refused: "Not changed",
-    write: "Write to customers",
-  },
+  writeToCustomers: "Write to customers",
   /** Records of services and domains that have ended. */
   record: {
     remove: "Delete record",

@@ -1,5 +1,5 @@
 /**
- * Lists that staff work with. A page says what is in the rows and by what they
+ * Lists that people work with. A page says what is in the rows and by what they
  * can be put in order; the table, the order in the address, the boxes and the
  * keys follow from that. The first column is the way to what the row is about.
  */
@@ -7,16 +7,15 @@ import { Array, Option, Predicate, Schema, type Scope, Struct } from "effect";
 import { Command, Component, UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html";
 
-import { BareCheck } from "#components/Control";
-import { Icon } from "#components/Icon";
-import { PatchAddress } from "#components/Searching";
-import { Empty } from "#components/Show";
-import type { Wording } from "#components/Words";
 import type { Sorting } from "#domain/Page";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { BareCheck } from "./Control.ts";
+import { Icon } from "./Icon.ts";
 import { opening, opensBeside } from "./Panes.ts";
+import { PatchAddress } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
+import { Empty } from "./Show.ts";
+import type { Wording } from "./Words.ts";
 
 const Message = UiSchema.TaggedEnum({
   /** A row has got the focus. */
@@ -146,7 +145,6 @@ const Title = <By extends string>(
 export const List = <M, A extends { readonly id: string }, By extends string>(
   h: Html.H<M>,
   words: Wording,
-  { sales: { several } }: StaffTexts,
   {
     about,
     columns,
@@ -184,6 +182,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
   },
 ) => {
   if (Array.isReadonlyArrayEmpty(rows)) return Empty(h, { text: empty ?? words.messages.common.nothing });
+  const { several } = words.messages.common;
   const ids = Array.map(rows, Struct.get("id"));
   const draw: Draw = (within, chosen) =>
     within.table

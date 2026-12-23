@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Status, Empty, Facts, Moment, Pager } from "#components/Show";
@@ -16,7 +17,6 @@ import { type DailyRun, inOrder } from "#domain/DailyWork";
 import { DailyRunId } from "#domain/Ids";
 
 import { queries } from "../../Client.ts";
-import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

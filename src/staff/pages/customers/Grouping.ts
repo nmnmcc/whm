@@ -6,12 +6,12 @@ import { ToastProvider } from "effect/ui/kit";
 
 import { explain, Failure } from "#components/Failure";
 import { Menu, MenuButton, MenuPart } from "#components/Menu";
+import { Chosen, Worked } from "#components/Several";
 import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { CustomerGroupId, CustomerId } from "#domain/Ids";
 
 import { commands } from "../../Client.ts";
-import { Chosen, Worked } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 
 class GroupCustomers extends UiHttpApi.CommandService<GroupCustomers>()("staff/GroupCustomers", {

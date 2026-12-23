@@ -123,6 +123,17 @@ export const common = {
   effects: "Effects",
   /** What is done, or what something is, before the name of what it is about. It is heard where the name is not seen beside it. */
   about: (what: string, name: string) => `${what}: ${name}`,
+  /** Work on several things at once. */
+  several: {
+    all: "Select all",
+    none: "Select none",
+    choose: (name: string) => `Select ${name}`,
+    /** In the bar that has what can be done with them. */
+    count: (number: string) => `${number} selected`,
+    deed: "Selection",
+    done: "Done",
+    refused: "Not changed",
+  },
   /** How much of a form is not saved yet. */
   unsaved: (changes: Count): string =>
     plural(changes, { one: `${changes.text} change`, other: `${changes.text} changes` }),

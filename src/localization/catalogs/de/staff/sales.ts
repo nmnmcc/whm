@@ -25,18 +25,7 @@ export const sales: StaffTexts["sales"] = {
   endedOn: "Beendet am",
   username: "Benutzername",
   ip: "IP-Adresse",
-  /** Work on several things at once. */
-  several: {
-    all: "Alle auswählen",
-    none: "Keine auswählen",
-    choose: (name: string) => `${name} auswählen`,
-    /** In the bar that has what can be done with them. */
-    count: (number: string) => `${number} ausgewählt`,
-    deed: "Auswahl",
-    done: "Erledigt",
-    refused: "Nicht geändert",
-    write: "E-Mail schreiben",
-  },
+  writeToCustomers: "E-Mail schreiben",
   /** Records of services and domains that have ended. */
   record: {
     remove: "Eintrag löschen",

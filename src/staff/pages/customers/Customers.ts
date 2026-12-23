@@ -6,8 +6,10 @@ import { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Several } from "#components/Several";
 import { Status, Day, Pager } from "#components/Show";
 import { CustomerBadge } from "#components/Status";
 import { Words } from "#components/Words";
@@ -17,9 +19,7 @@ import { CustomerStatus } from "#domain/Vocabulary";
 
 import { addresses, queries } from "../../Client.ts";
 import { GroupTag } from "../../Links.ts";
-import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
-import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Grouping } from "./Grouping.ts";
@@ -131,7 +131,6 @@ export const Customers = Html.component({
                     Several(
                       h,
                       words,
-                      texts,
                       {
                         rows: entries,
                         name: ({ name }) => name,
@@ -155,7 +154,7 @@ export const Customers = Html.component({
                           ];
                         },
                       },
-                      List(h, words, texts, {
+                      List(h, words, {
                         label: texts.titles.Customers,
                         rows: entries,
                         name: ({ name }) => name,

@@ -24,18 +24,7 @@ export const sales: StaffTexts["sales"] = {
   endedOn: "终止日期",
   username: "用户名",
   ip: "IP 地址",
-  /** Work on several things at once. */
-  several: {
-    all: "全选",
-    none: "取消全选",
-    choose: (name: string) => `选择 ${name}`,
-    /** In the bar that has what can be done with them. */
-    count: (number: string) => `已选 ${number} 项`,
-    deed: "所选项目",
-    done: "已完成",
-    refused: "未更改",
-    write: "给这些客户写邮件",
-  },
+  writeToCustomers: "给这些客户写邮件",
   /** Records of services and domains that have ended. */
   record: {
     remove: "删除记录",

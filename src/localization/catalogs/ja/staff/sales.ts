@@ -24,18 +24,7 @@ export const sales: StaffTexts["sales"] = {
   endedOn: "終了日",
   username: "ユーザー名",
   ip: "IP アドレス",
-  /** Work on several things at once. */
-  several: {
-    all: "すべて選択",
-    none: "選択を解除",
-    choose: (name: string) => `${name} を選択`,
-    /** In the bar that has what can be done with them. */
-    count: (number: string) => `${number} 件を選択中`,
-    deed: "選択した項目",
-    done: "完了",
-    refused: "変更できなかった項目",
-    write: "顧客にメールを送る",
-  },
+  writeToCustomers: "顧客にメールを送る",
   /** Records of services and domains that have ended. */
   record: {
     remove: "記録を削除する",

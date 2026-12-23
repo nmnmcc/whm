@@ -5,10 +5,12 @@ import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterDay, FilterOrder, FilterSpan, FilterText } from "#components/Filter";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { Several } from "#components/Several";
 import { Status, Day, Pager } from "#components/Show";
 import { Words } from "#components/Words";
 import { HoldKind } from "#domain/Hold";
@@ -19,10 +21,8 @@ import { gatewayChoices } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
-import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
-import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
@@ -205,7 +205,6 @@ export const Invoices = Html.component({
                 Several(
                   h,
                   words,
-                  texts,
                   {
                     rows: entries,
                     name: nameOf,
@@ -214,7 +213,7 @@ export const Invoices = Html.component({
                         InvoicesActions(h, { props: { route: h.props.route, chosen } }),
                     ],
                   },
-                  List(h, words, texts, {
+                  List(h, words, {
                     label: titles.Invoices,
                     rows: entries,
                     name: nameOf,

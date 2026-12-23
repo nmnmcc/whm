@@ -117,6 +117,17 @@ export const common: Common = {
   undone: "Rückgängig gemacht",
   effects: "Auswirkungen",
   about: (what, name) => `${what}: ${name}`,
+  /** Work on several things at once. */
+  several: {
+    all: "Alle auswählen",
+    none: "Keine auswählen",
+    choose: (name) => `${name} auswählen`,
+    /** In the bar that has what can be done with them. */
+    count: (number) => `${number} ausgewählt`,
+    deed: "Auswahl",
+    done: "Erledigt",
+    refused: "Nicht geändert",
+  },
   unsaved: (changes: Count): string =>
     plural(changes, { one: `${changes.text} Änderung`, other: `${changes.text} Änderungen` }),
   discarding: {

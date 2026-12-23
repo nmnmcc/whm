@@ -6,8 +6,10 @@ import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Several } from "#components/Several";
 import { Status, Moment, Pager } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
@@ -18,9 +20,7 @@ import { statusName } from "#localization/Statuses";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
-import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
-import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { choices, choicesLayer, colleaguesIn, departmentsIn } from "./Desk.ts";
@@ -178,13 +178,12 @@ export const Tickets = Html.component({
                 Several(
                   h,
                   words,
-                  texts,
                   {
                     rows: tickets.entries,
                     name: ({ subject }) => subject,
                     actions: visit.may("support.change") && ((chosen) => [TicketsActions(h, { props: { chosen } })]),
                   },
-                  List(h, words, texts, {
+                  List(h, words, {
                     label: texts.titles.Tickets,
                     rows: tickets.entries,
                     name: ({ subject }) => subject,

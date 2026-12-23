@@ -7,9 +7,12 @@ import { Html, HtmlSubscription } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { early, opening, Panes } from "#components/Panes";
 import { PatchAddress } from "#components/Searching";
+import { Several } from "#components/Several";
 import { Day, Pager } from "#components/Show";
 import { OrderBadge } from "#components/Status";
 import { Words } from "#components/Words";
@@ -21,11 +24,8 @@ import { moduleName } from "#localization/Cells";
 import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
-import { List } from "../../List.ts";
-import { early, opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
-import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { LabelTag, ListLabels } from "./Labels.ts";
@@ -129,7 +129,7 @@ export const Orders = Html.component({
           !isWithdrawn && AcceptOrders(h, { props: { subject, label: deeds.accept, look: "main" } }),
           visit.sees("Mailings") &&
             LinkButton(h, {
-              label: own.several.write,
+              label: own.writeToCustomers,
               href: StaffRoute.Mailings.href({ search: { orders: subject } }),
             }),
           !isWithdrawn &&
@@ -204,9 +204,8 @@ export const Orders = Html.component({
                   Several(
                     h,
                     words,
-                    texts,
                     several,
-                    List(h, words, texts, {
+                    List(h, words, {
                       ...shared,
                       rows: entries,
                       href: ({ id }) => StaffRoute.Order.href({ params: { id } }),
@@ -269,9 +268,8 @@ export const Orders = Html.component({
                     Several(
                       h,
                       words,
-                      texts,
                       several,
-                      List(h, words, texts, {
+                      List(h, words, {
                         ...shared,
                         rows: entries,
                         href: ({ id }) => StaffRoute.Orders.href({ search: { ...filter, open: id } }),
