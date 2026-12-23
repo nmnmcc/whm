@@ -131,6 +131,15 @@ code.
 
 There is no other framework and no state on the client beyond the page. The browser loads only the language that it shows.
 
+On a slow line a page is there before its scripts are. It can be read, filled in and left by its links at once, and a small
+script, `src/components/Early.ts`, stands in for the others. It keeps what somebody presses, says at the edge of the window
+that it will be done, and does it once `takeOver` in `src/components/Start.ts` has started the page. Whoever goes on filling
+in a form after that sends it again when it is complete. What is filled in or unfolded stays, also in a part that is drawn
+anew: one whose query or state has a secret never brings that along, and asks for it once it has started.
+
+If the scripts never come, or the browser runs none, the page says so. A form that the browser then sends by itself is
+answered with nothing, so that it stays as it was filled in. Forms that change something are never sent as an address.
+
 ## Documents and mails
 
 PDFs are set by `src/server/documents` with the fonts of the Noto family, in a thread of their own, so that a long invoice

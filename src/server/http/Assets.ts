@@ -46,7 +46,11 @@ const Chunk = Schema.Struct({
 export const Manifest = Schema.fromJsonString(Schema.Record(Schema.String, Chunk));
 type Manifest = typeof Manifest.Type;
 
+/** What a page runs before it shows anything. */
+const early = "src/components/Early.ts";
+
 const tag = {
+  early: (url: string) => `<script src="${url}"></script>`,
   module: (url: string) => `<script type="module" src="${url}"></script>`,
   preload: (url: string) => `<link rel="modulepreload" href="${url}">`,
   style: (url: string) => `<link rel="stylesheet" href="${url}">`,
@@ -56,7 +60,13 @@ const fromVite = (vite: URL) => {
   const at = (path: string) => new URL(path, vite).href;
   return (entry: string): string =>
     Array.join(
-      [tag.style(at("src/style/index.css")), tag.module(at("@vite/client")), tag.module(at(`src/${entry}`))],
+      [
+        // Vite makes a module of every script, and those run in their order.
+        tag.module(at(early)),
+        tag.style(at("src/style/index.css")),
+        tag.module(at("@vite/client")),
+        tag.module(at(`src/${entry}`)),
+      ],
       "",
     );
 };
@@ -83,6 +93,8 @@ export const fromBuild = (manifest: Manifest, { pathname }: URL) => {
     const styles = Array.dedupe(Array.flatMap([...main, ...chunks], ({ css = [] }) => css));
     return Array.join(
       [
+        // It would wait for the styles if they came first.
+        ...Array.map(Array.fromOption(Record.get(manifest, early)), ({ file }) => tag.early(`${pathname}${file}`)),
         ...Array.map(styles, (file) => tag.style(`${pathname}${file}`)),
         ...Array.map(main, ({ file }) => tag.module(`${pathname}${file}`)),
         ...Array.map(chunks, ({ file }) => tag.preload(`${pathname}${file}`)),

@@ -3,7 +3,7 @@ import { Button } from "@nmnmcc/material/Button";
 import { TextField } from "@nmnmcc/material/TextField";
 import { Array, Option, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
@@ -38,6 +38,32 @@ const wantedOf = ({
   readonly tag?: Tag;
 }): HelpFilter | undefined =>
   String.trim(search) !== "" ? { search: String.trim(search) } : tag === undefined ? undefined : { tag };
+
+const Typing = UiSchema.TaggedEnum({ Typed: { text: Schema.String } });
+
+/** The field for what someone looks for, which begins with what the address asks for. */
+const SearchField = Html.component({
+  name: "SearchField",
+  props: Schema.Struct({ label: Schema.String, asked: Schema.String }),
+  model: Schema.Struct({ text: Schema.String }),
+  message: Typing,
+}).make({
+  init: ({ props }) => ({ text: props.asked }),
+  update: (_, { text }) => ({ text }),
+  view: (h, { text }) =>
+    TextField(h, {
+      key: "search",
+      name: "search",
+      type: "search",
+      label: h.props.label,
+      value: text,
+      onUpdate: (next) => Typing.Typed({ text: next }),
+      style: "outlined",
+      maxLength: 100,
+      counter: false,
+      leading: "search",
+    }),
+});
 
 export const Help = Html.component({
   name: "Help",
@@ -76,16 +102,9 @@ export const Help = Html.component({
               .class("filter")
               .attrs({ method: "get", action: CustomerRoute.Help.href(), role: "search" })
               .children(
-                TextField(h, {
-                  key: "search",
-                  name: "search",
-                  type: "search",
-                  label: own.search,
-                  value: wanted?.search ?? "",
-                  style: "outlined",
-                  maxLength: 100,
-                  counter: false,
-                  leading: "search",
+                SearchField(h, {
+                  key: wanted?.search ?? "",
+                  props: { label: own.search, asked: wanted?.search ?? "" },
                 }),
                 Button(h, { label: common.search, type: "submit" }),
               ),

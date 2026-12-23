@@ -691,11 +691,12 @@ layer(services, {
 
       // This page comes again as a whole, as the name of whoever reads it stands on all of them.
       yield* asked(() => page.goto(at("/admin/profile"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main form [name=signature]").fill("Ask for me."));
+      const signature = page.locator("main form [name=signature]");
+      yield* asked(() => signature.fill("Ask for me."));
       yield* asked(() =>
         Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Save", exact: true }).click()]),
       );
-      yield* asked(() => page.getByText("Ask for me.").first().waitFor());
+      assert.strictEqual(yield* asked(() => signature.inputValue()), "Ask for me.");
       assert.deepStrictEqual(problems, []);
 
       const customer = yield* visitor(browser, { baseURL: url, locale: "en" });
@@ -1580,17 +1581,19 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("come again when a form was sent before they were ready, and lead to no other site", () =>
+  it.effect("stay as they are when a browser sends their form by itself, and lead to no other site", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const client = yield* HttpClient.HttpClient;
-      const sent = (page: string) =>
-        Effect.map(
-          client.post(`${url}${page}`, { headers: { "sec-fetch-site": "same-origin" } }),
-          ({ headers, status }) => [status, headers["location"]],
-        );
-      assert.deepStrictEqual(yield* sent("/login?next=/services"), [303, at("/login?next=/services")]);
-      assert.deepStrictEqual(yield* sent("//evil.example/"), [303, at("//evil.example/")]);
+      const sent = (page: string, from: string) =>
+        Effect.map(client.post(`${url}${page}`, { headers: { "sec-fetch-site": from } }), ({ headers, status }) => [
+          status,
+          headers["location"],
+        ]);
+      assert.deepStrictEqual(yield* sent("/login?next=/services", "same-origin"), [204, undefined]);
+      // Whoever comes back from a payment is sent here by the form of another site.
+      assert.deepStrictEqual(yield* sent("/login?next=/services", "cross-site"), [303, at("/login?next=/services")]);
+      assert.deepStrictEqual(yield* sent("//evil.example/", "cross-site"), [303, at("//evil.example/")]);
     }),
   );
 
