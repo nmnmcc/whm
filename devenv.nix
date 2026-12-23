@@ -97,6 +97,9 @@ in
     # no graphics card.
     __EGL_VENDOR_LIBRARY_FILENAMES = "${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json";
 
+    # Node.js keeps here what it has compiled. The program starts in half the time with it.
+    NODE_COMPILE_CACHE = "${config.env.DEVENV_STATE}/node";
+
     WSCTL_DATABASE_URL = "postgres:///wsctl?host=${config.env.PGHOST}";
     WSCTL_TEST_DATABASE_URL = "postgres:///wsctl_test?host=${config.env.PGHOST}";
     WSCTL_SECRET_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
@@ -110,12 +113,17 @@ in
     WSCTL_MAIL_FROM = "wsctl@example.com";
   };
 
+  # The tests start what they need besides the database by themselves.
+  processes.mailpit.start.enable = !config.devenv.isTesting;
+
   processes.vite = {
+    start.enable = !config.devenv.isTesting;
     exec = "exec pnpm vite --port ${toString vite} --strictPort";
     ports.http.allocate = 5173;
   };
 
   processes.wsctl = {
+    start.enable = !config.devenv.isTesting;
     exec = ''
       pnpm wsctl migrate
       WSCTL_PORT=${toString http} WSCTL_VITE_URL=http://localhost:${toString vite} exec pnpm dev
