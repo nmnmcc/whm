@@ -11,7 +11,11 @@ import { Email } from "#domain/Text";
 
 import { Vault } from "./security/Vault.ts";
 
-const JSONJob = Schema.fromJsonString(Job);
+/**
+ * A job as text. `toCodecJson` gives whatever a job holds a form from which it can be read back, such as a moment, which
+ * would otherwise be written as text that no job is made of.
+ */
+export const JobText = Schema.fromJsonString(Schema.toCodecJson(Job));
 
 /** A job as the database keeps it. */
 export const Stored = Schema.Struct({ job: Schema.Uint8ArrayFromBase64Url, names: Names });
@@ -35,16 +39,16 @@ const sealed = (json: string) =>
   );
 
 /** Seals a job for the database. */
-export const seal = (job: Job) => Schema.encodeEffect(JSONJob)(job).pipe(Effect.orDie, Effect.flatMap(sealed));
+export const seal = (job: Job) => Schema.encodeEffect(JobText)(job).pipe(Effect.orDie, Effect.flatMap(sealed));
 
 /** Which records and addresses a job names. */
-export const namesOf = (job: Job) => Effect.map(Effect.orDie(Schema.encodeEffect(JSONJob)(job)), namesIn);
+export const namesOf = (job: Job) => Effect.map(Effect.orDie(Schema.encodeEffect(JobText)(job)), namesIn);
 
 /** Opens a job only when it leaves storage for a worker or for staff. */
 export const open = (job: Uint8Array) =>
   Effect.gen(function* () {
     const json = yield* Vault.use((vault) => vault.open("job", job));
-    return yield* Schema.decodeEffect(JSONJob)(Redacted.value(json));
+    return yield* Schema.decodeEffect(JobText)(Redacted.value(json));
   }).pipe(Effect.orDie);
 
 /** Seals a job anew, with one record named in the place of another. */
