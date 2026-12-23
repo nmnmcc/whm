@@ -299,7 +299,9 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
 
       const canned = (message: string) =>
         answerOf(
-          operation(Support.addCannedReply({ category: "Servers", name: "Which", message })).pipe(asAdmin(admin)),
+          operation(
+            Support.addCannedReply({ category: "Servers", name: "Which", message: { en: "Which?", de: message } }),
+          ).pipe(asAdmin(admin)),
         );
       assert.strictEqual(yield* canned("Your {{fields.plan_name}} plan, {{name}}."), "done");
       assert.strictEqual(yield* canned("{{fields.root_password}}"), "placeholder_unknown");

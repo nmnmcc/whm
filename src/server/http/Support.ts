@@ -5,6 +5,7 @@ import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import * as Automation from "../Automation.ts";
+import * as Drafts from "../Drafts.ts";
 import * as Filing from "../Filing.ts";
 import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
@@ -91,6 +92,12 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     removeReply: ({ params }) => operation(Filing.removeReply(params.id, params.replyId)),
     answer: ({ params, payload }) =>
       keeping(payload, (input, files) => operation(Support.answer(params.id, input, files)), "attachments"),
+    drafts: ({ params }) => inquiry(Drafts.view(params.id)),
+    saveDraft: ({ params, payload }) => operation(Drafts.save(params.id, payload)),
+    takeDraft: ({ params, payload }) => operation(Drafts.take(params.id, payload.adminId)),
+    arrive: ({ params }) => operation(Drafts.arrive(params.id)),
+    leave: ({ params }) => operation(Drafts.leave(params.id)),
+    present: () => inquiry(Drafts.present),
     admit: ({ params, payload }) => operation(Support.admit(params.id, params.reply, payload)),
     dismissMail: ({ params }) => operation(Support.dismissMail(params.id, params.reply)),
     bill: ({ params, payload }) => operation(TicketBills.bill(params.id, payload)),

@@ -953,6 +953,8 @@ const outdated = Effect.gen(function* () {
     moduleLogs,
     premiumNames,
     sessions,
+    ticketDrafts,
+    ticketVisits,
     tokens,
     tries,
   } = tables;
@@ -978,6 +980,9 @@ const outdated = Effect.gen(function* () {
     [keptCalls, lt(keptCalls.begunAt, sql`now() - interval '1 day'`)],
     [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
     [assignments, yield* Workbench.settled],
+    [ticketVisits, lt(ticketVisits.seenAt, ago(1))],
+    // What nobody has gone on with for so long nobody will send.
+    [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
     [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],
   ];
   const missed: ReadonlyArray<Rows> = [

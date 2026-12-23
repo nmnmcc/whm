@@ -292,6 +292,10 @@ export type Notation = typeof Notation.Type;
 export const AfterAnswer = Schema.Literals(["stay", "list", "next"]);
 export type AfterAnswer = typeof AfterAnswer.Type;
 
+/** How a ticket came: from the pages, by mail, on the telephone, from staff, or from wsctl for something to do by hand. */
+export const TicketSource = Schema.Literals(["web", "mail", "phone", "staff", "system"]);
+export type TicketSource = typeof TicketSource.Type;
+
 export const ReplyAuthor = Schema.Literals(["staff", "customer", "guest"]);
 export type ReplyAuthor = typeof ReplyAuthor.Type;
 

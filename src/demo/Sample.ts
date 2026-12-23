@@ -1064,7 +1064,11 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
     payload: yield* given(CannedReplyInput, {
       category: "Websites",
       name: "Ask for the address",
-      message: "Could you tell us the address of the page that does not work?",
+      message: {
+        en: "Could you tell us the address of the page that does not work?",
+        de: "Könnten Sie uns die Adresse der Seite nennen, die nicht funktioniert?",
+        ja: "表示されないページのアドレスを教えていただけますか。",
+      },
     }),
   });
   return yield* desk.addDepartment({

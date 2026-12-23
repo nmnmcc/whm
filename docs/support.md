@@ -100,7 +100,8 @@ A message that came by mail is shown as it was written, as nobody thinks of Mark
 
 Staff can also insert:
 
-- **a canned reply**, from **Support → Canned replies**. Each can have a category, and you find them by their names,
+- **a canned reply**, from **Support → Canned replies**. Each can have a category, and you find them by their names. It has a
+  text in as many languages as you like, and a ticket gets the one in its own language, or else the one in yours,
 - **a placeholder**, which becomes the name of the requester, the number of the ticket and the like once the message is sent.
   They also work in canned replies and in signatures. In code they stay as they are.
 
@@ -123,7 +124,29 @@ Beside a ticket stands what you may see of its customer elsewhere: what is unpai
 services and domains with their prices and the days on which they are due next, and what happened in the account last. Whoever
 may help customers with signing in can also compare the [telephone PIN](security.md#on-the-phone) there.
 
+An answer can go out together with a note to your colleagues, which the customer never sees. The API takes both in one call, as
+the `note` of `POST /api/staff/tickets/{id}/replies`.
+
+## Opening a ticket for somebody
+
+Staff can write first, to a customer or to somebody without an account. In the API they can say at once who gets copies, who
+takes care of the ticket, by which words it is found again, and a note for their colleagues. If the message is `internal`,
+such as for what somebody said on the telephone, it is a note itself: nobody gets a mail, the ticket waits for your staff, and the
+customer hears of it once somebody answers. A ticket also says how it came (`source`): from the pages, by mail, on the
+telephone, from your staff, or from wsctl for something to do by hand.
+
+## Drafts
+
+The API keeps what each of your staff has begun to write in a ticket (`PUT /api/staff/tickets/{id}/draft`), so that it is there
+again on another device. It is gone once they have answered. A colleague can go on with it: it comes below what they have
+written themselves, and is a note if one of the two was meant as one. What nobody has touched for 90 days is deleted.
+
 ## Two who answer at once
+
+A program that shows tickets to your staff says that somebody has one open with `PUT /api/staff/tickets/{id}/presence`, every
+minute or so, and gets back which colleagues have it open as well, and who of them is writing an answer or a note. Whoever has
+not been heard of for two minutes counts as gone. In the list of tickets, `isNew` says for each of your staff in which of them
+something was written since they had it open.
 
 If somebody else does something to a ticket while you have it open, the page says so, above the field in which you write, and lists
 what it was. Until you have seen that, wsctl does not take your answer, so that nobody answers a question that was taken

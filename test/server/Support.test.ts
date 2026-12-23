@@ -478,6 +478,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
             Array.map(Array.take(numbers, 52), (number, index) => ({
               number,
               subject: `Question ${index} of 100%`,
+              source: "web" as const,
               customerId: id,
               departmentId: desk,
               copies: [],

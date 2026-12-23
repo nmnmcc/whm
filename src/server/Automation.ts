@@ -19,7 +19,7 @@ import type { AdminId, DepartmentId, TicketId, TicketPlanId, TicketRuleId } from
 import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { changing, tellAssignee } from "./Filing.ts";
+import { changing } from "./Filing.ts";
 import { mail, mailAdmin } from "./Jobs.ts";
 import { asked, audit, first, known, Office, office, onItsOwn, operation } from "./Operation.ts";
 import {
@@ -33,6 +33,7 @@ import {
   record,
   referenceOf,
   say,
+  tellAssignee,
   tellRequester,
   type Ticket,
   update,

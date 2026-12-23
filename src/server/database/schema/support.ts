@@ -61,6 +61,7 @@ import {
   Priority,
   Readers,
   ReplyAuthor,
+  TicketSource,
   TicketMeaning,
 } from "#domain/Vocabulary";
 
@@ -76,6 +77,7 @@ export const issueKind = pgEnum("issue_kind", IssueKind.literals);
 export const issueStatus = pgEnum("issue_status", IssueStatus.literals);
 export const priority = pgEnum("priority", Priority.literals);
 export const replyAuthor = pgEnum("reply_author", ReplyAuthor.literals);
+export const ticketSource = pgEnum("ticket_source", TicketSource.literals);
 export const ticketMeaning = pgEnum("ticket_meaning", TicketMeaning.literals);
 export const planLimit = pgEnum("plan_limit", PlanLimit.literals);
 export const closers = pgEnum("closers", Closers.literals);
@@ -179,6 +181,7 @@ export const tickets = snakeCase.table(
     /** The language the requester writes in. */
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),
+    source: ticketSource().notNull(),
     status: text()
       .$type<TicketStatusId>()
       .notNull()
@@ -266,21 +269,48 @@ export const ticketScores = snakeCase.table(
   ],
 );
 
+/** Somebody of the staff in a ticket. */
+const atTicket = () => ({
+  ticketId: uuid()
+    .$type<TicketId>()
+    .notNull()
+    .references(() => tickets.id, { onDelete: "cascade" }),
+  adminId: uuid()
+    .$type<AdminId>()
+    .notNull()
+    .references(() => admins.id, { onDelete: "cascade" }),
+});
+
 /** Who gets a mail about everything that happens to a ticket. */
-export const ticketWatchers = snakeCase.table(
-  "ticket_watchers",
+export const ticketWatchers = snakeCase.table("ticket_watchers", atTicket(), (t) => [
+  primaryKey({ columns: [t.ticketId, t.adminId] }),
+]);
+
+/** What someone has begun to write in a ticket and not sent yet. */
+export const ticketDrafts = snakeCase.table(
+  "ticket_drafts",
   {
-    ticketId: uuid()
-      .$type<TicketId>()
-      .notNull()
-      .references(() => tickets.id, { onDelete: "cascade" }),
-    adminId: uuid()
-      .$type<AdminId>()
-      .notNull()
-      .references(() => admins.id, { onDelete: "cascade" }),
+    ...atTicket(),
+    message: text().notNull(),
+    internal: boolean().notNull(),
+    note: text().notNull(),
+    begunAt: instant().notNull(),
+    changedAt: instant().notNull(),
   },
   (t) => [primaryKey({ columns: [t.ticketId, t.adminId] })],
 );
+
+/** Who has a ticket open. Whoever has not been seen for some minutes has left it. */
+export const ticketVisits = snakeCase.table(
+  "ticket_visits",
+  { ...atTicket(), begunAt: instant().notNull(), seenAt: instant().notNull() },
+  (t) => [primaryKey({ columns: [t.ticketId, t.adminId] })],
+);
+
+/** When someone has looked at a ticket after something was written there. Visits change far more often than this. */
+export const ticketLooks = snakeCase.table("ticket_looks", { ...atTicket(), at: instant().notNull() }, (t) => [
+  primaryKey({ columns: [t.ticketId, t.adminId] }),
+]);
 
 /** One message of a ticket. Who wrote it is the administrator or contact it names, or else the requester. */
 export const ticketReplies = snakeCase.table(
@@ -504,8 +534,24 @@ export const cannedReplies = snakeCase.table("canned_replies", {
   id: id<CannedReplyId>(),
   category: text().notNull().default(""),
   name: text().notNull(),
-  message: text().notNull(),
+  message: json(TranslatedBody).notNull(),
 });
+
+/** Into which messages a canned reply was put, by which staff see which ones are of use. */
+export const cannedReplyUses = snakeCase.table(
+  "canned_reply_uses",
+  {
+    cannedReplyId: uuid()
+      .$type<CannedReplyId>()
+      .notNull()
+      .references(() => cannedReplies.id, { onDelete: "cascade" }),
+    replyId: uuid()
+      .$type<TicketReplyId>()
+      .notNull()
+      .references(() => ticketReplies.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.cannedReplyId, t.replyId] }), index().on(t.replyId)],
+);
 
 export const announcements = snakeCase.table("announcements", {
   id: id<AnnouncementId>(),
