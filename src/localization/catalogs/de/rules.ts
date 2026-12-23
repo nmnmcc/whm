@@ -254,6 +254,7 @@ export const rule: Messages["rule"] = {
   renewal_not_offered:
     "Dieser Dienst kann jetzt nicht verlängert werden. Es ist noch zu früh, oder eine Rechnung dafür ist offen.",
   quote_accepted: "Dieses Angebot wurde angenommen und kann nicht mehr geändert werden.",
+  quote_changed: "Das Angebot hat sich inzwischen geändert. Bitte lesen Sie es noch einmal, bevor Sie es annehmen.",
   quote_expired: "Dieses Angebot ist abgelaufen.",
   quote_not_open: "Dieses Angebot ist nicht mehr offen.",
   quote_not_sent: "Dieses Angebot wurde noch nicht versandt.",

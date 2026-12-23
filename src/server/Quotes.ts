@@ -20,6 +20,7 @@ import {
   type QuoteFilter,
   type QuoteInput,
   type QuoteLine,
+  type QuoteRead,
   type QuoteSetback,
   type QuoteView,
   type StaffQuoteEntry,
@@ -78,6 +79,10 @@ const withQuote = Effect.fnUntraced(function* <A, E, R>(id: QuoteId, effect: (qu
   const work = Effect.flatMap(locked(id, customerId), effect);
   return yield* Predicate.isNull(customerId) ? work : withAccount(customerId)(work);
 });
+
+/** Nobody accepts what they have not read. */
+const unlessChanged = ({ version }: Quote, read: QuoteRead) =>
+  version === read.version ? Effect.void : Ledger.refuse("quote_changed");
 
 /** Nothing changes any more about a quote that has become an invoice. */
 const unlessAccepted = ({ stage }: Quote) => (stage === "accepted" ? Ledger.refuse("quote_accepted") : Effect.void);
@@ -149,7 +154,10 @@ export const edit = Effect.fn("Quotes.edit")((id: QuoteId, input: QuoteInput) =>
       yield* unlessAccepted(quote);
       const writer = yield* Writer;
       const values = yield* valuesOf(input);
-      yield* writer.update(quotes).set(values).where(eq(quotes.id, id));
+      yield* writer
+        .update(quotes)
+        .set({ ...values, version: quote.version + 1 })
+        .where(eq(quotes.id, id));
       yield* writer.delete(quoteItems).where(eq(quoteItems.quoteId, id));
       yield* addLines(id, input.lines);
       yield* audit({ _tag: "RecordSaved", record: "quote", name: quote.number }, values.customerId);
@@ -226,7 +234,7 @@ const divided = <Line extends Pick<Tax.Line, "amount">>(lines: ReadonlyArray<Lin
 });
 
 /** Raises what a quote of the account becomes: one invoice, or one for the deposit and one for the rest. */
-const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify }: QuoteAcceptance) {
+const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify }: Pick<QuoteAcceptance, "notify">) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
@@ -291,6 +299,7 @@ export const acceptFor = Effect.fn("Quotes.acceptFor")(function* (id: QuoteId, a
     Effect.gen(function* () {
       const quote = yield* locked(id, customerId);
       yield* unlessAccepted(quote);
+      yield* unlessChanged(quote, acceptance);
       return yield* fulfil(quote, acceptance);
     }),
   );
@@ -316,10 +325,11 @@ const open = Effect.fnUntraced(function* (id: QuoteId) {
   return quote.stage === "delivered" ? quote : yield* Ledger.refuse("quote_not_open");
 });
 
-/** Accepts a quote of the account, which makes an invoice of it. Answers the ID of the invoice. */
-export const accept = Effect.fn("Quotes.accept")(function* (id: QuoteId) {
+/** Accepts a quote of the account as it was read, which makes an invoice of it. Answers the ID of the invoice. */
+export const accept = Effect.fn("Quotes.accept")(function* (id: QuoteId, read: QuoteRead) {
   const { today } = yield* Office;
   const quote = yield* open(id);
+  yield* unlessChanged(quote, read);
   return CalendarDate.isBefore(quote.validUntil, today)
     ? yield* Ledger.refuse("quote_expired")
     : yield* fulfil(quote, { notify: true });
@@ -469,6 +479,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     number: quote.number,
     subject: quote.subject,
     stage: quote.stage,
+    version: quote.version,
     validUntil: quote.validUntil,
     isExpired: CalendarDate.isBefore(quote.validUntil, today),
     createdOn: CalendarDate.ofInstant(DateTime.setZone(createdAt, settings.timeZone)),

@@ -217,6 +217,7 @@ export const ProgramRule = Schema.Literals([
   "renewal_not_offered",
   "quantity_not_offered",
   "quote_accepted",
+  "quote_changed",
   "quote_expired",
   "quote_not_open",
   "quote_not_sent",

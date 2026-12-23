@@ -249,6 +249,7 @@ export const rule: Messages["rule"] = {
   renewal_not_offered:
     "Ce service ne peut pas être renouvelé maintenant. Il est trop tôt, ou une facture le concernant est en attente.",
   quote_accepted: "Ce devis a été accepté et ne peut plus être modifié.",
+  quote_changed: "Le devis a changé entre-temps. Veuillez le relire avant de l’accepter.",
   quote_expired: "Ce devis a expiré.",
   quote_not_open: "Ce devis n’est plus ouvert.",
   quote_not_sent: "Ce devis n’a pas encore été envoyé.",

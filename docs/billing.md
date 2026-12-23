@@ -1251,6 +1251,9 @@ cent from those of the whole. The quote shows both amounts before it is accepted
 Staff can **Put on hold**, **Mark as not accepted** or **Withdraw** a quote that was sent, and the customer can decline it.
 Then nobody can accept it, until it is sent again. One that was accepted cannot change any more.
 
+A quote that was sent can still be changed, and changes for its reader too. If that happens while somebody has it open, they see
+the changed quote before they can accept it, so nobody accepts what they have not read.
+
 ## Affiliates
 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a

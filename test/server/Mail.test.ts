@@ -497,7 +497,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const own = yield* Post.letterTo(customer.email);
       assert.include(own.text, `https://my.example/quotes/${id}`);
       yield* Post.clear;
-      yield* World.onAccount(customer.id, Quotes.accept(id));
+      yield* World.onAccount(customer.id, Quotes.accept(id, { version: 1 }));
       yield* Post.deliver(toCustomer(customer.id), { _tag: "QuoteDelivered", quoteId: id });
       assert.isEmpty(yield* Post.letters);
     }),

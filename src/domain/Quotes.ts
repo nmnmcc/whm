@@ -77,8 +77,13 @@ export const QuoteInput = Schema.Struct({
 });
 export type QuoteInput = typeof QuoteInput.Type;
 
+/** Which version of a quote its reader accepts. One that has changed since has to be read again. */
+export const QuoteRead = Schema.Struct({ version: Schema.Int });
+export type QuoteRead = typeof QuoteRead.Type;
+
 /** How a quote is accepted for a customer. */
 export const QuoteAcceptance = Schema.Struct({
+  ...QuoteRead.fields,
   /** Whether the customer gets a mail about what is to be paid now. */
   notify: Schema.Boolean,
 });
@@ -103,6 +108,8 @@ export type QuoteEntry = typeof QuoteEntry.Type;
 /** A quote as its reader sees it. Its taxes are those of today until it becomes an invoice. */
 export const QuoteView = Schema.Struct({
   ...QuoteEntry.fields,
+  /** Goes up with each change of the quote. Whoever accepts it says which one they have read. */
+  version: Schema.Int,
   createdOn: CalendarDate,
   introduction: Schema.String,
   notes: Schema.String,

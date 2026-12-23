@@ -211,6 +211,7 @@ export const rule: Messages["rule"] = {
   promotion_not_valid: "该优惠码不存在、已过期或不适用于您的订单。",
   renewal_not_offered: "该服务现在无法续费。续费时间未到，或者它还有未支付的账单。",
   quote_accepted: "该报价单已被接受，不能再更改。",
+  quote_changed: "报价单在此期间已更改。请重新阅读后再接受。",
   quote_expired: "该报价单已过期。",
   quote_not_open: "该报价单已结束，不能再答复。",
   quote_not_sent: "该报价单尚未发送。",

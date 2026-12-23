@@ -226,6 +226,7 @@ export const rule: Messages["rule"] = {
   promotion_not_valid: "This promotion code does not exist, has expired or does not apply to your order.",
   renewal_not_offered: "This service cannot be renewed now. It is too early for it, or an invoice for it is open.",
   quote_accepted: "This quote has been accepted and cannot change any more.",
+  quote_changed: "The quote has changed in the meantime. Please read it again before you accept it.",
   quote_expired: "This quote has expired.",
   quote_not_open: "This quote is no longer open.",
   quote_not_sent: "This quote has not been sent yet.",

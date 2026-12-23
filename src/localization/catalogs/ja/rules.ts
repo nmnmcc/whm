@@ -225,6 +225,7 @@ export const rule: Messages["rule"] = {
   promotion_not_valid: "このプロモーションコードは存在しないか、期限切れか、ご注文には適用できません。",
   renewal_not_offered: "このサービスは現在更新できません。更新できる時期になっていないか、未払いの請求書があります。",
   quote_accepted: "この見積書は承諾済みのため、変更できません。",
+  quote_changed: "見積書の内容が変更されました。もう一度ご確認のうえ、承諾してください。",
   quote_expired: "この見積書は有効期限が切れています。",
   quote_not_open: "この見積書の受付は終了しています。",
   quote_not_sent: "この見積書はまだ送付されていません。",

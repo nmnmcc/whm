@@ -1151,6 +1151,8 @@ export const quotes = snakeCase.table(
     number: text().notNull(),
     subject: text().notNull(),
     stage: quoteStage().notNull().default("draft"),
+    /** Goes up with each change of what it says. Whoever accepts the quote has read this one. */
+    version: integer().notNull().default(1),
     validUntil: day().notNull(),
     introduction: text().notNull().default(""),
     notes: text().notNull().default(""),
