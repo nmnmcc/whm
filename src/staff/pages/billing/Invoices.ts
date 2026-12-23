@@ -103,7 +103,7 @@ export const Invoices = Html.component({
                   Tile(h, {
                     label: figures[figure],
                     value: format.money(sum),
-                    note: own.count(format.count(count)),
+                    beside: h.span.class("faint small").children(own.count(format.count(count))),
                     isWaiting: figure === "overdue",
                     isOpen,
                     href: StaffRoute.Invoices.href({

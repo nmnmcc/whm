@@ -527,15 +527,16 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
           description: "Script",
           permissions: ["all"],
           networks: [IpNetwork.fromStringUnsafe("192.0.2.0/24")],
+          days: null,
         }),
       );
-      assert.isTrue(Option.isSome(yield* Staff.ofKey(key, "192.0.2.9")));
+      World.isWith((yield* Staff.ofKey(key, "192.0.2.9")).session, { id: agent.id });
       for (const elsewhere of ["198.51.100.9", "unknown"]) {
         World.isWith(yield* Effect.flip(Staff.ofKey(key, elsewhere)), { why: "network" });
       }
       yield* operation(Staff.edit(agent.id, { ...agent.input, disabled: true }));
       assert.isTrue(Option.isNone(yield* Sessions.staffOf(token)));
-      assert.isTrue(Option.isNone(yield* Staff.ofKey(key, "192.0.2.9")));
+      World.isWith(yield* Effect.flip(Staff.ofKey(key, "192.0.2.9")), { why: "unknown" });
       assert.strictEqual(yield* answer(agent.signIn), "account_closed");
     }),
   );
@@ -545,15 +546,14 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       yield* firstAdmin;
       const chief = yield* hire("Chief", ["admins.change", "customers"]);
       const { key } = yield* operation(
-        Staff.addKey(chief.id, { description: "Directory", permissions: ["admins.change", "billing"], networks: [] }),
-      );
-      const { program, session } = yield* Effect.flatMap(
-        Staff.ofKey(key, here),
-        Option.match({
-          onNone: () => Effect.die("The key is not known"),
-          onSome: Effect.succeed,
+        Staff.addKey(chief.id, {
+          description: "Directory",
+          permissions: ["admins.change", "billing"],
+          networks: [],
+          days: null,
         }),
       );
+      const { program, session } = yield* Staff.ofKey(key, here);
       assert.deepStrictEqual(session.permissions, ["admins", "admins.change"]);
 
       const byProgram = as({ _tag: "Admin", id: chief.id, ip: here, program });
@@ -590,9 +590,9 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
 
       // What a program began with a key is over when the key is.
       const { id: keyId, key } = yield* operation(
-        Staff.addKey(agent.id, { description: "Portal", permissions: ["customers.act"], networks: [] }),
+        Staff.addKey(agent.id, { description: "Portal", permissions: ["customers.act"], networks: [], days: null }),
       );
-      const { program } = yield* known(Effect.map(Staff.ofKey(key, here), Option.getOrUndefined));
+      const { program } = yield* Staff.ofKey(key, here);
       const byProgram = as({ _tag: "Admin", id: agent.id, ip: here, program });
       const begun = yield* World.onAccount(customerId, Sessions.act(agent)).pipe(byProgram);
       assert.isTrue(yield* isSignedIn(begun));

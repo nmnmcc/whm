@@ -27,6 +27,8 @@ export const Finding = Schema.TaggedUnion({
   /** A panel, registrar or payment provider that did not answer the last time, and how often it did not on this day. */
   SystemSilent: { module: Schema.String, calls: Schema.Int },
   HookFailing: { id: HookId, name: Schema.String, since: Schema.DateTimeUtc },
+  /** A key of the API that ends within a week, or that has ended and is still there. */
+  KeyEnding: { name: Schema.String, owner: Schema.String, expiresAt: Schema.DateTimeUtc, hasEnded: Schema.Boolean },
   /** wsctl does not believe the web server in front of it, so that all visitors seem to be one. */
   ProxyUnknown: {},
   /** The clocks of wsctl and of its database do not agree, by so many seconds. */

@@ -17,7 +17,7 @@ import type { DailyTask } from "#domain/DailyWork";
 import type { DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
-import type { Obstacle, Rule } from "#domain/Errors";
+import type { Obstacle, Rule, Stranger } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
 import type { LateStage } from "#domain/Extensions";
 import type { HoldKind } from "#domain/Hold";
@@ -464,7 +464,7 @@ export interface Messages {
     readonly missing: string;
     /** Only those who write programs read it. */
     readonly reused: string;
-    readonly unauthorized: string;
+    readonly unauthorized: Readonly<Record<Stranger, string>>;
     readonly forbidden: Readonly<Record<Obstacle, string>>;
     /** When there is another try. */
     readonly tooMany: (time: string) => string;

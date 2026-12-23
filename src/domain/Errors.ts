@@ -315,10 +315,21 @@ export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: uni
   override readonly [ErrorReporter.ignore] = true;
 }
 
+/** Why wsctl does not know who calls. */
+export const Stranger = Schema.Literals([
+  /** There is neither a session nor a key, or none that wsctl knows any more. */
+  "unknown",
+  /** What was sent as a key is none of wsctl, or was not copied as a whole. */
+  "malformed",
+  /** The key was made for a time that is over. */
+  "expired",
+]);
+export type Stranger = typeof Stranger.Type;
+
 /** Nobody is signed in, or not any more. */
 export class Unauthorized extends Schema.TaggedError<Unauthorized, { readonly brand: unique symbol }>()(
   "Unauthorized",
-  spoken,
+  { why: Stranger.pipe(Schema.withConstructorDefault(Effect.succeed("unknown" as const))), ...spoken },
   { httpApiStatus: 401 },
 ) {
   override readonly [ErrorReporter.ignore] = true;
@@ -354,6 +365,8 @@ export const Obstacle = Schema.Literals([
   "second_step",
   /** The key does not work in the network that the call comes from. */
   "network",
+  /** The key may only look, and this changes something. */
+  "read_only",
   /** Nobody in the network that the call comes from gets an answer. */
   "blocked",
   /** The page of another site had the browser send it. */

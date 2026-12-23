@@ -917,6 +917,12 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     changes,
     changesBeside,
     group,
+    /** Controls that a page draws itself, all of which change one and the same list. */
+    composed: <A, C extends View.Children<M>>(
+      cell: Form.Cell<ReadonlyArray<A>, Whole>,
+      options: Labelled,
+      ...children: C
+    ) => grouped(cell.path, options, form.isRequired(cell, []), ...children),
     text,
     optionalText,
     area,

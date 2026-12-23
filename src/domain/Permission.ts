@@ -89,6 +89,23 @@ export const grants = (permissions: ReadonlyArray<Permission>, needed: Need): bo
 export const covers = (permissions: ReadonlyArray<Permission>, theirs: ReadonlyArray<Permission>): boolean =>
   Array.every(theirs, (each) => grants(permissions, each));
 
+/**
+ * Those with which somebody looks and does no more. A name with a dot mostly goes further, so one that does not has to
+ * be named here. Until then nobody takes it for harmless.
+ */
+export const looking: ReadonlyArray<Permission> = Array.filter(
+  Permission.literals,
+  (each) =>
+    each !== "all" &&
+    (!String.includes(".")(each) ||
+      String.startsWith("reports.")(each) ||
+      Array.contains(["billing.balances", "billing.disputes", "projects.all"], each)),
+);
+
+/** Whether someone with these permissions may look and do no more. */
+export const onlyLooks = (permissions: ReadonlyArray<Permission>): boolean =>
+  Array.every(permissions, (each) => Array.contains(looking, each));
+
 /** What both of them grant. */
 export const common = (some: ReadonlyArray<Permission>, others: ReadonlyArray<Permission>): ReadonlyArray<Permission> =>
   Array.contains(some, "all")

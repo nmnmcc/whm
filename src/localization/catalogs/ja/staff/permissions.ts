@@ -3,6 +3,8 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const permissions: StaffTexts["permissions"] = {
   everything: "すべて（今後追加されるものを含む）",
   nothing: "まだありません",
+  presets: "まとめて選択",
+  onlyLook: "閲覧のみ",
   areas: {
     customers: "顧客",
     orders: "注文",
@@ -18,6 +20,7 @@ export const permissions: StaffTexts["permissions"] = {
     projects: "プロジェクト",
   },
   verbs: {
+    none: "なし",
     look: "閲覧",
     change: "変更",
     delete: "削除",

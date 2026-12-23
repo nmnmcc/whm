@@ -268,13 +268,18 @@ export const rule: Messages["rule"] = {
 export const denial: Messages["denial"] = {
   missing: "內容已不存在。",
   reused: "此 Idempotency-Key 已隨另一個請求使用過。請為每個請求使用各自的鍵。",
-  unauthorized: "您尚未登入，或登入已失效。請登入。",
+  unauthorized: {
+    unknown: "您尚未登入，或登入已失效。請登入。",
+    malformed: "此金鑰不完整，或並非由本系統核發。請重新完整複製。",
+    expired: "此金鑰已過期。請建立新的金鑰。",
+  },
   forbidden: {
     permission: "您沒有執行此操作的權限。",
     owner: "只有帳戶的擁有者才能執行此操作。",
     in_person: "此操作只能由本人執行，程式或代理人員均不能執行。",
     second_step: "請先設定登入的第二步驗證。在此之前，您無法執行其他操作。",
     network: "此金鑰不能在發出呼叫的網路中使用。",
+    read_only: "此金鑰只能檢視，而此操作會變更內容。",
     blocked: "無法從您所在的網路存取本網站。如果您認為有誤，請聯絡我們。",
     other_site: "此請求來自其他網站，操作未執行。",
   },

@@ -1,16 +1,15 @@
 /** What staff note about a customer for each other. Whoever a note names with an @ gets a mail about it. */
-import { and, eq } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { Array, Effect, pipe, Struct } from "effect";
 
 import type { NoteInput, NoteView } from "#domain/CustomerNotes";
 import type { CustomerId, CustomerNoteId } from "#domain/Ids";
-import { mentionedIn } from "#domain/Mentions";
 import { grants } from "#domain/Permission";
 
 import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { customerNotes } from "./database/schema/index.ts";
-import { mailAdmin } from "./Jobs.ts";
+import { customerNotes, mentions } from "./database/schema/index.ts";
+import * as Mentions from "./Mentions.ts";
 import { Account, asked, auditAccount, first, Office } from "./Operation.ts";
 
 /** The colleagues who see customers, and so can be named in a note. */
@@ -30,15 +29,10 @@ export const colleagues = Effect.gen(function* () {
 }).pipe(Effect.withSpan("CustomerNotes.colleagues"));
 
 /** Tells the colleagues whom a note names, but for its author. */
-const tell = Effect.fnUntraced(function* (id: CustomerNoteId, text: string, before = "") {
+const tell = Effect.fnUntraced(function* (noteId: CustomerNoteId, text: string) {
   const actor = yield* Actor;
   const others = Array.filter(yield* colleagues, (colleague) => actor._tag !== "Admin" || colleague.id !== actor.id);
-  // Who was named before knows of it already.
-  const known = mentionedIn(before, others);
-  const named = Array.filter(mentionedIn(text, others), ({ id: one }) => !Array.some(known, (each) => each.id === one));
-  yield* Effect.forEach(named, (colleague) => mailAdmin(colleague.id, { _tag: "StaffNoteMention", noteId: id }), {
-    discard: true,
-  });
+  return yield* Mentions.tell({ _tag: "StaffNoteMention", noteId }, text, others);
 });
 
 const selected = {
@@ -124,7 +118,8 @@ export const edit = Effect.fn("CustomerNotes.edit")(function* (
     .update(customerNotes)
     .set({ text, sticky: isSticky, editedAt: before.text === text ? before.editedAt : now })
     .where(eq(customerNotes.id, id));
-  yield* tell(id, text, before.text);
+  const named = yield* tell(id, text);
+  yield* writer.delete(mentions).where(and(eq(mentions.noteId, id), notInArray(mentions.adminId, [...named])));
   yield* auditAccount({ _tag: "NoteEdited", sticky: isSticky });
 });
 

@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Ref, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import type { RoleId } from "#domain/Ids";
+import { type RoleId, TodoId } from "#domain/Ids";
 import type { BoardNoteInput } from "#domain/Notes";
 import type { Permission } from "#domain/Permission";
 import type { TodoInput } from "#domain/Todos";
@@ -119,7 +119,7 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       );
       const seenBy = Effect.fnUntraced(function* (name: string, roleId: RoleId) {
         const admin = yield* addClerk(name, roleId);
-        const [found] = yield* inquiry(Notes.board).pipe(Desk.asAdmin(admin));
+        const [found] = yield* inquiry(Notes.board({})).pipe(Desk.asAdmin(admin));
         const change = operation(Notes.edit(id, note("Changed", { readers: [readers], editors: [editors] }))).pipe(
           Desk.asAdmin(admin),
         );
@@ -132,6 +132,45 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       const unused = yield* addRole("Unused", ["support"]);
       yield* operation(Notes.add(note("Secret", { readers: [unused] }))).pipe(Desk.asAdmin(ada));
       assert.strictEqual(yield* Desk.answerOf(operation(Staff.removeRole(unused))), "in_use");
+    }),
+  );
+
+  test.effect("is on the first page for one's own role, also of those who may read everything", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const support = yield* addRole("Support", ["support"]);
+      const billing = yield* addRole("Billing", ["billing"]);
+      const grace = yield* addClerk("Grace", support);
+      const mary = yield* addClerk("Mary", billing);
+      yield* Effect.gen(function* () {
+        yield* operation(Notes.add(note("For support", { readers: [support] })));
+        yield* operation(Notes.add(note("For billing", { readers: [billing], editors: [support] })));
+        yield* operation(Notes.add(note("For everyone")));
+      }).pipe(Desk.asAdmin(ada));
+      const mine = Effect.map(inquiry(Notes.board({ whose: "mine" })), Array.map(Struct.get("title")));
+      assert.sameMembers(yield* mine.pipe(Desk.asAdmin(grace)), ["For support", "For billing", "For everyone"]);
+      assert.sameMembers(yield* mine.pipe(Desk.asAdmin(mary)), ["For billing", "For everyone"]);
+      assert.deepStrictEqual(yield* mine.pipe(Desk.asAdmin(ada)), ["For everyone"]);
+      assert.lengthOf(yield* inquiry(Notes.board({})).pipe(Desk.asAdmin(ada)), 3);
+    }),
+  );
+
+  test.effect("can be ticked off and taken back, by whoever may see it", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const id = yield* operation(Todos.add(todo("Call", { text: "In the morning.", status: "pending" }))).pipe(
+        Desk.asAdmin(ada),
+      );
+      yield* operation(Todos.move(id, "done")).pipe(Desk.asAdmin(ada));
+      assert.isEmpty(yield* titles.pipe(Desk.asAdmin(ada)));
+      yield* operation(Todos.move(id, "pending")).pipe(Desk.asAdmin(ada));
+      const [entry] = (yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(ada))).entries;
+      assert(entry !== undefined);
+      World.isWith(entry, { title: "Call", text: "In the morning.", status: "pending" });
+      assert.strictEqual(
+        yield* Desk.answerOf(operation(Todos.move(TodoId.make(ada), "done")).pipe(Desk.asAdmin(ada))),
+        "NotFound",
+      );
     }),
   );
 

@@ -4,7 +4,7 @@ import { Array, Effect, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
 import type { AdminId, BoardNoteId } from "#domain/Ids";
-import { allows, type BoardNoteInput, type BoardNoteView, type Notebook } from "#domain/Notes";
+import { allows, type BoardFilter, type BoardNoteInput, type BoardNoteView, type Notebook } from "#domain/Notes";
 import { grants } from "#domain/Permission";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -36,7 +36,11 @@ const all = Effect.gen(function* () {
 });
 
 /** The notes that the one who asks may read, the latest change first. */
-export const board = all.pipe(Effect.withSpan("Notes.board"));
+export const board = Effect.fn("Notes.board")(function* ({ whose }: BoardFilter) {
+  const notes = yield* all;
+  const { roleId } = yield* self;
+  return whose === undefined ? notes : Array.filter(notes, (note) => allows(note, roleId).mayRead);
+});
 
 /** The roles that a note can be for. */
 export const roles = Database.use(({ read }) =>

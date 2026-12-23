@@ -3,7 +3,6 @@ import { Array, Equal, Number, Option, Order, pipe, Record, Struct } from "effec
 
 import * as Amount from "#domain/Amount";
 import type { Currency } from "#domain/Money";
-import * as Rate from "#domain/Rate";
 import { Cell, type ColumnName, type ReportName, reports } from "#domain/Reports";
 
 export type Row = ReadonlyArray<Cell>;
@@ -99,19 +98,6 @@ export const sumsOf = (report: ReportName, rows: ReadonlyArray<Row>, column: Col
       value: Number.sumAll(Array.map(figures, Struct.get("value"))),
     })),
   );
-
-/** How much more or less it is than before, as a share of that. Nothing can be said if there was nothing. */
-export const changeOf = (
-  now: number,
-  before: number,
-): Option.Option<{ readonly isMore: boolean; readonly share: Rate.Rate }> =>
-  before === 0 || now === before
-    ? Option.none()
-    : Option.some({
-        isMore: now > before,
-        // In whole percent.
-        share: Rate.Rate.make(Math.round(Math.abs((now - before) / before) * 100) * (Rate.whole / 100)),
-      });
 
 export interface Picture {
   readonly currency: Currency | null;

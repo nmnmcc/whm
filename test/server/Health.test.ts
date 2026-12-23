@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, type Context, DateTime, Duration, Effect, Layer, Redacted, Struct } from "effect";
 import { SqlClient } from "effect/sql";
+import { TestClock } from "effect/testing";
 
 import { stepsLeft } from "#domain/Health";
 import { DailyRunId } from "#domain/Ids";
@@ -14,6 +15,7 @@ import { Jobs } from "#server/Jobs";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Staff from "#server/Staff";
 import * as Templates from "#server/Templates";
 
 import * as Desk from "../support/desk.ts";
@@ -136,6 +138,30 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       }),
     );
   });
+
+  test.effect("warns of a key a week before it ends, and until it is gone", () =>
+    Effect.gen(function* () {
+      const adminId = yield* Desk.addAdmin("Ada");
+      const key = { permissions: ["customers" as const], networks: [] };
+      const { id } = yield* operation(Staff.addKey(adminId, { ...key, description: "Shop", days: 30 }));
+      yield* operation(Staff.addKey(adminId, { ...key, description: "Accounting", days: null }));
+      const expiresAt = DateTime.add(yield* DateTime.now, { days: 30 });
+      const keys = Effect.map(
+        findings,
+        Array.filter(({ _tag }) => _tag === "KeyEnding"),
+      );
+      const about = { _tag: "KeyEnding", name: "Shop", owner: "Ada", expiresAt } as const;
+
+      yield* TestClock.adjust(Duration.subtract(Duration.days(23), Duration.seconds(1)));
+      assert.isEmpty(yield* keys);
+      yield* TestClock.adjust("1 second");
+      assert.deepStrictEqual(yield* keys, [{ ...about, hasEnded: false }]);
+      yield* TestClock.adjust("7 days");
+      assert.deepStrictEqual(yield* keys, [{ ...about, hasEnded: true }]);
+      yield* operation(Staff.removeKey(id));
+      assert.isEmpty(yield* keys);
+    }),
+  );
 
   test.effect("is not asked for before customers can come, which takes some steps", () =>
     Effect.gen(function* () {

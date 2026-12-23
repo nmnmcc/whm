@@ -5,9 +5,9 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { CalendarEventInput, CalendarEventView, CalendarWindow, DayEntries } from "../Calendar.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { AdminId, BoardNoteId, CalendarEventId, RoleId, TodoId } from "../Ids.ts";
-import { BoardNoteInput, BoardNoteView, Notebook } from "../Notes.ts";
+import { BoardFilter, BoardNoteInput, BoardNoteView, Notebook } from "../Notes.ts";
 import { Page } from "../Page.ts";
-import { Colleague, TodoFilter, TodoInput, TodoView } from "../Todos.ts";
+import { Colleague, TodoFilter, TodoInput, TodoProgress, TodoView } from "../Todos.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -26,6 +26,11 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     ),
     /** Changes a to-do. */
     HttpApiEndpoint.put("editTodo", "/todos/:id", { params: todo, payload: TodoInput, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /** Says how far a to-do is, such as that it is done, and leaves the rest of it as it is. */
+    HttpApiEndpoint.put("moveTodo", "/todos/:id/status", { params: todo, payload: TodoProgress, error }).annotate(
       NeedsOfStaff,
       "any",
     ),
@@ -63,7 +68,7 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     /** Those to whom something can be given. */
     HttpApiEndpoint.get("assignees", "/assignees", { success: Schema.Array(Colleague), error }),
     /** The notes on the board that the one who asks may read. */
-    HttpApiEndpoint.get("board", "/board", { success: Schema.Array(BoardNoteView), error }),
+    HttpApiEndpoint.get("board", "/board", { query: BoardFilter, success: Schema.Array(BoardNoteView), error }),
     /** The roles that notes can be for. */
     HttpApiEndpoint.get("boardRoles", "/board-roles", {
       success: Schema.Array(Schema.Struct({ id: RoleId, name: Schema.String })),

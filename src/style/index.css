@@ -375,6 +375,96 @@
   .glance .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /*
+   * The parts of the first page. They are read, and moved, in the order in which they stand, so none comes before another
+   * to fill a hole.
+   */
+  .overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-m);
+  }
+  @media (600px <= width < 1200px) {
+    .overview {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 1200px) {
+    .overview {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .overview-wide {
+      grid-column: span 2;
+    }
+  }
+  .overview-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-m);
+    padding: var(--gap-m);
+  }
+  .overview-folded {
+    align-self: start;
+  }
+  .overview-all {
+    grid-column: 1 / -1;
+  }
+  .overview-part ul {
+    list-style: none;
+  }
+  @media (width >= 600px) {
+    .overview-all .tiles {
+      grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    }
+    /* Beside each other, figure and name leave room for more tiles in a narrow card. */
+    .overview-part:not(.overview-all) .tile {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: baseline;
+      column-gap: var(--gap-m);
+    }
+    .overview-part:not(.overview-all) .tile > .figure + span {
+      text-align: end;
+    }
+    .overview-part .tile > .change {
+      grid-column: 1 / -1;
+    }
+    .overview-part .facts {
+      grid-template-columns: fit-content(50%) minmax(0, 1fr);
+      gap: var(--gap-s) var(--gap-m);
+    }
+  }
+  /* The buttons have room around them already. */
+  .overview-head {
+    display: flex;
+    align-items: center;
+    margin-block: calc(-1 * var(--gap-s));
+    margin-inline-end: calc(-1 * var(--gap-s));
+  }
+  .overview-head > h2 {
+    flex: 1;
+    min-inline-size: 0;
+    padding-block: var(--gap-s);
+  }
+  .overview-part .tile {
+    background: var(--md-sys-color-surface-container-high);
+  }
+  .overview-part a.tile:hover {
+    background: var(--md-sys-color-surface-container-highest);
+  }
+  .overview-part .tile-waiting {
+    background: var(--color-warn-container);
+  }
+  /* What can be ticked off, with its box before the first line of it. There is room around the box already. */
+  .tick {
+    display: flex;
+    align-items: start;
+    margin-block: calc(-1 * var(--gap-s));
+    margin-inline-start: -0.75rem;
+  }
+  .tick > :last-child {
+    min-inline-size: 0;
+    padding-block: calc((3rem - 1lh) / 2);
+  }
   .terms {
     display: grid;
     gap: var(--gap-s);
@@ -750,6 +840,65 @@
   }
   .group-problem {
     color: var(--md-sys-color-error);
+  }
+  /* What something may do has a line for each area: its name, how far it goes there, and below both what goes beyond. */
+  .permissions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+    gap: 0 var(--gap-xl);
+  }
+  .permission {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--gap-m);
+    align-content: start;
+    align-items: center;
+    padding-block: var(--gap-xs);
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .permission > .unfold {
+    display: contents;
+  }
+  .permission > .unfold[open] > summary {
+    margin: 0;
+  }
+  .permission > .unfold::details-content {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .permission > .md-segmented-button {
+    grid-area: 1 / 2;
+  }
+  .permission-name {
+    font: var(--label-large);
+  }
+  /* Where nothing opens, the name is as high as the line of one that does. */
+  .permission > .permission-name {
+    display: grid;
+    align-content: center;
+    min-block-size: 2rem;
+  }
+  .permission-more {
+    display: block;
+    color: var(--faint);
+    font: var(--body-small);
+  }
+  .permission-beyond {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    padding-block: var(--gap-xs) var(--gap-s);
+  }
+  @media (width < 600px) {
+    .permission {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--gap-xs);
+      padding-block: var(--gap-s);
+    }
+    .permission > .md-segmented-button {
+      grid-area: 2 / 1;
+    }
+    .permission > .unfold::details-content {
+      grid-area: 3 / 1;
+    }
   }
   /* A field that grows with its text forgets with how many lines it begins. */
   textarea[rows="2"] {
@@ -2168,7 +2317,7 @@
     min-inline-size: 0;
     overflow-wrap: break-word;
   }
-  .brief > li > :last-child {
+  .brief > li > :last-child:not(:first-child) {
     flex: none;
     text-align: end;
   }

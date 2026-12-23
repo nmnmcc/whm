@@ -326,7 +326,11 @@ export const denial: Messages["denial"] = {
   missing: "Cet élément n’existe plus.",
   reused:
     "Cette clé Idempotency-Key accompagnait déjà une autre requête. Veuillez donner à chaque requête sa propre clé.",
-  unauthorized: "Vous n’êtes pas connecté, ou ne l’êtes plus. Veuillez vous connecter.",
+  unauthorized: {
+    unknown: "Vous n’êtes pas connecté, ou ne l’êtes plus. Veuillez vous connecter.",
+    malformed: "Cette clé est incomplète ou ne vient pas d’ici. Veuillez la copier de nouveau en entier.",
+    expired: "Cette clé a expiré. Veuillez en créer une nouvelle.",
+  },
   forbidden: {
     permission: "Vous n’avez pas l’autorisation de faire cela.",
     owner: "Seul le titulaire du compte peut faire cela.",
@@ -334,6 +338,7 @@ export const denial: Messages["denial"] = {
     second_step:
       "Veuillez d’abord configurer une deuxième étape de connexion. D’ici là, vous ne pouvez rien faire d’autre.",
     network: "Cette clé ne fonctionne pas depuis le réseau d’où vient l’appel.",
+    read_only: "Cette clé ne permet que de consulter, or cette demande modifierait quelque chose.",
     blocked:
       "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",
     other_site: "Cette demande vient d’un autre site web. Rien n’a été fait.",

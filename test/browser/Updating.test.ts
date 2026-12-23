@@ -174,12 +174,17 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         page.on("response", (response) => got.push(path.basename(new URL(response.url()).pathname)));
         yield* asked(() => page.getByRole("link", { name: "Customers", exact: true }).first().click());
         yield* asked(() => page.getByRole("heading", { level: 1, name: "Customers" }).waitFor());
+        // It learns from the first answer of the API that there is a new version, so the list has to be there.
+        yield* asked(() => page.locator("main").getByText("There is nothing here yet.").waitFor());
         assert.includeMembers(got, yield* scriptsOf(old));
         assert.strictEqual(yield* version, first);
 
         yield* asked(() => page.getByRole("link", { name: "Sales", exact: true }).first().click());
         yield* asked(() => page.getByRole("heading", { level: 1, name: "Orders" }).waitFor());
-        assert.notStrictEqual(yield* version, first);
+        // The old version may still show that page for a moment, before the new one takes its place.
+        yield* asked(() =>
+          page.locator(`meta[name="${buildHeader}"]:not([content="${first}"])`).waitFor({ state: "attached" }),
+        );
         assert.isEmpty(heard);
         assert.strictEqual((yield* files.readDirectory(path.join(env.WSCTL_DATA_DIR, "builds"))).length, 2);
       }),

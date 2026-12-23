@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c669d2dd-7e94-4f8e-ac85-1fa80b8c321a",
+  "prevIds": [
+    "c1314a88-87bb-4745-b826-4e2fc0d172df",
+    "ccb47680-1031-4528-8798-42aeb0d84855"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_keys",
+        "expires_at"
+      ],
+      "writes": [
+        "s|col|public.api_keys.expires_at",
+        "n|col|public.api_keys.expires_at",
+        "e|col|public.api_keys.expires_at"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "expires_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { SqlClient } from "effect/sql";
 import { type DailyCount, type DailyEntry, inOrder } from "#domain/DailyWork";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
-import { inquiry } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as Services from "#server/Services";
 import * as Support from "#server/Support";
 
@@ -79,6 +79,20 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
         Array.filter(yield* World.waiting, (task) => task === "look"),
         1,
       );
+    }),
+  );
+
+  test.effect("tells of the last time that all of it was done, and not of a task alone", () =>
+    Effect.gen(function* () {
+      const latest = Effect.map(inquiry(DailyHistory.latest), (summary) => summary?.run.day);
+      assert.isUndefined(yield* latest);
+      const ada = yield* Desk.addAdmin("Ada");
+      yield* World.liveThrough("2025-02-10");
+      yield* World.setDay("2025-02-11");
+      yield* operation(Daily.order({ tasks: ["invoice"] })).pipe(Desk.asAdmin(ada));
+      yield* World.work;
+      assert.deepStrictEqual(Array.map(yield* runs, Struct.get("day")), ["2025-02-11", "2025-02-10"]);
+      assert.strictEqual(yield* latest, "2025-02-10");
     }),
   );
 

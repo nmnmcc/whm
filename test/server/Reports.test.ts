@@ -131,12 +131,17 @@ const invoiced = (
   );
 
 /** Books money that moved on some day. */
-const moved = (invoiceId: InvoiceId, on: string, value: number, fee = 0) =>
+const moved = (invoiceId: InvoiceId, on: string, value: number, fee = 0, at = `${on}T00:00:00Z`) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { customerId } = yield* known(writer.query.invoices.findFirst({ where: { id: invoiceId } }));
-      const values = { customerId, gateway: "stripe", paidOn: CalendarDate.make(on) };
+      const values = {
+        customerId,
+        gateway: "stripe",
+        paidOn: CalendarDate.make(on),
+        createdAt: DateTime.makeUnsafe(at),
+      };
       const reference = `${yield* writer.$count(tables.transactions)}`;
       const paid = yield* book({ ...values, reference, amount: amount(Math.abs(value)), fee: amount(fee) }, invoiceId);
       if (value > 0) return;
@@ -210,23 +215,40 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
     }),
   );
 
-  test.effect("tell the income of today and of the month, converted only for the total", () =>
+  test.effect("tell the income beside that of the time before, converted only for the total", () =>
     Effect.gen(function* () {
       const { id: ada } = yield* World.addCustomer();
       const { id: aiko } = yield* World.addCustomer("青木 愛子", { currency: yen });
       const [dollars, yens] = [yield* invoiced(ada, [line(1_000_000)]), yield* invoiced(aiko, [line(1_000_000)])];
       yield* moved(dollars, "2025-01-15", 1000);
       yield* moved(dollars, "2025-01-01", 200);
+      // It is noon. Of the last day before counts what had come in by then.
+      yield* moved(yens, "2025-01-14", 300, 0, "2025-01-14T11:59:00Z");
+      yield* moved(yens, "2025-01-14", 900, 0, "2025-01-14T12:01:00Z");
+      yield* moved(yens, "2024-12-10", 1500);
+      yield* moved(dollars, "2024-12-15", 700, 0, "2024-12-15T12:01:00Z");
       yield* moved(dollars, "2024-12-31", 5000);
-      yield* moved(yens, "2025-01-14", 300);
+      yield* moved(dollars, "2024-01-02", 90);
       const income = yield* inquiry(Reports.income);
       const inYen = (value: number) => ({ amount: amount(value), currency: { code: yen, decimals: 0 } });
       assert.deepStrictEqual(income, {
-        total: { today: World.dollars(1000), month: World.dollars(1400) },
+        total: {
+          today: { now: World.dollars(1000), before: World.dollars(200) },
+          month: { now: World.dollars(2000), before: World.dollars(1000) },
+          year: { now: World.dollars(2000), before: World.dollars(90) },
+        },
         isConverted: true,
         currencies: [
-          { today: inYen(0), month: inYen(300) },
-          { today: World.dollars(1000), month: World.dollars(1200) },
+          {
+            today: { now: inYen(0), before: inYen(300) },
+            month: { now: inYen(1200), before: inYen(1500) },
+            year: { now: inYen(1200), before: inYen(0) },
+          },
+          {
+            today: { now: World.dollars(1000), before: World.dollars(0) },
+            month: { now: World.dollars(1200), before: World.dollars(0) },
+            year: { now: World.dollars(1200), before: World.dollars(90) },
+          },
         ],
       });
     }),

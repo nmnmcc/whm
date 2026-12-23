@@ -18,6 +18,8 @@ export const findingText = ({ health: { health: own } }: Pick<StaffTexts, "healt
     WorkFailed: ({ jobs }) => own.WorkFailed(format.count(jobs)),
     SystemSilent: ({ calls, module }) => own.SystemSilent(moduleName(module, naming), format.count(calls)),
     HookFailing: ({ name, since }) => own.HookFailing(name, format.instant(since)),
+    KeyEnding: ({ expiresAt, hasEnded, name, owner }) =>
+      own.KeyEnding[hasEnded ? "over" : "soon"](name, owner, format.instant(expiresAt)),
     ProxyUnknown: () => own.ProxyUnknown,
     ClocksApart: ({ seconds }) => own.ClocksApart(format.count(seconds)),
     TestMode: ({ module }) => own.TestMode(moduleName(module, naming)),

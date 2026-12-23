@@ -57,7 +57,6 @@ import type {
   TicketReplyId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { mentionedIn } from "#domain/Mentions";
 import { type Message, noticeOf, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
@@ -115,6 +114,7 @@ import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { nameOf, whoActed } from "./Logs.ts";
+import * as Mentions from "./Mentions.ts";
 import { Account, asked, audit, first, known, Office, officeWording, operation, withAccount } from "./Operation.ts";
 import { itemName, ofName, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -1206,14 +1206,11 @@ export const say = Effect.fnUntraced(function* (
   const replyId = yield* add(id, { author: "staff", adminId }, { message, internal, notation }, files);
   if (internal) {
     if (status !== undefined) yield* update(id, { status });
-    const named = mentionedIn(
+    const told = yield* Mentions.tell(
+      { _tag: "StaffMention", replyId },
       message,
       Array.filter(yield* workersAt(id), (worker) => worker.id !== adminId),
     );
-    yield* Effect.forEach(named, (worker) => mailAdmin(worker.id, { _tag: "StaffMention", replyId }), {
-      discard: true,
-    });
-    const told = Array.map(named, Struct.get("id"));
     yield* record(ticket, { _tag: "TicketNoted", ...referenceOf(ticket) }, { replyId, told });
   } else {
     yield* update(id, { status: status ?? "answered" });

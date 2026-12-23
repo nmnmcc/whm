@@ -24,6 +24,9 @@ export const TodoInput = Schema.Struct({
 });
 export type TodoInput = typeof TodoInput.Type;
 
+/** How far a to-do is, and nothing else of it. */
+export const TodoProgress = Schema.Struct({ status: TodoStatus });
+
 /** An administrator by name. */
 export const Colleague = Schema.Struct({ id: AdminId, name: Schema.String });
 
