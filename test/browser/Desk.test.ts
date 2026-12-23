@@ -271,6 +271,40 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say in the last row of a list what each part of it comes to, on a wide screen as on a small one", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const list = page.locator(".records");
+      const total = list.locator("tfoot tr");
+      const parts = page.getByRole("navigation", { name: "Parts of the list" });
+
+      yield* asked(() => page.goto(at("/admin/invoices"), { waitUntil: "networkidle" }));
+      yield* asked(() => parts.getByRole("link", { name: /^Unpaid/u }).click());
+      yield* asked(() => page.waitForURL("**/admin/invoices?status=unpaid"));
+      yield* asked(() => list.getByRole("columnheader", { name: "Scheduled" }).waitFor());
+      const said = yield* asked(() => parts.locator("[aria-current] .views-count").innerText());
+      yield* asked(() => list.locator("tbody tr").nth(Number.parseInt(said, 10)).waitFor({ state: "detached" }));
+      // Several currencies are owed, and nothing adds them up.
+      const amounts = Effect.map(
+        asked(() => total.locator("td").innerText()),
+        String.split(/\s*\n\s*/u),
+      );
+      const beside = yield* amounts;
+      assert.isAbove(beside.length, 1);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* amounts, beside);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(yield* cutOff(page), []);
+
+      // Nothing is owed for what is only written.
+      yield* asked(() => parts.getByRole("link", { name: /^Drafts/u }).click());
+      yield* asked(() => page.waitForURL("**/admin/invoices?status=draft"));
+      yield* asked(() => total.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are called as in the menu, and have those that share their place below that", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
@@ -296,38 +330,30 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
       const rows = page.locator(".records tbody tr");
-      const tiles = page.locator("main .tiles a");
+      const parts = page.getByRole("navigation", { name: "Parts of the list" }).getByRole("link");
       const bar = page.getByRole("group", { name: "Selection" });
       const inFront = page.locator("dialog[open]");
       const count = asked(() => rows.count());
 
       yield* asked(() => page.goto(at("/admin/invoices"), { waitUntil: "networkidle" }));
-      const all = yield* count;
-      assert.isAbove(yield* asked(() => tiles.count()), 0);
-      // Each figure leads to just what it counts, and back to all.
-      yield* Effect.forEach(yield* asked(() => tiles.all()), (tile) =>
+      // Each part of the list has just what it counts, and the last of them leads back to all.
+      yield* Effect.forEach(Array.reverse(yield* asked(() => parts.all())), (part) =>
         Effect.gen(function* () {
-          const said = Number.parseInt(yield* asked(() => tile.locator(".small").innerText()), 10);
-          assert.isAbove(said, 0);
-          yield* asked(() => tile.click());
-          yield* asked(() => tile.and(page.locator("[aria-current]")).waitFor());
+          const said = Number.parseInt(yield* asked(() => part.locator(".views-count").innerText()), 10);
+          yield* asked(() => part.click());
+          yield* asked(() => part.and(page.locator("[aria-current]")).waitFor());
           yield* asked(() => rows.nth(said).waitFor({ state: "detached" }));
+          if (said > 0) yield* asked(() => rows.nth(said - 1).waitFor());
           assert.strictEqual(yield* count, said);
-          yield* asked(() => tile.click());
-          yield* asked(() => page.waitForURL("**/admin/invoices"));
-          yield* asked(() => rows.nth(all - 1).waitFor());
         }),
       );
+      assert.isAbove(yield* count, 0);
 
-      // On a small screen the figures take several lines, and what can be done with an invoice leaves the list in sight.
+      // On a small screen what can be done with an invoice leaves the list in sight.
       yield* asked(() => page.setViewportSize(narrow));
       yield* asked(() => rows.first().getByRole("checkbox").click());
       yield* asked(() => bar.waitFor());
       assert.isAtMost(yield* asked(() => page.evaluate(() => document.documentElement.scrollWidth)), narrow.width);
-      for (const tile of yield* asked(() => tiles.all())) {
-        const { width, x } = yield* boxOf(tile);
-        assert.isAtMost(x + width, narrow.width);
-      }
       const { height } = yield* boxOf(bar);
       assert.isBelow(height, narrow.height / 4);
       // It leaves the page wide.

@@ -52,6 +52,7 @@ import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
 
 import * as Affiliates from "../Affiliates.ts";
+import * as Ahead from "../Ahead.ts";
 import type { StoredFile } from "../Attachments.ts";
 import * as Books from "../Books.ts";
 import { policyOf } from "../Corrections.ts";
@@ -72,7 +73,6 @@ import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
-import * as Services from "../Services.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
@@ -570,7 +570,7 @@ const abouts = {
     const { today } = yield* Office;
     // It may have another day meanwhile.
     if (invoice.dueOn >= today) return yield* new NotFound();
-    const suspendOn = yield* Services.suspensionFor(invoice);
+    const suspendOn = yield* Ahead.suspensionOf(invoice);
     return {
       facts: (wording) => ({
         ...facts(wording),

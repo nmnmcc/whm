@@ -40,6 +40,7 @@ import type { CurrencyCode } from "#domain/Text";
 import { resolve, type Translated } from "#domain/Translated";
 import { shown } from "#localization/Sums";
 
+import type { Ahead } from "./Ahead.ts";
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
@@ -124,7 +125,9 @@ const select = Effect.fnUntraced(function* (
 });
 
 /** A line of a list, for staff. Customers get the same without themselves. */
-export const entryOf = (invoice: Effect.Success<ReturnType<typeof select>>[number]): StaffInvoiceEntry => {
+export const entryOf = (
+  invoice: Effect.Success<ReturnType<typeof select>>[number],
+): Omit<StaffInvoiceEntry, keyof Ahead> => {
   const { money: currency, ...customer } = invoice.customer;
   return {
     ...Struct.pick(invoice, ["id", "number", "status", "issuedOn", "dueOn"]),

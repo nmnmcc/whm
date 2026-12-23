@@ -1,21 +1,21 @@
-/** The invoices of all customers, with what is owed and what was paid above them. */
-import { Array, Schema, Struct } from "effect";
+/** The invoices of all customers, with what comes next for those that are unpaid. */
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Filter, FilterChoice, FilterDay, FilterOrder, FilterSpan, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterOrder, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Status, Day, Pager } from "#components/Show";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { HoldKind } from "#domain/Hold";
 import type { CustomerId } from "#domain/Ids";
-import { comingDays, InvoiceFigure, InvoiceOrder, type StaffInvoiceEntry } from "#domain/Invoices";
-import { InvoiceStatus } from "#domain/Vocabulary";
-import { gatewayChoices } from "#localization/Cells";
+import { InvoiceOrder, type InvoiceShelf, type StaffInvoiceEntry } from "#domain/Invoices";
+import { gatewayChoices, moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
@@ -24,7 +24,6 @@ import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
-import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
 import { InvoiceState } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
@@ -34,11 +33,14 @@ class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("staff/ListInv
   group: "staffBilling",
   endpoint: "invoices",
 }) {}
-class TallyInvoices extends UiHttpApi.QueryService<TallyInvoices>()("staff/TallyInvoices", {
+class SumInvoices extends UiHttpApi.QueryService<SumInvoices>()("staff/SumInvoices", {
   ...queries,
   group: "staffBilling",
-  endpoint: "invoiceTallies",
+  endpoint: "invoiceSums",
 }) {}
+
+/** From how many days on people ask what is late for long. */
+const long = [7, 14, 30, 60, 90];
 
 export const Invoices = Html.component({
   name: "Invoices",
@@ -51,11 +53,9 @@ export const Invoices = Html.component({
       query: ListInvoices,
       args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit", "form"]) }),
     },
-    tallies: {
-      query: TallyInvoices,
-      args: ({ props: { route } }) => ({
-        query: Struct.omit(route.search, ["before", "currency", "edit", "form", "order", "status"]),
-      }),
+    sums: {
+      query: SumInvoices,
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "edit", "form", "order"]) }),
     },
   },
 })
@@ -70,11 +70,9 @@ export const Invoices = Html.component({
       const own = billing.invoices;
       const { before, edit, form: _, ...filter } = h.props.route.search;
       const mayChange = visit.may("billing.change");
-      const figures = {
-        overdue: billing.overdue,
-        upcoming: own.upcoming(format.number(comingDays)),
-        paid_this_month: own.paidThisMonth,
-      };
+      const sums = AsyncResult.value(h.queries.sums);
+      /** Only what is unpaid has something ahead of it, and something to pay. */
+      const areOwed = filter.status === "unpaid" || filter.status === "overdue" || filter.status === "held";
 
       /** What can be done with the invoices of one customer, which are chosen there. */
       const forCustomer = (id: CustomerId) =>
@@ -89,34 +87,21 @@ export const Invoices = Html.component({
           }),
         );
 
-      /** What is late, what comes next and what was paid, in each currency. A press shows just these, and another one all again. */
-      const tiles = () =>
-        Loaded(h, words, h.queries.tallies, (tallies) =>
-          h.ul
-            .class("tiles")
-            .attr("hidden", Array.isReadonlyArrayEmpty(tallies) ? "" : undefined)
-            .children(
-              ...Array.map(tallies, ({ count, figure, sum }) => {
-                const { code } = sum.currency;
-                const isOpen = filter.status === figure && filter.currency === code;
-                return h.li.key(`${figure}-${code}`).children(
-                  Tile(h, {
-                    label: figures[figure],
-                    value: format.money(sum),
-                    beside: h.span.class("faint small").children(own.count(format.count(count))),
-                    isWaiting: figure === "overdue",
-                    isOpen,
-                    href: StaffRoute.Invoices.href({
-                      search: {
-                        ...Struct.omit(filter, ["status", "currency"]),
-                        ...(isOpen ? {} : { status: figure, currency: code }),
-                      },
-                    }),
-                  }),
-                );
-              }),
-            ),
-        );
+      const shelf = (name: InvoiceShelf | undefined, label: string) => ({
+        label,
+        count: Option.getOrUndefined(Option.map(sums, ({ counts }) => format.number(counts[name ?? "all"]))),
+        isCurrent: filter.status === name,
+        href: StaffRoute.Invoices.href({
+          search: { ...Struct.omit(filter, ["lateBy", "status"]), ...(name === undefined ? {} : { status: name }) },
+        }),
+      });
+
+      const wayOf = ({ way }: StaffInvoiceEntry) => {
+        if (way === null) return null;
+        const { gateway, method } = way;
+        if (method === null) return moduleName(gateway, words.naming);
+        return method.isEnded ? own.ended(method.label) : method.label;
+      };
 
       const sorting = InvoiceOrder.sorting(h.props.route.search);
       const nameOf = ({ number }: StaffInvoiceEntry) => number ?? own.draft;
@@ -153,25 +138,29 @@ export const Invoices = Html.component({
             }),
             ForWhom(h, { props: { of: "NewInvoice", isOpen: edit === "new" } }),
             filter.customerId !== undefined && mayChange && forCustomer(filter.customerId),
-            tiles(),
+            // Whichever part is shown, the others say how many of what is looked for are in them.
+            Views(h, own.views, [
+              shelf(undefined, common.all),
+              shelf("unpaid", vocabulary.invoiceStatus.unpaid),
+              shelf("overdue", billing.overdue),
+              shelf("held", own.hold),
+              shelf("draft", own.drafts),
+            ]),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: filter.search }),
-              FilterChoice({
-                label: sales.state,
-                name: "status",
-                value: filter.status,
-                options: [
-                  ...Array.map(InvoiceFigure.literals, (value) => ({ value, label: figures[value] })),
-                  ...Array.map(InvoiceStatus.literals, (value) => ({ value, label: vocabulary.invoiceStatus[value] })),
-                ],
-              }),
               FilterSpan({
                 label: document.invoicedOn,
                 from: { name: "issuedFrom", value: filter.issuedFrom },
                 until: { name: "issuedUntil", value: filter.issuedUntil },
               }),
-              FilterDay({ label: own.dueBefore, name: "dueBefore", value: filter.dueBefore }),
+              filter.status === "overdue" &&
+                FilterChoice({
+                  label: own.lateBy,
+                  name: "lateBy",
+                  value: filter.lateBy === undefined ? undefined : `${filter.lateBy}`,
+                  options: Array.map(long, (days) => ({ value: `${days}`, label: own.lateFor(format.count(days)) })),
+                }),
               FilterChoice({
                 label: document.method,
                 name: "gateway",
@@ -185,12 +174,6 @@ export const Invoices = Html.component({
                   value: filter.currency,
                   options: Array.map(visit.site.currencies, ({ code }) => ({ value: code, label: code })),
                 }),
-              FilterChoice({
-                label: own.hold,
-                name: "hold",
-                value: filter.hold,
-                options: Array.map(HoldKind.literals, (value) => ({ value, label: vocabulary.hold[value] })),
-              }),
               FilterOrder(sorting, {
                 number: titles.Invoice,
                 issuedOn: document.invoicedOn,
@@ -224,6 +207,7 @@ export const Invoices = Html.component({
                       ? common.nothing
                       : common.notFound,
                     first: { name: titles.Invoice, by: "number" },
+                    total: Option.match(sums, { onNone: () => [], onSome: Struct.get("owed") }),
                     about: (row, { isProforma }) => [
                       isProforma ? Status(row, "quiet", vocabulary.documentKind.proforma) : null,
                     ],
@@ -243,7 +227,13 @@ export const Invoices = Html.component({
                         name: sales.state,
                         cell: (row, entry) => InvoiceState(row, words, texts, entry),
                       },
-                      {
+                      areOwed && { name: document.method, cell: (_row, entry) => wayOf(entry) },
+                      areOwed && {
+                        name: own.next,
+                        cell: (row, { next: coming }) =>
+                          coming && row.span.children(Day(row, words, coming.on), " ", own.step[coming.step]),
+                      },
+                      !areOwed && {
                         name: document.total,
                         by: "total",
                         isNumber: true,
@@ -268,4 +258,4 @@ export const Invoices = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListInvoices.layer, TallyInvoices.layer]));
+  .pipe(Component.provide([ListInvoices.layer, SumInvoices.layer]));
