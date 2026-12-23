@@ -4,7 +4,7 @@ import { ConfigProvider, Context, Effect, Equal, Layer, Option, Redacted, Schema
 import { TestClock } from "effect/testing";
 
 import { Leaks } from "#server/security/Leaks";
-import { Passwords } from "#server/security/Passwords";
+import { isUsable, Passwords } from "#server/security/Passwords";
 import * as Tokens from "#server/security/Tokens";
 import * as Totp from "#server/security/Totp";
 import { Vault } from "#server/security/Vault";
@@ -124,6 +124,32 @@ layer(Passwords.layer.pipe(Layer.provideMerge(NodeCrypto.layer)))("Credentials",
       assert.match(hash, /^\$argon2id\$/);
     }),
   );
+
+  // The first is of the tests of crypt_blowfish, the second of the manual of PHP, the third of the reference of Argon2.
+  test.effect.each([
+    ["U*U", "$2a$05$CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW"],
+    ["rasmuslerdorf", "$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a"],
+    ["password", "$argon2id$v=19$m=65536,t=2,p=1$c29tZXNhbHQ$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc"],
+  ] as const)("know a password that another system hashed, %j", ([password, hash]) =>
+    Effect.gen(function* () {
+      const passwords = yield* Passwords;
+      assert.isTrue(yield* isUsable(hash));
+      assert.isTrue(yield* passwords.verify(Redacted.make(password), Option.some(hash)));
+      assert.isFalse(yield* passwords.verify(Redacted.make("wrong"), Option.some(hash)));
+      assert.isTrue(yield* passwords.isOutdated(hash));
+    }),
+  );
+
+  test.effect.each([
+    // An old way without a cost, one that would keep a server busy for hours, one cut off, and one for a machine.
+    "5f4dcc3b5aa765d61d8327deb882cf99:abcde",
+    "$2y$31$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a",
+    "$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAG",
+    "$6$saltstring$svn8UoSVapNtMuq1ukKS4tPQd8iKwSMHWjl/O817G3uBnIFNjnQJuesI68u4OTLiBFdcbYEdFCoEOfaS35inz1",
+    "$argon2id$v=19$m=67108864,t=2,p=1$c29tZXNhbHQ$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc",
+    "$argon2id$v=19$m=65536,t=2,p=1$c29t$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc",
+    "",
+  ])("do not take over %j", (hash) => Effect.map(isUsable(hash), (usable) => assert.isFalse(usable)));
 
   // The values of RFC 6238, appendix B, cut to six digits.
   test.effect("agree with the standard on one-time codes", () =>

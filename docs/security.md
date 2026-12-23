@@ -119,6 +119,10 @@ Nobody can choose
 
 This counts for customers, their contacts and staff. Passwords that were chosen before stay as they are.
 
+A customer who comes from another system goes on with the password from there, if that system hashed it with
+bcrypt, as those written in PHP do, with argon2id or with PBKDF2. wsctl hashes it anew as soon as they sign in with it. With
+any other hash they choose a new password.
+
 **Staff can have a link sent to choose a new password**, as customers can. Switch that off if reading a mailbox must not be
 enough to get in: then a colleague sends the link from **Setup → Administrators**, or you use the
 [command line](operating.md#locked-out).
