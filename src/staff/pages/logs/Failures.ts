@@ -86,6 +86,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   idProtection: "registrar",
   forwards: "registrar",
   charge: "processor",
+  book: "processor",
   forget: "processor",
   deliver: "accessPoint",
   mail: "mail",

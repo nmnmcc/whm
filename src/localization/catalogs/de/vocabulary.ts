@@ -400,6 +400,7 @@ export const vocabulary: Messages["vocabulary"] = {
     idProtection: "Inhaberschutz einer Domain setzen",
     forwards: "E-Mail-Weiterleitung einer Domain beenden",
     charge: "Rechnung abbuchen",
+    book: "Meldung eines Zahlungsanbieters buchen",
     forget: "Zahlungsmittel beim Zahlungsanbieter entfernen",
     tell: "Benachrichtigung senden",
     hear: "Eine Erweiterung über ein Ereignis informieren",

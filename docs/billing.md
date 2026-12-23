@@ -440,8 +440,8 @@ told, only the note is yours. The amount is final: **Take out of the books**, an
 same form once more.
 
 A payment in another currency than that of the account is not booked, unless wsctl asked for it [in that
-currency](#payments-in-another-currency). It is written down in **Reports → Module calls** as `booking`, as the money has
-moved all the same.
+currency](#payments-in-another-currency). As the money has moved all the same, it is [kept for the staff to
+decide](integrations.md#payment-providers).
 
 ### What waits for a customer
 

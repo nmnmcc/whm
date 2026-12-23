@@ -373,6 +373,7 @@ export const vocabulary: Messages["vocabulary"] = {
     idProtection: "設定網域的註冊資訊保護",
     forwards: "停止網域的郵件轉寄",
     charge: "自動扣款",
+    book: "將付款平台通知的款項入帳",
     forget: "在付款平台移除付款方式",
     tell: "傳送通知",
     hear: "將事件告知擴充功能",

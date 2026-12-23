@@ -390,6 +390,7 @@ export const vocabulary: Messages["vocabulary"] = {
     idProtection: "Régler la protection des données du titulaire d’un domaine",
     forwards: "Arrêter la redirection d’e-mails d’un domaine",
     charge: "Prélever une facture",
+    book: "Comptabiliser ce qu’a signalé un prestataire de paiement",
     forget: "Faire supprimer un moyen de paiement par le prestataire",
     tell: "Envoyer une notification",
     hear: "Informer une extension d’un événement",

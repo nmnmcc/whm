@@ -12,11 +12,12 @@ import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
 import type { Balance } from "#domain/Balances";
-import type { DisputeState, Evidence } from "#domain/Disputes";
+import type { Evidence } from "#domain/Disputes";
 import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Means, ModuleName, Told, Words } from "#domain/Modules";
 import type { Money } from "#domain/Money";
+import type { Kept, MoneyMoved } from "#domain/MoneyMoved";
 import type { Element, Month } from "#domain/Payments";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
@@ -24,6 +25,8 @@ import type { Translated } from "#domain/Translated";
 import type { Placed } from "../Places.ts";
 import type { Module } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
+
+export type { Kept };
 
 /** The customer who pays, or who has a payment method kept. */
 export interface Holder {
@@ -68,15 +71,6 @@ export interface Keeping {
   readonly notifyUrl: URL;
 }
 
-/** A payment method that the processor keeps for the customer. */
-export interface Kept {
-  readonly token: Redacted.Redacted;
-  /** What the customer knows it by, such as `Visa •••• 4242`. */
-  readonly label: string;
-  /** The last month in which it is valid. A bank account has no end. */
-  readonly expires: Month | null;
-}
-
 /** What the holder of a kept payment method tells the processor. */
 export interface Change {
   /** A card that the bank sent anew keeps its number. */
@@ -86,6 +80,7 @@ export interface Change {
 }
 
 export type Event =
+  | MoneyMoved
   | {
       /** The customer has paid, and the money takes some days, such as a bank debit. `Paid` or `Failed` follows. */
       readonly _tag: "Pending";
@@ -97,26 +92,6 @@ export type Event =
       readonly payableId: PayableId;
       readonly reference: string;
       readonly reason: string;
-    }
-  | {
-      readonly _tag: "Paid";
-      readonly payableId: PayableId;
-      /** The processor's name for the payment. */
-      readonly reference: string;
-      /** As the processor counts it. The core refuses another currency than that of the account. */
-      readonly amount: Money;
-      /** What the processor keeps. */
-      readonly fee: Money | null;
-      readonly kept: Kept | null;
-      /** Where the card is from that paid. Left out by processors that do not tell it, and for other ways to pay. */
-      readonly cardCountry?: CountryCode;
-    }
-  | {
-      readonly _tag: "Refunded";
-      /** The payment it belongs to. */
-      readonly payment: string;
-      readonly reference: string;
-      readonly amount: Money;
     }
   | {
       /**
@@ -144,29 +119,6 @@ export type Event =
       /** A kept payment method can be charged no more, such as a bank account whose mandate its holder revoked. */
       readonly _tag: "Lapsed";
       readonly token: Redacted.Redacted;
-    }
-  | {
-      /**
-       * The payer questions a payment at their bank or at the processor, or
-       * where that stands now. A bank debit that fails after it was paid is one
-       * that is lost at once.
-       */
-      readonly _tag: "Disputed";
-      /** The payment it is about. */
-      readonly payment: string;
-      /** The processor's name for the dispute. */
-      readonly reference: string;
-      readonly amount: Money;
-      readonly reason: string;
-      readonly state: DisputeState;
-      readonly dueBy: DateTime.Utc | null;
-      /** What the processor kept for it, once it is lost. */
-      readonly fee: Money | null;
-      /**
-       * Whether losing it takes the payment back. Where the processor tells
-       * of a refund instead, the books learn of it from that.
-       */
-      readonly takesBack: boolean;
     };
 
 /** Where the customer goes to pay at the processor, or to have something kept there. */

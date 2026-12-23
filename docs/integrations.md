@@ -709,8 +709,10 @@ can be paid back.
 | Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                      |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
-notification, or because wsctl asked. If a payment cannot be booked, for example because it is in another currency,
-**Reports → Module calls** has it as `booking`, since the money has moved.
+notification, or because wsctl asked. What cannot be booked although the money has
+moved, for example because it is in another currency, is in **Reports → Failed work**, and the staff get a mail. It stays
+there until somebody has decided: **Try again** books it once the cause is gone, and **Dismiss** leaves it out of the books.
+The invoice that was paid waits meanwhile. Nobody is reminded of it, or charged for it again.
 
 A provider that takes only some currencies says which in its form once it is set up, and can be switched on only once one
 of them is among yours. Customers see it for an invoice in another currency only if its way of payment converts to one that it takes.

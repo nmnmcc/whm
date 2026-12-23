@@ -389,6 +389,7 @@ export const vocabulary: Messages["vocabulary"] = {
     idProtection: "Set the ID protection of a domain",
     forwards: "End the e-mail forwarding of a domain",
     charge: "Charge an invoice",
+    book: "Book what a payment provider told of",
     forget: "Have the payment provider forget a payment method",
     tell: "Send a notification",
     hear: "Tell a plugin what happened",

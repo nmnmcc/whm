@@ -1012,6 +1012,10 @@ export const disputes = snakeCase.table(
     reason: text().notNull(),
     state: disputeState().notNull(),
     dueBy: instant(),
+    /** When the provider told the latest of it. What it told before that changes nothing. */
+    toldAt: instant()
+      .notNull()
+      .default(sql`now()`),
     /** What was written for the bank. */
     evidence: json(Evidence),
     submittedAt: instant(),

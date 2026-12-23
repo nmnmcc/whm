@@ -373,6 +373,7 @@ export const vocabulary: Messages["vocabulary"] = {
     idProtection: "ドメインの登録者情報の非公開を設定",
     forwards: "ドメインのメール転送を終了",
     charge: "自動決済",
+    book: "決済サービスから通知された入出金の記帳",
     forget: "決済サービスでのお支払い方法の削除",
     tell: "通知の送信",
     hear: "プラグインへのイベントの通知",

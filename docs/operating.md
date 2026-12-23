@@ -95,7 +95,8 @@ answer. If something went wrong in wsctl itself, the cause is in [the log](#watc
   away for a while,
 - or press **Dismiss** if you did it by hand or it is not needed any more.
 
-An entry that is not touched stays for as many days as **Keep the module log for** says.
+An entry that is not touched stays for as many days as **Keep the module log for** says. Money that a payment provider told
+of and that [could not be booked](integrations.md#payment-providers) stays until somebody has decided about it.
 
 ## The first page
 

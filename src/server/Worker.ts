@@ -10,7 +10,6 @@ import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 import { isHandWork } from "#domain/Todos";
-import { moduleName } from "#localization/Cells";
 
 import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";
@@ -29,7 +28,7 @@ import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, inquiry, ofAccount, officeWording, onItsOwn, operation } from "./Operation.ts";
+import { asked, inquiry, ofAccount, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
 import * as Listening from "./plugins/Listening.ts";
@@ -83,6 +82,7 @@ const perform = Job.match({
       domain.registrar === null && isHandWork(work) ? Registration.leave(domain, work) : Registration.run(domain, work),
     ),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
+  Book: Payments.bookLater,
   Forget: ({ gateway, token }) => Payments.letGo(gateway, token),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
@@ -111,6 +111,9 @@ const settled: ReadonlyArray<Rule> = [
   "service_not_in_state",
 ];
 
+/** Rules that may stand against something no more after a while. A payment can be told after what follows from it. */
+const passing: ReadonlyArray<Rule> = ["action_in_progress", "payment_unknown"];
+
 /** What becomes of a job that did not succeed. */
 type Verdict =
   | { readonly _tag: "Settled" }
@@ -128,21 +131,13 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
       job._tag !== "Hear" &&
       Array.contains(settled, rule) &&
       (rule !== "gateway_disabled" || job._tag === "Charge" || job._tag === "Forget");
-    return isSettled ? { _tag: "Settled" } : { _tag: rule === "action_in_progress" ? "Again" : "GivenUp", trouble };
+    return isSettled ? { _tag: "Settled" } : { _tag: Array.contains(passing, rule) ? "Again" : "GivenUp", trouble };
   }
   if (Schema.is(ModuleError)(error)) {
     return { _tag: error.reason === "Unreachable" ? "Again" : "GivenUp", trouble };
   }
   return { _tag: "Again", trouble };
 };
-
-/** What staff call a module of a plugin. */
-const nameOf = (module: string) =>
-  inquiry(
-    Effect.map(Effect.all([officeWording, Modules.named]), ([{ translate }, modules]) =>
-      moduleName(module, { modules, translate }),
-    ),
-  );
 
 /** What a job is about, in a word that staff know it by. */
 const subjectOf = Job.match({
@@ -154,12 +149,13 @@ const subjectOf = Job.match({
     }),
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
-  Forget: ({ gateway }) => nameOf(gateway),
+  Book: ({ event, gateway }) => Payments.subjectOf(gateway, event),
+  Forget: ({ gateway }) => Modules.nameOf(gateway),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
   Hear: ({ plugin }) => Effect.succeed(plugin),
   TaxId: ({ number }) => Effect.succeed(number),
-  TaxIds: ({ authority }) => nameOf(authority),
+  TaxIds: ({ authority }) => Modules.nameOf(authority),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),

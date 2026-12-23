@@ -1,14 +1,15 @@
 /** Payments that customers dispute, what staff answer, and what a lost dispute takes back. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Redacted, Ref, String } from "effect";
+import { Array, DateTime, Effect, Redacted, Ref, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import type { CustomerId, InvoiceId } from "#domain/Ids";
+import { type CustomerId, InvoiceId } from "#domain/Ids";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Disputes from "#server/Disputes";
+import * as Logs from "#server/Logs";
 import type { Event } from "#server/modules/Gateway";
-import { inquiry, known, ofAccount } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Totals from "#server/Totals";
 import * as Transactions from "#server/Transactions";
 
@@ -205,12 +206,42 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
     }),
   );
 
-  test.effect("of payments that the books do not have are not noted", () =>
+  test.effect("of payments that the books do not have are told to staff, unless nothing was ever there to lose", () =>
     Effect.gen(function* () {
       yield* paid;
-      yield* World.tell(disputed({ payment: "pi_other" }));
-      const all = yield* Database.use(({ read }) => read.query.disputes.findMany());
-      assert.lengthOf(all, 0);
+      const waiting = Effect.map(World.failures, Array.map(Struct.get("subject")));
+      // A bank debit that failed before it arrived was never booked.
+      yield* World.tell(disputed({ payment: "pi_2", reference: "du_2", state: "lost" }));
+      assert.deepStrictEqual(yield* waiting, []);
+
+      yield* World.tell(disputed({ payment: "pi_3", reference: "du_3" }));
+      yield* World.tell(disputed({ payment: "pi_3", reference: "du_3" }));
+      assert.deepStrictEqual(yield* waiting, ["Stripe du_3"]);
+
+      // The payment has arrived and is not booked yet, so the books have to learn that it is gone again.
+      const unknown = InvoiceId.make("01948a3e-0000-7000-8000-000000000000");
+      yield* World.tell({ ...payment(unknown), reference: "pi_4" });
+      yield* World.tell(disputed({ payment: "pi_4", reference: "du_4", state: "lost" }));
+      assert.deepStrictEqual(yield* waiting, ["Stripe du_3", "Stripe pi_4", "Stripe du_4"]);
+      assert.lengthOf(yield* Database.use(({ read }) => read.query.disputes.findMany()), 0);
+    }),
+  );
+
+  test.effect("stand as the provider told last, whenever that is noted", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice } = yield* World.order(customerId, {
+        products: [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))],
+      });
+      yield* World.tell(disputed());
+      yield* World.setDay("2025-01-16");
+      yield* World.tell(payment(invoice.id), disputed({ state: "lost" }));
+      assert.lengthOf(yield* World.failures, 1);
+      yield* operation(Logs.retryAll);
+      yield* World.work;
+      assert.lengthOf(yield* World.failures, 0);
+      World.isWith(yield* disputeOf(customerId), { state: "lost" });
+      assert.deepStrictEqual(yield* invoiceState(invoice.id), { paid: 0, status: "unpaid" });
     }),
   );
 

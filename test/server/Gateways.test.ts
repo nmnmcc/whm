@@ -13,15 +13,19 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { InvoiceId } from "#domain/Ids";
 import { CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import * as Invoices from "#server/Invoices";
+import { maxAttempts } from "#server/Jobs";
+import * as Logs from "#server/Logs";
 import { ModuleError } from "#server/modules/ModuleError";
-import { operation } from "#server/Operation";
+import { known, operation } from "#server/Operation";
 import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
 import * as Sessions from "#server/Sessions";
 import { returnPage } from "#server/Site";
+import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
 
@@ -82,19 +86,43 @@ const logged = Database.use(({ read }) =>
   ),
 );
 
+/** What waits for the staff: which work, what about, and what stands against it. */
+const written = Effect.map(World.failures, (all) =>
+  Array.map(all, ({ subject, task, trouble }) => [
+    task,
+    subject,
+    trouble._tag === "Rule" ? trouble.rule : trouble._tag,
+  ]),
+);
+
 layer(services, { buildPerTest: true })("Notifications", (test) => {
   test.effect("book a payment once, however often and in whatever order they come", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* invoiced;
       const both = [paid(id, 1000), refunded(400)];
-      // The refund overtakes its payment and is sent again.
-      assert.strictEqual(yield* notify([refunded(400)]), 503);
+      // The refund overtakes its payment, and is booked as soon as that is there.
+      assert.strictEqual(yield* notify([refunded(400)]), 204);
       const answers = yield* Effect.all([notify([paid(id, 1000)]), notify(both), notify(both)], {
         concurrency: "unbounded",
       });
       assert.deepStrictEqual(answers, [204, 204, 204]);
+      yield* World.work;
       World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 600 });
       assert.strictEqual(yield* World.creditOf(customerId), 0);
+      assert.lengthOf(yield* World.failures, 0);
+    }),
+  );
+
+  test.effect("of a refund whose payment never comes are told to the staff in the end", () =>
+    Effect.gen(function* () {
+      const { waiting } = yield* World.Outside;
+      yield* notify([refunded(400)]);
+      const [offered] = yield* Ref.get(waiting);
+      const { job } = yield* known(Effect.succeed(offered));
+      assert.strictEqual((yield* Effect.exit(Worker.handle(job, 1)))._tag, "Failure");
+      assert.lengthOf(yield* World.failures, 0);
+      yield* Worker.handle(job, maxAttempts);
+      assert.deepStrictEqual(yield* written, [["book", "Stripe refund-1", "payment_unknown"]]);
     }),
   );
 
@@ -123,6 +151,50 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
         "There is no such invoice or payment.",
         "transactions_refund_limit",
       ]);
+
+      // They are told once, however often they come, and wait for a decision longer than anything else.
+      const all = [
+        ["book", "Stripe payment-2", "payment_currency_wrong"],
+        ["book", "Stripe payment-3", "invoice_unknown"],
+        ["book", "Stripe refund-1", "transactions_refund_limit"],
+      ];
+      assert.deepStrictEqual(yield* written, all);
+      yield* Effect.all([notify([wrong, unknown]), notify([wrong, unknown])], { concurrency: "unbounded" });
+      yield* World.liveThrough("2027-01-15");
+      assert.deepStrictEqual(yield* written, all);
+      assert.strictEqual(yield* World.mailsOf("StaffFailure"), 3);
+    }),
+  );
+
+  test.effect("of money in another currency hold the invoice until staff have had it booked", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const yen = { amount: Amount.make(1500), currency: { code: CurrencyCode.make("JPY"), decimals: 0 } };
+      const inYen = { ...paid(id, 1000), amount: yen, fee: null };
+      yield* notify([inYen]);
+      const { hold } = yield* World.invoiceNow(id);
+      assert.deepInclude(hold, { _tag: "Payment", gateway: "stripe", reference: "payment-1" });
+
+      // Trying again changes nothing before the cause is gone, and does no harm after it.
+      const again = Effect.andThen(operation(Logs.retryAll), World.work);
+      yield* again;
+      assert.deepStrictEqual(yield* written, [["book", "Stripe payment-1", "payment_currency_wrong"]]);
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.conversions).values({
+            customerId,
+            payableId: id,
+            gateway: "stripe",
+            amount: Amount.make(1000),
+            currency: yen.currency.code,
+            taken: yen.amount,
+            rate: 1.5,
+          }),
+        ),
+      );
+      yield* again;
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
+      assert.lengthOf(yield* World.failures, 0);
     }),
   );
 

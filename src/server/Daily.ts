@@ -8,7 +8,22 @@
  * customer whose records cause trouble does not stop the others. What was
  * done, and what could not be, is written down each time.
  */
-import { and, count, eq, exists, inArray, isNotNull, lt, lte, ne, notInArray, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import {
   Array,
@@ -50,6 +65,7 @@ import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Erasure from "./Erasure.ts";
+import * as Failures from "./Failures.ts";
 import * as Findings from "./Findings.ts";
 import * as FollowUps from "./FollowUps.ts";
 import * as Holds from "./Holds.ts";
@@ -331,7 +347,13 @@ const missingPayments = part({
       columns: { id: true, customerId: true, hold: true },
       where: { status: "unpaid", hold: { isNotNull: true } },
     });
-    return Array.filter(waiting, ({ hold }) => hold?._tag === "Payment" && hold.until < today);
+    const late = Array.filter(waiting, ({ hold }) => hold?._tag === "Payment" && hold.until < today);
+    // One that has arrived and is not booked waits until staff have decided.
+    return yield* Effect.filter(late, ({ hold }) =>
+      hold?._tag === "Payment" && hold.gateway !== null && hold.reference !== null
+        ? Effect.map(Failures.isUnbooked(hold.gateway, hold.reference), (isThere) => !isThere)
+        : Effect.succeed(true),
+    );
   }),
   about: ({ id }) => ({ invoiceId: id }),
   act: ({ customerId, id }) => withAccount(customerId)(Holds.lapse(id)),
@@ -926,7 +948,8 @@ const outdated = Effect.gen(function* () {
   const missed: ReadonlyArray<Rows> = [
     [moduleLogs, lt(moduleLogs.createdAt, old)],
     [hookDeliveries, lt(hookDeliveries.createdAt, old)],
-    [failures, lt(failures.createdAt, old)],
+    // Money that has moved and is not booked waits for a decision, however long that takes.
+    [failures, sql`${lt(failures.createdAt, old)} and ${isNull(failures.moved)}`],
     // What waits in a ticket stays until someone has decided about it.
     [
       incomingMails,

@@ -50,10 +50,11 @@ const withStrike = { strike: { columns: { isStruck: true } } } as const;
 const isTakenBack = ({ strike }: { readonly strike: { readonly isStruck: boolean } | null }) =>
   strike !== null && !strike.isStruck;
 
-/** Notes what a provider tells of a dispute, in the account of the payment, which leaves the books if `canTakeBack`. */
+/** Notes what a provider told of a dispute, in the account of the payment, which leaves the books if `canTakeBack`. */
 const note = Effect.fnUntraced(function* (
   gateway: GatewayName,
   event: Disputed,
+  toldAt: DateTime.Utc,
   transactionId: Dispute["transactionId"],
   canTakeBack: boolean,
 ) {
@@ -64,10 +65,12 @@ const note = Effect.fnUntraced(function* (
     where: { gateway, reference: event.reference },
     with: withStrike,
   });
+  // What was told before the latest that is noted says nothing of how the dispute stands.
+  if (before !== undefined && DateTime.isLessThan(toldAt, before.toldAt)) return;
   const wasTakenBack = before !== undefined && isTakenBack(before);
   const payment = yield* Ledger.movementOf(transactionId);
   const inBooks = (money: Money) => Ledger.inCurrencyOf(payment, money);
-  const state = { reason: event.reason, state: event.state, dueBy: event.dueBy };
+  const state = { reason: event.reason, state: event.state, dueBy: event.dueBy, toldAt };
   const dispute = yield* known(
     first(
       before === undefined
@@ -99,19 +102,23 @@ const note = Effect.fnUntraced(function* (
   if (event.state === "won" && wasTakenBack) yield* Ledger.restore(payment);
 });
 
-/** Notes what a provider tells of a dispute. One about a payment that the books do not have is not found. */
-export const record = Effect.fn("Disputes.record")(function* (gateway: GatewayName, event: Disputed) {
+/** Notes what a provider told of a dispute at a time. One about a payment that the books do not have is not found. */
+export const record = Effect.fn("Disputes.record")(function* (
+  gateway: GatewayName,
+  event: Disputed,
+  toldAt: DateTime.Utc,
+) {
   const { read } = yield* Database;
   const payment = yield* inquiry(
-    read.query.transactions.findFirst({
-      where: Ledger.called(gateway, event.payment),
-      columns: { id: true, customerId: true },
-    }),
+    asked(
+      read.query.transactions.findFirst({
+        where: Ledger.called(gateway, event.payment),
+        columns: { id: true, customerId: true },
+      }),
+    ),
   );
-  // A bank debit that failed before it arrived was never booked, and nothing is taken back of it.
-  if (payment === undefined) return;
   const noted = (canTakeBack: boolean) =>
-    operation(withAccount(payment.customerId)(note(gateway, event, payment.id, canTakeBack)));
+    operation(withAccount(payment.customerId)(note(gateway, event, toldAt, payment.id, canTakeBack)));
   yield* noted(true).pipe(
     // The credit that came of the payment is spent. The dispute is noted all the same, and staff decide about the money.
     Effect.catchIf(
@@ -219,12 +226,14 @@ const ownerOf = (id: DisputeId) =>
   );
 
 /** Books what the provider answers about a dispute that staff acted on. */
-const books = (gateway: GatewayName, events: ReadonlyArray<Event>) =>
-  Effect.forEach(
+const books = Effect.fnUntraced(function* (gateway: GatewayName, events: ReadonlyArray<Event>) {
+  const toldAt = yield* DateTime.now;
+  yield* Effect.forEach(
     Array.filter(events, (event): event is Disputed => event._tag === "Disputed"),
-    (event) => record(gateway, event),
+    (event) => record(gateway, event, toldAt),
     { discard: true },
   );
+});
 
 /** Gives the provider evidence for the bank, and sends it if `submit` is set. After that, it changes no more. */
 export const answer = Effect.fn("Disputes.answer")(function* (id: DisputeId, evidence: Evidence, submit: boolean) {
