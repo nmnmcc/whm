@@ -386,6 +386,7 @@ export const vocabulary: Messages["vocabulary"] = {
     daily: "每日工作",
     move: "移動檔案",
     backup: "建立備份",
+    prune: "刪除舊備份",
     look: "檢查網域",
   },
   fileKind: {

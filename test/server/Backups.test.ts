@@ -11,6 +11,7 @@ import {
   HashMap,
   Layer,
   Option,
+  Order,
   Path,
   Ref,
   Stream,
@@ -32,11 +33,12 @@ import * as Health from "#server/Health";
 import { inquiry, operation } from "#server/Operation";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
+import * as Worker from "#server/Worker";
 
 import * as TestDatabase from "../support/database.ts";
 import { addDepartment, answerOf, upload } from "../support/desk.ts";
 import * as S3 from "../support/s3.ts";
-import { SftpServer, user } from "../support/sftp.ts";
+import { SftpServer, type Trouble, user } from "../support/sftp.ts";
 import * as World from "../support/world.ts";
 
 const addBucket = Stores.add({
@@ -53,6 +55,31 @@ const addBucket = Stores.add({
 const inBucket = (storeId: StoreId): BackupPlan => ({ target: { _tag: "Bucket", storeId }, keepDays: 2 });
 
 const names = Effect.map(inquiry(Backups.copies), Array.map(Struct.get("name")));
+
+/** A server that takes the copies by SFTP, and the key of wsctl. */
+const atServer = Effect.gen(function* () {
+  const server = yield* SftpServer;
+  yield* server.authorize(yield* Backups.makeKey());
+  yield* Backups.save({
+    target: {
+      _tag: "Sftp",
+      host: HostName.make("127.0.0.1"),
+      port: server.port,
+      user,
+      directory: "backups",
+      hostKey: server.hostKey,
+    },
+    keepDays: 7,
+  });
+  return {
+    ...server,
+    is: (trouble: Trouble) => Ref.set(server.trouble, trouble),
+    /** The names of all that lies there. */
+    held: Effect.map(Ref.get(server.files), (files) =>
+      Array.sort(Array.fromIterable(HashMap.keys(files)), Order.String),
+    ),
+  };
+});
 
 /** The entries of a backup, by their paths, with what they hold. Nobody but their owner reads what is unpacked. */
 const unpacked = <E>(content: Stream.Stream<Uint8Array, E>) =>
@@ -153,6 +180,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       for (const day of ["2025-01-15", "2025-01-16", "2025-01-17", "2025-01-18"]) {
         yield* World.setDay(day);
         yield* Backups.make;
+        yield* World.work;
       }
       assert.deepStrictEqual(yield* names, [
         "wsctl-20250118T120000Z.tar",
@@ -231,6 +259,66 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.isTrue(HashMap.has(yield* Ref.get(server.files), `backups/${name ?? ""}`));
       const entries = yield* unpacked(yield* Backups.copy(name ?? ""));
       assert.isTrue(HashMap.has(entries, "database.dump"));
+    }),
+  );
+
+  test.effect("leave nothing on a server that is full", () =>
+    Effect.gen(function* () {
+      const server = yield* atServer;
+      yield* server.is("full");
+      World.isWith(yield* Effect.flip(Backups.make), { reason: "Refused" });
+      assert.deepStrictEqual(yield* server.held, []);
+    }),
+  );
+
+  test.effect("do not wait for a server that has stopped answering", () =>
+    Effect.gen(function* () {
+      const server = yield* atServer;
+      yield* server.is("silent");
+      const minutes = Effect.forever(
+        Effect.andThen(TestClock.adjust("1 minute"), TestClock.withLive(Effect.sleep("20 millis"))),
+      );
+      World.isWith(yield* Effect.raceFirst(Effect.flip(Backups.make), minutes), { reason: "Unreachable" });
+    }),
+  );
+
+  test.effect("leave no more than one unfinished file wherever the connection breaks off, until the next copy", () =>
+    Effect.gen(function* () {
+      const server = yield* atServer;
+      yield* server.is("hangs_up_on_write");
+      yield* Effect.forEach(Array.range(1, 3), () =>
+        Effect.gen(function* () {
+          World.isWith(yield* Effect.flip(Backups.make), { reason: "Unreachable" });
+          yield* TestClock.adjust("10 minutes");
+        }),
+      );
+      assert.lengthOf(yield* server.held, 1);
+      assert.deepStrictEqual(yield* names, [], "half a copy is none");
+      yield* server.is("none");
+      yield* Backups.make;
+      assert.deepStrictEqual(yield* server.held, ["backups/wsctl-20250115T123000Z.tar"]);
+    }),
+  );
+
+  test.effect("are made once, whatever becomes of the old ones", () =>
+    Effect.gen(function* () {
+      const server = yield* atServer;
+      const old = ["backups/wsctl-20250101T120000Z.tar", "backups/wsctl-20250102T120000Z.tar"];
+      yield* Ref.update(server.files, (files) =>
+        Array.reduce(old, files, (all, path) => HashMap.set(all, path, new Uint8Array([1]))),
+      );
+      yield* server.is("hangs_up_on_remove");
+      const madeAt = yield* DateTime.now;
+      const ended = yield* Effect.exit(Worker.handle({ _tag: "Backup" }, 1));
+      assert.strictEqual(ended._tag, "Success", "the copy is there, so the job is done");
+      assert.deepStrictEqual((yield* inquiry(Health.state)).vitals.backups, { madeAt });
+      const all = [...old, "backups/wsctl-20250115T120000Z.tar"];
+      assert.deepStrictEqual(yield* server.held, all);
+      yield* World.work;
+      assert.deepStrictEqual(yield* server.held, all);
+      yield* server.is("none");
+      yield* Backups.prune;
+      assert.deepStrictEqual(yield* server.held, ["backups/wsctl-20250115T120000Z.tar"]);
     }),
   );
 });

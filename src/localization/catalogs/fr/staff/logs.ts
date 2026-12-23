@@ -123,6 +123,8 @@ export const logs: StaffTexts["logs"] = {
         "C’est la réponse du stockage d’objets. Vérifiez le compartiment et ses clés. Les fichiers restent où ils sont jusqu’à ce qu’ils puissent être déplacés.",
       backup:
         "La sauvegarde n’a pas pu être faite ou déposée. Vérifiez où vont les sauvegardes et que pg_dump est installé sur ce serveur. La suivante est faite demain.",
+      prune:
+        "La sauvegarde est faite, mais les anciennes n’ont pas pu être supprimées. C’est la réponse de l’endroit où elles vont. Vérifiez que wsctl peut y supprimer des fichiers. Un nouvel essai suit la prochaine sauvegarde.",
     },
   },
   mistakes: {

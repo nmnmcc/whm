@@ -57,6 +57,7 @@ type Outside =
   | "panel"
   | "plugin"
   | "processor"
+  | "prune"
   | "rates"
   | "registrar"
   | "store"
@@ -100,6 +101,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   daily: "wsctl",
   move: "store",
   backup: "backup",
+  prune: "prune",
 };
 
 interface Place {
@@ -129,6 +131,7 @@ const places: Readonly<Record<Outside, Place | null>> = {
   plugin: { tag: "Plugins", href: StaffRoute.Plugins.href() },
   store: { tag: "Files", href: StaffRoute.Files.href() },
   backup: { tag: "Backups", href: StaffRoute.Backups.href() },
+  prune: { tag: "Backups", href: StaffRoute.Backups.href() },
   mailbox: null,
   rates: null,
   wsctl: null,

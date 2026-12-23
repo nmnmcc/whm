@@ -386,6 +386,7 @@ export const vocabulary: Messages["vocabulary"] = {
     daily: "日次処理",
     move: "ファイルを移動",
     backup: "バックアップを作成",
+    prune: "古いバックアップを削除",
     look: "ドメインを確認",
   },
   fileKind: {

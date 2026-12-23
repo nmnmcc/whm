@@ -396,6 +396,7 @@ export const vocabulary: Messages["vocabulary"] = {
     daily: "Daily work",
     move: "Move files",
     backup: "Back up",
+    prune: "Remove old backups",
     look: "Look at domains",
   },
   fileKind: {

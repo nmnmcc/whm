@@ -407,6 +407,7 @@ export const vocabulary: Messages["vocabulary"] = {
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",
     backup: "Sicherung erstellen",
+    prune: "Alte Sicherungen entfernen",
     look: "Domains prüfen",
   },
   fileKind: {

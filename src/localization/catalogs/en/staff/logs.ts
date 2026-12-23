@@ -120,6 +120,8 @@ export const logs = {
         "That is the answer of the object store. Check the bucket and its keys. The files stay where they are until they can be moved.",
       backup:
         "The backup could not be made or kept. Check where backups go, and that pg_dump is installed on this server. The next one is made tomorrow.",
+      prune:
+        "The backup was made, but old ones could not be removed. That is the answer of where they go. Check whether wsctl may remove files there. It is tried again after the next backup.",
     },
   },
   mistakes: {

@@ -119,6 +119,8 @@ export const logs: StaffTexts["logs"] = {
         "Essa é a resposta do armazenamento de objetos. Verifique o bucket e as chaves dele. Os arquivos ficam onde estão até poderem ser movidos.",
       backup:
         "Não foi possível fazer ou guardar o backup. Verifique para onde vão os backups e se o pg_dump está instalado neste servidor. O próximo é feito amanhã.",
+      prune:
+        "O backup foi feito, mas não foi possível remover os antigos. Essa é a resposta do destino dos backups. Verifique se o wsctl pode excluir arquivos lá. Uma nova tentativa é feita depois do próximo backup.",
     },
   },
   mistakes: {

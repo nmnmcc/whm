@@ -25,7 +25,6 @@ import {
   String,
   Struct,
 } from "effect";
-import { SecureRandom } from "effect/crypto";
 
 import type { StoreId } from "#domain/Ids";
 import { LookFileKind } from "#domain/Look";
@@ -156,19 +155,20 @@ export const discard = ({ storeId, storedAs }: Kept) =>
 
 const sameBytes = Array.makeEquivalence(Equivalence.strictEqual<number>());
 
+/** The file of every trial, so that one that breaks off leaves nothing that the next does not remove. */
+const tried = "wsctl-trial";
+
 /** Writes, reads, lists and removes a file of its own, so that a store that does not work is not taken. */
 export const trial = Effect.fn("Stores.trial")(function* (place: Place) {
-  const random = yield* SecureRandom.SecureRandom;
-  const name = `wsctl-trial-${yield* random.uuidV4()}`;
   const written = new TextEncoder().encode("wsctl tries whether it can keep files here.");
-  yield* place.write(name, Stream.succeed(written));
-  const read = yield* Stream.mkUint8Array(place.read(name));
+  yield* place.write(tried, Stream.succeed(written));
+  const read = yield* Stream.mkUint8Array(place.read(tried));
   if (!sameBytes([...read], [...written])) {
-    yield* Effect.ignore(place.remove(name));
+    yield* Effect.ignore(place.remove(tried));
     return yield* refused("What was read was not what had been written.");
   }
   yield* Stream.runDrain(Stream.take(place.list, 1));
-  return yield* place.remove(name);
+  return yield* place.remove(tried);
 });
 
 interface Counted {

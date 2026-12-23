@@ -56,6 +56,7 @@ const laneOf = Job.match({
   // Files take long to move, and nothing else waits for that.
   Move: (): Lane => "files",
   Backup: (): Lane => "files",
+  Prune: (): Lane => "files",
 });
 
 export const maxAttempts = 8;

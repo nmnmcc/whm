@@ -392,7 +392,9 @@ the beginning of the names of the bucket, apart from the files of wsctl. That bu
 there.
 
 A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in **Reports →
-Failed work**.
+Failed work**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server. If the connection breaks off, that
+file can stay there, and the next backup replaces it. The old backups are removed after a new one is made. If that fails, it
+is tried again by itself, without another backup.
 
 ### Backups by hand
 

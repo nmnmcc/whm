@@ -27,6 +27,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { Dumper } from "./database/Dumper.ts";
 import { backupPlan, stores } from "./database/schema/index.ts";
 import { Jobs } from "./Jobs.ts";
+import { throughout } from "./Lease.ts";
 import { asked, audit, first, Office, operation } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { Sftp } from "./stores/Sftp.ts";
@@ -131,19 +132,16 @@ export const order = Effect.gen(function* () {
   if (target !== null) yield* Jobs.use((jobs) => jobs.offer({ _tag: "Backup" }, { id: "backup" }));
 }).pipe(Effect.withSpan("Backups.order"));
 
-/** Removes the copies that are older than the plan keeps them. The newest stays in any case. */
-const prune = Effect.fnUntraced(function* (place: Place, keepDays: number, newest: CopyName) {
-  const until = DateTime.subtractDuration(yield* DateTime.now, Duration.days(keepDays));
-  yield* place.list.pipe(
-    Stream.filter(({ name }) => name !== newest && Option.exists(madeAtOf(name), DateTime.isLessThan(until))),
-    Stream.runForEach(({ name }) => place.remove(name)),
-  );
-});
-
 /** Whoever unpacks a copy is the only one on that machine who can read it. */
 const ownersOnly = { mode: 0o600 };
 
-/** Makes a copy of everything, and removes those that are old. */
+/** What a copy is called until it is whole. Only one is made at a time, and takes the place of one that broke off. */
+const draft = "wsctl-unfinished.tar";
+
+/**
+ * Makes a copy of everything. It is noted as soon as it is there: whatever becomes of the old ones, which are removed
+ * after it, is no reason to make another.
+ */
 export const make = Effect.gen(function* () {
   const plan = yield* stored;
   const target = Option.getOrNull(Option.map(plan, targetOf));
@@ -167,18 +165,18 @@ export const make = Effect.gen(function* () {
           Tar.fileStream(`attachments/${file.name}`, file.size, disk.read(file.name), ownersOnly),
         ),
       );
-      return yield* place.write(name, Stream.orDie(Stream.pipeThroughChannel(entries, Tar.encode())));
+      return yield* place.write(name, Stream.orDie(Stream.pipeThroughChannel(entries, Tar.encode())), draft);
     }),
   );
-  yield* prune(place, plan.value.keepDays, name);
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       yield* writer.update(backupPlan).set({ madeAt });
       yield* audit({ _tag: "BackupMade", name, size });
+      yield* Jobs.use((jobs) => jobs.offer({ _tag: "Prune" }, { id: "prune" }));
     }),
   );
-}).pipe(Effect.withSpan("Backups.make"));
+}).pipe(throughout("backup"), Effect.withSpan("Backups.make"));
 
 /** The copies in a place, the newest first. */
 const copiesIn = (place: Place) =>
@@ -192,6 +190,19 @@ const copiesIn = (place: Place) =>
       Order.flip(Order.mapInput(DateTime.Order, ({ madeAt }: CopyView) => madeAt)),
     ),
   );
+
+/** Removes the copies that are older than the plan keeps them. The newest stays in any case. */
+export const prune = Effect.gen(function* () {
+  const { keepDays, target } = yield* view;
+  if (target === null) return;
+  const place = yield* placeOf(target);
+  const until = DateTime.subtractDuration(yield* DateTime.now, Duration.days(keepDays));
+  yield* Effect.forEach(
+    Array.filter(Array.drop(yield* copiesIn(place), 1), ({ madeAt }) => DateTime.isLessThan(madeAt, until)),
+    ({ name }) => place.remove(name),
+    { discard: true },
+  );
+}).pipe(Effect.withSpan("Backups.prune"));
 
 /** The copies where they go now. They are asked for each time, as they lie elsewhere. */
 export const copies = Effect.gen(function* () {

@@ -122,6 +122,8 @@ export const logs: StaffTexts["logs"] = {
         "Das ist die Antwort des Objektspeichers. Prüfen Sie den Bucket und seine Schlüssel. Die Dateien bleiben, wo sie sind, bis sie sich verschieben lassen.",
       backup:
         "Die Sicherung konnte nicht erstellt oder abgelegt werden. Prüfen Sie, wohin Sicherungen gehen und ob pg_dump auf diesem Server installiert ist. Die nächste wird morgen erstellt.",
+      prune:
+        "Die Sicherung wurde erstellt, aber alte ließen sich nicht entfernen. Das ist die Antwort des Ablageorts. Prüfen Sie, ob wsctl dort Dateien löschen darf. Nach der nächsten Sicherung wird es erneut versucht.",
     },
   },
   mistakes: {

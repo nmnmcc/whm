@@ -124,8 +124,10 @@ export const Job = Schema.TaggedUnion({
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
   /** Moves the files of a kind that do not lie where such files go. */
   Move: { kind: FileKind },
-  /** Makes a copy of everything, and removes those that are old. */
+  /** Makes a copy of everything. */
   Backup: {},
+  /** Removes the copies that are older than they are to be kept. */
+  Prune: {},
 });
 export type Job = typeof Job.Type;
 
@@ -158,6 +160,7 @@ export const Task = Schema.Literals([
   "look",
   "move",
   "backup",
+  "prune",
 ]);
 export type Task = typeof Task.Type;
 
@@ -179,6 +182,7 @@ export const taskOf = Job.match({
   Look: (): Task => "look",
   Move: (): Task => "move",
   Backup: (): Task => "backup",
+  Prune: (): Task => "prune",
 });
 
 /** The record that a job is about, if it is about one. */
@@ -202,6 +206,7 @@ export const matterOf = Job.match({
   Daily: () => null,
   Move: () => null,
   Backup: () => null,
+  Prune: () => null,
 });
 
 /** Why a job was given up. */

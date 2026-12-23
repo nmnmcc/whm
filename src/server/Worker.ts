@@ -100,6 +100,7 @@ const perform = Job.match({
   Look: ({ names }) => Hosted.look(names),
   Move: ({ kind }) => Stores.move(kind),
   Backup: () => Backups.make,
+  Prune: () => Backups.prune,
 });
 
 /** Rules that say there is nothing to do any more. */
@@ -173,6 +174,7 @@ const subjectOf = Job.match({
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   Move: ({ kind }) => Effect.succeed(kind),
   Backup: () => Effect.succeed(""),
+  Prune: () => Effect.succeed(""),
 });
 
 /** Writes a job down for the staff. Answers with what they know it by. */

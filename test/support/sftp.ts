@@ -14,6 +14,9 @@ const { OPEN_MODE, STATUS_CODE } = ssh2.utils.sftp;
 
 export const user = "backups";
 
+/** Nothing more can be written, or the server hangs up or says nothing as soon as it is to write or to remove something. */
+export type Trouble = "full" | "hangs_up_on_remove" | "hangs_up_on_write" | "none" | "silent";
+
 export class SftpServer extends Context.Service<
   SftpServer,
   {
@@ -24,6 +27,8 @@ export class SftpServer extends Context.Service<
     readonly files: Ref.Ref<HashMap.HashMap<string, Uint8Array>>;
     /** Lets in whoever has the key of this line, as `authorized_keys` has it. */
     readonly authorize: (line: string) => Effect.Effect<void>;
+    /** What goes wrong there. */
+    readonly trouble: Ref.Ref<Trouble>;
   }
 >()("wsctl/test/SftpServer") {
   static readonly layer = Layer.effect(
@@ -37,9 +42,11 @@ export class SftpServer extends Context.Service<
       )}`;
       const files = yield* Ref.make(HashMap.empty<string, Uint8Array>());
       const allowed = yield* Ref.make(Option.none<ParsedKey>());
+      const trouble = yield* Ref.make<Trouble>("none");
       const services = yield* Effect.context();
       const run = <A>(effect: Effect.Effect<A>) => Effect.runSyncWith(services)(effect);
       const stored = () => run(Ref.get(files));
+      const isIn = (one: Trouble) => run(Ref.get(trouble)) === one;
 
       const serve = (client: Connection) => {
         client.on("authentication", (context) => {
@@ -63,7 +70,8 @@ export class SftpServer extends Context.Service<
           client.on("session", (acceptSession) =>
             acceptSession().on("sftp", (acceptSftp) => {
               const sftp = acceptSftp();
-              const writing = MutableHashMap.empty<string, { path: string; bytes: Uint8Array }>();
+              /** The files that are written, which are there from the moment when they are opened. */
+              const writing = MutableHashMap.empty<string, string>();
               const reading = MutableHashMap.empty<string, Uint8Array>();
               /** The folders that are listed, and whether all of each was told. */
               const listing = MutableHashMap.empty<string, { readonly path: string; told: boolean }>();
@@ -73,7 +81,11 @@ export class SftpServer extends Context.Service<
               sftp.on("OPEN", (id, path, flags) => {
                 const handle = handleOf();
                 if ((flags & OPEN_MODE.WRITE) !== 0) {
-                  MutableHashMap.set(writing, handle.toString(), { path, bytes: new Uint8Array() });
+                  if ((flags & OPEN_MODE.EXCL) !== 0 && HashMap.has(stored(), path)) {
+                    return sftp.status(id, STATUS_CODE.FAILURE);
+                  }
+                  MutableHashMap.set(writing, handle.toString(), path);
+                  run(Ref.update(files, (all) => HashMap.set(all, path, new Uint8Array())));
                   return sftp.handle(id, handle);
                 }
                 return Option.match(HashMap.get(stored(), path), {
@@ -85,13 +97,17 @@ export class SftpServer extends Context.Service<
                 });
               });
               sftp.on("WRITE", (id, handle, offset, data) => {
-                Option.match(MutableHashMap.get(writing, handle.toString()), {
+                if (isIn("hangs_up_on_write")) return client.end();
+                if (isIn("silent")) return undefined;
+                if (isIn("full")) return sftp.status(id, STATUS_CODE.FAILURE);
+                return Option.match(MutableHashMap.get(writing, handle.toString()), {
                   onNone: () => sftp.status(id, STATUS_CODE.FAILURE),
-                  onSome: (file) => {
-                    const bytes = new Uint8Array(Math.max(file.bytes.length, offset + data.length));
-                    bytes.set(file.bytes);
+                  onSome: (path) => {
+                    const before = Option.getOrElse(HashMap.get(stored(), path), () => new Uint8Array());
+                    const bytes = new Uint8Array(Math.max(before.length, offset + data.length));
+                    bytes.set(before);
                     bytes.set(data, offset);
-                    file.bytes = bytes;
+                    run(Ref.update(files, (all) => HashMap.set(all, path, bytes)));
                     sftp.status(id, STATUS_CODE.OK);
                   },
                 });
@@ -111,9 +127,6 @@ export class SftpServer extends Context.Service<
               });
               sftp.on("CLOSE", (id, handle) => {
                 const key = handle.toString();
-                Option.map(MutableHashMap.get(writing, key), ({ bytes, path }) =>
-                  run(Ref.update(files, HashMap.set(path, bytes))),
-                );
                 MutableHashMap.remove(writing, key);
                 MutableHashMap.remove(reading, key);
                 MutableHashMap.remove(listing, key);
@@ -121,6 +134,8 @@ export class SftpServer extends Context.Service<
               });
               sftp.on("REMOVE", (id, path) => {
                 if (!HashMap.has(stored(), path)) return sftp.status(id, STATUS_CODE.NO_SUCH_FILE);
+                if (isIn("hangs_up_on_remove")) return client.end();
+                if (isIn("silent")) return undefined;
                 run(Ref.update(files, HashMap.remove(path)));
                 return sftp.status(id, STATUS_CODE.OK);
               });
@@ -174,6 +189,7 @@ export class SftpServer extends Context.Service<
         port: typeof address === "object" && address !== null ? address.port : 0,
         hostKey,
         files,
+        trouble,
         authorize: (line) =>
           Ref.set(
             allowed,
