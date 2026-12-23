@@ -221,7 +221,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         [{ task: "delete", done: 1, failed: 0 }],
       );
       assert.deepStrictEqual(last.cause, { _tag: "Command" });
-      assert.strictEqual((yield* run(["work", "delete", "--dry-run"], env)).out, "There is nothing to do now.\n");
+      assert.strictEqual((yield* run(["work", "delete", "--dry-run"], env)).out, "Nothing to do now\n");
 
       // What fails is said in a line, and known to programs by the code.
       yield* meddle(env, (sql) => sql`alter table incoming_mails rename to elsewhere`);

@@ -126,8 +126,7 @@ export const CustomerContacts = Html.component({
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerContacts", (customer) =>
         h.div.class("stack").children(
-          h.div.class("row-apart").children(
-            h.p(own.intro),
+          h.div.class("row").children(
             Opening(h, {
               props: {
                 label: own.add,

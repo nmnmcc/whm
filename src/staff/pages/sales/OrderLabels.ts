@@ -89,14 +89,13 @@ export const OrderLabels = Html.component({
           fields.text(fields.cell("name"), { label: own.name }),
           fields.select(fields.cell("status"), {
             label: own.status,
-            hint: own.statusHint,
             options: Array.map(OrderStatus.literals, (value) => ({ value, label: vocabulary.orderStatus[value] })),
           }),
           fields.optionalSelect(fields.cell("hue"), {
             label: hue,
             options: Array.map(Hue.literals, (value) => ({ value, label: hues[value] })),
           }),
-          fields.integer(fields.cell("position"), { label: own.position, hint: own.positionHint }),
+          fields.integer(fields.cell("position"), { label: own.position }),
           fields.finish(common.save, StaffRoute.OrderLabels.href()),
         );
 
@@ -105,7 +104,6 @@ export const OrderLabels = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p(own.intro),
             Loaded(h, words, h.queries.labels, (labels) =>
               h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, labels, {

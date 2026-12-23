@@ -192,7 +192,6 @@ export const Affiliate = Html.component({
                       .children(
                         h.h2(own.link),
                         Copyable(h, { props: { text: affiliate.link.href } }),
-                        h.p(own.linkHint),
                         h.p(terms(affiliate)),
                       ),
                     h.section.class("stack").children(

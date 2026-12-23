@@ -106,7 +106,7 @@ export const DestinationInputs = <M, Whole extends object>(
   const secretUrl = (leading: Extract<Leading, { readonly _tag: "Slack" | "Discord" | "Teams" }>) =>
     fields.secret(
       { path: at("url"), value: leading.url, set: (url = nothing) => set({ ...leading, url }) },
-      { label: own.url[leading._tag], hint: own.urlHint[leading._tag], isStored: false },
+      { label: own.url[leading._tag], isStored: false },
     );
   return [
     fields.select(
@@ -116,13 +116,13 @@ export const DestinationInputs = <M, Whole extends object>(
     value._tag === "Program" &&
       fields.text(
         { path: at("url"), value: value.url, set: (url) => set({ ...value, url }) },
-        { label: own.url.Program, hint: own.urlHint.Program, type: "url" },
+        { label: own.url.Program, type: "url" },
       ),
     (value._tag === "Slack" || value._tag === "Discord" || value._tag === "Teams") && secretUrl(value),
     value._tag === "Telegram" &&
       fields.secret(
         { path: at("token"), value: value.token, set: (token = nothing) => set({ ...value, token }) },
-        { label: own.token, hint: own.tokenHint, isStored: false },
+        { label: own.token, isStored: false },
       ),
     value._tag === "Telegram" &&
       fields.text(
@@ -204,7 +204,7 @@ export const HookInputs = <M, Whole extends object>(
     ),
     fields.group(
       conditions.path,
-      { label: own.conditions, hint: own.conditionsHint },
+      { label: own.conditions },
       any(
         "groups",
         true,
@@ -225,12 +225,10 @@ export const HookInputs = <M, Whole extends object>(
       concerns("amount") &&
         fields.optionalAmount(Form.at(conditions, "atLeast"), currency, {
           label: own.atLeast,
-          hint: own.atLeastHint,
         }),
     ),
     channel === "Program"
-      ? may("customers") &&
-        fields.checkbox(Form.at(hook, "withContact"), { label: own.withContact, hint: own.withContactHint })
+      ? may("customers") && fields.checkbox(Form.at(hook, "withContact"), { label: own.withContact })
       : fields.select(Form.at(hook, "language"), {
           label: own.language,
           options: literal(Language.literals, endonyms),

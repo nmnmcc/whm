@@ -111,8 +111,8 @@ export const Applications = Html.component({
       const inputs = (form: Fields.Parts<Values>) => {
         const fields = Fields.of(h, words, form);
         return fields.form(
-          fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
-          fields.text(fields.cell("address"), { label: own.address, hint: own.addressHint, type: "url" }),
+          fields.text(fields.cell("name"), { label: own.name }),
+          fields.text(fields.cell("address"), { label: own.address, type: "url" }),
           fields.lines(fields.cell("returnAddresses"), {
             label: own.returnAddresses,
             hint: own.returnAddressesHint,
@@ -146,7 +146,6 @@ export const Applications = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p.class("faint").children(own.intro),
             h.p(
               `${own.discovery}: `,
               h.code(Copyable(h, { props: { text: addressIn(visit.site, "/.well-known/openid-configuration") } })),

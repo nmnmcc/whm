@@ -180,10 +180,7 @@ const PriceTable = <M, Whole extends object, Price extends Priced>(
         ),
       ),
     Array.isReadonlyArrayNonEmpty(missing) &&
-      h.div(
-        form.changes(h.button.class("button"), cell.set([...cell.value, ...missing])).children(texts.fill),
-        h.p.class("field-hint").children(texts.fillHint),
-      ),
+      h.div(form.changes(h.button.class("button"), cell.set([...cell.value, ...missing])).children(texts.fill)),
   );
 };
 

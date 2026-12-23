@@ -49,5 +49,5 @@ export const frame: StaffTexts["frame"] = {
     address: "アドレス",
   },
   waiting: (count) => `未対応：${count} 件`,
-  closed: "顧客向けページは閉じています。",
+  closed: "顧客向けページは閉じています",
 };

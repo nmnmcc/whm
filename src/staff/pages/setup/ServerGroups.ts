@@ -51,7 +51,6 @@ export const ServerGroups = Html.component({
           ? []
           : [
               h.h2(own.groups),
-              h.p(own.groupsHint),
               Table(h, words, {
                 rows: groups,
                 key: ({ name }) => name,

@@ -89,7 +89,6 @@ export const Renewals = Html.component({
                         })),
                       };
                       return fields.form(
-                        h.p(own.hint),
                         offered.services.length > 0 &&
                           fields.checks(fields.cell("services"), { label: titles.Services, options: offered.services }),
                         offered.domains.length > 0 &&

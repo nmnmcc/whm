@@ -42,7 +42,7 @@ export const Mistakes = Html.component({
         props: { title: texts.titles.Mistakes },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.intro }),
+            Head(h, { title: page.title(h.h1) }),
             Filter(h, FilterText({ label: own.code, name: "search", value: filter.search })),
             Loaded(h, words, h.queries.mistakes, (mistakes) =>
               h.div.class("stack").children(

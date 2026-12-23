@@ -77,7 +77,6 @@ export const CustomerGroups = Html.component({
           fields.text(fields.cell("name"), { label: own.name }),
           fields.optionalSelect(fields.cell("hue"), {
             label: own.hue,
-            hint: own.hueHint,
             options: Array.map(Hue.literals, (value) => ({ value, label: own.hues[value] })),
           }),
           fields.rate(fields.cell("discount"), { label: own.discount, hint: own.discountHint }),
@@ -96,7 +95,6 @@ export const CustomerGroups = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p(own.intro),
             Loaded(h, words, h.queries.groups, (groups) =>
               h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, groups, {

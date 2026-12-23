@@ -146,7 +146,7 @@ export const Help = Html.component({
                 ),
             h.p
               .class("row")
-              .children(own.ask, h.a.attr("href", CustomerRoute.NewTicket.href()).children(texts.titles.NewTicket)),
+              .children(h.a.attr("href", CustomerRoute.NewTicket.href()).children(texts.titles.NewTicket)),
           ),
       });
     },

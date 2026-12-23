@@ -14,7 +14,7 @@ export const overview: StaffTexts["overview"] = {
   today: "Aujourd’hui",
   month: "Ce mois-ci",
   year: "Cette année",
-  compared: "Par rapport à hier, au mois dernier et à l’année dernière jusqu’au même moment.",
+  compared: "Par rapport à hier, au mois dernier et à l’année dernière jusqu’au même moment",
   parts: {
     waiting: "À traiter",
     you: "Pour vous",
@@ -30,9 +30,9 @@ export const overview: StaffTexts["overview"] = {
     todos: "Vos tâches",
     mentions: "Mentions de votre nom",
     tick: (name) => `« ${name} » est fait`,
-    done: "C’est fait.",
+    done: "C’est fait",
     dueToday: "Pour aujourd’hui",
-    quiet: "Rien ne vous attend.",
+    quiet: "Rien ne vous attend",
     others: (count) => `${count.text} de plus`,
     allTickets: "Toutes les demandes qui vous attendent",
     allTodos: "Toutes les tâches",
@@ -48,7 +48,7 @@ export const overview: StaffTexts["overview"] = {
   hidden: (name) => `« ${name} » est masqué. Le menu à côté du titre de la page permet de l’afficher à nouveau.`,
   show: (name) => `Afficher « ${name} »`,
   asRole: "Comme prévu pour mon rôle",
-  isAsRole: "Cette page est organisée comme prévu pour votre rôle.",
+  isAsRole: "Cette page est organisée comme prévu pour votre rôle",
   allHidden:
     "Toutes les parties de cette page sont masquées. Le menu à côté du titre permet de les afficher à nouveau.",
   look: {
@@ -73,10 +73,10 @@ export const overview: StaffTexts["overview"] = {
   },
   allActivity: "Tout le journal",
   wholeBoard: "Tout le tableau",
-  nobody: "Aucun client n’est venu au cours des 15 dernières minutes.",
+  nobody: "Aucun client n’est venu au cours des 15 dernières minutes",
   lastMinutes: (c) => `Au cours des 15 dernières minutes : ${c}`,
-  noServers: "Il n’y a pas encore de serveur.",
-  undrawn: "Rien à représenter pour l’instant.",
+  noServers: "Il n’y a pas encore de serveur",
+  undrawn: "Rien à représenter pour l’instant",
   newRelease: {
     title: (version: string) => `wsctl ${version} est disponible`,
     about: (running: string, day: string) =>

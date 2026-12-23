@@ -321,13 +321,12 @@ export const TermFields = <M, Whole extends object>(
                         { ...language, value: languageFor(kind, host.value, language.value) },
                         {
                           label: domain.language,
-                          hint: domain.languageHint,
                           none: domain.noLanguage,
                           options: nameLanguages(words),
                         },
                       ),
                     isPremium
-                      ? h.p.class("faint small").children(domain.premiumHint)
+                      ? null
                       : years !== null &&
                           fields.select(Form.inNotation(years, inText), {
                             label: domain.years,

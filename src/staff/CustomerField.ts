@@ -121,7 +121,6 @@ export const WhichCustomer = Html.component({
             about: {
               id: h.id("customer"),
               label: texts.titles.Customer,
-              hint: texts.sales.customerField.hint,
               isRequired: true,
             },
             options: found,
@@ -152,7 +151,6 @@ export const CustomerField = <M, Whole extends object>(
     props: { chosen: cell.value, search },
     view: (cards) =>
       fields.lookup(cell, {
-        hint: texts.sales.customerField.hint,
         ...options,
         ...offering({ texts, words }, search, cards),
       }),

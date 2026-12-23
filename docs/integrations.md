@@ -79,7 +79,7 @@ Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its acco
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows what it uses now and the most of the last 30 days. The report **Fullest accounts** in **Reports** has every service that
 answered in the last week, those nearest to their limits first. A server that does not answer is written in the log of
-wsctl, and asked again the next day. Without **Look at servers every minute** in **Setup → Automation**, servers are not
+wsctl, and asked again the next day. Without **Check servers every minute** in **Setup → Automation**, servers are not
 asked for this either.
 
 If a server has a certificate that it made itself, switch off **Check its certificate** for it. wsctl then speaks to it
@@ -111,7 +111,7 @@ so the customer hears of it only when staff answer.
 Make an API token in WHM, for `root` or for a reseller, with the right to create, change, suspend and delete accounts, to
 create user sessions, and to perform cPanel API and UAPI functions through the WHM API. **Package** is the name of the package in WHM, with the prefix of the reseller if there is one.
 With **Keep the DNS zone**, the domain of a deleted account stays in the DNS of the server, for instance if its mail is
-elsewhere.
+elsewhere. With **Dedicated IP address**, each account gets a free address of the server.
 
 A **Reseller account** may have a number of accounts in all, and disk and traffic in all, which WHM limits only together.
 With **Overselling**, it may give its customers more of these than it has. wsctl sets these limits again at every change,
@@ -128,7 +128,7 @@ panel**, as the user of the token, without its password. The log says who did.
 #### Links back to wsctl
 
 cPanel can show links to pages of wsctl in each account, such as to the invoices or to contact support. Choose them
-under **Links in the panels of services** in the settings of services, in the order in which cPanel shows them. Each has
+under **Links in cPanel** in the settings of services, in the order in which cPanel shows them. Each has
 the usual name in the language of the owner of the account, unless you give it another one in that language. When you
 save, wsctl puts them into every account that runs, and into each new one when it is set up.
 
@@ -294,7 +294,7 @@ those to make, change, start, stop and delete guests, on the storage as well.
   virtual machine is deleted and cloned again. What was on its disks is lost.
 
 Staff start, shut down, restart and reinstall a guest on the page of its service. Customers can do on theirs what
-**What customers may do to their machines** in **Setup → Orders and services** allows. Each of these is in the log.
+**Machine actions for customers** in **Setup → Orders and services** allows. Each of these is in the log.
 
 ### Virtualizor
 
@@ -534,7 +534,7 @@ its customer reads there which name servers to enter, and where. A domain whose 
 seen, as nothing is wrong with that. **Sales → Hosted domains** has those of all services, or those that lead astray or
 whose certificates need care, and **Look at all again** has them looked at within minutes, at most once an hour. The report
 **Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on port 443, and nothing is
-changed anywhere: the certificates themselves come from the panels. **Look at domains every day** in **Setup → Automation**
+changed anywhere: the certificates themselves come from the panels. **Check domains every day** in **Setup → Automation**
 switches the daily looks off, and the pages of services and domains then say nothing of it.
 
 ## Registrars
@@ -571,7 +571,8 @@ staff do the same over the API.
 
 **All three let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's
 whitelist under API Access, at the key in NameSilo's API Manager, and in ResellerClub's settings for the API. For Namecheap,
-enter it in wsctl as well.
+enter it in wsctl as well. At ResellerClub, all domains are registered under the customer that **Customer ID** names, and
+the **Reseller ID** stands in your profile there.
 
 - A domain that your account at the registrar has already is not ordered: it may be one of your own, or that of a customer who
   left. The order of it is in **Reports → Failed work**. If the domain does belong to this customer, set its **Status** to
@@ -587,7 +588,7 @@ enter it in wsctl as well.
 ### What registrars know
 
 wsctl asks the registrar about each domain once in so many hours, as **Check domains every** says, and about those
-that are on their way more often: **Check domains on their way every**. A transfer takes days, and some registries
+that are on their way more often: **Check domains in progress every**. A transfer takes days, and some registries
 take hours or days with a registration too; customers get their mail when the domain has come. A renewal that was paid
 and did not happen is ordered again with each daily work.
 
@@ -597,7 +598,7 @@ and **Enter our name servers** fills in those of the server where the domain has
 servers** of **Setup → Domains**.
 
 If a registrar knows another expiry date, state or other name servers than wsctl, because somebody renewed the domain
-elsewhere or moved it away, the record follows, with **Take over what registrars say**. Without it the differences wait
+elsewhere or moved it away, the record follows, with **Take over data from registrars**. Without it the differences wait
 for staff in **Sales → Differences at registrars**, and **Take over** there brings the record in line. Either way the
 list keeps what was found, and staff who want **Differences at registrars** in their profile get a summary once a day. A
 year that was added elsewhere has not been paid for here: the domain is billed for it as usual.
@@ -640,10 +641,10 @@ like your own fields](fields.md#what-registries-ask), as far as the registrar of
 ### Leaving
 
 A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
-the new one. Customers can do that by themselves, unless you switch off **Customers hand over domains by themselves**.
+the new one. Customers can do that by themselves, unless you switch off **Handover of domains by customers**.
 
-Some registrars delete a domain before it expires. At first only staff can do that, as nobody gets it back for sure. **Customers
-delete domains by themselves** allows it to customers as well.
+Some registrars delete a domain before it expires. At first only staff can do that, as nobody gets it back for sure. **Deletion of
+domains by customers** allows it to customers as well.
 
 ### Notices of expiry
 

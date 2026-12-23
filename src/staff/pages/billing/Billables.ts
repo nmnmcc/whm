@@ -58,7 +58,6 @@ export const Billables = Html.component({
                   label: titles.NewBillable,
                   href: StaffRoute.NewBillable.href({ params: { id: customerId } }),
                 }),
-            h.p(own.hint),
             Filter(
               h,
               FilterText({ label: words.messages.document.description, name: "search", value: search.search }),

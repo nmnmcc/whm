@@ -35,7 +35,7 @@ const TrustButton = Action.make("TrustButton", Schema.Struct({ id: ServerId, cer
   args: ({ certificate, id }) => ({ params: { id }, payload: { certificate } }),
 });
 
-/** What keeps wsctl out of a server, and what to look after. */
+/** What keeps wsctl out of a server. */
 export const Trouble = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   { setup }: StaffTexts,
@@ -56,14 +56,12 @@ export const Trouble = <M, C extends View.Children<M>>(
                 Icon(h, "warning"),
                 h.strong(trouble.reason === "Refused" ? own.refused : own.silent(hostname)),
               ),
-            h.p(trouble.reason === "Refused" ? own.checkUser : own.checkAddress),
             h.p(h.code(trouble.detail)),
           ]
         : [
             h.p.class("with-icon").children(Icon(h, "shield"), h.strong(own.untrusted(hostname))),
             h.p(own.compare),
             h.p(h.code(certificate)),
-            h.p(own.changed),
           ]),
       ...after,
     );
@@ -113,7 +111,6 @@ export const Connection = Html.component({
                           look: "main",
                         },
                       }),
-                    h.p.class("small").children(own.again),
                   ),
             ),
       );

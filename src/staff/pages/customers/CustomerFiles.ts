@@ -99,15 +99,14 @@ export const CustomerFiles = Html.component({
         fields: Fields.Fields<typeof Message.Type, Whole>,
         cell: Form.Cell<typeof FileInput.Encoded, Whole>,
       ) => [
-        fields.text(Form.at(cell, "title"), { label: own.title, hint: own.titleHint }),
-        fields.checkbox(Form.at(cell, "shared"), { label: own.shared, hint: own.sharedHint }),
+        fields.text(Form.at(cell, "title"), { label: own.title }),
+        fields.checkbox(Form.at(cell, "shared"), { label: own.shared }),
       ];
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerFiles", (customer) =>
         Loaded(h, words, h.queries.files, (files) =>
           h.div.class("stack").children(
-            h.div.class("row-apart").children(
-              h.p(own.intro),
+            h.div.class("row").children(
               Opening(h, {
                 props: {
                   label: own.add,

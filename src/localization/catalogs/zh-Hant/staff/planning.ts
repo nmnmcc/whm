@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
-    intro: "每天到期的事項，以及全體員工都能看到的行程。",
+    intro: "每天到期的事項，以及全體員工都能看到的行程",
     edit: "修改行程",
     views: {
       month: "月",
@@ -21,7 +21,7 @@ export const planning: StaffTexts["planning"] = {
       Domain: "網域",
     },
     more: (count) => `另有 ${count.text} 項`,
-    nothing: "這一天沒有任何事項。",
+    nothing: "這一天沒有任何事項",
     title: "標題",
     text: "詳情",
     startsOn: "開始日期",
@@ -40,9 +40,9 @@ export const planning: StaffTexts["planning"] = {
       yearly: "每年",
     },
     until: "最後一次不晚於",
-    untilHint: "如果一直重複，請留空。",
+    untilHint: "如果一直重複，請留空",
     question: (title) => `要刪除「${title}」嗎？`,
-    consequence: "所有人都將看不到這個行程，其所有重複也會一併刪除。",
+    consequence: "所有人都將看不到這個行程，其所有重複也會一併刪除",
   },
   todos: {
     intro: "您或同事需要處理的事項。wsctl 無法自行完成的網域操作也會自動加入。",
@@ -57,10 +57,10 @@ export const planning: StaffTexts["planning"] = {
     status: "狀態",
     open: "所有未完成的事項",
     late: "已逾期",
-    none: "沒有待辦事項。",
+    none: "沒有待辦事項",
     domain: "網域",
     question: (title: string) => `刪除「${title}」？`,
-    consequence: "所有人都不會再看到。",
+    consequence: "所有人都不會再看到",
     names: {
       new: "新增",
       pending: "等待中",
@@ -70,7 +70,7 @@ export const planning: StaffTexts["planning"] = {
     },
   },
   board: {
-    intro: "給全體員工或僅給部分角色的便箋。",
+    intro: "給全體員工或僅給部分角色的便箋",
     add: "新增便箋",
     edit: "修改便箋",
     title: "標題",
@@ -78,20 +78,20 @@ export const planning: StaffTexts["planning"] = {
     hue: "顏色",
     plain: "無",
     readers: "誰可以閱讀",
-    readersHint: "請選擇角色；如果所有人都可以閱讀，則不要選擇。",
+    readersHint: "請選擇角色；如果所有人都可以閱讀，則不要選擇",
     editors: "誰可以修改",
     editorsHint: "這些角色也可以閱讀。如果能閱讀的人都可以修改，則不要選擇。您本人和擁有完整存取權限的人始終可以修改。",
-    none: "這裡沒有您可以閱讀的便箋。",
+    none: "這裡沒有您可以閱讀的便箋",
     by: (name: string) => `作者：${name}`,
     question: (title: string) => `刪除「${title}」？`,
-    consequence: "所有人都不會再看到。",
+    consequence: "所有人都不會再看到",
   },
   notebook: {
-    intro: "只有您和擁有完整存取權限的人可以閱讀。",
+    intro: "只有您和擁有完整存取權限的人可以閱讀",
     text: "您的筆記",
     of: (name: string) => `${name} 的筆記本`,
-    empty: "這裡還沒有內容。",
-    saved: "已儲存。",
+    empty: "這裡還沒有內容",
+    saved: "已儲存",
     read: "筆記本",
   },
 };

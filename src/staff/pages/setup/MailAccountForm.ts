@@ -205,7 +205,7 @@ export const MailAccountInputs = <M>(
           options: Array.map(Struct.keys(blanks), (value) => ({ value, label: serviceLabel({ setup }, value) })),
         },
       ),
-    fields.text(fields.cell("address"), { label: own.address, hint: own.addressHint, type: "email" }),
+    fields.text(fields.cell("address"), { label: own.address, type: "email" }),
     hasConsent &&
       h.div
         .class("notice stack")
@@ -217,10 +217,10 @@ export const MailAccountInputs = <M>(
     }),
   ] as const;
   const save = back === undefined ? fields.save() : fields.finish(words.messages.common.save, back);
-  if (departments === null) return fields.form(...account, h.p.class("group-hint").children(own.tried), save);
+  if (departments === null) return fields.form(...account, save);
 
   return fields.sheet(
-    fields.group("account", { label: own.account, hint: own.tried }, ...account),
+    fields.group("account", { label: own.account }, ...account),
     fields.group(
       "purpose",
       { label: own.purpose },

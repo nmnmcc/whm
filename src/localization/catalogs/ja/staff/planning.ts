@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
-    intro: "日ごとの期日と、スタッフ全員が見る予定です。",
+    intro: "日ごとの期日と、スタッフ全員が見る予定です",
     edit: "予定を変更",
     views: {
       month: "月",
@@ -21,7 +21,7 @@ export const planning: StaffTexts["planning"] = {
       Domain: "ドメイン",
     },
     more: (count) => `ほか ${count.text} 件`,
-    nothing: "この日は何もありません。",
+    nothing: "この日は何もありません",
     title: "タイトル",
     text: "詳細",
     startsOn: "開始日",
@@ -40,9 +40,9 @@ export const planning: StaffTexts["planning"] = {
       yearly: "毎年",
     },
     until: "最後の開始日",
-    untilHint: "終わりがない場合は空欄にしてください。",
+    untilHint: "終わりがない場合は空欄にしてください",
     question: (title) => `「${title}」を削除しますか？`,
-    consequence: "繰り返しもすべて含めて、全員の表示から消えます。",
+    consequence: "繰り返しもすべて含めて、全員の表示から消えます",
   },
   todos: {
     intro: "あなたやほかのスタッフがすることの一覧です。wsctl だけでは処理できないドメインの作業も自動で追加されます。",
@@ -57,10 +57,10 @@ export const planning: StaffTexts["planning"] = {
     status: "状態",
     open: "未完了のすべて",
     late: "期限超過",
-    none: "することはありません。",
+    none: "することはありません",
     domain: "ドメイン",
     question: (title: string) => `「${title}」を削除しますか？`,
-    consequence: "全員の一覧から消えます。",
+    consequence: "全員の一覧から消えます",
     names: {
       new: "新規",
       pending: "待機中",
@@ -70,7 +70,7 @@ export const planning: StaffTexts["planning"] = {
     },
   },
   board: {
-    intro: "スタッフ全員、または一部の役割に向けたメモです。",
+    intro: "スタッフ全員、または一部の役割に向けたメモです",
     add: "メモを追加",
     edit: "メモを変更",
     title: "タイトル",
@@ -78,21 +78,21 @@ export const planning: StaffTexts["planning"] = {
     hue: "色",
     plain: "なし",
     readers: "閲覧できる役割",
-    readersHint: "全員が閲覧できる場合は何も選ばないでください。",
+    readersHint: "全員が閲覧できる場合は何も選ばないでください",
     editors: "変更できる役割",
     editorsHint:
       "変更できる役割は閲覧もできます。閲覧できる人が全員変更できる場合は何も選ばないでください。作成者とフルアクセスの人はいつでも変更できます。",
-    none: "閲覧できるメモはありません。",
+    none: "閲覧できるメモはありません",
     by: (name: string) => `作成：${name}`,
     question: (title: string) => `「${title}」を削除しますか？`,
-    consequence: "全員の画面から消えます。",
+    consequence: "全員の画面から消えます",
   },
   notebook: {
-    intro: "あなたとフルアクセスの人だけが閲覧できます。",
+    intro: "あなたとフルアクセスの人だけが閲覧できます",
     text: "あなたのメモ",
     of: (name: string) => `${name} さんのノート`,
-    empty: "まだ何も書かれていません。",
-    saved: "保存しました。",
+    empty: "まだ何も書かれていません",
+    saved: "保存しました",
     read: "ノート",
   },
 };

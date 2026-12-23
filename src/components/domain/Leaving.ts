@@ -63,7 +63,6 @@ export const Leaving = Html.component({
         Array.contains(actions, "removal") &&
           h.section.class("stack").children(
             h.h2(removal.title),
-            h.p(removal.hint),
             RemoveButton(h, {
               props: {
                 subject: id,

@@ -221,7 +221,7 @@ export const PriceChange = Html.component({
                         props: {
                           subject: { change, count },
                           label: own.make,
-                          doubt: { question: own.question, consequence: own.consequence },
+                          doubt: { question: own.make, consequence: own.consequence },
                         },
                         onEmit: { Done: () => Message.Made() },
                       }),
@@ -234,7 +234,6 @@ export const PriceChange = Html.component({
         view: (page) =>
           h.section.class("narrow stack").children(
             page.title(h.h1),
-            h.p(own.intro),
             Loaded(h, words, h.queries.choices, (offered) =>
               ChangeForm(h, {
                 props: {

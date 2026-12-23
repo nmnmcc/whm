@@ -59,10 +59,9 @@ export const Authorities = Html.component({
         props: { title: texts.titles.Authorities },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: texts.setup.hub.about.Authorities }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.authorities, (accounts) =>
               h.div.class("stack").children(
-                h.p.class("narrow").children(own.intro),
                 Accounts(h, texts, accounts, {
                   label: ({ label }) => words.translate(label),
                   about: ({ about }) => words.translate(about),
@@ -78,7 +77,7 @@ export const Authorities = Html.component({
                         AccountInputs(h, words, texts, form, {
                           account,
                           inputs,
-                          enabled: { label: own.use, hint: own.useHint },
+                          enabled: { label: own.use },
                           href: StaffRoute.Authorities.href(),
                         }),
                     });

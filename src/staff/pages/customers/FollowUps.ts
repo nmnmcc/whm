@@ -42,7 +42,6 @@ export const FollowUps = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p(own.intro),
             Loaded(h, words, h.queries.followUps, (followUps) =>
               Table(h, words, {
                 rows: followUps,

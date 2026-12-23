@@ -118,7 +118,6 @@ export const MailAccount = Html.component({
                   .class("notice notice-warn stack")
                   .children(
                     h.p.class("with-icon").children(Icon(h, "key"), h.strong(own.waits)),
-                    h.p(own.consentWaits),
                     h.div(consent(own.consent, "main")),
                   ),
               trouble !== null &&
@@ -126,7 +125,6 @@ export const MailAccount = Html.component({
                   .class("notice notice-bad stack")
                   .children(
                     h.p.class("with-icon").children(Icon(h, "warning"), h.strong(own.failing)),
-                    h.p(own.failingHint),
                     h.p(h.code(trouble)),
                   ),
               Loaded(h, words, h.queries.departments, (departments) =>

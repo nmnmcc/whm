@@ -159,7 +159,6 @@ export const ServerAccounts = Html.component({
                       label: own.stray.product,
                       none: own.stray.newProduct,
                       options: products,
-                      ...(productId === null ? { hint: own.stray.newProductHint } : {}),
                     },
                   ),
                   fields.select(Form.at(plan, "cycle"), {
@@ -217,7 +216,7 @@ export const ServerAccounts = Html.component({
             return fields.sections(
               fields.group(
                 "plans",
-                { label: own.stray.accounts, hint: own.stray.intro },
+                { label: own.stray.accounts },
                 h.div.class("stack stack-l").children(...Array.map(Form.entriesOf(fields.cell("plans")), planPart)),
               ),
               fields.group(
@@ -248,7 +247,6 @@ export const ServerAccounts = Html.component({
                         { value: "Anniversary", label: own.stray.anniversary },
                         { value: "Day", label: own.stray.oneDay },
                       ],
-                      ...(due._tag === "Anniversary" ? { hint: own.stray.anniversaryHint } : {}),
                     },
                   ),
                   due._tag === "Day" &&
@@ -260,7 +258,7 @@ export const ServerAccounts = Html.component({
                       },
                       { label: own.stray.dueOn },
                     ),
-                  fields.checkbox(fields.cell("invites"), { label: own.stray.invites, hint: own.stray.invitesHint }),
+                  fields.checkbox(fields.cell("invites"), { label: own.stray.invites }),
                 ),
               ),
               fields.submit(own.stray.submit),
@@ -278,7 +276,7 @@ export const ServerAccounts = Html.component({
             return fields.sections(
               fields.group(
                 "services",
-                { label: own.lost.services, hint: own.lost.intro },
+                { label: own.lost.services },
                 fields.everyone(services, ids, own.lost.all(format.count(ids.length))),
                 Table(h, words, {
                   rows: compared.lost,
@@ -340,7 +338,7 @@ export const ServerAccounts = Html.component({
             return fields.sections(
               fields.group(
                 "corrections",
-                { label: own.different.differences, hint: own.different.intro },
+                { label: own.different.differences },
                 Table(h, words, {
                   rows,
                   key: ({ service }) => service.id,

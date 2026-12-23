@@ -61,7 +61,7 @@ type Hub = StaffTexts["setup"]["hub"];
 
 /** A page on which something is set up. The rules of the operator are one page for each of their sections. */
 interface Place extends Linked {
-  readonly name: keyof Hub["about"];
+  readonly name: Rules | Entry["tag"];
 }
 
 /** Keys that are pressed one after the other. */
@@ -78,11 +78,11 @@ const rules = (name: Rules, icon: IconName): Place => ({
   icon,
   href: () => StaffRoute.Settings.href({ params: { section: name } }),
 });
-const place = (
-  tag: Extract<keyof Hub["about"], Entry["tag"]>,
-  route: { readonly href: () => string },
-  icon: IconName,
-): Place => ({ ...entry(tag, route), name: tag, icon });
+const place = (tag: Entry["tag"], route: { readonly href: () => string }, icon: IconName): Place => ({
+  ...entry(tag, route),
+  name: tag,
+  icon,
+});
 
 /** Everything that is set up, by what it is about. */
 const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly places: ReadonlyArray<Place> }> = [

@@ -137,7 +137,7 @@ export const OptionGroupInputs = <M>(
 
   const prices = (cell: Form.Cell<Value["prices"], Values>) => PriceFields(h, words, texts, form, cell, currencies);
 
-  const moduleValue = (cell: Form.Cell<string, Values>) => fields.text(cell, { label: own.value, hint: own.valueHint });
+  const moduleValue = (cell: Form.Cell<string, Values>) => fields.text(cell, { label: own.value });
 
   const value = (cell: Form.Cell<Value, Values>) =>
     h.div
@@ -150,7 +150,7 @@ export const OptionGroupInputs = <M>(
             moduleValue(Form.at(cell, "moduleValue")),
           ),
         prices(Form.at(cell, "prices")),
-        fields.checkbox(Form.at(cell, "hidden"), { label: catalog.hidden, hint: own.hiddenHint }),
+        fields.checkbox(Form.at(cell, "hidden"), { label: catalog.hidden }),
       );
 
   /** What only the options of one kind have. */
@@ -245,12 +245,11 @@ export const OptionGroupInputs = <M>(
         fields.translated(Form.at(cell, "name"), { label: catalog.name }),
         fields.select(Form.at(cell, "moduleKey"), {
           label: own.key,
-          hint: own.keyHint,
           options: names(cell.value.moduleKey),
         }),
       ),
       particulars(cell),
-      fields.checkbox(Form.at(cell, "hidden"), { label: catalog.hidden, hint: own.hiddenHint }),
+      fields.checkbox(Form.at(cell, "hidden"), { label: catalog.hidden }),
     );
 
   const options = fields.cell("options");
@@ -261,7 +260,7 @@ export const OptionGroupInputs = <M>(
     h.section
       .class("form")
       .children(
-        fields.translated(fields.cell("name"), { label: catalog.name, hint: own.nameHint }),
+        fields.translated(fields.cell("name"), { label: own.name }),
         fields.translated(fields.cell("description"), { label: own.notes, rows: 2 }),
       ),
     ProductChecks(h, words, texts, fields, fields.cell("products"), shelves, { label: catalog.forProducts }),

@@ -226,7 +226,7 @@ export const Domain = Html.component({
                             href: CustomerRoute.DomainPart.href({ params: { id, part: "contacts" } }),
                           }),
                         )
-                      : h.p.class("faint small").children(ownRegistrant.hint),
+                      : null,
                   ),
                   h.a
                     .attr("href", CustomerRoute.Whois.href({ params: { name } }))

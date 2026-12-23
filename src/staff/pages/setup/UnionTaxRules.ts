@@ -51,7 +51,6 @@ export const UnionTaxRules = Html.component({
         view: (page) =>
           h.section.class("stack stack-l narrow").children(
             Head(h, { title: page.title(h.h1) }),
-            h.p(own.unionIntro),
             h.p(own.unionAreas),
             Loaded(h, words, h.queries.proposal, ({ countries: missing, name }) =>
               Array.isReadonlyArrayNonEmpty(missing)

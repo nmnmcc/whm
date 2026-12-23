@@ -36,7 +36,7 @@ export const Missing = Html.component({
   update: ($) => $.model,
   view: (h) => {
     const { ways, words } = h.reads;
-    const { text, title } = words.messages.common.missingPage;
+    const title = words.messages.common.missingPage;
     return Page(h, {
       props: { title, isPrivate: true },
       view: (page) =>
@@ -44,7 +44,6 @@ export const Missing = Html.component({
           .class("stack")
           .children(
             page.title(h.h1),
-            h.p(text),
             h.div.class("row").children(...Array.map(ways.links, (link) => LinkButton(h, { ...link }).key(link.href))),
             ways.search !== null && Find(h, words, ways.search),
           ),

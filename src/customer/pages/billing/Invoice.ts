@@ -82,29 +82,22 @@ export const Invoice = Html.component({
       const { payment } = h.props.route.search;
 
       /** What the invoice asks of its reader, which is what they came for. */
-      const state = ({ balance, dueOn, hold, id, status, together, ways }: InvoiceView) => {
-        if (status === "paid") return h.p.class("notice notice-good").children(own.paid);
-        if (status === "refunded") return h.p.class("notice").children(own.refunded);
+      const state = ({ balance, hold, id, status, together, ways }: InvoiceView) => {
         if (hold === "Payment") return h.p.class("notice").children(own.awaited);
-        if (status !== "unpaid" || ways === null) return h.p.class("notice").children(own.cancelled);
-        const sentence = dueOn < words.today ? own.overdue : own.due;
-        return h.div.class("card stack").children(
+        if (status !== "unpaid" || ways === null) return null;
+        return h.section.class("stack").children(
           h.h2(own.pay),
-          h.p(h.strong(sentence(format.money(balance), format.day(dueOn)))),
           payment === "pending" && h.p.class("notice notice-warn").children(own.pending),
           payment === "failed" && h.p.class("notice notice-bad").children(own.failed),
           // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
           payment !== "pending" &&
             Payment(h, { props: { id, balance, ways }, onEmit: { Begun: () => Message.Begun() } }),
           together !== null &&
-            h.div.class("stack").children(
-              h.p(own.together),
-              h.div(
-                LinkButton(h, {
-                  label: own.payTogether,
-                  href: CustomerRoute.JointPayment.href({ params: { id: together } }),
-                }),
-              ),
+            h.div(
+              LinkButton(h, {
+                label: own.payTogether,
+                href: CustomerRoute.JointPayment.href({ params: { id: together } }),
+              }),
             ),
         );
       };

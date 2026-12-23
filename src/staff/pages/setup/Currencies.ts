@@ -97,12 +97,10 @@ export const Currencies = Html.component({
         props: { title: titles.Currencies },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Heading(
-              h,
-              page.title(h.h1),
-              { label: own.add, href: StaffRoute.Currencies.href({ search: { edit: "new" } }) },
-              setup.hub.about.Currencies,
-            ),
+            Heading(h, page.title(h.h1), {
+              label: own.add,
+              href: StaffRoute.Currencies.href({ search: { edit: "new" } }),
+            }),
             Loaded(h, words, h.queries.currencies, (currencies) => {
               const standard = Option.match(
                 Array.findFirst(currencies, ({ isDefault }) => isDefault),

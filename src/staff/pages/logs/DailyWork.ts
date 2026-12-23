@@ -115,7 +115,6 @@ export const DailyWork = Html.component({
                   : run.progress !== "over" && own.progress[run.progress],
               ],
             ]),
-            run.progress === "broken_off" && h.p(own.broken),
             Table(h, words, {
               // Of all of the work, what there was nothing to do for is only in the way of the rest.
               rows: run.tasks === null ? Array.filter(counts, ({ done, failed }) => done + failed > 0) : counts,
@@ -187,7 +186,7 @@ export const DailyWork = Html.component({
         props: { title: texts.titles.DailyWork },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.about, actions: [order(own.order, null, "side")] }),
+            Head(h, { title: page.title(h.h1), actions: [order(own.order, null, "side")] }),
             DailyTop(h, { props: {} }),
             Panes(h, {
               list: (isWide) =>
@@ -225,7 +224,7 @@ export const DailyWork = Html.component({
                 }),
               entry: open === undefined ? null : entry(open),
               back: { label: texts.logs.toList, href: StaffRoute.DailyWork.href({ search: listed }) },
-              none: own.choose,
+              none: texts.logs.noneOpen,
             }),
           ),
       });

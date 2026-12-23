@@ -354,10 +354,10 @@ export interface MailWords {
   >;
 }
 
-/** A rule of the operator in a form. */
+/** A rule of the operator in a form, with its format, unit or range where the label does not show them. */
 interface Explained {
   readonly label: string;
-  readonly help: string;
+  readonly help?: string;
 }
 
 /** What panels and registrars have to be told. Plugins bring the words of their modules. */
@@ -429,7 +429,7 @@ export interface Messages {
     readonly section: Names<Section>;
     readonly setting: Readonly<Record<RuleName, Explained>>;
     /** The files that make the look. */
-    readonly lookFile: Readonly<Record<LookFileKind, Explained>>;
+    readonly lookFile: Readonly<Record<LookFileKind, Required<Explained>>>;
   };
   readonly modules: ModuleWords;
   /** Why credit changed. */

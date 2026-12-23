@@ -166,7 +166,6 @@ export const Access = Html.component({
                   props: {
                     id,
                     label: own.newPassword,
-                    hint: own.newPasswordHint,
                     doubt: { question: own.newPasswordQuestion(title), consequence: own.newPasswordConsequence },
                   },
                 })

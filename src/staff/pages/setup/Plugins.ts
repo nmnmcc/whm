@@ -143,8 +143,7 @@ export const Plugins = Html.component({
         props: { title: texts.titles.Plugins },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: texts.setup.hub.about.Plugins }),
-            h.p.class("faint").children(own.intro),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.plugins, ({ plugins, remains }) =>
               h.div.class("stack stack-l").children(
                 h.div.class("tiles tiles-l").children(...Array.map(plugins, plugin)),
@@ -152,7 +151,6 @@ export const Plugins = Html.component({
                   Part(
                     h,
                     { title: own.remains },
-                    h.p.class("faint").children(own.remainsHint),
                     h.ul.class("stack").children(
                       ...Array.map(remains, (remain) =>
                         h.li

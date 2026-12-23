@@ -125,7 +125,6 @@ const Handling = <M>(
     Spare: (work) => [
       fields.optionalDay(Form.at({ ...cell, value: work }, "until"), {
         label: sales.service.spareUntil,
-        hint: sales.service.spareUntilHint,
       }),
     ],
     ServiceStatus: (work) => [
@@ -161,7 +160,7 @@ const Handling = <M>(
             label: sales.reason,
             hint: sales.service.suspendHint,
           }),
-        at.value._tag === "Terminate" && certain(own.terminateHint),
+        at.value._tag === "Terminate" && certain(sales.service.terminateConsequence),
       ];
     },
     Registrar: (work) => [

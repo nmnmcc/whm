@@ -104,9 +104,7 @@ export const Backups = Html.component({
               subject: null,
               label: publicKey === null ? own.makeKey : own.newKey,
               look: "side",
-              ...(publicKey === null
-                ? {}
-                : { doubt: { question: own.newKeyQuestion, consequence: own.newKeyConsequence } }),
+              ...(publicKey === null ? {} : { doubt: { question: own.newKey, consequence: own.newKeyConsequence } }),
             },
           }),
         );
@@ -115,7 +113,7 @@ export const Backups = Html.component({
         props: { title: titles.Backups },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: setup.hub.about.Backups }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.plan, (plan) =>
               Loaded(h, words, h.queries.files, ({ stores }) =>
                 Part(
@@ -166,8 +164,7 @@ export const Backups = Html.component({
                                 options: Array.map(stores, ({ id, name }) => ({ value: id, label: name })),
                               }),
                           }),
-                        fields.integer(fields.cell("keepDays"), { label: own.keepDays, hint: own.keepDaysHint }),
-                        h.p.class("faint").children(own.trial),
+                        fields.integer(fields.cell("keepDays"), { label: own.keepDays }),
                         fields.save(),
                       );
                     },

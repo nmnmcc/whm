@@ -109,11 +109,7 @@ export const DueDates = <M>(
           ),
       ),
     ),
-    h.p(
-      own.others,
-      " ",
-      h.a.attr("href", StaffRoute.Settings.href({ params: { section: other } })).children(settings.section[other]),
-    ),
+    h.p(h.a.attr("href", StaffRoute.Settings.href({ params: { section: other } })).children(settings.section[other])),
   );
 };
 

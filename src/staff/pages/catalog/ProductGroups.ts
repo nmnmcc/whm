@@ -107,7 +107,7 @@ export const ProductGroups = Html.component({
               : name,
             { label: common.name },
           ),
-          fields.translated(fields.cell("headline"), { label: own.headline, hint: own.headlineHint, rows: 3 }),
+          fields.translated(fields.cell("headline"), { label: own.headline, rows: 3 }),
           fields.entries(fields.cell("traits"), {
             label: own.traits,
             hint: own.traitsHint,
@@ -141,11 +141,11 @@ export const ProductGroups = Html.component({
                 value: recommendation.text,
                 set: (text) => ({ ...form.whole.value, recommendation: { ...recommendation, text } }),
               },
-              { label: own.recommendedText, hint: own.recommendedTextHint },
+              { label: own.recommendedText },
             ),
-          fields.text(fields.cell("slug"), { label: common.address, hint: common.addressHint }),
+          fields.text(fields.cell("slug"), { label: common.address }),
           searchFields(fields, common, fields.cell("searchTexts")),
-          fields.checkbox(fields.cell("hidden"), { label: common.hidden, hint: own.hiddenHint }),
+          fields.checkbox(fields.cell("hidden"), { label: common.hidden }),
           fields.finish(words.messages.common.save, StaffRoute.ProductGroups.href()),
         );
       };

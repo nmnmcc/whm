@@ -67,7 +67,6 @@ export const MailDomains = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p.class("faint").children(own.intro),
             AddForm(h, {
               props: { subject: null, initial: { domain: "" } },
               view: (form) => {

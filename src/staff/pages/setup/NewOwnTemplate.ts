@@ -53,7 +53,7 @@ export const NewOwnTemplate = Html.component({
         props: { title: texts.titles.NewOwnTemplate },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: texts.setup.ownTemplates.intro }),
+            Head(h, { title: page.title(h.h1) }),
             AddForm(h, {
               props: {
                 subject: null,

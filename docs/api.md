@@ -170,7 +170,7 @@ Japanese and Korean. `each` is how many of each kind are wanted, 20 if it is lef
 An error has a status, and a body in JSON that says what is wrong and what helps:
 
 ```json
-{ "_tag": "Refused", "rule": "account_closed", "message": "This account is closed." }
+{ "_tag": "Refused", "rule": "account_closed", "message": "Account closed" }
 ```
 
 `message` is for people. It is what the pages say in the same case, in the language that the header `Accept-Language` asks for.
@@ -268,7 +268,7 @@ Content-Type: application/json
 
 {
   "_tag": "TooMany", "policy": "order", "limit": 30, "seconds": 3600, "until": "2026-12-20T13:45:16.553Z",
-  "message": "You have tried this too often. Please try again at 14:46."
+  "message": "Too many attempts; possible again at 14:46"
 }
 ```
 

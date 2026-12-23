@@ -95,8 +95,8 @@ export const Announcements = Html.component({
             rows: 8,
             markdown: picturesIn(texts, words, newestOf(h.queries.pictures)),
           }),
-          fields.moment(fields.cell("publishedAt"), { label: own.publishedAt, hint: own.publishedAtHint }),
-          fields.checkbox(fields.cell("published"), { label: own.published, hint: own.publishedHint }),
+          fields.moment(fields.cell("publishedAt"), { label: own.publishedAt }),
+          fields.checkbox(fields.cell("published"), { label: own.published }),
           fields.finish(common.save, StaffRoute.Announcements.href()),
         );
 
@@ -165,7 +165,10 @@ export const Announcements = Html.component({
                             subject: id,
                             label: common.remove,
                             look: "text",
-                            doubt: { question: own.question(words.translate(title)), consequence: own.consequence },
+                            doubt: {
+                              question: texts.catalog.question(words.translate(title)),
+                              consequence: texts.catalog.consequence,
+                            },
                           },
                         }),
                     },

@@ -1,7 +1,7 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const overview: StaffTexts["overview"] = {
-  quiet: "対応が必要なものはありません。",
+  quiet: "対応が必要なものはありません",
   orders: "確認待ちの注文",
   tickets: "返信待ちのお問い合わせ",
   cancellations: "解約申請",
@@ -14,7 +14,7 @@ export const overview: StaffTexts["overview"] = {
   today: "今日",
   month: "今月",
   year: "今年",
-  compared: "それぞれ、昨日・先月・昨年の同じ時点までと比較しています。",
+  compared: "それぞれ、昨日・先月・昨年の同じ時点までと比較しています",
   parts: {
     waiting: "対応が必要なもの",
     you: "あなた宛て",
@@ -30,9 +30,9 @@ export const overview: StaffTexts["overview"] = {
     todos: "あなたのタスク",
     mentions: "あなたが指名された書き込み",
     tick: (name) => `「${name}」を完了にする`,
-    done: "完了しました。",
+    done: "完了しました",
     dueToday: "今日まで",
-    quiet: "あなた宛ての用件はありません。",
+    quiet: "あなた宛ての用件はありません",
     others: (count) => `ほか${count.text}件`,
     allTickets: "あなたの返信待ちをすべて表示",
     allTodos: "すべてのタスク",
@@ -48,7 +48,7 @@ export const overview: StaffTexts["overview"] = {
   hidden: (name) => `「${name}」を非表示にしました。ページのタイトル横のメニューから再び表示できます。`,
   show: (name) => `「${name}」を表示する`,
   asRole: "役割の設定に戻す",
-  isAsRole: "このページを役割の設定に戻しました。",
+  isAsRole: "このページを役割の設定に戻しました",
   allHidden: "このページの項目はすべて非表示になっています。タイトル横のメニューから再び表示できます。",
   look: {
     open: "開く",
@@ -72,10 +72,10 @@ export const overview: StaffTexts["overview"] = {
   },
   allActivity: "すべての記録",
   wholeBoard: "掲示板を開く",
-  nobody: "過去15分間に利用した顧客はいません。",
+  nobody: "過去15分間に利用した顧客はいません",
   lastMinutes: (c) => `過去15分間：${c}`,
-  noServers: "サーバーはまだありません。",
-  undrawn: "グラフにするデータはまだありません。",
+  noServers: "サーバーはまだありません",
+  undrawn: "グラフにするデータはまだありません",
   newRelease: {
     title: (version: string) => `wsctl ${version} がリリースされました`,
     about: (running: string, day: string) =>

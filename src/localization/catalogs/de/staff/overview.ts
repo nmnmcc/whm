@@ -14,7 +14,7 @@ export const overview: StaffTexts["overview"] = {
   today: "Heute",
   month: "Dieser Monat",
   year: "Dieses Jahr",
-  compared: "Verglichen mit gestern, dem letzten Monat und dem letzten Jahr bis zum selben Zeitpunkt.",
+  compared: "Verglichen mit gestern, dem letzten Monat und dem letzten Jahr bis zum selben Zeitpunkt",
   parts: {
     waiting: "Zu erledigen",
     you: "Für Sie",
@@ -32,7 +32,7 @@ export const overview: StaffTexts["overview"] = {
     tick: (name) => `„${name}“ ist erledigt`,
     done: "Erledigt.",
     dueToday: "Heute fällig",
-    quiet: "Auf Sie wartet nichts.",
+    quiet: "Auf Sie wartet nichts",
     others: (count) => `${count.text} weitere`,
     allTickets: "Alle Anfragen, die auf Sie warten",
     allTodos: "Alle Aufgaben",
@@ -48,7 +48,7 @@ export const overview: StaffTexts["overview"] = {
   hidden: (name) => `„${name}“ ist ausgeblendet. Im Menü neben dem Titel der Seite können Sie es wieder einblenden.`,
   show: (name) => `„${name}“ einblenden`,
   asRole: "Wie für meine Rolle vorgesehen",
-  isAsRole: "Diese Seite ist jetzt so angeordnet, wie es für Ihre Rolle vorgesehen ist.",
+  isAsRole: "Diese Seite ist jetzt so angeordnet, wie es für Ihre Rolle vorgesehen ist",
   allHidden: "Alle Teile dieser Seite sind ausgeblendet. Im Menü neben dem Titel können Sie sie wieder einblenden.",
   look: {
     open: "Offen",
@@ -72,10 +72,10 @@ export const overview: StaffTexts["overview"] = {
   },
   allActivity: "Ganzes Protokoll",
   wholeBoard: "Zur Pinnwand",
-  nobody: "In den letzten 15 Minuten war kein Kunde hier.",
+  nobody: "In den letzten 15 Minuten war kein Kunde hier",
   lastMinutes: (c) => `In den letzten 15 Minuten: ${c}`,
-  noServers: "Es gibt noch keinen Server.",
-  undrawn: "Es gibt noch nichts darzustellen.",
+  noServers: "Es gibt noch keinen Server",
+  undrawn: "Es gibt noch nichts darzustellen",
   newRelease: {
     title: (version: string) => `wsctl ${version} ist erschienen`,
     about: (running: string, day: string) =>

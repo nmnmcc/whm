@@ -195,7 +195,7 @@ export const Settings = Html.component({
           label: words.messages.vocabulary.restart[value],
         }));
         const format = (series: Form.Cell<Values["invoiceNumbers"], Values>) =>
-          fields.text(Form.at(series, "format"), { label: own.format });
+          fields.text(Form.at(series, "format"), { label: own.format, hint: said("invoiceNumbers").hint });
         /** How documents are numbered that can do without numbers of their own. */
         const numbers = (
           name: "creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers",
@@ -248,7 +248,7 @@ export const Settings = Html.component({
             group(
               "numbers",
               fields.select(Form.at(cell("invoiceNumbers"), "restarts"), {
-                ...said("invoiceNumbers"),
+                label: said("invoiceNumbers").label,
                 options: restarts,
               }),
               format(cell("invoiceNumbers")),
@@ -266,7 +266,6 @@ export const Settings = Html.component({
                 h,
                 said("invoiceDaysFor").label,
                 h.div.class("stack").children(
-                  h.p(said("invoiceDaysFor").hint),
                   ...Array.map(Renewed.literals, (kind) => {
                     const days = Form.at(daysFor, kind);
                     return fields.optionalInteger(days, {
@@ -305,8 +304,8 @@ export const Settings = Html.component({
                   ),
               ),
               fields.checkbox(cell("payMethodsRemovable"), said("payMethodsRemovable")),
-              fields.switched(cell("endingNoticeDay"), { ...said("endingNoticeDay"), start: 1 }, (day) =>
-                fields.integer(day, { label: own.dayOfMonth }),
+              fields.switched(cell("endingNoticeDay"), { label: said("endingNoticeDay").label, start: 1 }, (day) =>
+                fields.integer(day, { label: own.dayOfMonth, hint: said("endingNoticeDay").hint }),
               ),
               fields.checkbox(cell("keepExpiredMethods"), said("keepExpiredMethods")),
             ),
@@ -514,7 +513,7 @@ export const Settings = Html.component({
               fields.text(cell("invoiceContact"), said("invoiceContact")),
               fields.optionalText(cell("invoicePhone"), {
                 ...said("invoicePhone"),
-                ...dialled(words, cell("invoicePhone").value, companyAddress, said("invoicePhone").hint),
+                ...dialled(words, cell("invoicePhone").value, companyAddress),
               }),
               PeppolIdFields(h, words, fields, cell("peppolId"), said("peppolId")),
             ),
@@ -720,11 +719,7 @@ export const Settings = Html.component({
             const account = (
               accounts: Form.Cell<Accounts, Values>,
               name: Exclude<keyof Accounts, "money" | "revenue">,
-            ) =>
-              fields.text(Form.at(accounts, name), {
-                label: ownBooks[name],
-                hint: ownBooks[`${name}Hint`],
-              });
+            ) => fields.text(Form.at(accounts, name), { label: ownBooks[name] });
             return [
               fields.switched(cell("bookAccounts"), { ...said("bookAccounts"), start: blankAccounts }, (accounts) =>
                 h.div.class("stack stack-l").children(
@@ -740,7 +735,6 @@ export const Settings = Html.component({
                     { label: ownBooks.groups.revenue },
                     fields.entries(Form.at(accounts, "revenue"), {
                       label: ownBooks.revenue,
-                      hint: ownBooks.revenueHint,
                       add: ownBooks.addRate,
                       blank: { rate: noNumber, account: "" },
                       entry: (revenue) =>
@@ -818,7 +812,6 @@ export const Settings = Html.component({
                 Array.map(["TaxRules", "Authorities"] as const, (tag) => ({
                   key: tag,
                   name: titles[tag],
-                  about: setup.hub.about[tag],
                   href: StaffRoute[tag].href(),
                 })),
               ),
@@ -831,7 +824,7 @@ export const Settings = Html.component({
         props: { title: labels.section[section] },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: setup.hub.about[section] }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.settings, (now) =>
               h.div.class("stack stack-l").children(
                 section === "mails" && MailSending(h, {}),

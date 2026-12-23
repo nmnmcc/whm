@@ -28,10 +28,10 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 17. orders renewals of domains again that were paid and did not happen,
 18. tells staff where registrars knew something else of domains,
 19. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
-    certificates their websites show, unless **Look at domains every day** in **Setup → Automation** is off,
+    certificates their websites show, unless **Check domains every day** in **Setup → Automation** is off,
 20. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
 21. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-22. asks each server what its running services [use](integrations.md#panels), if **Look at servers every minute** in
+22. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Setup → Automation** is on,
 23. sends the [follow-ups](mail.md#follow-ups) that are due,
 24. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
@@ -48,7 +48,7 @@ was not running at that hour, it begins as soon as it runs again on that day. Af
 daily work does what is left.
 
 The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Daily work** has the button
-**Do all of it now**. The trouble of one customer does not stop the others. What has failed is tried again then, and only
+**Run all tasks**. The trouble of one customer does not stop the others. What has failed is tried again then, and only
 what is missing is done.
 
 **Reports → Daily work** also keeps what was done each time. It opens beside the list: which invoices were issued and
@@ -60,12 +60,13 @@ daily work** in their profile gets the numbers by mail every day, once the work 
 
 **Tasks** on the same page has every task of the daily work with when it was done the last time, for how much, how much of
 it failed, and how long it took. A task that is opened tells what it would do now, and for whom: whose invoices are due, who
-would be reminded, which services would be suspended. Nothing is done by looking. **Do this now** does this task alone, as
+would be reminded, which services would be suspended. Nothing is done by looking. **Run task** does this task alone, as
 after a mistake in a setting was put right, and shows what comes of it. The list of what was done says which task it was and
 who wanted it.
 
 Only one daily work is under way at a time, so nobody is reminded or charged twice. What is ordered meanwhile waits for its
-turn. If wsctl is stopped in the middle, the page says that the work was broken off, and it goes on once wsctl runs again.
+turn. If wsctl is stopped in the middle, the page says **Interrupted**, and the work goes on once wsctl runs again, unless it
+was begun on the command line.
 
 Programs do the same through the [API](api.md): `GET /api/staff/daily-tasks`, `GET /api/staff/daily-tasks/remind` and
 `POST /api/staff/daily-work` with `{"tasks":["remind"]}`. On the machine there is a [command](#the-daily-work-by-hand).
@@ -165,8 +166,9 @@ signs in with a password alone. It also looks at what wsctl stands on:
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
 - the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
 - a domain that mails come from has no record for SPF or DMARC in its DNS,
-- `WSCTL_TRUSTED_PROXIES` does not name the web server in front,
-- the clocks of wsctl and its database are a minute or more apart.
+- `WSCTL_TRUSTED_PROXIES` does not name the web server in front, so that a few failed sign-ins lock everybody out,
+- the clocks of wsctl and its database are a minute or more apart, which makes codes for signing in and links wrong. Let both
+  machines take their time from the network.
 
 What others have to be asked for, which are the mail server and the DNS, is asked at most every five minutes, and only when
 somebody looks. wsctl cannot see whether your mails are signed with DKIM, as only a mail says where its key is.

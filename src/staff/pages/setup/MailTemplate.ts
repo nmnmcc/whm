@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Icon } from "#components/Icon";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
@@ -113,7 +112,7 @@ export const MailTemplate = Html.component({
                             name: "reset",
                             label: own.reset,
                             icon: "undo",
-                            doubt: { question: own.resetQuestion, consequence: texts.catalog.consequence },
+                            doubt: { question: own.reset, consequence: texts.catalog.consequence },
                           },
                           disabled
                             ? { name: "on", label: own.switchOn, icon: "bell" }
@@ -130,7 +129,6 @@ export const MailTemplate = Html.component({
                     }),
                   ],
                 }),
-                disabled && h.p.class("notice notice-warn").children(Icon(h, "info"), h.span(own.notSent)),
                 LanguageTabs(
                   h,
                   words,

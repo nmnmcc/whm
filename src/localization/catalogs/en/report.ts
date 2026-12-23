@@ -33,10 +33,10 @@ export const report: Messages["report"] = {
     daily: {
       title: "Work by day",
       about:
-        "Orders placed and accepted, invoices issued and paid, tickets opened and answered, and cancellation requests on each day.",
+        "Orders placed and accepted, invoices issued and paid, tickets opened and answered, and cancellation requests on each day",
     },
-    income: { title: "Income by month", about: "Payments received, refunds and the fees of payment providers." },
-    gateways: { title: "Income by payment method", about: "Payments received, refunds and fees for each way to pay." },
+    income: { title: "Income by month", about: "Payments received, refunds and the fees of payment providers" },
+    gateways: { title: "Income by payment method", about: "Payments received, refunds and fees for each way to pay" },
     products: {
       title: "Sales by product",
       about:
@@ -44,7 +44,7 @@ export const report: Messages["report"] = {
     },
     recurring: {
       title: "Monthly recurring revenue",
-      about: "What active services, add-ons and domains bring in per month, whatever their billing cycle.",
+      about: "What active services, add-ons and domains bring in per month, whatever their billing cycle",
     },
     taxes: {
       title: "Taxes",
@@ -60,21 +60,21 @@ export const report: Messages["report"] = {
       about:
         "What companies in other countries paid in the period and owe the tax for themselves, by VAT number, as the recapitulative statement wants it. What corrects a paid invoice counts on its own day.",
     },
-    aging: { title: "Unpaid invoices", about: "What is still to be paid, by how long it is overdue." },
+    aging: { title: "Unpaid invoices", about: "What is still to be paid, by how long it is overdue" },
     customers: {
       title: "New customers and orders",
-      about: "Who registered, how many of them have an active service today, and how many orders were placed.",
+      about: "Who registered, how many of them have an active service today, and how many orders were placed",
     },
     top_customers: {
       title: "Top customers",
       about:
         "The 100 customers who paid the most. Amounts in different currencies are compared at your exchange rates.",
     },
-    credit: { title: "Credit balances", about: "Money that you hold for customers until they spend it." },
-    promotions: { title: "Promotions", about: "Orders that were placed with a promotion code." },
-    affiliates: { title: "Affiliates", about: "Whom your affiliates brought, and what they earned with it." },
-    cancellations: { title: "Cancellations", about: "Which services customers asked to end, and why." },
-    domains: { title: "Expiring domains", about: "Domains that expire within 60 days." },
+    credit: { title: "Credit balances", about: "Money that you hold for customers until they spend it" },
+    promotions: { title: "Promotions", about: "Orders that were placed with a promotion code" },
+    affiliates: { title: "Affiliates", about: "Whom your affiliates brought, and what they earned with it" },
+    cancellations: { title: "Cancellations", about: "Which services customers asked to end, and why" },
+    domains: { title: "Expiring domains", about: "Domains that expire within 60 days" },
     domain_notices: {
       title: "Notices of expiry",
       about:
@@ -83,12 +83,12 @@ export const report: Messages["report"] = {
     hosted_domains: {
       title: "Hosted domains",
       about:
-        "Where the names of hosted domains led and which certificates their websites showed when they were last looked at, those that need care first.",
+        "Where the names of hosted domains led and which certificates their websites showed when they were last looked at, those that need care first",
     },
     servers: {
       title: "Server load",
       about:
-        "How many services there are on each server, and what they bring and the server costs in a month, in your currency.",
+        "How many services there are on each server, and what they bring and the server costs in a month, in your currency",
     },
     usage: {
       title: "Fullest accounts",
@@ -97,17 +97,17 @@ export const report: Messages["report"] = {
     },
     support: {
       title: "Support by department",
-      about: "Tickets that were opened in the period, and how soon and how well they were answered.",
+      about: "Tickets that were opened in the period, and how soon and how well they were answered",
     },
     tags: {
       title: "Tickets by tag",
-      about: "Tickets that were opened in the period, by the tags that they have today.",
+      about: "Tickets that were opened in the period, by the tags that they have today",
     },
     scores: {
       title: "Opinions about staff",
-      about: "How good the help of each administrator was, from what customers said after their tickets were closed.",
+      about: "How good the help of each administrator was, from what customers said after their tickets were closed",
     },
-    opinions: { title: "Opinions about tickets", about: "What customers said after their tickets were closed." },
+    opinions: { title: "Opinions about tickets", about: "What customers said after their tickets were closed" },
     answers: {
       title: "Answers by administrator",
       about:
@@ -115,12 +115,11 @@ export const report: Messages["report"] = {
     },
     low_scores: {
       title: "Low scores",
-      about:
-        "Scores of one or two after a ticket was closed, with the last answer of the administrator who was scored.",
+      about: "Scores of one or two after a ticket was closed, with the last answer of the administrator who was scored",
     },
     suspended: {
       title: "Suspended services",
-      about: "Services that are suspended now, with the reason, those suspended longest first.",
+      about: "Services that are suspended now, with the reason, those suspended longest first",
     },
     credit_given: {
       title: "Credit given",
@@ -128,15 +127,15 @@ export const report: Messages["report"] = {
     },
     projects: {
       title: "Projects",
-      about: "Projects that were begun in the period, how far they have come, and how long was worked on them.",
+      about: "Projects that were begun in the period, how far they have come, and how long was worked on them",
     },
     project_time: {
       title: "Time worked",
-      about: "Time that was worked on projects in the period, by whom and on what, and how much of it was billed.",
+      about: "Time that was worked on projects in the period, by whom and on what, and how much of it was billed",
     },
     project_money: {
       title: "Money from projects",
-      about: "What customers paid in the period for time worked on projects, less what credit notes took back.",
+      about: "What customers paid in the period for time worked on projects, less what credit notes took back",
     },
   },
   column: {
@@ -289,6 +288,6 @@ export const report: Messages["report"] = {
   answer: { yes: "Yes", no: "No" },
   unanswered: "No answer",
   everyYears: (years) => plural(years, { one: "Yearly", other: `Every ${years.text} years` }),
-  perCurrency: "Amounts are listed for each currency and not added up across currencies.",
+  perCurrency: "Amounts are listed for each currency and not added up across currencies",
   converted: "Total, converted at your exchange rates",
 };

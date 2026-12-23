@@ -3,7 +3,7 @@ import type { RegistryFieldWords } from "../en/registryFields.ts";
 export const registryFields: RegistryFieldWords = {
   us_nexus: {
     name: "與美國的關聯",
-    description: ".us 的註冊局只將網域分配給與美國有關聯的個人和組織。",
+    description: ".us 的註冊局只將網域分配給與美國有關聯的個人和組織",
     choices: {
       C11: "美國公民",
       C12: "美國永久居民",
@@ -14,11 +14,11 @@ export const registryFields: RegistryFieldWords = {
   },
   us_nexus_country: {
     name: "組織所屬國家",
-    description: "外國組織來自哪個國家。",
+    description: "外國組織來自哪個國家",
   },
   us_purpose: {
     name: "預定用途",
-    description: "網域的用途。",
+    description: "網域的用途",
     choices: {
       P1: "營利事業",
       P2: "非營利組織、俱樂部、協會或宗教組織",
@@ -29,19 +29,19 @@ export const registryFields: RegistryFieldWords = {
   },
   eu_whois_policy: {
     name: "同意註冊局依其政策提供資料",
-    description: "在公共機關下令、爭議解決機構要求時，以及依照其 WHOIS 政策，.eu 的註冊局可以提供註冊人的資料。",
+    description: "在公共機關下令、爭議解決機構要求時，以及依照其 WHOIS 政策，.eu 的註冊局可以提供註冊人的資料",
   },
   eu_delete_policy: {
     name: "同意續費和刪除條款",
-    description: "如果沒有自動續費，網域必須在到期之前、且在到期當月的 20 日之前續費，否則註冊商會將其刪除。",
+    description: "未啟用自動續約時，須在到期前且在到期當月 20 日前續約，否則由註冊商刪除",
   },
   eu_language: {
     name: "爭議語言",
-    description: "處理此網域爭議時使用的語言。",
+    description: "處理此網域爭議時使用的語言",
   },
   ca_legal_type: {
     name: "註冊人法律類型",
-    description: ".ca 的註冊局 CIRA 將註冊人歸入哪一類。",
+    description: ".ca 的註冊局 CIRA 將註冊人歸入哪一類",
     choices: {
       CCO: "公司",
       CCT: "加拿大公民",
@@ -65,20 +65,20 @@ export const registryFields: RegistryFieldWords = {
   },
   ca_whois_display: {
     name: "WHOIS 中的註冊人資料",
-    description: "只有個人可以隱藏自己的資料，其他註冊人的資料都會完整顯示。",
+    description: "僅個人可隱藏資訊，其他註冊人完整公開",
     choices: { Full: "完整顯示", Private: "隱藏" },
   },
   ca_agreement: {
     name: "同意 CIRA 註冊人協議",
-    description: "版本 2.0。沒有此同意，CIRA 不會註冊任何網域。",
+    description: "版本 2.0；CIRA 註冊必需",
   },
   ca_language: {
     name: "註冊人語言",
-    description: "CIRA 與註冊人聯絡時使用的語言。未選擇時為英文。",
+    description: "CIRA 聯絡所用的語言；未選擇時為英語",
   },
   uk_legal_type: {
     name: "註冊人法律類型",
-    description: ".uk 的註冊局 Nominet 將註冊人歸入哪一類。",
+    description: ".uk 的註冊局 Nominet 將註冊人歸入哪一類",
     choices: {
       IND: "英國的個人",
       FIND: "英國境外的個人",
@@ -100,15 +100,15 @@ export const registryFields: RegistryFieldWords = {
   },
   uk_company_number: {
     name: "公司登記號碼",
-    description: "公司、有限責任合夥或慈善機構的登記號碼。",
+    description: "公司、有限責任合夥或慈善機構的登記號碼",
   },
   uk_registered_for: {
     name: "註冊對象",
-    description: "使用此網域的公司或個人。",
+    description: "使用此網域的公司或個人",
   },
   au_id_type: {
     name: "資格證明編號類型",
-    description: "用於證明註冊人有資格持有此網域的編號。",
+    description: "用於證明註冊人有資格持有此網域的編號",
     choices: {
       ABN: "澳洲商業編號（ABN）",
       ACN: "澳洲公司編號（ACN）",
@@ -128,7 +128,7 @@ export const registryFields: RegistryFieldWords = {
   },
   au_id: {
     name: "資格證明編號",
-    description: "上面所選類型的編號。",
+    description: "上面所選類型的編號",
   },
   au_policy_reason: {
     name: "網域與註冊人的關係",
@@ -140,11 +140,11 @@ export const registryFields: RegistryFieldWords = {
   },
   au_warranty: {
     name: "確認註冊人有資格持有此網域",
-    description: "註冊人保證符合 .au 的註冊局 auDA 對此網域的規定，且所提供的資料真實、完整。",
+    description: "註冊人保證符合 .au 的註冊局 auDA 對此網域的規定，且所提供的資料真實、完整",
   },
   au_eligibility_type: {
     name: "資格類型",
-    description: "基於商標，或基於其他類型的編號。",
+    description: "基於商標，或基於其他類型的編號",
     choices: {
       "Trademark Owner": "商標所有人",
       "Pending TM Owner": "商標申請人",
@@ -153,11 +153,11 @@ export const registryFields: RegistryFieldWords = {
   },
   au_eligibility_name: {
     name: "商標所有人",
-    description: "擁有該商標的公司名稱。",
+    description: "擁有該商標的公司名稱",
   },
   au_registrant_name: {
     name: "所有人姓名",
-    description: "擁有該業務或商標的個人。",
+    description: "擁有該業務或商標的個人",
   },
   es_id_type: {
     name: "註冊人證件類型",
@@ -170,7 +170,7 @@ export const registryFields: RegistryFieldWords = {
   },
   es_id: {
     name: "註冊人證件號碼",
-    description: "上面所選證件的號碼。",
+    description: "上面所選證件的號碼",
   },
   es_legal_form: {
     name: "註冊人法律形式",
@@ -226,7 +226,7 @@ export const registryFields: RegistryFieldWords = {
   },
   es_admin_id: {
     name: "管理聯絡人證件號碼",
-    description: "上面所選證件的號碼。",
+    description: "上面所選證件的號碼",
   },
   es_agreement: {
     name: "同意 .es 註冊局的條款",
@@ -234,7 +234,7 @@ export const registryFields: RegistryFieldWords = {
   },
   de_address: {
     name: "管理聯絡人在德國有地址",
-    description: ".de 的註冊局有此要求。",
+    description: ".de 的註冊局有此要求",
   },
   de_delete_policy: {
     name: "同意續費條款",
@@ -245,46 +245,46 @@ export const registryFields: RegistryFieldWords = {
     description: "",
     choices: { Individual: "個人", Company: "公司或組織" },
   },
-  fr_birth_date: { name: "出生日期", description: "適用於個人。" },
-  fr_birth_place: { name: "出生地", description: "適用於個人。" },
+  fr_birth_date: { name: "出生日期", description: "適用於個人" },
+  fr_birth_place: { name: "出生地", description: "適用於個人" },
   fr_legal_id: {
     name: "SIREN 或 SIRET 號碼",
-    description: "適用於法國公司：9 位或 14 位數字。",
+    description: "適用於法國公司：9 位或 14 位數字",
   },
   fr_trademark: {
     name: "歐盟商標號碼",
-    description: "適用於擁有歐盟商標的公司。",
+    description: "適用於擁有歐盟商標的公司",
   },
   fr_duns: {
     name: "DUNS 編號",
-    description: "適用於總部位於歐盟的公司，由 Dun & Bradstreet 分配。",
+    description: "適用於總部位於歐盟的公司，由 Dun & Bradstreet 分配",
   },
   fr_local_id: {
     name: "當地公司編號",
-    description: "適用於擁有歐洲經濟區國家編號的公司。",
+    description: "適用於擁有歐洲經濟區國家編號的公司",
   },
   fr_jo_declared: {
     name: "申報日期",
-    description: "適用於刊登在 Journal officiel 上的協會：申報之日，格式為 YYYY-MM-DD。",
+    description: "適用於刊登在 Journal officiel 上的協會：申報之日，格式為 YYYY-MM-DD",
   },
   fr_jo_published: {
     name: "刊登日期",
-    description: "適用於協會：Journal officiel 刊登之日，格式為 YYYY-MM-DD。",
+    description: "適用於協會：Journal officiel 刊登之日，格式為 YYYY-MM-DD",
   },
   fr_jo_number: {
     name: "Journal officiel 期號",
-    description: "適用於協會。",
+    description: "適用於協會",
   },
   fr_jo_page: {
     name: "Journal officiel 頁碼",
-    description: "適用於協會：公告所在的頁碼。",
+    description: "適用於協會：公告所在的頁碼",
   },
   nu_id: {
     name: "瑞典身分號碼",
-    description: "居住在瑞典的個人的個人身分號碼，或在瑞典登記的公司的組織號碼。",
+    description: "居住在瑞典的個人的個人身分號碼，或在瑞典登記的公司的組織號碼",
   },
   nu_vat: {
     name: "增值稅號",
-    description: "適用於瑞典組織，可自願填寫。",
+    description: "適用於瑞典組織，可自願填寫",
   },
 };

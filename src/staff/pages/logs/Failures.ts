@@ -160,22 +160,13 @@ export const Failures = Html.component({
       const { failures: own } = texts.logs;
       const mayChange = visit.may("settings.change");
 
-      /** What was said, and what to do about it. */
+      /** What was said, by a rule or by the other system. */
       const troubleOf = (trouble: Trouble, task: Task) =>
         Trouble.match(trouble, {
           Rule: ({ detail, rule }) =>
-            h.div
-              .class("stack stack-s")
-              .children(
-                h.p(rules[rule]),
-                detail !== null && h.pre(detail),
-                h.p.class("faint").children(own.advice.rule),
-              ),
-          Elsewhere: ({ detail }) =>
-            h.div
-              .class("stack stack-s")
-              .children(h.pre(detail), h.p.class("faint").children(own.advice[outside[task]])),
-          Fault: () => h.p(own.advice[outside[task] === "plugin" ? "plugin" : "fault"]),
+            h.div.class("stack stack-s").children(h.p(rules[rule]), detail !== null && h.pre(detail)),
+          Elsewhere: ({ detail }) => h.pre(detail),
+          Fault: () => h.p(outside[task] === "plugin" ? own.pluginFault : own.fault),
         });
 
       const failed = ({ createdAt, id, matter, subject, task, trouble }: FailureEntry) => {
@@ -228,7 +219,6 @@ export const Failures = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              about: own.intro,
               actions: [
                 mayChange && Option.exists(AsyncResult.value(h.queries.failures), ({ entries }) => entries.length > 1)
                   ? RetryAllButton(h, { props: { subject: null, label: own.retryAll, success: own.retried } })

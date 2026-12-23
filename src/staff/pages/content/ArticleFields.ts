@@ -48,7 +48,7 @@ export const articleFields = <M>(
       { show: Function.identity, read: Function.identity },
       { label: own.tags, hint: own.tagsHint },
     ),
-    fields.integer(fields.cell("position"), { label: sections.position, hint: sections.positionHint }),
+    fields.integer(fields.cell("position"), { label: sections.position }),
     fields.finish(words.messages.common.save, back),
   );
 };

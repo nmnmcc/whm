@@ -82,7 +82,7 @@ export const Transaction = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, document, vocabulary } = messages;
-      const { billing, titles } = texts;
+      const { billing, frame, titles } = texts;
       const own = billing.money;
       const { params, search } = h.props.route;
       const back = StaffRoute.Transaction.href({ params });
@@ -106,9 +106,8 @@ export const Transaction = Html.component({
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                h.p(admin === null ? own.noteHint : own.editHint),
                 admin === null
-                  ? fields.text(fields.cell("note"), { label: billing.internalNote, hint: billing.onlyStaff })
+                  ? fields.text(fields.cell("note"), { label: billing.internalNote })
                   : MoneyFields(
                       h,
                       { texts, words },
@@ -236,7 +235,7 @@ export const Transaction = Html.component({
                   ),
                 Array.isReadonlyArrayNonEmpty(related) &&
                   h.section.class("stack").children(
-                    h.h2(own.related),
+                    h.h2(frame.related),
                     Table(h, words, {
                       rows: related,
                       key: (one) => one.id,

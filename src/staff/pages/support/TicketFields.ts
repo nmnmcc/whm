@@ -74,7 +74,6 @@ export const TicketFields = Html.component({
                 props: {
                   id: { id, field: field.id },
                   label: texts.sales.service.showPassword,
-                  hint: texts.sales.shownHint,
                 },
               }),
             ),

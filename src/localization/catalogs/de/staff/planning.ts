@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
-    intro: "Was an jedem Tag fällig ist, und Termine, die das ganze Team sieht.",
+    intro: "Was an jedem Tag fällig ist, und Termine, die das ganze Team sieht",
     edit: "Termin ändern",
     views: {
       month: "Monat",
@@ -21,7 +21,7 @@ export const planning: StaffTexts["planning"] = {
       Domain: "Domains",
     },
     more: (count) => `${count.text} weitere`,
-    nothing: "An diesem Tag steht nichts an.",
+    nothing: "An diesem Tag steht nichts an",
     title: "Titel",
     text: "Einzelheiten",
     startsOn: "Erster Tag",
@@ -41,9 +41,9 @@ export const planning: StaffTexts["planning"] = {
       yearly: "Jährlich",
     },
     until: "Zum letzten Mal bis",
-    untilHint: "Lassen Sie das Feld leer, wenn die Wiederholung nie endet.",
+    untilHint: "Lassen Sie das Feld leer, wenn die Wiederholung nie endet",
     question: (title) => `„${title}“ löschen?`,
-    consequence: "Der Termin verschwindet für alle, mit allen Wiederholungen.",
+    consequence: "Der Termin verschwindet für alle, mit allen Wiederholungen",
   },
   todos: {
     intro:
@@ -59,10 +59,10 @@ export const planning: StaffTexts["planning"] = {
     status: "Status",
     open: "Alles, was nicht erledigt ist",
     late: "Überfällig",
-    none: "Es ist nichts zu tun.",
+    none: "Es ist nichts zu tun",
     domain: "Domain",
     question: (title: string) => `„${title}“ löschen?`,
-    consequence: "Die Aufgabe verschwindet für alle.",
+    consequence: "Die Aufgabe verschwindet für alle",
     names: {
       new: "Neu",
       pending: "Wartet",
@@ -72,7 +72,7 @@ export const planning: StaffTexts["planning"] = {
     },
   },
   board: {
-    intro: "Notizen für das ganze Team oder nur für einige Rollen.",
+    intro: "Notizen für das ganze Team oder nur für einige Rollen",
     add: "Neue Notiz",
     edit: "Notiz ändern",
     title: "Titel",
@@ -80,20 +80,20 @@ export const planning: StaffTexts["planning"] = {
     hue: "Farbe",
     plain: "Keine",
     readers: "Wer sie lesen darf",
-    readersHint: "Wählen Sie Rollen, oder keine, wenn alle sie lesen dürfen.",
+    readersHint: "Wählen Sie Rollen, oder keine, wenn alle sie lesen dürfen",
     editors: "Wer sie ändern darf",
     editorsHint:
       "Diese Rollen dürfen sie auch lesen. Wählen Sie keine, wenn alle sie ändern dürfen, die sie lesen. Sie selbst und wer vollen Zugriff hat, dürfen das immer.",
-    none: "Hier ist keine Notiz für Sie.",
+    none: "Hier ist keine Notiz für Sie",
     by: (name: string) => `Von ${name}`,
     question: (title: string) => `„${title}“ löschen?`,
-    consequence: "Die Notiz verschwindet für alle.",
+    consequence: "Die Notiz verschwindet für alle",
   },
   notebook: {
-    intro: "Das können nur Sie lesen und wer vollen Zugriff hat.",
+    intro: "Das können nur Sie lesen und wer vollen Zugriff hat",
     text: "Ihre Notizen",
     of: (name: string) => `Notizbuch von ${name}`,
-    empty: "Hier steht noch nichts.",
+    empty: "Hier steht noch nichts",
     saved: "Gespeichert.",
     read: "Notizbuch",
   },

@@ -40,7 +40,7 @@ export const ItemFields = <M, Whole extends object>(
     ),
     fields.checkbox(
       { path: `${path}.custom.taxable`, value: custom.taxable, set: (taxable) => write({ taxable }) },
-      { label: catalog.taxable, hint: catalog.taxableHint },
+      { label: catalog.taxable },
     ),
   ];
 };

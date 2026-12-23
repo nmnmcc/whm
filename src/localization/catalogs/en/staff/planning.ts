@@ -3,7 +3,7 @@ import type { Count } from "../../../Plural.ts";
 /** What the staff plan and note down among themselves. */
 export const planning = {
   calendar: {
-    intro: "What is due on each day, and events that all staff see.",
+    intro: "What is due on each day, and events that all staff see",
     edit: "Change the event",
     views: {
       month: "Month",
@@ -22,7 +22,7 @@ export const planning = {
       Domain: "Domains",
     },
     more: (count: Count) => `${count.text} more`,
-    nothing: "Nothing on this day.",
+    nothing: "Nothing on this day",
     title: "Title",
     text: "Details",
     startsOn: "First day",
@@ -41,9 +41,9 @@ export const planning = {
       yearly: "Every year",
     },
     until: "The last time by",
-    untilHint: "Leave it empty if it never ends.",
+    untilHint: "Leave it empty if it never ends",
     question: (title: string) => `Delete “${title}”?`,
-    consequence: "It is gone for everyone, with all its repetitions.",
+    consequence: "It is gone for everyone, with all its repetitions",
   },
   todos: {
     intro: "What has to be done, by you or by a colleague. wsctl adds what it cannot do about a domain by itself.",
@@ -58,10 +58,10 @@ export const planning = {
     status: "Status",
     open: "Everything that is not done",
     late: "Overdue",
-    none: "Nothing is to be done.",
+    none: "Nothing is to be done",
     domain: "Domain",
     question: (title: string) => `Delete “${title}”?`,
-    consequence: "It is gone for everyone.",
+    consequence: "It is gone for everyone",
     names: {
       new: "New",
       pending: "Waiting",
@@ -71,7 +71,7 @@ export const planning = {
     },
   },
   board: {
-    intro: "Notes for everyone on the staff, or for some roles only.",
+    intro: "Notes for everyone on the staff, or for some roles only",
     add: "New note",
     edit: "Change the note",
     title: "Title",
@@ -79,20 +79,20 @@ export const planning = {
     hue: "Colour",
     plain: "None",
     readers: "Who may read it",
-    readersHint: "Choose roles, or none if everyone may.",
+    readersHint: "Choose roles, or none if everyone may",
     editors: "Who may change it",
     editorsHint:
       "They may read it as well. Choose none if whoever reads it may change it. You always may, and so may those who may do everything.",
-    none: "There is no note here for you.",
+    none: "There is no note here for you",
     by: (name: string) => `By ${name}`,
     question: (title: string) => `Delete “${title}”?`,
-    consequence: "It is gone for everyone.",
+    consequence: "It is gone for everyone",
   },
   notebook: {
-    intro: "Only you and those who may do everything can read this.",
+    intro: "Only you and those who may do everything can read this",
     text: "Your notes",
     of: (name: string) => `Notebook of ${name}`,
-    empty: "Nothing is written here.",
+    empty: "Nothing is written here",
     saved: "Saved.",
     read: "Notebook",
   },

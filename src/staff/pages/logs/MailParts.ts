@@ -59,7 +59,7 @@ export const MailContent = <M>(
     ]),
     state !== "sent" &&
       h.div.class(state === "failed" ? "notice notice-bad stack" : "notice stack").children(
-        h.p(own.advice[state]),
+        state === "withheld" && h.p(own.withheld),
         mail.error !== null && h.p(h.code(mail.error)),
         h.div(
           state === "failed"

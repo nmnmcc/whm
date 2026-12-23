@@ -106,9 +106,9 @@ export const RefundForm = Html.component({
             way.value._tag === "External" &&
               fields.text(Form.at({ ...way, value: way.value }, "reference"), {
                 label: document.reference,
-                hint: canSend ? refunding.referenceHint : texts.billing.invoice.noReference,
+                hint: canSend ? refunding.referenceHint : undefined,
               }),
-            isOfInvoice && fields.text(fields.cell("reason"), { label: refunding.reason, hint: refunding.reasonHint }),
+            isOfInvoice && fields.text(fields.cell("reason"), { label: refunding.reason }),
             isOfInvoice && fields.checkbox(fields.cell("notify"), { label: refunding.notify }),
             fields.finish(refunding.title, back),
           );

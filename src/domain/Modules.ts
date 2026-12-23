@@ -652,57 +652,30 @@ type Keys<Kind extends Record<string, { readonly settings: { readonly fields: ob
 /** Every setting of every panel, registrar and access point, each of which has a label in every language. */
 export type SettingName = Keys<typeof panels> | Keys<typeof registrars> | Keys<typeof accessPoints>;
 
-/** The settings that need more words than a label, such as where to find a key at its provider. */
+/** The settings whose label does not say in what form, unit or range they are told. */
 export type ExplainedSetting =
-  | "cpanel.dedicatedIp"
-  | "cpanel.keepDns"
-  | "cpanel.oversell"
   | "cpanel.package"
-  | "cpanel.reseller"
   | "directadmin.ip"
-  | "directadmin.reseller"
-  | "einvoicebe.apiKey"
-  | "enhance.plan"
   | "hestiacp.ip"
-  | "hestiacp.package"
   | "hetzner.image"
   | "hetzner.location"
   | "hetzner.serverType"
   | "interworx.ip"
-  | "interworx.package"
   | "namecheap.account"
-  | "namecheap.apiKey"
   | "namecheap.clientIp"
-  | "namecheap.sandbox"
-  | "namesilo.apiKey"
-  | "namesilo.sandbox"
   | "plesk.ip"
-  | "plesk.reseller"
   | "proxmox.clone"
-  | "proxmox.cloudInit"
   | "proxmox.template"
   | "pterodactyl.cpuPercent"
   | "pterodactyl.diskMegabytes"
   | "pterodactyl.environment"
   | "pterodactyl.io"
-  | "pterodactyl.locationId"
   | "pterodactyl.swapMegabytes"
-  | "resellerclub.apiKey"
-  | "resellerclub.customerId"
-  | "resellerclub.resellerId"
-  | "resellerclub.sandbox"
   | "solusvm1.node"
-  | "solusvm1.nodeGroup"
   | "solusvm1.osTemplate"
-  | "solusvm1.planName"
-  | "solusvm2.osId"
-  | "solusvm2.projectId"
   | "virtualizor.cores"
   | "virtualizor.memoryMegabytes"
-  | "virtualizor.osId"
-  | "virtualizor.planId"
-  | "virtualizor.serverId"
-  | "virtualmin.plan";
+  | "virtualizor.serverId";
 
 const planOf = <Name extends PanelName>(name: Name) =>
   Schema.Struct({ name: Schema.Literal(name), settings: panels[name].settings });

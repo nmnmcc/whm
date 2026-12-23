@@ -3,7 +3,7 @@ import type { RegistryFieldWords } from "../en/registryFields.ts";
 export const registryFields: RegistryFieldWords = {
   us_nexus: {
     name: "米国とのつながり",
-    description: ".us のレジストリは、米国とつながりのある個人や組織にのみドメインを割り当てます。",
+    description: ".us のレジストリは、米国とつながりのある個人や組織にのみドメインを割り当てます",
     choices: {
       C11: "米国市民",
       C12: "米国の永住者",
@@ -14,11 +14,11 @@ export const registryFields: RegistryFieldWords = {
   },
   us_nexus_country: {
     name: "組織の所属国",
-    description: "外国の組織が属する国です。",
+    description: "外国の組織が属する国です",
   },
   us_purpose: {
     name: "利用目的",
-    description: "ドメインの用途です。",
+    description: "ドメインの用途です",
     choices: {
       P1: "営利事業",
       P2: "非営利団体、クラブ、協会、宗教団体",
@@ -30,20 +30,19 @@ export const registryFields: RegistryFieldWords = {
   eu_whois_policy: {
     name: "レジストリの方針に基づくデータの提供に同意する",
     description:
-      ".eu のレジストリは、公的機関の命令があった場合、紛争解決機関から求められた場合、および WHOIS ポリシーに定める場合に、登録者のデータを提供することがあります。",
+      ".eu のレジストリは、公的機関の命令があった場合、紛争解決機関から求められた場合、および WHOIS ポリシーに定める場合に、登録者のデータを提供することがあります",
   },
   eu_delete_policy: {
     name: "更新と削除の条件に同意する",
-    description:
-      "自動更新でない場合、ドメインは有効期限の前、かつ期限を迎える月の 20 日より前に更新する必要があります。更新されないと、レジストラがドメインを削除します。",
+    description: "自動更新なしの場合は、有効期限の前かつ期限月の 20 日より前に更新。未更新ならレジストラが削除",
   },
   eu_language: {
     name: "紛争処理の言語",
-    description: "ドメインに関する紛争を扱う際の言語です。",
+    description: "ドメインに関する紛争を扱う際の言語です",
   },
   ca_legal_type: {
     name: "登録者の法的区分",
-    description: ".ca のレジストリである CIRA が、登録者をどの区分として扱うかです。",
+    description: ".ca のレジストリである CIRA が、登録者をどの区分として扱うかです",
     choices: {
       CCO: "法人",
       CCT: "カナダ市民",
@@ -67,20 +66,20 @@ export const registryFields: RegistryFieldWords = {
   },
   ca_whois_display: {
     name: "WHOIS での登録者情報",
-    description: "情報を非公開にできるのは個人だけです。それ以外の登録者の情報はすべて公開されます。",
+    description: "非公開にできるのは個人のみ。ほかはすべて公開",
     choices: { Full: "すべて公開", Private: "非公開" },
   },
   ca_agreement: {
     name: "CIRA の登録者契約に同意する",
-    description: "バージョン 2.0。この同意がないと、CIRA はドメインを登録しません。",
+    description: "バージョン 2.0。CIRA での登録に必須",
   },
   ca_language: {
     name: "登録者の言語",
-    description: "CIRA が登録者に連絡する際の言語です。指定がなければ英語になります。",
+    description: "CIRA からの連絡に使う言語。指定なしは英語",
   },
   uk_legal_type: {
     name: "登録者の法的区分",
-    description: ".uk のレジストリである Nominet が、登録者をどの区分として扱うかです。",
+    description: ".uk のレジストリである Nominet が、登録者をどの区分として扱うかです",
     choices: {
       IND: "英国の個人",
       FIND: "英国外の個人",
@@ -102,15 +101,15 @@ export const registryFields: RegistryFieldWords = {
   },
   uk_company_number: {
     name: "会社登記番号",
-    description: "会社、LLP、慈善団体が登記されている番号です。",
+    description: "会社、LLP、慈善団体が登記されている番号です",
   },
   uk_registered_for: {
     name: "登録の対象",
-    description: "このドメインを利用する会社または個人です。",
+    description: "このドメインを利用する会社または個人です",
   },
   au_id_type: {
     name: "資格証明番号の種類",
-    description: "登録者がこのドメインを持つ資格があることを示す番号です。",
+    description: "登録者がこのドメインを持つ資格があることを示す番号です",
     choices: {
       ABN: "オーストラリア事業者番号（ABN）",
       ACN: "オーストラリア会社番号（ACN）",
@@ -130,7 +129,7 @@ export const registryFields: RegistryFieldWords = {
   },
   au_id: {
     name: "資格証明番号",
-    description: "上で選んだ種類の番号です。",
+    description: "上で選んだ種類の番号です",
   },
   au_policy_reason: {
     name: "ドメインと登録者の関係",
@@ -143,11 +142,11 @@ export const registryFields: RegistryFieldWords = {
   au_warranty: {
     name: "登録者にドメインを持つ資格があることを確認する",
     description:
-      "登録者は、.au のレジストリである auDA がこのドメインについて定める規則を満たしていること、および提供した情報が真実かつ完全であることを保証します。",
+      "登録者は、.au のレジストリである auDA がこのドメインについて定める規則を満たしていること、および提供した情報が真実かつ完全であることを保証します",
   },
   au_eligibility_type: {
     name: "資格の種類",
-    description: "商標によるものか、その他の番号によるものかです。",
+    description: "商標によるものか、その他の番号によるものかです",
     choices: {
       "Trademark Owner": "商標権者",
       "Pending TM Owner": "商標の出願人",
@@ -156,11 +155,11 @@ export const registryFields: RegistryFieldWords = {
   },
   au_eligibility_name: {
     name: "商標権者",
-    description: "商標を所有する会社の名称です。",
+    description: "商標を所有する会社の名称です",
   },
   au_registrant_name: {
     name: "所有者の氏名",
-    description: "事業または商標を所有する個人です。",
+    description: "事業または商標を所有する個人です",
   },
   es_id_type: {
     name: "登録者の識別番号の種類",
@@ -173,7 +172,7 @@ export const registryFields: RegistryFieldWords = {
   },
   es_id: {
     name: "登録者の識別番号",
-    description: "上で選んだ書類の番号です。",
+    description: "上で選んだ書類の番号です",
   },
   es_legal_form: {
     name: "登録者の法的形態",
@@ -229,7 +228,7 @@ export const registryFields: RegistryFieldWords = {
   },
   es_admin_id: {
     name: "管理担当者の識別番号",
-    description: "上で選んだ書類の番号です。",
+    description: "上で選んだ書類の番号です",
   },
   es_agreement: {
     name: ".es のレジストリの規約に同意する",
@@ -237,7 +236,7 @@ export const registryFields: RegistryFieldWords = {
   },
   de_address: {
     name: "管理担当者がドイツ国内に住所を持っている",
-    description: ".de のレジストリが求めています。",
+    description: ".de のレジストリが求めています",
   },
   de_delete_policy: {
     name: "更新の条件に同意する",
@@ -248,46 +247,46 @@ export const registryFields: RegistryFieldWords = {
     description: "",
     choices: { Individual: "個人", Company: "会社または組織" },
   },
-  fr_birth_date: { name: "生年月日", description: "個人の場合に入力します。" },
-  fr_birth_place: { name: "出生地", description: "個人の場合に入力します。" },
+  fr_birth_date: { name: "生年月日", description: "個人の場合に入力します" },
+  fr_birth_place: { name: "出生地", description: "個人の場合に入力します" },
   fr_legal_id: {
     name: "SIREN 番号または SIRET 番号",
-    description: "フランスの会社の場合に入力します。9 桁または 14 桁です。",
+    description: "フランスの会社の場合に入力します。9 桁または 14 桁です",
   },
   fr_trademark: {
     name: "欧州連合商標の番号",
-    description: "欧州連合商標を持つ会社の場合に入力します。",
+    description: "欧州連合商標を持つ会社の場合に入力します",
   },
   fr_duns: {
     name: "DUNS 番号",
-    description: "欧州連合内に本社がある会社の場合に、Dun & Bradstreet が付与した番号を入力します。",
+    description: "欧州連合内に本社がある会社の場合に、Dun & Bradstreet が付与した番号を入力します",
   },
   fr_local_id: {
     name: "現地の会社番号",
-    description: "欧州経済領域の国で付与された番号を持つ会社の場合に入力します。",
+    description: "欧州経済領域の国で付与された番号を持つ会社の場合に入力します",
   },
   fr_jo_declared: {
     name: "届出日",
-    description: "Journal officiel に掲載された団体の場合に、届出の日を YYYY-MM-DD の形式で入力します。",
+    description: "Journal officiel に掲載された団体の場合に、届出の日を YYYY-MM-DD の形式で入力します",
   },
   fr_jo_published: {
     name: "掲載日",
-    description: "団体の場合に、Journal officiel に掲載された日を YYYY-MM-DD の形式で入力します。",
+    description: "団体の場合に、Journal officiel に掲載された日を YYYY-MM-DD の形式で入力します",
   },
   fr_jo_number: {
     name: "Journal officiel の号数",
-    description: "団体の場合に入力します。",
+    description: "団体の場合に入力します",
   },
   fr_jo_page: {
     name: "Journal officiel の掲載ページ",
-    description: "団体の場合に、公告が載ったページを入力します。",
+    description: "団体の場合に、公告が載ったページを入力します",
   },
   nu_id: {
     name: "スウェーデンの識別番号",
-    description: "スウェーデンに住む個人の個人識別番号、または同国で登記された会社の組織番号です。",
+    description: "スウェーデンに住む個人の個人識別番号、または同国で登記された会社の組織番号です",
   },
   nu_vat: {
     name: "VAT 番号",
-    description: "スウェーデンの組織の場合に、任意で入力します。",
+    description: "スウェーデンの組織の場合に、任意で入力します",
   },
 };

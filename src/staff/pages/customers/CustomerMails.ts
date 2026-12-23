@@ -37,8 +37,7 @@ export const CustomerMails = Html.component({
       const { texts, words } = h.reads;
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerMails", ({ id }) =>
         h.div.class("stack").children(
-          h.div.class("row-apart").children(
-            h.p(texts.logs.mails.intro),
+          h.div.children(
             h.a
               .class("button")
               .attr("href", StaffRoute.Mailings.href({ search: { customer: id } }))

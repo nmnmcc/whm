@@ -10,6 +10,7 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Day, Pager } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
@@ -88,18 +89,13 @@ export const Domains = Html.component({
         props: { title: texts.titles.Domains },
         view: (page) =>
           h.section.class("stack").children(
-            h.div.class("row-apart").children(
-              page.title(h.h1),
-              mayOrder &&
-                h.div.class("row").children(
-                  LinkButton(h, {
-                    label: texts.titles.Renewals,
-                    icon: "renew",
-                    href: CustomerRoute.Renewals.href(),
-                  }),
-                  LinkButton(h, { ...find }),
-                ),
-            ),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                mayOrder && LinkButton(h, { ...find, look: "main" }),
+                mayOrder && LinkButton(h, { label: texts.titles.Renewals, href: CustomerRoute.Renewals.href() }),
+              ],
+            }),
             Filter(
               h,
               FilterText({ label: common.search, name: "search", value: search.search }),

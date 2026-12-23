@@ -101,13 +101,13 @@ export const ServerInputs = <M>(
   /** What each panel lets a program in with. A token alone needs no user name. */
   const access: { readonly username: Fields.Labelled | null; readonly secret: Fields.Labelled } = {
     cpanel: { username: { label: own.username }, secret: { label: own.token } },
-    directadmin: { username: { label: own.username }, secret: { label: own.password, hint: own.passwordHint } },
+    directadmin: { username: { label: own.username }, secret: { label: own.password } },
     enhance: {
-      username: { label: own.organisationId, hint: own.organisationIdHint },
+      username: { label: own.organisationId },
       secret: { label: own.token, hint: own.enhanceTokenHint },
     },
     hestiacp: {
-      username: { label: own.accessKey, hint: own.hestiaKeyHint },
+      username: { label: own.accessKey },
       secret: { label: own.secretKey },
     },
     interworx: {
@@ -119,8 +119,8 @@ export const ServerInputs = <M>(
       secret: username === "" ? { label: own.secretKey, hint: own.secretKeyHint } : { label: own.password },
     },
     proxmox: { username: { label: own.tokenName, hint: own.tokenNameHint }, secret: { label: own.token } },
-    virtualizor: { username: { label: own.apiKey, hint: own.apiKeyHint }, secret: { label: own.apiPassword } },
-    solusvm1: { username: { label: own.apiId, hint: own.apiIdHint }, secret: { label: own.apiKey } },
+    virtualizor: { username: { label: own.apiKey }, secret: { label: own.apiPassword } },
+    solusvm1: { username: { label: own.apiId }, secret: { label: own.apiKey } },
     solusvm2: { username: null, secret: { label: own.token } },
     hetzner: { username: null, secret: { label: own.token } },
     pterodactyl: { username: null, secret: { label: own.apiKey } },
@@ -130,7 +130,7 @@ export const ServerInputs = <M>(
   return fields.sheet(
     fields.group(
       "access",
-      { label: own.access, hint: own.accessHint },
+      { label: own.access },
       isNew &&
         fields.radios(fields.cell("module"), {
           label: own.panel,
@@ -142,14 +142,14 @@ export const ServerInputs = <M>(
       access.username !== null &&
         fields.text(fields.cell("username"), { ...access.username, isDemanded: !hasSecretKeys(module) }),
       fields.secret(fields.cell("secret"), { ...access.secret, isStored: !isNew }),
-      fields.checkbox(fields.cell("verified"), { label: own.verified, hint: own.verifiedHint }),
+      fields.checkbox(fields.cell("verified"), { label: own.verified }),
     ),
     fields.group(
       "room",
       { label: own.room },
-      fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
-      fields.text(fields.cell("groupName"), { label: own.group, hint: own.groupHint }),
-      fields.text(fields.cell("location"), { label: own.location, hint: own.locationHint }),
+      fields.text(fields.cell("name"), { label: setup.name }),
+      fields.text(fields.cell("groupName"), { label: own.group }),
+      fields.text(fields.cell("location"), { label: own.location }),
       Option.getOrNull(
         Option.map(currency, (standard) =>
           fields.optionalAmount(fields.cell("monthlyCost"), standard, {
@@ -161,12 +161,12 @@ export const ServerInputs = <M>(
       fields.switched(fields.cell("maxAccounts"), { label: own.limited, start: 200 }, (cell) =>
         fields.integer(cell, { label: own.maxAccounts }),
       ),
-      fields.checkbox(fields.cell("disabled"), { label: own.disabled, hint: own.disabledHint }),
+      fields.checkbox(fields.cell("disabled"), { label: own.disabled }),
     ),
     fields.group(
       "customers",
       { label: own.forCustomers },
-      fields.text(fields.cell("ip"), { label: own.ip, hint: own.ipHint }),
+      fields.text(fields.cell("ip"), { label: own.ip }),
       fields.lines(fields.cell("nameservers"), { label: own.nameservers, hint: own.nameserversHint, rows: 3 }),
     ),
     fields.group(
@@ -181,7 +181,7 @@ export const ServerInputs = <M>(
           label: words.messages.vocabulary.serverCheck[value],
         })),
       }),
-      fields.optionalText(fields.cell("statusUrl"), { label: own.statusUrl, hint: own.statusUrlHint, type: "url" }),
+      fields.optionalText(fields.cell("statusUrl"), { label: own.statusUrl, type: "url" }),
     ),
     isNew ? fields.finish(words.messages.common.save, StaffRoute.Servers.href()) : fields.save(),
   );

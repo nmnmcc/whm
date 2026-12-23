@@ -98,11 +98,10 @@ export const Admins = Html.component({
       const inputs = (form: Fields.Parts<Values>, { departments, roles }: Choices, isNew: boolean) => {
         const fields = Fields.of(h, words, form);
         return fields.form(
-          fields.text(fields.cell("name"), { label: profile.own.name, hint: own.nameHint }),
+          fields.text(fields.cell("name"), { label: profile.own.name }),
           fields.text(fields.cell("email"), {
             label: own.email,
             type: "email",
-            hint: isNew ? own.emailHint : undefined,
           }),
           fields.select(fields.cell("roleId"), {
             label: own.role,
@@ -124,7 +123,7 @@ export const Admins = Html.component({
             none: own.timeZoneNone,
           }),
           fields.checks(fields.cell("notices"), noticesIn(texts)),
-          !isNew && fields.checkbox(fields.cell("disabled"), { label: own.disabled, hint: own.disabledHint }),
+          !isNew && fields.checkbox(fields.cell("disabled"), { label: own.shut }),
           fields.finish(common.save, StaffRoute.Admins.href()),
         );
       };
@@ -254,7 +253,7 @@ export const Admins = Html.component({
                     },
                     {
                       name: own.lastLogin,
-                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? own.notYet : Moment(h, words, lastLoginAt)),
+                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)),
                     },
                   ],
                 }),

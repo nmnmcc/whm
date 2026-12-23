@@ -4,39 +4,35 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 const plural = pluralOf("pt-BR");
 
 export const home: CustomerTexts["home"] = {
-  welcome: (company: string): string => `Boas-vindas à ${company}`,
-  about: (company: string): string =>
-    `Faça pedidos na ${company}, cuide dos seus serviços e receba ajuda quando precisar.`,
-  hello: (name: string): string => `Olá, ${name}`,
+  about: (company: string): string => `Produtos e suporte da ${company}`,
   waiting: {
-    title: "Aguardando você",
-    nothing: "Você não precisa fazer nada no momento.",
+    title: "Pendências",
     pay: (amount: string): string => `${amount} a pagar`,
     overdue: (day: string): string => `Em atraso desde ${day}`,
-    partOverdue: (amount: string, day: string): string => `${amount} desse valor em atraso desde ${day}`,
+    partOverdue: (amount: string, day: string): string => `${amount} em atraso desde ${day}`,
     domains: (n: Count): string =>
       plural(n, {
-        one: "Um domínio vence se você não o renovar",
-        many: `${n.text} de domínios vencem se você não os renovar`,
-        other: `${n.text} domínios vencem se você não os renovar`,
+        one: `${n.text} domínio a vencer`,
+        many: `${n.text} de domínios a vencer`,
+        other: `${n.text} domínios a vencer`,
       }),
     until: (day: string): string => `Registrado até ${day}`,
     renew: "Renovar",
     tickets: (n: Count): string =>
       plural(n, {
-        one: "Respondemos ao seu chamado",
-        many: `Respondemos a ${n.text} de chamados`,
-        other: `Respondemos a ${n.text} chamados`,
+        one: `${n.text} chamado respondido`,
+        many: `${n.text} de chamados respondidos`,
+        other: `${n.text} chamados respondidos`,
       }),
-    read: "Ler a resposta",
+    read: "Ler",
     quotes: (n: Count): string =>
       plural(n, {
-        one: "Um orçamento aguarda sua decisão",
-        many: `${n.text} de orçamentos aguardam sua decisão`,
-        other: `${n.text} orçamentos aguardam sua decisão`,
+        one: `${n.text} orçamento em aberto`,
+        many: `${n.text} de orçamentos em aberto`,
+        other: `${n.text} orçamentos em aberto`,
       }),
-    consider: "Ver o orçamento",
-    ended: "Sua forma de pagamento venceu",
+    consider: "Ler",
+    ended: "Forma de pagamento vencida",
     more: (n: Count): string => `e mais ${n.text}`,
   },
   due: (day: string): string => `Vence em ${day}`,
@@ -45,9 +41,6 @@ export const home: CustomerTexts["home"] = {
   validUntil: (day: string): string => `Válido até ${day}`,
   allServices: "Todos os serviços",
   allTickets: "Todos os chamados",
-  offers: "O que oferecemos",
-  allOffers: "Todos os produtos e preços",
-  questions: "Dúvidas?",
-  helping: "A ajuda tem muitas respostas. Se a sua não estiver lá, escreva para nós.",
-  helpOnly: "A ajuda tem muitas respostas.",
+  offers: "Produtos",
+  allOffers: "Todos",
 };

@@ -155,7 +155,7 @@ export const InvoicesActions = Html.component({
           name: "collect",
           label: own.collect,
           icon: "shield",
-          doubt: { question: many.collectQuestion, consequence: own.collectConsequence },
+          doubt: { question: own.collect, consequence: own.collectConsequence },
         },
         areFree && {
           name: "merge",
@@ -185,7 +185,7 @@ export const InvoicesActions = Html.component({
             view: (within) => {
               const fields = Fields.of(h, words, within);
               return fields.form(
-                h.p(many.deferHint),
+                h.p(own.deferHint),
                 fields.day(fields.cell("due"), { label: own.deferUntil }),
                 fields.finish(save, back),
               );
@@ -199,7 +199,7 @@ export const InvoicesActions = Html.component({
               const fields = Fields.of(h, words, within);
               return fields.form(
                 h.p(own.awaitHint),
-                fields.day(fields.cell("until"), { label: own.awaitUntil, hint: own.awaitUntilHint }),
+                fields.day(fields.cell("until"), { label: own.awaitUntil }),
                 fields.finish(save, back),
               );
             },
@@ -211,9 +211,9 @@ export const InvoicesActions = Html.component({
             view: (within) => {
               const fields = Fields.of(h, words, within);
               return fields.form(
-                h.p(many.cancelConsequence),
-                fields.text(fields.cell("reason"), { label: own.cancelReason, hint: own.cancelReasonHint }),
-                TimeField(fields, texts, fields.cell("time"), { label: many.time, hint: many.timeHint }),
+                h.p(own.cancelConsequence),
+                fields.text(fields.cell("reason"), { label: own.cancelReason }),
+                TimeField(fields, texts, fields.cell("time")),
                 fields.finish(many.cancel, back),
               );
             },

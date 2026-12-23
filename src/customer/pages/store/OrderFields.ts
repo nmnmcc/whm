@@ -125,9 +125,7 @@ export const OrderFields = <M, Whole extends object, C extends View.Children<M>[
   const { registry } = words.messages;
   const registrant = Form.at(order, "registrant");
   const registrantFields = (cell: Form.Cell<typeof Registrant.Encoded, Whole>) =>
-    h.div
-      .class("stack")
-      .children(h.p.class("faint").children(own.registrant.hint), RegistrantFields(h, words, fields, cell));
+    RegistrantFields(h, words, fields, cell);
   const products = Array.zip(Form.entriesOf(Form.at(order, "products")), Array.zip(quote.products, names));
   const domains = Array.zip(Form.entriesOf(Form.at(order, "domains")), quote.domains);
   return h.div.class("stack stack-l").children(

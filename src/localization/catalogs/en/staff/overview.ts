@@ -14,7 +14,7 @@ export const overview = {
   today: "Today",
   month: "This month",
   year: "This year",
-  compared: "Compared with yesterday, last month and last year up to the same time.",
+  compared: "Compared with yesterday, last month and last year up to the same time",
   parts: {
     waiting: "Waiting for someone",
     you: "For you",
@@ -32,7 +32,7 @@ export const overview = {
     tick: (name: string) => `“${name}” is done`,
     done: "Done.",
     dueToday: "Due today",
-    quiet: "Nothing is waiting for you.",
+    quiet: "Nothing is waiting for you",
     others: (count: Count) => `${count.text} more`,
     allTickets: "All tickets that wait for you",
     allTodos: "All to-dos",
@@ -48,7 +48,7 @@ export const overview = {
   hidden: (name: string) => `“${name}” is hidden. The menu beside the title of the page shows it again.`,
   show: (name: string) => `Show “${name}”`,
   asRole: "As my role has it",
-  isAsRole: "This page is as your role has it.",
+  isAsRole: "This page is as your role has it",
   allHidden: "Every part of this page is hidden. The menu beside the title shows them again.",
   look: {
     open: "Open",
@@ -72,10 +72,10 @@ export const overview = {
   },
   allActivity: "The whole log",
   wholeBoard: "The whole board",
-  nobody: "No customer was here in the last 15 minutes.",
+  nobody: "No customer was here in the last 15 minutes",
   lastMinutes: (c: string) => `In the last 15 minutes: ${c}`,
-  noServers: "There is no server yet.",
-  undrawn: "Nothing to draw yet.",
+  noServers: "There is no server yet",
+  undrawn: "Nothing to draw yet",
   newRelease: {
     title: (version: string) => `wsctl ${version} is out`,
     about: (running: string, day: string) =>

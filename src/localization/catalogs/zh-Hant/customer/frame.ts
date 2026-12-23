@@ -11,27 +11,24 @@ export const frame: CustomerTexts["frame"] = {
   switchAccount: "切換帳戶",
   privacy: "隱私權政策",
   others: {
-    title: "其他廠商的服務",
-    text: (company: string, names: string) =>
-      `${company} 希望在這些頁面上使用 ${names}。這些服務可能會儲存 Cookie，並得知您造訪了哪些頁面。`,
+    title: "第三方服務",
+    text: (names: string) => `${names}：Cookie 與造訪的頁面`,
     allow: "允許",
     decline: "拒絕",
     choose: "隱私選項",
   },
   closed: {
-    title: "我們很快回來",
-    text: "頁面正在維護，暫時關閉。請您稍後再來。",
-    toOthers: "目前只有員工能看到此頁面。客戶頁面已關閉。",
+    title: "維護中",
+    toOthers: "對客戶關閉，僅員工可見",
   },
   issues: {
     since: (moment: string): string => `自 ${moment} 起`,
     planned: (moment: string): string => `計畫自 ${moment} 起`,
     close: (issue: string): string => `關閉通知：${issue}`,
   },
-  unverified: "請透過我們寄給您的連結確認您的電子郵件地址。",
+  unverified: "電子郵件地址未驗證",
   sendAgain: "重新傳送連結",
-  sent: "連結已寄出。",
+  sent: "連結已傳送",
   stopActing: "返回客戶頁面",
-  acting: (staff: string, customer: string) =>
-    `${staff} 正在代表 ${customer} 操作。此處的所有操作都會記錄為由員工完成。`,
+  acting: (staff: string, customer: string) => `${staff} 代 ${customer} 操作`,
 };

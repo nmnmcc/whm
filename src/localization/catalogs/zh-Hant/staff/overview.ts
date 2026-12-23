@@ -1,7 +1,7 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const overview: StaffTexts["overview"] = {
-  quiet: "沒有待處理的事項，可以歇一歇了。",
+  quiet: "沒有待處理的事項，可以歇一歇了",
   orders: "待審核的訂單",
   tickets: "待回覆的工單",
   cancellations: "取消申請",
@@ -14,7 +14,7 @@ export const overview: StaffTexts["overview"] = {
   today: "今天",
   month: "本月",
   year: "今年",
-  compared: "分別與昨天、上個月和去年同一時刻之前的金額相比。",
+  compared: "分別與昨天、上個月和去年同一時刻之前的金額相比",
   parts: {
     waiting: "待處理",
     you: "與您有關",
@@ -30,9 +30,9 @@ export const overview: StaffTexts["overview"] = {
     todos: "您的待辦事項",
     mentions: "提到您的內容",
     tick: (name) => `將「${name}」標為已完成`,
-    done: "已完成。",
+    done: "已完成",
     dueToday: "今天到期",
-    quiet: "沒有等待您處理的事項。",
+    quiet: "沒有等待您處理的事項",
     others: (count) => `還有 ${count.text} 則`,
     allTickets: "等待您回覆的全部工單",
     allTodos: "全部待辦事項",
@@ -48,7 +48,7 @@ export const overview: StaffTexts["overview"] = {
   hidden: (name) => `已隱藏「${name}」。您可以透過頁面標題旁的選單重新顯示。`,
   show: (name) => `顯示「${name}」`,
   asRole: "恢復為角色的設定",
-  isAsRole: "此頁面已恢復為角色的設定。",
+  isAsRole: "此頁面已恢復為角色的設定",
   allHidden: "此頁面的所有部分均已隱藏。您可以透過標題旁的選單重新顯示。",
   look: {
     open: "展開",
@@ -72,10 +72,10 @@ export const overview: StaffTexts["overview"] = {
   },
   allActivity: "完整紀錄",
   wholeBoard: "開啟便箋板",
-  nobody: "最近 15 分鐘沒有客戶在線上。",
+  nobody: "最近 15 分鐘沒有客戶在線上",
   lastMinutes: (c) => `最近 15 分鐘：${c}`,
-  noServers: "還沒有伺服器。",
-  undrawn: "尚無可繪製的資料。",
+  noServers: "還沒有伺服器",
+  undrawn: "尚無可繪製的資料",
   newRelease: {
     title: (version: string) => `wsctl ${version} 已發布`,
     about: (running: string, day: string) =>

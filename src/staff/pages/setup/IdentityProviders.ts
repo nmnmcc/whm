@@ -97,8 +97,8 @@ export const IdentityProviders = Html.component({
             label: own.kind,
             options: Array.map(ProviderKind.literals, (value) => ({ value, label: vocabulary.providerKind[value] })),
           }),
-          fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
-          fields.text(fields.cell("slug"), { label: own.slug, hint: own.slugHint }),
+          fields.text(fields.cell("name"), { label: own.name }),
+          fields.text(fields.cell("slug"), { label: own.slug }),
           kind !== "google" &&
             kind !== "github" &&
             fields.optionalText(fields.cell("issuer"), {
@@ -109,7 +109,7 @@ export const IdentityProviders = Html.component({
             }),
           fields.text(fields.cell("clientId"), { label: own.clientId }),
           fields.secret(fields.cell("secret"), { label: own.secret, isStored }),
-          fields.checkbox(fields.cell("enabled"), { label: own.enabled, hint: own.enabledHint }),
+          fields.checkbox(fields.cell("enabled"), { label: own.enabled }),
           fields.finish(common.save, StaffRoute.IdentityProviders.href()),
         );
       };
@@ -123,7 +123,6 @@ export const IdentityProviders = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p.class("faint").children(own.intro),
             Loaded(h, words, h.queries.providers, (providers) =>
               h.div.class("stack").children(
                 Editing(h, edit, providers, {
@@ -152,7 +151,7 @@ export const IdentityProviders = Html.component({
                   empty: { text: own.none, add: null },
                   columns: [
                     {
-                      name: own.name,
+                      name: texts.setup.name,
                       cell: ({ id, kind, name }) =>
                         h.div(
                           h.a.attr("href", StaffRoute.IdentityProviders.href({ search: { edit: id } })).children(name),

@@ -8,13 +8,11 @@ export const TimeField = <M, Whole extends object>(
   fields: Fields.Fields<M, Whole>,
   { billing: { invoice: own } }: StaffTexts,
   cell: Form.Cell<TimeLeft, Whole>,
-  { hint, label }: { readonly label: string; readonly hint?: string },
 ) =>
   fields.select(
     { ...cell, value: cell.value ?? "rebilled" },
     {
-      label,
-      hint,
+      label: own.time,
       options: [
         { value: "rebilled", label: own.rebilled },
         { value: "waived", label: own.waivedTime },

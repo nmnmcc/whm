@@ -1,5 +1,5 @@
 /** The accounts that someone gets into, to choose one or to leave it. */
-import { Array, Schema } from "effect";
+import { Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -68,7 +68,6 @@ export const Accounts = Html.component({
             add === null ? page.title(h.h1) : Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.accounts, (accounts) =>
               h.div.class("stack").children(
-                Array.isReadonlyArrayNonEmpty(accounts) && h.p(own.intro),
                 Table(h, words, {
                   rows: accounts,
                   key: ({ id }) => id,

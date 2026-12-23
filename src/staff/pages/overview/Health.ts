@@ -103,9 +103,9 @@ export const Health = Html.component({
                     [own.jobs, format.number(vitals.jobs)],
                     [
                       own.lastBackup,
-                      backups === null
-                        ? null
-                        : backups.madeAt === null
+                      backups === null && visit.sees("Backups")
+                        ? h.a.attr("href", StaffRoute.Backups.href()).children(own.planBackups)
+                        : backups === null || backups.madeAt === null
                           ? own.noBackup
                           : Moment(h, words, backups.madeAt),
                     ],
@@ -117,13 +117,6 @@ export const Health = Html.component({
                     ],
                     [own.backupBefore, lastUpdate === null ? null : h.code(lastUpdate.backup)],
                   ]),
-                  backups === null
-                    ? h.p(
-                        own.backups.unplanned,
-                        " ",
-                        visit.sees("Backups") && h.a.attr("href", StaffRoute.Backups.href()).children(own.backups.plan),
-                      )
-                    : h.p(own.backups.planned),
                 ),
               );
             }),

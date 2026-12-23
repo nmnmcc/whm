@@ -163,7 +163,6 @@ export const ServiceForms = Html.component({
               {
                 places,
                 currency: first.currency,
-                firstHint: own.firstHint,
                 isAddon: service.parent !== null,
                 mayLink: visit.may("services.passwords"),
                 stored: service,
@@ -242,7 +241,6 @@ export const ServiceForms = Html.component({
             return fields.form(
               fields.password(fields.cell("password"), {
                 label: words.messages.entrance.security.password.next,
-                hint: own.passwordHint,
                 autocomplete: "off",
               }),
               fields.finish(common.save, back),
@@ -261,7 +259,6 @@ export const ServiceForms = Html.component({
             const kind = fields.cell("kind");
             const isNow = kind.value === "immediate";
             return fields.form(
-              h.p(own.cancelHint),
               fields.select(kind, {
                 label: own.when,
                 options: Array.map(kinds, (value) => ({ value, label: vocabulary.cancelKind[value] })),

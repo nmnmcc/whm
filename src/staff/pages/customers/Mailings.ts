@@ -10,7 +10,6 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
 import { Outcome, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { Addressee as Someone } from "#domain/Job";
@@ -283,7 +282,6 @@ export const Mailings = Html.component({
               },
               {
                 label: own.people,
-                hint: own.peopleHint,
                 options: Array.map(all, ({ addressee, email, name }) => ({
                   value: keyOf(addressee),
                   label: Array.join(
@@ -303,7 +301,6 @@ export const Mailings = Html.component({
               },
               {
                 label: own.along,
-                hint: own.alongHint,
                 options: Array.map(files, ({ id, name, title }) => ({ value: id, label: `${title} · ${name}` })),
               },
             );
@@ -398,7 +395,6 @@ export const Mailings = Html.component({
                 onSelect: (language) => Message.Chosen({ language }),
                 purpose: topic,
               }),
-              h.p.class("faint small").children(own.intro),
               Option.match(
                 Schema.decodeOption(OwnTemplateInput)({
                   name: find(values.draft, [words.house])?.text.subject ?? "",
@@ -453,7 +449,7 @@ export const Mailings = Html.component({
         props: { title: texts.titles.Mailings },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.about }),
+            page.title(h.h1),
             h.div.attr("role", "status").children(
               sent !== null &&
                 h.div.class("notice notice-good stack").children(

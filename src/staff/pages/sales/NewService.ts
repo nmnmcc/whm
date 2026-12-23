@@ -120,7 +120,6 @@ export const NewService = Html.component({
               {
                 places,
                 currency,
-                firstHint: own.firstHint,
                 isAddon: parentId !== null,
                 mayLink: visit.may("services.passwords"),
                 stored: null,
@@ -186,7 +185,6 @@ export const NewService = Html.component({
                         : Loaded(h, words, h.queries.parent, (parent) => ServiceLink(h, words, visit, parent)),
                     ],
                   ]),
-                  h.p(own.service),
                   entering(places, customer.currency),
                 ),
             }),

@@ -67,7 +67,6 @@ export const RenewalOffers = Html.component({
         if (isSingle && Array.isReadonlyArrayEmpty(offers)) return h.section.attr("hidden", "");
         return h.section.class("stack").children(
           isSingle && h.h2(own.title),
-          h.p(own.hint),
           Table(h, words, {
             rows: offers,
             key: ({ service }) => service.id,

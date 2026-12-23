@@ -111,7 +111,7 @@ export const NewDomain = Html.component({
                   ],
                   money: [
                     ...shared.money,
-                    fields.amount(fields.cell("firstAmount"), currency, { label: sales.first, hint: own.firstHint }),
+                    fields.amount(fields.cell("firstAmount"), currency, { label: sales.first }),
                     fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
                   ],
                   dates: [fields.day(fields.cell("registeredOn"), { label: own.registeredOn }), ...shared.dates],
@@ -140,7 +140,6 @@ export const NewDomain = Html.component({
                     .children(
                       page.title(h.h1),
                       Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
-                      h.p(own.domain),
                       entering(assortment),
                     ),
               }),

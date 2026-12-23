@@ -35,7 +35,7 @@ The files are in the [directory for attachments](configuration.md), and belong i
 
 ## A style sheet of your own
 
-If that is not enough, **Style sheet of your own** takes CSS. It is served by your installation as a file of its own, and comes after
+If that is not enough, your **Own style sheet** takes CSS. It is served by your installation as a file of its own, and comes after
 everything else, so it has the last word without `!important`. The colours and fonts are custom properties such as
 `--main`, which you can read and set. The names of the classes are no promise: an update may
 change them, so look at your pages after one.
@@ -46,7 +46,7 @@ wrong, the way back is always open. Pictures and fonts from other addresses do n
 ## The start page
 
 Visitors who are not signed in see the start page first. Under **Setup → Start page** you write its **Headline** and **Text**, and
-say **What the page has**, from top to bottom: the search for a domain, your products, the news, where to get help, and panels
+choose the **Parts of the page**, from top to bottom: the search for a domain, your products, the news, where to get help, and panels
 of your own. Such a panel has a title, a text, and a link if it should lead somewhere. Each text can be written in several
 languages. A visitor reads theirs, or else the language of your company.
 
@@ -85,7 +85,7 @@ the sum and the button stay at the lower edge.
   domain** is only there once you sell a [domain extension](first-steps.md#8-domains).
 - **Links at the bottom of every page**, such as a legal notice. The terms and the privacy policy come there by themselves once
   you enter their addresses under **Setup → Company**.
-- **Your accounts elsewhere**: each shows as the sign of its network.
+- **Accounts on social networks**: each shows as the sign of its network.
 - **Text above every page** and **Text below every page**. Such a text is prose: an address in it becomes a link, and markup stays
   what it is, letters.
 
@@ -135,7 +135,7 @@ script. When a customer who is signed in has paid an order, the next page that t
 number of the order, the amount and what was bought, and nothing about who bought it. Google Analytics gets a purchase,
 Matomo an e-commerce order, and Plausible the goal "Purchase" with revenue, which you set up there with that name.
 
-**A script of another maker**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it, and
+A **Third-party script**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it, and
 the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else. If it writes
 styles into the page, as many chats do, say so: the pages otherwise do not allow that. With **Tell it who is signed in**, a chat
 can greet customers by name: its code finds the name in `document.currentScript.dataset.wsctlName` and the e-mail address
@@ -156,7 +156,7 @@ block for the price of each product, a table of the prices of domains, a form to
 sign in and to create an account.
 
 The script asks the store from the browser, so only the addresses that you name under **Setup → Search, statistics,
-scripts → Your websites** get its answers. It writes text only, never markup, in the language of the page as far as
+scripts → Own websites** get its answers. It writes text only, never markup, in the language of the page as far as
 wsctl has it, and the currency is the usual one unless `data-wsctl-currency` names another. The block of a product can show its name or
 its description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the links are
 plain HTML and need no script.
@@ -179,7 +179,7 @@ reached from outside for that. How to change what mails say is in [Mail](mail.md
 - **Pay to**: your bank account, or whatever else people need who do not pay on the pages. It stands on invoices that are not paid
   yet, and on no others.
 - **Name of the file**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
-- **Mails carry the PDF**, or only a link to the page.
+- **PDF attached to mails**, or only a link to the page.
 
 Each text can be written in several languages, and the document takes the one it is written in. **See a sample** prints
 a made-up invoice with what was saved last. Whatever you change here shows on all documents, also on those of the past,

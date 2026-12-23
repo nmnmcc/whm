@@ -3,13 +3,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const profile: StaffTexts["profile"] = {
   own: {
     name: "Nom",
-    nameHint: "Les clients le voient à côté de vos réponses à leurs demandes.",
+    nameHint: "Les clients le voient à côté de vos réponses à leurs demandes",
     language: "Langue",
-    languageHint: "Celle de ces pages et des e-mails que vous recevez.",
+    languageHint: "Celle de ces pages et des e-mails que vous recevez",
     timeZone: "Fuseau horaire",
     timeZoneNone: "Celui de votre navigateur",
     signature: "Signature dans les demandes",
-    signatureHint: "Elle est ajoutée au bas de chacune de vos réponses.",
+    signatureHint: "Elle est ajoutée au bas de chacune de vos réponses",
     picture: "Photo",
     pictureHint:
       "Elle vous représente en haut de chaque page et dans la liste des comptes d’administration. Une image carrée rend le mieux.",
@@ -40,13 +40,13 @@ export const profile: StaffTexts["profile"] = {
     manual: "Ce que l’API peut faire (OpenAPI)",
     add: "Nouvelle clé",
     description: "À quoi sert-elle ?",
-    descriptionHint: "Pour distinguer vos clés plus tard.",
+    descriptionHint: "Pour distinguer vos clés plus tard",
     days: "Durée de validité",
     forDays: (days: string) => `${days} jours`,
     forever: "Jusqu’à sa suppression",
     networks: "D’où elle peut être utilisée",
     networksHint:
-      "Une adresse ou un réseau par ligne, par exemple 203.0.113.7 ou 2001:db8::/32. Sans indication, la clé fonctionne de partout.",
+      "Une adresse ou un réseau par ligne, par exemple 203.0.113.7 ou 2001:db8::/32. Sans indication, la clé fonctionne de partout",
     permissions: "Ce qu’elle peut faire",
     asOwn: "Tout ce que je peux faire",
     asOwnHint:
@@ -67,6 +67,6 @@ export const profile: StaffTexts["profile"] = {
     lastUsedAt: "Dernière utilisation",
     never: "Jamais",
     question: (name: string) => `Supprimer la clé « ${name} » ?`,
-    consequence: "Les programmes qui l’utilisent ne pourront plus rien faire dès cet instant.",
+    consequence: "Les programmes qui l’utilisent ne pourront plus rien faire dès cet instant",
   },
 };

@@ -296,7 +296,7 @@ export const ProductInputs = <M>(
               )
           : fields.group(
               "place.traits",
-              { label: own.traits, hint: own.traitsHint },
+              { label: own.traits },
               ...Array.map(traits, ({ id, name }) =>
                 h.div
                   .key(id)
@@ -345,7 +345,7 @@ export const ProductInputs = <M>(
       place !== null &&
         fields.text(
           { path: "place.slug", value: place.slug, set: (slug) => ({ ...whole.value, place: { ...place, slug } }) },
-          { label: common.address, hint: common.addressHint },
+          { label: common.address },
         ),
       place !== null && searchFields(fields, common, fields.cell("searchTexts")),
     ),
@@ -372,7 +372,6 @@ export const ProductInputs = <M>(
           },
           {
             label: own.payType,
-            hint: place === null ? common.addons.pricesHint : undefined,
             options: [
               { value: "Recurring", label: vocabulary.payType.recurring },
               { value: "Onetime", label: vocabulary.payType.onetime },
@@ -390,7 +389,7 @@ export const ProductInputs = <M>(
               value: payment.periods,
               set: (periods) => ({ ...whole.value, payment: { ...payment, periods } }),
             },
-            { label: own.periods, hint: own.periodsHint, none: own.endless },
+            { label: own.periods, none: own.endless },
           ),
           place !== null &&
             fields.optionalInteger(
@@ -409,7 +408,7 @@ export const ProductInputs = <M>(
                 value: payment.chargeNextDays,
                 set: (chargeNextDays) => ({ ...whole.value, payment: { ...payment, chargeNextDays } }),
               },
-              { label: own.chargeNextDays, hint: own.chargeNextDaysHint, unit: own.days },
+              { label: own.chargeNextDays, unit: own.days },
             ),
           fields.checkbox(
             {
@@ -417,7 +416,7 @@ export const ProductInputs = <M>(
               value: payment.renewAhead !== null,
               set: (isOwn) => renewing(payment, isOwn ? earliest : null),
             },
-            { label: own.renewAhead, hint: own.renewAheadHint },
+            { label: own.renewAhead },
           ),
           payment.renewAhead !== null &&
             DaysAheadFields(
@@ -436,10 +435,9 @@ export const ProductInputs = <M>(
             ),
         ),
       h.div.class("form").children(
-        fields.checkbox(fields.cell("taxable"), { label: common.taxable, hint: common.taxableHint }),
+        fields.checkbox(fields.cell("taxable"), { label: common.taxable }),
         fields.select(fields.cell("quantities"), {
           label: own.quantities,
-          hint: own.quantitiesHint,
           options: named(vocabulary.quantities, Quantities.literals),
         }),
       ),
@@ -458,7 +456,7 @@ export const ProductInputs = <M>(
                 : { _tag: "Account", plan: { name: way, settings: blankSettings(fieldsIn[way]) }, serverGroup: "" },
           }),
         },
-        { label: own.panel, hint: own.panelHint, options: ways },
+        { label: own.panel, options: ways },
       ),
       ...(delivery._tag === "Account" ? account(delivery) : []),
       ...(delivery._tag === "Feature" ? feature(delivery) : []),
@@ -468,12 +466,10 @@ export const ProductInputs = <M>(
         options: named(vocabulary.productKind, ProductKind.literals),
       }),
       place === null
-        ? fields.checkbox(fields.cell("suspendsParent"), { label: own.suspendsParent, hint: own.suspendsParentHint })
+        ? fields.checkbox(fields.cell("suspendsParent"), { label: own.suspendsParent })
         : fields.checkbox(
             fields.cell("requireDomain"),
-            fields.cell("kind").value === "server"
-              ? { label: own.requireHostname, hint: own.requireHostnameHint }
-              : { label: own.requireDomain, hint: own.requireDomainHint },
+            fields.cell("kind").value === "server" ? { label: own.requireHostname } : { label: own.requireDomain },
           ),
       fields.optionalInteger(fields.cell("termDays"), {
         label: own.termDays,
@@ -506,7 +502,7 @@ export const ProductInputs = <M>(
             fields,
             fields.cell("upgrades"),
             { groups, products: exchanges },
-            { label: own.upgrades, hint: own.upgradesHint },
+            { label: own.upgrades },
           ),
         place !== null &&
           rest.length > 0 &&
@@ -517,7 +513,7 @@ export const ProductInputs = <M>(
             fields,
             fields.cell("addons"),
             { groups, products: rest },
-            { label: own.addons, hint: own.addonsHint },
+            { label: own.addons },
           ),
         optionGroups.length > 0 &&
           fields.checks(fields.cell("optionGroups"), {
@@ -533,13 +529,12 @@ export const ProductInputs = <M>(
           value: stock === undefined ? (product?.stock ?? null) : stock,
           set: (left) => ({ ...whole.value, stock: left }),
         },
-        { label: own.stock, hint: own.stockHint, none: own.unlimited },
+        { label: own.stock, none: own.unlimited },
       ),
       fields.checkbox(fields.cell("hidden"), {
         label: common.hidden,
-        hint: place === null ? common.addons.hiddenHint : own.hiddenHint,
       }),
-      fields.checkbox(fields.cell("retired"), { label: common.retired, hint: common.retiredHint }),
+      fields.checkbox(fields.cell("retired"), { label: common.retired }),
     ),
     fields.save(),
   );

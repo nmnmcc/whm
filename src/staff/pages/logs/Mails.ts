@@ -59,7 +59,7 @@ export const Mails = Html.component({
         props: { title: texts.titles.Mails },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.intro }),
+            Head(h, { title: page.title(h.h1) }),
             Panes(h, {
               list: (isWide) =>
                 h.div.class("stack").children(
@@ -110,7 +110,7 @@ export const Mails = Html.component({
                         ),
                     ),
               back: { label: texts.logs.toList, href: StaffRoute.Mails.href({ search: list }) },
-              none: own.none,
+              none: texts.logs.noneOpen,
             }),
           ),
       });

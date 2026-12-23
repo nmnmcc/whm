@@ -14,7 +14,7 @@ export const overview: StaffTexts["overview"] = {
   today: "Hoje",
   month: "Este mês",
   year: "Este ano",
-  compared: "Em comparação com ontem, o mês passado e o ano passado até o mesmo momento.",
+  compared: "Em comparação com ontem, o mês passado e o ano passado até o mesmo momento",
   parts: {
     waiting: "Esperando alguém",
     you: "Para você",
@@ -32,7 +32,7 @@ export const overview: StaffTexts["overview"] = {
     tick: (name) => `“${name}” está feito`,
     done: "Feito.",
     dueToday: "Para hoje",
-    quiet: "Nada está esperando por você.",
+    quiet: "Nada está esperando por você",
     others: (count) => `Mais ${count.text}`,
     allTickets: "Todos os chamados que esperam por você",
     allTodos: "Todas as tarefas",
@@ -48,7 +48,7 @@ export const overview: StaffTexts["overview"] = {
   hidden: (name) => `“${name}” está oculto. Use o menu ao lado do título da página para mostrar de novo.`,
   show: (name) => `Mostrar “${name}”`,
   asRole: "Como definido para a minha função",
-  isAsRole: "Esta página está como definido para a sua função.",
+  isAsRole: "Esta página está como definido para a sua função",
   allHidden: "Todas as partes desta página estão ocultas. O menu ao lado do título mostra cada uma de novo.",
   look: {
     open: "Aberto",
@@ -72,10 +72,10 @@ export const overview: StaffTexts["overview"] = {
   },
   allActivity: "Todo o registro",
   wholeBoard: "Ver o mural",
-  nobody: "Nenhum cliente esteve aqui nos últimos 15 minutos.",
+  nobody: "Nenhum cliente esteve aqui nos últimos 15 minutos",
   lastMinutes: (c) => `Nos últimos 15 minutos: ${c}`,
-  noServers: "Ainda não há servidores.",
-  undrawn: "Ainda não há nada para mostrar.",
+  noServers: "Ainda não há servidores",
+  undrawn: "Ainda não há nada para mostrar",
   newRelease: {
     title: (version: string) => `O wsctl ${version} foi lançado`,
     about: (running: string, day: string) =>

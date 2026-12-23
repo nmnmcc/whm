@@ -154,8 +154,6 @@ export const NewTicket = Html.component({
               h.p
                 .class("notice narrow")
                 .children(
-                  own.visitor,
-                  " ",
                   h.a
                     .attr(
                       "href",
@@ -207,7 +205,6 @@ export const NewTicket = Html.component({
                               sender !== null &&
                                 fields.text(Form.at(sender, "email"), {
                                   label: messages.entrance.signIn.email,
-                                  hint: own.emailHint,
                                   type: "email",
                                   autocomplete: "email",
                                 }),

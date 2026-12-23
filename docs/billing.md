@@ -20,7 +20,7 @@ With the settings of a new installation, this happens to a service that is paid 
 | 4, 7, 10 July | If the card was declined, it is charged again                            | **Charge again after a decline**: 3 days, 3 times |
 | 4 July        | The service is suspended                                                 | **Suspend unpaid services**: 3                    |
 | never         | A late fee is added                                                      | **Charge a late fee**: off                        |
-| never         | The service is deleted with all its data                                 | **Delete services that stay unpaid**: off         |
+| never         | The service is deleted with all its data                                 | **Delete unpaid services**: off                   |
 | any day       | The invoice is paid. The service runs again at once                      | **Reactivate after payment**: on                  |
 
 All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Hour of
@@ -102,7 +102,7 @@ the order is accepted** for your products, and switch the automatic acceptance o
 set up, registered or transferred until staff accept the order, whatever is paid. From their first running service on,
 everything goes by itself.
 
-After ordering, customers see the invoice. With **After ordering, show** it can be the order instead, or at once the page of
+After ordering, customers see the invoice. With **Page after ordering** it can be the order instead, or at once the page of
 the payment provider that they chose. **Mail the first invoice** says whether the invoice of an order also comes by mail.
 
 ### What staff do with an order
@@ -165,7 +165,7 @@ Tick some orders [in the list](first-steps.md#lists) to accept, cancel or delete
 it stay as they are and stay ticked, and you read why. **Write to their customers** begins a [mail](mail.md#write-to-customers) to all who placed the chosen
 orders, each of them once.
 
-**Cancel orders that stay unpaid** cancels an order that is still unpaid so many days after its invoice was due. It is off at
+**Cancel unpaid orders** cancels an order that is still unpaid so many days after its invoice was due. It is off at
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,
 is not cancelled but reminded, suspended and ended like an unpaid renewal.
 
@@ -243,7 +243,7 @@ was, and the page says which one and why. All others are done.
 
 ### Renewals ahead of time
 
-With **Customers can renew early**, which is off at first, customers can pay for the next period of a service before they get
+With **Early renewal by customers**, which is off at first, customers can pay for the next period of a service before they get
 the invoice for it. They put the renewal into their cart, alone or with anything else. It costs what the next invoice would
 cost, and the next due date moves by one period as soon as it is paid.
 
@@ -289,7 +289,7 @@ The payment method that the customer chose when ordering is the first that the i
 Below that setting you can give another number of days to each cycle and to domains, for example 30 days for what is paid
 yearly. Cycles without a number use the general one.
 
-Without **One unpaid invoice at a time**, each period is invoiced at its time, also while earlier ones are unpaid. With it, a
+Without **One unpaid invoice per service**, each period is invoiced at its time, also while earlier ones are unpaid. With it, a
 service, an add-on or a domain gets no further invoice while one for it is unpaid. As soon as that is paid, the periods that
 were missed follow, one with each daily work.
 
@@ -340,7 +340,7 @@ their browser tells, and at the checkout goes by what they enter there.
 - Prices that include taxes include those at the address of your company. Who pays no taxes does not pay them either: of 11.90 with 19 %
   in it, they pay 10.00. This is so everywhere, in the shop, in renewals, changes of plan and fixed late fees, and in the
   lists of what recurs. What you write on an invoice or a quote by hand for such a customer is charged as you write it.
-- With **Apply the second tax to the first**, the second one is charged on the amount with the first.
+- With **Second tax on top of the first**, the second one is charged on the amount with the first.
 - Rates have up to three decimals.
 - A credit note takes back the taxes of what it takes back, at the rates of the invoice. Several of them together never take
   back more or less than the invoice charged, to the last cent.
@@ -459,7 +459,7 @@ the invoices together has no number, and neither lists nor reports know it. If o
 only the rest is asked for, and what arrives too much becomes credit.
 
 Staff can ask for it as well. **Have it paid with others** on the page of an invoice makes a link for the customer, and sends it
-by mail if you want. You can switch this off for customers under **Let customers pay several invoices at once** in the settings.
+by mail if you want. You can switch this off for customers under **Joint payment of several invoices** in the settings.
 Staff can always do it.
 
 ### Credit
@@ -498,7 +498,7 @@ There, a payment method gets a name of its own and an address for its bills, if 
 of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end
 or number by itself, wsctl takes it over. A bank account has no end.
 
-Customers choose which one is charged. Whether they can also remove one is **Let customers remove kept payment methods**
+Customers choose which one is charged. Whether they can also remove one is **Removal of kept payment methods by customers**
 in **Setup → Invoices**. If it is off, only staff can, so that renewals are charged as agreed. Removing one here removes it at
 the provider as well. wsctl charges the preferred one:
 
@@ -515,7 +515,7 @@ a kept payment method, or you, when wsctl charges by itself or staff charge one.
 [Integrations](integrations.md#payment-providers) says what each provider is told. A mandate kept at Mollie is charged
 only without the customer, so it is not offered on the page of an invoice; customers pay there on a page of Mollie.
 
-**Tell customers whose card ends this month** sends a mail for each card in its last month, on the day of the month that
+**Notice of ending cards** sends a mail for each card in its last month, on the day of the month that
 you choose, and once more if the bank sends a card that ends later. A card whose last month has passed is removed here and
 at the provider on the first of the next month, unless **Keep cards that have ended** is on.
 
@@ -527,8 +527,8 @@ transfer. If a customer who pays by card has none kept, they get one mail at the
 Without a provider, any kept payment method is charged.
 
 Staff change the provider of a service in its form, and that of an unpaid invoice with **Choose the payment provider**.
-Customers can pay an invoice through any provider, unless **Let customers choose another payment provider for an
-invoice** is off. Then they pay through the one of the invoice.
+Customers can pay an invoice through any provider, unless **Choice of payment provider per invoice** is off. Then they
+pay through the one of the invoice.
 
 A provider that is switched off is as if none had been chosen: customers pay the invoices of its services through any other,
 and what is kept with it is charged no more, but another kept payment method is.
@@ -635,7 +635,7 @@ everything due for the service is paid, it runs again, if **Reactivate after pay
 lifted by staff. An overdue notice says how many days the invoice is late, which notice it is, and on which day the first
 service on it is suspended, if one will be. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
-**Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due
+**Delete unpaid services** deletes the account at the panel with all its data, so many days after the **Next due
 date**. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
 the suspension.
 
@@ -745,7 +745,7 @@ renewal then.
 ## Domains paid ahead
 
 A domain is renewed by itself, for the years and at the price that were agreed. Its renewal is due on the day on which it
-expires, or some days before with **Renewals of domains are due**: the invoice comes that much earlier too,
+expires, or some days before with **Due date of domain renewals**: the invoice comes that much earlier too,
 so that a late payment still leaves time. Customers can also renew it whenever they like: **Renew now** on the page of a
 domain puts its shortest renewal into the cart, where they can choose more years, and
 the page **Renew domains** among their domains lists what they have, those that expire first before the others, and each can be put in the cart for
@@ -780,7 +780,7 @@ it](#domains-paid-ahead). Nobody is charged automatically for a redemption: the 
 domain. When the last day is over, the renewal is taken off its invoice, or the invoice is cancelled if nothing else is
 on it, the domain is **Expired**, and the customer gets a mail.
 
-**Setup → Domains → Expired domains can still be renewed** switches all of that off. The store shows until when and
+**Setup → Domains → Renewal of expired domains** switches all of that off. The store shows until when and
 for which fee a domain can still be renewed beside the prices of its extension, as ICANN demands.
 
 ## Refunds
@@ -942,7 +942,7 @@ receives its documents in one of four ways:
 | XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                               |
 | Peppol            | The e-invoice as Peppol BIS Billing 3.0, delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
 
-Accounts receive what **What customers receive** in **Setup → E-invoices** says, unless they chose for themselves: on
+Accounts receive what **Invoice format** in **Setup → E-invoices** says, unless they chose for themselves: on
 their account page under **E-invoices**, or staff for them in the **Customer details**. Peppol is there to choose once
 your company has a **Peppol ID**.
 
@@ -1044,7 +1044,7 @@ service below a service.
 
 ## The end of a service
 
-With **Customers can cancel services**, customers end a service by themselves, at once or at the end of the time that is
+With **Cancellation by customers**, customers end a service by themselves, at once or at the end of the time that is
 paid, with **Cancel this service** in the menu of its page. Staff can do that too with **End the service**, whatever that setting says. Nothing more is invoiced for the service
 and its add-ons, and a credit note takes back what is unpaid for them. Nothing is paid back for the rest of the time.
 
@@ -1155,7 +1155,7 @@ them stand.
 - **Never suspended for not paying**, **An invoice for each service and domain** and **Every line of an invoice by itself**, as
   for a group.
 - **Stays active**: wsctl otherwise marks those as inactive for whom nothing runs, who have nothing to pay and who have not
-  signed in for the time in **Mark customers as inactive (days)**, 90 at first. This only sorts your lists, and an order makes
+  signed in for the time in **Mark customers as inactive**, 90 at first. This only sorts your lists, and an order makes
   them active again.
 
 The **Preferred way to pay** is under **Billing** in the **Customer details**. It is proposed first on all open and new

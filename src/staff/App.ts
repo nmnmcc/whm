@@ -341,7 +341,7 @@ const Frame = Html.component({
                       ? show(h, words, route)
                       : Page(h, {
                           key: "forbidden",
-                          props: { title: common.forbiddenPage.title },
+                          props: { title: common.forbiddenPage },
                           view: (page) =>
                             h.section.class("stack stack-l").children(
                               page.title(h.h1),

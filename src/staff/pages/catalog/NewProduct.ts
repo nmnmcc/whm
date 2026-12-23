@@ -92,7 +92,6 @@ const StartInputs = <M>(
   };
 
   return fields.form(
-    h.p(own.begin),
     fields.translated(cell("name"), { label: common.name }),
     fields.select(cell("kind"), {
       label: own.kind,
@@ -110,7 +109,6 @@ const StartInputs = <M>(
         },
         {
           label: own.panel,
-          hint: own.panelHint,
           none: own.noPanel,
           options: Array.map(known, (value) => ({ value, label: panels[value].label })),
         },
@@ -138,7 +136,7 @@ const StartInputs = <M>(
           value: group.name,
           set: (name) => ({ ...form.whole.value, group: { ...group, name } }),
         },
-        { label: own.groupName, hint: own.groupHint },
+        { label: own.groupName },
       ),
     h.div.class("columns").children(
       fields.amount(cell("price"), currency, {

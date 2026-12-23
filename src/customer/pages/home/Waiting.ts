@@ -177,7 +177,7 @@ export const Waiting = Html.component({
         );
         return Array.isReadonlyArrayNonEmpty(lines)
           ? h.section.class("stack").children(h.h2(own.title), h.ul.class("notices").children(...lines))
-          : h.p.class("notice notice-good").children(own.nothing);
+          : h.div.attr("hidden", "");
       });
     },
   })

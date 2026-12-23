@@ -302,7 +302,7 @@ export const InvoiceActions = Html.component({
           icon: "delete",
           group: correct,
           isBad: true,
-          doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
+          doubt: { question: own.remove, consequence: own.removeConsequence },
         },
         credit > 0 && crediting,
         isUnpaid && deferring,
@@ -314,7 +314,7 @@ export const InvoiceActions = Html.component({
             label: own.collect,
             icon: "shield",
             group: collect,
-            doubt: { question: own.collectQuestion, consequence: own.collectConsequence },
+            doubt: { question: own.collect, consequence: own.collectConsequence },
           },
         hold !== null && releasing,
         isUnpaid &&

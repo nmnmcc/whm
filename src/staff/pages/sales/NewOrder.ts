@@ -158,8 +158,8 @@ export const NewOrder = Html.component({
                   ),
               ...ReductionFields(scene, fields, fields.cell("reduction")),
               WayField(fields, words, fields.cell("gateway")),
-              fields.area(fields.cell("notes"), { label: sales.order.notes, hint: own.notesHint }),
-              fields.checkbox(fields.cell("isAccepted"), { label: own.accepted, hint: own.acceptedHint }),
+              fields.area(fields.cell("notes"), { label: sales.order.notes }),
+              fields.checkbox(fields.cell("isAccepted"), { label: own.accepted }),
               fields.checkbox(fields.cell("isConfirmed"), { label: own.confirmed }),
               fields.select(fields.cell("invoicing"), {
                 label: titles.Invoice,

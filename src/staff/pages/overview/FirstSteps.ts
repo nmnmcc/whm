@@ -92,11 +92,9 @@ const Steps = <M>(
     label,
     Array.map(steps, ({ isDone, step }) => {
       const { href, icon, tag } = places[step];
-      const { text, title } = own.step[step];
       return {
         key: step,
-        name: title,
-        about: text,
+        name: own.step[step],
         icon,
         href: visit.sees(tag) ? href(isDone) : undefined,
         end: isDone ? Status(h, "good", own.done) : isRequired(step) && Status(h, "warn", own.open),
@@ -163,7 +161,6 @@ export const FirstSteps = Html.component({
         view: (page) =>
           h.section.class("stack-l stack").children(
             page.title(h.h1),
-            h.p(own.intro),
             Loaded(h, words, h.queries.steps, (steps) => {
               const left = stepsLeft(steps);
               const says = Array.isReadonlyArrayEmpty(left) ? own.ready : own.left(words.format.count(left.length));
@@ -196,7 +193,7 @@ export const FirstSteps = Html.component({
                 Front(h, {
                   key: "step",
                   props: {
-                    title: open === undefined ? null : open === "product" ? catalog.products.add : own.step[open].title,
+                    title: open === undefined ? null : open === "product" ? catalog.products.add : own.step[open],
                     name: way === undefined ? "step" : "way",
                   },
                   slots: {

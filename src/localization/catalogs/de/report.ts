@@ -33,15 +33,15 @@ export const report: Messages["report"] = {
     daily: {
       title: "Arbeit nach Tagen",
       about:
-        "Aufgegebene und angenommene Bestellungen, ausgestellte und bezahlte Rechnungen, eröffnete und beantwortete Anfragen sowie Kündigungsanträge an jedem Tag.",
+        "Aufgegebene und angenommene Bestellungen, ausgestellte und bezahlte Rechnungen, eröffnete und beantwortete Anfragen sowie Kündigungsanträge an jedem Tag",
     },
     income: {
       title: "Einnahmen nach Monat",
-      about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter.",
+      about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter",
     },
     gateways: {
       title: "Einnahmen nach Zahlungsart",
-      about: "Eingegangene Zahlungen, Erstattungen und Gebühren für jede Zahlungsart.",
+      about: "Eingegangene Zahlungen, Erstattungen und Gebühren für jede Zahlungsart",
     },
     products: {
       title: "Verkäufe nach Produkt",
@@ -51,7 +51,7 @@ export const report: Messages["report"] = {
     recurring: {
       title: "Monatlich wiederkehrender Umsatz",
       about:
-        "Was aktive Dienste, Zusatzleistungen und Domains pro Monat einbringen, unabhängig vom Abrechnungszeitraum.",
+        "Was aktive Dienste, Zusatzleistungen und Domains pro Monat einbringen, unabhängig vom Abrechnungszeitraum",
     },
     taxes: {
       title: "Steuern",
@@ -70,26 +70,26 @@ export const report: Messages["report"] = {
     },
     aging: {
       title: "Unbezahlte Rechnungen",
-      about: "Was noch zu zahlen ist, danach geordnet, wie lange es überfällig ist.",
+      about: "Was noch zu zahlen ist, danach geordnet, wie lange es überfällig ist",
     },
     customers: {
       title: "Neue Kundenkonten und Bestellungen",
       about:
-        "Wie viele Konten eröffnet wurden, wie viele davon heute einen aktiven Dienst haben und wie viele Bestellungen eingingen.",
+        "Wie viele Konten eröffnet wurden, wie viele davon heute einen aktiven Dienst haben und wie viele Bestellungen eingingen",
     },
     top_customers: {
       title: "Umsatzstärkste Kundenkonten",
       about:
         "Die 100 Konten mit den höchsten Zahlungen. Beträge in verschiedenen Währungen werden zu Ihren Wechselkursen verglichen.",
     },
-    credit: { title: "Guthaben", about: "Geld, das Sie für Ihre Kundschaft verwahren, bis es verbraucht ist." },
-    promotions: { title: "Aktionen", about: "Bestellungen mit einem Aktionscode." },
+    credit: { title: "Guthaben", about: "Geld, das Sie für Ihre Kundschaft verwahren, bis es verbraucht ist" },
+    promotions: { title: "Aktionen", about: "Bestellungen mit einem Aktionscode" },
     affiliates: {
       title: "Partnerprogramm",
-      about: "Wen Ihre Partnerinnen und Partner vermittelt und was sie damit verdient haben.",
+      about: "Wen Ihre Partnerinnen und Partner vermittelt und was sie damit verdient haben",
     },
-    cancellations: { title: "Kündigungen", about: "Welche Dienste gekündigt wurden und warum." },
-    domains: { title: "Ablaufende Domains", about: "Domains, die innerhalb von 60 Tagen ablaufen." },
+    cancellations: { title: "Kündigungen", about: "Welche Dienste gekündigt wurden und warum" },
+    domains: { title: "Ablaufende Domains", about: "Domains, die innerhalb von 60 Tagen ablaufen" },
     domain_notices: {
       title: "Ablaufhinweise",
       about:
@@ -98,12 +98,12 @@ export const report: Messages["report"] = {
     hosted_domains: {
       title: "Gehostete Domains",
       about:
-        "Wohin die Namen gehosteter Domains bei der letzten Prüfung führten und welche Zertifikate ihre Websites zeigten – die, die Aufmerksamkeit brauchen, zuerst.",
+        "Wohin die Namen gehosteter Domains bei der letzten Prüfung führten und welche Zertifikate ihre Websites zeigten – die, die Aufmerksamkeit brauchen, zuerst",
     },
     servers: {
       title: "Serverauslastung",
       about:
-        "Wie viele Dienste auf jedem Server laufen und was sie im Monat einbringen und der Server kostet, in Ihrer Währung.",
+        "Wie viele Dienste auf jedem Server laufen und was sie im Monat einbringen und der Server kostet, in Ihrer Währung",
     },
     usage: {
       title: "Vollste Konten",
@@ -112,17 +112,17 @@ export const report: Messages["report"] = {
     },
     support: {
       title: "Support nach Abteilung",
-      about: "Im Zeitraum eröffnete Anfragen und wie schnell und wie gut sie beantwortet wurden.",
+      about: "Im Zeitraum eröffnete Anfragen und wie schnell und wie gut sie beantwortet wurden",
     },
     tags: {
       title: "Anfragen nach Schlagwort",
-      about: "Im Zeitraum eröffnete Anfragen nach den Schlagwörtern, die sie heute haben.",
+      about: "Im Zeitraum eröffnete Anfragen nach den Schlagwörtern, die sie heute haben",
     },
     scores: {
       title: "Meinungen zum Team",
-      about: "Wie gut die Hilfe jedes Teammitglieds war, nach den Angaben der Kundschaft zu geschlossenen Anfragen.",
+      about: "Wie gut die Hilfe jedes Teammitglieds war, nach den Angaben der Kundschaft zu geschlossenen Anfragen",
     },
-    opinions: { title: "Meinungen zu Anfragen", about: "Was die Kundschaft zu geschlossenen Anfragen gesagt hat." },
+    opinions: { title: "Meinungen zu Anfragen", about: "Was die Kundschaft zu geschlossenen Anfragen gesagt hat" },
     answers: {
       title: "Antworten pro Teammitglied",
       about:
@@ -131,11 +131,11 @@ export const report: Messages["report"] = {
     low_scores: {
       title: "Schlechte Bewertungen",
       about:
-        "Bewertungen von eins oder zwei nach dem Schließen einer Anfrage, mit der letzten Antwort des bewerteten Teammitglieds.",
+        "Bewertungen von eins oder zwei nach dem Schließen einer Anfrage, mit der letzten Antwort des bewerteten Teammitglieds",
     },
     suspended: {
       title: "Gesperrte Dienste",
-      about: "Dienste, die jetzt gesperrt sind, mit dem Grund, die am längsten gesperrten zuerst.",
+      about: "Dienste, die jetzt gesperrt sind, mit dem Grund, die am längsten gesperrten zuerst",
     },
     credit_given: {
       title: "Gutgeschriebenes Guthaben",
@@ -144,17 +144,17 @@ export const report: Messages["report"] = {
     },
     projects: {
       title: "Projekte",
-      about: "Im Zeitraum begonnene Projekte, wie weit sie sind und wie lange daran gearbeitet wurde.",
+      about: "Im Zeitraum begonnene Projekte, wie weit sie sind und wie lange daran gearbeitet wurde",
     },
     project_time: {
       title: "Arbeitszeit",
       about:
-        "Im Zeitraum an Projekten geleistete Arbeitszeit, nach Person und Projekt, und wie viel davon abgerechnet wurde.",
+        "Im Zeitraum an Projekten geleistete Arbeitszeit, nach Person und Projekt, und wie viel davon abgerechnet wurde",
     },
     project_money: {
       title: "Einnahmen aus Projekten",
       about:
-        "Was die Kundschaft im Zeitraum für Arbeitszeit an Projekten bezahlt hat, abzüglich der Rechnungskorrekturen.",
+        "Was die Kundschaft im Zeitraum für Arbeitszeit an Projekten bezahlt hat, abzüglich der Rechnungskorrekturen",
     },
   },
   column: {
@@ -307,6 +307,6 @@ export const report: Messages["report"] = {
   answer: { yes: "Ja", no: "Nein" },
   unanswered: "Keine Antwort",
   everyYears: (years) => plural(years, { one: "Jährlich", other: `Alle ${years.text} Jahre` }),
-  perCurrency: "Beträge sind nach Währung aufgeführt und werden nicht über Währungen hinweg addiert.",
+  perCurrency: "Beträge sind nach Währung aufgeführt und werden nicht über Währungen hinweg addiert",
   converted: "Summe, umgerechnet zu Ihren Wechselkursen",
 };

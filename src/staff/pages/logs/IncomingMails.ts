@@ -116,7 +116,7 @@ export const IncomingMails = Html.component({
         props: { title: texts.titles.IncomingMails },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.intro }),
+            Head(h, { title: page.title(h.h1) }),
             Panes(h, {
               list: (isWide) =>
                 h.div.class("stack").children(
@@ -155,7 +155,7 @@ export const IncomingMails = Html.component({
                 ),
               entry: open === undefined ? null : Loaded(h, words, h.queries.mail, Entry),
               back: { label: texts.logs.toList, href: StaffRoute.IncomingMails.href({ search: list }) },
-              none: alike.none,
+              none: texts.logs.noneOpen,
             }),
           ),
       });

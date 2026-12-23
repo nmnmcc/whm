@@ -82,7 +82,7 @@ export const CustomerCredit = Html.component({
       const { params, search } = h.props.route;
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerCredit", ({ credit, id }) =>
         h.div.class("stack-l stack").children(
-          h.div(h.p.class("figure").children(format.money(credit)), h.p.class("faint").children(own.intro)),
+          h.p.class("figure").children(format.money(credit)),
           visit.may("billing.change") &&
             h.div.class("row").children(
               LinkButton(h, {

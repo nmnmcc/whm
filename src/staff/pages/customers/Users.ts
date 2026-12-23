@@ -43,7 +43,6 @@ export const Users = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(own.intro),
             Filter(h, FilterText({ label: own.search, name: "search", value: filter.search })),
             Loaded(h, words, h.queries.users, (users) =>
               h.div.class("stack").children(

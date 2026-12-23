@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
-    intro: "每天到期的事项，以及全体员工都能看到的日程。",
+    intro: "每天到期的事项，以及全体员工都能看到的日程",
     edit: "修改日程",
     views: {
       month: "月",
@@ -21,7 +21,7 @@ export const planning: StaffTexts["planning"] = {
       Domain: "域名",
     },
     more: (count) => `另有 ${count.text} 项`,
-    nothing: "这一天没有任何事项。",
+    nothing: "这一天没有任何事项",
     title: "标题",
     text: "详情",
     startsOn: "开始日期",
@@ -40,9 +40,9 @@ export const planning: StaffTexts["planning"] = {
       yearly: "每年",
     },
     until: "最后一次不晚于",
-    untilHint: "如果一直重复，请留空。",
+    untilHint: "如果一直重复，请留空",
     question: (title) => `要删除“${title}”吗？`,
-    consequence: "所有人都将看不到该日程，其所有重复也会一并删除。",
+    consequence: "所有人都将看不到该日程，其所有重复也会一并删除",
   },
   todos: {
     intro: "您或同事需要处理的事项。wsctl 无法自行完成的域名操作也会自动加入。",
@@ -57,10 +57,10 @@ export const planning: StaffTexts["planning"] = {
     status: "状态",
     open: "所有未完成的事项",
     late: "已逾期",
-    none: "没有待办事项。",
+    none: "没有待办事项",
     domain: "域名",
     question: (title: string) => `删除“${title}”？`,
-    consequence: "所有人都将不再看到它。",
+    consequence: "所有人都将不再看到它",
     names: {
       new: "新建",
       pending: "等待中",
@@ -70,7 +70,7 @@ export const planning: StaffTexts["planning"] = {
     },
   },
   board: {
-    intro: "面向全体员工或仅面向部分角色的便笺。",
+    intro: "面向全体员工或仅面向部分角色的便笺",
     add: "新建便笺",
     edit: "修改便笺",
     title: "标题",
@@ -78,20 +78,20 @@ export const planning: StaffTexts["planning"] = {
     hue: "颜色",
     plain: "无",
     readers: "谁可以阅读",
-    readersHint: "请选择角色；如果所有人都可以阅读，则不要选择。",
+    readersHint: "请选择角色；如果所有人都可以阅读，则不要选择",
     editors: "谁可以修改",
     editorsHint: "这些角色也可以阅读。如果能阅读的人都可以修改，则不要选择。您本人和拥有完全访问权限的人始终可以修改。",
-    none: "这里没有您可以阅读的便笺。",
+    none: "这里没有您可以阅读的便笺",
     by: (name: string) => `作者：${name}`,
     question: (title: string) => `删除“${title}”？`,
-    consequence: "所有人都将不再看到它。",
+    consequence: "所有人都将不再看到它",
   },
   notebook: {
-    intro: "只有您和拥有完全访问权限的人可以阅读。",
+    intro: "只有您和拥有完全访问权限的人可以阅读",
     text: "您的笔记",
     of: (name: string) => `${name} 的笔记本`,
-    empty: "这里还没有内容。",
-    saved: "已保存。",
+    empty: "这里还没有内容",
+    saved: "已保存",
     read: "笔记本",
   },
 };

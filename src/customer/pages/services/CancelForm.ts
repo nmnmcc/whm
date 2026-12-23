@@ -75,7 +75,6 @@ export const CancelForm = Html.component({
             renewedDomain !== null &&
               fields.checkbox(fields.cell("stopDomain"), {
                 label: own.stopDomain(words.format.host(renewedDomain)),
-                hint: own.stopDomainHint,
               }),
             fields.area(fields.cell("reason"), { label: own.reason }),
             fields.finish(own.submit, CustomerRoute.Service.href({ params: { id } })),

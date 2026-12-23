@@ -38,12 +38,11 @@ export const arranging = <M>(
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
   form: Fields.Parts<typeof Arranged.Encoded>,
 ) => {
-  const { catalog, overview, setup } = texts;
+  const { catalog, overview } = texts;
   const names = partNames(texts);
   const fields = Fields.of(h, words, form);
   const parts = fields.cell("parts");
   return fields.form(
-    h.p(setup.roles.arrangementHint),
     h.ol.class("stack").children(
       ...Array.map(Form.entriesOf(parts), (cell, index) => {
         const name = names[cell.value.part];

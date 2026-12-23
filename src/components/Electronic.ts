@@ -58,9 +58,9 @@ export const ReceivingFields = <M, Whole extends object>(
       none: einvoice.usual(words.messages.vocabulary.einvoiceFormat[usual]),
       options: formatOptions(words, offered),
     }),
-    fields.optionalText(Form.at(cell, "leitwegId"), { label: einvoice.leitwegId, hint: einvoice.leitwegIdHint }),
-    fields.text(Form.at(cell, "reference"), { label: einvoice.reference, hint: einvoice.referenceHint }),
-    PeppolIdFields(h, words, fields, Form.at(cell, "peppolId"), { label: einvoice.peppol, hint: einvoice.peppolHint }),
+    fields.optionalText(Form.at(cell, "leitwegId"), { label: einvoice.leitwegId }),
+    fields.text(Form.at(cell, "reference"), { label: einvoice.reference }),
+    PeppolIdFields(h, words, fields, Form.at(cell, "peppolId"), { label: einvoice.peppol }),
   );
 };
 

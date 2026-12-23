@@ -43,7 +43,7 @@ export const Pictures = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { articles, pictures: own } = texts.content;
+      const own = texts.content.pictures;
       return Page(h, {
         props: { title: texts.titles.Pictures },
         view: (page) =>
@@ -90,7 +90,7 @@ export const Pictures = Html.component({
                             subject: id,
                             label: words.messages.common.remove,
                             look: "text",
-                            doubt: { question: articles.question(name), consequence: own.consequence },
+                            doubt: { question: texts.catalog.question(name), consequence: own.consequence },
                           },
                         }),
                     },

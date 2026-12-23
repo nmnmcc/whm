@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
-    intro: "O que vence em cada dia, e os eventos que toda a equipe vê.",
+    intro: "O que vence em cada dia, e os eventos que toda a equipe vê",
     edit: "Alterar o evento",
     views: {
       month: "Mês",
@@ -21,7 +21,7 @@ export const planning: StaffTexts["planning"] = {
       Domain: "Domínios",
     },
     more: (count) => `mais ${count.text}`,
-    nothing: "Nada neste dia.",
+    nothing: "Nada neste dia",
     title: "Título",
     text: "Detalhes",
     startsOn: "Primeiro dia",
@@ -40,9 +40,9 @@ export const planning: StaffTexts["planning"] = {
       yearly: "Todo ano",
     },
     until: "Pela última vez até",
-    untilHint: "Deixe vazio se a repetição não tiver fim.",
+    untilHint: "Deixe vazio se a repetição não tiver fim",
     question: (title) => `Excluir “${title}”?`,
-    consequence: "O evento some para todos, com todas as repetições.",
+    consequence: "O evento some para todos, com todas as repetições",
   },
   todos: {
     intro:
@@ -58,10 +58,10 @@ export const planning: StaffTexts["planning"] = {
     status: "Status",
     open: "Tudo o que não está concluído",
     late: "Atrasada",
-    none: "Não há nada a fazer.",
+    none: "Não há nada a fazer",
     domain: "Domínio",
     question: (title: string) => `Excluir “${title}”?`,
-    consequence: "Ela some para todos.",
+    consequence: "Ela some para todos",
     names: {
       new: "Nova",
       pending: "Aguardando",
@@ -71,7 +71,7 @@ export const planning: StaffTexts["planning"] = {
     },
   },
   board: {
-    intro: "Notas para toda a equipe ou apenas para algumas funções.",
+    intro: "Notas para toda a equipe ou apenas para algumas funções",
     add: "Nova nota",
     edit: "Alterar a nota",
     title: "Título",
@@ -79,20 +79,20 @@ export const planning: StaffTexts["planning"] = {
     hue: "Cor",
     plain: "Nenhuma",
     readers: "Quem pode ler",
-    readersHint: "Escolha funções, ou nenhuma se todos podem ler.",
+    readersHint: "Escolha funções, ou nenhuma se todos podem ler",
     editors: "Quem pode alterar",
     editorsHint:
       "Essas funções também podem ler. Não escolha nenhuma se quem lê também pode alterar. Você sempre pode, assim como quem tem acesso total.",
-    none: "Não há nenhuma nota para você aqui.",
+    none: "Não há nenhuma nota para você aqui",
     by: (name: string) => `Por ${name}`,
     question: (title: string) => `Excluir “${title}”?`,
-    consequence: "Ela some para todos.",
+    consequence: "Ela some para todos",
   },
   notebook: {
-    intro: "Só você e quem tem acesso total podem ler isto.",
+    intro: "Só você e quem tem acesso total podem ler isto",
     text: "Suas anotações",
     of: (name: string) => `Caderno de ${name}`,
-    empty: "Não há nada escrito aqui.",
+    empty: "Não há nada escrito aqui",
     saved: "Salvo.",
     read: "Caderno",
   },

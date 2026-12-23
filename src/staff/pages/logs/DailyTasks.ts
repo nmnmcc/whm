@@ -113,7 +113,7 @@ export const DailyTasks = Html.component({
         props: { title: texts.titles.DailyTasks },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.about }),
+            Head(h, { title: page.title(h.h1) }),
             DailyTop(h, { props: {} }),
             Loaded(h, words, h.queries.plan, (plan) =>
               Panes(h, {
@@ -147,7 +147,7 @@ export const DailyTasks = Html.component({
                     ),
                 entry: open === undefined ? null : entry(open, plan),
                 back: { label: own.allTasks, href: StaffRoute.DailyTasks.href() },
-                none: own.chooseTask,
+                none: texts.logs.noneOpen,
               }),
             ),
           ),

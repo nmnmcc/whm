@@ -97,8 +97,7 @@ export const ExtensionCosts = Html.component({
         const categories = categoriesOf(words, choices);
         return h.div.class("stack").children(
           h.p.children(ask.about(label, currency.code)),
-          withoutRate.length > 0 &&
-            h.p.class("notice notice-warn").children(ask.withoutRate(label, format.list(withoutRate))),
+          withoutRate.length > 0 && h.p.class("notice notice-warn").children(ask.withoutRate(format.list(withoutRate))),
           AdoptForm(h, {
             props: {
               subject: name,
@@ -140,7 +139,7 @@ export const ExtensionCosts = Html.component({
                         ),
                     },
                     {
-                      name: ask.now,
+                      name: own.registrar,
                       cell: ({ offer }) =>
                         offer === null
                           ? null
@@ -180,12 +179,10 @@ export const ExtensionCosts = Html.component({
                   fields.integer(fields.cell("years"), { label: ask.years }),
                   fields.checkbox(fields.cell("redemption"), {
                     label: ask.withRedemption,
-                    hint: ask.withRedemptionHint,
                   }),
                   h.h2(ask.fresher),
                   fields.checkbox(fields.cell("authCodeRequired"), {
                     label: own.authCodeRequired,
-                    hint: own.authCodeHint,
                   }),
                   categories.length > 0 &&
                     fields.checks(fields.cell("categories"), { label: own.categories, options: categories }),

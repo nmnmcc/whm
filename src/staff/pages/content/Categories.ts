@@ -73,7 +73,7 @@ export const Categories = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { common } = words.messages;
-      const { articles, categories: own } = texts.content;
+      const own = texts.content.categories;
 
       const add = {
         label: own.add,
@@ -102,10 +102,9 @@ export const Categories = Html.component({
                       ),
                     ),
                   }),
-                  fields.integer(fields.cell("position"), { label: own.position, hint: own.positionHint }),
+                  fields.integer(fields.cell("position"), { label: own.position }),
                   fields.select(fields.cell("readers"), {
                     label: own.readers,
-                    hint: own.readersHint,
                     options: readersIn(words),
                   }),
                   fields.finish(common.save, StaffRoute.Categories.href()),
@@ -167,7 +166,7 @@ export const Categories = Html.component({
                             label: common.remove,
                             look: "text",
                             doubt: {
-                              question: articles.question(words.translate(name)),
+                              question: texts.catalog.question(words.translate(name)),
                               consequence: own.consequence,
                             },
                           },

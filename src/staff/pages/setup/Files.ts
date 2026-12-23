@@ -121,10 +121,9 @@ const StoreInputs = <M>(
     isNew && fields.text(fields.cell("bucket"), { label: own.bucket }),
     isNew && fields.text(fields.cell("prefix"), { label: own.prefix, hint: own.prefixHint }),
     !isNew && h.p.class("faint").children(own.where(placeOf({ bucket, prefix }))),
-    fields.checkbox(fields.cell("pathStyle"), { label: own.pathStyle, hint: own.pathStyleHint }),
+    fields.checkbox(fields.cell("pathStyle"), { label: own.pathStyle }),
     fields.text(fields.cell("accessKey"), { label: own.accessKey, autocomplete: "off" }),
     fields.secret(fields.cell("secretKey"), { label: own.secretKey, isStored: !isNew }),
-    h.p.class("faint").children(own.trial),
     fields.finish(words.messages.common.save, StaffRoute.Files.href()),
   );
 };
@@ -160,7 +159,7 @@ export const Files = Html.component({
         props: { title: titles.Files },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: setup.hub.about.Files }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.files, (files) => {
               const { kinds, stores } = files;
               const elsewhere = Array.reduce(kinds, 0, (sum, kind) => sum + kind.elsewhere);
@@ -189,7 +188,6 @@ export const Files = Html.component({
                 Part(
                   h,
                   { title: own.homes },
-                  h.p.class("faint").children(own.homesAbout),
                   HomesForm(h, {
                     props: { subject: null, initial: homesOf(files), success: own.saved },
                     view: (form) => {
@@ -211,12 +209,7 @@ export const Files = Html.component({
                     },
                   }),
                   elsewhere > 0 &&
-                    h.div
-                      .class("stack")
-                      .children(
-                        h.p.class("faint").children(own.stuck),
-                        MoveButton(h, { props: { subject: null, label: own.moveAgain, success: own.movingAgain } }),
-                      ),
+                    h.div(MoveButton(h, { props: { subject: null, label: own.moveAgain, success: own.movingAgain } })),
                 ),
                 Part(
                   h,

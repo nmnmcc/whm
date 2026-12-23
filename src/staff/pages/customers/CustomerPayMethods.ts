@@ -117,20 +117,17 @@ export const CustomerPayMethods = Html.component({
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerPayMethods", (customer) =>
         Loaded(h, words, h.queries.keepers, ({ gateways: keepers }) =>
           h.div.class("stack").children(
-            h.div.class("row-apart").children(
-              h.p.class("faint").children(texts.customers.payMethods.intro),
-              h.div.class("row").children(
-                ...Array.map(keepers, (gateway, index) =>
-                  AddButton(h, {
-                    key: gateway,
-                    props: {
-                      subject: { id: customer.id, gateway },
-                      label: keepers.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
-                      look: index === 0 ? "main" : "side",
-                    },
-                    onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
-                  }),
-                ),
+            h.div.class("row").children(
+              ...Array.map(keepers, (gateway, index) =>
+                AddButton(h, {
+                  key: gateway,
+                  props: {
+                    subject: { id: customer.id, gateway },
+                    label: keepers.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
+                    look: index === 0 ? "main" : "side",
+                  },
+                  onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
+                }),
               ),
             ),
             kept === "pending" && h.p.class("notice").attr("role", "status").children(own.pending),

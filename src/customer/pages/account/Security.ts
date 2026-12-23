@@ -245,7 +245,7 @@ export const Security = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint, autocomplete: "name" }),
+              fields.text(fields.cell("name"), { label: own.name, autocomplete: "name" }),
               fields.select(fields.cell("language"), {
                 label: profile.language,
                 hint: own.languageHint,
@@ -312,7 +312,6 @@ export const Security = Html.component({
           ({ slug }) => !Array.some(known, (identity) => identity.slug === slug),
         );
         return h.div.class("stack").children(
-          h.p(identities.intro),
           KeptOnes(
             h,
             identities.title,
@@ -343,7 +342,6 @@ export const Security = Html.component({
                   return fields.form(
                     fields.select(fields.cell("slug"), {
                       label: identities.service,
-                      hint: identities.connectHint,
                       options: Array.map(open, ({ name, slug }) => ({ value: slug, label: name })),
                     }),
                     fields.finish(identities.connect, back),
@@ -356,7 +354,6 @@ export const Security = Html.component({
 
       const changeApplications = (allowed: ReadonlyArray<AllowedApplication>) =>
         h.div.class("stack").children(
-          h.p(programs.intro),
           KeptOnes(
             h,
             programs.title,

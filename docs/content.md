@@ -90,7 +90,7 @@ case of trouble with a server that they use.
 
 ### How the servers are
 
-wsctl can look every minute whether a server works, as long as **Look at servers every minute** in **Setup →
+wsctl can look every minute whether a server works, as long as **Check servers every minute** in **Setup →
 Automation** is on. Enter at the server, under **Setup → Servers**:
 
 - **Name for customers**: by it the network status lists the server. Without it nobody but staff sees how it is.

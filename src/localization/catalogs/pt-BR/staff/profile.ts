@@ -3,13 +3,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const profile: StaffTexts["profile"] = {
   own: {
     name: "Nome",
-    nameHint: "Os clientes o veem ao lado das suas respostas aos chamados.",
+    nameHint: "Os clientes o veem ao lado das suas respostas aos chamados",
     language: "Idioma",
-    languageHint: "Destas páginas e dos e-mails que você recebe.",
+    languageHint: "Destas páginas e dos e-mails que você recebe",
     timeZone: "Fuso horário",
     timeZoneNone: "O do seu navegador",
     signature: "Assinatura nos chamados",
-    signatureHint: "Ela é acrescentada ao final de cada resposta sua.",
+    signatureHint: "Ela é acrescentada ao final de cada resposta sua",
     picture: "Foto",
     pictureHint:
       "Ela representa você no topo de cada página e na lista de contas de administrador. Uma imagem quadrada fica melhor.",
@@ -40,13 +40,13 @@ export const profile: StaffTexts["profile"] = {
     manual: "O que a API pode fazer (OpenAPI)",
     add: "Nova chave",
     description: "Para que serve?",
-    descriptionHint: "Para você distinguir suas chaves depois.",
+    descriptionHint: "Para você distinguir suas chaves depois",
     days: "Por quanto tempo vale",
     forDays: (days: string) => `${days} dias`,
     forever: "Até ser removida",
     networks: "De onde pode ser usada",
     networksHint:
-      "Um endereço ou rede por linha, como 203.0.113.7 ou 2001:db8::/32. Sem nenhum, a chave funciona de qualquer lugar.",
+      "Um endereço ou rede por linha, como 203.0.113.7 ou 2001:db8::/32. Sem nenhum, a chave funciona de qualquer lugar",
     permissions: "O que ela pode fazer",
     asOwn: "Tudo o que eu posso",
     asOwnHint:
@@ -67,6 +67,6 @@ export const profile: StaffTexts["profile"] = {
     lastUsedAt: "Último uso",
     never: "Nunca",
     question: (name: string) => `Remover a chave “${name}”?`,
-    consequence: "Os programas que a usam deixam de funcionar na hora.",
+    consequence: "Os programas que a usam deixam de funcionar na hora",
   },
 };

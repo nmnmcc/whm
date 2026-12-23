@@ -40,7 +40,6 @@ export const Files = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(own.intro),
             Loaded(h, words, h.queries.files, (files) =>
               Table(h, words, {
                 rows: files,

@@ -66,7 +66,6 @@ export const Website = Html.component({
               .class("stack")
               .children(
                 page.title(h.h1),
-                h.p(own.intro),
                 h.p(
                   own.websites,
                   " ",
@@ -79,7 +78,6 @@ export const Website = Html.component({
             Loaded(h, words, h.queries.products, (products) =>
               h.section.class("stack").children(
                 h.h2(own.prices),
-                h.p.class("faint").children(own.pricesHint),
                 h.ul.class("stack").children(
                   // Add-ons have no page in the store, and so no price to show elsewhere.
                   Array.flatMap(products, ({ id, name, place, retired }) =>
@@ -101,7 +99,7 @@ export const Website = Html.component({
             ),
             block(
               own.extensions,
-              own.extensionsHint,
+              null,
               `<table data-wsctl-extensions><thead><tr>${heading(own.extension)}${heading(own.register)}${heading(own.transfer)}${heading(own.renew)}</tr></thead></table>`,
             ),
             block(

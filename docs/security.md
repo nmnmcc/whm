@@ -69,8 +69,8 @@ with, and for those who are invited and want to use another address than the one
 ### Whose an address is
 
 Anybody can make an account with the address of somebody else. So wsctl always sends a link to a new address, and until
-it is opened by whoever is signed in with that address, the address says nothing about who they are. **Require a
-confirmed e-mail address** only decides whether they can order before. Without the confirmation
+it is opened by whoever is signed in with that address, the address says nothing about who they are. **Require a confirmed e-mail
+address for orders** only decides whether they can order before. Without the confirmation
 
 - staff cannot make another account for this address, as it would belong to somebody whom nobody knows,
 - a [ticket by mail](mail.md#tickets-by-mail) from this address is that of a visitor, and does not show up in the account,
@@ -119,8 +119,8 @@ Nobody can choose
 
 This counts for customers, their contacts and staff. Passwords that were chosen before stay as they are.
 
-**Staff can have a link sent to choose a new password**, as customers can. Switch that off if reading a mailbox must not be
-enough to get in: then a colleague sends the link from **Setup → Administrators**, or you use the
+Staff can have a link sent to choose a new password, as customers can, with **Password reset by mail for staff**. Switch
+that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Setup → Administrators**, or you use the
 [command line](operating.md#locked-out).
 
 ## Signing in

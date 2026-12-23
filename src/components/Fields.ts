@@ -349,7 +349,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
           sheets,
           choosing(enclosures, {
             label: common.files.add,
-            hint: `${roomIn(enclosures.value.limits)} ${common.files.drop}`,
+            hint: roomIn(enclosures.value.limits),
           }),
         );
   };

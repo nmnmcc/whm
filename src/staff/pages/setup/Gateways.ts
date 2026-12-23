@@ -86,13 +86,11 @@ export const Gateways = Html.component({
                   fields.translated(fields.cell("name"), { label: own.way.name, hint: own.way.nameHint }),
                   fields.integer(fields.cell("position"), {
                     label: texts.support.departments.position,
-                    hint: own.way.positionHint,
                   }),
-                  fields.checkbox(fields.cell("atOrder"), { label: own.way.atOrder, hint: own.way.atOrderHint }),
+                  fields.checkbox(fields.cell("atOrder"), { label: own.way.atOrder }),
                   taken !== null && h.p.class("notice").children(own.way.takes(words.format.list(taken))),
                   fields.optionalSelect(fields.cell("convertsTo"), {
                     label: own.way.convertsTo,
-                    hint: own.way.convertsToHint,
                     none: own.way.ownCurrency,
                     options: Array.map(currencies, ({ code }) => ({ value: code, label: code })),
                   }),
@@ -106,7 +104,7 @@ export const Gateways = Html.component({
         props: { title: texts.titles.Gateways },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: texts.setup.hub.about.Gateways }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.gateways, (accounts) =>
               h.div.class("stack").children(
                 !Array.some(accounts, ({ enabled }) => enabled) &&

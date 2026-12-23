@@ -136,7 +136,6 @@ export const MailSending = Html.component({
                   .class("notice notice-warn stack")
                   .children(
                     h.p.class("with-icon").children(Icon(h, "key"), h.strong(mailAccounts.waits)),
-                    h.p(mailAccounts.consentWaits),
                     h.p(h.a.attr("href", StaffRoute.MailAccount.href({ params: { id } })).children(address)),
                   ),
               Server: () => null,
@@ -181,7 +180,7 @@ export const MailSending = Html.component({
                         look: "main",
                         needs: "all",
                       }
-                    : { label: own.other, href: StaffRoute.MailAccounts.href() },
+                    : { label: texts.titles.MailAccounts, href: StaffRoute.MailAccounts.href() },
               }),
             ),
           );

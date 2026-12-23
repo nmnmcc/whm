@@ -75,7 +75,7 @@ export const PictureForm = Html.component({
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(
-            fields.files(fields.cell("enclosures"), { label: texts.titles.Pictures, hint: own.hint }),
+            fields.files(fields.cell("enclosures"), { label: texts.titles.Pictures }),
             fields.submit(own.add),
           );
         },

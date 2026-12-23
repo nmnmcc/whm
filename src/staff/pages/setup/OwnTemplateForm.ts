@@ -34,7 +34,7 @@ export const NameFields = <M>(
         hint: own.topicHint,
         options: Array.map(Topic.literals, (value) => ({ value, label: own.topics[value] })),
       }),
-    fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
+    fields.text(fields.cell("name"), { label: own.name }),
   );
 };
 

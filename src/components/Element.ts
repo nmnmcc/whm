@@ -13,6 +13,7 @@ import { Html } from "effect/ui/html";
 import { Element } from "#domain/Payments";
 
 import { Button } from "./Button.ts";
+import { loadScript } from "./Script.ts";
 import { Words } from "./Words.ts";
 
 /** What the form tells the page. */
@@ -53,6 +54,12 @@ const appearanceOf = (node: HTMLElement): Appearance => {
   return { theme: isDark ? "night" : "stripe", variables };
 };
 
+/**
+ * Stripe's script is loaded from Stripe, as only that one may see what is typed. The address has the version for which
+ * the types of `@stripe/stripe-js` are made, and changes with them.
+ */
+export const stripeScript = "https://js.stripe.com/endive/stripe.js";
+
 /** Stripe's form, which confirms each time that the page asks for it once more. */
 const StripeForm = Mount.makeStream(
   "StripeForm",
@@ -61,13 +68,10 @@ const StripeForm = Mount.makeStream(
     Stream.unwrap(
       Effect.gen(function* () {
         const { clientSecret, intent, locale, publishableKey, returnUrl } = first;
-        // Stripe's script is loaded from Stripe, as only that one may see what is typed.
-        const { loadStripe } = yield* Effect.promise(() => import("@stripe/stripe-js/pure"));
-        const stripe = yield* Effect.tryPromise({
-          try: () => loadStripe(publishableKey, { locale }),
-          catch: () => unavailable,
-        });
-        if (stripe === null) return Stream.make(unavailable);
+        // Another form may have loaded it before.
+        if (window.Stripe === undefined) yield* loadScript(stripeScript);
+        const stripe = window.Stripe?.(publishableKey, { locale });
+        if (stripe === undefined) return Stream.make(unavailable);
         const elements: StripeElements = stripe.elements({ clientSecret, appearance: appearanceOf(node) });
         const form = elements.create("payment");
         yield* Effect.acquireRelease(

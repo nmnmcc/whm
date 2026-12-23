@@ -170,7 +170,6 @@ export const DomainForms = Html.component({
             const fields = Fields.of(h, words, form);
             const fixed = Array.filter(domain.registryFields, ({ isChangeable }) => !isChangeable);
             return fields.form(
-              h.p(own.registry.hint),
               Array.isReadonlyArrayNonEmpty(fixed) &&
                 h.p.children(
                   own.registry.fixed(words.format.list(Array.map(fixed, ({ name }) => words.translate(name)))),

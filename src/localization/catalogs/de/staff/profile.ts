@@ -3,13 +3,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const profile: StaffTexts["profile"] = {
   own: {
     name: "Name",
-    nameHint: "Es steht bei Ihren Antworten auf Anfragen.",
+    nameHint: "Es steht bei Ihren Antworten auf Anfragen",
     language: "Sprache",
-    languageHint: "Für diese Seiten und für die E-Mails, die Sie bekommen.",
+    languageHint: "Für diese Seiten und für die E-Mails, die Sie bekommen",
     timeZone: "Zeitzone",
     timeZoneNone: "Die Ihres Browsers",
     signature: "Signatur in Anfragen",
-    signatureHint: "Sie steht unter jeder Ihrer Antworten.",
+    signatureHint: "Sie steht unter jeder Ihrer Antworten",
     picture: "Bild",
     pictureHint:
       "Es steht für Sie über jeder Seite und in der Liste der Administrationskonten. Ein quadratisches Bild wirkt am besten.",
@@ -40,13 +40,13 @@ export const profile: StaffTexts["profile"] = {
     manual: "Was die API kann (OpenAPI)",
     add: "Neuer Schlüssel",
     description: "Wofür ist er?",
-    descriptionHint: "Damit Sie Ihre Schlüssel später auseinanderhalten können.",
+    descriptionHint: "Damit Sie Ihre Schlüssel später auseinanderhalten können",
     days: "Wie lange er gilt",
     forDays: (days: string) => `${days} Tage`,
     forever: "Bis er entfernt wird",
     networks: "Von wo er benutzt werden darf",
     networksHint:
-      "Eine Adresse oder ein Netz pro Zeile, etwa 203.0.113.7 oder 2001:db8::/32. Ohne Angabe funktioniert der Schlüssel von überall.",
+      "Eine Adresse oder ein Netz pro Zeile, etwa 203.0.113.7 oder 2001:db8::/32. Ohne Angabe funktioniert der Schlüssel von überall",
     permissions: "Was er darf",
     asOwn: "Alles, was ich darf",
     asOwnHint:
@@ -67,6 +67,6 @@ export const profile: StaffTexts["profile"] = {
     lastUsedAt: "Zuletzt benutzt",
     never: "Noch nie",
     question: (name: string) => `Schlüssel „${name}“ entfernen?`,
-    consequence: "Programme, die ihn benutzen, können ab sofort nichts mehr tun.",
+    consequence: "Programme, die ihn benutzen, können ab sofort nichts mehr tun",
   },
 };

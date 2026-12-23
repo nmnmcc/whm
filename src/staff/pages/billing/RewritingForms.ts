@@ -58,7 +58,7 @@ export const RewritingForms = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, today } = words;
-      const { corrections, invoice: own } = texts.billing;
+      const { corrections, invoice: own, lines } = texts.billing;
       const { invoice, open } = h.props;
       const { id } = invoice;
       const { currency } = invoice.total;
@@ -102,7 +102,7 @@ export const RewritingForms = Html.component({
                   ...(Array.some(billed, ({ coversTime }) => coversTime) ? { linesHint: own.editHint } : {}),
                 },
               ),
-              fields.text(fields.cell("reason"), { label: corrections.reason, hint: corrections.reasonHint }),
+              fields.text(fields.cell("reason"), { label: corrections.reason }),
               fields.finish(own.replace, back),
             );
           },
@@ -117,7 +117,7 @@ export const RewritingForms = Html.component({
             return fields.form(
               h.p(own.splitHint),
               fields.checks(fields.cell("lines"), {
-                label: own.splitLines,
+                label: lines.title,
                 options: Array.map(billed, ({ amount, description, id: value }) => ({
                   value,
                   label: `${description} · ${format.money({ amount, currency })}`,

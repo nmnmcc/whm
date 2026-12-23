@@ -71,7 +71,7 @@ services, domains and support. Mails about signing in go to the person alone.
 In **Mails** of their account they read again what was sent to it and to its contacts. Each mail stands there once, with everybody
 who got it, and is found by its subject, by an address or by its kind.
 
-With **Customers choose their mails** in the settings, the owner of an account says in it which kinds go to its address. What
+With **Choice of mails by customers** in the settings, the owner of an account says in it which kinds go to its address. What
 staff write to somebody by hand goes in any case. Mails about domains still go to the account if no contact gets copies of
 them, as a domain can be lost if nobody reads them.
 
@@ -390,7 +390,7 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - An answer is known by the number of the ticket in its subject, such as `[#TK2NJGA4]`, or else by what its headers say that it
   answers. It is added at once if its sender has a part in that ticket. From anyone else it
   [waits for the staff](#mails-from-others).
-- It opens a closed ticket again. Switch off **A mail opens a closed ticket again** in **Setup → Support** to have
+- It opens a closed ticket again. Switch off **Reopen closed tickets by mail** in **Setup → Support** to have
   it refused instead. Its sender is told to write a new message.
 - A message that answers no ticket opens a new one, unless the department takes no **New tickets by mail**. Then its
   sender is told to write on your website.
@@ -403,7 +403,7 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
   to each other without end.
 - Attachments of a type or size that you do not allow are left out. The text is taken all the same.
 - A confirmation goes to the sender, for at most five tickets within an hour.
-- With **Copies to those whom a mail names in Cc** in the settings, these people get the answers as well and can write to the
+- With **Copies to Cc addresses of mails** in the settings, these people get the answers as well and can write to the
   ticket, up to 20 of them. They hear nothing before someone of the staff has answered. This works only for mails of which your
   mail server notes in `Authentication-Results` that DMARC has passed: anybody could write under the address of a customer
   otherwise, and have your answers sent to themselves. Customers can also name such people
@@ -415,7 +415,7 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 
 - **New ticket** and **Answer** lead to the ticket. There, **Whole mail** leads back, for example to what was left out below
   an answer.
-- **Waits in a ticket**: its sender [has no part there](#mails-from-others).
+- **Held**: its sender [has no part there](#mails-from-others).
 - **Ignored**: a program wrote it, it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
 - **Refused**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.

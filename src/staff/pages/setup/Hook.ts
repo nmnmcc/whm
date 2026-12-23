@@ -131,18 +131,14 @@ export const Hook = Html.component({
 
         const secrets = h.section.class("card stack").children(
           h.h2(own.signature),
-          h.p(own.signatureHint),
           fresh !== null &&
             FreshSecret(h, texts, fresh.secret, Button(h, { label: own.onward, onPress: Message.Kept() })),
           hook.hasFormerSecret
             ? h.div.class("stack").children(h.p(own.former), ForgetButton(h, { props: { subject, label: own.forget } }))
-            : h.div.class("stack").children(
-                h.p(own.renewHint),
-                RenewButton(h, {
-                  props: { subject, label: own.renew },
-                  onEmit: { Done: ({ result }) => Message.Renewed({ fresh: result }) },
-                }),
-              ),
+            : RenewButton(h, {
+                props: { subject, label: own.renew },
+                onEmit: { Done: ({ result }) => Message.Renewed({ fresh: result }) },
+              }),
         );
 
         const deliveries = h.section.class("stack").children(
@@ -220,7 +216,7 @@ export const Hook = Html.component({
                 mayChange && deliveries,
                 mayChange &&
                   h.section.class("card stack").children(
-                    h.h2(own.tells),
+                    h.h2(own.events),
                     EditForm(h, {
                       props: { subject, initial: filled(hook) },
                       view: (form) => {
@@ -235,7 +231,6 @@ export const Hook = Html.component({
                 mayChange &&
                   h.section.class("card stack").children(
                     h.h2(own.redirect),
-                    h.p(own.redirectHint),
                     RedirectForm(h, {
                       props: { subject, initial: leadingTo[channel] },
                       view: (form) => {

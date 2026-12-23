@@ -3,13 +3,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const profile: StaffTexts["profile"] = {
   own: {
     name: "名前",
-    nameHint: "お問い合わせへの返信に表示されます。",
+    nameHint: "お問い合わせへの返信に表示されます",
     language: "言語",
-    languageHint: "このサイトと、あなたに届くメールの言語です。",
+    languageHint: "このサイトと、あなたに届くメールの言語です",
     timeZone: "タイムゾーン",
     timeZoneNone: "ブラウザーの設定に合わせる",
     signature: "お問い合わせの署名",
-    signatureHint: "あなたの回答すべての末尾に付きます。",
+    signatureHint: "あなたの回答すべての末尾に付きます",
     picture: "写真",
     pictureHint: "すべてのページの上部と管理者の一覧で、あなたを表します。正方形の画像がきれいに見えます。",
     pictureSave: "写真を設定",
@@ -39,7 +39,7 @@ export const profile: StaffTexts["profile"] = {
     manual: "API でできること（OpenAPI）",
     add: "新しいキー",
     description: "用途",
-    descriptionHint: "後でキーを見分けるための名前です。",
+    descriptionHint: "後でキーを見分けるための名前です",
     days: "有効期間",
     forDays: (days: string) => `${days} 日間`,
     forever: "削除するまで",
@@ -65,6 +65,6 @@ export const profile: StaffTexts["profile"] = {
     lastUsedAt: "最終使用日時",
     never: "未使用",
     question: (name: string) => `キー「${name}」を削除しますか？`,
-    consequence: "このキーを使うプログラムは、すぐに動作しなくなります。",
+    consequence: "このキーを使うプログラムは、すぐに動作しなくなります",
   },
 };

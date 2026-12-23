@@ -59,13 +59,13 @@ export const CorrectionForms = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages, today } = words;
       const { document } = messages;
-      const own = texts.billing.corrections;
+      const { corrections: own, lines: ownLines } = texts.billing;
       const { invoice, open } = h.props;
       const { id } = invoice;
       const { currency } = invoice.total;
       const back = StaffRoute.Invoice.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
-      const reason = { label: own.reason, hint: own.reasonHint };
+      const reason = { label: own.reason };
 
       const crediting = () => {
         const billed = pipe(
@@ -115,7 +115,7 @@ export const CorrectionForms = Html.component({
                     ]),
                 },
                 {
-                  label: own.lines,
+                  label: ownLines.title,
                   options: Array.map(billed, ({ description, id: value, rest }) => ({
                     value,
                     label: `${description} · ${format.money({ amount: rest, currency })}`,
@@ -134,7 +134,7 @@ export const CorrectionForms = Html.component({
               ),
               fields.text(fields.cell("reason"), reason),
               Array.some(chosen, ({ cell, line }) => line.coversTime && cell.value.amount === line.rest) &&
-                TimeField(fields, texts, fields.cell("time"), { label: own.time }),
+                TimeField(fields, texts, fields.cell("time")),
               fields.checkbox(fields.cell("notify"), { label: own.notify }),
               fields.finish(own.credit, back),
             );
@@ -157,7 +157,6 @@ export const CorrectionForms = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              h.p(own.debitHint),
               LineFields(h, { texts, visit, words }, form, fields.cell("lines"), {
                 currency,
                 language: invoice.language,

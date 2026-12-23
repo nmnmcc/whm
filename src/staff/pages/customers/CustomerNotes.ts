@@ -112,22 +112,19 @@ export const CustomerNotes = Html.component({
           Loaded(h, words, h.queries.colleagues, (colleagues) =>
             fields.writing(fields.cell("text"), {
               label: own.text,
-              hint: own.textHint,
               rows: 5,
               isOwn: true,
               ready: [mentionsOf(texts, colleagues, visit.session?.id)],
             }),
           ),
-          fields.checkbox(fields.cell("sticky"), { label: own.stick, hint: own.stickHint }),
+          fields.checkbox(fields.cell("sticky"), { label: own.stick }),
           fields.finish(common.save, StaffRoute.CustomerNotes.href({ params })),
         );
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerNotes", (customer) =>
         Loaded(h, words, h.queries.notes, (notes) =>
           h.div.class("stack").children(
-            h.div
-              .class("row-apart")
-              .children(h.p(own.intro), Opening(h, { props: { ...adding, look: "main", icon: "add" } })),
+            h.div.class("row").children(Opening(h, { props: { ...adding, look: "main", icon: "add" } })),
             Editing(h, search.edit, notes, {
               adding: {
                 title: own.add,

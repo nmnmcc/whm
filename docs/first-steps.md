@@ -35,8 +35,8 @@ there are, with **Undo** and **Save** beside it. Whoever leaves the page before 
 links to its parts.
 
 Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. wsctl reminds, charges
-and suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services that stay
-unpaid** is off at first.
+and suspends by these rules from the first day, and it deletes only what you tell it to: **Delete unpaid
+services** is off at first.
 
 ## 2. Taxes
 

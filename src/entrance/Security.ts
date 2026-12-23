@@ -210,7 +210,6 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
 
       const changePasskeys = () =>
         h.div.class("stack").children(
-          h.p(passkeys.intro),
           Array.isReadonlyArrayNonEmpty(own.passkeys) &&
             KeptOnes(
               h,

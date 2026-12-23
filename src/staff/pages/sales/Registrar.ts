@@ -77,7 +77,7 @@ export const Registrar = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { domain: own, domains, shownHint, state } = texts.sales;
+      const { domain: own, domains, state } = texts.sales;
       const { format } = words;
       const { actions, id } = h.props;
       const may = new Set(actions);
@@ -142,7 +142,6 @@ export const Registrar = Html.component({
               }).key(part),
           ),
         ),
-        may.has("sync") && h.p.class("faint small").children(own.syncHint),
         may.has("sync") &&
           h.section.class("stack").children(
             h.h3(own.known),
@@ -161,12 +160,7 @@ export const Registrar = Html.component({
             ),
           ),
         may.has("authCode") &&
-          Facts(h, [
-            [
-              own.authCode,
-              TransferCode(h, { props: { id, label: own.showAuthCode, hint: shownHint, nothing: own.mailed } }),
-            ],
-          ]),
+          Facts(h, [[own.authCode, TransferCode(h, { props: { id, label: own.showAuthCode, nothing: own.mailed } })]]),
         (may.has("release") || may.has("removal")) && Leaving(h, { props: { id, name: h.props.name, actions } }),
       );
     },

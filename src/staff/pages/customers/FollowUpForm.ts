@@ -61,7 +61,7 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
   choices: Choices,
   writing: Writes<M>,
 ) => {
-  const { campaigns, customers, setup } = texts;
+  const { campaigns, customers } = texts;
   const own = campaigns.followUps;
   const fields = Fields.of(h, words, form);
   const conditions = fields.cell("conditions");
@@ -70,8 +70,8 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
   const isMarketing = fields.cell("isMarketing");
   const { value } = moment;
   return fields.form(
-    fields.text(fields.cell("name"), { label: setup.name, hint: campaigns.nameHint }),
-    fields.checkbox(fields.cell("enabled"), { label: own.enabled, hint: own.enabledHint }),
+    fields.text(fields.cell("name"), { label: campaigns.name }),
+    fields.checkbox(fields.cell("enabled"), { label: own.enabled }),
     h.div.class("stack").children(
       h.div.class("row").children(
         fields.select(

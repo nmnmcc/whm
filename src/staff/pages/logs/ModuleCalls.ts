@@ -85,7 +85,6 @@ export const ModuleCalls = Html.component({
             [texts.logs.when, Moment(h, words, createdAt)],
             [own.result, stateOf(call)],
           ]),
-          failed && h.p(own.advice),
           failed &&
             Option.match(place, {
               onNone: () => null,
@@ -102,7 +101,7 @@ export const ModuleCalls = Html.component({
         props: { title: texts.titles.ModuleCalls },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.intro }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.calls, (calls) =>
               Panes(h, {
                 list: (isWide) =>
@@ -150,7 +149,7 @@ export const ModuleCalls = Html.component({
                   { onNone: () => null, onSome: Entry },
                 ),
                 back: { label: texts.logs.toList, href: StaffRoute.ModuleCalls.href({ search: list }) },
-                none: own.none,
+                none: texts.logs.noneOpen,
               }),
             ),
           ),

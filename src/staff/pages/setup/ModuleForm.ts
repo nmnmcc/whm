@@ -9,7 +9,7 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import { Front } from "#components/Front";
-import { Icon, type IconName } from "#components/Icon";
+import type { IconName } from "#components/Icon";
 import { Lines } from "#components/Lines";
 import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
@@ -122,8 +122,7 @@ export const AccountInputs = <M, Name extends string, Before extends View.Childr
   },
 ) => {
   const fields = Fields.of(h, words, form);
-  const own = texts.setup.modules;
-  const isTried = Array.some(inputs, ({ input }) => input._tag === "Secret");
+  const hasSecret = Array.some(inputs, ({ input }) => input._tag === "Secret");
   const { settings } = form.whole.value;
   // What is stored was entered for the server that stood there, so another one needs its own.
   const isElsewhere = Array.some(
@@ -137,10 +136,13 @@ export const AccountInputs = <M, Name extends string, Before extends View.Childr
       before,
     }),
     fields.checkbox(fields.cell("enabled"), enabled),
-    isTried && form.whole.value.enabled && h.p.class("notice").children(Icon(h, "plug"), h.span(own.tried)),
-    isTried &&
+    hasSecret &&
       account.settings !== null &&
-      h.p(h.a.attr("href", StaffRoute.ModuleCalls.href({ search: { module: account.name } })).children(own.calls)),
+      h.p(
+        h.a
+          .attr("href", StaffRoute.ModuleCalls.href({ search: { module: account.name } }))
+          .children(texts.titles.ModuleCalls),
+      ),
     fields.finish(words.messages.common.save, href),
   );
 };

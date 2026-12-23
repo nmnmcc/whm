@@ -108,7 +108,7 @@ export const PayMethods = Html.component({
       const { texts, visit, words } = h.reads;
       const { common } = words.messages;
       const own = common.payMethods;
-      const { empty, intro, perInvoice } = texts.billing.payMethods;
+      const { empty, perInvoice } = texts.billing.payMethods;
       const { add, edit, kept } = h.props.route.search;
       const all = AsyncResult.all({ keepers: h.queries.keepers, methods: h.queries.methods });
 
@@ -139,7 +139,7 @@ export const PayMethods = Html.component({
               );
               const editing = Option.getOrNull(Array.findFirst(methods, ({ id }) => id === edit));
               return h.div.class("stack").children(
-                Head(h, { title, about: intro, actions: Array.isReadonlyArrayEmpty(methods) ? [] : adding }),
+                Head(h, { title, actions: Array.isReadonlyArrayEmpty(methods) ? [] : adding }),
                 kept === "pending" && h.p.class("notice").attr("role", "status").children(own.pending),
                 kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(own.failed),
                 Front(h, {

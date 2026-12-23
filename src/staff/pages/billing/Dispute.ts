@@ -108,11 +108,10 @@ export const Dispute = Html.component({
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                h.p(own.answerHint),
                 ...Array.map(order, (key) =>
                   isShort(key)
-                    ? fields.text(fields.cell(key), own.evidence[key])
-                    : fields.area(fields.cell(key), { ...own.evidence[key], rows: 4 }),
+                    ? fields.text(fields.cell(key), { label: own.evidence[key] })
+                    : fields.area(fields.cell(key), { label: own.evidence[key], rows: 4 }),
                 ),
                 fields.checkbox(fields.cell("submit"), { label: own.submit, hint: own.submitHint }),
                 fields.finish(common.save, back),
@@ -197,10 +196,7 @@ export const Dispute = Html.component({
                     h.h2(own.evidenceTitle),
                     Facts(
                       h,
-                      Array.map(written, (key) => [
-                        own.evidence[key].label,
-                        h.div.class("written").children(evidence[key]),
-                      ]),
+                      Array.map(written, (key) => [own.evidence[key], h.div.class("written").children(evidence[key])]),
                     ),
                   ),
               ),

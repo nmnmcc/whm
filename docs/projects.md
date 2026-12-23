@@ -65,7 +65,7 @@ whoever is named watch it by themselves. **What happened** on the page of a proj
 
 ## What customers see
 
-Under **Setup → Projects**, **Show customers their projects** lets each customer see their own projects, with their status,
+Under **Setup → Projects**, **Projects visible to customers** lets each customer see their own projects, with their status,
 due day and progress, under **Projects** in their account. You choose what else they see: the tasks, the time worked, the
 files, and the messages to them. Notes of staff are never among them, and the projects of others are not there for them.
 The contacts of an account see the projects if the owner lets them, as with the other parts of the account.

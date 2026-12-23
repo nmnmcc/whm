@@ -169,9 +169,7 @@ export const Service = Html.component({
           [sales.username, service.username === "" ? null : h.code(service.username)],
           [
             own.storedPassword,
-            service.hasPassword
-              ? StoredPassword(h, { props: { id, label: own.showPassword, hint: sales.shownHint } })
-              : null,
+            service.hasPassword ? StoredPassword(h, { props: { id, label: own.showPassword } }) : null,
           ],
         ] as const;
         const hasAccount = Array.some(account, ([, value]) => value !== null && value !== "");
@@ -320,7 +318,7 @@ export const Service = Html.component({
                         words,
                         keptFactsWith(words, service.fields, ({ key }) =>
                           FieldPassword(h, {
-                            props: { id: { id, key }, label: own.showPassword, hint: sales.shownHint },
+                            props: { id: { id, key }, label: own.showPassword },
                           }),
                         ),
                       ),

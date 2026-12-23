@@ -166,13 +166,12 @@ export const AccountSection = <M, Whole extends object>(
           href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
         }),
       ),
-      h.p.class("faint").children(provider === null ? own.account.hint : register.elsewhere(provider)),
+      provider !== null && h.p.class("faint").children(register.elsewhere(provider)),
       provider === null &&
         Array.isReadonlyArrayNonEmpty(visit.site.signInWith) &&
         Elsewhere(h, { props: { next: CustomerRoute.Checkout.href() } }),
       fields.text(Form.at(account, "name"), {
         label: profile.name,
-        hint: profile.nameHint,
         autocomplete: "name",
       }),
       fields.text(Form.at(account, "email"), {

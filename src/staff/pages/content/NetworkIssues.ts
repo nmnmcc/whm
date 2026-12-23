@@ -120,11 +120,10 @@ export const NetworkIssues = Html.component({
             fields.optionalSelect(fields.cell("serverId"), {
               label: own.server,
               none: own.noServer,
-              hint: own.serverHint,
               options: Array.map(servers, ({ id, name }) => ({ value: id, label: name })),
             }),
           fields.moment(fields.cell("startsAt"), { label: own.startsAt }),
-          fields.optionalMoment(fields.cell("endsAt"), { label: own.endsAt, hint: own.endsAtHint }),
+          fields.optionalMoment(fields.cell("endsAt"), { label: own.endsAt }),
           fields.finish(common.save, StaffRoute.NetworkIssues.href()),
         );
 
@@ -200,8 +199,8 @@ export const NetworkIssues = Html.component({
                             label: common.remove,
                             look: "text",
                             doubt: {
-                              question: articles.question(words.translate(title)),
-                              consequence: own.consequence,
+                              question: texts.catalog.question(words.translate(title)),
+                              consequence: texts.catalog.consequence,
                             },
                           },
                         }),

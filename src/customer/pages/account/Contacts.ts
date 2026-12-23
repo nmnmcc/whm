@@ -13,7 +13,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Status, Cut, Moment } from "#components/Show";
+import { Cut, Moment, Status } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -119,7 +119,6 @@ export const Contacts = Html.component({
           h.section.class("stack").children(
             Head(h, {
               title: page.title(h.h1),
-              about: own.intro,
               actions: [
                 Opening(h, {
                   key: "invite",
@@ -152,7 +151,6 @@ export const Contacts = Html.component({
                         view: (form) => {
                           const fields = Fields.of(h, words, form);
                           return fields.form(
-                            h.p(own.inviteHint),
                             fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
                             PermissionFields(h, words, fields, fields.cell("permissions"), own),
                             fields.finish(own.sendInvitation, back),

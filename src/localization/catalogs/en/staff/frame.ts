@@ -53,5 +53,5 @@ export const frame = {
   },
   /** What a number beside a link means, for whoever does not see where it stands. */
   waiting: (count: string) => `Waiting: ${count}`,
-  closed: "The pages for customers are closed.",
+  closed: "The pages for customers are closed",
 };

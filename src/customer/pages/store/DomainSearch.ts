@@ -212,10 +212,6 @@ export const DomainSearch = Html.component({
                         (Array.isReadonlyArrayNonEmpty(all) || AsyncResult.isSuccess(h.queries.ideas)) &&
                           Finds(h, words, store, { currency, domains: all }, action),
                         !AsyncResult.isSuccess(h.queries.ideas) && Loaded(h, words, h.queries.ideas, () => h.div()),
-                        Array.some(all, ({ state }) => state === "unknown") &&
-                          h.p.class("faint small").children(domain.unknownHint),
-                        Array.some(all, ({ premium }) => premium !== null) &&
-                          h.p.class("faint small").children(domain.premiumHint),
                       );
                   }),
                 ),

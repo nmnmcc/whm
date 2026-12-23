@@ -131,11 +131,10 @@ export const PaymentStep = Html.component({
                 }),
               ),
           ),
-          Array.isReadonlyArrayEmpty(chosen) && h.p(payment.text),
           Array.isReadonlyArrayEmpty(chosen) &&
             Lines(
               h,
-              payment.title,
+              payment,
               // What works at once comes first.
               pipe(
                 gateways,

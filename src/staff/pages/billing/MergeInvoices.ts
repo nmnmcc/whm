@@ -88,7 +88,7 @@ export const MergeInvoices = Html.component({
                       return fields.form(
                         h.p(own.hint),
                         fields.checks(fields.cell("invoices"), {
-                          label: own.choose,
+                          label: titles.Invoices,
                           options: Array.map(entries, ({ balance, dueOn, id, number }) => ({
                             value: id,
                             label: `${number} · ${format.money(balance)} · ${format.day(dueOn)}`,

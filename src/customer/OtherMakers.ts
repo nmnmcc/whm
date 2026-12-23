@@ -177,7 +177,7 @@ export const OtherMakers = Html.component({
               .popover("manual", isOpen)
               .children(
                 h.h2(others.title),
-                h.p(others.text(visit.site.companyName, names)),
+                h.p(others.text(names)),
                 privacyUrl !== null && h.p(h.a.attr("href", privacyUrl).children(privacy)),
                 // Saying no is as easy as saying yes.
                 h.div

@@ -17,8 +17,8 @@ export const shared: SharedMessages = {
   entrance,
   machine: {
     title: "机器",
-    reinstallQuestion: (name) => `要重装 ${name} 吗？`,
-    reinstallConsequence: "其磁盘上的所有内容都会被删除，并按创建时的样子重新安装。地址保持不变。",
+    reinstallQuestion: (name) => `重装 ${name}`,
+    reinstallConsequence: "删除磁盘上的全部数据，保留地址",
   },
   registry,
   rule,

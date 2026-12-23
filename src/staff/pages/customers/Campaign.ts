@@ -152,7 +152,6 @@ export const Campaign = Html.component({
           const starting = h.section.class("card stack").children(
             h.h2(own.start),
             Fit(h, { props: Struct.pick(campaign, ["conditions", "isMarketing"]) }),
-            h.p(own.startHint),
             StartForm(h, {
               props: { subject: id, initial: { at: null } },
               view: (form) => {

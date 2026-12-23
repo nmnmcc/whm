@@ -127,7 +127,6 @@ export const Payment = Html.component({
             h.div(QrCode(h, { label: own.scan.label, text: code })),
             Facts(h, [[document.amount, format.money(amount)]]),
             expiresAt !== null && h.p.class("small").children(own.scan.until(format.time(expiresAt))),
-            h.p.class("small faint").attr("role", "status").children(own.scan.waiting),
           );
       };
       const transfer = ({ amount, number, text }: typeof Instructions.Type) => {
@@ -145,7 +144,6 @@ export const Payment = Html.component({
             ],
             [own.transfer.number, Copyable(h, { key: "number", props: { text: number } })],
           ]),
-          h.p.class("small faint").children(own.transfer.hint),
         );
       };
       return h.div.class("stack").children(

@@ -71,7 +71,6 @@ export const OwnWords = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(own.intro),
             h.nav
               .class("tabs")
               .attr("aria-label", common.language)

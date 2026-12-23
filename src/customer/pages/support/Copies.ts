@@ -93,7 +93,6 @@ export const Copies = Html.component({
                     const chosen = Array.filter(cell.value, isContact);
                     const others = Array.filter(cell.value, Predicate.not(isContact));
                     return fields.form(
-                      h.p.children(own.hint),
                       Array.isReadonlyArrayNonEmpty(contacts) &&
                         fields.composed(
                           { ...cell, path: "contacts" },

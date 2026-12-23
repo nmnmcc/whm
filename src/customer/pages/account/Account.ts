@@ -198,7 +198,6 @@ export const Account = Html.component({
                   "name",
                   fields.text(fields.cell("name"), {
                     label: profile.name,
-                    hint: profile.nameHint,
                     autocomplete: "name",
                   }),
                 ),
@@ -277,7 +276,6 @@ export const Account = Html.component({
               return fields.form(
                 fields.text(fields.cell("email"), {
                   label: emailTexts.next,
-                  hint: addressTexts.hint,
                   type: "email",
                   autocomplete: "email",
                 }),

@@ -135,8 +135,7 @@ export const TaxRules = Html.component({
                 ),
               ),
           }),
-          canFollow({ area, country }) &&
-            fields.checkbox(fields.cell("follows"), { label: own.follows, hint: own.followsHint }),
+          canFollow({ area, country }) && fields.checkbox(fields.cell("follows"), { label: own.follows }),
           fields.radios(
             {
               path: "level",
@@ -145,7 +144,6 @@ export const TaxRules = Html.component({
             },
             {
               label: own.level,
-              hint: own.levelHint,
               options: [
                 { value: "1", label: levels[1] },
                 { value: "2", label: levels[2] },
@@ -188,7 +186,6 @@ export const TaxRules = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              about: setup.hub.about.TaxRules,
               actions: [
                 isIncomplete &&
                   LinkButton(h, {
@@ -287,7 +284,6 @@ export const TaxRules = Html.component({
                           },
                         ],
                       }),
-                      h.p.class("faint small").children(own.intro),
                     ),
               ),
             ),

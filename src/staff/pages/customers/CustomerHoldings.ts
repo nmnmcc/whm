@@ -106,7 +106,6 @@ export const CustomerHoldings = Html.component({
                   ]),
               },
               h.div.class("stack-l stack").children(
-                visit.may("services.change") && h.p(own.intro),
                 h.section.class("stack").children(
                   h.h2(titles.Services),
                   List(h, words, texts, {

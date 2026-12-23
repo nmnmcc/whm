@@ -124,7 +124,7 @@ export const Download = Html.component({
                       subject: id,
                       label: words.messages.common.remove,
                       look: "bad",
-                      doubt: { question: articles.question(name), consequence: own.consequence },
+                      doubt: { question: texts.catalog.question(name), consequence: texts.catalog.consequence },
                     },
                     onEmit: { Done: () => Message.Removed() },
                   }),

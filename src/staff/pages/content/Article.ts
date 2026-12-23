@@ -125,7 +125,6 @@ export const Article = Html.component({
                     Unfold(
                       h,
                       own.counts,
-                      h.p.class("faint small").children(own.countsHint),
                       CountsForm(h, {
                         props: { subject: id, initial: { views, useful, useless } },
                         view: (form) => {
@@ -146,7 +145,7 @@ export const Article = Html.component({
                       subject: id,
                       label: words.messages.common.remove,
                       look: "bad",
-                      doubt: { question: own.question(name), consequence: own.consequence },
+                      doubt: { question: texts.catalog.question(name), consequence: texts.catalog.consequence },
                     },
                     onEmit: { Done: () => Message.Removed() },
                   }),

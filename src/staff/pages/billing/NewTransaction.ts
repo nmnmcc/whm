@@ -168,7 +168,6 @@ export const NewTransaction = Html.component({
                         Array.isReadonlyArrayNonEmpty(owed) &&
                           fields.checks(invoices, {
                             label: own.invoices,
-                            hint: own.invoicesHint,
                             options: Array.map(owed, ({ balance, dueOn, id: value, number }) => ({
                               value,
                               label: own.owed(number ?? "", format.money(balance), format.day(dueOn)),
@@ -181,7 +180,7 @@ export const NewTransaction = Html.component({
                           ),
                           [own.rest, format.money({ amount: rest, currency })],
                         ]),
-                        fields.checkbox(fields.cell("asCredit"), { label: own.asCredit, hint: own.notedHint }),
+                        fields.checkbox(fields.cell("asCredit"), { label: own.asCredit }),
                         fields.finish(words.messages.common.save, back),
                       );
                     },
@@ -208,7 +207,7 @@ export const NewTransaction = Html.component({
                           },
                           currency,
                         ),
-                        fields.checkbox(fields.cell("fromCredit"), { label: own.fromCredit, hint: own.notedHint }),
+                        fields.checkbox(fields.cell("fromCredit"), { label: own.fromCredit }),
                         fields.finish(words.messages.common.save, back),
                       );
                     },
@@ -222,7 +221,7 @@ export const NewTransaction = Html.component({
                       .children(
                         page.title(h.h1),
                         Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
-                        h.p(isOut ? own.payOutHint : own.receiveHint),
+                        isOut && h.p(billing.refunding.externalHint),
                         !isOut &&
                           visit.may("billing.refunds") &&
                           h.p(

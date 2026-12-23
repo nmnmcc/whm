@@ -62,7 +62,6 @@ export const ProductField = <M, Whole extends object>(
               },
               {
                 label: billing.billables.fromProduct,
-                hint: billing.billables.fromProductHint,
                 options: Array.map(choices, ({ key, offer: { cycle, name, price } }) => ({
                   value: key,
                   label: billing.billables.offer(

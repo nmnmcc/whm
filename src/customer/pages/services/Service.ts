@@ -102,7 +102,9 @@ export const Service = Html.component({
               h.p(cancellation === "immediate" || nextDue === null ? own.endsNow : own.endsOn(format.day(nextDue))),
               cancellation === "end_of_period" &&
                 may("support") &&
-                h.a.attr("href", CustomerRoute.NewTicket.href({ search: { service: id } })).children(own.keep),
+                h.a
+                  .attr("href", CustomerRoute.NewTicket.href({ search: { service: id } }))
+                  .children(texts.titles.NewTicket),
             ),
       ];
 

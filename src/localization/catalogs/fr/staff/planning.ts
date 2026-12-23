@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
-    intro: "Ce qui arrive à échéance chaque jour, et les événements que toute l’équipe voit.",
+    intro: "Ce qui arrive à échéance chaque jour, et les événements que toute l’équipe voit",
     edit: "Modifier l’événement",
     views: {
       month: "Mois",
@@ -21,7 +21,7 @@ export const planning: StaffTexts["planning"] = {
       Domain: "Domaines",
     },
     more: (count) => `${count.text} de plus`,
-    nothing: "Rien ce jour-là.",
+    nothing: "Rien ce jour-là",
     title: "Titre",
     text: "Détails",
     startsOn: "Premier jour",
@@ -41,9 +41,9 @@ export const planning: StaffTexts["planning"] = {
       yearly: "Tous les ans",
     },
     until: "Pour la dernière fois d’ici au",
-    untilHint: "Laissez ce champ vide si la répétition n’a pas de fin.",
+    untilHint: "Laissez ce champ vide si la répétition n’a pas de fin",
     question: (title) => `Supprimer « ${title} » ?`,
-    consequence: "L’événement disparaît pour tout le monde, avec toutes ses répétitions.",
+    consequence: "L’événement disparaît pour tout le monde, avec toutes ses répétitions",
   },
   todos: {
     intro:
@@ -59,10 +59,10 @@ export const planning: StaffTexts["planning"] = {
     status: "Statut",
     open: "Tout ce qui n’est pas fait",
     late: "En retard",
-    none: "Il n’y a rien à faire.",
+    none: "Il n’y a rien à faire",
     domain: "Domaine",
     question: (title: string) => `Supprimer « ${title} » ?`,
-    consequence: "Elle disparaît pour tout le monde.",
+    consequence: "Elle disparaît pour tout le monde",
     names: {
       new: "Nouvelle",
       pending: "En attente",
@@ -72,7 +72,7 @@ export const planning: StaffTexts["planning"] = {
     },
   },
   board: {
-    intro: "Des notes pour toute l’équipe, ou seulement pour certains rôles.",
+    intro: "Des notes pour toute l’équipe, ou seulement pour certains rôles",
     add: "Nouvelle note",
     edit: "Modifier la note",
     title: "Titre",
@@ -80,20 +80,20 @@ export const planning: StaffTexts["planning"] = {
     hue: "Couleur",
     plain: "Aucune",
     readers: "Qui peut la lire",
-    readersHint: "Choisissez des rôles, ou aucun si tout le monde peut la lire.",
+    readersHint: "Choisissez des rôles, ou aucun si tout le monde peut la lire",
     editors: "Qui peut la modifier",
     editorsHint:
       "Ces rôles peuvent aussi la lire. N’en choisissez aucun si toute personne qui la lit peut la modifier. Vous le pouvez toujours, de même que les personnes qui ont un accès complet.",
-    none: "Il n’y a aucune note pour vous ici.",
+    none: "Il n’y a aucune note pour vous ici",
     by: (name: string) => `Par ${name}`,
     question: (title: string) => `Supprimer « ${title} » ?`,
-    consequence: "Elle disparaît pour tout le monde.",
+    consequence: "Elle disparaît pour tout le monde",
   },
   notebook: {
-    intro: "Seules vous et les personnes qui ont un accès complet peuvent lire ceci.",
+    intro: "Seules vous et les personnes qui ont un accès complet peuvent lire ceci",
     text: "Vos notes",
     of: (name: string) => `Carnet de ${name}`,
-    empty: "Rien n’est écrit ici.",
+    empty: "Rien n’est écrit ici",
     saved: "Enregistré.",
     read: "Carnet",
   },

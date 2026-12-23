@@ -90,7 +90,7 @@ export const CustomerTerms = Html.component({
     view: (h, { changed }) => {
       const { rights, texts, words } = h.reads;
       const { term: names } = words.messages.vocabulary;
-      const { byGroup, hints, title } = texts.customers.terms;
+      const { byGroup, title } = texts.customers.terms;
       const { group } = h.props;
       const terms = { ...h.props.terms, ...changed };
       const given = givenBy(group);
@@ -104,7 +104,7 @@ export const CustomerTerms = Html.component({
               Switch(h, {
                 isChecked: isGiven || terms[term],
                 label: names[term],
-                about: isGiven && group !== null ? byGroup(group.name) : hints[term],
+                about: isGiven && group !== null ? byGroup(group.name) : undefined,
                 // Whoever may not change it sees how it stands all the same.
                 isOff: isGiven || !rights.may("customers.change"),
                 onToggle: (on) => Message.Switched({ change: { [term]: on } }),
