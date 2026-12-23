@@ -5,10 +5,9 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
+import { Close, Front } from "#components/Front";
 import type { IconName } from "#components/Icon";
 import * as More from "#components/More";
-import { PatchAddress } from "#components/Searching";
 import * as Several from "#components/Several";
 import { Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
@@ -110,10 +109,7 @@ export const InvoicesActions = Html.component({
     update: {
       Done: ($, { refused }) => $.send(Several.Chosen, Several.Worked({ refused })),
       Sent: ($, { refused }) =>
-        $.run(PatchAddress.make({ patch: { form: undefined }, isStep: false }).pipe(Command.asNoop)).send(
-          Several.Chosen,
-          Several.Worked({ refused }),
-        ),
+        $.run(Close.make({ name: "form" }).pipe(Command.asNoop)).send(Several.Chosen, Several.Worked({ refused })),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -243,4 +239,4 @@ export const InvoicesActions = Html.component({
       );
     },
   })
-  .pipe(Component.provide([Resend.layer, Hold.layer, Defer.layer, Cancel.layer, Merge.layer, PatchAddress.layer]));
+  .pipe(Component.provide([Resend.layer, Hold.layer, Defer.layer, Cancel.layer, Merge.layer, Close.layer]));

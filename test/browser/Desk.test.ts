@@ -1,8 +1,9 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Order, Schedule, String } from "effect";
+import { Array, DateTime, Effect, Order, Schedule, String } from "effect";
 
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
+import * as CalendarDate from "#domain/CalendarDate";
 
 import { Installation } from "./installation.ts";
 import {
@@ -331,9 +332,12 @@ layer(services, {
       const effects = inFront.locator(".consequences li");
       yield* asked(() => effects.first().getByText("Mails").waitFor());
       assert.strictEqual(yield* asked(() => effects.first().locator(".number").innerText()), "1");
+      const agreed = CalendarDate.addDays(CalendarDate.fromMidnight(yield* DateTime.now), 5);
+      yield* asked(() => inFront.getByLabel("Agreed payment date").fill(agreed));
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => inFront.getByRole("button", { name: "Send 1 mail" }).click());
       yield* asked(() => bar.waitFor({ state: "detached" }));
+      yield* asked(() => page.waitForURL((address) => !address.searchParams.has("form")));
       // The mail goes out a moment later.
       const sent = list.locator("tbody").first().getByText("Reminder").first();
       yield* asked(() => page.reload({ waitUntil: "networkidle" })).pipe(
@@ -341,6 +345,13 @@ layer(services, {
         Effect.repeat({ until: (isThere) => isThere, schedule: Schedule.spaced("500 millis"), times: 20 }),
       );
       yield* asked(() => sent.waitFor());
+
+      // Until the day has come nobody asks for the money, unless staff wait no longer.
+      yield* asked(() => list.locator("tbody").first().locator("tr:not(.group) th a").first().click());
+      const state = page.locator("main .head .status");
+      yield* asked(() => state.getByText("Payment promised", { exact: true }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Stop waiting" }).click());
+      yield* asked(() => state.getByText("Payment promised", { exact: true }).waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

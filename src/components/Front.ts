@@ -11,8 +11,8 @@ import { Dialog } from "./Dialog.ts";
 import { Question, Unsaved } from "./Unsaved.ts";
 import { Words } from "./Words.ts";
 
-/** Leads to the page without what is in front of it. */
-class Close extends Command.Service<Close>()("Close", { args: { name: Schema.String } }) {
+/** Leads to the page without what is in front of it. A form that was sent just now has time to tell that nothing is lost. */
+export class Close extends Command.Service<Close>()("Close", { args: { name: Schema.String } }) {
   static readonly layer = this.toLayer(
     Effect.map(Router.Router, (router) => ({ name }) => {
       const { pathname, searchParams } = new URL(router.location().url, "https://here.invalid");
