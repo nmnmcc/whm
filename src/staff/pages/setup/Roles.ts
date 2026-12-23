@@ -1,5 +1,5 @@
 /** What administrators may do, by their roles. Nobody can give away more than they have. */
-import { Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,7 +7,9 @@ import * as Action from "#components/Action";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -21,6 +23,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListRoles } from "./Parts.ts";
+import { arrangedFor, ArrangeForm, ArrangeRole, arranging } from "./RolePage.ts";
 
 const group = "admins";
 
@@ -95,8 +98,11 @@ export const Roles = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            Loaded(h, words, h.queries.roles, (roles) =>
-              h.div.class("stack").children(
+            Loaded(h, words, h.queries.roles, (roles) => {
+              const arranged = Option.getOrUndefined(
+                Array.findFirst(roles, ({ id }) => id === h.props.route.search.arrange),
+              );
+              return h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, roles, {
                   adding: {
                     title: own.add,
@@ -119,6 +125,19 @@ export const Roles = Html.component({
                         : h.p.class("notice").children(setup.beyondYou),
                   },
                 }),
+                Front(h, {
+                  props: { title: arranged === undefined ? null : own.arrangement(arranged.name), name: "arrange" },
+                  slots: {
+                    form: h.div.key(arranged?.id ?? "none").children(
+                      arranged !== undefined &&
+                        ArrangeForm(h, {
+                          props: { subject: arranged.id, initial: arrangedFor(arranged) },
+                          onEmit: { Sent: () => Message.Saved() },
+                          view: (form) => arranging(h, h.reads, form),
+                        }),
+                    ),
+                  },
+                }),
                 Table(h, words, {
                   rows: roles,
                   key: ({ id }) => id,
@@ -136,23 +155,34 @@ export const Roles = Html.component({
                     {
                       name: null,
                       cell: ({ id, name, permissions }) =>
-                        covers(mine, permissions) &&
-                        RemoveButton(h, {
-                          key: id,
-                          props: {
-                            subject: id,
-                            label: common.remove,
-                            look: "plain",
-                            doubt: { question: catalog.question(name), consequence: catalog.consequence },
-                          },
-                        }),
+                        h.div.class("row").children(
+                          Opening(h, {
+                            key: id,
+                            props: {
+                              label: own.arrange,
+                              href: StaffRoute.Roles.href({ search: { arrange: id } }),
+                              look: "plain",
+                              needs: "admins.change",
+                            },
+                          }),
+                          covers(mine, permissions) &&
+                            RemoveButton(h, {
+                              key: id,
+                              props: {
+                                subject: id,
+                                label: common.remove,
+                                look: "plain",
+                                doubt: { question: catalog.question(name), consequence: catalog.consequence },
+                              },
+                            }),
+                        ),
                     },
                   ],
                 }),
-              ),
-            ),
+              );
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListRoles.layer, AddRole.layer, EditRole.layer, RemoveRole.layer]));
+  .pipe(Component.provide([ListRoles.layer, AddRole.layer, EditRole.layer, RemoveRole.layer, ArrangeRole.layer]));

@@ -8,6 +8,7 @@ import { Array, DateTime, Duration, Effect, Predicate, type Redacted } from "eff
 import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
+import type { Arrangement } from "#domain/Arrangement";
 import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
@@ -85,6 +86,14 @@ export const editRole = Effect.fn("Staff.editRole")(function* (id: RoleId, input
   yield* requireOwn(input.permissions);
   yield* writer.update(roles).set(input).where(eq(roles.id, id));
   yield* roleSaved(input.name);
+});
+
+/** Arranges the first page of those who have a role, unless they do it themselves. */
+export const arrangeRole = Effect.fn("Staff.arrangeRole")(function* (id: RoleId, overview: Arrangement) {
+  const writer = yield* Writer;
+  const { name } = yield* roleOf(id);
+  yield* writer.update(roles).set({ overview }).where(eq(roles.id, id));
+  yield* roleSaved(name);
 });
 
 export const removeRole = Effect.fn("Staff.removeRole")(function* (id: RoleId) {

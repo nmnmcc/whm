@@ -99,10 +99,26 @@ An entry that is not touched stays for as many days as **Keep the module log for
 
 ## The first page
 
-**Overview** shows what waits for someone, your own to-dos, orders and income by days, months or years, what your
-payment providers hold for you, the last daily work, whether wsctl is well, the latest activity, who is online, and how full the servers are. Everyone sees only the
-parts that their role allows. A click on the name of a part folds it, and **Arrange this page** puts the parts in
-another order or hides them. That holds for you alone.
+**Overview** has a card for each thing that the staff want to know when they come:
+
+- **Waiting for someone** counts what somebody has to look at, such as orders and tickets.
+- **For you** is about whoever looks: the tickets that are assigned to them and wait for an answer, their to-dos and those of
+  nobody, and the notes and messages in which a colleague has named them with an `@` before their name. A tick takes a to-do or
+  a mention off the list, and **Undo** in the message below puts it back. Colleagues do not see that you have read what they wrote.
+- **Orders and income** draws both by days, months or years.
+- **Income** is what came in today, this month and this year, less what was paid back. Each says how much more or less it is than
+  the day, the month and the year before up to the same time, so that a morning is not compared with a whole day.
+- **Board** has the notes that are for your role or for everyone.
+- **Daily work** has what the last time did, task by task. Each task leads to what was done and to what failed.
+- The others say whether wsctl is well, what happened last, what is running, what your payment providers hold for you, who is
+  online, and how full the servers are.
+
+Everyone sees only the cards that their role allows. The menu at the name of a card folds it, moves it one place, or hides it,
+and the menu beside the title of the page brings back what is hidden. All that holds for you alone, and is kept.
+
+Until you arrange the page yourself, it is as your role has it. Whoever may change administrators decides that in **Setup →
+Roles** with **Arrange the overview**, so that a new colleague in support begins with what support needs. **As my role has it** in
+the menu beside the title goes back to that.
 
 Someone is online if they asked for a page in the last 15 minutes. wsctl writes down when a session was last used, to
 about five minutes, and nothing about what they looked at. Income in several currencies is added up at the exchange

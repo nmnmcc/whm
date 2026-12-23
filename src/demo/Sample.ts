@@ -24,7 +24,7 @@ import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
 import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
-import type { ProductId } from "#domain/Ids";
+import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { MailDomainInput } from "#domain/MailDomains";
@@ -40,7 +40,7 @@ import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { ServerInput } from "#domain/Servers";
 import { SettingsChange } from "#domain/Settings";
-import { ApiKeyInput } from "#domain/Staff";
+import { AdminInput, ApiKeyInput } from "#domain/Staff";
 import {
   CannedReplyInput,
   CopiesInput,
@@ -258,6 +258,15 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     }),
   });
   const meetsOn = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  yield* staff.planning.addTodo({
+    payload: yield* given(TodoInput, {
+      title: "Order two disks for the storage server",
+      text: "",
+      dueOn: meetsOn,
+      assigneeId: null,
+      status: "new",
+    }),
+  });
   yield* staff.planning.addEvent({
     payload: yield* given(CalendarEventInput, {
       title: "Team meeting",
@@ -1151,6 +1160,55 @@ export const signUp = Effect.fn("Sample.signUp")(function* (
     : yield* new Cause.NoSuchElementError(`The database has no ${person.email}. Is it that of ${baseUrl}?`);
 });
 
+/** A colleague who answers tickets, and whose first page has what that takes. She asks another one something in a note. */
+const helper = Effect.fn("Sample.helper")(function* (
+  baseUrl: string,
+  { staff: { admins } }: Browser,
+  departmentId: DepartmentId,
+  ticketId: TicketId,
+  asked: string,
+) {
+  const support = yield* Effect.orDie(
+    Effect.fromOption(Array.findFirst(yield* admins.roles(), ({ name }) => name === "Support")),
+  );
+  yield* admins.arrangeRole({
+    params: { id: support.id },
+    payload: {
+      parts: [
+        { part: "you", look: "open" },
+        { part: "board", look: "open" },
+        { part: "waiting", look: "open" },
+        { part: "running", look: "hidden" },
+      ],
+    },
+  });
+  const email = "grace@example.com";
+  yield* admins.add({
+    payload: yield* given(AdminInput, {
+      name: "Grace Hopper",
+      email,
+      language: "en",
+      timeZone: null,
+      notices: [],
+      roleId: support.id,
+      departments: [departmentId],
+      disabled: false,
+    }),
+  });
+  // She would choose a password by the link in her mail.
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`UPDATE admins SET password_hash = (SELECT password_hash FROM admins WHERE email = ${staffEmail}) WHERE email = ${email}`;
+  const colleague = yield* open(baseUrl);
+  yield* signIn(colleague, "staff", email);
+  yield* colleague.staff.staffTickets.answer({
+    params: { id: ticketId },
+    payload: yield* written(StaffReplyInput, {
+      message: `@${asked}, Lena has called about this as well. Can you tell her what the name costs?`,
+      internal: true,
+    }),
+  });
+});
+
 /** Fills the installation at an address, whose database this is. Answers the mails that people wrote meanwhile. */
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
@@ -1387,10 +1445,12 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { number: ticket.number },
     payload: yield* written(ReplyInput, { message: "Vielen Dank!" }),
   });
+  const [ada] = yield* office.staff.projects.colleagues();
   yield* office.staff.staffTickets.edit({
     params: { id: ticket.id },
-    payload: yield* given(TicketEdit, { assigneeId: null, tags: ["umlaut", "registrar"] }),
+    payload: yield* given(TicketEdit, { assigneeId: ada?.id ?? null, tags: ["umlaut", "registrar"] }),
   });
+  if (ada !== undefined) yield* helper(baseUrl, office, departmentId, ticket.id, ada.name);
   yield* office.staff.staffTickets.watch({ params: { id: ticket.id }, payload: { watches: true } });
   // One waits for Lena, and one is over.
   const overwritten = yield* visitor.customer.tickets.open({
@@ -1518,7 +1578,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
 
   // The move is planned as a project, which Lena follows in her account.
   const { projects } = office.staff;
-  const [ada] = yield* projects.colleagues();
   const moving = yield* projects.create({
     payload: yield* given(ProjectInput, {
       title: "Umzug von drei Websites",

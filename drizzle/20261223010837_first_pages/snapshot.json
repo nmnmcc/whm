@@ -1,0 +1,522 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "482535b5-8025-467d-8fcf-18c14e28bf28",
+  "prevIds": [
+    "c1314a88-87bb-4745-b826-4e2fc0d172df",
+    "ccb47680-1031-4528-8798-42aeb0d84855"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mentions"
+      ],
+      "writes": [
+        "s|tbl|public.mentions",
+        "n|tbl|public.mentions",
+        "e|tbl|public.mentions",
+        "n|rel|public.mentions",
+        "n|type|public.mentions",
+        "n|rel|public.mentions_pkey",
+        "n|rel|public.mentions_once"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "overview"
+      ],
+      "writes": [
+        "s|col|public.roles.overview",
+        "n|col|public.roles.overview",
+        "e|col|public.roles.overview"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mentions",
+        "mentions_open"
+      ],
+      "writes": [
+        "s|idx|public.mentions_open",
+        "n|idx|public.mentions_open",
+        "e|idx|public.mentions_open",
+        "n|rel|public.mentions_open"
+      ],
+      "reads": [
+        "n|tbl|public.mentions",
+        "n|sch|public",
+        "n|col|public.mentions.admin_id",
+        "n|col|public.mentions.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mentions",
+        "mentions_message_id_index"
+      ],
+      "writes": [
+        "s|idx|public.mentions_message_id_index",
+        "n|idx|public.mentions_message_id_index",
+        "e|idx|public.mentions_message_id_index",
+        "n|rel|public.mentions_message_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.mentions",
+        "n|sch|public",
+        "n|col|public.mentions.message_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mentions",
+        "mentions_note_id_index"
+      ],
+      "writes": [
+        "s|idx|public.mentions_note_id_index",
+        "n|idx|public.mentions_note_id_index",
+        "e|idx|public.mentions_note_id_index",
+        "n|rel|public.mentions_note_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.mentions",
+        "n|sch|public",
+        "n|col|public.mentions.note_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mentions"
+      ],
+      "writes": [
+        "s|fk|public.mentions.mentions_admin_id_admins_id_fkey",
+        "n|fk|public.mentions.mentions_admin_id_admins_id_fkey",
+        "e|fk|public.mentions.mentions_admin_id_admins_id_fkey",
+        "n|con|public.mentions.mentions_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mentions",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.mentions.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mentions"
+      ],
+      "writes": [
+        "s|fk|public.mentions.mentions_reply_id_ticket_replies_id_fkey",
+        "n|fk|public.mentions.mentions_reply_id_ticket_replies_id_fkey",
+        "e|fk|public.mentions.mentions_reply_id_ticket_replies_id_fkey",
+        "n|con|public.mentions.mentions_reply_id_ticket_replies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mentions",
+        "n|sch|public",
+        "n|tbl|public.ticket_replies",
+        "n|sch|public",
+        "n|col|public.mentions.reply_id",
+        "n|col|public.ticket_replies.id",
+        "e|uniqueness|public.ticket_replies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mentions"
+      ],
+      "writes": [
+        "s|fk|public.mentions.mentions_message_id_project_messages_id_fkey",
+        "n|fk|public.mentions.mentions_message_id_project_messages_id_fkey",
+        "e|fk|public.mentions.mentions_message_id_project_messages_id_fkey",
+        "n|con|public.mentions.mentions_message_id_project_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mentions",
+        "n|sch|public",
+        "n|tbl|public.project_messages",
+        "n|sch|public",
+        "n|col|public.mentions.message_id",
+        "n|col|public.project_messages.id",
+        "e|uniqueness|public.project_messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mentions"
+      ],
+      "writes": [
+        "s|fk|public.mentions.mentions_note_id_customer_notes_id_fkey",
+        "n|fk|public.mentions.mentions_note_id_customer_notes_id_fkey",
+        "e|fk|public.mentions.mentions_note_id_customer_notes_id_fkey",
+        "n|con|public.mentions.mentions_note_id_customer_notes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mentions",
+        "n|sch|public",
+        "n|tbl|public.customer_notes",
+        "n|sch|public",
+        "n|col|public.mentions.note_id",
+        "n|col|public.customer_notes.id",
+        "e|uniqueness|public.customer_notes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mentions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "reply_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "message_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "note_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "done",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roles",
+        "name": "overview",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_open",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "not \"done\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_message_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_note_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "note_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_reply_id_ticket_replies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reply_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ticket_replies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_message_id_project_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "message_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "project_messages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_note_id_customer_notes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "note_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customer_notes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_once",
+        "nameExplicit": true,
+        "columns": [
+          "reply_id",
+          "message_id",
+          "note_id",
+          "admin_id"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_one_place",
+        "value": "num_nonnulls(\"reply_id\", \"message_id\", \"note_id\") = 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

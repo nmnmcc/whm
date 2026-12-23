@@ -4,8 +4,6 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Moment } from "#components/Show";
-import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 
 import { queries } from "../../Client.ts";
@@ -38,18 +36,25 @@ export const CustomersOnline = Html.component({
       const { texts, visit, words } = h.reads;
       const own = texts.overview;
       return Loaded(h, words, h.queries.online, ({ count, latest }) =>
-        h.div.class("stack").children(
-          count > 0 && h.p(own.lastMinutes(words.format.number(count))),
-          Table(h, words, {
-            rows: latest,
-            key: ({ customer }) => customer.id,
-            empty: { text: own.nobody, add: null },
-            columns: [
-              { name: texts.customers.fields.name, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-              { name: own.seen, cell: ({ seenAt }) => Moment(h, words, seenAt), needsName: true },
-            ],
-          }),
-        ),
+        h.div
+          .class("stack")
+          .children(
+            count > 0 && h.p(own.lastMinutes(words.format.number(count))),
+            Array.isReadonlyArrayEmpty(latest)
+              ? h.p(own.nobody)
+              : h.ul
+                  .class("brief")
+                  .children(
+                    ...Array.map(latest, ({ customer, seenAt }) =>
+                      h.li
+                        .key(customer.id)
+                        .children(
+                          CustomerLink(h, words, visit, customer),
+                          h.span.class("faint small").children(words.format.time(seenAt)),
+                        ),
+                    ),
+                  ),
+          ),
       );
     },
   })
@@ -68,7 +73,7 @@ export const StaffOnline = Html.component({
     view: (h) => {
       const { words } = h.reads;
       return Loaded(h, words, h.queries.online, (online) =>
-        h.ul.children(...Array.map(online, ({ id, name }) => h.li.key(id).children(name))),
+        h.ul.class("stack").children(...Array.map(online, ({ id, name }) => h.li.key(id).children(name))),
       );
     },
   })

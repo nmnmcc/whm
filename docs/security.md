@@ -287,6 +287,9 @@ A role is a list of permissions, and each administrator has one role. For each p
   about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
 
+A role also decides [how the overview looks](operating.md#the-first-page) for those who have not arranged their own. That
+shows nobody what they may not see.
+
 **Everything** is also what comes with later versions. Only a role with it changes what would open every other door: the settings
 under **Sign-in and security**, **Search, statistics, scripts** and **Data retention**, the mail accounts through which links to sign in
 are sent, the texts of the mails that have such a link or warn somebody, and where files are kept. What a role does not allow is not offered on the pages, and the API refuses

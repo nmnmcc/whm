@@ -201,7 +201,7 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       assert.deepStrictEqual(yield* Effect.forEach([one, two], statusOf), ["unpaid", "paid"]);
       // What was taken out counts neither as income nor as a refund.
       const { total } = yield* inquiry(Reports.income);
-      World.isWith(total.month, { amount: 1500 });
+      World.isWith(total.month.now, { amount: 1500 });
       const { rows } = yield* inquiry(Reports.view("income", { from: World.begin }));
       assert.deepStrictEqual(
         Array.map(Array.flatten(rows), (cell) =>
@@ -264,7 +264,7 @@ layer(World.layer, { buildPerTest: true })("A payout", (test) => {
       yield* payOut(customerId, "O-1", 5000, false);
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
       const { total } = yield* inquiry(Reports.income);
-      World.isWith(total.month, { amount: -4000 });
+      World.isWith(total.month.now, { amount: -4000 });
     }),
   );
 });

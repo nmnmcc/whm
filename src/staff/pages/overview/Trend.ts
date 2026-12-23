@@ -71,11 +71,11 @@ export const Trend = Html.component({
           );
           return h.div.class("stack").children(
             Array.isReadonlyArrayEmpty(drawn) && h.p.class("faint").children(own.undrawn),
-            h.div.class("columns columns-l").children(
+            h.div.class("columns").children(
               ...Array.map(drawn, ({ title, values, written }) =>
                 h.section
                   .key(title)
-                  .class("card chart chart-one")
+                  .class("chart chart-one")
                   .children(
                     BarChart(h, {
                       key: title,
@@ -83,7 +83,7 @@ export const Trend = Html.component({
                       title,
                       labels: Array.map(points, ({ from }) => named(from)),
                       series: [{ label: title, data: values }],
-                      height: 280,
+                      height: 200,
                       format: written,
                       locale: format.locale,
                       roleDescription: reports.chart.role,

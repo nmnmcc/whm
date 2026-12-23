@@ -41,6 +41,11 @@ export const relations = defineRelations(schema, (r) => ({
   boardNoteRoles: {
     note: r.one.boardNotes({ from: r.boardNoteRoles.noteId, to: r.boardNotes.id, optional: false }),
   },
+  mentions: {
+    reply: r.one.ticketReplies({ from: r.mentions.replyId, to: r.ticketReplies.id }),
+    message: r.one.projectMessages({ from: r.mentions.messageId, to: r.projectMessages.id }),
+    note: r.one.customerNotes({ from: r.mentions.noteId, to: r.customerNotes.id }),
+  },
   campaignRecipients: {
     customer: r.one.customers({ from: r.campaignRecipients.customerId, to: r.customers.id, optional: false }),
   },

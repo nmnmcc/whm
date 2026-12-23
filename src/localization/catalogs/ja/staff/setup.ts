@@ -1069,6 +1069,10 @@ export const setup: StaffTexts["setup"] = {
     add: "役割の追加",
     edit: "役割の編集",
     permissions: "できること",
+    arrange: "概要を並べ替える",
+    arrangement: (name) => `役割「${name}」の概要`,
+    arrangementHint:
+      "この役割のスタッフのうち、自分で並べ替えていない人に表示される概要です。折りたたんだ項目は名前だけが表示されます。",
   },
   keys: {
     intro:

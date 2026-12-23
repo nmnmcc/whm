@@ -356,9 +356,13 @@ export const Overview = Schema.Struct({
 });
 export type Overview = typeof Overview.Type;
 
-const Earned = Schema.Struct({ today: Money, month: Money });
+/** What came in so far, and what had come in by the same time one day, month or year before. */
+const Compared = Schema.Struct({ now: Money, before: Money });
 
-/** Money received today and in this month, less what was paid back. */
+const Earned = Schema.Struct({ today: Compared, month: Compared, year: Compared });
+export type Earned = typeof Earned.Type;
+
+/** Money received today, in this month and in this year, less what was paid back. */
 export const Income = Schema.Struct({
   /** In the default currency. */
   total: Earned,
