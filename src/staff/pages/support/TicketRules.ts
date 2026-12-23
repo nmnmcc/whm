@@ -148,14 +148,15 @@ export const TicketRules = Html.component({
         );
       };
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.TicketRules.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.TicketRules },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.TicketRules.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.p(own.intro),
             Loaded(
               h,
@@ -186,6 +187,7 @@ export const TicketRules = Html.component({
                   Table(h, words, {
                     rows: rules,
                     key: ({ id }) => id,
+                    empty: { add },
                     columns: [
                       {
                         name: own.name,

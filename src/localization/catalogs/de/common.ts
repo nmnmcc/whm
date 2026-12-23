@@ -195,6 +195,11 @@ export const common: Common = {
   providerUnavailable:
     "Das Formular des Zahlungsanbieters lässt sich nicht laden. Bitte versuchen Sie es später noch einmal.",
   loading: "Wird geladen …",
+  early: {
+    held: "Diese Seite wird noch geladen. Was Sie gewählt haben, wird ausgeführt, sobald sie bereit ist.",
+    stuck:
+      "Schaltflächen und Formulare auf dieser Seite funktionieren nicht, da JavaScript nicht geladen werden konnte oder in Ihrem Browser ausgeschaltet ist.",
+  },
   yes: "Ja",
   no: "Nein",
   none: "Keine Angabe",

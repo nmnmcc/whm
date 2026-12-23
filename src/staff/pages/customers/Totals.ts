@@ -91,6 +91,7 @@ export const Totals = Html.component({
             Table(h, words, {
               rows: totals.invoices,
               key: ({ standing }) => standing,
+              empty: { add: null },
               isFixed: true,
               columns: [
                 {

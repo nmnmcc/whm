@@ -39,18 +39,17 @@ export const Projects = Html.component({
       const { before, customerId, invoiceId, only, search, state, ticketId } = filter;
       const isOfOne = customerId !== undefined || ticketId !== undefined || invoiceId !== undefined;
 
+      const add = {
+        label: titles.NewProject,
+        href: StaffRoute.NewProject.href({
+          search: customerId === undefined ? {} : { customer: customerId },
+        }),
+      };
       return Page(h, {
         props: { title: titles.Projects },
         view: (page) =>
           h.section.class("stack").children(
-            visit.sees("NewProject")
-              ? Heading(h, page.title(h.h1), {
-                  label: titles.NewProject,
-                  href: StaffRoute.NewProject.href({
-                    search: customerId === undefined ? {} : { customer: customerId },
-                  }),
-                })
-              : page.title(h.h1),
+            visit.sees("NewProject") ? Heading(h, page.title(h.h1), add) : page.title(h.h1),
             Filter(
               h,
               FilterText({ label: messages.common.search, name: "search", value: search }),
@@ -89,7 +88,7 @@ export const Projects = Html.component({
                 Table(h, words, {
                   rows: found.entries,
                   key: ({ id }) => id,
-                  empty: own.empty,
+                  empty: { text: own.empty, add: null },
                   columns: [
                     {
                       name: own.title,

@@ -49,6 +49,7 @@ export const Affiliates = Html.component({
                 Table(h, words, {
                   rows: affiliates.entries,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     {
                       name: titles.Affiliate,

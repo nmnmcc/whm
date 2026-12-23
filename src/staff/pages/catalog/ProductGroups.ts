@@ -150,14 +150,15 @@ export const ProductGroups = Html.component({
         );
       };
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.ProductGroups.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: titles.ProductGroups },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.ProductGroups.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             Loaded(
               h,
               words,
@@ -192,6 +193,7 @@ export const ProductGroups = Html.component({
                   Table(h, words, {
                     rows: groups,
                     key: ({ id }) => id,
+                    empty: { add },
                     columns: [
                       {
                         name: common.name,

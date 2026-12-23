@@ -740,15 +740,17 @@ const domainFindings = atOnce({
   act: operation(Findings.sumUp),
 });
 
-const hostedLooks = atOnce({
+const looks = atOnce({
   due: Effect.gen(function* () {
     const { settings } = yield* Office;
-    const hosted = settings.lookAtHostedDomains ? yield* Hosted.hosted : [];
-    return allOf(Array.map(hosted, ({ id }) => ({ serviceId: id })));
+    if (!settings.lookAtDomains) return allOf([]);
+    const { hosted, registered } = yield* Hosted.watched;
+    return allOf([
+      ...Array.map(hosted, ({ id }) => ({ serviceId: id })),
+      ...Array.map(registered, ({ id }) => ({ domainId: id })),
+    ]);
   }),
-  act: operation(
-    Effect.flatMap(Office, ({ settings }) => (settings.lookAtHostedDomains ? Hosted.orderLooks : Effect.succeed(0))),
-  ),
+  act: operation(Effect.flatMap(Office, ({ settings }) => (settings.lookAtDomains ? Hosted.daily : Effect.succeed(0)))),
 });
 
 /** Customers for whom nothing runs and nothing is open, and who have not been here for a while. */
@@ -985,7 +987,7 @@ const parts = {
   notice: expiryNotices,
   renew: missedRenewals,
   findings: domainFindings,
-  look: hostedLooks,
+  look: looks,
   rest: resting,
   tax_ids: taxIds,
   usage,

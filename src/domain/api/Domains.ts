@@ -19,6 +19,7 @@ import { Page } from "../Page.ts";
 import { InvoiceName } from "../Reference.ts";
 import { DomainExtra } from "../Vocabulary.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
+import { lookOfDomain } from "./Hosted.ts";
 import {
   registrarViews,
   registrarWork,
@@ -53,6 +54,7 @@ export class DomainsApi extends HttpApiGroup.make("domains")
       success: Schema.Array(RenewalChoice),
       error,
     }).annotate(NeedsOfCustomer, "orders"),
+    lookOfDomain,
     ...registrarViews,
     setAutoRenew.annotate(NeedsOfCustomer, "domains.change"),
     setContacts.annotate(NeedsOfCustomer, needOfDomainAction("contacts")),

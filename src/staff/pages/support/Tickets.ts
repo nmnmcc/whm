@@ -101,14 +101,15 @@ export const Tickets = Html.component({
               asking.contact !== null && h.div.class("faint small").children(asking.contact.name),
             );
 
+      const add = {
+        label: texts.titles.NewTicket,
+        href: StaffRoute.NewTicket.href({ search: customerId === undefined ? {} : { customer: customerId } }),
+      };
       return Page(h, {
         props: { title: texts.titles.Tickets },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: texts.titles.NewTicket,
-              href: StaffRoute.NewTicket.href({ search: customerId === undefined ? {} : { customer: customerId } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.nav
               .class("tabs")
               .attr("aria-label", own.states)
@@ -185,7 +186,7 @@ export const Tickets = Html.component({
                       Table(h, words, {
                         rows: tickets.entries,
                         key: ({ id }) => id,
-                        empty: own.empty,
+                        empty: { text: own.empty, add: null },
                         columns: [
                           {
                             name: own.subject,

@@ -1,14 +1,21 @@
-/** What was seen of the domain of a hosting service: where its name leads, and the certificate of its website. */
+/** What was seen of a domain: where its name leads, and the certificate of its website. */
 import { Array } from "effect";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import type { HostedLook } from "#domain/Hosted";
+import type { DomainLook } from "#domain/Hosted";
 
 import { Facts, Moment } from "./Show.ts";
 import { CertificateBadge, LeadingBadge } from "./Status.ts";
 import type { Wording } from "./Words.ts";
 
-export const HostedLookFacts = <M>(h: Html.H<M>, words: Wording, look: HostedLook | null) => {
+export const LookFacts = <M, C extends View.Children<M>[number] = null>(
+  h: Html.H<M>,
+  words: Wording,
+  look: DomainLook | null,
+  /** What helps if it leads elsewhere, where that can be said more exactly. */
+  remedy?: C,
+) => {
   const { hosted: own } = words.messages.registry;
   if (look === null) return h.p(own.notYet);
   const { addresses, certificate, certificateState, checkedAt, leading } = look;
@@ -16,10 +23,14 @@ export const HostedLookFacts = <M>(h: Html.H<M>, words: Wording, look: HostedLoo
   const shown = certificate._tag === "Shown" ? certificate : null;
   const missing = certificate._tag === "Missing" ? certificate : null;
   return h.div.class("stack").children(
-    isAstray && h.p.class("notice notice-warn").children(own.astray),
-    certificateState !== "valid" && h.p.class("notice notice-warn").children(own.unsafe),
+    isAstray && (remedy ?? h.p.class("notice notice-warn").children(own.astray)),
+    // A name without a website here may well have none, and without an address there is nothing to warn of.
+    leading !== null &&
+      leading !== "nowhere" &&
+      certificateState !== "valid" &&
+      h.p.class("notice notice-warn").children(own.unsafe),
     Facts(h, [
-      [own.leads, LeadingBadge(h, words, leading)],
+      [own.leads, leading === null ? null : LeadingBadge(h, words, leading)],
       [
         own.addresses,
         Array.isReadonlyArrayEmpty(addresses)

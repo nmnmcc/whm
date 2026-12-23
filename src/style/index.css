@@ -616,6 +616,22 @@
     inset-block-start: -5rem;
   }
 
+  /* What a page tells before its scripts have started stands where they tell things later, above the bar at the bottom. */
+  .early {
+    z-index: 10;
+  }
+  .early a {
+    color: var(--md-sys-color-inverse-primary);
+  }
+  #app:has(~ .early) [aria-busy="true"] {
+    cursor: progress;
+  }
+  @media (scripting: none) {
+    .early > [data-told="stuck"] {
+      display: flex !important;
+    }
+  }
+
   /* What destroys something has the colour of errors, whatever the button looks like. */
   .danger {
     --md-sys-color-primary: var(--md-sys-color-error);
@@ -959,6 +975,9 @@
     inline-size: 32rem;
     max-inline-size: 100%;
     padding-block: var(--gap-s) var(--gap-m);
+  }
+  .dialog-form .columns {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   }
   /* A question about a form that fills a small window stands in the middle of it, and does not fill it too. */
   .md-dialog__viewport:has(> .md-dialog--basic) {
@@ -1354,7 +1373,19 @@
     white-space: nowrap;
     cursor: pointer;
   }
+  /* What a chip is set to can be longer than a small screen is wide. It goes on in a second line there. */
+  .chip,
+  .chip-menu {
+    max-inline-size: 100%;
+  }
+  .chip {
+    block-size: auto;
+    min-block-size: 2rem;
+    text-align: start;
+    white-space: normal;
+  }
   .chip > .md-icon {
+    flex: none;
     font-size: 1.125rem;
   }
   :is(.chip, .day)[data-set] {
@@ -2926,7 +2957,8 @@
     .office:has(.office-bar) {
       padding-block-end: 4rem;
     }
-    .window:has(.office-bar) {
+    .window:has(.office-bar),
+    #app:has(.office-bar) ~ .early {
       --md-snackbar-bottom: 5rem;
     }
   }

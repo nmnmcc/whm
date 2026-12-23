@@ -28,18 +28,19 @@ export const Addons = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { titles } = texts;
+      const add = { label: titles.NewAddon, href: StaffRoute.NewAddon.href() };
       return Page(h, {
         props: { title: titles.Addons },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: titles.NewAddon, href: StaffRoute.NewAddon.href() }),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.products, (products) =>
               ProductTable(
                 h,
                 words,
                 texts,
                 Array.filter(products, ({ place }) => place === null),
-                { seesServices: visit.sees("Services") },
+                { seesServices: visit.sees("Services"), empty: { add } },
               ),
             ),
           ),

@@ -92,6 +92,7 @@ export const TicketCustomer = Html.component({
           Brief(h, words, invoices, {
             title: titles.Invoices,
             all: { label: about.all.invoices, href: StaffRoute.Invoices.href({ search }) },
+            empty: { add: null },
             what: (invoice) =>
               h.div(
                 InvoiceLink(h, words, visit, invoice),
@@ -104,6 +105,7 @@ export const TicketCustomer = Html.component({
           Brief(h, words, services, {
             title: titles.Services,
             all: { label: about.all.services, href: StaffRoute.Services.href({ search }) },
+            empty: { add: null },
             what: (service) =>
               h.div(
                 ServiceLink(h, words, visit, service),
@@ -116,6 +118,7 @@ export const TicketCustomer = Html.component({
           Brief(h, words, domains, {
             title: titles.Domains,
             all: { label: about.all.domains, href: StaffRoute.Domains.href({ search }) },
+            empty: { add: null },
             what: (domain) =>
               h.div(
                 DomainLink(h, words, visit, domain),
@@ -130,6 +133,7 @@ export const TicketCustomer = Html.component({
           Brief(h, words, activities, {
             title: titles.Activities,
             all: { label: about.all.activities, href: StaffRoute.Activities.href({ search }) },
+            empty: { add: null },
             what: ({ activity, actor, name }) =>
               h.div(activityText(h.reads, activity), faint(name ?? messages.vocabulary.actorKind[actor])),
             state: ({ createdAt }) => faint(format.instant(createdAt)),

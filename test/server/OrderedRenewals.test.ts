@@ -106,6 +106,19 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
     }),
   );
 
+  test.effect("is offered alone if one asks for it, and to nobody else", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* World.holding();
+      const other = yield* World.addCustomer("Bob");
+      const namesFor = (customerId: Own["customerId"]) =>
+        Effect.map(World.onAccount(customerId, Renewals.renewable({ id: domain.id })), ({ entries }) =>
+          Array.map(entries, ({ name }): string => name),
+        );
+      assert.deepStrictEqual(yield* namesFor(domain.customerId), [domain.name]);
+      assert.deepStrictEqual(yield* namesFor(other.id), []);
+    }),
+  );
+
   test.effect("is renewed by nobody else", () =>
     Effect.gen(function* () {
       const { domain } = yield* World.holding();

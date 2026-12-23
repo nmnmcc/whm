@@ -307,13 +307,13 @@ export const requireChangeable = Effect.fn("Services.requireChangeable")(functio
   return Array.some(unpaid, ({ kind }) => kind === "service") ? yield* refuse("invoice_renewal_exists") : undefined;
 });
 
-/** The domain of a service, if its customer has it here too and it renews itself. */
-const renewedDomain = Effect.fnUntraced(function* ({ customerId, domain }: Pick<Service, "customerId" | "domain">) {
+/** The registration of the domain of a service, if its customer has that here too. */
+const registrationOf = Effect.fnUntraced(function* ({ customerId, domain }: Pick<Service, "customerId" | "domain">) {
   if (Predicate.isNull(domain)) return undefined;
   const { read } = yield* Database;
   return yield* read.query.domains.findFirst({
-    where: { customerId, name: domain, autoRenew: true, status: { in: [...LiveDomainStatus.literals] } },
-    columns: { id: true },
+    where: { customerId, name: domain, status: { in: [...LiveDomainStatus.literals] } },
+    columns: { id: true, autoRenew: true },
   });
 });
 
@@ -341,8 +341,8 @@ export const requestCancellation = Effect.fn("Services.requestCancellation")(fun
   );
   yield* Effect.forEach([service, ...(yield* addonsOf(id))], unbill, { discard: true });
   if (stopDomain) {
-    const domain = yield* renewedDomain(service);
-    if (domain !== undefined) yield* Domains.setAutoRenew(domain.id, false);
+    const domain = yield* registrationOf(service);
+    if (domain?.autoRenew) yield* Domains.setAutoRenew(domain.id, false);
   }
   if (kind === "immediate") yield* provision(id, "terminateRequested");
   if (actor._tag === "User") yield* mailStaff({ _tag: "StaffCancellation", serviceId: id });
@@ -655,7 +655,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
         product: { columns: { ...ofProduct.columns, module: true, quantities: true, taxable: true } },
         customer: ofPayer,
         order: ofOrder,
-        server: { columns: { hostname: true, nameservers: true } },
+        server: { columns: { hostname: true, ip: true, nameservers: true } },
         promotion: { columns: { code: true } },
         parent: ofService,
         addons: { ...ofEntry, orderBy: { id: "asc" } },
@@ -685,7 +685,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     quantities: rest.product?.quantities ?? "one",
     addons: Array.map(addons, (addon) => entryOf(addon, paying)),
     cancellation: cancelRequests[0]?.kind ?? null,
-    isDomainRenewed: (yield* renewedDomain({ customerId: customer.id, domain: rest.domain })) !== undefined,
+    registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,
   };
   return { own, rest, customer, first: money(firstAmount), panel: rest.product?.module ?? null };
 });

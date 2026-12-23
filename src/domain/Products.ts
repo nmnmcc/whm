@@ -1,9 +1,10 @@
 /** The products on sale, as staff edit them. */
 import { Schema } from "effect";
 
+import { Price } from "./Amount.ts";
 import { OptionGroupId, ProductGroupId, ProductId, TemplateId, TraitId } from "./Ids.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
-import { OnetimePrices, RecurringPrices } from "./Prices.ts";
+import { OnetimePrices, PaidCycle, RecurringPrices } from "./Prices.ts";
 import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
 import { Line, OptionalLine, Slug } from "./Text.ts";
@@ -97,6 +98,20 @@ export const ProductInput = Schema.Struct({
   optionGroups: Schema.UniqueArray(OptionGroupId),
 });
 export type ProductInput = typeof ProductInput.Type;
+
+/** What it takes to sell something. All else is as with most products, until staff change it. */
+export const ProductStart = Schema.Struct({
+  name: TranslatedLine,
+  /** The group of the store that it stands in: one that is there, or a new one at the end of the store. */
+  group: Schema.TaggedUnion({ Existing: { id: ProductGroupId }, New: { name: TranslatedLine } }),
+  kind: ProductKind,
+  /** The account that it gets at a panel, on any server that has the panel. Without it, staff set up what is ordered. */
+  plan: Schema.NullOr(PanelPlan),
+  /** What it costs in the default currency. In every other one it costs as much by the exchange rate. */
+  price: Price,
+  cycle: PaidCycle,
+});
+export type ProductStart = typeof ProductStart.Type;
 
 export const ProductView = Schema.Struct({
   ...ProductInput.fields,

@@ -141,6 +141,7 @@ export const Invoices = Html.component({
                 Table(h, words, {
                   rows: invoices.entries,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     {
                       name: titles.Invoice,

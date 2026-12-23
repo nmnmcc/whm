@@ -195,6 +195,12 @@ export const common = {
   retry: "Try again",
   providerUnavailable: "The form of the payment provider cannot be loaded. Please try again later.",
   loading: "Loading…",
+  /** What a page tells before its scripts have started: that a press is kept, or that they never will. */
+  early: {
+    held: "This page is still loading. What you pressed will be done as soon as it is ready.",
+    stuck:
+      "The buttons and forms on this page do not work, as its JavaScript could not be loaded or is turned off in your browser.",
+  },
   yes: "Yes",
   no: "No",
   none: "None",

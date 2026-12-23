@@ -546,6 +546,21 @@ export const setup: StaffTexts["setup"] = {
     load: "Charge",
     running: "En service depuis",
   },
+  sending: {
+    title: "Comment partent les e-mails",
+    from: (address: string) => `Les e-mails viennent de ${address}`,
+    through: (server: string) => `Par ${server}, indiqué dans la configuration de wsctl`,
+    sentAt: (moment: string) => `Dernier envoi : ${moment}`,
+    never: "Aucun envoi pour l’instant",
+    noneFailed: "Aucun échec en 7 jours",
+    label: "Envoyer les e-mails",
+    hint: "Sinon, wsctl les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
+    stopped: "Les e-mails sont suspendus",
+    resumed: "Les e-mails partent de nouveau",
+    test: "M’envoyer un test",
+    tested: "Un e-mail est en route vers vous.",
+    other: "Choisir une autre voie",
+  },
   mailAccounts: {
     empty:
       "Il n’y a pas encore de compte de messagerie. Avec un compte, wsctl transforme les e-mails d’une boîte en demandes, ou envoie les siens depuis celui-ci.",
@@ -607,7 +622,7 @@ export const setup: StaffTexts["setup"] = {
     consentAgain: "Se connecter à nouveau",
     failingHint:
       "Corrigez ci-dessous ce qui ne va pas et enregistrez, ou testez de nouveau la connexion. wsctl continue aussi d’essayer de lui-même.",
-    sendsNowhere: "Aucun n’envoie les e-mails de wsctl. Ils passent par le serveur de messagerie de sa configuration.",
+    sendsNowhere: "Aucun n’envoie les e-mails de wsctl.",
     does: "Ce qu’il fait",
     sendsAll: "Envoie les e-mails de wsctl",
     readsFor: (department: string) => `Reçoit les e-mails pour : ${department}`,

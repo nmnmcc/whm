@@ -62,6 +62,7 @@ export const Search = Html.component({
                           Table(h, words, {
                             rows,
                             key: ({ about, href, name }) => `${href} ${name} ${about}`,
+                            empty: { add: null },
                             columns: [
                               {
                                 name: texts.customers.fields.name,

@@ -888,7 +888,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
     beside: around("form-beside"),
     /** Sends the form, and says what went wrong. */
-    submit: (label: string, color?: "filled" | "tonal") =>
+    submit: (label: string, color?: "filled" | "tonal" | "outlined") =>
       h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission, color)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
     save: () => {

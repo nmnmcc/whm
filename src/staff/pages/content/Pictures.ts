@@ -55,6 +55,7 @@ export const Pictures = Html.component({
                 Table(h, words, {
                   rows: pictures.entries,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     {
                       name: own.picture,

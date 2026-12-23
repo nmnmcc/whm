@@ -16,6 +16,7 @@ import * as Address from "#components/Address";
 import { Brand, Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
+import { Ways } from "#components/Missing";
 import { Page } from "#components/Page";
 import { Rights } from "#components/Rights";
 import { Undo } from "#components/Undo";
@@ -112,6 +113,7 @@ const Frame = Html.component({
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
     const brand = Brand(h, site, StaffRoute.Overview.href());
     const main = h.main.class("content").id("content");
+    const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     if (session === null) {
       return Telling(h, words, () =>
@@ -120,7 +122,7 @@ const Frame = Html.component({
           .children(
             skip,
             h.header.class("bar").children(brand),
-            main.children(show(h, words, route)),
+            Ways(h, { props: waysOn, view: () => main.children(show(h, words, route)) }),
             h.footer
               .class("foot")
               .children(
@@ -263,21 +265,27 @@ const Frame = Html.component({
           Rights(h, {
             props: { granted: session.permissions, usual: usualOn(route) },
             view: () =>
-              main.children(
-                here?.home !== undefined &&
-                  path !== here.home() &&
-                  h.nav
-                    .class("up")
-                    .children(h.a.attr("href", here.home()).children(Icon(h, "arrow_back"), frame.areas[here.area])),
-                Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag)
-                  ? show(h, words, route)
-                  : Page(h, {
-                      key: "forbidden",
-                      props: { title: common.forbiddenPage.title },
-                      view: (page) =>
-                        h.section.class("stack").children(page.title(h.h1), h.p(common.forbiddenPage.text)),
-                    }),
-              ),
+              Ways(h, {
+                props: waysOn,
+                view: () =>
+                  main.children(
+                    here?.home !== undefined &&
+                      path !== here.home() &&
+                      h.nav
+                        .class("up")
+                        .children(
+                          h.a.attr("href", here.home()).children(Icon(h, "arrow_back"), frame.areas[here.area]),
+                        ),
+                    Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag)
+                      ? show(h, words, route)
+                      : Page(h, {
+                          key: "forbidden",
+                          props: { title: common.forbiddenPage.title },
+                          view: (page) =>
+                            h.section.class("stack").children(page.title(h.h1), h.p(common.forbiddenPage.text)),
+                        }),
+                  ),
+              }),
           }),
           h.footer.class("foot").children(h.a.attr("href", site.sourceUrl).children(common.source)),
         ),

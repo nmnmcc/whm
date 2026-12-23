@@ -9,7 +9,6 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Empty } from "#components/Show";
 import { OrderBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -129,41 +128,38 @@ export const OrderLabels = Html.component({
                       }),
                   },
                 }),
-                Array.isReadonlyArrayEmpty(labels)
-                  ? Empty(h, { icon: "label", text: own.none, add })
-                  : Table(h, words, {
-                      rows: labels,
-                      key: ({ id }) => id,
-                      columns: [
-                        {
-                          name: own.name,
-                          cell: (label) =>
-                            h.a
-                              .attr("href", StaffRoute.OrderLabels.href({ search: { edit: label.id } }))
-                              .children(LabelTag(h, label)),
-                        },
-                        { name: own.status, cell: ({ status }) => OrderBadge(h, words, status) },
-                        { name: own.position, isNumber: true, cell: ({ position }) => words.format.number(position) },
-                        {
-                          name: null,
-                          cell: ({ id, name }) =>
-                            h.div.class("row").children(
-                              h.a
-                                .attr("href", StaffRoute.Orders.href({ search: { labelId: id } }))
-                                .children(own.orders),
-                              RemoveButton(h, {
-                                key: id,
-                                props: {
-                                  subject: id,
-                                  label: common.remove,
-                                  look: "plain",
-                                  doubt: { question: own.question(name), consequence: own.consequence },
-                                },
-                              }),
-                            ),
-                        },
-                      ],
-                    }),
+                Table(h, words, {
+                  rows: labels,
+                  key: ({ id }) => id,
+                  empty: { icon: "label", text: own.none, add },
+                  columns: [
+                    {
+                      name: own.name,
+                      cell: (label) =>
+                        h.a
+                          .attr("href", StaffRoute.OrderLabels.href({ search: { edit: label.id } }))
+                          .children(LabelTag(h, label)),
+                    },
+                    { name: own.status, cell: ({ status }) => OrderBadge(h, words, status) },
+                    { name: own.position, isNumber: true, cell: ({ position }) => words.format.number(position) },
+                    {
+                      name: null,
+                      cell: ({ id, name }) =>
+                        h.div.class("row").children(
+                          h.a.attr("href", StaffRoute.Orders.href({ search: { labelId: id } })).children(own.orders),
+                          RemoveButton(h, {
+                            key: id,
+                            props: {
+                              subject: id,
+                              label: common.remove,
+                              look: "plain",
+                              doubt: { question: own.question(name), consequence: own.consequence },
+                            },
+                          }),
+                        ),
+                    },
+                  ],
+                }),
               ),
             ),
           ),

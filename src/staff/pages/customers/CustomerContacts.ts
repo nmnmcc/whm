@@ -175,6 +175,7 @@ export const CustomerContacts = Html.component({
               Table(h, words, {
                 rows: contacts,
                 key: ({ id }) => id,
+                empty: { add: null },
                 columns: [
                   {
                     name: labels.name,

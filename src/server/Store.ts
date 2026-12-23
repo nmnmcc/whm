@@ -342,13 +342,23 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     .innerJoin(traits, eq(traits.id, productTraits.traitId))
     .where(eq(productTraits.productId, found.id))
     .orderBy(asc(traits.position));
+  const extensions = yield* extensionsFor(buyer);
+  const sells = (kind: "register" | "transfer") =>
+    Array.some(extensions, ({ prices }) => Array.some(prices, (price) => price[kind] !== null));
+  const naming = found.requireDomain ? (found.kind === "server" ? "hostname" : "domain") : null;
   return {
     ...entry,
     currency,
     traits: Array.map(had, ({ name, value }) => ({ name: textOf(name), value: maybeTextFor(buyer)(value) })),
     group: { slug: group.slug, name: textOf(group.name) },
     searchTexts: searchTextsFor(buyer, found.searchTexts),
-    naming: found.requireDomain ? (found.kind === "server" ? "hostname" : "domain") : null,
+    naming,
+    sources: {
+      domain: [...Array.filter(["register", "transfer"] as const, sells), "own" as const],
+      // The host name of a server is under a domain that is there already.
+      hostname: ["own" as const],
+      none: [],
+    }[naming ?? "none"],
     options: pipe(
       Array.flatMap(found.optionGroups, Struct.get("options")),
       Array.map((option) => optionOf(option, entry.offers, found, buyer)),

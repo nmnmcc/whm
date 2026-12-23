@@ -27,8 +27,8 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 16. sends the notices about domains that expire or have expired,
 17. orders renewals of domains again that were paid and did not happen,
 18. tells staff where registrars knew something else of domains,
-19. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
-    **Look at hosted domains every day** in **Setup → Automation** is off,
+19. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+    certificates their websites show, unless **Look at domains every day** in **Setup → Automation** is off,
 20. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
 21. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
 22. asks each server what its running services [use](integrations.md#panels), if **Look at servers every minute** in
@@ -606,15 +606,15 @@ works for an hour. Other administrators can be helped on the pages, in **Setup �
 
 ## When something is wrong
 
-| What you see                                          | Where to look                                                                                                   |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                      |
-| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                        |
-| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)            |
-| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                 |
-| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                              |
-| No mail arrives                                       | **Reports → Sent mails**, then the log of the mail server. Is **Send mails** on, and the mail account in order? |
-| Messages to the support address make no tickets       | **Setup → Mail accounts** says whether the mailbox can be read. **Reports → Received mails** has what came in   |
-| A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                                 |
-| A payment is at the provider and not in wsctl         | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)             |
-| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?      |
+| What you see                                          | Where to look                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                    |
+| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                      |
+| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)          |
+| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?               |
+| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                            |
+| No mail arrives                                       | **Setup → Mails**: is **Send mails** on, and does the test arrive? Then **Reports → Sent mails**              |
+| Messages to the support address make no tickets       | **Setup → Mail accounts** says whether the mailbox can be read. **Reports → Received mails** has what came in |
+| A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                               |
+| A payment is at the provider and not in wsctl         | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)           |
+| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?    |

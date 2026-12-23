@@ -68,7 +68,7 @@ export const Corrections = Html.component({
                 Table(h, words, {
                   rows: corrections.entries,
                   key: ({ id }) => id,
-                  empty: own.empty,
+                  empty: { text: own.empty, add: null },
                   columns: [
                     {
                       name: setup.numbers.document,

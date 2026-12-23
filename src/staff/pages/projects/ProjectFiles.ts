@@ -68,7 +68,7 @@ export const ProjectFiles = Html.component({
         Table(h, words, {
           rows: files,
           key: (file) => file.id,
-          empty: own.empty,
+          empty: { text: own.empty, add: null },
           columns: [
             {
               name: own.name,

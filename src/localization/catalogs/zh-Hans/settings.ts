@@ -415,7 +415,6 @@ export const settings: Messages["settings"] = {
       label: "下载文件的大小上限",
       help: "适用于员工提供给客户的文件。wsctl 前面的 Web 服务器也必须允许这么大的请求通过。",
     },
-    sendMails: { label: "发送邮件", help: "关闭后，wsctl 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     copyOfAll: {
       label: "所有邮件的副本",
       help: "每封邮件也会发送到此邮箱，收件人看不到。密码以及可进入账户的链接不会包含在内。",
@@ -537,9 +536,9 @@ export const settings: Messages["settings"] = {
       label: "每分钟检查服务器",
       help: "按每台服务器的设置，检查其是否响应以及状态地址报告的内容。关闭后，不会查询任何服务器。",
     },
-    lookAtHostedDomains: {
-      label: "每天检查托管的域名",
-      help: "检查域名指向何处，以及网站提供的证书。关闭后不会进行任何查询，之前的结果保持不变。",
+    lookAtDomains: {
+      label: "每天检查域名",
+      help: "检查托管服务的域名和已注册的域名指向何处、使用哪些域名服务器，以及网站提供的证书。关闭后不会进行任何查询，之前的结果保持不变。",
     },
     bookAccounts: {
       label: "账簿科目",

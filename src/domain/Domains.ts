@@ -92,8 +92,11 @@ export type Renewable = typeof Renewable.Type;
 export const RenewalChoice = Schema.Struct({ id: DomainId, name: HostName, years: Schema.NullOr(Years) });
 export type RenewalChoice = typeof RenewalChoice.Type;
 
-/** Which of them, by a part of their names. */
-export const RenewableFilter = Schema.Struct({ search: Schema.optionalKey(OptionalLine) });
+/** Which of them: a single one, or those with a part of a name. */
+export const RenewableFilter = Schema.Struct({
+  id: Schema.optionalKey(DomainId),
+  search: Schema.optionalKey(OptionalLine),
+});
 export type RenewableFilter = typeof RenewableFilter.Type;
 
 /** What staff change in the records of a domain. */
@@ -240,6 +243,8 @@ export const DomainView = Schema.Struct({
   /** The address of the registrant, line by line as it is written there, without the country. */
   postal: Schema.Array(Schema.String),
   nameservers: Nameservers,
+  /** The name servers that it needs for a website that is here: those of the server of its hosting service, or the usual ones. */
+  hostNameservers: Nameservers,
   /** What its registry asks beside the registrant, with what it was told. */
   registryFields: Schema.Array(FilledRegistryField),
   extras: Schema.Array(DomainExtraView),

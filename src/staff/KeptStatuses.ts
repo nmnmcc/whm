@@ -171,6 +171,7 @@ export const KeptStatuses = <
         Table(h, words, {
           rows: all,
           key: ({ id }) => id,
+          empty: { add: null },
           columns: [
             {
               name: setup.name,

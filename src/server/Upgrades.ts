@@ -452,30 +452,36 @@ export const order = Effect.fn("Upgrades.order")(function* (serviceId: ServiceId
   });
 });
 
-/** The add-ons that a running service can get, with what one of each costs until the service is due. */
-export const addonOffers = Effect.fn("Upgrades.addonOffers")(function* (id: ServiceId) {
-  const { today } = yield* Office;
-  const situation = yield* situationOf(yield* Services.serviceOf(id));
-  const { buyer, product, service } = situation;
-  const offered = Array.flatMap(yield* Pricing.addonsFor(service, product, buyer), (addon) =>
-    Option.match(Pricing.offerIn(addon, service.cycle), {
-      onNone: () => [],
-      onSome: ({ cycle, fees }) => [{ addon, cycle, fees: Pricing.charged(fees, buyer, addon) }],
-    }),
-  );
-  return yield* Effect.forEach(offered, ({ addon, cycle, fees }) =>
-    Effect.gen(function* () {
-      const { amount, period } = Pricing.join(service, cycle, today).first(fees.price);
-      return {
-        ...Struct.pick(addon, ["id", "name", "description", "quantities", "stock"]),
-        cycle,
-        recurring: yield* accountMoney(Cycle.isRecurring(cycle) ? fees.price : Amount.zero),
-        due: yield* invoiced(situation, Amount.sum(amount, fees.setup), addon),
-        period: period ?? null,
-      } satisfies AddonOffer;
-    }),
-  );
-});
+/**
+ * The add-ons that a service can get, with what one of each costs until the service is due. One that does not run, or that
+ * is to end, can get none.
+ */
+export const addonOffers = Effect.fn("Upgrades.addonOffers")(
+  function* (id: ServiceId) {
+    const { today } = yield* Office;
+    const situation = yield* situationOf(yield* Services.serviceOf(id));
+    const { buyer, product, service } = situation;
+    const offered = Array.flatMap(yield* Pricing.addonsFor(service, product, buyer), (addon) =>
+      Option.match(Pricing.offerIn(addon, service.cycle), {
+        onNone: () => [],
+        onSome: ({ cycle, fees }) => [{ addon, cycle, fees: Pricing.charged(fees, buyer, addon) }],
+      }),
+    );
+    return yield* Effect.forEach(offered, ({ addon, cycle, fees }) =>
+      Effect.gen(function* () {
+        const { amount, period } = Pricing.join(service, cycle, today).first(fees.price);
+        return {
+          ...Struct.pick(addon, ["id", "name", "description", "quantities", "stock"]),
+          cycle,
+          recurring: yield* accountMoney(Cycle.isRecurring(cycle) ? fees.price : Amount.zero),
+          due: yield* invoiced(situation, Amount.sum(amount, fees.setup), addon),
+          period: period ?? null,
+        } satisfies AddonOffer;
+      }),
+    );
+  },
+  Effect.catchTag("Refused", () => Effect.succeed([])),
+);
 
 const select = Effect.fnUntraced(function* ({ before, customerId, serviceId }: StaffUpgradeFilter) {
   const { read } = yield* Database;

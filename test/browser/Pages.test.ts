@@ -10,7 +10,6 @@ import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import {
   Array,
-  Cause,
   Context,
   DateTime,
   Effect,
@@ -36,16 +35,28 @@ import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 import { CustomerRoute } from "#customer/routes";
 import { given, open, password, signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
-import type { Realm } from "#domain/Access";
 import { NetworkIssueInput } from "#domain/Content";
 import { PasswordReset } from "#domain/Credentials";
 import { Permission } from "#domain/Permission";
 import { AdminInput, RoleInput } from "#domain/Staff";
 import { StaffRoute } from "#staff/routes";
 
-import { proofFor } from "../support/proof.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, cutOff, listenTo, narrow, obstacles, opened, untrueStars, visitor, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  cutOff,
+  isInSight,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  settled,
+  signIn,
+  untrueStars,
+  visitor,
+  wide,
+} from "./person.ts";
 
 interface Route {
   readonly _tag: string;
@@ -171,27 +182,6 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
     };
   });
 
-/** Signs in as the page does, which solves the puzzle that it is answered with first. */
-const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) => {
-  const post = (headers: Readonly<Record<string, string>>) =>
-    asked(() =>
-      context.request.post(`${url}/api/sessions/${realm}`, {
-        headers: { "sec-fetch-site": "same-origin", ...headers },
-        data: { email, password, code: null },
-      }),
-    );
-  return Effect.filterOrFail(
-    Effect.gen(function* () {
-      const first = yield* post({});
-      if (first.status() !== 428) return first;
-      const puzzle = new Response(yield* asked(() => first.text()), { status: 428 });
-      return yield* post(yield* proofFor(puzzle));
-    }),
-    (response) => response.ok(),
-    (response) => new Cause.IllegalArgumentError(`Nobody signed in: ${response.status()}`),
-  );
-};
-
 /** Staff at work, for all who need nothing but to be signed in, as nobody may sign in as often as there are tests. */
 class Office extends Context.Service<Office, BrowserContext>()("wsctl/test/Office") {
   static readonly layer = Layer.effect(
@@ -227,9 +217,8 @@ const firstOf = Effect.fn("firstOf")(function* (staff: BrowserContext, list: str
 const Entry = Schema.Struct({ url: Schema.String });
 
 /** A link with which a program of the operator lets the sample customer in. It works once. */
-const entryOf = Effect.fn("entryOf")(function* (browser: Browser, url: string) {
-  const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
-  yield* signIn(staff, url, "staff", staffEmail);
+const entryOf = Effect.fn("entryOf")(function* () {
+  const staff = yield* Office;
   const headers = { "sec-fetch-site": "same-origin" };
   // The operator has to let programs make them first.
   yield* asked(() => staff.request.put(at("/api/staff/settings/safeguards"), { headers, data: { entryLinks: true } }));
@@ -247,9 +236,8 @@ const entryOf = Effect.fn("entryOf")(function* (browser: Browser, url: string) {
 const Added = Schema.Struct({ clientId: Schema.String });
 
 /** The page on which a customer allows an application, which staff add first, to learn who they are. */
-const consentOf = Effect.fn("consentOf")(function* (browser: Browser, customer: BrowserContext, url: string) {
-  const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
-  yield* signIn(staff, url, "staff", staffEmail);
+const consentOf = Effect.fn("consentOf")(function* (customer: BrowserContext, url: string) {
+  const staff = yield* Office;
   const back = "https://forum.example/back";
   const added = yield* asked(() =>
     staff.request.post(at("/api/staff/applications"), {
@@ -297,13 +285,6 @@ const endOf = (part: Locator) =>
     (box) => box !== null && Math.round(box.x + box.width),
   );
 
-/** Whether somebody sees the whole of something without scrolling. */
-const isInSight = (page: Page, part: Locator) =>
-  Effect.map(
-    asked(() => part.boundingBox()),
-    (box) => box !== null && box.y >= 0 && box.y + box.height <= (page.viewportSize()?.height ?? 0),
-  );
-
 /** Puts a product with a domain into the cart, without which nothing leads to the checkout. */
 const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* follow(page, at("/store/web-hosting"));
@@ -349,10 +330,17 @@ layer(services, {
         yield* asked(() => page.goto(at("/store")));
         yield* fillCart(page);
         // Other applications send customers here, to ask them whether they may learn who they are.
-        const consent = yield* consentOf(browser, context, url);
-        const customers = yield* walk(context, CustomerRoute, [at("/cart"), at("/"), at("/verify/token"), consent]);
+        const consent = yield* consentOf(context, url);
+        const customers = yield* walk(context, CustomerRoute, [
+          at("/cart"),
+          at("/"),
+          at("/verify/token"),
+          consent,
+          // Nothing leads there while no way to pay keeps payment methods.
+          at("/account/payment-methods"),
+        ]);
         // A program of the operator lets them in too, but only to one account, and not to what is theirs alone.
-        const entry = yield* entryOf(browser, url);
+        const entry = yield* entryOf();
         const entered = yield* look(yield* visitor(browser, { baseURL: url, locale: "en" }), entry);
         assert.deepStrictEqual([...strangers.problems, ...customers.problems, ...entered.problems], []);
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["Enter", "NotFound"]);
@@ -518,7 +506,8 @@ layer(services, {
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       const total = page.locator("main .sum-total");
       const put = page.getByRole("button", { name: "Add to cart" });
-      const inSight = Effect.all([isInSight(page, total), isInSight(page, put)]);
+      // The scripts draw the page anew once they have started, and again as a price comes in.
+      const inSight = Effect.andThen(settled(page), Effect.all([isInSight(page, total), isInSight(page, put)]));
       yield* Effect.forEach([1280, 390], (width) =>
         Effect.gen(function* () {
           yield* asked(() => page.setViewportSize({ width, height: 900 }));
@@ -667,11 +656,12 @@ layer(services, {
 
       // This page comes again as a whole, as the name of whoever reads it stands on all of them.
       yield* asked(() => page.goto(at("/admin/profile"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main form [name=signature]").fill("Ask for me."));
+      const signature = page.locator("main form [name=signature]");
+      yield* asked(() => signature.fill("Ask for me."));
       yield* asked(() =>
         Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Save", exact: true }).click()]),
       );
-      yield* asked(() => page.getByText("Ask for me.").first().waitFor());
+      assert.strictEqual(yield* asked(() => signature.inputValue()), "Ask for me.");
       assert.deepStrictEqual(problems, []);
 
       const customer = yield* visitor(browser, { baseURL: url, locale: "en" });
@@ -1094,6 +1084,21 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("keep a filter that is set to something with a long name on a small screen", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(narrow));
+      yield* asked(() => page.goto(at("/admin/daily-work")));
+      // The walk through all pages comes here only when the entry that it happens to open has such a task.
+      // A run of all of the work, among which every task can be chosen.
+      yield* asked(() => page.locator('main a[href*="open="]').filter({ hasText: "Daily work" }).first().click());
+      yield* asked(() => page.waitForURL("**open=*"));
+      yield* asked(() => page.goto(`${page.url()}&task=exchange_rates`, { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("button", { name: /European Central Bank/u }).waitFor());
+      assert.isAtMost(yield* asked(() => page.evaluate(() => document.documentElement.scrollWidth)), narrow.width);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff act for a customer, and end it", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -1326,7 +1331,7 @@ layer(services, {
       const { url } = yield* Installation;
       const browser = yield* browsers;
       const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en" }));
-      const entry = yield* entryOf(browser, url);
+      const entry = yield* entryOf();
       yield* asked(() => page.goto(entry));
       yield* asked(() => page.waitForURL("**/invoices"));
       yield* asked(() => page.goto(at("/account?edit=entryLinks"), { waitUntil: "networkidle" }));
@@ -1438,17 +1443,19 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("come again when a form was sent before they were ready, and lead to no other site", () =>
+  it.effect("stay as they are when a browser sends their form by itself, and lead to no other site", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const client = yield* HttpClient.HttpClient;
-      const sent = (page: string) =>
-        Effect.map(
-          client.post(`${url}${page}`, { headers: { "sec-fetch-site": "same-origin" } }),
-          ({ headers, status }) => [status, headers["location"]],
-        );
-      assert.deepStrictEqual(yield* sent("/login?next=/services"), [303, at("/login?next=/services")]);
-      assert.deepStrictEqual(yield* sent("//evil.example/"), [303, at("//evil.example/")]);
+      const sent = (page: string, from: string) =>
+        Effect.map(client.post(`${url}${page}`, { headers: { "sec-fetch-site": from } }), ({ headers, status }) => [
+          status,
+          headers["location"],
+        ]);
+      assert.deepStrictEqual(yield* sent("/login?next=/services", "same-origin"), [204, undefined]);
+      // Whoever comes back from a payment is sent here by the form of another site.
+      assert.deepStrictEqual(yield* sent("/login?next=/services", "cross-site"), [303, at("/login?next=/services")]);
+      assert.deepStrictEqual(yield* sent("//evil.example/", "cross-site"), [303, at("//evil.example/")]);
     }),
   );
 

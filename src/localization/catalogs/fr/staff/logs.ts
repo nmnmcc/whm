@@ -159,7 +159,7 @@ export const logs: StaffTexts["logs"] = {
       notice: "Envoyer les avis d’expiration de domaines",
       renew: "Relancer les renouvellements de domaines payés",
       findings: "Signaler les écarts trouvés chez les bureaux d’enregistrement",
-      look: "Examiner les domaines hébergés",
+      look: "Examiner les domaines",
       rest: "Marquer les clients inactifs",
       tax_ids: "Vérifier à nouveau les numéros fiscaux",
       usage: "Interroger les serveurs sur l’utilisation de leurs services",

@@ -1,10 +1,11 @@
 import { assert, layer } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
 import { KeyValueStore } from "effect/persistence";
+import { TestClock } from "effect/testing";
 import { Command, Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
-import { TestHost } from "effect/ui/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
@@ -137,6 +138,29 @@ layer(inBrowser(KeyValueStore.layerMemory), { buildPerTest: true })("A text that
       yield* play.type(message, "Doch nicht");
       yield* play.type(message, "");
       yield* (yield* come("ada")).expect(message).toHaveValue("");
+    }),
+  );
+});
+
+/** A browser that needs a second to say what it has. */
+const slow = Layer.effect(
+  KeyValueStore.KeyValueStore,
+  KeyValueStore.KeyValueStore.useSync((store) => ({
+    ...store,
+    get: (key: string) => Effect.delay(store.get(key), "1 second"),
+  })),
+).pipe(Layer.provide(KeyValueStore.layerMemory));
+
+layer(inBrowser(slow), { buildPerTest: true })("A browser that takes its time", ({ effect }) => {
+  effect("keeps also what was written before it has said what it has", () =>
+    Effect.gen(function* () {
+      const root = yield* TestHost.mount(Page, { owner: "ada", form: "1" });
+      Locator.fire(root.get(message), "input", { value: "Wann ziehen wir um?" });
+      // It says what it has, and then puts away what was written.
+      yield* Effect.repeat(Effect.andThen(TestClock.adjust("1 second"), TestHost.settle), { times: 2 });
+      const store = yield* KeyValueStore.KeyValueStore;
+      const [found] = yield* Effect.all([store.get("wsctl-unsent"), TestClock.adjust("1 second")], { concurrency: 2 });
+      assert.include(found, "Wann ziehen wir um?");
     }),
   );
 });

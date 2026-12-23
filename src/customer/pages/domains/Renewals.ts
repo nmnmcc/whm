@@ -107,7 +107,13 @@ export const Renewals = Html.component({
                 Table(h, words, {
                   rows: entries,
                   key: ({ id }) => id,
-                  empty: search === undefined ? own.none : common.notFound,
+                  empty:
+                    search === undefined
+                      ? {
+                          text: own.none,
+                          add: { label: list.find, icon: "search", href: CustomerRoute.DomainSearch.href() },
+                        }
+                      : { text: common.notFound, add: null },
                   columns: [
                     {
                       name: list.domain,

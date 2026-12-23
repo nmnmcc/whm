@@ -179,6 +179,10 @@ export const common: Common = {
   retry: "重试",
   providerUnavailable: "无法加载支付平台的表单，请稍后再试。",
   loading: "正在加载…",
+  early: {
+    held: "页面仍在加载，就绪后会立即执行您刚才的操作。",
+    stuck: "此页面的按钮和表单无法使用，因为 JavaScript 未能加载，或已在您的浏览器中停用。",
+  },
   yes: "是",
   no: "否",
   none: "无",

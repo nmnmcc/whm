@@ -200,7 +200,7 @@ export const Contacts = Html.component({
                 Table(h, words, {
                   rows: contacts,
                   key: ({ id }) => id,
-                  empty: own.none,
+                  empty: { text: own.none, add: null },
                   columns: [
                     {
                       name: profile.name,

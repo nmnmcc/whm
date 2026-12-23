@@ -128,14 +128,15 @@ export const NetworkIssues = Html.component({
           fields.finish(common.save, StaffRoute.NetworkIssues.href()),
         );
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.NetworkIssues.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.NetworkIssues },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.NetworkIssues.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.issues, (issues) =>
               h.div.class("stack").children(
                 Editing(h, edit, issues.entries, {
@@ -173,6 +174,7 @@ export const NetworkIssues = Html.component({
                 Table(h, words, {
                   rows: issues.entries,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: announcements.title,

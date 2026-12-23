@@ -129,6 +129,7 @@ export const CustomerCredit = Html.component({
               Table(h, words, {
                 rows: changes.entries,
                 key: ({ id: entry }) => entry,
+                empty: { add: null },
                 columns: [
                   {
                     name: own.reason,

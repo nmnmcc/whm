@@ -1,48 +1,76 @@
 /** Leads from an empty installation to the first customer. What is there says by itself which steps are done. */
-import { Array, Schema } from "effect";
-import { Component } from "effect/ui";
+import { List, ListIcon, ListItem, ListItemLink } from "@nmnmcc/material/List";
+import { LinearProgress } from "@nmnmcc/material/Progress";
+import { Array, Option, Schema } from "effect";
+import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
 import { Badge } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
-import { isRequired, type Step, type StepState } from "#domain/Health";
+import { CustomerRoute } from "#customer/routes";
+import { isRequired, RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
+import { MailAccountId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { NewProduct } from "../catalog/NewProduct.ts";
 import { GetFirstSteps } from "./Counts.ts";
+import { CompanyStep, MailStep, PaymentStep } from "./StepForms.ts";
 
-/** The pages on which a step is done. */
-type Place = readonly [label: string, tag: StaffRoute["_tag"], href: string];
+interface Place {
+  readonly icon: string;
+  /** Whoever may not open this page has nothing to do there either. */
+  readonly tag: StaffRoute["_tag"];
+  /** Where the step is done, or, once it is, where there is what came of it. */
+  readonly href: (isDone: boolean) => string;
+}
 
-const places = ({ settings, titles }: StaffTexts): Readonly<Record<Step, ReadonlyArray<Place>>> => {
-  const page = (
-    tag: StaffRoute["_tag"] & keyof StaffTexts["titles"],
-    route: { readonly href: () => string },
-  ): Place => [titles[tag], tag, route.href()];
-  const rules = (section: "company" | "mails" | "taxes"): Place => [
-    settings.section[section],
-    "Settings",
-    StaffRoute.Settings.href({ params: { section } }),
-  ];
-  return {
-    company: [rules("company")],
-    security: [page("Security", StaffRoute.Security)],
-    mail: [page("MailAccounts", StaffRoute.MailAccounts), rules("mails")],
-    taxes: [rules("taxes"), page("TaxRules", StaffRoute.TaxRules)],
-    currencies: [page("Currencies", StaffRoute.Currencies)],
-    payment: [page("Gateways", StaffRoute.Gateways)],
-    server: [page("Servers", StaffRoute.Servers)],
-    product: [page("ProductGroups", StaffRoute.ProductGroups), page("Products", StaffRoute.Products)],
-    registrar: [page("Registrars", StaffRoute.Registrars)],
-    extensions: [page("Extensions", StaffRoute.Extensions)],
-    colleagues: [page("Roles", StaffRoute.Roles), page("Admins", StaffRoute.Admins)],
-    order: [page("Orders", StaffRoute.Orders)],
-  };
+/** What is asked for in a step, in front of the list of them. */
+const here = (step: RequiredStep) => () => StaffRoute.FirstSteps.href({ search: { step } });
+
+const places: Readonly<Record<Step, Place>> = {
+  company: { icon: "domain", tag: "Settings", href: here("company") },
+  security: { icon: "shield", tag: "Security", href: () => StaffRoute.Security.href() },
+  mail: { icon: "outgoing_mail", tag: "MailAccounts", href: here("mail") },
+  taxes: {
+    icon: "percent",
+    tag: "Settings",
+    href: () => StaffRoute.Settings.href({ params: { section: "taxes" } }),
+  },
+  currencies: {
+    icon: "currency_exchange",
+    tag: "Currencies",
+    href: (isDone) => StaffRoute.Currencies.href(isDone ? {} : { search: { edit: "new" } }),
+  },
+  payment: { icon: "credit_card", tag: "Gateways", href: here("payment") },
+  server: {
+    icon: "dns",
+    tag: "Servers",
+    href: (isDone) => (isDone ? StaffRoute.Servers : StaffRoute.NewServer).href(),
+  },
+  product: {
+    icon: "sell",
+    tag: "Products",
+    href: (isDone) => (isDone ? StaffRoute.Products.href() : here("product")()),
+  },
+  registrar: { icon: "travel_explore", tag: "Registrars", href: () => StaffRoute.Registrars.href() },
+  extensions: { icon: "language", tag: "Extensions", href: () => StaffRoute.Extensions.href() },
+  colleagues: {
+    icon: "group_add",
+    tag: "Admins",
+    href: (isDone) => StaffRoute.Admins.href(isDone ? {} : { search: { edit: "new" } }),
+  },
+  order: {
+    icon: "shopping_bag",
+    tag: "Orders",
+    href: (isDone) => (isDone ? StaffRoute.Orders : CustomerRoute.Store).href(),
+  },
 };
 
 /** Whoever may open a page. */
@@ -50,78 +78,82 @@ interface Seeing {
   readonly sees: (tag: StaffRoute["_tag"]) => boolean;
 }
 
-/** Each step, with whether it is done and the pages on which it is done. */
-const cards = <M>(h: Html.H<M>, texts: StaffTexts, visit: Seeing, steps: ReadonlyArray<StepState>) => {
+/** A line for each step, which leads to where it is done and says whether it is. */
+const Steps = <M>(
+  h: Html.H<M>,
+  { texts, visit }: { readonly texts: StaffTexts; readonly visit: Seeing },
+  label: string,
+  steps: ReadonlyArray<StepState>,
+) => {
   const { first: own } = texts.health;
-  return Array.map(steps, ({ isDone, step }) => {
-    const { text, title } = own.step[step];
-    return h.section
-      .key(step)
-      .class("card stack")
-      .children(
-        h.div
-          .class("row")
-          .children(
-            h.h2(title),
-            isDone
-              ? Badge(h, "good", own.done)
-              : isRequired(step)
-                ? Badge(h, "warn", own.open)
-                : Badge(h, "quiet", own.optional),
-          ),
-        h.p(text),
-        h.p.class("row").children(
-          ...Array.map(
-            Array.filter(places(texts)[step], ([, tag]) => visit.sees(tag)),
-            ([label, , href]) => h.a.key(href).attr("href", href).children(label),
-          ),
-        ),
-      );
-  });
+  // The segments stand out on the surface of a card.
+  const lines = List(h, { label, variant: "segmented" }).children(
+    ...Array.map(steps, ({ isDone, step }) => {
+      const { href, icon, tag } = places[step];
+      const { text, title } = own.step[step];
+      const line = { headline: title, supportingText: text, leading: [ListIcon(h, icon)] };
+      const state = isDone ? Badge(h, "good", own.done) : isRequired(step) && Badge(h, "warn", own.open);
+      return visit.sees(tag)
+        ? ListItemLink(h, { ...line, trailing: [state, ListIcon(h, "chevron_right")], href: href(isDone) }).key(step)
+        : ListItem(h, { ...line, trailing: [state] }).key(step);
+    }),
+  );
+  return h.div.class("card").children(lines);
 };
-
-const leftOf = (steps: ReadonlyArray<StepState>) =>
-  Array.countBy(steps, ({ isDone, step }) => !isDone && isRequired(step));
 
 /** The steps that are still to be done, on the page of all that is set up, until none is left. */
 export const OpenSteps = <M>(
   h: Html.H<M>,
-  { texts, visit, words }: { readonly texts: StaffTexts; readonly visit: Seeing; readonly words: Wording },
+  reads: { readonly texts: StaffTexts; readonly visit: Seeing; readonly words: Wording },
   steps: ReadonlyArray<StepState>,
 ) => {
+  const { texts, words } = reads;
   const { first: own } = texts.health;
-  const left = leftOf(steps);
+  const left = stepsLeft(steps);
   return (
-    left > 0 &&
+    Array.isReadonlyArrayNonEmpty(left) &&
     Part(
       h,
       { title: texts.titles.FirstSteps, more: h.a.attr("href", StaffRoute.FirstSteps.href()).children(own.all) },
-      h.p.class("notice").children(own.left(words.format.count(left))),
-      ...cards(
+      h.p.class("notice").children(own.left(words.format.count(left.length))),
+      Steps(
         h,
-        texts,
-        visit,
-        Array.filter(steps, ({ isDone, step }) => !isDone && isRequired(step)),
+        reads,
+        texts.titles.FirstSteps,
+        Array.map(left, (step) => ({ step, isDone: false })),
       ),
     )
   );
 };
 
+const { FirstSteps: list, MailAccount: account } = Router.navigable(StaffRoute);
+
+const Message = UiSchema.TaggedEnum({
+  /** What was asked for is there, and another step is next, unless none is left. */
+  Did: { next: Schema.NullOr(RequiredStep) },
+  Waits: { id: MailAccountId },
+});
+
 export const FirstSteps = Html.component({
   name: "FirstSteps",
   props: Schema.Struct({ route: StaffRoute.subset(["FirstSteps"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { steps: { query: GetFirstSteps, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: {
+      Did: ($, { next }) => $.run(list.push(next === null ? {} : { search: { step: next } }).pipe(Command.asNoop)),
+      Waits: ($, { id }) => $.run(account.push({ params: { id } }).pipe(Command.asNoop)),
+    },
     view: (h) => {
-      const { texts, visit, words } = h.reads;
-      const { titles } = texts;
-      const { first: own } = texts.health;
+      const { texts, words } = h.reads;
+      const { catalog, health, titles } = texts;
+      const { first: own } = health;
+      const { step, way } = h.props.route.search;
+      const open = way === undefined ? step : "payment";
 
       return Page(h, {
         props: { title: titles.FirstSteps },
@@ -130,13 +162,63 @@ export const FirstSteps = Html.component({
             page.title(h.h1),
             h.p(own.intro),
             Loaded(h, words, h.queries.steps, (steps) => {
-              const left = leftOf(steps);
-              return h.div
-                .class("stack")
-                .children(
-                  h.p.class("notice").children(left === 0 ? own.ready : own.left(words.format.count(left))),
-                  ...cards(h, texts, visit, steps),
-                );
+              const left = stepsLeft(steps);
+              const says = Array.isReadonlyArrayEmpty(left) ? own.ready : own.left(words.format.count(left.length));
+              const did = () =>
+                Message.Did({
+                  // What was just done may not have come back from the server yet.
+                  next: Option.getOrNull(Array.findFirst(left, (one) => one !== open)),
+                });
+              const { length: all } = RequiredStep.literals;
+              return h.div.class("stack stack-l").children(
+                h.div.class("stack").children(
+                  h.p.class("notice").children(says),
+                  LinearProgress(h, {
+                    label: titles.FirstSteps,
+                    value: all - left.length,
+                    max: all,
+                    valueText: says,
+                  }),
+                  Steps(
+                    h,
+                    h.reads,
+                    titles.FirstSteps,
+                    Array.filter(steps, (one) => isRequired(one.step)),
+                  ),
+                ),
+                Part(
+                  h,
+                  { title: own.later },
+                  Steps(
+                    h,
+                    h.reads,
+                    own.later,
+                    Array.filter(steps, (one) => !isRequired(one.step)),
+                  ),
+                ),
+                Front(h, {
+                  key: "step",
+                  props: {
+                    title: open === undefined ? null : open === "product" ? catalog.products.add : own.step[open].title,
+                    name: way === undefined ? "step" : "way",
+                  },
+                  slots: {
+                    form:
+                      open === undefined
+                        ? null
+                        : {
+                            company: () => CompanyStep(h, { onEmit: { Did: did } }),
+                            mail: () => MailStep(h, { onEmit: { Did: did, Waits: ({ id }) => Message.Waits({ id }) } }),
+                            payment: () => PaymentStep(h, { props: { way: way ?? null }, onEmit: { Did: did } }),
+                            product: () =>
+                              NewProduct(h, {
+                                props: { back: StaffRoute.FirstSteps.href() },
+                                onEmit: { Started: did },
+                              }),
+                          }[open](),
+                  },
+                }),
+              );
             }),
           ),
       });

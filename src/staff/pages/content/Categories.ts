@@ -75,14 +75,15 @@ export const Categories = Html.component({
       const { common } = words.messages;
       const { articles, categories: own } = texts.content;
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.Categories.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.Categories },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.Categories.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.categories, (categories) => {
               const inputs = (
                 fields: Fields.Fields<typeof Message.Type, typeof CategoryInput.Encoded>,
@@ -137,6 +138,7 @@ export const Categories = Html.component({
                 Table(h, words, {
                   rows: placesOf(words, categories),
                   key: ({ category }) => category.id,
+                  empty: { add },
                   columns: [
                     {
                       name: own.name,

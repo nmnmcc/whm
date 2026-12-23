@@ -30,6 +30,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { MailBadge } from "../logs/MailParts.ts";
 import { DomainForms } from "./DomainForms.ts";
+import { DomainLook } from "./DomainLook.ts";
 import { GetDomain } from "./GetDomain.ts";
 import { Registrar } from "./Registrar.ts";
 
@@ -189,6 +190,7 @@ export const Domain = Html.component({
           ),
           Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
           Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
+          isLiveDomain(domain.status) && visit.site.looksAtDomains && DomainLook(h, { props: { id } }),
           h.section.class("stack").children(
             h.h2(own.registrant),
             PartyLines(h, words, {
@@ -222,7 +224,7 @@ export const Domain = Html.component({
             Table(h, words, {
               rows: proofs,
               key: ({ id: notice, mail }) => `${notice} ${mail.recipient}`,
-              empty: own.notices.none,
+              empty: { text: own.notices.none, add: null },
               columns: [
                 { name: own.notices.message, cell: ({ message }) => own.notices.about[message] },
                 { name: domains.expiresOn, cell: (notice) => Day(h, words, notice.expiresOn), needsName: true },

@@ -38,6 +38,7 @@ export const domains: CustomerTexts["domains"] = {
     premium:
       "このドメインには、レジストリが通常より高い料金を設定しています。更新は 1 年ごとで、専用の料金が適用されます。",
     isOff: "ドメインは更新されません。期限が過ぎると、ほかの人が登録できるようになります。",
+    from: (day) => `${day} からご自身で更新できます。`,
     turnOn: "自動で更新する",
     turnOff: "更新しない",
     question: (name: string) => `${name} を更新しないようにしますか？`,
@@ -73,6 +74,9 @@ export const domains: CustomerTexts["domains"] = {
   },
   nameservers: {
     title: "ネームサーバー",
+    change: "ネームサーバーを変更する",
+    unknown: "現在のネームサーバーは不明です。",
+    ours: "当社のネームサーバーを入力する",
     names: "ホスト名（1 行に 1 つ）",
     hint: "2 つ以上入力してください。変更が行き渡るまで 1 日ほどかかることがあります。",
   },

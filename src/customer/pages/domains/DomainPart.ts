@@ -12,7 +12,7 @@ import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 
 import { CustomerRoute } from "../../routes.ts";
-import { GetDomain } from "./GetDomain.ts";
+import { GetDomain } from "./Queries.ts";
 
 export const DomainPart = Html.component({
   name: "DomainPart",

@@ -4,35 +4,22 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { GatewayName, type GatewayView, ModuleInput, notificationsPath, type Told } from "#domain/Modules";
+import { GatewayName, type GatewayView } from "#domain/Modules";
 import { WaySettings } from "#domain/Payments";
-import { addressIn } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
-import { brought } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { ListCurrencies } from "../catalog/Parts.ts";
-import { AccountInputs, Accounts, valuesOf, withoutSecrets } from "./ModuleForm.ts";
+import { GatewayAccount, ListGateways } from "./GatewayAccount.ts";
+import { Accounts } from "./ModuleForm.ts";
 
-class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/ListGateways", {
-  ...queries,
-  group: "setup",
-  endpoint: "gateways",
-}) {}
-class SaveGateway extends UiHttpApi.CommandService<SaveGateway>()("staff/SaveGateway", {
-  ...commands,
-  group: "setup",
-  endpoint: "saveGateway",
-}) {}
 class ListWays extends UiHttpApi.QueryService<ListWays>()("staff/ListWays", {
   ...queries,
   group: "setup",
@@ -51,17 +38,6 @@ const WayForm = Form.about("WayForm", GatewayName, {
 });
 const wayOf = Form.filled(WaySettings);
 
-/**
- * The form can hold the settings of any payment provider. What is wrong with
- * them is said by the plugin that brings it, as only the server has its schema.
- */
-const GatewayForm = Form.make("GatewayForm", {
-  input: ModuleInput,
-  command: SaveGateway,
-  args: (payload) => ({ payload }),
-  forget: withoutSecrets,
-});
-
 const { Gateways: address } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
@@ -71,7 +47,7 @@ export const Gateways = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Gateways"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts },
   queries: {
     gateways: { query: ListGateways, args: () => ({}) },
     ways: { query: ListWays, args: () => ({}) },
@@ -82,7 +58,7 @@ export const Gateways = Html.component({
     init: () => null,
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const own = texts.setup.modules;
 
       // How customers see the way, apart from what the provider is told.
@@ -126,23 +102,6 @@ export const Gateways = Html.component({
             }),
         );
 
-      // A provider that sends all of its events has none to choose.
-      const told = ({ label, name }: GatewayView, { events }: Told) =>
-        h.section
-          .class("notice stack")
-          .children(
-            h.h3(own.notifications),
-            h.p(own.address(words.translate(label))),
-            h.p(Copyable(h, { key: "address", props: { text: addressIn(visit.site, notificationsPath(name)) } })),
-            Array.isReadonlyArrayNonEmpty(events) && h.p(own.events),
-            Array.isReadonlyArrayNonEmpty(events) &&
-              h.ul(
-                ...Array.map(events, (event) =>
-                  h.li.key(event).children(Copyable(h, { key: event, props: { text: event } })),
-                ),
-              ),
-          );
-
       return Page(h, {
         props: { title: texts.titles.Gateways },
         view: (page) =>
@@ -158,27 +117,14 @@ export const Gateways = Html.component({
                   icon: "credit_card",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Gateways.href({ search: { edit } }),
-                  form: (account) => {
-                    const inputs = brought(words, account.fields);
-                    return h.div.class("stack stack-l").children(
-                      GatewayForm(h, {
-                        props: { subject: null, initial: valuesOf(account, inputs) },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) =>
-                          AccountInputs(h, words, texts, form, {
-                            account,
-                            inputs,
-                            enabled: { label: own.offer },
-                            href: StaffRoute.Gateways.href(),
-                            before:
-                              account.notifications === null
-                                ? undefined
-                                : { setting: account.notifications.before, view: told(account, account.notifications) },
-                          }),
+                  form: (account) =>
+                    h.div.class("stack stack-l").children(
+                      GatewayAccount(h, {
+                        props: { account, back: StaffRoute.Gateways.href() },
+                        onEmit: { Saved: () => Message.Saved() },
                       }),
                       seen(account),
-                    );
-                  },
+                    ),
                 }),
               ),
             ),
@@ -186,6 +132,4 @@ export const Gateways = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([ListGateways.layer, SaveGateway.layer, ListWays.layer, SaveWay.layer, ListCurrencies.layer]),
-  );
+  .pipe(Component.provide([ListGateways.layer, ListWays.layer, SaveWay.layer, ListCurrencies.layer]));

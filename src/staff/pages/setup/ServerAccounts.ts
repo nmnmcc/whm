@@ -185,6 +185,7 @@ export const ServerAccounts = Html.component({
                 Table(h, words, {
                   rows: accounts,
                   key: ({ account }) => account.id,
+                  empty: { add: null },
                   columns: [
                     {
                       name: own.account,
@@ -236,7 +237,7 @@ export const ServerAccounts = Html.component({
               );
             };
 
-            return form.root(h.form.class("stack stack-l")).children(
+            return fields.sections(
               fields.group(
                 "plans",
                 { label: own.stray.accounts, hint: own.stray.intro },
@@ -297,7 +298,7 @@ export const ServerAccounts = Html.component({
             const fields = Fields.of(h, words, form);
             const services = fields.cell("services");
             const ids = Array.map(compared.lost, ({ service }) => service.id);
-            return form.root(h.form.class("stack stack-l")).children(
+            return fields.sections(
               fields.group(
                 "services",
                 { label: own.lost.services, hint: own.lost.intro },
@@ -315,6 +316,7 @@ export const ServerAccounts = Html.component({
                 Table(h, words, {
                   rows: compared.lost,
                   key: ({ service }) => service.id,
+                  empty: { add: null },
                   columns: [
                     {
                       name: own.lost.service,
@@ -379,13 +381,14 @@ export const ServerAccounts = Html.component({
               Form.entriesOf(fields.cell("corrections")),
               (different, entry) => ({ ...different, entry }),
             );
-            return form.root(h.form.class("stack stack-l")).children(
+            return fields.sections(
               fields.group(
                 "corrections",
                 { label: own.different.differences, hint: own.different.intro },
                 Table(h, words, {
                   rows,
                   key: ({ service }) => service.id,
+                  empty: { add: null },
                   columns: [
                     { name: own.different.service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
                     { name: own.customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
@@ -457,6 +460,7 @@ export const ServerAccounts = Html.component({
               Table(h, words, {
                 rows: left,
                 key: ({ account }) => account,
+                empty: { add: null },
                 columns: [
                   { name: own.account, cell: ({ account }) => account },
                   { name: own.stray.why, cell: (refused) => explain(new Refused(refused), words) },

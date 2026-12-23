@@ -44,11 +44,12 @@ export const Articles = Html.component({
       const places = placesOf(words, Option.getOrElse(AsyncResult.value(h.queries.categories), Array.empty));
       const choices = choicesOf(places);
 
+      const add = { label: texts.titles.NewArticle, href: StaffRoute.NewArticle.href() };
       return Page(h, {
         props: { title: texts.titles.Articles },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: texts.titles.NewArticle, href: StaffRoute.NewArticle.href() }),
+            Heading(h, page.title(h.h1), add),
             Filter(
               h,
               FilterChoice({
@@ -63,6 +64,7 @@ export const Articles = Html.component({
                 Table(h, words, {
                   rows: articles.entries,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: announcements.title,

@@ -86,7 +86,7 @@ export const health: StaffTexts["health"] = {
     intro: "从空白安装到第一笔订单。所需内容就绪后，该步骤即完成，您以后可以随时返回任一步骤。",
     all: "所有步骤",
     done: "已完成",
-    optional: "可选",
+    later: "按需设置",
     open: "待完成",
     ready: "可以迎接客户了。他们需要的一切都已就绪。",
     left: (steps: Count) => plural(steps, { other: `还剩 ${steps.text} 个步骤即可迎接客户。` }),
@@ -102,7 +102,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "邮件",
-        text: "添加一个用于发送的邮件账户，或请运行 wsctl 的人通过 WSCTL_SMTP_HOST 设置邮件服务器。然后从任一邮件模板给自己发送一封测试邮件。",
+        text: "wsctl 用来发送邮件的账户或服务器。发送测试邮件即可确认能否送达。",
       },
       taxes: {
         title: "税务",
@@ -114,7 +114,7 @@ export const health: StaffTexts["health"] = {
       },
       payment: {
         title: "付款方式",
-        text: "请至少启用一个支付平台或银行转账。请先使用平台的测试模式。",
+        text: "至少为客户提供一种付款方式，其他方式可随时添加。",
       },
       server: {
         title: "服务器",
@@ -122,7 +122,7 @@ export const health: StaffTexts["health"] = {
       },
       product: {
         title: "产品",
-        text: "先添加一个产品组，再在其中添加带有价格的产品。它会立即出现在商店中。",
+        text: "您销售的产品及其价格。它会立即出现在商店中。",
       },
       registrar: {
         title: "注册商",

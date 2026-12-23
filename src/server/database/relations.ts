@@ -297,6 +297,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   hostedLooks: {
     service: r.one.services({ from: r.hostedLooks.serviceId, to: r.services.id, optional: false }),
+    look: r.one.looks({ from: r.hostedLooks.domain, to: r.looks.name, optional: false }),
   },
   domainExtras: {
     domain: r.one.domains({ from: r.domainExtras.domainId, to: r.domains.id, optional: false }),

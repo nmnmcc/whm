@@ -1,11 +1,14 @@
 /** How the pages for staff belong together, and who sees the links to them. */
-import { Array, Schema, String } from "effect";
+import { Array, Option, Schema, String } from "effect";
 
+import { above, type WaysOn, wordsIn } from "#components/Missing";
+import { CustomerRoute } from "#customer/routes";
 import type { StaffSession } from "#domain/Access";
 import { grants } from "#domain/Permission";
 import { Section as Rules } from "#domain/Settings";
-import type { SiteView } from "#domain/Site";
+import type { SiteView, StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import type { SharedMessages } from "#localization/Messages";
 
 import { needs, StaffRoute } from "./routes.ts";
 
@@ -380,3 +383,42 @@ export const currentFor = ({ href }: Entry, path: string): "page" | "true" | und
         !Array.some(own, (other) => other.href() === path)
       ? "true"
       : undefined;
+
+/** Where to go on from a page that is missing: to the list in which it would be, and to what finds everything. */
+export const waysOn = (
+  { titles }: StaffTexts,
+  { common }: SharedMessages,
+  { session, site }: StaffVisit,
+  route: StaffRoute,
+): WaysOn => {
+  if (session === null) {
+    return {
+      links: [
+        { label: common.signIn, icon: "login", href: StaffRoute.SignIn.href() },
+        { label: site.companyName, icon: "home", href: CustomerRoute.Home.href() },
+      ],
+      search: null,
+    };
+  }
+  const path = StaffRoute.printPath(route);
+  const near = above(
+    Array.flatMap(sectionsFor(session, site), ({ entries, icon }) => Array.map(entries, (one) => ({ ...one, icon }))),
+    path,
+  );
+  const overview = { label: titles.Overview, icon: "dashboard", href: StaffRoute.Overview.href() };
+  return {
+    links: [
+      ...Array.map(
+        Array.filter(Option.toArray(near), ({ tag }) => tag !== "Overview"),
+        ({ href, icon, tag }) => ({ label: titles[tag], icon, href: href() }),
+      ),
+      overview,
+      {
+        label: titles.Search,
+        icon: "search",
+        href: StaffRoute.Search.href({ search: { q: wordsIn(String.slice(StaffRoute.Overview.href().length)(path)) } }),
+      },
+    ],
+    search: null,
+  };
+};
