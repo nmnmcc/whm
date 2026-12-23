@@ -52,8 +52,8 @@ If you come from another billing system, look here first.
   at the first address of a name only. It neither changes records nor renews certificates.
 - **It asks for registries only what their registrars describe to it.** [The extensions](integrations.md#what-registries-ask)
   with more questions, such as those of Italy, are registered by hand.
-- **It knows six ways to pay:** Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer. PayPal keeps
-  accounts to charge later, but not cards. A customer cannot confirm the charge of a kept payment method to their bank
+- **It comes with these ways to pay:** Bank transfer, Stripe, PayPal, GoCardless, Mollie, Authorize.net, Alipay, Alipay through
+  Antom, WeChat Pay, WeChat Pay outside mainland China and UnionPay. Others need a [plugin](plugins.md). PayPal keeps accounts to charge later, but not cards. A customer cannot confirm the charge of a kept payment method to their bank
   on the pages of wsctl, and pays on a page of the provider instead, as they always do at Mollie. Chargebacks at Mollie
   cannot be answered from wsctl, Authorize.net tells none, and the fees of both are not booked. Authorize.net takes one
   currency, and pays back bank payments only in its Merchant Interface. A way that takes another currency is booked in

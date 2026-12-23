@@ -353,7 +353,7 @@ location /billing {
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_read_timeout 15m;
-    client_max_body_size 90m;
+    client_max_body_size 110m;
     access_log off;
 }
 ```

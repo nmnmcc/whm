@@ -631,7 +631,7 @@ Two things are for each process itself. It opens its [own connections](configura
 `WSCTL_DATA_DIR` has to be one directory that all of them share, unless every kind of file lies in a
 [bucket](#where-files-are-kept).
 
-For an update, stop all of them, and migrate once.
+For an update, migrate once, while they run. Each of them then [ends by itself](#updates), and starts again as the new version.
 
 ## Locked out
 
