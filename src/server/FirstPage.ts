@@ -171,7 +171,7 @@ export const trend = Effect.fn("FirstPage.trend")(function* (step: Step) {
         .from(transactions)
         .innerJoin(customers, eq(customers.id, transactions.customerId))
         .innerJoin(currencies, eq(currencies.code, customers.currency))
-        .where(within(transactions.createdAt, period))
+        .where(and(eq(transactions.isPast, false), within(transactions.createdAt, period)))
         .groupBy(sql`1`, currencies.code),
     },
     { concurrency: 2 },

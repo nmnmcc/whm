@@ -246,6 +246,9 @@ catalogs:
     '@types/ssh2':
       specifier: ^1.15.6
       version: 1.15.6
+    bcryptjs:
+      specifier: ^3.0.3
+      version: 3.0.3
     drizzle-kit:
       specifier: 1.0.0-rc.6
       version: 1.0.0-rc.6
@@ -431,6 +434,9 @@ importers:
       '@peculiar/asn1-x509':
         specifier: 'catalog:'
         version: 3.1.1(@peculiar/asn1-schema@3.1.1(asn1js@4.1.0))(asn1js@4.1.0)
+      bcryptjs:
+        specifier: 'catalog:'
+        version: 3.0.3
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
@@ -2052,6 +2058,10 @@ packages:
 
   bcrypt-pbkdf@1.0.2:
     resolution: {integrity: sha512-qeFIXtP4MSoi6NLqO12WfqARWWuCKi2Rn/9hJLEmtB5yTNr9DqFWkJRCf2qShWzPeAMRnOgCrq0sg/KLv5ES9w==}
+
+  bcryptjs@3.0.3:
+    resolution: {integrity: sha512-GlF5wPWnSa/X5LKM1o0wz0suXIINz1iHRLvTS+sLyi7XPbe5ycmYI3DlZqVGZZtDgl4DmasFg7gOB3JYbphV5g==}
+    hasBin: true
 
   brace-expansion@5.1.6:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
@@ -3763,6 +3773,8 @@ snapshots:
   bcrypt-pbkdf@1.0.2:
     dependencies:
       tweetnacl: 0.14.5
+
+  bcryptjs@3.0.3: {}
 
   brace-expansion@5.1.6:
     dependencies:

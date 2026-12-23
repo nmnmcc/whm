@@ -96,6 +96,24 @@ credit and debit notes, which are the only way to change what there is to pay. T
 
 [Security](security.md#what-the-database-refuses) lists these rules.
 
+## Records from another system
+
+`Imports.ts` takes them over. `imports/Reading.ts` turns files into records, and one module for each kind judges all of them against what is
+there and against each other, and writes nothing. Only when all of it is judged does `imports/Writing.ts` write, in one transaction. A
+trial goes the same way to its end, has the database check what it would only check at the commit, and then fails on purpose.
+
+The table `origins` knows for each record its system, its kind, its ID there and here, and a digest of what the file said. By it a second import
+knows what it has brought. It names no record by a reference, as something may be deleted here that must not come back.
+
+Invoices and payments of the past have a mark of their own, which `Books.ts` and the reports go by. The triggers let such an invoice in
+finished, with a number that is in no sequence, and from then on guard it like any other.
+
+Which registrars and payment providers there are, an import reads from the tables that records [refer to](#drivers). So a name that the
+database would refuse is a fault of its line, and a trial finds it.
+
+A reader for another system, such as `imports/Whmcs.ts`, only writes such files. So whatever it gets wrong can be seen and
+corrected before anything is taken over.
+
 ## Accounts that are erased or merged
 
 `Erasure.ts` forgets a customer and makes one account of two. It has no list of tables, as a list would be missing the next one.

@@ -206,6 +206,7 @@ export const report: Messages["report"] = {
     dueOn: "付款期限",
     paidOn: "付款日期",
     proforma: "形式帳單",
+    past: "來自原有系統",
     adjusted: "貸項與借項通知單",
     subtotal: "小計",
     taxes: "稅額",

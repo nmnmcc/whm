@@ -69,8 +69,10 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
     join ${customers} on ${customers.id} = ${owner}
     join ${currencies} on ${currencies.code} = ${customers.currency}`;
   const isProforma = sql`(${invoices.number} is not null and not ${invoices.isFinal})`;
-  // Neither they nor drafts, which have no number, are invoices, and they would be in every sum of them.
-  const unissued = { proforma: isProforma, status: sql`${invoices.number} is null` };
+  const isPast = sql`(${invoices.past} is not null)`;
+  // Neither they nor drafts, which have no number, are invoices, and they would be in every sum of them. What an
+  // earlier system has issued is in its own.
+  const elsewhere = { proforma: isProforma, past: isPast, status: sql`${invoices.number} is null` };
   const change = sql`case ${corrections.kind} when 'credit_note' then -1 else 1 end`;
   // Of a prospect who has no account yet, the quote itself says who it is.
   const reader = (what: "email" | "name") =>
@@ -120,6 +122,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         country: sql`${invoices.buyer} ->> 'country'`,
         vatNumber: sql`${invoices.buyer} ->> 'taxId'`,
         proforma: isProforma,
+        past: isPast,
         status: invoices.status,
         issuedOn: invoices.issuedOn,
         dueOn: invoices.dueOn,
@@ -135,7 +138,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
       },
       from: owned(invoices, invoices.customerId),
       order: sql`${invoices.issuedOn}, ${invoices.id}`,
-      apart: unissued,
+      apart: elsewhere,
     },
     lines: {
       columns: {
@@ -143,6 +146,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         number: invoices.number,
         note: corrections.number,
         proforma: isProforma,
+        past: isPast,
         status: invoices.status,
         issuedOn: sql`coalesce(${corrections.issuedOn}, ${invoices.issuedOn})`,
         description: invoiceItems.description,
@@ -159,7 +163,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         join ${currencies} on ${currencies.code} = ${customers.currency}
         left join ${corrections} on ${corrections.id} = ${invoiceItems.correctionId}`,
       order: sql`${invoices.issuedOn}, ${invoices.id}, ${invoiceItems.id}`,
-      apart: unissued,
+      apart: elsewhere,
     },
     corrections: {
       columns: {
@@ -294,9 +298,11 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         reference: transactions.reference,
         amount: money(sql`${transactions.amount}`),
         fee: money(sql`${transactions.fee}`),
+        past: transactions.isPast,
       },
       from: owned(transactions, transactions.customerId),
       order: sql`${transactions.paidOn}, ${transactions.id}`,
+      apart: { past: sql`${transactions.isPast}` },
     },
   };
 };

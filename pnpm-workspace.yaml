@@ -56,6 +56,7 @@ catalog:
   re2js: ^2.11.0
   "@peculiar/asn1-schema": ^3.1.1
   "@peculiar/asn1-x509": ^3.1.1
+  bcryptjs: ^3.0.3
 
 # It only starts the compiler, which any version allows.
 peerDependencyRules:

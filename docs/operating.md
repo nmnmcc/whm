@@ -276,6 +276,11 @@ With `--json` it answers in JSON on the standard output. `work --json` has `run`
 `failed`, and `counts` with the same for each task and with how many milliseconds it `took`. `work --dry-run --json` has
 `due`, a list with the `count` of each `task` and the first 50 of its `subjects`.
 
+### Moving in
+
+`import` takes over the customers of another system, with all that belongs to them, from CSV files. [From another
+system](moving-in.md) says how.
+
 ### How commands end
 
 A command that cannot do its work says why in a line, or in one line for each thing that is missing, and ends with a code:
@@ -283,7 +288,7 @@ A command that cannot do its work says why in a line, or in one line for each th
 | Code | Meaning                                                                                                                  |
 | ---- | ------------------------------------------------------------------------------------------------------------------------ |
 | 0    | It was done. For `status` and `doctor`: all is well                                                                      |
-| 1    | wsctl runs, but there is something to look at. For `work`: something has failed                                          |
+| 1    | wsctl runs, but there is something to look at. For `work`: something has failed. For `import`: something is refused      |
 | 64   | The command was typed wrong                                                                                              |
 | 65   | It is not possible, such as `rollback` without an update before, or `recover` with an unknown address                    |
 | 69   | The database does not answer, or something else listens on the port. It may help to try again later                      |

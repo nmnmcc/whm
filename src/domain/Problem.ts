@@ -3,7 +3,7 @@
  * say it in a form that every language can put into words, so that the rules
  * for a form are written down once.
  */
-import { Array, Match, Option, pipe, Redacted, Schema, type SchemaAST, type SchemaIssue } from "effect";
+import { Array, Match, Option, pipe, Redacted, Schema, type SchemaAST, type SchemaIssue, Struct } from "effect";
 
 /** Shapes that a check expects, with the words for programs that call the API. */
 const shapes = {
@@ -88,23 +88,26 @@ const shapes = {
   buyer_reference: "a Leitweg-ID or a buyer reference",
   zone: "the name of a time zone",
 } as const;
-export type Shape = keyof typeof shapes;
+export const Shape = Schema.Literals(Struct.keys(shapes));
+export type Shape = typeof Shape.Type;
 
-export type Problem =
-  | { readonly _tag: "Missing" }
-  | { readonly _tag: "TooShort"; readonly least: number }
-  | { readonly _tag: "TooLong"; readonly most: number }
-  | { readonly _tag: "TooFew"; readonly least: number }
-  | { readonly _tag: "TooMany"; readonly most: number }
-  | { readonly _tag: "TooSmall"; readonly least: number }
-  | { readonly _tag: "OutOfRange"; readonly least: number; readonly most: number }
-  | { readonly _tag: "NotPositive" }
-  | { readonly _tag: "NotWhole" }
+export const Problem = Schema.TaggedUnion({
+  Missing: {},
+  TooShort: { least: Schema.Finite },
+  TooLong: { most: Schema.Finite },
+  TooFew: { least: Schema.Finite },
+  TooMany: { most: Schema.Finite },
+  TooSmall: { least: Schema.Finite },
+  OutOfRange: { least: Schema.Finite, most: Schema.Finite },
+  NotPositive: {},
+  NotWhole: {},
   /** What was written where a number belongs is none. */
-  | { readonly _tag: "NotNumber" }
-  | { readonly _tag: "Misshapen"; readonly shape: Shape }
+  NotNumber: {},
+  Misshapen: { shape: Shape },
   /** It is nothing that could be meant here. */
-  | { readonly _tag: "Unknown" };
+  Unknown: {},
+});
+export type Problem = typeof Problem.Type;
 
 declare module "effect/Schema" {
   namespace Annotations {

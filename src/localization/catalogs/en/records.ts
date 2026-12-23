@@ -80,6 +80,7 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
   Downgraded: ({ service }) => `Unused time of ${service}`,
   Commission: () => "Affiliate commission",
+  Imported: () => "Taken over from the earlier system",
   Adjusted: ({ note }) => note,
 });
 
@@ -419,6 +420,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Created a new key for the backup server",
   BackupMade: ({ name, size }) => `Made the backup ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded the backup ${name}`,
+  ImportDone: ({ added, source }) =>
+    `Took over ${plural(format.count(added), { one: `${format.number(added)} record`, other: `${format.number(added)} records` })} from ${source}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `Updated the plugins of wsctl ${to}; backup before: ${backup}`

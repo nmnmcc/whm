@@ -174,7 +174,12 @@ export const income = Effect.gen(function* () {
     .from(transactions)
     .innerJoin(customers, eq(customers.id, transactions.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .where(between(paidOn, CalendarDate.startOfYear(CalendarDate.ofInstant(yearBefore)), today))
+    .where(
+      and(
+        eq(transactions.isPast, false),
+        between(paidOn, CalendarDate.startOfYear(CalendarDate.ofInstant(yearBefore)), today),
+      ),
+    )
     .groupBy(currencies.code)
     .orderBy(currencies.code);
   const totalOf = (span: keyof Earned) => {

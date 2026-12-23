@@ -486,6 +486,8 @@ export const Activity = Schema.TaggedUnion({
   BackupMade: { name: Text, size: Schema.Int },
   /** Somebody downloaded a copy of everything. */
   BackupTaken: { name: Text },
+  /** Records of another system were taken over: so many that are new. */
+  ImportDone: { source: Text, added: Schema.Int },
   /** Another version of wsctl has taken over, or others of its plugins. The backup was made before, and is the way back. */
   VersionChanged: { from: Schema.NullOr(Text), to: Text, backup: Text },
 });
