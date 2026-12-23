@@ -6,7 +6,8 @@ import { Cycle } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
 import { CustomerGroupId, ProductId, PromotionId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
-import { Notes, OptionalLine } from "./Text.ts";
+import { Extension, Notes, OptionalLine } from "./Text.ts";
+import { DomainKind } from "./Vocabulary.ts";
 
 /** A code as customers type it, in capitals of any width. */
 export const PromotionCode = Schema.String.pipe(
@@ -29,6 +30,15 @@ const ordered = fitting<{ readonly startsOn: CalendarDate | null; readonly endsO
 
 const Count = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
 
+/** The domains that a promotion is for. In each list, none means all. */
+export const DomainsInPromotion = Schema.Struct({
+  extensions: Schema.UniqueArray(Extension).check(Schema.isMaxLength(500)),
+  /** Whether they are registered or brought from another registrar. */
+  kinds: Schema.UniqueArray(DomainKind),
+  years: Schema.UniqueArray(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }))),
+});
+export type DomainsInPromotion = typeof DomainsInPromotion.Type;
+
 export const PromotionInput = Schema.Struct({
   code: PromotionCode,
   discount: Discount,
@@ -38,6 +48,11 @@ export const PromotionInput = Schema.Struct({
   /** The cycles and products it is for; none means all. */
   cycles: Schema.UniqueArray(Cycle),
   products: Schema.UniqueArray(ProductId),
+  /**
+   * With it, the promotion is for domains and for no products. It lowers what the order costs, and neither renewals nor
+   * names for which the registry asks more.
+   */
+  domains: Schema.NullOr(DomainsInPromotion).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   startsOn: Schema.NullOr(CalendarDate),
   endsOn: Schema.NullOr(CalendarDate),
   maxUses: Schema.NullOr(Count),

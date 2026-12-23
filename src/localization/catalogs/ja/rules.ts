@@ -232,6 +232,7 @@ export const rule: Messages["rule"] = {
   promotion_new_customers: "このプロモーションコードは初めてのご注文でのみご利用いただけます。",
   promotion_present_customers: "このプロモーションコードは、有効なサービスをお持ちのお客様のみご利用いただけます。",
   promotion_other_customers: "このプロモーションコードは、ほかのお客様向けのものです。",
+  promotion_other_domains: "このプロモーションコードは、ほかのドメインが対象です。",
   promotion_other_cycle: "このプロモーションコードは別の請求サイクルが対象です。",
   promotion_other_products: "このプロモーションコードは、ご注文の内容には適用されません。",
   renewal_not_offered: "このサービスは現在更新できません。更新できる時期になっていないか、未払いの請求書があります。",

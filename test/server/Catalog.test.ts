@@ -156,6 +156,7 @@ const summer: PromotionInput = {
   renewals: null,
   cycles: [],
   products: [],
+  domains: null,
   startsOn: null,
   endsOn: null,
   maxUses: null,

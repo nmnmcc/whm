@@ -217,6 +217,7 @@ export const rule: Messages["rule"] = {
   promotion_new_customers: "该优惠码仅限首次下单使用。",
   promotion_present_customers: "该优惠码仅限拥有有效服务的客户使用。",
   promotion_other_customers: "该优惠码仅供其他客户使用。",
+  promotion_other_domains: "该优惠码适用于其他域名。",
   promotion_other_cycle: "该优惠码适用于其他计费周期。",
   promotion_other_products: "该优惠码不适用于您订单中的内容。",
   renewal_not_offered: "该服务现在无法续费。续费时间未到，或者它还有未支付的账单。",

@@ -44,7 +44,7 @@ import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import { hasSecretKeys, PanelName, type RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature } from "#domain/Products";
-import type { PromotionCode } from "#domain/Promotions";
+import { DomainsInPromotion, type PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
@@ -656,6 +656,8 @@ export const promotions = snakeCase.table(
     renewals: integer(),
     /** The cycles it is for; none means all. */
     cycles: json(Schema.Array(Cycle)).notNull(),
+    /** The domains it is for, if it is for those and not for products. */
+    domains: json(DomainsInPromotion),
     startsOn: day(),
     endsOn: day(),
     maxUses: integer(),

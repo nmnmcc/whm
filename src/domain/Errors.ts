@@ -222,6 +222,7 @@ export const ProgramRule = Schema.Literals([
   "promotion_new_customers",
   "promotion_present_customers",
   "promotion_other_customers",
+  "promotion_other_domains",
   "promotion_other_cycle",
   "promotion_other_products",
   "renewal_not_offered",

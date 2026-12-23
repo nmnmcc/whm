@@ -15,7 +15,7 @@ import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CartQuote, FoundDomains, type Narrowing, type Offer, Storefront, StoreProduct } from "#domain/Store";
 import { CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Extensions from "#server/Extensions";
 import { inquiry, operation } from "#server/Operation";
@@ -66,6 +66,7 @@ const promotion: PromotionInput = {
   renewals: null,
   cycles: [],
   products: [],
+  domains: null,
   startsOn: null,
   endsOn: null,
   maxUses: null,
@@ -387,6 +388,38 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         [900, notPresent, notPresent, notPresent],
         [notFriend, 900, notFriend, notFriend],
       ]);
+    }),
+  );
+
+  test.effect("takes a promotion for domains off what the order costs of them, and of nothing else", () =>
+    Effect.gen(function* () {
+      yield* operation(World.addExtension(".net", { registrar: "namesilo" }));
+      const { id } = yield* World.addCustomer();
+      yield* addPromotion("NAMES", {
+        domains: { extensions: [Extension.make(".com")], kinds: ["register"], years: [1] },
+      });
+      const promoted = PromotionCode.make("NAMES");
+      const domains = [World.cartDomain("one.com"), World.cartDomain("two.net")];
+      World.isWith(yield* quote({ domains, promotion: promoted }, as(id)), { total: 1080 + 1200 });
+
+      const products = [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))];
+      const others: ReadonlyArray<Partial<Cart>> = [{ products }, { domains: [World.cartDomain("two.net")] }];
+      const refused = yield* Effect.forEach(others, (cart) =>
+        Effect.flip(quote({ ...cart, promotion: promoted }, as(id))),
+      );
+      for (const one of refused) World.isWith(one, { rule: "promotion_other_domains", part: "promotion" });
+
+      const { invoice } = yield* World.order(id, { domains, promotion: promoted });
+      World.isWith(yield* World.invoiceNow(invoice.id), { total: 2280 });
+      const { read } = yield* Database;
+      const kept = yield* read.query.domains.findMany({ orderBy: { id: "asc" } });
+      assert.deepStrictEqual(
+        Array.map(kept, ({ firstAmount, recurringAmount }) => [firstAmount, recurringAmount]),
+        [
+          [1080, 1200],
+          [1200, 1200],
+        ],
+      );
     }),
   );
 

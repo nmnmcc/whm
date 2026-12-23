@@ -118,6 +118,7 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
     code: PromotionCode.make("-"),
     cycles: [],
     products: [],
+    domains: null,
   } satisfies Pricing.Promotion;
 });
 
@@ -150,6 +151,7 @@ const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
     renewals,
     cycles: [],
     products: [],
+    domains: null,
     startsOn: today,
     endsOn: today,
     maxUses: 1,

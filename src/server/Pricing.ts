@@ -310,21 +310,30 @@ const findPromotion = Effect.fn("Pricing.findPromotion")(function* (
 /** What a promotion takes off, and from what. One that staff only think about has no record yet. */
 export interface Promotion extends Pick<
   typeof tables.promotions.$inferSelect,
-  "code" | "cycles" | "discount" | "recurring"
+  "code" | "cycles" | "discount" | "domains" | "recurring"
 > {
   readonly id: typeof tables.promotions.$inferSelect.id | null;
   readonly products: ReadonlyArray<Pick<Product, "id">>;
 }
 
 /** Whether a promotion is for a product. One for all products is for those in the store, not for add-ons. */
-const names = (promotion: Pick<Promotion, "products">, product: Pick<Product, "groupId" | "id">): boolean =>
-  promotion.products.length === 0
-    ? Predicate.isNotNull(product.groupId)
-    : Array.some(promotion.products, ({ id }) => id === product.id);
+const names = (
+  { domains, products }: Pick<Promotion, "domains" | "products">,
+  product: Pick<Product, "groupId" | "id">,
+): boolean =>
+  domains === null &&
+  (products.length === 0 ? Predicate.isNotNull(product.groupId) : Array.some(products, ({ id }) => id === product.id));
+
+/** Whether something is one of those that are listed. None listed means all. */
+const among = <A>(all: ReadonlyArray<A>, one: A): boolean => all.length === 0 || Array.contains(all, one);
+
+/** Whether a promotion is for a domain as somebody wants to have it. */
+const namesDomain = ({ domains }: Pick<Promotion, "domains">, { kind, years }: CartDomain, tld: Extension): boolean =>
+  domains !== null && among(domains.extensions, tld) && among(domains.kinds, kind) && among(domains.years, years);
 
 /** Whether a promotion is for a product in a cycle. */
 const covers = (
-  promotion: Pick<Promotion, "cycles" | "products">,
+  promotion: Pick<Promotion, "cycles" | "domains" | "products">,
   product: Pick<Product, "groupId" | "id">,
   cycle: Cycle.Cycle,
 ): boolean => names(promotion, product) && (promotion.cycles.length === 0 || Array.contains(promotion.cycles, cycle));
@@ -680,6 +689,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   premiums: Effect.Success<ReturnType<typeof premiumsOf>>,
   item: WantedDomain,
   buyer: Buyer,
+  promotion: Promotion | undefined,
 ) {
   const { settings, today } = yield* Office;
   const { format, messages } = buyer.wording;
@@ -711,7 +721,18 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   // Staff can sell it at prices of their own.
   const fees = item.fees ?? { first: full, renewal: Discount.agree(price.renew ?? full) };
   const what = { taxable: settings.taxDomains };
-  const amount = Discount.charged(fees.first, buyer.terms, what);
+  // What the registry asks more for costs the operator more as well.
+  const applied =
+    premium === null && promotion !== undefined && namesDomain(promotion, item, tld.tld) ? promotion : undefined;
+  const off =
+    applied === undefined
+      ? Amount.zero
+      : Discount.off(applied.discount, { price: fees.first, setup: Amount.zero }).price;
+  const amount = Discount.charged(Amount.subtract(fees.first, off), buyer.terms, what);
+  const description = { register: messages.invoice.registration, transfer: messages.invoice.transfer }[item.kind](
+    format.host(item.name),
+    format.count(item.years),
+  );
   if (item.kind === "transfer" && tld.authCodeRequired && Predicate.isNull(item.authCode)) {
     return yield* refuse("auth_code_required");
   }
@@ -741,13 +762,14 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     premium: premium?.costs ?? null,
     firstAmount: amount,
     recurringAmount: fees.renewal,
+    isDiscounted: off > 0,
     period,
     line: {
       kind: ({ register: "domain_register", transfer: "domain_transfer" } as const)[item.kind],
-      description: { register: messages.invoice.registration, transfer: messages.invoice.transfer }[item.kind](
-        format.host(item.name),
-        format.count(item.years),
-      ),
+      description:
+        applied === undefined || off === 0
+          ? description
+          : `${description}\n· ${messages.invoice.promotion(applied.code, format.host(item.name))}`,
       amount,
       ...what,
       period,
@@ -901,23 +923,23 @@ export const cart = Effect.fn("Pricing.cart")(function* (
   const products = yield* Effect.forEach(given.products, (item, index) =>
     pricedItem(item, found, wanted, buyer, promotion).pipe(about(`products.${index}`)),
   );
-  const isUsed = Array.some(
-    products,
-    ({ addons, isDiscounted }) => isDiscounted || Array.some(addons, Struct.get("isDiscounted")),
-  );
-  if (promotion !== undefined && !isUsed) {
-    // Of what it is for, there may be something in another cycle.
-    const isNamed = Array.some(found, (product) => names(promotion, product));
-    return yield* refuse(isNamed ? "promotion_other_cycle" : "promotion_other_products").pipe(about("promotion"));
-  }
   const extensions = yield* findExtensions(
     buyer,
     Array.getSomes(Array.map(given.domains, ({ name }) => extensionOf(name))),
   );
   const premiums = yield* premiumsOf(given.domains, buyer);
   const domains = yield* Effect.forEach(given.domains, (item, index) =>
-    pricedDomain(extensions, premiums, item, buyer).pipe(about(`domains.${index}`)),
+    pricedDomain(extensions, premiums, item, buyer, promotion).pipe(about(`domains.${index}`)),
   );
+  const isUsed =
+    Array.some(domains, Struct.get("isDiscounted")) ||
+    Array.some(products, ({ addons, isDiscounted }) => isDiscounted || Array.some(addons, Struct.get("isDiscounted")));
+  if (promotion !== undefined && !isUsed) {
+    // Of what it is for, there may be something in another cycle.
+    const isNamed = Array.some(found, (product) => names(promotion, product));
+    const others = promotion.domains === null ? "promotion_other_products" : "promotion_other_domains";
+    return yield* refuse(isNamed ? "promotion_other_cycle" : others).pipe(about("promotion"));
+  }
   const lines = [
     ...Array.flatMap(products, linesOf),
     ...Array.flatMap(domains, ({ extras, line }) => [line, ...Array.map(extras, Struct.get("line"))]),
