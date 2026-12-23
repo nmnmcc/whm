@@ -138,9 +138,8 @@ interface Ending {
 }
 
 /** Nobody's services are deleted without a warning. */
-export const warnsFirst = ({ suspendAfter, terminateAfter }: Ending): boolean =>
+const warnsFirst = ({ suspendAfter, terminateAfter }: Ending): boolean =>
   Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter);
-const suspendsFirst = fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst);
 
 /** How the numbers of each kind of document look if the operator wants nothing else. */
 export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> = {
@@ -150,25 +149,59 @@ export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> 
   debit_note: { format: "DN-{NUMBER}", restarts: "never" },
 };
 
-/** An exemption has to be explained, as the standard has no code for each reason. */
-const explainsExemption = fitting<{
+interface Exemption {
   readonly untaxedCategory: Untaxed | null;
   readonly untaxedReason: Readonly<Record<string, string>>;
-}>(
-  "untaxedReason",
-  "some_language",
-  ({ untaxedCategory, untaxedReason }) =>
-    untaxedCategory !== "E" || Array.some(Record.values(untaxedReason), (reason) => reason !== ""),
-);
+}
+
+/** An exemption has to be explained, as the standard has no code for each reason. */
+const explainsExemption = ({ untaxedCategory, untaxedReason }: Exemption): boolean =>
+  untaxedCategory !== "E" || Array.some(Record.values(untaxedReason), (reason) => reason !== "");
+
+type Numbering = Readonly<
+  Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>
+> & {
+  readonly invoiceNumbers: Pick<Series, "format">;
+};
 
 /** Two documents with the same number would be taken for one. */
-const numbersDiffer = fitting<
-  Readonly<Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>> & {
-    readonly invoiceNumbers: Pick<Series, "format">;
-  }
->("invoiceNumbers", "number_formats", ({ creditNoteNumbers, debitNoteNumbers, invoiceNumbers, proformaNumbers }) =>
-  areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]),
-);
+const numbersDiffer = ({ creditNoteNumbers, debitNoteNumbers, invoiceNumbers, proformaNumbers }: Numbering): boolean =>
+  areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]);
+
+const fits = [
+  fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst),
+  fitting<Numbering>("invoiceNumbers", "number_formats", numbersDiffer),
+  fitting<Exemption>("untaxedReason", "some_language", explainsExemption),
+] as const;
+
+/**
+ * Which rules do not fit others. A form does not send such rules, but some of those that wait in the draft may not fit
+ * without the rest.
+ */
+export const misfits = (rules: Ending & Exemption & Numbering) =>
+  Array.filter(
+    [
+      {
+        rule: "terminateAfter",
+        others: ["suspendAfter"],
+        shape: "termination_after_suspension",
+        isRight: warnsFirst(rules),
+      },
+      {
+        rule: "invoiceNumbers",
+        others: ["proformaNumbers", "creditNoteNumbers", "debitNoteNumbers"],
+        shape: "number_formats",
+        isRight: numbersDiffer(rules),
+      },
+      {
+        rule: "untaxedReason",
+        others: ["untaxedCategory"],
+        shape: "some_language",
+        isRight: explainsExemption(rules),
+      },
+    ] as const,
+    ({ isRight }) => !isRight,
+  );
 
 /**
  * What decides who gets in, what of others runs on the pages, and what is deleted for good. Whoever could change that
@@ -500,7 +533,6 @@ const usual = {
 };
 
 const rules = { ...usual, ...safeguards };
-export type RuleName = keyof typeof rules;
 
 export const Settings = Schema.Struct({
   ...rules,
@@ -516,7 +548,7 @@ export const Settings = Schema.Struct({
     icon: null,
     typeface: null,
   }),
-}).check(suspendsFirst, numbersDiffer, explainsExemption);
+}).check(...fits);
 export type Settings = typeof Settings.Type;
 
 /** The country of the company, whose addresses are written without its name. */
@@ -532,13 +564,10 @@ const whole = Struct.lambda<WithoutDefault>(Struct.get("to"));
 const written = Struct.map(rules, whole);
 
 /** The rules in a form, where each of them has a value. The telephone may be written as it is dialled where the company is. */
-export const SettingsForm = completed(
-  Schema.Struct(written).check(suspendsFirst, numbersDiffer, explainsExemption),
-  (form) => ({
-    ...form,
-    invoicePhone: form.invoicePhone === null ? null : dialledIn(form.companyAddress?.country, form.invoicePhone),
-  }),
-);
+export const SettingsForm = completed(Schema.Struct(written).check(...fits), (form) => ({
+  ...form,
+  invoicePhone: form.invoicePhone === null ? null : dialledIn(form.companyAddress?.country, form.invoicePhone),
+}));
 export type SettingsForm = typeof SettingsForm.Type;
 
 /** Some of the rules. Those that are not among them stay as they are. */

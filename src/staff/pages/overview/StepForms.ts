@@ -18,7 +18,7 @@ import { GatewayAccount, ListGateways } from "../setup/GatewayAccount.ts";
 import { AddForm, AddMailAccount, blankSender, MailAccountInputs, wantsConsent } from "../setup/MailAccountForm.ts";
 import { GetMailSending, MailSending } from "../setup/MailSending.ts";
 import { GetSettings } from "../setup/Parts.ts";
-import { filled, identityFields, SaveSettings, SectionForm } from "../setup/SectionForm.ts";
+import { filled, identityFields, SaveSettings, StepForm } from "../setup/SectionForm.ts";
 
 /** The list of the steps without a form in front of it. */
 const back = () => StaffRoute.FirstSteps.href();
@@ -40,7 +40,7 @@ export const CompanyStep = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       return Loaded(h, words, h.queries.settings, (now) =>
-        SectionForm(h, {
+        StepForm(h, {
           props: { subject: { section: "company" }, initial: filled(now) },
           onEmit: { Sent: () => Did.Did() },
           view: (form) => {

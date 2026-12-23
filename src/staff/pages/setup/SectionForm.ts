@@ -13,6 +13,18 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
 
+/** Has rules wait in the draft, where they change nothing yet. */
+export class DraftSettings extends UiHttpApi.CommandService<DraftSettings>()("staff/DraftSettings", {
+  ...commands,
+  group: "setup",
+  endpoint: "draftSettings",
+}) {}
+export class DraftSafeguards extends UiHttpApi.CommandService<DraftSafeguards>()("staff/DraftSafeguards", {
+  ...commands,
+  group: "setup",
+  endpoint: "draftSafeguards",
+}) {}
+
 export class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveSettings", {
   ...commands,
   group: "setup",
@@ -33,14 +45,16 @@ const changed = (rules: SettingsForm, { section }: typeof About.Type) => ({
 });
 export const SectionForm = Form.about("SectionForm", About, {
   input: SettingsForm,
-  command: SaveSettings,
+  command: DraftSettings,
   args: changed,
 });
 export const SafeguardsForm = Form.about("SafeguardsForm", About, {
   input: SettingsForm,
-  command: SaveSafeguards,
+  command: DraftSafeguards,
   args: changed,
 });
+/** What the first steps ask for holds at once. */
+export const StepForm = Form.about("StepForm", About, { input: SettingsForm, command: SaveSettings, args: changed });
 export const filled = Form.filled(SettingsForm);
 export type Values = typeof SettingsForm.Encoded;
 

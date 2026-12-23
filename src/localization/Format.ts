@@ -75,6 +75,11 @@ interface Digits {
 
 const build = (reader: Reader) => {
   const locale = localeOf(reader);
+  /** So many of a unit of time, in words. Few pages need them, so that nobody else waits for their making. */
+  const lasting =
+    (unit: "day" | "hour" | "month") =>
+    (count: number): string =>
+      new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(count);
   const timeZone = DateTime.zoneToString(reader.timeZone);
   const numbers = new Intl.NumberFormat(locale);
   const percents = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 3 });
@@ -156,8 +161,9 @@ const build = (reader: Reader) => {
     amount: ({ amount, currency: { decimals } }: Money): string => written(amount, { decimals, finer: 0 }, null),
     day: (day: CalendarDate.CalendarDate): string => days.format(midnight(day)),
     /** How long some days are, such as "30 days". */
-    days: (count: number): string =>
-      new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" }).format(count),
+    days: lasting("day"),
+    hours: lasting("hour"),
+    months: lasting("month"),
     /** A full hour of the day. Only a setting needs it, so that nobody else waits for its making. */
     hour: (hour: number): string =>
       new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour)),

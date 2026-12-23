@@ -104,6 +104,7 @@ import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
 import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Section } from "#domain/Settings";
+import { VersionInAddress } from "#domain/SettingsVersions";
 import { SpanFilter } from "#domain/Spans";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
@@ -534,6 +535,12 @@ export const StaffRoute = Route.union({
     search: { language: Schema.optionalKey(Language) },
   }),
   Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
+  SettingsDraft: Route.make("/admin/setup/draft", {
+    search: { view: Schema.optionalKey(Schema.Literals(["errors", "reserved", "valid"])) },
+  }),
+  SettingsVersions: Route.make("/admin/setup/versions", {
+    search: { number: Schema.optionalKey(VersionInAddress), before: Schema.optionalKey(VersionInAddress) },
+  }),
   Roles: Route.make("/admin/roles", {
     search: {
       search: Schema.optionalKey(Schema.String),
@@ -762,6 +769,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewOwnTemplate: "settings",
   OwnTemplate: "settings",
   Admins: "admins",
+  SettingsDraft: "settings",
+  SettingsVersions: "settings",
   Roles: "admins",
   NewRole: "admins.change",
   Role: "admins",

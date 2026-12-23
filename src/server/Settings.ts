@@ -1,16 +1,34 @@
-/** The rules of the operator, which are read as a whole and saved in parts. */
-import { eq } from "drizzle-orm";
-import { Array, Effect, Equal, Schema, Struct } from "effect";
+/**
+ * The rules of the operator, which are read as a whole and saved in parts. Each time that some of them become others,
+ * there is a new version of all. What is not to hold yet waits in a draft, which all administrators share.
+ */
+import { eq, inArray, max, sql } from "drizzle-orm";
+import { Array, Effect, Equal, Option, Record, Schema, Struct } from "effect";
 
-import { type SafeguardsChange, type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
+import type { AdminId } from "#domain/Ids";
+import { pageOf, size } from "#domain/Page";
+import { misfits } from "#domain/Settings";
+import {
+  type GuardedPublication,
+  RuleName,
+  RulesChange,
+  type SettingsDraft,
+  type SettingsVersion,
+  type SettingsVersionFilter,
+  type SettingsVersionView,
+} from "#domain/SettingsVersions";
 
-import { Writer } from "./database/Database.ts";
+import { Actor, adminId } from "./Actor.ts";
+import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import {
+  asked,
   audit,
   decodeSettings,
+  first,
   KeptSettings,
+  known,
   Office,
   officeWording,
   settingsKey,
@@ -20,23 +38,27 @@ import * as PanelLinks from "./PanelLinks.ts";
 import { verifyArea, verifyRegistrant } from "./Places.ts";
 
 const encode = Schema.encodeEffect(KeptSettings);
+const decode = Schema.decodeUnknownEffect(KeptSettings);
+const encodeSome = Schema.encodeEffect(RulesChange);
+const decodeSome = Schema.decodeUnknownEffect(RulesChange);
+type Written = Readonly<Partial<Record<RuleName, Schema.Json>>>;
+
+const { settingDrafts, settings, settingVersions } = tables;
 
 /** The rules as they are now. */
-export const view = Effect.map(Office, ({ settings }) => settings);
+export const view = Effect.map(Office, ({ settings: rules }) => rules);
 
 /**
  * The rules as they are at this moment, which the operation may have begun before. Nobody else changes them meanwhile.
  */
 const locked = Effect.gen(function* () {
   const writer = yield* Writer;
-  const { settings } = tables;
   const stored = yield* writer.select(storedSettings).from(settings).where(eq(settings.key, settingsKey)).for("update");
   return yield* decodeSettings(stored);
 });
 
 const store = Effect.fnUntraced(function* (rules: KeptSettings) {
   const writer = yield* Writer;
-  const { settings } = tables;
   const value = yield* Effect.orDie(encode(rules));
   yield* writer
     .insert(settings)
@@ -45,17 +67,76 @@ const store = Effect.fnUntraced(function* (rules: KeptSettings) {
   return value;
 });
 
-/** Changes the rules as they are at this moment, and answers how they were. */
+const differing = (some: Written, others: Written): ReadonlyArray<RuleName> =>
+  Array.filter(RuleName.literals, (rule) => !Equal.equals(some[rule], others[rule]));
+
+interface Waiting {
+  readonly rule: RuleName;
+  readonly value: Schema.Json;
+}
+const waiting = Writer.use((writer) =>
+  writer.select({ rule: settingDrafts.rule, value: settingDrafts.value }).from(settingDrafts),
+);
+const together = (drafts: ReadonlyArray<Waiting>) =>
+  Record.fromEntries(Array.map(drafts, ({ rule, value }) => [rule, value]));
+
+/** Those that are to be as some rules are. */
+const met = (drafts: ReadonlyArray<Waiting>, rules: Written) =>
+  Array.map(
+    Array.filter(drafts, ({ rule, value }) => Equal.equals(value, rules[rule])),
+    Struct.get("rule"),
+  );
+
+const drop = Effect.fnUntraced(function* (some: ReadonlyArray<RuleName>) {
+  if (Array.isReadonlyArrayEmpty(some)) return;
+  const writer = yield* Writer;
+  yield* writer.delete(settingDrafts).where(inArray(settingDrafts.rule, [...some]));
+});
+
+/**
+ * Says the rules in another way, and answers how they were: the files of the look have other names, or amounts are in
+ * another currency. As that is no choice of an administrator, it makes no version. What waits and what was once said
+ * the same means what it did.
+ */
 export const change = Effect.fn("Settings.change")(function* (modify: (settings: KeptSettings) => KeptSettings) {
+  const writer = yield* Writer;
   const before = yield* locked;
-  yield* store(modify(before));
+  const next = modify(before);
+  const written = yield* store(next);
+  const was = yield* Effect.orDie(encode(before));
+  if (Array.isReadonlyArrayEmpty(differing(was, written))) return before;
+  /** The same in the other way, of rules that were kept elsewhere. */
+  const said = (value: unknown) =>
+    decode(value).pipe(
+      Effect.flatMap((rules) => encode(modify(rules))),
+      Effect.orDie,
+    );
+  const drafts = yield* waiting;
+  const wanted = yield* said({ ...was, ...together(drafts) });
+  yield* Effect.forEach(
+    drafts,
+    ({ rule }) => writer.update(settingDrafts).set({ value: wanted[rule] }).where(eq(settingDrafts.rule, rule)),
+    { discard: true },
+  );
+  const versions = yield* writer
+    .select({ number: settingVersions.number, value: settingVersions.value })
+    .from(settingVersions);
+  yield* Effect.forEach(
+    versions,
+    ({ number, value }) =>
+      Effect.flatMap(said(value), (rules) =>
+        writer
+          .update(settingVersions)
+          .set({ value: Struct.pick(rules, RuleName.literals) })
+          .where(eq(settingVersions.number, number)),
+      ),
+    { discard: true },
+  );
   return before;
 });
 
-type Change = SafeguardsChange & SettingsChange;
-
 /** A change of the rules, with areas of their countries in its addresses. */
-const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: Change) {
+const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: RulesChange) {
   return {
     ...given,
     ...(companyAddress === undefined ? {} : { companyAddress: yield* verifyArea(companyAddress) }),
@@ -65,17 +146,165 @@ const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...
   };
 });
 
-/** Saves some of the rules, or all. The log names those that are others than before. */
-export const save = Effect.fn("Settings.save")(function* (given: Change) {
+/** Why some rules cannot hold together, by the one that people would change. */
+const unfitting = {
+  terminateAfter: "termination_before_suspension",
+  invoiceNumbers: "numbers_alike",
+  untaxedReason: "exemption_unexplained",
+} as const;
+const verified = (rules: KeptSettings) =>
+  Option.match(Array.head(misfits(rules)), {
+    onNone: () => Effect.void,
+    onSome: ({ rule }) => refuse(unfitting[rule]),
+  });
+
+/** The administrator who acts, if one does. */
+const actingAdmin = Effect.map(Actor, (actor) => Option.getOrNull(adminId(actor)));
+
+/** The number of the version that holds, or 0 before there is any. */
+const latest = Effect.gen(function* () {
+  const { newest } = yield* known(
+    first((yield* Writer).select({ newest: max(settingVersions.number) }).from(settingVersions)),
+  );
+  return newest ?? 0;
+});
+
+/** Keeps the rules as they are now as a version, in which those are others than before. */
+export const keep = Effect.fnUntraced(function* (
+  value: Written,
+  { author, note = "", rules = [] }: { author: AdminId | null; note?: string; rules?: ReadonlyArray<RuleName> },
+) {
+  const writer = yield* Writer;
+  const { now: publishedAt } = yield* Office;
+  const number = (yield* latest) + 1;
+  yield* writer.insert(settingVersions).values({
+    number,
+    value: Struct.pick(value, RuleName.literals),
+    rules: [...rules],
+    note,
+    adminId: author,
+    publishedAt,
+  });
+  return number;
+});
+
+/** Saves some of the rules, or all, which makes a version if any is another than before. The log names those. */
+export const save = Effect.fn("Settings.save")(function* ({ note = "", ...given }: GuardedPublication) {
   const { format, messages } = yield* officeWording;
   const now = yield* locked;
   const before = yield* Effect.orDie(encode(now));
   const next = { ...now, ...(yield* placed(given)) };
-  if (!warnsFirst(next)) return yield* refuse("termination_before_suspension");
+  yield* verified(next);
   const after = yield* store(next);
-  const changed = Array.filter(Struct.keys(SettingsForm.to.fields), (key) => !Equal.equals(before[key], after[key]));
-  if (changed.length === 0) return undefined;
-  const names = Array.map(changed, (key) => messages.settings.setting[key].label);
+  const changed = differing(before, after);
+  if (Array.isReadonlyArrayEmpty(changed)) return yield* latest;
+  const number = yield* keep(after, { author: yield* actingAdmin, rules: changed, note });
+  // What is now as it was to be does not wait any more.
+  yield* drop(met(yield* waiting, after));
+  const names = Array.map(changed, (rule) => messages.settings.setting[rule].label);
   if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;
-  return yield* audit({ _tag: "RecordSaved", record: "settings", name: format.list(names) });
+  yield* audit({ _tag: "RecordSaved", record: "settings", name: format.list(names) });
+  return number;
+});
+
+/**
+ * Has some of the rules wait in the draft, where they change nothing yet. So the log says nothing of it, and the
+ * draft itself who wanted what. A rule that is to be as it is already leaves the draft.
+ */
+export const draft = Effect.fn("Settings.draft")(function* (given: RulesChange) {
+  const writer = yield* Writer;
+  const { now: changedAt } = yield* Office;
+  const current = yield* Effect.orDie(Effect.flatMap(locked, encode));
+  const wanted = yield* Effect.orDie(encodeSome(yield* placed(given)));
+  const who = yield* actingAdmin;
+  const asBefore = met(yield* waiting, wanted);
+  yield* drop(Array.filter(RuleName.literals, (rule) => Equal.equals(wanted[rule], current[rule])));
+  const rows = Array.map(
+    Array.filter(differing(wanted, current), (rule) => wanted[rule] !== undefined && !Array.contains(asBefore, rule)),
+    (rule) => ({ rule, value: wanted[rule], adminId: who, changedAt }),
+  );
+  if (Array.isReadonlyArrayEmpty(rows)) return;
+  yield* writer
+    .insert(settingDrafts)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: settingDrafts.rule,
+      set: { value: sql`excluded.value`, adminId: who, changedAt },
+    });
+});
+
+/** Takes one rule out of the draft, or all. */
+export const undo = Effect.fn("Settings.undo")(function* (rule: RuleName | null) {
+  yield* drop(rule === null ? RuleName.literals : [rule]);
+});
+
+const admin = { columns: { name: true } } as const;
+
+/** What waits, and who wanted it. */
+export const drafted = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const rows = yield* read.query.settingDrafts.findMany({
+    with: { admin },
+    orderBy: { changedAt: "desc", rule: "asc" },
+  });
+  return {
+    rules: yield* Effect.orDie(decodeSome(together(rows))),
+    changes: Array.map(rows, ({ admin: by, changedAt, rule }) => ({
+      rule,
+      changedAt,
+      admin: by?.name ?? null,
+    })),
+  } satisfies SettingsDraft;
+}).pipe(Effect.withSpan("Settings.drafted"));
+
+type Row = Omit<typeof settingVersions.$inferSelect, "adminId" | "value"> & {
+  readonly admin: { readonly name: string } | null;
+};
+const versionOf = ({ admin: by, note, number, publishedAt, rules }: Row): SettingsVersion => ({
+  number,
+  note,
+  rules,
+  publishedAt,
+  admin: by?.name ?? null,
+});
+
+const newestFirst = {
+  with: { admin },
+  columns: { value: false, adminId: false },
+  orderBy: { number: "desc" },
+} as const;
+
+/** All versions, the newest first. */
+export const versions = Effect.fn("Settings.versions")(function* ({ before }: typeof SettingsVersionFilter.Type) {
+  const { read } = yield* Database;
+  const found = yield* read.query.settingVersions.findMany({
+    ...newestFirst,
+    ...(before === undefined ? {} : { where: { number: { lt: before } } }),
+    limit: size + 1,
+  });
+  return pageOf(Array.map(found, versionOf));
+});
+
+/** The version that holds now, once somebody has set wsctl up. */
+export const newest = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const row = yield* read.query.settingVersions.findFirst(newestFirst);
+  return row === undefined ? null : versionOf(row);
+});
+
+/** One version with all of its rules. */
+export const version = Effect.fn("Settings.version")(function* (number: number) {
+  const { read } = yield* Database;
+  const row = yield* asked(read.query.settingVersions.findFirst({ where: { number }, with: { admin } }));
+  const [previous, next] = yield* Effect.all([
+    read.query.settingVersions.findFirst({ where: { number: number - 1 }, columns: { value: true } }),
+    read.query.settingVersions.findFirst({ where: { number: number + 1 }, columns: { publishedAt: true } }),
+  ]);
+  const before: RulesChange = Struct.pick(yield* Effect.orDie(decode(previous?.value ?? row.value)), row.rules);
+  return {
+    ...versionOf(row),
+    until: next?.publishedAt ?? null,
+    values: yield* Effect.orDie(decode(row.value)),
+    before,
+  } satisfies SettingsVersionView;
 });

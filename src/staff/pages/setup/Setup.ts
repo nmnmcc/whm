@@ -4,10 +4,12 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { IconButton } from "#components/Button";
+import { IconButton, LinkButton } from "#components/Button";
 import { SearchInput } from "#components/Control";
 import { Lines } from "#components/Lines";
 import { Page } from "#components/Page";
+import { Figures, Head } from "#components/Record";
+import { Moment } from "#components/Show";
 import { Words } from "#components/Words";
 
 import * as Navigation from "../../Navigation.ts";
@@ -46,19 +48,57 @@ export const Setup = Html.component({
     },
     view: (h, { text, unfolded }) => {
       const { texts, visit, words } = h.reads;
-      const { hub } = texts.setup;
+      const { hub, versions } = texts.setup;
+      const { common } = words.messages;
       const groups = visit.session === null ? [] : Navigation.setupFor(visit.session, visit.site);
       const found = placesFound(texts, groups, text);
       const isSought = String.isNonEmpty(String.trim(text));
-      const now: CurrentValues = Option.match(
-        Option.all([AsyncResult.value(h.queries.settings), AsyncResult.value(h.queries.state)]),
-        { onNone: () => ({}), onSome: ([rules, state]) => currentValues(words, texts, rules, state) },
-      );
+      const state = Option.getOrNull(AsyncResult.value(h.queries.state));
+      const now: CurrentValues = Option.match(AsyncResult.value(h.queries.settings), {
+        onNone: () => ({}),
+        onSome: (rules) => (state === null ? {} : currentValues(words, texts, rules, state)),
+      });
       return Page(h, {
         props: { title: texts.frame.areas.setup },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            page.title(h.h1),
+            Head(h, {
+              title: page.title(h.h1),
+              actions:
+                state === null
+                  ? []
+                  : [
+                      state.drafts > 0 &&
+                        LinkButton(h, {
+                          label: versions.publish(words.format.count(state.drafts)),
+                          href: StaffRoute.SettingsDraft.href(),
+                          look: "main",
+                        }),
+                      LinkButton(h, {
+                        label: texts.titles.SettingsVersions,
+                        href: StaffRoute.SettingsVersions.href(),
+                        icon: "schedule",
+                      }),
+                    ],
+            }),
+            state !== null &&
+              state.version !== null &&
+              Figures(h, [
+                [
+                  versions.current,
+                  h.a
+                    .attr("href", StaffRoute.SettingsVersions.href())
+                    .children(words.format.number(state.version.number)),
+                ],
+                [versions.publishedAt, Moment(h, words, state.version.publishedAt)],
+                [texts.setup.roles.staff, state.version.admin ?? "–"],
+                [
+                  texts.titles.SettingsDraft,
+                  h.a
+                    .attr("href", StaffRoute.SettingsDraft.href())
+                    .children(common.unsaved(words.format.count(state.drafts))),
+                ],
+              ]),
             // Until they are done, the first steps come first.
             Option.match(AsyncResult.value(h.queries.steps), {
               onNone: () => null,
@@ -70,7 +110,7 @@ export const Setup = Html.component({
                 SearchInput(h, { label: hub.find, value: text, onUpdate: (next) => Message.Typed({ text: next }) }),
               ),
             Array.isReadonlyArrayEmpty(found)
-              ? h.p.class("empty").attr("role", "status").children(words.messages.common.notFound)
+              ? h.p.class("empty").attr("role", "status").children(common.notFound)
               : h.div.class("directory").children(
                   ...Array.map(found, ({ group, places, title }) => {
                     const isUnfolded = isSought || unfolded === group;

@@ -882,6 +882,39 @@ export const setup = {
     stepsQuestion: (name: string) => `Switch off two-step sign-in for ${name}`,
     stepsConsequence: "Passkeys and recovery codes are deleted too",
   },
+  /** What the settings were, are, and will be once somebody publishes them. */
+  versions: {
+    version: (number: string): string => `Version\u00a0${number}`,
+    /** How many changes of the settings wait to be published. */
+    drafts: (count: string): string => `Draft ${count}`,
+    publish: (count: Count): string =>
+      plural(count, { one: `Publish ${count.text} change`, other: `Publish ${count.text} changes` }),
+    published: (number: string): string => `Version ${number} published`,
+    /** When something of a page was put into the draft the last time. */
+    savedAt: (time: string): string => `Draft, saved ${time}`,
+    current: "Current version",
+    next: "New version",
+    latest: "Last change",
+    publishedAt: "Published",
+    /** For how long a version held. */
+    lasted: "In use",
+    changes: "Changes",
+    errors: "Errors",
+    rule: "Setting",
+    place: "Page",
+    valid: "Valid",
+    reserved: "To confirm",
+    /** Whoever publishes it is asked again who they are. */
+    confirmed: "Confirmation required",
+    beyond: "Full access required",
+    note: "Note",
+    differences: "Differences from the current version",
+    made: "Changes in this version",
+    restore: (count: Count): string =>
+      plural(count, { one: `Restore ${count.text} setting`, other: `Restore ${count.text} settings` }),
+    /** The note of a version that has settings of an older one. */
+    restored: (number: string): string => `From version ${number}`,
+  },
   roles: {
     add: "New role",
     permissions: "Permissions",

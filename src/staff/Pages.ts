@@ -317,6 +317,12 @@ export const pages = {
     import("./pages/setup/OwnTemplate.ts").then((file) => file.OwnTemplate),
   ),
   Admins: Component.lazy("Admins", () => import("./pages/setup/Admins.ts").then((file) => file.Admins)),
+  SettingsDraft: Component.lazy("SettingsDraft", () =>
+    import("./pages/setup/SettingsDraft.ts").then((file) => file.SettingsDraft),
+  ),
+  SettingsVersions: Component.lazy("SettingsVersions", () =>
+    import("./pages/setup/SettingsVersions.ts").then((file) => file.SettingsVersions),
+  ),
   Roles: Component.lazy("Roles", () => import("./pages/setup/Roles.ts").then((file) => file.Roles)),
   NewRole: Component.lazy("NewRole", () => import("./pages/setup/RolePage.ts").then((file) => file.NewRole)),
   Role: Component.lazy("Role", () => import("./pages/setup/RolePage.ts").then((file) => file.Role)),
@@ -510,6 +516,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewOwnTemplate: (route) => pages.NewOwnTemplate(h, of(route)),
     OwnTemplate: (route) => pages.OwnTemplate(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
+    SettingsDraft: (route) => pages.SettingsDraft(h, of(route)),
+    SettingsVersions: (route) => pages.SettingsVersions(h, of(route)),
     Roles: (route) => pages.Roles(h, of(route)),
     NewRole: (route) => pages.NewRole(h, of(route)),
     Role: (route) => pages.Role(h, of(route)),

@@ -40,6 +40,7 @@ import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { ServerInput } from "#domain/Servers";
 import { SettingsChange } from "#domain/Settings";
+import { Publication, RulesChange } from "#domain/SettingsVersions";
 import { AdminInput, ApiKeyInput } from "#domain/Staff";
 import {
   CannedReplyInput,
@@ -193,7 +194,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "USD", decimals: 2, rate: 1.1 }) });
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
   yield* setup.saveSettings({
-    payload: yield* given(SettingsChange, {
+    payload: yield* given(Publication, {
+      note: "Company, taxes and projects",
       shareOn: ["facebook", "linkedin", "line"],
       companyEmail: "hello@example.com",
       // The example of the tax office, which no company has, as its check digit is wrong.
@@ -217,6 +219,11 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       projectsShown: ["tasks", "time", "messages"],
     }),
   });
+  yield* setup.saveSettings({
+    payload: yield* given(Publication, { note: "Larger files in tickets", attachmentMegabytes: 20 }),
+  });
+  yield* setup.draftSettings({ payload: yield* given(SettingsChange, { suspendAfter: 14, terminateAfter: 60 }) });
+  yield* setup.draftSafeguards({ payload: yield* given(RulesChange, { passwordLength: 14 }) });
   yield* Effect.forEach(
     [
       { country: "JP", rate: 10_000, name: { en: "Consumption tax", ja: "消費税" } },

@@ -1,13 +1,13 @@
 /** The business rules of the operator, one section at a time. */
 import { Array, Match, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, UiSchema, type View } from "effect/ui";
+import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Leave } from "#components/Leave";
 import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -24,7 +24,15 @@ import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
-import { AccountNames, isGuarded, Renewed, type Section, type Settings as Rules, usualSeries } from "#domain/Settings";
+import {
+  AccountNames,
+  isGuarded,
+  Renewed,
+  type Section,
+  sectionOf,
+  type Settings as Rules,
+  usualSeries,
+} from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -43,13 +51,13 @@ import { frameFields, frontFields } from "./FrontFields.ts";
 import { lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
-import { GetSettings } from "./Parts.ts";
+import { GetSettings, GetSettingsDraft } from "./Parts.ts";
 import {
   filled,
   identityFields,
   SafeguardsForm,
-  SaveSafeguards,
-  SaveSettings,
+  DraftSafeguards,
+  DraftSettings,
   saying,
   SectionForm,
   type Values,
@@ -112,8 +120,6 @@ const few = 3;
 
 const anchorOf = (group: string) => `group-${group}`;
 
-const Message = UiSchema.TaggedEnum({ ChangedLook: {} });
-
 /** The groups among the parts of a section. Each has its name as its key. */
 const groupsAmong = <Name extends string>(names: ReadonlyArray<Name>, parts: ReadonlyArray<unknown>) =>
   Array.flatMap(parts, (part) =>
@@ -124,39 +130,39 @@ export const Settings = Html.component({
   name: "Settings",
   props: Schema.Struct({ route: StaffRoute.subset(["Settings"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     settings: { query: GetSettings, args: () => ({}) },
+    draft: { query: GetSettingsDraft, args: () => ({}) },
     departments: { query: ListDepartments, args: () => ({}) },
   },
 })
   .make({
     init: () => null,
-    update: {
-      // The page is still drawn with the style sheet from before.
-      ChangedLook: ($) => $.run(Leave.make({ to: StaffRoute.print($.props.route) }).pipe(Command.asNoop)),
-    },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { settings: labels, setup, titles } = texts;
       const own = setup.settings;
       const { vocabulary } = words.messages;
       const { section } = h.props.route.params;
+      const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
+      const changes = Option.match(AsyncResult.value(h.queries.draft), {
+        onNone: () => [],
+        onSome: (draft) => draft.changes,
+      });
+      const savedHere = Array.findFirst(changes, ({ rule }) => sectionOf[rule] === section);
 
       const isWritten = Array.contains(written, section);
       const unitOf = (unit: Unit, value: number) => own.units[unit](words.format.count(value));
 
       /** The rules of the section, those that belong together in a group. */
-      const groupsOf = (
-        form: Fields.Parts<Values>,
-        fields: Fields.Fields<typeof Message.Type, Values>,
-        currency: Currency,
-      ) => {
+      const groupsOf = (form: Fields.Parts<Values>, fields: Fields.Fields<never, Values>, currency: Currency) => {
         const { cell } = fields;
         const said = saying(texts);
-        const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
+        const group = <C extends View.Children<never>>(name: keyof typeof own.groups, ...children: C) =>
           fields
             .group(name, { label: own.groups[name] }, ...children)
             .attr("id", anchorOf(name))
@@ -859,9 +865,24 @@ export const Settings = Html.component({
         props: { title: labels.section[section] },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1) }),
-            Loaded(h, words, h.queries.settings, (now) =>
-              h.div.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              about: Option.match(savedHere, {
+                onNone: () => null,
+                onSome: ({ changedAt }) => setup.versions.savedAt(words.format.instant(changedAt)),
+              }),
+              actions: [
+                Array.isReadonlyArrayNonEmpty(changes) &&
+                  LinkButton(h, {
+                    label: setup.versions.publish(words.format.count(changes.length)),
+                    href: StaffRoute.SettingsDraft.href(),
+                    look: "main",
+                  }),
+              ],
+            }),
+            Loaded(h, words, needed, ({ draft: { rules }, settings }) => {
+              const now = { ...settings, ...rules };
+              return h.div.class("stack stack-l").children(
                 section === "mails" && MailSending(h, {}),
                 // The first one is the default one, in which the operator thinks.
                 Option.match(Array.head(visit.site.currencies), {
@@ -893,15 +914,22 @@ export const Settings = Html.component({
                             .children(fields.sheet(...parts, fields.save()), aside),
                         );
                       },
-                      ...(section === "look" ? { onEmit: { Sent: () => Message.ChangedLook() } } : {}),
                     }),
                 }),
                 section === "look" && LookFiles(h, {}),
                 section === "documents" && SampleDocument(h, texts, visit.site, words.language),
-              ),
-            ),
+              );
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer, SaveSafeguards.layer, ListDepartments.layer]));
+  .pipe(
+    Component.provide([
+      GetSettings.layer,
+      GetSettingsDraft.layer,
+      DraftSettings.layer,
+      DraftSafeguards.layer,
+      ListDepartments.layer,
+    ]),
+  );

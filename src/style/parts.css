@@ -262,6 +262,34 @@ fieldset[disabled] .views {
   }
 }
 
+/* The thing whose page stands beside the list. */
+.pane-list > * > .lines > li {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+
+  &:has([aria-current]) {
+    background: var(--chosen);
+  }
+}
+
+/* What a rule is, in one line or in several. */
+.rule-value {
+  display: grid;
+  gap: 0.25rem;
+
+  & > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    min-inline-size: 0;
+  }
+}
+.swatch {
+  align-self: center;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
 /* A state: a sign and a word. */
 .status {
   display: inline-flex;
@@ -780,14 +808,14 @@ div.empty {
     vertical-align: middle;
   }
   & .tick {
-    vertical-align: top;
+    vertical-align: baseline;
     inline-size: 3.25rem;
     padding-inline-end: 0;
 
     & > .check > input {
       inline-size: 1.125rem;
       block-size: 1.125rem;
-      margin: 0.1875rem 0;
+      margin: 0.1875rem 0 -0.3125rem;
     }
   }
 }

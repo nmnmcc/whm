@@ -41,6 +41,7 @@ import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
 import type { PictureType } from "#domain/Pictures";
+import type { RuleName } from "#domain/SettingsVersions";
 import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email, HostName } from "#domain/Text";
@@ -56,6 +57,38 @@ export const settings = snakeCase.table("settings", {
   key: text().primaryKey(),
   value: json(Schema.Json).notNull(),
 });
+
+/** What a rule of the operator is to be once somebody publishes it. */
+export const settingDrafts = snakeCase.table(
+  "setting_drafts",
+  {
+    rule: text().$type<RuleName>().primaryKey(),
+    /** Some rules can be without a value, which is `null` here as well. */
+    value: json(Schema.Json),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    changedAt: instant().notNull(),
+  },
+  (t) => [index().on(t.adminId)],
+);
+
+/** The rules of the operator as they once were, all of them each time. The newest version is what `settings` has. */
+export const settingVersions = snakeCase.table(
+  "setting_versions",
+  {
+    number: integer().primaryKey(),
+    value: json(Schema.Json).notNull(),
+    /** Those that are different from the version before. */
+    rules: text().$type<RuleName>().array().notNull(),
+    note: text().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    publishedAt: instant().notNull(),
+  },
+  (t) => [index().on(t.adminId)],
+);
 
 export const documentKind = pgEnum("document_kind", DocumentKind.literals);
 export const counter = pgEnum("counter", Counter.literals);

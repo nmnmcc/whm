@@ -57,15 +57,13 @@ export const SetupColumn = Html.component({
     view: (h, { isOpen, route, text }) => {
       const { texts, visit, words } = h.reads;
       const { common } = words.messages;
-      const { hub } = texts.setup;
+      const { hub, versions } = texts.setup;
       const groups = visit.session === null ? [] : Navigation.setupFor(visit.session, visit.site);
       const here = Navigation.setupOf(route);
       const found = placesFound(texts, groups, text);
       const isSought = String.isNonEmpty(String.trim(text));
-      const broken = Option.match(AsyncResult.value(h.queries.state), {
-        onNone: () => 0,
-        onSome: (state) => state.broken,
-      });
+      const state = Option.getOrNull(AsyncResult.value(h.queries.state));
+      const broken = state?.broken ?? 0;
       return h.div.class("setup-column").children(
         h.div.class("setup-here").children(
           h.button
@@ -133,6 +131,23 @@ export const SetupColumn = Html.component({
                   ),
                 ),
             ),
+            state !== null &&
+              h.ul
+                .class("setup-more")
+                .children(
+                  state.drafts > 0 &&
+                    h.li.children(
+                      h.a
+                        .attr("href", StaffRoute.SettingsDraft.href())
+                        .children(versions.drafts(words.format.number(state.drafts))),
+                    ),
+                  state.version !== null &&
+                    h.li.children(
+                      h.a
+                        .attr("href", StaffRoute.SettingsVersions.href())
+                        .children(versions.version(words.format.number(state.version.number))),
+                    ),
+                ),
           ),
       );
     },
