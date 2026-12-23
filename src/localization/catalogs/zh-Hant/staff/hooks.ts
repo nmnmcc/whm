@@ -296,6 +296,7 @@ export const hooks: StaffTexts["hooks"] = {
     MailReturned: "郵件被退回",
     VisitorBlocked: "登入失敗後已封鎖網路",
     PricesAdopted: "已從註冊商採用網域後綴價格",
+    PromotionCodesMade: "已批次建立優惠碼",
     ExtensionsChanged: "已同時修改多個網域後綴",
     ApplicationSecretRenewed: "已為應用程式產生新密鑰",
     EntryLinksAllowed: "已允許或禁止進入帳戶的連結",

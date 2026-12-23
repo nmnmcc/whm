@@ -71,6 +71,8 @@ const promotion: PromotionInput = {
   maxUses: null,
   oncePerCustomer: false,
   newCustomersOnly: false,
+  presentCustomersOnly: false,
+  groups: [],
   notes: "",
 };
 
@@ -357,6 +359,34 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         World.isWith(ofFirst, { rule: "promotion_new_customers", part: "promotion" });
       }
       World.isWith(yield* quote({ products, promotion: first }, as(other.id)), { total: 900 });
+    }),
+  );
+
+  test.effect("takes a promotion for some customers only from them", () =>
+    Effect.gen(function* () {
+      const { id: groupId } = yield* World.addGroup("Friends", {});
+      const present = yield* World.addCustomer();
+      const friend = yield* World.addCustomer("Grace Hopper", { groupId });
+      const stranger = yield* World.addCustomer("Charles Babbage");
+      const products = [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))];
+      const { invoice } = yield* World.order(present.id, { products });
+      yield* World.pay(invoice, "payment");
+      yield* World.work;
+      yield* addPromotion("PRESENT", { presentCustomersOnly: true });
+      yield* addPromotion("FRIENDS", { groups: [groupId] });
+      const answers = yield* Effect.forEach(["PRESENT", "FRIENDS"], (code) =>
+        Effect.forEach([as(present.id), as(friend.id), as(stranger.id), guest], (buyer) =>
+          quote({ products, promotion: PromotionCode.make(code) }, buyer).pipe(
+            Effect.map(({ total }): number | string => total),
+            Effect.catchTag("Refused", ({ rule }) => Effect.succeed(rule)),
+          ),
+        ),
+      );
+      const [notPresent, notFriend] = ["promotion_present_customers", "promotion_other_customers"];
+      assert.deepStrictEqual(answers, [
+        [900, notPresent, notPresent, notPresent],
+        [notFriend, 900, notFriend, notFriend],
+      ]);
     }),
   );
 

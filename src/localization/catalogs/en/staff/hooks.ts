@@ -300,6 +300,7 @@ export const hooks = {
     MailReturned: "A mail came back",
     VisitorBlocked: "Network blocked after failed sign-ins",
     PricesAdopted: "Prices of extensions taken from a registrar",
+    PromotionCodesMade: "Many promotion codes made at once",
     ExtensionsChanged: "Several extensions changed at once",
     ApplicationSecretRenewed: "New secret of an application made",
     EntryLinksAllowed: "Links into accounts allowed or forbidden",

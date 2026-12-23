@@ -301,7 +301,10 @@ const findPromotion = Effect.fn("Pricing.findPromotion")(function* (
   where: { readonly code: PromotionCode } | { readonly id: typeof tables.promotions.$inferSelect.id },
 ) {
   const { read } = yield* Database;
-  return yield* read.query.promotions.findFirst({ where, with: { products: { columns: { id: true } } } });
+  return yield* read.query.promotions.findFirst({
+    where,
+    with: { groups: { columns: { id: true } }, products: { columns: { id: true } } },
+  });
 });
 
 /** What a promotion takes off, and from what. One that staff only think about has no record yet. */
@@ -357,7 +360,17 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: Pr
   const { orders } = tables;
   const uses = yield* read.$count(orders, and(standing, eq(orders.promotionId, promotion.id)));
   if (Predicate.isNotNull(promotion.maxUses) && uses >= promotion.maxUses) return yield* refuse("promotion_not_valid");
-  if (Predicate.isNotNull(buyer.id)) {
+  if (Predicate.isNull(buyer.id)) {
+    // Whoever is not signed in may be one of them, and has to show that first.
+    if (promotion.presentCustomersOnly) return yield* refuse("promotion_present_customers");
+    if (promotion.groups.length > 0) return yield* refuse("promotion_other_customers");
+  } else {
+    if (promotion.groups.length > 0) {
+      const { groupId } = yield* known(
+        read.query.customers.findFirst({ where: { id: buyer.id }, columns: { groupId: true } }),
+      );
+      if (!Array.some(promotion.groups, ({ id }) => id === groupId)) return yield* refuse("promotion_other_customers");
+    }
     // A person can open as many accounts as they like, and remains one customer.
     const buying = alias(tables.customers, "buying");
     const accounts = read
@@ -368,6 +381,11 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: Pr
     const own = and(standing, inArray(orders.customerId, accounts));
     if (promotion.newCustomersOnly && (yield* read.$count(orders, own)) > 0) {
       return yield* refuse("promotion_new_customers");
+    }
+    const { services } = tables;
+    const running = and(eq(services.status, "active"), inArray(services.customerId, accounts));
+    if (promotion.presentCustomersOnly && (yield* read.$count(services, running)) === 0) {
+      return yield* refuse("promotion_present_customers");
     }
     if (promotion.oncePerCustomer && (yield* read.$count(orders, and(own, eq(orders.promotionId, promotion.id)))) > 0) {
       return yield* refuse("promotion_once");

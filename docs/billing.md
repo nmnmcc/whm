@@ -1193,10 +1193,14 @@ sold. A service takes its add-ons and options along, and both take the time that
   invoice on, and whoever leaves it pays the full price again.
 - **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a
   lower one, or waive the setup fee. They do not lower domains, and add-ons only if they name them. They can be limited to
-  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles. All accounts that
+  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles, and with the
+  [API](api.md) to customers who have an active service (`presentCustomersOnly`) and to groups of customers (`groups`). All accounts that
   one person owns count as one customer. Whoever cannot use a code reads why: it has not begun, is over, was used by them
-  already, is for a first order, or for other products or another cycle. A code that is used up is as unknown as one that
+  already, is for a first order or for other customers, or for other products or another cycle. A code that is used up is as unknown as one that
   never was.
+- With the API, up to 1000 codes can be made at once, each for one order, such as for a mailing or for a partner. All begin with the
+  word that you choose, and nobody can guess the rest. The list of promotions finds them by it, and tells which are planned,
+  running and over. The list of orders finds those with one code (`promotionId`).
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
 

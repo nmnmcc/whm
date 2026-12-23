@@ -375,6 +375,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `Changed a text of the pages (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
+  PromotionCodesMade: ({ prefix, count }) =>
+    `Made ${plural(format.count(count), { one: `${format.number(count)} promotion code`, other: `${format.number(count)} promotion codes` })} that begin with ${prefix}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Took the prices of ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })} over from ${registrar}`,
   ExtensionsChanged: ({ extensions }) =>

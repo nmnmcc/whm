@@ -296,6 +296,7 @@ export const hooks: StaffTexts["hooks"] = {
     MailReturned: "邮件被退回",
     VisitorBlocked: "登录失败后已封锁网络",
     PricesAdopted: "已从注册商采用域名后缀价格",
+    PromotionCodesMade: "已批量创建优惠码",
     ExtensionsChanged: "已同时修改多个域名后缀",
     ApplicationSecretRenewed: "已为应用生成新密钥",
     EntryLinksAllowed: "已允许或禁止进入账户的链接",

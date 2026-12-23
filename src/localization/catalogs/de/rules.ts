@@ -259,6 +259,8 @@ export const rule: Messages["rule"] = {
   promotion_over: "Dieser Aktionscode ist abgelaufen.",
   promotion_once: "Sie haben diesen Aktionscode bereits eingelöst.",
   promotion_new_customers: "Dieser Aktionscode gilt nur für die erste Bestellung.",
+  promotion_present_customers: "Dieser Aktionscode gilt nur, wenn Sie bereits einen aktiven Dienst haben.",
+  promotion_other_customers: "Dieser Aktionscode ist anderen Kundenkonten vorbehalten.",
   promotion_other_cycle: "Dieser Aktionscode gilt für einen anderen Abrechnungszeitraum.",
   promotion_other_products: "Dieser Aktionscode gilt nicht für das, was in Ihrer Bestellung ist.",
   renewal_not_offered:

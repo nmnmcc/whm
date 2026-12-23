@@ -453,6 +453,8 @@ export const Activity = Schema.TaggedUnion({
   TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },
+  /** Staff made many codes for promotions at once. */
+  PromotionCodesMade: { prefix: Text, count: Schema.Int },
   /** Staff made the prices of extensions from what a registrar asks for them. */
   PricesAdopted: { registrar: Text, extensions: Schema.Int },
   /** Staff changed the same of several extensions at once. */

@@ -232,6 +232,8 @@ export const rule: Messages["rule"] = {
   promotion_over: "This promotion code has expired.",
   promotion_once: "You have used this promotion code already.",
   promotion_new_customers: "This promotion code is for new customers.",
+  promotion_present_customers: "This promotion code is for customers who have an active service.",
+  promotion_other_customers: "This promotion code is for other customers.",
   promotion_other_cycle: "This promotion code is for another billing cycle.",
   promotion_other_products: "This promotion code is not for what is in your order.",
   renewal_not_offered: "This service cannot be renewed now. It is too early for it, or an invoice for it is open.",

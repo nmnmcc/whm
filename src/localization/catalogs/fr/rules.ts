@@ -254,6 +254,8 @@ export const rule: Messages["rule"] = {
   promotion_over: "Ce code promotionnel a expiré.",
   promotion_once: "Vous avez déjà utilisé ce code promotionnel.",
   promotion_new_customers: "Ce code promotionnel est réservé à la première commande.",
+  promotion_present_customers: "Ce code promotionnel est réservé aux clients qui ont un service actif.",
+  promotion_other_customers: "Ce code promotionnel est réservé à d’autres clients.",
   promotion_other_cycle: "Ce code promotionnel est valable pour un autre cycle de facturation.",
   promotion_other_products: "Ce code promotionnel ne s’applique pas à ce que contient votre commande.",
   renewal_not_offered:

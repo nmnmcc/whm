@@ -301,6 +301,7 @@ export const hooks: StaffTexts["hooks"] = {
     MailReturned: "メールの不達",
     VisitorBlocked: "ログイン失敗によるネットワークのブロック",
     PricesAdopted: "レジストラからのドメイン拡張子の価格の取り込み",
+    PromotionCodesMade: "プロモーションコードの一括作成",
     ExtensionsChanged: "複数のドメイン拡張子の一括変更",
     ApplicationSecretRenewed: "アプリケーションのシークレットの再作成",
     EntryLinksAllowed: "アカウントへのログインリンクの許可・禁止",

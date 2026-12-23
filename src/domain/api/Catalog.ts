@@ -21,7 +21,14 @@ import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.
 import { Page } from "../Page.ts";
 import { ProductGroupInput, ProductGroupView } from "../ProductGroups.ts";
 import { ProductEntry, ProductInput, ProductStart, ProductView } from "../Products.ts";
-import { PromotionEntry, PromotionFilter, PromotionInput, PromotionView } from "../Promotions.ts";
+import {
+  PromotionBatch,
+  PromotionCode,
+  PromotionEntry,
+  PromotionFilter,
+  PromotionInput,
+  PromotionView,
+} from "../Promotions.ts";
 import { Extension } from "../Text.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -161,6 +168,15 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     HttpApiEndpoint.post("addPromotion", "/promotions", {
       payload: PromotionInput,
       success: PromotionId,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /**
+     * Adds up to 1000 promotions that differ only in their codes, each for one order, and answers the codes. What
+     * follows the prefix cannot be guessed. The list finds them by the prefix.
+     */
+    HttpApiEndpoint.post("addPromotions", "/promotion-batches", {
+      payload: PromotionBatch,
+      success: Schema.Array(PromotionCode),
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
     /** A promotion, with the products and cycles that it is for. */

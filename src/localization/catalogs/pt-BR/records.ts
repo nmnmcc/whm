@@ -447,6 +447,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
   TextReworded: ({ language, text }) => `Texto das páginas alterado (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
+  PromotionCodesMade: ({ prefix, count }) =>
+    `Criação de ${plural(format.count(count), { one: `${format.number(count)} código promocional`, many: `${format.number(count)} de códigos promocionais`, other: `${format.number(count)} códigos promocionais` })} com o prefixo ${prefix}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Preços de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} importados de ${registrar}`,
   ExtensionsChanged: ({ extensions }) =>

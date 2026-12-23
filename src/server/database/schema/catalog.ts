@@ -661,6 +661,7 @@ export const promotions = snakeCase.table(
     maxUses: integer(),
     oncePerCustomer: boolean().notNull().default(false),
     newCustomersOnly: boolean().notNull().default(false),
+    presentCustomersOnly: boolean().notNull().default(false),
     notes: text().notNull().default(""),
   },
   (t) => [
@@ -685,6 +686,22 @@ export const promotionProducts = snakeCase.table(
       .references(() => products.id),
   },
   (t) => [primaryKey({ columns: [t.promotionId, t.productId] })],
+);
+
+/** The groups of customers that a promotion is for; none means all. A group is not deleted as long as one is for it. */
+export const promotionGroups = snakeCase.table(
+  "promotion_groups",
+  {
+    promotionId: uuid()
+      .$type<PromotionId>()
+      .notNull()
+      .references(() => promotions.id, { onDelete: "cascade" }),
+    groupId: uuid()
+      .$type<CustomerGroupId>()
+      .notNull()
+      .references(() => customerGroups.id),
+  },
+  (t) => [primaryKey({ columns: [t.promotionId, t.groupId] })],
 );
 
 /** A tax of a region. Without a country or an area it is for any. */

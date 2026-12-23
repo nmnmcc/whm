@@ -215,6 +215,8 @@ export const rule: Messages["rule"] = {
   promotion_over: "此優惠碼已過期。",
   promotion_once: "您已使用過此優惠碼。",
   promotion_new_customers: "此優惠碼僅限首次下單使用。",
+  promotion_present_customers: "此優惠碼僅限擁有有效服務的客戶使用。",
+  promotion_other_customers: "此優惠碼僅供其他客戶使用。",
   promotion_other_cycle: "此優惠碼適用於其他計費週期。",
   promotion_other_products: "此優惠碼不適用於您訂單中的內容。",
   renewal_not_offered: "此服務現在無法續費。時間還沒到，或是它還有未付款的帳單。",

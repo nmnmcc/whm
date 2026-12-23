@@ -44,6 +44,7 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
 
     promotions: ({ query }) => inquiry(Promotions.list(query)),
     addPromotion: ({ payload }) => operation(Promotions.add(payload)),
+    addPromotions: ({ payload }) => operation(Promotions.addAll(payload)),
     promotion: ({ params }) => inquiry(Promotions.view(params.id)),
     editPromotion: ({ params, payload }) => operation(Promotions.edit(params.id, payload)),
     removePromotion: ({ params }) => operation(Promotions.remove(params.id)),

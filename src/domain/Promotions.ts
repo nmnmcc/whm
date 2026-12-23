@@ -1,10 +1,10 @@
 /** Discounts for a code, as staff edit them. */
-import { Predicate, Schema, SchemaTransformation, String } from "effect";
+import { Effect, Predicate, Schema, SchemaTransformation, String, Struct } from "effect";
 
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
-import { ProductId, PromotionId } from "./Ids.ts";
+import { CustomerGroupId, ProductId, PromotionId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
 import { Notes, OptionalLine } from "./Text.ts";
 
@@ -20,6 +20,12 @@ export const PromotionCode = Schema.String.pipe(
   .check(Schema.isMaxLength(100), Schema.isPattern(/^[\p{L}\p{M}\p{N}_-]+$/u, expects("promotion_code")))
   .pipe(Schema.brand("PromotionCode"));
 export type PromotionCode = typeof PromotionCode.Type;
+
+const ordered = fitting<{ readonly startsOn: CalendarDate | null; readonly endsOn: CalendarDate | null }>(
+  "endsOn",
+  "end_after_start",
+  ({ startsOn, endsOn }) => Predicate.isNull(startsOn) || Predicate.isNull(endsOn) || !isBefore(endsOn, startsOn),
+);
 
 const Count = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
 
@@ -37,15 +43,23 @@ export const PromotionInput = Schema.Struct({
   maxUses: Schema.NullOr(Count),
   oncePerCustomer: Schema.Boolean,
   newCustomersOnly: Schema.Boolean,
+  /** Whether only those can use it who have an active service. */
+  presentCustomersOnly: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  /** The groups whose customers can use it; none means all. */
+  groups: Schema.UniqueArray(CustomerGroupId).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   notes: Notes,
-}).check(
-  fitting(
-    "endsOn",
-    "end_after_start",
-    ({ startsOn, endsOn }) => Predicate.isNull(startsOn) || Predicate.isNull(endsOn) || !isBefore(endsOn, startsOn),
-  ),
-);
+}).check(ordered);
 export type PromotionInput = typeof PromotionInput.Type;
+
+/** Many codes at once that nobody can guess, each for one order. */
+export const PromotionBatch = Schema.Struct({
+  /** What all of them begin with, and by which they are found together. A hyphen follows it. */
+  prefix: PromotionCode.check(Schema.isMaxLength(40)),
+  count: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1000 })),
+  /** What each of them gives, and to whom. */
+  promotion: Schema.Struct(Struct.omit(PromotionInput.fields, ["code", "maxUses"])).check(ordered),
+});
+export type PromotionBatch = typeof PromotionBatch.Type;
 
 export const PromotionView = Schema.Struct({ ...PromotionInput.fields, id: PromotionId });
 export type PromotionView = typeof PromotionView.Type;
@@ -63,7 +77,12 @@ export const PromotionEntry = Schema.Struct({
 });
 export type PromotionEntry = typeof PromotionEntry.Type;
 
+/** Whether a promotion can be used: not yet, now, or no more, as its days are over or it was used often enough. */
+export const PromotionState = Schema.Literals(["planned", "running", "ended"]);
+export type PromotionState = typeof PromotionState.Type;
+
 export const PromotionFilter = Schema.Struct({
+  state: Schema.optionalKey(PromotionState),
   /** Part of a code. */
   search: Schema.optionalKey(OptionalLine),
   before: Schema.optionalKey(PromotionId),

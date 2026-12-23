@@ -139,6 +139,10 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.promotions.id.through(r.promotionProducts.promotionId),
       to: r.products.id.through(r.promotionProducts.productId),
     }),
+    groups: r.many.customerGroups({
+      from: r.promotions.id.through(r.promotionGroups.promotionId),
+      to: r.customerGroups.id.through(r.promotionGroups.groupId),
+    }),
   },
   users: {
     owned: r.many.customers(),

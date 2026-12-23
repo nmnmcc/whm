@@ -414,6 +414,7 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `刪除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `更改了頁面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `調整順序：${records[record]}`,
+  PromotionCodesMade: ({ prefix, count }) => `批次建立了 ${format.number(count)} 個以 ${prefix} 開頭的優惠碼`,
   PricesAdopted: ({ registrar, extensions }) => `從 ${registrar} 匯入了 ${format.number(extensions)} 個後綴的價格`,
   ExtensionsChanged: ({ extensions }) => `批次修改了 ${format.number(extensions)} 個網域後綴`,
   UnionRulesAdded: ({ rules }) => `為歐盟新增了 ${format.number(rules)} 條稅務規則`,
