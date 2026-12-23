@@ -791,6 +791,43 @@ const turnedAway = (gateway: GatewayName) =>
     yield* Modules.log({ module: gateway, action: "notification", request: "", response: detail, failed: true });
   });
 
+/**
+ * Writes into the log what a processor has told and what was done with it. Some
+ * sign nothing, so that anyone can have them tell the same again, and it is
+ * written at most once in a while.
+ */
+const noteTold = Effect.fnUntraced(function* (gateway: GatewayName, request: string, response: string) {
+  const isNews = yield* Limits.isFirst(["told", gateway, request, response], request === "" ? "1 hour" : "1 minute");
+  if (isNews) yield* Modules.log({ module: gateway, action: "notification", request, response, failed: false });
+});
+
+/** Whether the money of which a processor tells is in the books already. */
+const isInBooks = (gateway: GatewayName, reference: string) =>
+  inquiry(
+    Database.use(({ read }) =>
+      read.query.transactions.findFirst({ columns: { id: true }, where: Ledger.called(gateway, reference) }),
+    ),
+  ).pipe(Effect.map(Predicate.isNotUndefined));
+
+/** Books what a processor tells by itself, and writes down what became of it. */
+const bookTold = Effect.fnUntraced(function* (gateway: GatewayName, event: Event) {
+  const money = event._tag === "Paid" || event._tag === "Refunded" ? event : null;
+  const isKnown = money !== null && (yield* isInBooks(gateway, money.reference));
+  const done = yield* bookOrKeep(gateway, event, unasked);
+  const request = Array.join(
+    [
+      event._tag,
+      referenceOf(event),
+      ...(money === null
+        ? []
+        : [Amount.format(money.amount.amount, money.amount.currency.decimals), money.amount.currency.code]),
+    ],
+    " ",
+  );
+  const made = money === null ? "Noted." : "Booked.";
+  yield* noteTold(gateway, request, Option.isNone(done) ? "Not booked." : isKnown ? "Known already." : made);
+});
+
 /** Takes a notification of a processor. It fails only if the processor shall send it again. */
 export const notified = Effect.fn("Payments.notified")(function* (
   gateway: GatewayName,
@@ -801,7 +838,8 @@ export const notified = Effect.fn("Payments.notified")(function* (
   const opened = yield* Modules.formerGateway(gateway);
   if (opened.notified === undefined) return yield* Ledger.refuse("gateway_disabled");
   const events = yield* opened.notified(notification).pipe(Effect.tapErrorTag("ModuleError", turnedAway(gateway)));
-  return yield* bookAll(gateway, events, unasked);
+  if (Array.isReadonlyArrayEmpty(events)) return yield* noteTold(gateway, "", "Nothing in it is for wsctl.");
+  return yield* Effect.forEach(events, (event) => bookTold(gateway, event), { discard: true });
 });
 
 /** The payment methods of a customer, beginning with the one that is charged by itself. */

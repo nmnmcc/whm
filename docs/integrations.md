@@ -1024,6 +1024,10 @@ and does not always tell what is available. What a provider answers instead is s
 
 ### If notifications do not arrive
 
+Each notification that arrives is written into **Reports → Module calls** with the payment and what wsctl has done: `Booked.`,
+`Known already.` for one that the provider repeats, `Noted.` for what moves no money, and `Not booked.`, which has an entry of
+its own with the reason. One that is about nothing in wsctl is written at most once an hour.
+
 A notification that wsctl turns away, mostly because a secret is wrong, is written into **Reports → Module calls** as
 `notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of
 deliveries, and whether your web server lets the address through without a sign-in of its own.
