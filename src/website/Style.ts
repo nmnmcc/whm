@@ -5,7 +5,7 @@
 import { Array, Effect, HashSet, Path, pipe, String } from "effect";
 import { build, type CSSOptions } from "vite";
 
-import { browsers, material } from "#style/Bundling";
+import { browsers } from "#style/Bundling";
 
 type Visitor = NonNullable<NonNullable<CSSOptions["lightningcss"]>["visitor"]>;
 
@@ -21,7 +21,7 @@ export const classesOf = (pages: ReadonlyArray<string>): HashSet.HashSet<string>
 /** The search draws itself in the browser. */
 const isOfSearch = String.startsWith("pf-");
 
-/** Leaves out the rules for classes that are nowhere. The library has a style for every control, and the site needs few of them. */
+/** Leaves out the rules for classes that are nowhere. wsctl has a style for every control, and the site needs few of them. */
 const only = (classes: HashSet.HashSet<string>): Visitor => ({
   Rule: {
     style: ({ value }) =>
@@ -42,7 +42,6 @@ export const style = Effect.fn("Style.style")(function* (directory: string, clas
   yield* Effect.promise(() =>
     build({
       configFile: false,
-      plugins: [material("website")],
       // Its files stand beside it, and the site may be below any path.
       base: "./",
       publicDir: false,

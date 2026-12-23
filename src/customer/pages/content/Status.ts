@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Moment, Pager } from "#components/Show";
+import { Moment, Pager, Status as State } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { IssuePhase, NetworkIssueView, NetworkServer } from "#domain/Content";
@@ -74,6 +74,8 @@ export const Status = Html.component({
         const listed = (heading: string, entries: ReadonlyArray<NetworkIssueView>) =>
           Array.isReadonlyArrayNonEmpty(entries) &&
           h.section
+            // The servers come later and stand before some of them. What has the focus stays as it is.
+            .key(heading)
             .class("stack")
             .children(h.h2(heading), ...Array.map(entries, (issue) => IssueEntry(h, h.reads, issue)));
         const current = inPhase("current");
@@ -101,16 +103,15 @@ export const Status = Html.component({
                       { name: own.server, cell: ({ name }) => name },
                       ...Array.map(asked, (check) => ({
                         name: vocabulary.serverCheck[check],
-                        needsName: true,
                         cell: ({ answers }: NetworkServer) =>
                           h.div.children(
                             ...Array.map(
                               Array.filter(answers, (answer) => answer.check === check),
                               ({ isAnswering, since }) =>
                                 isAnswering
-                                  ? Badge(h, "good", own.answers)
+                                  ? State(h, "good", own.answers)
                                   : h.div(
-                                      Badge(h, "bad", own.silent),
+                                      State(h, "bad", own.silent),
                                       h.div.class("small faint").children(own.since(instant(since))),
                                     ),
                             ),
@@ -121,12 +122,10 @@ export const Status = Html.component({
                             {
                               name: own.load,
                               isNumber: true,
-                              needsName: true,
                               cell: ({ vitals }: NetworkServer) => vitals !== null && number(vitals.load),
                             },
                             {
                               name: own.running,
-                              needsName: true,
                               cell: ({ vitals }: NetworkServer) =>
                                 vitals !== null && Moment(h, words, vitals.startedAt),
                             },

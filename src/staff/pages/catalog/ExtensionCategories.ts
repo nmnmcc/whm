@@ -77,7 +77,7 @@ export const ExtensionCategories = Html.component({
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof ExtensionCategoryInput.Encoded>) =>
         fields.form(
           fields.translated(fields.cell("name"), { label: own.name }),
-          fields.integer(fields.cell("position"), { label: own.position, hint: own.positionHint }),
+          fields.integer(fields.cell("position"), { label: own.position }),
           fields.finish(common.save, address.href()),
         );
 
@@ -128,8 +128,11 @@ export const ExtensionCategories = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
-                            look: "plain",
-                            doubt: { question: own.question(words.translate(name)), consequence: own.consequence },
+                            look: "text",
+                            doubt: {
+                              question: texts.catalog.question(words.translate(name)),
+                              consequence: own.consequence,
+                            },
                           },
                         }),
                     },

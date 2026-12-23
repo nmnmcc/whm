@@ -1,6 +1,4 @@
 /** How single values are shown, the same on every page. */
-import { LinkButton } from "@nmnmcc/material/Button";
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, DateTime, String } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -8,6 +6,8 @@ import type { Html } from "effect/ui/html";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Hue } from "#domain/Vocabulary";
 
+import { IconButton, LinkIconButton } from "./Button.ts";
+import { Icon, type IconName } from "./Icon.ts";
 import { Opening } from "./Opening.ts";
 import type { Wording } from "./Words.ts";
 
@@ -32,11 +32,20 @@ export const Breaking = <M>(h: Html.H<M>, text: string) =>
 /** A text in one line. What finds no room is there for whoever points at it. */
 export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);
 
-export type Mood = "bad" | "good" | "quiet" | "warn";
+/** How something stands: well, waiting, wrong, under way, or nothing of these. */
+export type Mood = "bad" | "good" | "info" | "quiet" | "warn";
 
-/** The state that something is in. It is a word; the colour only repeats it. */
-export const Badge = <M>(h: Html.H<M>, mood: Mood, text: string) =>
-  h.span.class(mood === "quiet" ? "badge" : `badge badge-${mood}`).children(text);
+const signs = {
+  good: "check",
+  warn: "schedule",
+  bad: "close",
+  info: "info",
+  quiet: "minus",
+} as const satisfies Readonly<Record<Mood, IconName>>;
+
+/** The state that something is in. It is a word; the sign before it and its colour only repeat it. */
+export const Status = <M>(h: Html.H<M>, mood: Mood, text: string) =>
+  h.span.class("status", `status-${mood}`).children(Icon(h, signs[mood]), h.span(text));
 
 /** A name in the colour that the operator gave to what it names. */
 export const Tag = <M>(h: Html.H<M>, hue: Hue | null, name: string) =>
@@ -46,33 +55,19 @@ export const Tag = <M>(h: Html.H<M>, hue: Hue | null, name: string) =>
 interface Way {
   readonly label: string;
   readonly href: string;
-  readonly icon?: string;
 }
 
 /** What stands where there is nothing yet: what would be there, and the way to the first one. */
-export const Empty = <M>(
-  h: Html.H<M>,
-  {
-    add = null,
-    icon,
-    text,
-  }: {
-    readonly icon?: string | undefined;
-    readonly text: string;
-    readonly add?: Way | null;
-  },
-) =>
+export const Empty = <M>(h: Html.H<M>, { add = null, text }: { readonly text: string; readonly add?: Way | null }) =>
   h.div.class("empty").children(
-    icon !== undefined && Icon(h, icon),
     h.p(text),
     // Who may not add anything does not see the way to it.
-    add !== null && Opening(h, { key: "first", props: { icon: "add", ...add, look: "first" } }),
+    add !== null && Opening(h, { key: "first", props: add }),
   );
 
 /** What a list says while it has nothing. Whether there is a way on from there is decided for each list: `null` is none. */
 export interface Nothing {
-  readonly icon?: string;
-  /** Said in place of the sentence that fits every list. */
+  /** Said in place of the words that fit every list. */
   readonly text?: string;
   readonly add: Way | null;
 }
@@ -106,8 +101,10 @@ export const Pager = <M, Place>(
         .class("pager")
         .attr("aria-label", common.pages)
         .children(
-          current !== undefined &&
-            LinkButton(h, { label: common.newest, icon: "first_page", color: "text", href: href({}) }),
-          next !== undefined &&
-            LinkButton(h, { label: common.older, icon: "chevron_right", color: "tonal", href: href({ before: next }) }),
+          current === undefined
+            ? IconButton(h, { label: common.newest, icon: "left", isOff: true })
+            : LinkIconButton(h, { label: common.newest, icon: "left", href: href({}) }),
+          next === undefined
+            ? IconButton(h, { label: common.older, icon: "right", isOff: true })
+            : LinkIconButton(h, { label: common.older, icon: "right", href: href({ before: next }) }),
         );

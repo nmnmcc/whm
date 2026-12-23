@@ -43,13 +43,13 @@ export const Pictures = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { articles, pictures: own } = texts.content;
+      const own = texts.content.pictures;
       return Page(h, {
         props: { title: texts.titles.Pictures },
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.div.class("card").children(PictureForm(h, {})),
+            h.div.class("card").children(PictureForm(h, { props: { isMain: true } })),
             Loaded(h, words, h.queries.pictures, (pictures) =>
               h.div.class("stack").children(
                 Table(h, words, {
@@ -73,16 +73,14 @@ export const Pictures = Html.component({
                     },
                     {
                       name: own.mark,
-                      needsName: true,
                       cell: (picture) => Copyable(h, { key: picture.id, props: { text: markOf(picture) } }),
                     },
                     {
                       name: own.size,
                       isNumber: true,
-                      needsName: true,
                       cell: ({ size }) => words.format.fileSize(size),
                     },
-                    { name: own.added, needsName: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                    { name: own.added, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                     {
                       name: null,
                       cell: ({ id, name }) =>
@@ -91,8 +89,8 @@ export const Pictures = Html.component({
                           props: {
                             subject: id,
                             label: words.messages.common.remove,
-                            look: "plain",
-                            doubt: { question: articles.question(name), consequence: own.consequence },
+                            look: "text",
+                            doubt: { question: texts.catalog.question(name), consequence: own.consequence },
                           },
                         }),
                     },

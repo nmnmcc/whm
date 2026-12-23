@@ -28,7 +28,6 @@ export const Whois = <M>(h: Html.H<M>, { format, messages }: Wording, record: Do
           [whois.nameservers, format.list(Array.map(found.nameservers, format.host))],
           [whois.isSigned, found.isSigned ? common.yes : common.no],
         ]),
-        h.p.class("faint small").children(whois.privacy),
       ),
   });
 };

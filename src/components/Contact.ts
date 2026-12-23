@@ -44,7 +44,6 @@ export const PermissionFields = <M, Whole extends object>(
       },
       {
         label: permissions,
-        isColumn: true,
         options: Array.map(Sets.literals, (each) => ({ value: each, label: vocabulary.permissionSet[each] })),
       },
     ),
@@ -83,7 +82,7 @@ export const ContactFields = <M>(
     /** Where the reader is, for an address that is not there yet. */
     readonly region: CountryCode | null;
     readonly labels: Readonly<Record<"company" | "hasAddress" | "language" | "name" | "phone" | "taxId", string>>;
-    readonly texts: Readonly<Record<"canSignIn" | "canSignInHint" | "copies" | "inDetail" | "permissions", string>>;
+    readonly texts: Readonly<Record<"canSignIn" | "copies" | "inDetail" | "permissions", string>>;
   },
 ) => {
   const { common, entrance, vocabulary } = words.messages;
@@ -95,7 +94,7 @@ export const ContactFields = <M>(
       isDemanded: permissions.value === null || address.value !== null,
     }),
     fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
-    fields.switched(permissions, { label: texts.canSignIn, hint: texts.canSignInHint, start: undecided }, (cell) =>
+    fields.switched(permissions, { label: texts.canSignIn, start: undecided }, (cell) =>
       PermissionFields(h, words, fields, cell, texts),
     ),
     fields.checks(fields.cell("copies"), {

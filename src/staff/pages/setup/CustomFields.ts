@@ -10,7 +10,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
 import { FieldInput, type FieldView, longest } from "#domain/CustomFields";
@@ -100,7 +100,6 @@ const shapeInputs = <M>(
         },
         {
           label: own.choices,
-          hint: own.choicesHint,
           add: own.addChoice,
           blank: { value: "", text: {} },
           isOrdered: true,
@@ -156,25 +155,18 @@ const fieldInputs =
         { label: own.kind, options: Array.map(kinds, (value) => ({ value, label: own.kinds[value] })) },
       ),
       ...shapeInputs(h, words, own, form, shape),
-      form.translated(form.cell("description"), { label: own.description, hint: own.descriptionHint, rows: 2 }),
-      !isAddon && form.checkbox(agreeing(form.cell("staffOnly")), { label: own.staffOnly, hint: own.staffOnlyHint }),
-      isSeen && form.checkbox(form.cell("required"), { label: own.required, hint: own.requiredHint }),
-      isSeen &&
-        whose === "customers" &&
-        form.checkbox(form.cell("asked"), { label: own.askedAtSignUp, hint: own.askedAtSignUpHint }),
-      isSeen &&
-        whose === "product" &&
-        form.checkbox(form.cell("asked"), { label: own.askedAtOrder, hint: own.askedAtOrderHint }),
+      form.translated(form.cell("description"), { label: own.description, rows: 2 }),
+      !isAddon && form.checkbox(agreeing(form.cell("staffOnly")), { label: own.staffOnly }),
+      isSeen && form.checkbox(form.cell("required"), { label: own.required }),
+      isSeen && whose === "customers" && form.checkbox(form.cell("asked"), { label: own.askedAtSignUp }),
+      isSeen && whose === "product" && form.checkbox(form.cell("asked"), { label: own.askedAtOrder }),
       whose !== "department" &&
         !isSecret &&
         form.checkbox(form.cell("onInvoice"), {
           label: own.onInvoice,
-          hint: whose === "customers" ? own.onInvoiceOfCustomers : own.onInvoiceOfServices,
         }),
-      whose === "customers" &&
-        !isSecret &&
-        form.checkbox(form.cell("origin"), { label: own.origin, hint: own.originHint }),
-      form.integer(form.cell("position"), { label: own.position, hint: own.positionHint }),
+      whose === "customers" && !isSecret && form.checkbox(form.cell("origin"), { label: own.origin }),
+      form.integer(form.cell("position"), { label: own.position }),
       form.finish(words.messages.common.save, back),
     );
   };
@@ -183,12 +175,12 @@ const fieldInputs =
 const fieldColumns = <M>(h: Html.H<M>, words: Wording, own: Own, whose: Whose, hrefOf: (field: FieldId) => string) => {
   const where = (field: FieldView) =>
     whose === "addon" || field.staffOnly
-      ? Badge(h, "quiet", own.staffOnly)
+      ? Status(h, "quiet", own.staffOnly)
       : whose === "department"
-        ? Badge(h, "good", own.withTicket)
+        ? Status(h, "good", own.withTicket)
         : field.asked
-          ? Badge(h, "good", whose === "customers" ? own.atSignUp : own.atOrder)
-          : Badge(h, "quiet", whose === "customers" ? own.inProfile : own.byStaff);
+          ? Status(h, "good", whose === "customers" ? own.atSignUp : own.atOrder)
+          : Status(h, "quiet", whose === "customers" ? own.inProfile : own.byStaff);
   return [
     {
       name: own.name,
@@ -203,9 +195,9 @@ const fieldColumns = <M>(h: Html.H<M>, words: Wording, own: Own, whose: Whose, h
           .class("row")
           .children(
             where(field),
-            field.required && Badge(h, "warn", own.required),
-            field.onInvoice && Badge(h, "quiet", own.onInvoice),
-            field.origin && Badge(h, "quiet", own.originShort),
+            field.required && Status(h, "warn", own.required),
+            field.onInvoice && Status(h, "quiet", own.onInvoice),
+            field.origin && Status(h, "quiet", own.originShort),
           ),
     },
   ] as const;
@@ -365,24 +357,22 @@ export const CustomFields = Html.component({
       const hrefOf = (next: FieldId | "new") => StaffRoute.CustomFields.href({ search: { ...listed, edit: next } });
       const back = StaffRoute.CustomFields.href({ search: listed });
       const saved = { Sent: () => Message.Saved() };
-      const about = pipe(
+      const department = pipe(
         Option.fromUndefinedOr(departmentId),
         Option.flatMap((id) =>
           Option.flatMap(AsyncResult.value(h.queries.departments), (all) =>
             Array.findFirst(all, (each) => each.id === id),
           ),
         ),
-        Option.match({
-          onNone: () => own.ofCustomers,
-          onSome: ({ name }) => own.ofDepartment(words.translate(name)),
-        }),
+        Option.map(({ name }) => words.translate(name)),
+        Option.getOrUndefined,
       );
       const add = { label: own.add, href: hrefOf("new") };
       return Page(h, {
         props: { title: texts.titles.CustomFields },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), add, about),
+            Heading(h, page.title(h.h1), add, department),
             departmentId === undefined
               ? Loaded(h, words, h.queries.customers, (fields) =>
                   h.div.class("stack").children(
@@ -417,7 +407,7 @@ export const CustomFields = Html.component({
                           cell: (field) =>
                             RemoveCustomerButton(h, {
                               key: field.id,
-                              props: { subject: field.id, label: remove, look: "plain" },
+                              props: { subject: field.id, label: remove, look: "text" },
                             }),
                         },
                       ],
@@ -457,7 +447,7 @@ export const CustomFields = Html.component({
                           cell: (field) =>
                             RemoveDepartmentButton(h, {
                               key: field.id,
-                              props: { subject: { id: departmentId, field: field.id }, label: remove, look: "plain" },
+                              props: { subject: { id: departmentId, field: field.id }, label: remove, look: "text" },
                             }),
                         },
                       ],
@@ -515,14 +505,8 @@ export const ProductFields = Html.component({
             // An add-on is not ordered on a page of its own, so nothing of it is asked there.
             const whose: Whose = product.place === null ? "addon" : "product";
             const inputs = fieldInputs(h, words, own, whose, back);
-            const name = words.translate(product.name);
             return h.section.class("stack").children(
-              Heading(
-                h,
-                page.title(h.h1),
-                { label: own.add, href: hrefOf("new") },
-                whose === "addon" ? own.ofAddon(name) : own.ofProduct(name),
-              ),
+              Heading(h, page.title(h.h1), { label: own.add, href: hrefOf("new") }, words.translate(product.name)),
               Editing(h, search.edit, fields, {
                 adding: {
                   title: own.add,
@@ -554,7 +538,7 @@ export const ProductFields = Html.component({
                     cell: (field) =>
                       RemoveProductButton(h, {
                         key: field.id,
-                        props: { subject: { id, field: field.id }, label: words.messages.common.remove, look: "plain" },
+                        props: { subject: { id, field: field.id }, label: words.messages.common.remove, look: "text" },
                       }),
                   },
                 ],

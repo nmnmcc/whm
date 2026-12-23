@@ -1,12 +1,13 @@
 /** The services of the customer. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Day, Pager } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
@@ -52,19 +53,24 @@ export const Services = Html.component({
         props: { title: texts.titles.Services },
         view: (page) =>
           h.section.class("stack").children(
-            h.div.class("row-apart").children(
-              page.title(h.h1),
-              mayOrder &&
-                h.div.class("row").children(
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                mayOrder &&
+                  LinkButton(h, {
+                    label: own.order,
+                    look: "main",
+                    icon: "add",
+                    href: CustomerRoute.Store.href(),
+                  }),
+                mayOrder &&
                   visit.site.renewAhead &&
-                    LinkButton(h, {
-                      label: texts.titles.ServiceRenewals,
-                      href: CustomerRoute.ServiceRenewals.href(),
-                      color: "outlined",
-                    }),
-                  LinkButton(h, { label: own.order, href: CustomerRoute.Store.href() }),
-                ),
-            ),
+                  LinkButton(h, {
+                    label: texts.titles.ServiceRenewals,
+                    href: CustomerRoute.ServiceRenewals.href(),
+                  }),
+              ],
+            }),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: search.search }),
@@ -103,7 +109,6 @@ export const Services = Html.component({
                     { name: own.status, cell: ({ status }) => ServiceBadge(h, words, status) },
                     {
                       name: own.nextPayment,
-                      needsName: true,
                       cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
                     },
                     {

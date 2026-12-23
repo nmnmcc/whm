@@ -7,136 +7,120 @@ export const report: Messages["report"] = {
   report: {
     forecast: {
       title: "Expected renewals",
-      about:
-        "What active services, add-ons and domains that renew will bring in during the next twelve months, by the month in which they are due, as agreed and less group discounts. Services that a customer asked to end are not included.",
+      about: "Renewals of the next twelve months by due month, less group discounts",
     },
     year_on_year: {
-      title: "Compared with the year before",
-      about:
-        "Net income, new customers and orders of each month beside the same month a year before. Customers and their orders count in the currency of the customer.",
+      title: "Comparison with the year before",
+      about: "Net income, new customers and orders by month, beside the year before",
     },
     countries: {
       title: "Customers by country",
-      about:
-        "Accounts that are not closed, by the country of their address: how many of them have an active service, and how many active services there are. Add-ons are not counted.",
+      about: "Open accounts and active services by country",
     },
     origins: {
-      title: "Where customers come from",
-      about:
-        "Customers who registered in the period, by month and by their answer to the custom field that asks where they found you. Those without an answer are counted as such. As long as no field asks it, the report is empty.",
+      title: "Origin of customers",
+      about: "New customers by month and stated origin",
     },
     lifetimes: {
-      title: "How long services last",
-      about:
-        "How many services, add-ons and domains still live and how many have ended, by product or extension and billing cycle, and for how many months those that ended lived, on average and as the median: from their registration until the day on which they ended. What never ran, such as an order that was cancelled, is not included.",
+      title: "Lifetime of services",
+      about: "Services, add-ons and domains still live or ended, and their months until the end",
     },
     daily: {
       title: "Work by day",
-      about:
-        "Orders placed and accepted, invoices issued and paid, tickets opened and answered, and cancellation requests on each day.",
+      about: "Orders, invoices, tickets and cancellation requests by day",
     },
-    income: { title: "Income by month", about: "Payments received, refunds and the fees of payment providers." },
-    gateways: { title: "Income by payment method", about: "Payments received, refunds and fees for each way to pay." },
+    income: { title: "Income by month", about: "Payments received, refunds and fees of payment providers" },
+    gateways: { title: "Income by payment method", about: "Payments received, refunds and fees by payment method" },
     products: {
       title: "Sales by product",
-      about:
-        "Services ordered in the period, and what was paid for services of the product, with their add-ons and upgrades. Taxes that are added to the price are not included.",
+      about: "Services ordered and amounts paid by product, without added taxes",
     },
     recurring: {
       title: "Monthly recurring revenue",
-      about: "What active services, add-ons and domains bring in per month, whatever their billing cycle.",
+      about: "Active services, add-ons and domains, converted to a monthly amount",
     },
     taxes: {
       title: "Taxes",
-      about: "Taxes on what was paid, by the day of the payment. What corrects a paid invoice counts on its own day.",
+      about: "Taxes on paid invoices by day of payment; corrections on their own day",
     },
     tax_by_country: {
       title: "Taxes by country",
-      about:
-        "Taxes on invoices paid in the period, by the country of the buyer and the rate, as the one-stop shop of the European Union wants them. Reverse charge is in a report of its own. What corrects a paid invoice counts on its own day.",
+      about: "Taxes on paid invoices by country of the buyer and rate, for the EU one-stop shop (OSS)",
     },
     reverse_charge: {
       title: "Reverse charge",
-      about:
-        "What companies in other countries paid in the period and owe the tax for themselves, by VAT number, as the recapitulative statement wants it. What corrects a paid invoice counts on its own day.",
+      about: "Amounts paid by companies in other countries by VAT number, for the recapitulative statement",
     },
-    aging: { title: "Unpaid invoices", about: "What is still to be paid, by how long it is overdue." },
+    aging: { title: "Unpaid invoices", about: "Unpaid amounts by time overdue" },
     customers: {
       title: "New customers and orders",
-      about: "Who registered, how many of them have an active service today, and how many orders were placed.",
+      about: "Registrations, those with an active service today, and orders placed",
     },
     top_customers: {
       title: "Top customers",
-      about:
-        "The 100 customers who paid the most. Amounts in different currencies are compared at your exchange rates.",
+      about: "The 100 customers with the highest payments, at the set exchange rates",
     },
-    credit: { title: "Credit balances", about: "Money that you hold for customers until they spend it." },
-    promotions: { title: "Promotions", about: "Orders that were placed with a promotion code." },
-    affiliates: { title: "Affiliates", about: "Whom your affiliates brought, and what they earned with it." },
-    cancellations: { title: "Cancellations", about: "Which services customers asked to end, and why." },
-    domains: { title: "Expiring domains", about: "Domains that expire within 60 days." },
+    credit: { title: "Credit balances", about: "Unspent credit of customers" },
+    promotions: { title: "Promotions", about: "Orders with a promotion code" },
+    affiliates: { title: "Affiliates", about: "Referred customers and commissions by affiliate" },
+    cancellations: { title: "Cancellations", about: "Services with a cancellation request, and the reasons" },
+    domains: { title: "Expiring domains", about: "Domains expiring within 60 days" },
     domain_notices: {
       title: "Notices of expiry",
-      about:
-        "Who was told when that a domain expires or has expired, as proof for registries. Days before the expiry are negative.",
+      about: "Notices of expiry by recipient and day, as proof for registries; days before expiry are negative",
     },
     hosted_domains: {
       title: "Hosted domains",
-      about:
-        "Where the names of hosted domains led and which certificates their websites showed when they were last looked at, those that need care first.",
+      about: "Addresses and certificates of hosted domains at the last check, problems first",
     },
     servers: {
       title: "Server load",
-      about:
-        "How many services there are on each server, and what they bring and the server costs in a month, in your currency.",
+      about: "Services, income and cost per month by server, in the default currency",
     },
     usage: {
       title: "Fullest accounts",
-      about:
-        "What each running service used when its panel was last asked, in the past week. Sizes are in megabytes, the shares are of the limits.",
+      about: "Usage of running services at the last check in the past week, in megabytes and as a share of the limits",
     },
     support: {
       title: "Support by department",
-      about: "Tickets that were opened in the period, and how soon and how well they were answered.",
+      about: "Tickets opened in the period, with reply time and rating",
     },
     tags: {
       title: "Tickets by tag",
-      about: "Tickets that were opened in the period, by the tags that they have today.",
+      about: "Tickets opened in the period, by current tag",
     },
     scores: {
       title: "Opinions about staff",
-      about: "How good the help of each administrator was, from what customers said after their tickets were closed.",
+      about: "Average rating by administrator after closed tickets",
     },
-    opinions: { title: "Opinions about tickets", about: "What customers said after their tickets were closed." },
+    opinions: { title: "Opinions about tickets", about: "Ratings and comments of customers after closed tickets" },
     answers: {
       title: "Answers by administrator",
-      about:
-        "What each administrator answered customers in each month, and in how many tickets. Notes among staff are not counted.",
+      about: "Answers to customers by administrator and month, without internal notes",
     },
     low_scores: {
       title: "Low scores",
-      about:
-        "Scores of one or two after a ticket was closed, with the last answer of the administrator who was scored.",
+      about: "Ratings of one or two, with the last answer",
     },
     suspended: {
       title: "Suspended services",
-      about: "Services that are suspended now, with the reason, those suspended longest first.",
+      about: "Services suspended now, with reason, longest first",
     },
     credit_given: {
       title: "Credit given",
-      about: "What came to the credit of accounts on each day, and why. What was used of it is not in it.",
+      about: "Credit added to accounts by day, with reason",
     },
     projects: {
       title: "Projects",
-      about: "Projects that were begun in the period, how far they have come, and how long was worked on them.",
+      about: "Projects begun in the period, with progress and time worked",
     },
     project_time: {
       title: "Time worked",
-      about: "Time that was worked on projects in the period, by whom and on what, and how much of it was billed.",
+      about: "Time worked in the period by person and project, and the part billed",
     },
     project_money: {
-      title: "Money from projects",
-      about: "What customers paid in the period for time worked on projects, less what credit notes took back.",
+      title: "Income from projects",
+      about: "Paid for time worked on projects, less credit notes",
     },
   },
   column: {
@@ -305,6 +289,6 @@ export const report: Messages["report"] = {
   answer: { yes: "Yes", no: "No" },
   unanswered: "No answer",
   everyYears: (years) => plural(years, { one: "Yearly", other: `Every ${years.text} years` }),
-  perCurrency: "Amounts are listed for each currency and not added up across currencies.",
-  converted: "Total, converted at your exchange rates",
+  perCurrency: "Amounts per currency, not added up",
+  converted: "Total, converted at the set exchange rates",
 };

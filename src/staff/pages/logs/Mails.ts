@@ -59,7 +59,7 @@ export const Mails = Html.component({
         props: { title: texts.titles.Mails },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.intro }),
+            Head(h, { title: page.title(h.h1) }),
             Panes(h, {
               list: (isWide) =>
                 h.div.class("stack").children(
@@ -84,7 +84,7 @@ export const Mails = Html.component({
                               isWide,
                             }),
                           )
-                        : NoEntries(h, words, filter, "mail"),
+                        : NoEntries(h, words, filter),
                       Pager(h, words, before, nextOf(mails), (more) =>
                         StaffRoute.Mails.href({ search: { ...filter, ...more } }),
                       ),
@@ -110,8 +110,7 @@ export const Mails = Html.component({
                         ),
                     ),
               back: { label: texts.logs.toList, href: StaffRoute.Mails.href({ search: list }) },
-              none: own.none,
-              icon: "mail",
+              none: texts.logs.noneOpen,
             }),
           ),
       });

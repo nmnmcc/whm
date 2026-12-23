@@ -182,7 +182,7 @@ export const ProjectForms = Html.component({
                 label: own.entries,
                 options: Array.map(unbilled, (entry) => ({ value: entry.id, label: labelOf(entry) })),
               }),
-              fields.amount(fields.cell("rate"), billing.currency, { label: own.rate, hint: own.rateHint }),
+              fields.amount(fields.cell("rate"), billing.currency, { label: own.rate }),
               fields.checkbox(fields.cell("taxable"), { label: texts.billing.lines.taxable }),
               fields.radios(fields.cell("invoicing"), {
                 label: billables.invoicing,
@@ -201,7 +201,6 @@ export const ProjectForms = Html.component({
           view: (sent) => {
             const fields = Fields.of(h, words, sent);
             return fields.form(
-              h.p(own.keepHint),
               fields.text(fields.cell("name"), { label: own.listName }),
               fields.finish(own.keep, back),
             );
@@ -215,7 +214,6 @@ export const ProjectForms = Html.component({
           view: (sent) => {
             const fields = Fields.of(h, words, sent);
             return fields.form(
-              h.p(own.takeHint),
               fields.select(fields.cell("taskListId"), {
                 label: own.list,
                 options: Array.map(lists, (list) => ({ value: list.id, label: list.name })),

@@ -1,9 +1,9 @@
 /** Many invoices as one file, for whoever files them, prints them or passes them on. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterSpan } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -78,8 +78,8 @@ export const InvoicesFile = Html.component({
                       h.div.children(
                         LinkButton(h, {
                           label: billing.pdf,
-                          icon: "picture_as_pdf",
-                          color: "filled",
+                          icon: "download",
+                          look: "main",
                           href: addressIn(visit.site, addresses.staffDocuments.invoices({ query: search })),
                         }).attrs({ rel: "external", download: "" }),
                       ),

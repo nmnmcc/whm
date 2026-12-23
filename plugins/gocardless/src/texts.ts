@@ -10,8 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "GoCardless",
-    about:
-      "Customers give a mandate for direct debits on a page of GoCardless. It is kept, and renewals are collected through it.",
+    about: "Direct debit, renewals by the same mandate",
     pay: "Pay by direct debit",
     settings: {
       sandbox: {
@@ -27,7 +26,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "GoCardless",
-    about: "客户在 GoCardless 的页面上签署直接扣款授权。授权会被保存，续费将通过它扣款。",
+    about: "直接扣款，续费使用同一授权",
     pay: "通过银行直接扣款付款",
     settings: {
       sandbox: { label: "测试环境", hint: "使用 api-sandbox.gocardless.com，需要单独的账户。" },
@@ -40,7 +39,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "GoCardless",
-    about: "客戶在 GoCardless 的頁面上簽署直接扣款授權。授權會被保存，續約費用將透過它扣款。",
+    about: "直接扣款，續費使用同一授權",
     pay: "透過銀行直接扣款付款",
     settings: {
       sandbox: { label: "測試環境", hint: "使用 api-sandbox.gocardless.com，需要另外的帳戶。" },
@@ -53,8 +52,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "GoCardless",
-    about:
-      "顧客は GoCardless のページで口座振替の依頼（マンデート）を行います。依頼は保存され、更新の料金はそこから引き落とされます。",
+    about: "口座振替、更新も同じ依頼書で",
     pay: "口座振替で支払う",
     settings: {
       sandbox: { label: "テスト環境", hint: "api-sandbox.gocardless.com を使います。別のアカウントが必要です。" },
@@ -70,8 +68,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "GoCardless",
-    about:
-      "Die Kundschaft erteilt auf einer Seite von GoCardless ein Lastschriftmandat. Es wird hinterlegt, und Verlängerungen werden darüber eingezogen.",
+    about: "Lastschrift, Verlängerungen mit demselben Mandat",
     pay: "Per Lastschrift bezahlen",
     settings: {
       sandbox: {
@@ -87,8 +84,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "GoCardless",
-    about:
-      "Les clients signent un mandat de prélèvement sur une page de GoCardless. Il est conservé, et les renouvellements sont prélevés grâce à lui.",
+    about: "Prélèvement, renouvellements par le même mandat",
     pay: "Payer par prélèvement",
     settings: {
       sandbox: {
@@ -107,8 +103,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "GoCardless",
-    about:
-      "Os clientes autorizam o débito em conta em uma página da GoCardless. A autorização fica guardada, e as renovações são cobradas por meio dela.",
+    about: "Débito direto, renovações pela mesma autorização",
     pay: "Pagar por débito em conta",
     settings: {
       sandbox: { label: "Ambiente de testes", hint: "Usa api-sandbox.gocardless.com, que exige uma conta separada." },

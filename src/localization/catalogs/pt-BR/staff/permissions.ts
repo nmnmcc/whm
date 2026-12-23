@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const permissions: StaffTexts["permissions"] = {
   everything: "Tudo, agora e no futuro",
-  nothing: "Nada ainda",
+  nothing: "Nenhuma",
   presets: "Escolha rápida",
   onlyLook: "Somente leitura",
   areas: {
@@ -35,11 +35,11 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes.close": "Desistir de disputas",
     "billing.balances": "Ver os saldos nos provedores de pagamento",
     "services.passwords": "Ver e definir senhas e códigos de transferência, entrar nos painéis",
-    "services.commands": "Dar ordens aos painéis e aos registradores",
+    "services.commands": "Executar ações nos painéis e registradores",
     "projects.all": "Todos os projetos, não só os próprios",
     "projects.create": "Criar projetos",
     "projects.edit": "Editar projetos, seus vínculos e as horas de outras pessoas",
-    "projects.bill": "Faturar horas trabalhadas",
+    "projects.bill": "Cobrar horas trabalhadas",
     "settings.panels": "Login nos painéis dos servidores",
   },
   granted: (area: string, what: string) => `${area}: ${what}`,

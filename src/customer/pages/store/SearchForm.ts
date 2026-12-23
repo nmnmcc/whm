@@ -1,8 +1,7 @@
 /** The field for the name that someone would like to have. It also works before the script runs. */
-import { Button } from "@nmnmcc/material/Button";
-import { Icon } from "@nmnmcc/material/Icon";
 import type { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import type { Wording } from "#components/Words";
 import type { Narrowing } from "#domain/Store";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -29,7 +28,7 @@ export const SearchForm = <M>(
   const kept = (part: keyof Narrowing, value: string | number | undefined) =>
     value !== undefined && h.input.attrs({ type: "hidden", name: part, value: `${value}` });
   return h.form
-    .class("stack")
+    .class("finding")
     .attrs({
       method: "get",
       action: CustomerRoute.DomainSearch.href(),
@@ -37,9 +36,8 @@ export const SearchForm = <M>(
       "aria-label": titles.DomainSearch,
     })
     .children(
-      h.div.class("row").children(
-        h.label.class("search").children(
-          Icon(h, "travel_explore"),
+      h.div.class("finding-line").children(
+        h.label.class("box").children(
           h.input.attrs({
             type: "text",
             name: "name",
@@ -57,7 +55,7 @@ export const SearchForm = <M>(
         kept("category", narrowing.category),
         kept("extension", narrowing.extension),
         kept("longest", narrowing.longest),
-        Button(h, { label: common.search, type: "submit" }),
+        Button(h, { label: common.search, type: "submit", look: "main" }),
       ),
       problem !== undefined && h.p.id(id).class("group-problem").children(problem),
     );

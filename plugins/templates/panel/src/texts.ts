@@ -6,11 +6,11 @@ export const name = "acme";
 
 export const texts = Plugin.texts({
   en: {
-    about: "Hosting accounts at Acme.",
+    about: "Hosting accounts at Acme",
     panels: {
       [name]: {
         label: "Acme",
-        about: "The panel Acme, version 1 and later.",
+        about: "Version 1 and later",
         access: { key: { label: "API token", hint: "Where to find it at Acme, and what it has to be allowed." } },
         settings: { plan: { label: "Plan", hint: "The name of a plan that you have made at Acme." } },
       },

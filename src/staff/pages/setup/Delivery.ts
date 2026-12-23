@@ -58,7 +58,6 @@ export const DeliveryPart = <M>(
     Unfold(
       h,
       h.h2(own.title),
-      h.p.class("faint small").children(own.about),
       DeliveryForm(h, {
         // Once files have been added, the form begins anew with them.
         key: Array.join(kept, " "),
@@ -75,7 +74,7 @@ export const DeliveryPart = <M>(
             fields.lines(fields.cell("copies"), { label: own.copies, hint: own.copiesHint, type: "email" }),
             fields.lines(fields.cell("blindCopies"), {
               label: own.blindCopies,
-              hint: own.blindCopiesHint,
+              hint: own.copiesHint,
               type: "email",
             }),
             files.length > 0 &&

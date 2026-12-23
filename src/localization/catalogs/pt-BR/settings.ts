@@ -26,701 +26,194 @@ export const settings: Messages["settings"] = {
     einvoicing: "Faturas eletrônicas",
   },
   setting: {
-    companyName: { label: "Nome da empresa", help: "Aparece nas faturas, nos e-mails e no topo de cada página." },
-    companyEmail: {
-      label: "E-mail da empresa",
-      help: "Recebe as respostas dos clientes e os avisos para a equipe que mais ninguém receberia.",
-    },
-    companyAddress: {
-      label: "Endereço da empresa",
-      help: "Aparece linha por linha nas faturas e no fim de cada e-mail. Os endereços no país dela são escritos sem o nome do país.",
-    },
-    companyTaxId: { label: "Número fiscal", help: "Aparece nas faturas. Deixe em branco se você não tiver um." },
-    language: {
-      label: "Idioma padrão",
-      help: "Para visitantes cujo idioma não está disponível, para textos sem tradução e para o registro de atividades.",
-    },
-    footerLinks: {
-      label: "Links no fim de cada página",
-      help: "Por exemplo, um aviso legal onde a lei o exige.",
-    },
-    timeZone: { label: "Fuso horário", help: "Define quando um dia começa e quando algo vence." },
-    termsUrl: {
-      label: "Termos de serviço",
-      help: "Endereço da página com a qual os clientes concordam ao fazer um pedido.",
-    },
-    privacyUrl: {
-      label: "Endereço da sua política de privacidade",
-      help: "Aparece no rodapé de cada página e onde se pede o consentimento dos visitantes.",
-    },
-    brandColor: {
-      label: "Cor",
-      help: "Todas as outras cores das páginas e dos e-mails vêm dela, para que tudo possa ser lido de dia e de noite.",
-    },
-    brandPalette: {
-      label: "Tons",
-      help: "Como as outras cores são feitas a partir dela.",
-    },
-    brandCorners: {
-      label: "Cantos",
-      help: "De botões, cartões e campos.",
-    },
-    ownStyles: {
-      label: "Sua folha de estilos",
-      help: "CSS para as páginas dos clientes, que tem a última palavra. A equipe nunca o recebe, então um erro não deixa ninguém de fora.",
-    },
-    startHeadline: {
-      label: "Título",
-      help: "Sem ele, os visitantes são recebidos em nome da sua empresa.",
-    },
-    startText: {
-      label: "Texto",
-      help: "O que você quer dizer primeiro.",
-    },
-    startParts: {
-      label: "O que a página tem",
-      help: "De cima para baixo.",
-    },
-    startPanels: {
-      label: "Seus painéis",
-      help: "Por exemplo, por que escolher você, cada um com um link se quiser.",
-    },
-    menu: {
-      label: "Menu",
-      help: "O que todos veem no topo das páginas, nesta ordem.",
-    },
-    socialAccounts: {
-      label: "Suas contas nas redes",
-      help: "Cada uma aparece como um ícone no rodapé de cada página.",
-    },
-    pageHeader: {
-      label: "Texto acima de cada página",
-      help: "Para clientes e visitantes, como o aviso de uma oferta.",
-    },
-    pageFooter: {
-      label: "Texto abaixo de cada página",
-      help: "Acima dos links do rodapé.",
-    },
-    indexed: {
-      label: "Buscadores podem listar as páginas",
-      help: "Só as que todos podem ler. O wsctl faz um mapa delas para os buscadores.",
-    },
-    statistics: {
-      label: "Estatísticas",
-      help: "Um serviço que conta as visitas. O wsctl escreve o script e informa cada pedido pago, sem dizer quem pediu.",
-    },
-    statisticsAsks: {
-      label: "Perguntar aos visitantes primeiro",
-      help: "Só quem concordar é contado. Deixe ligado, a não ser que o serviço não precise de consentimento onde seus clientes vivem.",
-    },
-    ownScript: {
-      label: "Um script de outro fornecedor",
-      help: "Como o de um chat. Ele roda nas páginas para clientes, nunca nas da equipe.",
-    },
-    websites: {
-      label: "Seus sites",
-      help: "Por exemplo https://example.com, um por linha. As páginas deles podem mostrar preços da loja.",
-    },
-    maintenance: {
-      label: "Fechar as páginas dos clientes",
-      help: "A equipe conectada continua a vê-las. A API, os e-mails, as tarefas e os pagamentos continuam.",
-    },
-    maintenanceText: {
-      label: "O que as páginas dizem então",
-      help: "Sem texto, o wsctl pede que voltem mais tarde.",
-    },
-    maintenanceUrl: {
-      label: "Enviar todos a outro lugar",
-      help: "Um endereço, como o da sua página de status. Então ninguém vê o texto.",
-    },
-    documentPaper: {
-      label: "Papel",
-      help: "Das faturas e dos orçamentos em PDF.",
-    },
-    documentLogoWidth: {
-      label: "Largura do logotipo",
-      help: "Em milímetros, de 10 a 120. Um logotipo que passaria de 30 de altura fica mais estreito.",
-    },
-    documentHeader: {
-      label: "Texto no topo",
-      help: "Ao lado do logotipo, na primeira página.",
-    },
-    documentFooter: {
-      label: "Texto no rodapé",
-      help: "Em todas as páginas, no máximo oito linhas. Por exemplo, os dados legais da sua empresa.",
-    },
-    payTo: {
-      label: "Pagar a",
-      help: "Por exemplo, sua conta bancária. Aparece nas faturas que ainda não foram pagas.",
-    },
-    documentFileName: {
-      label: "Nome do arquivo",
-      help: "Precisa conter {{number}}. Também pode ter {{title}}, {{date}} e {{company}}.",
-    },
-    mailsCarryDocuments: {
-      label: "Os e-mails levam o PDF",
-      help: "Caso contrário, levam apenas à página da fatura ou do orçamento.",
-    },
+    companyName: { label: "Nome da empresa" },
+    companyEmail: { label: "E-mail da empresa" },
+    companyAddress: { label: "Endereço da empresa" },
+    companyTaxId: { label: "Número fiscal" },
+    language: { label: "Idioma padrão" },
+    footerLinks: { label: "Links no fim de cada página" },
+    timeZone: { label: "Fuso horário" },
+    termsUrl: { label: "Endereço dos termos de serviço" },
+    privacyUrl: { label: "Endereço da política de privacidade" },
+    brandColor: { label: "Cor" },
+    brandPalette: { label: "Tons" },
+    brandCorners: { label: "Cantos" },
+    ownStyles: { label: "Folha de estilos própria", help: "CSS" },
+    startHeadline: { label: "Título" },
+    startText: { label: "Texto" },
+    startParts: { label: "Partes da página" },
+    startPanels: { label: "Painéis" },
+    menu: { label: "Menu" },
+    socialAccounts: { label: "Contas nas redes sociais" },
+    pageHeader: { label: "Texto acima de cada página" },
+    pageFooter: { label: "Texto abaixo de cada página" },
+    indexed: { label: "Listagem em buscadores" },
+    statistics: { label: "Estatísticas" },
+    statisticsAsks: { label: "Perguntar aos visitantes primeiro" },
+    ownScript: { label: "Script de outro fornecedor" },
+    websites: { label: "Sites próprios", help: "Um por linha, por exemplo https://example.com" },
+    maintenance: { label: "Fechar as páginas dos clientes" },
+    maintenanceText: { label: "Texto das páginas fechadas" },
+    maintenanceUrl: { label: "Endereço de redirecionamento" },
+    documentPaper: { label: "Papel" },
+    documentLogoWidth: { label: "Largura do logotipo", help: "10–120 mm" },
+    documentHeader: { label: "Texto no topo" },
+    documentFooter: { label: "Texto no rodapé", help: "No máximo 8 linhas" },
+    payTo: { label: "Pagar a" },
+    documentFileName: { label: "Nome do arquivo", help: "Com {{number}}; {{title}}, {{date}} e {{company}} opcionais" },
+    mailsCarryDocuments: { label: "PDF anexado aos e-mails" },
 
-    invoiceNumbers: {
-      label: "Números das faturas",
-      help: "{NUMBER} representa um número que aumenta sem lacunas, e {YEAR}, {MONTH} e {DAY}, o dia da fatura.",
-    },
-    proformaNumbers: {
-      label: "Faturas pro forma",
-      help: "Se estiverem ativadas, os clientes recebem uma fatura pro forma com número próprio. Quando é paga, ela se torna uma fatura com o próximo número de fatura e a data do pagamento.",
-    },
-    creditNoteNumbers: {
-      label: "Números das notas de crédito",
-      help: "Uma nota de crédito retira uma fatura, inteira ou em parte. As faturas emitidas nunca mudam.",
-    },
-    debitNoteNumbers: {
-      label: "Números das notas de débito",
-      help: "Uma nota de débito acrescenta algo a uma fatura, como uma multa por atraso.",
-    },
-    invoiceDaysBefore: { label: "Faturar renovações", help: "Para que haja tempo de pagar." },
-    billOnRegistrationDay: {
-      label: "Cobrar no dia do cadastro",
-      help: "Cada cliente paga os serviços no dia do mês em que se cadastrou. Isso prevalece sobre o dia de cobrança de um produto e não vale para domínios e adicionais.",
-    },
-    renewAhead: {
-      label: "Renovação antecipada",
-      help: "Os clientes podem pagar o próximo período de um serviço antes de receber a fatura. Isso não é possível enquanto houver uma fatura do serviço em aberto ou um pedido de cancelamento.",
-    },
-    renewAheadDays: {
-      label: "Antecedência da renovação",
-      help: "Para cada ciclo de cobrança. 0 significa que os serviços desse ciclo não podem ser renovados antes. Um produto pode ter limites próprios.",
-    },
-    invoiceDaysFor: {
-      label: "Faturar com antecedência, por ciclo",
-      help: "Deixe um campo em branco para usar o número de dias acima. Quem paga por ano costuma querer mais tempo.",
-    },
-    onlyOneUnpaid: {
-      label: "Uma fatura não paga por vez",
-      help: "Um serviço não é faturado de novo enquanto uma fatura anterior dele não for paga. Os períodos que ficaram para trás vêm depois, um por dia. Caso contrário, cada período é faturado no seu vencimento.",
-    },
-    remindDaysBefore: {
-      label: "Lembrar antes do vencimento",
-      help: "Um e-mail lembra de uma fatura que ainda não foi paga.",
-    },
-    remindQuotes: {
-      label: "Lembrar de orçamentos em aberto",
-      help: "Um e-mail lembra de um orçamento sem resposta esse número de dias antes do último dia.",
-    },
-    overdueNoticeDays: {
-      label: "Avisos de atraso",
-      help: "Em cada um desses dias, por exemplo 1, 3 e 7, um aviso é enviado. Sem nenhum dia, nada é enviado.",
-    },
-    applyCredit: {
-      label: "Pagar com crédito",
-      help: "As novas faturas são pagas com o crédito do cliente, até onde ele for suficiente.",
-    },
-    creditMinimum: {
-      label: "Menor compra de crédito",
-      help: "O mínimo que um cliente pode adicionar de uma vez, na moeda padrão. Deixe vazio para não limitar.",
-    },
-    creditMaximum: {
-      label: "Maior compra de crédito",
-      help: "O máximo que um cliente pode adicionar de uma vez, na moeda padrão. Deixe vazio para não limitar.",
-    },
-    creditLimit: {
-      label: "Saldo máximo ao comprar crédito",
-      help: "Os clientes só podem adicionar crédito até este saldo. Reembolsos e pagamentos a mais contam, mas nunca são recusados. Deixe vazio para não limitar.",
-    },
-    creditNeedsOrder: {
-      label: "Só clientes com um pedido ativo podem adicionar crédito",
-      help: "Isso evita que desconhecidos testem cartões roubados.",
-    },
-    groupLines: {
-      label: "Agrupar linhas iguais",
-      help: "A fatura mostra “5 × Hospedagem” em vez de cinco linhas. Você pode desativar isso para um cliente ou um grupo.",
-    },
-    jointPayments: {
-      label: "Permitir pagar várias faturas juntas",
-      help: "Os clientes escolhem faturas em aberto e pagam a soma de uma só vez. Cada fatura continua e recebe a sua parte. A equipe pode pedir isso em qualquer caso.",
-    },
-    chargeDaysBefore: {
-      label: "Cobrar formas de pagamento salvas",
-      help: "Com 0, elas são cobradas no dia do vencimento.",
-    },
-    chargeAgain: {
-      label: "Cobrar de novo após uma recusa",
-      help: "Contado a partir da primeira tentativa. Os provedores de pagamento contam as tentativas recusadas, por isso elas não acontecem todos os dias.",
-    },
-    gatewayChoice: {
-      label: "Permitir que os clientes escolham outro provedor de pagamento para uma fatura",
-      help: "A fatura de um serviço ou de um pedido é paga pelo provedor escolhido para ele. Se isto estiver desligado, os clientes pagam por esse provedor, e só a equipe pode mudá-lo.",
-    },
-    payMethodsRemovable: {
-      label: "Permitir que os clientes removam formas de pagamento salvas",
-      help: "Caso contrário, só a equipe pode removê-las, para que as renovações sejam cobradas como combinado. Os clientes sempre podem adicionar outras e escolher qual é cobrada.",
-    },
-    endingNoticeDay: {
-      label: "Avisar os clientes cujo cartão vence este mês",
-      help: "Com um e-mail para cada cartão, neste dia do mês.",
-    },
-    keepExpiredMethods: {
-      label: "Manter cartões vencidos",
-      help: "Caso contrário, um cartão é removido no mês seguinte ao último, aqui e no provedor de pagamento.",
-    },
-    lateFee: {
-      label: "Cobrar multa por atraso",
-      help: "É acrescentada uma vez a uma fatura que continua sem pagamento.",
-    },
-    cancelInvoicesAfter: {
-      label: "Cancelar faturas não pagas",
-      help: "Se nada foi pago. Faturas de serviços e domínios que ainda existem são mantidas.",
-    },
+    invoiceNumbers: { label: "Números das faturas", help: "{NUMBER}, {YEAR}, {MONTH}, {DAY}" },
+    proformaNumbers: { label: "Faturas pro forma" },
+    creditNoteNumbers: { label: "Números das notas de crédito" },
+    debitNoteNumbers: { label: "Números das notas de débito" },
+    invoiceDaysBefore: { label: "Faturar renovações" },
+    billOnRegistrationDay: { label: "Cobrar no dia do cadastro" },
+    renewAhead: { label: "Renovação antecipada pelos clientes" },
+    renewAheadDays: { label: "Renovação antecipada, por ciclo", help: "0: não é possível" },
+    invoiceDaysFor: { label: "Faturar com antecedência, por ciclo" },
+    onlyOneUnpaid: { label: "Uma fatura não paga por serviço" },
+    remindDaysBefore: { label: "Lembrar antes do vencimento" },
+    remindQuotes: { label: "Lembrar de orçamentos em aberto" },
+    overdueNoticeDays: { label: "Avisos de atraso", help: "Por exemplo 1, 3, 7" },
+    applyCredit: { label: "Pagar com crédito" },
+    creditMinimum: { label: "Menor compra de crédito", help: "Vazio: sem limite" },
+    creditMaximum: { label: "Maior compra de crédito", help: "Vazio: sem limite" },
+    creditLimit: { label: "Limite de crédito para compras", help: "Vazio: sem limite" },
+    creditNeedsOrder: { label: "Crédito só com um pedido ativo" },
+    groupLines: { label: "Agrupar linhas iguais" },
+    jointPayments: { label: "Pagamento conjunto de várias faturas" },
+    chargeDaysBefore: { label: "Cobrar formas de pagamento salvas" },
+    chargeAgain: { label: "Cobrar de novo após uma recusa" },
+    gatewayChoice: { label: "Escolha do provedor de pagamento por fatura" },
+    payMethodsRemovable: { label: "Remoção de formas de pagamento salvas pelos clientes" },
+    endingNoticeDay: { label: "Aviso de cartão que vence", help: "1–28" },
+    keepExpiredMethods: { label: "Manter cartões vencidos" },
+    lateFee: { label: "Cobrar multa por atraso" },
+    cancelInvoicesAfter: { label: "Cancelar faturas não pagas" },
 
-    suspendAfter: {
-      label: "Suspender serviços não pagos",
-      help: "Um serviço suspenso para de funcionar e mantém seus dados.",
-    },
-    unsuspendWhenPaid: {
-      label: "Reativar após o pagamento",
-      help: "Um serviço suspenso por falta de pagamento é reativado assim que é pago.",
-    },
-    terminateAfter: {
-      label: "Excluir serviços que continuam sem pagamento",
-      help: "São excluídos com todos os dados. Isso precisa acontecer depois da suspensão.",
-    },
-    cancelOrdersAfter: {
-      label: "Cancelar pedidos que continuam sem pagamento",
-      help: "Caso contrário, eles esperam até que alguém pague ou cancele.",
-    },
-    restAfter: {
-      label: "Marcar clientes como inativos (dias)",
-      help: "Quantos dias após o último acesso um cliente sem nada ativo nem em aberto passa a contar como inativo. Um pedido o torna ativo de novo. Deixe vazio para que só a equipe decida.",
-    },
-    creditDowngrades: {
-      label: "Crédito na troca por um plano menor",
-      help: "Clientes que mudam para um plano mais barato recebem como crédito a diferença referente ao período já pago.",
-    },
-    customerActions: {
-      label: "O que os clientes podem fazer com as suas máquinas",
-      help: "Somente onde o painel da máquina permite. Reinstalar apaga tudo o que há nela.",
-    },
-    handWork: {
-      label: "Departamento para trabalho manual",
-      help: "Para um produto sem painel, o wsctl abre um ticket nele quando um serviço precisa ser configurado, suspenso, reativado, excluído ou alterado, a menos que a equipe já o tenha feito. Nenhum: ninguém é avisado.",
-    },
-    accountNames: {
-      label: "Como os nomes de conta são criados",
-      help: "Painéis com limites próprios podem encurtá-los.",
-    },
-    panelPasswordLength: {
-      label: "Tamanho das novas senhas",
-      help: "Das contas nos painéis. Elas têm letras minúsculas e maiúsculas e dígitos.",
-    },
-    panelPasswordSigns: {
-      label: "Sinais nas novas senhas",
-      help: "Como ! ou %. Alguns painéis e programas dos clientes lidam mal com eles.",
-    },
-    acceptPaidOrders: {
-      label: "Aceitar pedidos pagos automaticamente",
-      help: "Caso contrário, a equipe aceita cada pedido. Os produtos que são ativados depois da aceitação esperam por ela.",
-    },
-    checkNewCustomers: {
-      label: "Verificar pedidos de novos clientes",
-      help: "Pedidos de pessoas sem serviço ativo nem domínio registrado em nenhuma de suas contas esperam até que a equipe os aceite, mesmo pagos. Antes disso, nada é instalado nem registrado.",
-    },
-    afterOrder: {
-      label: "Depois do pedido, mostrar",
-      help: "O que o cliente vê primeiro. Ele só é levado ao provedor de pagamento se tiver escolhido um; caso contrário, vê a fatura.",
-    },
-    mailFirstInvoice: {
-      label: "Enviar a primeira fatura por e-mail",
-      help: "Define se a fatura do pedido também é enviada por e-mail. Sem isso, ela fica na sua página e na confirmação do pedido.",
-    },
-    firstInvoiceDays: {
-      label: "Prazo para pagar um pedido",
-      help: "Quantos dias depois do pedido vence a sua fatura.",
-    },
-    cancellation: {
-      label: "Cancelamento pelos clientes",
-      help: "Os clientes podem solicitar o fim de um serviço, imediatamente ou ao fim do período pago.",
-    },
-    panelLinks: {
-      label: "Links nos painéis dos serviços",
-      help: "O cPanel os mostra em cada conta, nesta ordem, e eles levam a estas páginas daqui. Se os links que fazem o login de clientes estiverem permitidos, eles fazem o login do titular da conta.",
-    },
+    suspendAfter: { label: "Suspender serviços não pagos" },
+    unsuspendWhenPaid: { label: "Reativar após o pagamento" },
+    terminateAfter: { label: "Excluir serviços não pagos", help: "Com todos os dados" },
+    cancelOrdersAfter: { label: "Cancelar pedidos não pagos" },
+    restAfter: { label: "Marcar clientes como inativos", help: "Dias após o último acesso" },
+    creditDowngrades: { label: "Crédito na troca por um plano menor" },
+    customerActions: { label: "Ações dos clientes nas máquinas" },
+    handWork: { label: "Departamento para trabalho manual" },
+    accountNames: { label: "Nomes de conta" },
+    panelPasswordLength: { label: "Tamanho das novas senhas", help: "12–64" },
+    panelPasswordSigns: { label: "Caracteres especiais nas novas senhas" },
+    acceptPaidOrders: { label: "Aceitar pedidos pagos automaticamente" },
+    checkNewCustomers: { label: "Verificar pedidos de novos clientes" },
+    afterOrder: { label: "Página depois do pedido" },
+    mailFirstInvoice: { label: "Enviar a primeira fatura por e-mail" },
+    firstInvoiceDays: { label: "Prazo para pagar um pedido" },
+    cancellation: { label: "Cancelamento pelos clientes" },
+    panelLinks: { label: "Links no cPanel" },
 
-    taxes: { label: "Cobrar impostos", help: "São calculados de acordo com as regras de impostos." },
-    taxInclusive: {
-      label: "Preços com impostos incluídos",
-      help: "Quem não paga impostos paga o preço sem o imposto do seu país. Caso contrário, os impostos são acrescentados aos preços.",
-    },
-    taxCompound: {
-      label: "Aplicar o segundo imposto sobre o primeiro",
-      help: "O segundo imposto é calculado sobre o valor que já inclui o primeiro.",
-    },
-    taxPerLine: {
-      label: "Arredondar os impostos por item",
-      help: "Cada imposto é arredondado em cada item e depois somado. Caso contrário, é arredondado uma única vez para a fatura inteira.",
-    },
-    taxDomains: {
-      label: "Tributar domínios",
-      help: "Registros, transferências e renovações de domínios são tributados.",
-    },
-    taxLateFees: {
-      label: "Tributar multas por atraso",
-      help: "Se isso é necessário depende da legislação que se aplica a você.",
-    },
-    taxWrittenLines: {
-      label: "Tributar itens escritos à mão",
-      help: "Define se um item que você escreve em uma fatura ou um orçamento vem marcado como “Com imposto”. Você pode mudar isso em cada item.",
-    },
+    taxes: { label: "Cobrar impostos" },
+    taxInclusive: { label: "Preços com impostos incluídos" },
+    taxCompound: { label: "Segundo imposto sobre o primeiro" },
+    taxPerLine: { label: "Arredondar os impostos por item" },
+    taxDomains: { label: "Tributar domínios" },
+    taxLateFees: { label: "Tributar multas por atraso" },
+    taxWrittenLines: { label: "Tributar itens escritos à mão" },
 
-    registration: {
-      label: "Quem pode criar uma conta",
-      help: "A equipe sempre pode criar contas para clientes.",
-    },
-    verifyEmail: {
-      label: "Exigir e-mail confirmado",
-      help: "Os clientes só podem fazer pedidos depois de abrir o link enviado ao seu endereço.",
-    },
-    requiredFields: {
-      label: "O que os clientes precisam informar",
-      help: "Nome e e-mail são sempre necessários. O imposto é calculado pelo endereço.",
-    },
-    lockedFields: {
-      label: "O que os clientes não podem alterar por conta própria",
-      help: "Eles ainda podem preencher o que está vazio. Depois disso, só a equipe altera.",
-    },
-    askForConsent: {
-      label: "Perguntar sobre novidades e ofertas no cadastro",
-      help: "Com uma caixa para marcar. Só vale como consentimento o que a própria pessoa marca.",
-    },
-    consentText: {
-      label: "Texto ao lado da caixa",
-      help: "Diga o que você envia e com que frequência. Sem texto, o wsctl pergunta com as próprias palavras. O histórico do cliente guarda o texto exibido.",
-    },
-    chooseMails: {
-      label: "Os clientes escolhem seus e-mails",
-      help: "O proprietário da conta decide o que é enviado sobre faturas, serviços e o restante. Os e-mails sobre domínios sempre vão para alguém. Os que tratam de senhas e de acesso sempre são enviados.",
-    },
-    staffSecondStep: {
-      label: "Exigir acesso em duas etapas da equipe",
-      help: "Quem ainda não configurou, inclusive você, não pode fazer mais nada antes disso. As chaves de API continuam funcionando.",
-    },
-    customerSecondStep: {
-      label: "Exigir acesso em duas etapas dos clientes",
-      help: "Todas as pessoas que entram no lado dos clientes precisam configurá-lo antes de acessar uma conta.",
-    },
-    passwordLength: {
-      label: "Tamanho mínimo de uma senha",
-      help: "De 12 a 64 caracteres. Vale para as senhas escolhidas a partir de agora.",
-    },
-    passwordHistory: {
-      label: "Senhas anteriores que não podem voltar",
-      help: "A atual sempre conta, e mais tantas antes dela. O wsctl guarda só os hashes.",
-    },
-    askForLeaks: {
-      label: "Consultar o Have I Been Pwned sobre senhas vazadas",
-      help: "Ele conhece muito mais do que a lista que vem com o wsctl. Recebe só os cinco primeiros caracteres de um hash, que muitas senhas têm em comum, e nunca a senha. Se não responder, vale a lista do próprio wsctl.",
-    },
-    entryLinks: {
-      label: "Links que conectam clientes",
-      help: "Um programa seu, como um portal, pode pedir à API um link com o qual o cliente entra sem senha. Os clientes podem recusar isso.",
-    },
-    phonePin: {
-      label: "PIN de telefone",
-      help: "Os clientes veem um PIN na conta e o informam ao telefonar. A equipe o digita na página da pessoa e fica sabendo apenas se está certo.",
-    },
-    staffReset: {
-      label: "A equipe pode pedir um link para escolher uma nova senha",
-      help: "Sem isso, ler uma caixa de correio não basta para entrar. Um colega ou a linha de comando ainda pode gerar um link.",
-    },
-    blockStaffAfter: {
-      label: "Falhas de acesso da equipe",
-      help: "Tantas tentativas sem sucesso da mesma rede, dentro do tempo de uma pausa, são demais. Deixe em branco para não haver pausa.",
-    },
-    blockStaffFor: {
-      label: "Duração da pausa (minutos)",
-      help: "Durante esse tempo, ninguém pode entrar como equipe a partir dessa rede.",
-    },
-    trustedNetworks: {
-      label: "Redes que nunca são bloqueadas",
-      help: "Uma por linha, como a do seu escritório. Elas sempre têm acesso, seja o que for que a lista de redes bloqueadas diga.",
-    },
+    registration: { label: "Cadastro" },
+    verifyEmail: { label: "Exigir e-mail confirmado para pedidos" },
+    requiredFields: { label: "Dados obrigatórios" },
+    lockedFields: { label: "Dados que só a equipe altera" },
+    askForConsent: { label: "Perguntar sobre novidades e ofertas no cadastro" },
+    consentText: { label: "Texto do consentimento" },
+    chooseMails: { label: "Escolha dos e-mails pelos clientes" },
+    staffSecondStep: { label: "Exigir acesso em duas etapas da equipe" },
+    customerSecondStep: { label: "Exigir acesso em duas etapas dos clientes" },
+    passwordLength: { label: "Tamanho mínimo das senhas", help: "12–64" },
+    passwordHistory: { label: "Senhas anteriores recusadas", help: "0–10" },
+    askForLeaks: { label: "Consultar o Have I Been Pwned sobre senhas vazadas" },
+    entryLinks: { label: "Links de acesso para clientes" },
+    phonePin: { label: "PIN de telefone" },
+    staffReset: { label: "Redefinição de senha por e-mail para a equipe" },
+    blockStaffAfter: { label: "Falhas de acesso da equipe antes de uma pausa" },
+    blockStaffFor: { label: "Duração da pausa (minutos)" },
+    trustedNetworks: { label: "Redes que nunca são bloqueadas", help: "Uma por linha, por exemplo 198.51.100.0/24" },
 
-    projects: {
-      label: "Projetos",
-      help: "A equipe organiza o trabalho para clientes em projetos, com tarefas, horas trabalhadas, arquivos e mensagens. Desativados, ninguém vê nada deles.",
-    },
-    projectRate: {
-      label: "Valor por hora",
-      help: "Quanto custa uma hora de trabalho quando o tempo é cobrado, a menos que a equipe informe outro valor. Para clientes que pagam em outra moeda, ele é convertido.",
-    },
-    projectsShown: {
-      label: "Mostrar aos clientes os projetos deles",
-      help: "Eles veem a situação dos projetos e as partes que você escolher. Nunca veem as mensagens que a equipe troca internamente.",
-    },
-    affiliates: {
-      label: "Programa de afiliados",
-      help: "Os clientes ganham uma comissão pelos pedidos feitos por meio do seu link.",
-    },
-    commission: {
-      label: "Comissão",
-      help: "Uma porcentagem de cada pagamento ou um valor fixo na moeda padrão. Vale para todos com quem nada diferente foi combinado.",
-    },
-    commissionMaturesAfter: {
-      label: "Prazo de espera",
-      help: "Só depois dele uma comissão pode ser paga, pois às vezes há reembolsos.",
-    },
-    minimumPayout: {
-      label: "Pagamento mínimo",
-      help: "Saldo, na moeda padrão, a partir do qual os clientes podem receber suas comissões.",
-    },
+    projects: { label: "Projetos" },
+    projectRate: { label: "Valor por hora" },
+    projectsShown: { label: "Projetos visíveis para os clientes" },
+    affiliates: { label: "Programa de afiliados" },
+    commission: { label: "Comissão" },
+    commissionMaturesAfter: { label: "Prazo de espera" },
+    minimumPayout: { label: "Pagamento mínimo" },
 
-    closeTicketsAfter: {
-      label: "Encerrar chamados sem resposta",
-      help: "Quando o cliente não responde a um chamado cujo status indica que o aguarda. O cliente recebe um e-mail sobre isso.",
-    },
+    closeTicketsAfter: { label: "Encerrar chamados sem resposta" },
     ticketNumbers: {
       label: "Números dos chamados",
-      help: "{{code}} é um código que ninguém adivinha, e {{number}} aumenta a cada chamado. Você pode acrescentar {{year}}, {{month}}, {{day}}, letras maiúsculas, algarismos e hifens, por exemplo AJUDA-{{year}}-{{number}}. Os chamados existentes mantêm seus números.",
+      help: "{{code}} ou {{number}}; {{year}}, {{month}}, {{day}}, A–Z, 0–9 e - opcionais",
     },
-    keepPlaceInQueue: {
-      label: "Manter o lugar na fila",
-      help: "Os chamados em espera são ordenados pela primeira mensagem sem resposta. Quem escreve de novo não vai para o fim. Caso contrário, conta a última mensagem.",
-    },
-    latestMessageFirst: {
-      label: "Mensagem mais recente primeiro",
-      help: "As mensagens de um chamado aparecem da mais recente para a mais antiga, para a equipe e para os clientes. Caso contrário, seguem a ordem em que foram escritas.",
-    },
-    reopenByMail: {
-      label: "Um e-mail reabre um chamado encerrado",
-      help: "Caso contrário, o e-mail é recusado e o remetente é orientado a escrever um novo.",
-    },
-    copiesByMail: {
-      label: "Cópias para quem o e-mail menciona em Cc",
-      help: "Essas pessoas passam a receber todas as respostas do chamado e podem escrever nele. Ative isto apenas se o seu servidor de e-mail verifica quem enviou cada mensagem.",
-    },
-    attachmentTypes: {
-      label: "Tipos de arquivo permitidos",
-      help: "Extensões dos arquivos que podem ser anexados a chamados, por exemplo .pdf.",
-    },
-    attachmentMegabytes: { label: "Tamanho máximo do arquivo", help: "Vale para cada arquivo anexado a um chamado." },
+    keepPlaceInQueue: { label: "Manter o lugar na fila" },
+    latestMessageFirst: { label: "Mensagem mais recente primeiro" },
+    reopenByMail: { label: "Reabrir chamados encerrados por e-mail" },
+    copiesByMail: { label: "Cópias para os endereços em Cc dos e-mails" },
+    attachmentTypes: { label: "Tipos de arquivo permitidos", help: "Por exemplo .pdf" },
+    attachmentMegabytes: { label: "Tamanho máximo do arquivo" },
 
-    networkReaders: {
-      label: "Quem vê o status da rede",
-      help: "Em todo caso, os clientes ficam sabendo na conta o que afeta um servidor com um serviço deles.",
-    },
-    shareOn: {
-      label: "Compartilhar novidades em",
-      help: "Abaixo de cada novidade há um link para estas redes. Elas só ficam sabendo dos leitores quando alguém segue o link.",
-    },
-    downloadMegabytes: {
-      label: "Tamanho máximo dos downloads",
-      help: "Para arquivos que a equipe oferece aos clientes. O servidor web à frente do wsctl precisa deixar passar requisições desse tamanho.",
-    },
-    copyOfAll: {
-      label: "Cópia de todos os e-mails",
-      help: "Todo e-mail também vai para este endereço, sem que os destinatários vejam. Senhas e links que dão acesso a uma conta ficam de fora.",
-    },
-    staffSender: {
-      label: "Remetente dos e-mails para a equipe",
-      help: "Caso contrário, aparece o nome da sua empresa.",
-    },
-    mailHeader: {
-      label: "No início de cada e-mail",
-      help: "Fica acima do texto de cada e-mail para clientes. Endereços de páginas viram links.",
-    },
-    mailSignature: {
-      label: "Assinatura",
-      help: "Substitui {{signature}} em todos os e-mails. Sem texto, é uma despedida curta com o nome da sua empresa.",
-    },
-    mailFooter: {
-      label: "No fim de cada e-mail",
-      help: "Fica abaixo de cada e-mail para clientes, depois do nome e do endereço da sua empresa, por exemplo com os dados que a lei exige em comunicações comerciais.",
-    },
-    dailyHour: {
-      label: "Hora das tarefas diárias",
-      help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",
-    },
-    ratesDaily: {
-      label: "Adotar todos os dias as taxas de câmbio do Banco Central Europeu",
-      help: "Junto com as tarefas diárias. Ele publica cerca de 30 moedas nos dias úteis. As demais mantêm a taxa que você informar.",
-    },
-    pricesFollowRates: {
-      label: "Fazer os preços acompanharem as taxas de câmbio",
-      help: "Sempre que as taxas são adotadas, os preços em outras moedas são recalculados a partir dos preços na sua moeda padrão: de produtos, complementos, opções e domínios. Um preço que só existe em outra moeda fica como está.",
-    },
-    domainNoticesBefore: {
-      label: "Avisos antes da expiração",
-      help: "Quantos dias antes da expiração de um domínio o cliente e o titular são avisados, por exemplo 30 e 7. Para domínios genéricos, a ICANN exige um aviso cerca de um mês antes e outro cerca de uma semana antes.",
-    },
-    domainNoticesAfter: {
-      label: "Avisos após a expiração",
-      help: "Quantos dias após a expiração de um domínio eles são avisados, por exemplo 3. Para domínios genéricos, a ICANN exige um aviso em até 5 dias.",
-    },
-    domainsDueBefore: {
-      label: "Vencimento da renovação de domínios",
-      help: "Com 0, a renovação vence no dia em que o domínio expira. Alguns dias antes dão folga, pois um domínio renovado com atraso pode custar mais ou ser perdido.",
-    },
-    syncDomainsEvery: {
-      label: "Verificar domínios a cada",
-      help: "Cada domínio é comparado com o que o registrador sabe dele.",
-    },
-    syncComingEvery: {
-      label: "Verificar domínios a caminho a cada",
-      help: "O mesmo para registros e transferências que demoram. Os clientes são avisados assim que o domínio chega.",
-    },
-    followRegistrars: {
-      label: "Adotar os dados dos registradores",
-      help: "Se o registrador tiver outra data de expiração, outra situação ou outros servidores de nomes, o cadastro é atualizado. Caso contrário, as diferenças ficam em uma lista e a equipe decide sobre cada uma.",
-    },
-    internationalNames: {
-      label: "Vender nomes em outras escritas",
-      help: "Por exemplo bücher.example ou 例え.example. Só onde o registrador da extensão de domínio os registra; os clientes informam o idioma do nome, que alguns registros pedem.",
-    },
-    nameservers: {
-      label: "Servidores de nomes padrão",
-      help: "Para novos domínios, se o cliente não informar nenhum. Se estiver em branco, o registrador usa os próprios.",
-    },
-    domainContact: {
-      label: "Contato de todos os domínios",
-      help: "Quem cuida da administração, da parte técnica e da cobrança de todos os domínios perante os registros. Se ninguém for informado, é o titular de cada domínio.",
-    },
-    lateRenewals: {
-      label: "Domínios expirados ainda podem ser renovados",
-      help: "Pelo tempo que a extensão prevê e com as taxas indicadas nela. Caso contrário, o domínio é perdido aqui no dia seguinte ao vencimento.",
-    },
-    customersRelease: {
-      label: "Clientes entregam domínios por conta própria",
-      help: "Os domínios do Reino Unido vão para a tag de outro registrador. Caso contrário, só a equipe faz isso.",
-    },
-    customersRemove: {
-      label: "Clientes excluem domínios por conta própria",
-      help: "O registro exclui o domínio antes de expirar, se o registrador permitir. Caso contrário, só a equipe pode pedir isso.",
-    },
-    premiumDomains: {
-      label: "Vender nomes premium",
-      help: "Os registros cobram mais por alguns nomes. Os clientes veem então o que o seu registrador cobra, com a sua margem, e podem pedir e renovar esses nomes ano a ano. Caso contrário, são convidados a escrever para vocês.",
-    },
-    spotlight: {
-      label: "Extensões em destaque",
-      help: "Uma por linha, no máximo oito. Elas aparecem no topo dos resultados de qualquer nome, com os preços.",
-    },
-    suggestions: {
-      label: "Número de sugestões",
-      help: "Quantos outros nomes livres são mostrados a quem procura um. 0 para nenhum.",
-    },
-    suggestedExtensions: {
-      label: "Extensões das sugestões",
-      help: "Uma por linha. Se ficar vazio, as quatro primeiras à venda cuja disponibilidade o wsctl consegue verificar.",
-    },
-    keepModuleLogs: {
-      label: "Manter o registro dos módulos por",
-      help: "Chamadas a painéis, registradores e provedores de pagamento, tarefas com falha, erros do wsctl, notificações enviadas e os dias das tarefas diárias.",
-    },
-    deleteActivitiesAfter: {
-      label: "Excluir entradas do registro de atividades após",
-      help: "No mínimo 30 dias. O que clientes e equipe fizeram antes disso não pode mais ser consultado.",
-    },
-    deleteMailsAfter: {
-      label: "Excluir e-mails enviados após",
-      help: "No mínimo 30 dias. Eles somem do registro da equipe e da conta do cliente.",
-    },
-    deleteAttachmentsAfter: {
-      label: "Excluir anexos após",
-      help: "No mínimo 30 dias, contados a partir da última mensagem de um chamado fechado. As mensagens ficam.",
-    },
-    deleteTicketsAfter: {
-      label: "Excluir chamados fechados após",
-      help: "No mínimo 30 dias, contados a partir da última mensagem. Mensagens, notas e anexos são excluídos junto.",
-    },
-    eraseAccountsAfter: {
-      label: "Eliminar contas inativas e encerradas",
-      help: "Contado a partir da última fatura paga ou do último pagamento. Uma conta que nunca pagou é eliminada imediatamente. Faturas, notas de crédito e pagamentos ficam, como a lei exige.",
-    },
-    eraseLoneUsers: {
-      label: "Eliminar também as pessoas que não estão em outra conta",
-      help: "Quem entra apenas nesta conta é eliminado junto com ela.",
-    },
-    keepIncomingMails: {
-      label: "Manter os e-mails recebidos por",
-      help: "O que as pessoas escrevem aos departamentos. O que está em um chamado fica nele.",
-    },
-    askForReleases: {
-      label: "Consultar o GitHub sobre novas versões",
-      help: "Quando o wsctl inicia e uma vez por dia. O GitHub fica sabendo de onde vem a consulta, e nada mais. Sem isso, a visão geral não avisa quando sai uma versão mais nova.",
-    },
-    watchServers: {
-      label: "Verificar os servidores a cada minuto",
-      help: "Se respondem e o que o endereço de status informa, conforme configurado em cada servidor em “Servidores”. Sem isso, nenhum servidor é consultado.",
-    },
-    lookAtDomains: {
-      label: "Verificar os domínios todo dia",
-      help: "Para onde levam os nomes das hospedagens e dos domínios registrados, quais servidores de nomes eles têm e qual certificado seus sites mostram. Sem isso, nada é consultado, e o que foi visto antes permanece.",
-    },
-    bookAccounts: {
-      label: "Contas da contabilidade",
-      help: "Onde o diário e o DATEV lançam cada tipo de dinheiro. Todas têm o mesmo número de dígitos, como no seu plano de contas.",
-    },
-    datev: {
-      label: "DATEV",
-      help: "Os números pelos quais seu consultor tributário identifica você, e o mês em que seu exercício fiscal começa.",
-    },
-    invoiceFormat: {
-      label: "O que os clientes recebem",
-      help: "A menos que uma conta escolha por si. Cada formato vem com o PDF.",
-    },
-    companyRegistration: {
-      label: "Número no registro comercial",
-      help: "Faturas eletrônicas precisam dele se sua empresa não tiver número de IVA.",
-    },
-    invoiceContact: {
-      label: "Contato para faturas",
-      help: "Uma pessoa ou um departamento que os compradores podem procurar. A XRechnung precisa dele.",
-    },
-    invoicePhone: {
-      label: "Telefone para faturas",
-      help: "A XRechnung precisa dele, junto com o endereço de e-mail da sua empresa. Sem + e o código do país, vale o número como é discado no país da sua empresa.",
-    },
-    bankAccount: {
-      label: "Conta bancária",
-      help: "O IBAN ou número da conta para o qual os clientes transferem o dinheiro.",
-    },
-    bankCode: {
-      label: "BIC",
-      help: "O código do seu banco, se as transferências precisarem dele.",
-    },
-    untaxedCategory: {
-      label: "Linhas sem imposto",
-      help: "Como as faturas eletrônicas chamam as linhas que suas regras de impostos não tributam.",
-    },
-    untaxedReason: {
-      label: "Por que não são tributadas",
-      help: "Aparece nas faturas eletrônicas ao lado dessas linhas, como a lei que as isenta.",
-    },
-    peppolId: {
-      label: "Identificador Peppol",
-      help: "Onde sua empresa recebe documentos pelo Peppol, e de onde eles são enviados.",
-    },
+    networkReaders: { label: "Visibilidade do status da rede" },
+    shareOn: { label: "Compartilhar novidades em" },
+    downloadMegabytes: { label: "Tamanho máximo dos downloads" },
+    copyOfAll: { label: "Cópia de todos os e-mails" },
+    staffSender: { label: "Remetente dos e-mails para a equipe" },
+    mailHeader: { label: "Texto no início de cada e-mail" },
+    mailSignature: { label: "Assinatura" },
+    mailFooter: { label: "Texto no fim de cada e-mail" },
+    dailyHour: { label: "Hora das tarefas diárias" },
+    ratesDaily: { label: "Adotar todos os dias as taxas de câmbio do Banco Central Europeu" },
+    pricesFollowRates: { label: "Fazer os preços acompanharem as taxas de câmbio" },
+    domainNoticesBefore: { label: "Avisos antes da expiração", help: "Por exemplo 30, 7" },
+    domainNoticesAfter: { label: "Avisos após a expiração", help: "Por exemplo 3" },
+    domainsDueBefore: { label: "Vencimento da renovação de domínios" },
+    syncDomainsEvery: { label: "Verificar domínios a cada" },
+    syncComingEvery: { label: "Verificar domínios em andamento a cada" },
+    followRegistrars: { label: "Adotar os dados dos registradores" },
+    internationalNames: { label: "Vender nomes em outras escritas" },
+    nameservers: { label: "Servidores de nomes padrão", help: "Um por linha" },
+    domainContact: { label: "Contato de todos os domínios" },
+    lateRenewals: { label: "Renovação de domínios expirados" },
+    customersRelease: { label: "Entrega de domínios pelos clientes" },
+    customersRemove: { label: "Exclusão de domínios pelos clientes" },
+    premiumDomains: { label: "Vender nomes premium" },
+    spotlight: { label: "Extensões em destaque", help: "Uma por linha, no máximo 8" },
+    suggestions: { label: "Número de sugestões", help: "0–50" },
+    suggestedExtensions: { label: "Extensões das sugestões", help: "Uma por linha, no máximo 20" },
+    keepModuleLogs: { label: "Manter o registro dos módulos por" },
+    deleteActivitiesAfter: { label: "Excluir entradas do registro de atividades após", help: "No mínimo 30 dias" },
+    deleteMailsAfter: { label: "Excluir e-mails enviados após", help: "No mínimo 30 dias" },
+    deleteAttachmentsAfter: { label: "Excluir anexos após", help: "No mínimo 30 dias" },
+    deleteTicketsAfter: { label: "Excluir chamados fechados após", help: "No mínimo 30 dias" },
+    eraseAccountsAfter: { label: "Eliminar contas inativas e encerradas", help: "Faturas e pagamentos ficam" },
+    eraseLoneUsers: { label: "Eliminar também as pessoas que não estão em outra conta" },
+    keepIncomingMails: { label: "Manter os e-mails recebidos por" },
+    askForReleases: { label: "Consultar o GitHub sobre novas versões" },
+    watchServers: { label: "Verificar os servidores a cada minuto" },
+    lookAtDomains: { label: "Verificar os domínios todo dia" },
+    bookAccounts: { label: "Contas da contabilidade" },
+    datev: { label: "DATEV" },
+    invoiceFormat: { label: "Formato das faturas" },
+    companyRegistration: { label: "Número no registro comercial" },
+    invoiceContact: { label: "Contato para faturas" },
+    invoicePhone: { label: "Telefone para faturas" },
+    bankAccount: { label: "Conta bancária", help: "IBAN ou número da conta" },
+    bankCode: { label: "BIC" },
+    untaxedCategory: { label: "Categoria dos itens sem imposto" },
+    untaxedReason: { label: "Motivo da ausência de imposto" },
+    peppolId: { label: "Identificador Peppol" },
   },
   lookFile: {
-    logo: {
-      label: "Logotipo",
-      help: "No alto de cada página, no lugar do nome. SVG, PNG ou JPEG.",
-    },
-    darkLogo: {
-      label: "Logotipo em páginas escuras",
-      help: "Sem ele, o outro também aparece ali.",
-    },
-    paperLogo: {
-      label: "Logotipo em e-mails e documentos",
-      help: "PNG ou JPEG, pois programas de e-mail não mostram SVG. Sem ele, usa-se o logotipo das páginas, se for um arquivo desses.",
-    },
-    icon: {
-      label: "Ícone",
-      help: "Na aba do navegador e para quem instala as páginas como aplicativo. Um SVG quadrado ou um PNG com pelo menos 192 pixels. Sem ele, é a primeira letra da sua empresa.",
-    },
-    typeface: {
-      label: "Fonte",
-      help: "Um arquivo WOFF2 para todas as páginas, de preferência com todos os pesos. As letras que faltam nele vêm de outra fonte.",
-    },
+    logo: { label: "Logotipo", help: "SVG, PNG ou JPEG" },
+    darkLogo: { label: "Logotipo em páginas escuras", help: "SVG, PNG ou JPEG" },
+    paperLogo: { label: "Logotipo em e-mails e documentos", help: "PNG ou JPEG" },
+    icon: { label: "Ícone", help: "Quadrado; SVG ou PNG a partir de 192 pixels" },
+    typeface: { label: "Fonte", help: "WOFF2" },
   },
 };
 

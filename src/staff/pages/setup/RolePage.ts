@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import type { IconName } from "#components/Icon";
 import type { Wording } from "#components/Words";
 import { Arranged, completed, PartLook, visibleWith } from "#domain/Arrangement";
 import { RoleId } from "#domain/Ids";
@@ -37,16 +38,15 @@ export const arranging = <M>(
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
   form: Fields.Parts<typeof Arranged.Encoded>,
 ) => {
-  const { catalog, overview, setup } = texts;
+  const { catalog, overview } = texts;
   const names = partNames(texts);
   const fields = Fields.of(h, words, form);
   const parts = fields.cell("parts");
   return fields.form(
-    h.p(setup.roles.arrangementHint),
     h.ol.class("stack").children(
       ...Array.map(Form.entriesOf(parts), (cell, index) => {
         const name = names[cell.value.part];
-        const move = (by: -1 | 1, label: string, icon: string) =>
+        const move = (by: -1 | 1, label: string, icon: IconName) =>
           fields.changesBeside(
             icon,
             label,
@@ -63,10 +63,7 @@ export const arranging = <M>(
             }),
             h.div
               .class("row")
-              .children(
-                move(-1, catalog.order.up(name), "arrow_upward"),
-                move(1, catalog.order.down(name), "arrow_downward"),
-              ),
+              .children(move(-1, catalog.order.up(name), "up"), move(1, catalog.order.down(name), "down")),
           );
       }),
     ),

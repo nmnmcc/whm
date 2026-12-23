@@ -50,7 +50,7 @@ layer(World.layer, { buildPerTest: true })("Work by hand", (test) => {
       yield* Provisioning.unsuspend(subject, "any");
       assert.deepStrictEqual(
         Array.map(yield* ticketsNow, ({ subject: about }) => about),
-        ["To be set up: example.com", "To be reactivated: example.com"],
+        ["To be set up: example.com", "To be resumed: example.com"],
       );
     }),
   );

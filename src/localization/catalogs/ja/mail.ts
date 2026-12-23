@@ -642,7 +642,7 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description}：${amount}`,
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
-  fault: "wsctl の内部でエラーが発生しました。原因はプログラムのログに記録されています。",
+  fault: "wsctl の内部エラー。詳細はプログラムのログ",
   renewal: {
     automatic: (price) => `更新料のお支払いが確認でき次第、更新されます。更新料は ${price} です。`,
     paid: "更新料はお支払い済みで、まもなく更新されます。お手続きは必要ありません。",
@@ -650,6 +650,27 @@ export const mail: Messages["mail"] = {
   },
   unsubscribe:
     "このメールは、お知らせとご案内の受け取りを希望された方にお送りしています。配信の停止はこちらから行えます。",
+  signInChange: {
+    password: "パスワードが変更されました",
+    authenticator_added: "認証アプリが設定されました",
+    authenticator_removed: "認証アプリが解除されました",
+    passkey_added: "パスキーが追加されました",
+    passkey_removed: "パスキーが削除されました",
+    identity_added: "別のサービスのアカウントが連携されました。そのアカウントでログインできます。",
+    identity_removed: "別のサービスのアカウントの連携が解除されました",
+    application_allowed:
+      "当社のアプリケーションに、ここでのログイン情報でログインした際にお客様の情報を提供することを許可しました。許可は「ログインとセキュリティ」で取り消せます。",
+    recovery_codes: "新しいリカバリーコードが作成されました。以前のコードは使えません。",
+    recovery_code_used: "リカバリーコードを使ったログインがありました",
+    second_steps_removed: "2 段階認証が解除され、パスワードだけでログインできるようになりました",
+  },
+  disputeOutcome: {
+    won: "異議申し立てに勝訴しました。代金はそのまま受け取れます。",
+    takenBack:
+      "異議申し立ては敗訴しました。支払いは帳簿から外れ、この支払いで支払われた請求書は再度お支払いが必要です。",
+    refunded: "異議申し立ては敗訴しました。決済サービスが返金し、返金として記帳されます。",
+    left: "異議申し立ては敗訴しましたが、一部が返金済みである、顧客が一部のみを取り戻した、または支払いによる残高が使用済みであるため、支払いは帳簿に残っています。支払いの画面で扱いを決めてください。",
+  },
   sample: {
     customer: "佐藤 薫",
     message: "お問い合わせいただき、ありがとうございます。\n\n確認のうえ対応し、現在はすべて正常に動作しています。",

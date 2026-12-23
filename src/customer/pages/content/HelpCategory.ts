@@ -12,7 +12,7 @@ import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Path, Tree } from "./Sections.ts";
+import { SectionPath, Tree } from "./Sections.ts";
 
 class ReadSection extends UiHttpApi.QueryService<ReadSection>()("customer/ReadSection", {
   ...queries,
@@ -45,7 +45,7 @@ export const HelpCategory = Html.component({
             h.section
               .class("stack")
               .children(
-                Path(h, words, texts, path),
+                SectionPath(h, words, texts, path),
                 page.title(h.h1.attr("lang", foreign(words, section.name))),
                 Tree(h, h.reads, section),
               ),

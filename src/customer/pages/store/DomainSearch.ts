@@ -1,15 +1,17 @@
 /** Finds a domain that can still be had, and brings one here that someone has elsewhere. */
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Match, Option, pipe, Result, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { KeptDomain } from "#domain/Cart";
 import { WantedDomain, wholeName } from "#domain/DomainIdeas";
@@ -113,7 +115,6 @@ export const DomainSearch = Html.component({
           canOrder(found) &&
             Button(h, {
               label: store.put,
-              color: "outlined",
               onPress: Message.Took({ domains: [usualDomain(host, "register")] }),
             }),
           // A name that was not asked for is hardly one that someone has.
@@ -143,9 +144,10 @@ export const DomainSearch = Html.component({
         props: { title: texts.titles.DomainSearch, description: domain.about(visit.site.companyName) },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            h.div
-              .class("row-apart")
-              .children(page.title(h.h1), Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))],
+            }),
             SearchForm(h, words, texts, { name, narrowing, problem }),
             transfer !== undefined &&
               h.section.class("card stack").children(
@@ -170,7 +172,7 @@ export const DomainSearch = Html.component({
                         extras: fields.cell("extras"),
                         language: fields.cell("language"),
                       }),
-                      fields.submit(store.put),
+                      fields.submit(store.put, "side"),
                     );
                   },
                 }),
@@ -213,10 +215,6 @@ export const DomainSearch = Html.component({
                         (Array.isReadonlyArrayNonEmpty(all) || AsyncResult.isSuccess(h.queries.ideas)) &&
                           Finds(h, words, store, { currency, domains: all }, action),
                         !AsyncResult.isSuccess(h.queries.ideas) && Loaded(h, words, h.queries.ideas, () => h.div()),
-                        Array.some(all, ({ state }) => state === "unknown") &&
-                          h.p.class("faint small").children(domain.unknownHint),
-                        Array.some(all, ({ premium }) => premium !== null) &&
-                          h.p.class("faint small").children(domain.premiumHint),
                       );
                   }),
                 ),
@@ -225,31 +223,27 @@ export const DomainSearch = Html.component({
               Loaded(h, words, h.queries.extensions, ({ categories, currency, extensions }) =>
                 h.div.class("stack").children(
                   categories.length > 0 &&
-                    h.nav
-                      .class("tabs")
-                      .attr("aria-label", domain.category)
-                      .children(
-                        ...Array.map(
-                          [
-                            { id: undefined, text: common.any },
-                            ...Array.map(categories, (one) => ({ id: one.id, text: one.name.text })),
-                          ],
-                          ({ id, text }) =>
-                            h.a
-                              .key(text)
-                              .attrs({
-                                href: CustomerRoute.DomainSearch.href({
-                                  search: {
-                                    name,
-                                    ...Struct.pick(narrowing, ["longest"]),
-                                    ...(id === undefined ? {} : { category: id }),
-                                  },
-                                }),
-                                "aria-current": id === category ? "page" : undefined,
-                              })
-                              .children(text),
-                        ),
+                    Views(
+                      h,
+                      domain.category,
+                      Array.map(
+                        [
+                          { id: undefined, text: common.any },
+                          ...Array.map(categories, (one) => ({ id: one.id, text: one.name.text })),
+                        ],
+                        ({ id, text }) => ({
+                          label: text,
+                          href: CustomerRoute.DomainSearch.href({
+                            search: {
+                              name,
+                              ...Struct.pick(narrowing, ["longest"]),
+                              ...(id === undefined ? {} : { category: id }),
+                            },
+                          }),
+                          isCurrent: id === category,
+                        }),
                       ),
+                    ),
                   PriceList(h, words, store, {
                     currency,
                     extensions: Array.filter(extensions, isListed),

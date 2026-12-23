@@ -1,15 +1,15 @@
 /** One report: what its figures add up to, a picture where it says more, all of them as a table, and as a file. */
-import { LinkButton } from "@nmnmcc/material/Button";
-import { BarChart } from "@nmnmcc/material/extended/BarChart";
-import { Array, Option, Record, Schema, Struct } from "effect";
+import { Array, Option, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
+import { Bars, Columns } from "#components/Chart";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { SpanChips } from "#components/SpanChips";
+import { SpanViews } from "#components/SpanViews";
 import { type Column, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type Cell, type ColumnName, mostRows, reports } from "#domain/Reports";
@@ -117,33 +117,28 @@ export const Report = Html.component({
           ),
         );
 
+      /** The month that is not over yet, which grows from day to day. */
+      const isNow = (category: Cell) =>
+        category._tag === "Month" && String.startsWith(String.slice(0, 7)(words.today))(category.value);
       const drawn = (picture: Picture) => {
         const { categories, currency, isCut, series } = picture;
-        const column = Array.join(
-          Array.map(series, (each) => report.column[each.column]),
-          " · ",
-        );
-        const title = currency === null ? column : own.chart.inCurrency(column, currency.code);
-        const isFew =
-          currency === null && Array.every(series, ({ values }) => Array.every(values, (value) => value < 4));
-        return h.section.class("card chart", series.length === 1 && "chart-one").children(
-          BarChart(h, {
-            key: title,
-            label: title,
-            title,
-            labels: Array.map(categories, (each) =>
-              each._tag === "Month" ? format.monthAndYear(each.value) : written(each),
-            ),
-            series: Array.map(series, (each) => ({ label: report.column[each.column], data: each.values })),
-            horizontal: !isUpright(picture),
-            height: isUpright(picture) ? 280 : 56 + 40 * categories.length,
-            // An axis has about five marks, which would stand between whole numbers if there are fewer of something.
-            max: isFew ? 4 : undefined,
-            format: (value) =>
-              written(asCell({ currency, value: Math.round(value * 10 ** (currency?.decimals ?? 0)) })),
-            locale: format.locale,
-            roleDescription: own.chart.role,
-            legendLabel: own.chart.legend,
+        const inUnits = (value: number) =>
+          written(asCell({ currency, value: Math.round(value * 10 ** (currency?.decimals ?? 0)) }));
+        // Each column has a picture of its own, so that no legend has to say which bar is which.
+        return h.section.class("charts").children(
+          ...Array.map(series, ({ column, values }) => {
+            const title =
+              currency === null ? report.column[column] : own.chart.inCurrency(report.column[column], currency.code);
+            return (isUpright(picture) ? Columns : Bars)(
+              h,
+              title,
+              Array.map(Array.zip(categories, values), ([category, value]) => ({
+                label: category._tag === "Month" ? format.monthAndYear(category.value) : written(category),
+                value,
+                written: inUnits(value),
+                isHot: isNow(category),
+              })),
+            ).key(column);
           }),
           isCut && h.p.class("faint small").children(own.chart.largest(format.number(mostBars))),
         );
@@ -171,7 +166,6 @@ export const Report = Html.component({
                 LinkButton(h, {
                   label: own.download,
                   icon: "download",
-                  color: "outlined",
                   href: addressIn(visit.site, addresses.reports.file({ params, query: search })),
                 }).attrs({ rel: "external", download: "" }),
               ],
@@ -180,7 +174,7 @@ export const Report = Html.component({
               .class("stack stack-s")
               .children(
                 isDated &&
-                  SpanChips(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
+                  SpanViews(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
                 h.p
                   .class("faint")
                   .children(

@@ -10,7 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "Enhance",
-    about: "Sets up web hosting accounts on servers with Enhance.",
+    about: "Web hosting accounts",
     access: {
       user: {
         name: {
@@ -19,7 +19,7 @@ export const texts = Plugin.texts({
         },
         secret: {
           label: "API token",
-          hint: "An access token with the role SuperAdmin, made in the control panel of Enhance.",
+          hint: "Role SuperAdmin",
         },
       },
     },
@@ -32,11 +32,11 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "Enhance",
-    about: "在装有 Enhance 的服务器上开通虚拟主机账户。",
+    about: "虚拟主机账户",
     access: {
       user: {
         name: { label: "组织 ID", hint: "您在 Enhance 中自己的组织的 ID，客户均属于该组织。" },
-        secret: { label: "API 令牌", hint: "在 Enhance 控制面板中创建、角色为 SuperAdmin 的访问令牌。" },
+        secret: { label: "API 令牌", hint: "角色 SuperAdmin" },
       },
     },
     settings: {
@@ -45,11 +45,11 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "Enhance",
-    about: "在裝有 Enhance 的伺服器上開通虛擬主機帳戶。",
+    about: "虛擬主機帳戶",
     access: {
       user: {
         name: { label: "組織 ID", hint: "您在 Enhance 中自己的組織的 ID，客戶皆屬於該組織。" },
-        secret: { label: "API 權杖", hint: "在 Enhance 控制台中建立、角色為 SuperAdmin 的存取權杖。" },
+        secret: { label: "API 權杖", hint: "角色 SuperAdmin" },
       },
     },
     settings: {
@@ -58,13 +58,13 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "Enhance",
-    about: "Enhance を備えたサーバーに、レンタルサーバーのアカウントを作成します。",
+    about: "レンタルサーバーのアカウント",
     access: {
       user: {
         name: { label: "組織 ID", hint: "Enhance でのご自身の組織の ID です。顧客はこの組織に属します。" },
         secret: {
           label: "API トークン",
-          hint: "Enhance のコントロールパネルで、SuperAdmin ロールを付けて作成したアクセストークンです。",
+          hint: "SuperAdmin ロール",
         },
       },
     },
@@ -77,7 +77,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Enhance",
-    about: "Richtet Webhosting-Konten auf Servern mit Enhance ein.",
+    about: "Webhosting-Konten",
     access: {
       user: {
         name: {
@@ -86,7 +86,7 @@ export const texts = Plugin.texts({
         },
         secret: {
           label: "API-Token",
-          hint: "Ein Zugriffstoken mit der Rolle SuperAdmin, im Control Panel von Enhance erstellt.",
+          hint: "Rolle SuperAdmin",
         },
       },
     },
@@ -99,7 +99,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "Enhance",
-    about: "Crée des comptes d’hébergement web sur des serveurs équipés de Enhance.",
+    about: "Comptes d’hébergement web",
     access: {
       user: {
         name: {
@@ -108,7 +108,7 @@ export const texts = Plugin.texts({
         },
         secret: {
           label: "Jeton d’API",
-          hint: "Un jeton d’accès avec le rôle SuperAdmin, créé dans le panneau de contrôle d’Enhance.",
+          hint: "Rôle SuperAdmin",
         },
       },
     },
@@ -121,7 +121,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "Enhance",
-    about: "Cria contas de hospedagem de sites em servidores com Enhance.",
+    about: "Contas de hospedagem de sites",
     access: {
       user: {
         name: {
@@ -130,7 +130,7 @@ export const texts = Plugin.texts({
         },
         secret: {
           label: "Token de API",
-          hint: "Um token de acesso com a função SuperAdmin, criado no painel de controle do Enhance.",
+          hint: "Função SuperAdmin",
         },
       },
     },

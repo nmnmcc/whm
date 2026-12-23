@@ -10,7 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "HestiaCP",
-    about: "Sets up web hosting accounts on servers with HestiaCP.",
+    about: "Web hosting accounts",
     access: {
       user: {
         name: { label: "Access key", hint: "Made by the first administrator under Access Keys, for all commands." },
@@ -19,12 +19,12 @@ export const texts = Plugin.texts({
     },
     settings: {
       package: { label: "Package", hint: "Name of a package in HestiaCP. It holds all limits of the account." },
-      ip: { label: "IP address", hint: "Leave it empty to let HestiaCP choose the address." },
+      ip: { label: "IP address", hint: "Empty: chosen by HestiaCP" },
     },
   }),
   "zh-Hans": words({
     label: "HestiaCP",
-    about: "在装有 HestiaCP 的服务器上开通虚拟主机账户。",
+    about: "虚拟主机账户",
     access: {
       user: {
         name: { label: "访问密钥", hint: "由首个管理员在“Access Keys”中生成，并允许所有命令。" },
@@ -33,12 +33,12 @@ export const texts = Plugin.texts({
     },
     settings: {
       package: { label: "套餐", hint: "HestiaCP 中套餐的名称。账户的所有限制均由套餐决定。" },
-      ip: { label: "IP 地址", hint: "留空则由 HestiaCP 选择地址。" },
+      ip: { label: "IP 地址", hint: "留空：由 HestiaCP 选择" },
     },
   }),
   "zh-Hant": words({
     label: "HestiaCP",
-    about: "在裝有 HestiaCP 的伺服器上開通虛擬主機帳戶。",
+    about: "虛擬主機帳戶",
     access: {
       user: {
         name: { label: "存取金鑰", hint: "由第一位管理員在「Access Keys」中產生，並允許所有指令。" },
@@ -47,12 +47,12 @@ export const texts = Plugin.texts({
     },
     settings: {
       package: { label: "套裝方案", hint: "HestiaCP 中套裝方案的名稱。帳戶的所有限制皆由套裝方案決定。" },
-      ip: { label: "IP 位址", hint: "留空則由 HestiaCP 選擇位址。" },
+      ip: { label: "IP 位址", hint: "留空：由 HestiaCP 選擇" },
     },
   }),
   ja: words({
     label: "HestiaCP",
-    about: "HestiaCP を備えたサーバーに、レンタルサーバーのアカウントを作成します。",
+    about: "レンタルサーバーのアカウント",
     access: {
       user: {
         name: {
@@ -67,12 +67,12 @@ export const texts = Plugin.texts({
         label: "パッケージ",
         hint: "HestiaCP のパッケージの名前です。アカウントの制限はすべてパッケージで決まります。",
       },
-      ip: { label: "IP アドレス", hint: "空欄の場合は、HestiaCP がアドレスを選びます。" },
+      ip: { label: "IP アドレス", hint: "空欄：HestiaCP が選択" },
     },
   }),
   de: words({
     label: "HestiaCP",
-    about: "Richtet Webhosting-Konten auf Servern mit HestiaCP ein.",
+    about: "Webhosting-Konten",
     access: {
       user: {
         name: {
@@ -84,12 +84,12 @@ export const texts = Plugin.texts({
     },
     settings: {
       package: { label: "Paket", hint: "Name eines Pakets in HestiaCP. Es enthält alle Limits des Kontos." },
-      ip: { label: "IP-Adresse", hint: "Lassen Sie das Feld leer, damit HestiaCP die Adresse wählt." },
+      ip: { label: "IP-Adresse", hint: "Leer: Wahl durch HestiaCP" },
     },
   }),
   fr: words({
     label: "HestiaCP",
-    about: "Crée des comptes d’hébergement web sur des serveurs équipés de HestiaCP.",
+    about: "Comptes d’hébergement web",
     access: {
       user: {
         name: {
@@ -101,12 +101,12 @@ export const texts = Plugin.texts({
     },
     settings: {
       package: { label: "Forfait", hint: "Nom d’un forfait dans HestiaCP. Il contient toutes les limites du compte." },
-      ip: { label: "Adresse IP", hint: "Laissez ce champ vide pour que HestiaCP choisisse l’adresse." },
+      ip: { label: "Adresse IP", hint: "Vide : choisie par HestiaCP" },
     },
   }),
   "pt-BR": words({
     label: "HestiaCP",
-    about: "Cria contas de hospedagem de sites em servidores com HestiaCP.",
+    about: "Contas de hospedagem de sites",
     access: {
       user: {
         name: {
@@ -118,7 +118,7 @@ export const texts = Plugin.texts({
     },
     settings: {
       package: { label: "Pacote", hint: "Nome de um pacote no HestiaCP. Ele define todos os limites da conta." },
-      ip: { label: "Endereço IP", hint: "Deixe em branco para que o HestiaCP escolha o endereço." },
+      ip: { label: "Endereço IP", hint: "Vazio: escolhido pelo HestiaCP" },
     },
   }),
 });

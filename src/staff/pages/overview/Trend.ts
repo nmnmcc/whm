@@ -1,11 +1,11 @@
 /** Pictures of what was ordered and what came in, by days, months or years. */
-import { BarChart } from "@nmnmcc/material/extended/BarChart";
 import { Array, Option, Schema, String, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Tabs } from "#components/Frame";
+import { Columns } from "#components/Chart";
 import { Loaded } from "#components/Loaded";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { Amount } from "#domain/Amount";
 import { Step } from "#domain/Arrangement";
@@ -34,15 +34,15 @@ export const Trend = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { format } = words;
-      const { overview: own, report, reports } = texts;
+      const { overview: own, report } = texts;
       return h.div.class("stack").children(
-        Tabs(
+        Views(
           h,
           own.parts.trend,
           Array.map(Step.literals, (step) => ({
             href: StaffRoute.Overview.href({ search: { step } }),
             label: own.steps[step],
-            current: step === h.props.step ? "page" : undefined,
+            isCurrent: step === h.props.step,
           })),
         ),
         Loaded(h, words, h.queries.trend, ({ isConverted, points, step }) => {
@@ -73,23 +73,17 @@ export const Trend = Html.component({
             Array.isReadonlyArrayEmpty(drawn) && h.p.class("faint").children(own.undrawn),
             h.div.class("columns").children(
               ...Array.map(drawn, ({ title, values, written }) =>
-                h.section
-                  .key(title)
-                  .class("chart chart-one")
-                  .children(
-                    BarChart(h, {
-                      key: title,
-                      label: title,
-                      title,
-                      labels: Array.map(points, ({ from }) => named(from)),
-                      series: [{ label: title, data: values }],
-                      height: 200,
-                      format: written,
-                      locale: format.locale,
-                      roleDescription: reports.chart.role,
-                      legendLabel: reports.chart.legend,
-                    }),
-                  ),
+                Columns(
+                  h,
+                  title,
+                  Array.map(Array.zip(points, values), ([{ from }, value], index) => ({
+                    label: named(from),
+                    value,
+                    written: written(value),
+                    // The last of them is not over yet.
+                    isHot: index === values.length - 1,
+                  })),
+                ).key(title),
               ),
             ),
             isConverted && h.p.class("faint small").children(report.converted),

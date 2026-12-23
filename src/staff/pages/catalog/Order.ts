@@ -84,7 +84,7 @@ export const make = <Id extends string, IdCode, Sent, R>(
           .children(button("up", "↑", all[0] === own), button("down", "↓", all[all.length - 1] === own)),
         // Whoever sees the list sees where it went.
         h.p
-          .class("hidden")
+          .class("unseen")
           .attr("role", "status")
           .children(isDone && order.place(label, count(place), count(all.length))),
         Outcome(h, words, isDone ? idle : submission),

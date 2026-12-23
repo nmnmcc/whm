@@ -627,13 +627,34 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description}: ${amount}`,
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Adotados:", open: "Aguardando sua decisão:", more: "A página mostra mais diferenças." },
-  fault: "Algo deu errado no wsctl. O log do programa traz a causa.",
+  fault: "Erro no wsctl; detalhes no log do programa",
   renewal: {
     automatic: (price) => `Ele será renovado assim que a renovação for paga. A renovação custa ${price}.`,
     paid: "A renovação está paga e será realizada. Você não precisa fazer nada.",
     off: "A renovação automática está desativada. Se quiser manter o domínio, renove-o a tempo.",
   },
   unsubscribe: "Você recebe esta mensagem porque pediu novidades e ofertas. Você pode cancelar a inscrição aqui:",
+  signInChange: {
+    password: "Sua senha foi alterada",
+    authenticator_added: "Um aplicativo autenticador foi configurado",
+    authenticator_removed: "O aplicativo autenticador foi removido",
+    passkey_added: "Uma chave de acesso foi adicionada",
+    passkey_removed: "Uma chave de acesso foi removida",
+    identity_added: "Uma conta de outro serviço foi vinculada. Você pode entrar com ela.",
+    identity_removed: "Uma conta de outro serviço foi desvinculada",
+    application_allowed:
+      "Um aplicativo nosso agora fica sabendo quem você é quando você entra nele com o seu acesso daqui. Você pode revogar isso em “Acesso e segurança”.",
+    recovery_codes: "Novos códigos de recuperação foram criados. Os anteriores não funcionam mais.",
+    recovery_code_used: "Alguém entrou com um dos seus códigos de recuperação",
+    second_steps_removed: "O acesso em duas etapas foi removido para você. Agora só a sua senha é suficiente.",
+  },
+  disputeOutcome: {
+    won: "A disputa foi ganha. O dinheiro fica com você.",
+    takenBack:
+      "A disputa foi perdida. O pagamento saiu dos livros, e as faturas que ele pagou devem ser pagas novamente.",
+    refunded: "A disputa foi perdida. O provedor de pagamento devolve o dinheiro, o que é registrado como reembolso.",
+    left: "A disputa foi perdida, mas o pagamento continua nos livros: uma parte já foi devolvida, o cliente recuperou só uma parte ou o crédito que veio dele já foi gasto. Decida no pagamento o que fazer com ele.",
+  },
   sample: {
     customer: "Alex Souza",
     message: "Agradecemos pela sua mensagem.\n\nVerificamos o problema, e tudo voltou a funcionar.",

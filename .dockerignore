@@ -5,7 +5,6 @@
 !drizzle
 !package.json
 !packages
-!patches
 !plugins
 !pnpm-lock.yaml
 !pnpm-workspace.yaml

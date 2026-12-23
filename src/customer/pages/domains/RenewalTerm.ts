@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Choice } from "#components/Choice";
+import { SelectField } from "#components/Control";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 
@@ -52,20 +52,18 @@ export const RenewalTerm = Html.component({
       // Where there is only one, there is nothing to choose.
       if (offers.length < 2) return h.div.attr("hidden", "");
       return h.div.class("form").children(
-        Choice(h, {
-          props: {
-            label: texts.domains.renewals.term,
-            options: Array.map(offers, ({ price, years }) => ({
-              value: `${years}`,
-              label: texts.store.domain.term(format.money(price), format.count(years)),
-            })),
-            value: `${h.props.renewal.years}`,
-          },
-          onEmit: {
-            Picked: ({ value }) =>
-              Option.getOrUndefined(Option.map(Number.parse(value), (years) => Message.Chosen({ years }))),
-            Typed: () => undefined,
-          },
+        SelectField(h, words, {
+          id: h.id("years"),
+          name: "years",
+          label: texts.domains.renewals.term,
+          options: Array.map(offers, ({ price, years }) => ({
+            value: `${years}`,
+            label: texts.store.domain.term(format.money(price), format.count(years)),
+          })),
+          value: `${h.props.renewal.years}`,
+          isRequired: true,
+          onPick: (value) =>
+            Option.getOrUndefined(Option.map(Number.parse(value), (years) => Message.Chosen({ years }))),
         }),
       );
     },

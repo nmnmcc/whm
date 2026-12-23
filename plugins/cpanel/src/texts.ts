@@ -10,12 +10,12 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "cPanel & WHM",
-    about: "Sets up web hosting accounts on servers with cPanel & WHM.",
+    about: "Web hosting accounts",
     access: { user: { name: { label: "User name" }, secret: { label: "API token" } } },
     settings: {
       package: {
         label: "Package",
-        hint: "Name of the package in WHM, including the prefix of the reseller if there is one, such as reseller_basic.",
+        hint: "With the prefix of the reseller, such as reseller_basic",
       },
       dedicatedIp: { label: "Dedicated IP address", hint: "Every account gets a free IP address of the server." },
       reseller: { label: "Reseller account", hint: "Customers can create and manage accounts of their own." },
@@ -34,10 +34,10 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "cPanel & WHM",
-    about: "在装有 cPanel & WHM 的服务器上开通虚拟主机账户。",
+    about: "虚拟主机账户",
     access: { user: { name: { label: "用户名" }, secret: { label: "API 令牌" } } },
     settings: {
-      package: { label: "套餐", hint: "WHM 中的套餐名称，如有代理商前缀也请写上，例如 reseller_basic。" },
+      package: { label: "套餐", hint: "含代理商前缀，例如 reseller_basic" },
       dedicatedIp: { label: "独立 IP 地址", hint: "为每个账户分配服务器的一个空闲 IP 地址。" },
       reseller: { label: "代理商账户", hint: "客户可以创建并管理自己的账户。" },
       resellerAccounts: { label: "代理商的账户数" },
@@ -52,10 +52,10 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "cPanel & WHM",
-    about: "在裝有 cPanel & WHM 的伺服器上開通虛擬主機帳戶。",
+    about: "虛擬主機帳戶",
     access: { user: { name: { label: "使用者名稱" }, secret: { label: "API 權杖" } } },
     settings: {
-      package: { label: "套裝方案", hint: "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。" },
+      package: { label: "套裝方案", hint: "含經銷商字首，例如 reseller_basic" },
       dedicatedIp: { label: "獨立 IP 位址", hint: "為每個帳戶分配伺服器的一個閒置 IP 位址。" },
       reseller: { label: "經銷商帳戶", hint: "客戶可以建立並管理自己的帳戶。" },
       resellerAccounts: { label: "經銷商的帳戶數" },
@@ -70,12 +70,12 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "cPanel & WHM",
-    about: "cPanel & WHM を備えたサーバーに、レンタルサーバーのアカウントを作成します。",
+    about: "レンタルサーバーのアカウント",
     access: { user: { name: { label: "ユーザー名" }, secret: { label: "API トークン" } } },
     settings: {
       package: {
         label: "パッケージ",
-        hint: "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
+        hint: "リセラーの接頭辞を含む（例：reseller_basic）",
       },
       dedicatedIp: {
         label: "専用 IP アドレス",
@@ -97,12 +97,12 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "cPanel & WHM",
-    about: "Richtet Webhosting-Konten auf Servern mit cPanel & WHM ein.",
+    about: "Webhosting-Konten",
     access: { user: { name: { label: "Benutzername" }, secret: { label: "API-Token" } } },
     settings: {
       package: {
         label: "Paket",
-        hint: "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
+        hint: "Mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic",
       },
       dedicatedIp: { label: "Eigene IP-Adresse", hint: "Jedes Konto erhält eine freie IP-Adresse des Servers." },
       reseller: { label: "Reseller-Konto", hint: "Das Konto kann eigene Konten anlegen und verwalten." },
@@ -121,12 +121,12 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "cPanel & WHM",
-    about: "Crée des comptes d’hébergement web sur des serveurs équipés de cPanel & WHM.",
+    about: "Comptes d’hébergement web",
     access: { user: { name: { label: "Nom d’utilisateur" }, secret: { label: "Jeton d’API" } } },
     settings: {
       package: {
         label: "Forfait",
-        hint: "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
+        hint: "Avec le préfixe du revendeur, par exemple reseller_basic",
       },
       dedicatedIp: { label: "Adresse IP dédiée", hint: "Chaque compte reçoit une adresse IP libre du serveur." },
       reseller: { label: "Compte revendeur", hint: "Les clients peuvent créer et gérer leurs propres comptes." },
@@ -145,12 +145,12 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "cPanel & WHM",
-    about: "Cria contas de hospedagem de sites em servidores com cPanel & WHM.",
+    about: "Contas de hospedagem de sites",
     access: { user: { name: { label: "Nome de usuário" }, secret: { label: "Token de API" } } },
     settings: {
       package: {
         label: "Pacote",
-        hint: "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
+        hint: "Com o prefixo da revenda, por exemplo reseller_basic",
       },
       dedicatedIp: { label: "Endereço IP dedicado", hint: "Cada conta recebe um endereço IP livre do servidor." },
       reseller: { label: "Conta de revenda", hint: "Os clientes podem criar e administrar as próprias contas." },

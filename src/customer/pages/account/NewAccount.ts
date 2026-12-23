@@ -51,7 +51,7 @@ export const NewAccount = Html.component({
         view: (page) =>
           h.section.class("narrow stack").children(
             page.title(h.h1),
-            h.p(site.registration === "closed" ? texts.entrance.register.closed : accounts.newIntro),
+            site.registration === "closed" && h.p(texts.entrance.register.closed),
             site.registration !== "closed" &&
               OpeningForm(h, {
                 props: {
@@ -67,7 +67,6 @@ export const NewAccount = Html.component({
                   return fields.form(
                     fields.text(fields.cell("name"), {
                       label: profile.name,
-                      hint: profile.nameHint,
                       autocomplete: "name",
                     }),
                     AccountFields(h, words, texts, visit, fields, {

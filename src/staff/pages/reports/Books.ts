@@ -1,13 +1,13 @@
 /** The postings of some days as files for an accountant: a journal for any program, and a batch for DATEV. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { SpanChips } from "#components/SpanChips";
+import { SpanViews } from "#components/SpanViews";
 import { Words } from "#components/Words";
 import { addressIn } from "#domain/Site";
 import { spanOf } from "#domain/Spans";
@@ -40,7 +40,7 @@ export const Books = Html.component({
       const { search } = h.props.route;
       const span = spanOf(search, words.today);
       const file = (label: string, href: string) =>
-        LinkButton(h, { label, icon: "download", color: "outlined", href: addressIn(visit.site, href) }).attrs({
+        LinkButton(h, { label, icon: "download", href: addressIn(visit.site, href) }).attrs({
           rel: "external",
           download: "",
         });
@@ -48,7 +48,7 @@ export const Books = Html.component({
         ? LinkButton(h, {
             label: own.setUp,
             icon: "settings",
-            color: "text",
+            look: "text",
             href: StaffRoute.Settings.href({ params: { section: "books" } }),
           })
         : null;
@@ -61,7 +61,7 @@ export const Books = Html.component({
               .class("stack stack-s")
               .children(
                 h.p.class("faint").children(words.format.span(span)),
-                SpanChips(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
+                SpanViews(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
               ),
             Loaded(h, words, h.queries.books, ({ datev, isSetUp }) =>
               isSetUp

@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Moment, Pager } from "#components/Show";
+import { Status, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -55,10 +55,11 @@ export const Upgrades = Html.component({
                   empty: { add: null },
                   columns: [
                     { name: titles.Service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
-                    { name: own.to, needsName: true, cell: ({ product }) => translate(product.name) },
+                    { name: own.to, cell: ({ product }) => translate(product.name) },
                     {
                       name: sales.state,
-                      cell: ({ applied }) => (applied ? Badge(h, "good", own.applied) : Badge(h, "warn", own.waiting)),
+                      cell: ({ applied }) =>
+                        applied ? Status(h, "good", own.applied) : Status(h, "warn", own.waiting),
                     },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: sales.orderedOn, cell: ({ createdAt }) => Moment(h, words, createdAt) },

@@ -1,25 +1,24 @@
 /** The pages for customers and visitors, with what stands around each of them. */
-import { LinkButton } from "@nmnmcc/material/Button";
-import { Icon } from "@nmnmcc/material/Icon";
-import { IconButton } from "@nmnmcc/material/IconButton";
-import { NavigationBar } from "@nmnmcc/material/NavigationBar";
-import { NavigationRail } from "@nmnmcc/material/NavigationRail";
-import { Ripple } from "@nmnmcc/material/Ripple";
 import { Array, Option, pipe, Schema } from "effect";
 import { Command, Component, Head, Router, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
 import { AccountMenu } from "#components/AccountMenu";
 import * as Address from "#components/Address";
-import { Brand, FabLink, Tabs, Telling } from "#components/Frame";
+import { IconButton, LinkButton, LinkIconButton } from "#components/Button";
+import { CustomerEntrance } from "#components/Entrance";
+import { Brand, Telling } from "#components/Frame";
+import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Ways } from "#components/Missing";
 import { Page } from "#components/Page";
+import { Whereabouts } from "#components/Place";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
 import { SignOut } from "#components/SignOut";
 import * as Unsent from "#components/Unsent";
+import { Views } from "#components/Views";
 import { catalog, Words } from "#components/Words";
 import { actorIn } from "#domain/Access";
 import { CustomerVisit, Mode } from "#domain/Site";
@@ -42,11 +41,21 @@ import { Visit } from "./Visit.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedRoute: { route: CustomerRoute },
-  ToggledMenu: { isOpen: Schema.Boolean, isInFront: Schema.Boolean },
+  ToggledMenu: { isOpen: Schema.Boolean },
   ChoseMode: { mode: Mode },
   SignedOut: {},
   StoppedActing: {},
 });
+
+/** A link of the bar, with the pages behind it, which the menu of a small window shows as well. */
+interface BarLink {
+  readonly key: string;
+  readonly label: string;
+  readonly href: string;
+  readonly lang?: string | undefined;
+  readonly isCurrent: boolean;
+  readonly pages: ReadonlyArray<{ readonly label: string; readonly href: string; readonly isCurrent: boolean }>;
+}
 
 const Frame = Html.component({
   name: "App",
@@ -58,24 +67,17 @@ const Frame = Html.component({
   }),
   model: Schema.Struct({
     route: CustomerRoute,
-    /** The menu: folded up, beside the page, or in front of it where there is no room. */
-    menu: Schema.Literals(["folded", "beside", "before"]),
+    /** In a small window the menu is in front of the page. Otherwise it is always there, in the bar. */
+    isMenuOpen: Schema.Boolean,
     mode: Mode,
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
 }).make({
-  init: ($) => ({ route: $.props.route, menu: "folded", mode: $.props.visit.reading.mode }),
+  init: ($) => ({ route: $.props.route, isMenuOpen: false, mode: $.props.visit.reading.mode }),
   update: {
-    ChangedRoute: ($, { route }) => ({
-      ...$.model,
-      route,
-      menu: $.model.menu === "before" ? "folded" : $.model.menu,
-    }),
-    ToggledMenu: ($, { isInFront, isOpen }) => ({
-      ...$.model,
-      menu: !isOpen ? "folded" : isInFront ? "before" : "beside",
-    }),
+    ChangedRoute: ($, { route }) => ({ ...$.model, route, isMenuOpen: false }),
+    ToggledMenu: ($, { isOpen }) => ({ ...$.model, isMenuOpen: isOpen }),
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
     StoppedActing: ($) => {
@@ -88,79 +90,53 @@ const Frame = Html.component({
   subscriptions: ({ model }) => [
     Router.subscription(CustomerRoute, model.route, (route) => Message.ChangedRoute({ route })),
   ],
-  view: (h, { menu, mode, route }) => {
+  view: (h, { isMenuOpen, mode, route }) => {
     const { texts, visit, words } = h.reads;
     const { closed, frame: own, person, session, site } = visit;
     const { common } = words.messages;
     const { frame, titles } = texts;
 
-    const open = pipe(
-      own.menu,
-      Array.filter((entry) => entry._tag === "Link" || Navigation.isOpenTo(entry.page, session, site)),
-      Array.map((entry) =>
-        entry._tag === "Page"
-          ? {
-              value: entry.page,
-              label: titles[entry.page],
-              lang: undefined,
-              icon: Navigation.open[entry.page].icon,
-              href: Navigation.open[entry.page].href(),
-            }
-          : {
-              value: entry.url,
-              label: entry.label.text,
-              lang: foreign(words, entry.label),
-              icon: "link",
-              href: entry.url,
-            },
-      ),
-    );
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
     const brand = Brand(h, site, CustomerRoute.Home.href());
-    const menuButton = IconButton(h, {
-      icon: "menu",
-      ariaLabel: common.menu,
-      onPress: Message.ToggledMenu({ isOpen: true, isInFront: true }),
-    });
-    const cart = CartLink(h, { props: { isCurrent: route._tag === "Cart" } });
     /** What the operator has above or below every page. */
     const around = (text: Found | null) =>
       text !== null && h.div.class("around").attr("lang", foreign(words, text)).children(Prose(h, text.text));
-    const above = h.div.class("above").children(
-      site.isClosed && h.p.class("notice notice-warn").children(frame.closed.toOthers),
+    const above = [
+      site.isClosed && h.div.class("notice notice-warn").children(Icon(h, "warning"), h.p(frame.closed.toOthers)),
       // The page about the network has all of it.
       route._tag !== "Status" && CurrentIssues(h, { props: { closed: visit.closedIssues } }),
       around(own.header),
-    );
+    ] as const;
     const foot = h.footer.class("foot").children(
       around(own.footer),
+      h.span(site.companyName),
+      site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),
+      own.privacyUrl !== null && h.a.attr("href", own.privacyUrl).children(frame.privacy),
+      OtherMakers(h, { props: { others: visit.others } }),
+      ...Array.map(own.links, ({ label, url }) =>
+        h.a
+          .key(url)
+          .attrs({ href: url, lang: foreign(words, label) })
+          .children(label.text),
+      ),
+      h.a.attr("href", site.sourceUrl).children(common.source),
       Array.isReadonlyArrayNonEmpty(own.accounts) &&
-        h.ul.class("accounts").children(
-          Array.map(own.accounts, ({ icon, name, url }) =>
-            h.li.key(url).children(
-              h.a
-                .class("account md-interactive")
-                .attrs({ href: url, "aria-label": name, title: name, rel: "me noopener" })
+        h.ul
+          .class("accounts")
+          .children(
+            Array.map(own.accounts, ({ icon, name, url }) =>
+              h.li
+                .key(url)
                 .children(
-                  Ripple(h),
-                  h.svg.attrs({ viewBox: "0 0 24 24", "aria-hidden": "true" }).children(h.path.attr("d", icon)),
+                  h.a
+                    .attrs({ href: url, "aria-label": name, title: name, rel: "me noopener" })
+                    .children(
+                      h.svg.attrs({ viewBox: "0 0 24 24", "aria-hidden": "true" }).children(h.path.attr("d", icon)),
+                    ),
                 ),
             ),
           ),
-        ),
       session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
-      h.div.class("row").children(
-        site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),
-        own.privacyUrl !== null && h.a.attr("href", own.privacyUrl).children(frame.privacy),
-        OtherMakers(h, { props: { others: visit.others } }),
-        ...Array.map(own.links, ({ label, url }) =>
-          h.a
-            .key(url)
-            .attrs({ href: url, lang: foreign(words, label) })
-            .children(label.text),
-        ),
-        h.a.attr("href", site.sourceUrl).children(common.source),
-      ),
     );
 
     /** The first page has it among what else waits for them. */
@@ -169,166 +145,225 @@ const Frame = Html.component({
       route._tag !== "VerifyEmail" &&
       (route._tag !== "Home" || session === null) &&
       UnconfirmedAddress(h, { props: {} });
-    const accountMenu = (
-      links: ReadonlyArray<{ readonly label: string; readonly icon: string; readonly href: string }>,
-    ) =>
-      person !== null &&
-      AccountMenu(h, {
-        props: { realm: "customer", name: person.name, email: person.email, links, mode, hasSignOut: true },
-        onEmit: {
-          ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
-          SignedOut: () => Message.SignedOut(),
-        },
-      });
 
-    const main = h.main.class("content stack").id("content");
+    const main = h.main.class("content").id("content");
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     if (closed !== null) {
       return Telling(h, words, () =>
-        h.div.class("app").children(
+        h.div.class("shop").children(
           skip,
           h.header.class("bar").children(brand),
-          h.main
-            .class("content")
-            .id("content")
-            .children(
-              Page(h, {
-                props: { title: frame.closed.title, isPrivate: true },
-                view: (page) =>
-                  h.section
-                    .class("stack")
-                    .children(
-                      page.title(h.h1),
-                      closed.text === null
-                        ? h.p(frame.closed.text)
-                        : h.div.attr("lang", foreign(words, closed.text)).children(Prose(h, closed.text.text)),
-                    ),
-              }),
-            ),
-          foot,
-        ),
-      );
-    }
-
-    if (session === null) {
-      return Telling(h, words, () =>
-        h.div.class("app").children(
-          skip,
-          h.header.class("bar").children(
-            h.div.class("only-narrow").children(menuButton),
-            brand,
-            h.nav
-              .class("bar-links only-wide")
-              .attr("aria-label", common.menu)
-              .children(
-                ...Array.map(open, ({ href, label, lang, value }) =>
-                  h.a
-                    .key(value)
-                    .class("bar-link md-interactive")
-                    .attrs({ href, lang, "aria-current": route._tag === value ? "page" : undefined })
-                    .children(Ripple(h), label),
-                ),
-              ),
-            h.div.class("bar-end").children(
-              cart,
-              person === null
-                ? LinkButton(h, { label: common.signIn, color: "tonal", href: CustomerRoute.SignIn.href() })
-                : accountMenu([
-                    { label: titles.Accounts, icon: "switch_account", href: CustomerRoute.Accounts.href() },
-                    { label: titles.Security, icon: "lock", href: CustomerRoute.Security.href() },
-                  ]),
-            ),
+          main.children(
+            Page(h, {
+              props: { title: frame.closed.title, isPrivate: true },
+              view: (page) =>
+                h.section
+                  .class("stack")
+                  .children(
+                    page.title(h.h1),
+                    closed.text === null
+                      ? null
+                      : h.div.attr("lang", foreign(words, closed.text)).children(Prose(h, closed.text.text)),
+                  ),
+            }),
           ),
-          NavigationRail(h, {
-            label: common.menu,
-            value: route._tag,
-            expanded: menu !== "folded",
-            modal: true,
-            hideWhenCollapsed: true,
-            menu: { label: common.menu, onToggle: (isOpen) => Message.ToggledMenu({ isOpen, isInFront: true }) },
-            sections: [{ destinations: open }],
-          }),
-          above,
-          Ways(h, { props: waysOn, view: () => main.children(unconfirmed, show(h, words, route)) }),
           foot,
-          Confirm(h, { props: { realm: "customer" } }),
         ),
       );
     }
 
-    const places = Navigation.placesFor(session, site, route);
-    const here = Option.getOrNull(Array.findFirst(places, ({ isCurrent }) => isCurrent));
-    const value = route._tag === "Home" ? "home" : (here?.area ?? null);
-    const destinations = [
-      { value: "home", label: titles.Home, icon: "home", href: CustomerRoute.Home.href() },
-      ...Array.map(places, ({ area, href, icon }) => ({ value: area, label: frame.areas[area], icon, href })),
+    if (session === null && Navigation.isDoor(route)) {
+      return Telling(h, words, () =>
+        h.div
+          .class("entrance")
+          .children(
+            skip,
+            CustomerEntrance(h, { company: site.companyName, href: CustomerRoute.Home.href() }),
+            h.div
+              .class("entrance-page")
+              .children(
+                ...above,
+                Ways(h, { props: waysOn, view: () => main.children(unconfirmed, show(h, words, route)) }),
+                foot,
+              ),
+            Confirm(h, { props: { realm: "customer" } }),
+          ),
+      );
+    }
+
+    const places = session === null ? [] : Navigation.placesFor(session, site, route);
+    const links: ReadonlyArray<BarLink> = [
+      ...(session === null
+        ? []
+        : [
+            {
+              key: "home",
+              label: titles.Home,
+              href: CustomerRoute.Home.href(),
+              isCurrent: route._tag === "Home",
+              pages: [],
+            },
+          ]),
+      ...Array.map(places, ({ area, href, isCurrent, pages }) => ({
+        key: area,
+        label: frame.areas[area],
+        href,
+        isCurrent,
+        pages: Array.map(pages, (page) => ({ label: titles[page.tag], href: page.href(), isCurrent: page.isCurrent })),
+      })),
+      ...pipe(
+        own.menu,
+        Array.filter(
+          (entry) =>
+            entry._tag === "Link" ||
+            (Navigation.isOpenTo(entry.page, session, site) &&
+              (session === null || !Navigation.isAmongSupport(entry.page))),
+        ),
+        Array.map((entry) =>
+          entry._tag === "Page"
+            ? {
+                key: entry.page,
+                label: titles[entry.page],
+                href: Navigation.open[entry.page].href(),
+                isCurrent: route._tag === entry.page,
+                pages: [],
+              }
+            : {
+                key: entry.url,
+                label: entry.label.text,
+                lang: foreign(words, entry.label),
+                href: entry.url,
+                isCurrent: false,
+                pages: [],
+              },
+        ),
+      ),
     ];
-    const order = (isWide: boolean) =>
-      FabLink(h, { icon: "add_shopping_cart", label: titles.Store, href: CustomerRoute.Store.href(), isWide });
+    const area = Option.getOrNull(Array.findFirst(links, ({ isCurrent, pages }) => isCurrent && pages.length > 1));
+    const ownLinks =
+      session === null
+        ? [
+            { label: titles.Accounts, icon: "switch" as const, href: CustomerRoute.Accounts.href() },
+            { label: titles.Security, icon: "lock" as const, href: CustomerRoute.Security.href() },
+          ]
+        : Array.map(Navigation.ownFor(session, site), ({ href, icon, tag }) => ({
+            label: titles[tag],
+            icon,
+            href: href(),
+          }));
 
     return Telling(h, words, () =>
-      h.div.class("office").children(
+      h.div.class("shop").children(
         skip,
-        NavigationRail(h, {
-          label: common.menu,
-          value: value ?? route._tag,
-          expanded: menu !== "folded",
-          modal: menu === "before",
-          menu: { label: common.menu, onToggle: (isOpen) => Message.ToggledMenu({ isOpen, isInFront: false }) },
-          fab: (isWide) => [order(isWide)],
-          sections: [
-            { destinations },
-            ...(menu === "folded" ? [] : [{ header: site.companyName, destinations: open }]),
-          ],
-        }),
-        h.div.class("office-page").children(
-          h.header.class("bar").children(
-            h.div.class("only-narrow").children(menuButton),
-            brand,
-            h.div.class("bar-end").children(
-              cart,
-              accountMenu(
-                Array.map(Navigation.ownFor(session, site), ({ href, icon, tag }) => ({
-                  label: titles[tag],
-                  icon,
-                  href: href(),
-                })),
+        h.header.class("bar").children(
+          brand,
+          h.nav
+            .class("site-menu")
+            .attrs({ id: "menu", "aria-label": common.menu })
+            .popover("auto", isMenuOpen)
+            .on("toggle", ({ open }) => Message.ToggledMenu({ isOpen: open }))
+            .children(
+              h.div.class("site-menu-head").children(
+                h.span(site.companyName),
+                IconButton(h, {
+                  icon: "close",
+                  label: common.close,
+                  isBare: true,
+                  onPress: Message.ToggledMenu({ isOpen: false }),
+                }),
               ),
-            ),
-          ),
-          here !== null &&
-            here.entries.length > 1 &&
-            Tabs(
-              h,
-              frame.areas[here.area],
-              Array.map(here.entries, ({ href, tag }) => ({
-                href: href(),
-                label: titles[tag],
-                current: route._tag === tag ? "page" : undefined,
-              })),
-            ),
-          above,
-          Ways(h, {
-            props: waysOn,
-            view: () =>
-              main.children(
-                session.as._tag === "Staff" &&
-                  h.div.class("notice notice-warn").children(
-                    Icon(h, "supervisor_account"),
-                    h.p(frame.acting(session.as.name, session.name)),
-                    SignOut(h, {
-                      props: { subject: "customer", label: frame.stopActing },
-                      onEmit: { Done: () => Message.StoppedActing() },
-                    }),
+              h.ul.children(
+                ...Array.map(links, ({ href, isCurrent, key, label, lang, pages }) =>
+                  h.li.key(key).children(
+                    h.a
+                      .attrs({
+                        href,
+                        lang,
+                        "aria-current": isCurrent ? (pages.length > 1 ? "true" : "page") : undefined,
+                      })
+                      .children(label),
+                    pages.length > 1 &&
+                      h.ul.children(
+                        ...Array.map(pages, (page) =>
+                          h.li
+                            .key(page.href)
+                            .children(
+                              h.a
+                                .attrs({ href: page.href, "aria-current": page.isCurrent ? "page" : undefined })
+                                .children(page.label),
+                            ),
+                        ),
+                      ),
                   ),
-                unconfirmed,
-                show(h, words, route),
+                ),
+                person === null &&
+                  h.li
+                    .key("signIn")
+                    .class("only-narrow")
+                    .children(h.a.attr("href", CustomerRoute.SignIn.href()).children(common.signIn)),
               ),
-          }),
-          foot,
+            ),
+          h.div.class("bar-end").children(
+            Navigation.isOpenTo("Help", session, site) &&
+              h.span.class("only-narrow").children(
+                LinkIconButton(h, {
+                  icon: "search",
+                  label: texts.content.help.search,
+                  href: CustomerRoute.Help.href(),
+                }),
+              ),
+            CartLink(h, { props: { isCurrent: route._tag === "Cart" } }),
+            person === null
+              ? h.span
+                  .class("only-wide")
+                  .children(LinkButton(h, { label: common.signIn, look: "text", href: CustomerRoute.SignIn.href() }))
+              : AccountMenu(h, {
+                  props: {
+                    id: h.id("account"),
+                    realm: "customer",
+                    name: person.name,
+                    about: person.email,
+                    links: ownLinks,
+                    mode,
+                    hasSignOut: true,
+                  },
+                  slots: { more: null },
+                  onEmit: {
+                    ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
+                    SignedOut: () => Message.SignedOut(),
+                  },
+                }),
+            IconButton(h, {
+              icon: "menu",
+              label: common.menu,
+              isBare: true,
+              onPress: Message.ToggledMenu({ isOpen: true }),
+            }),
+          ),
         ),
-        h.div.class("only-narrow office-bar").children(NavigationBar(h, { label: common.menu, value, destinations })),
+        area !== null && h.div.class("bar-beside").children(Views(h, area.label, area.pages)),
+        session !== null &&
+          session.as._tag === "Staff" &&
+          h.div.class("notice notice-warn").children(
+            Icon(h, "team"),
+            h.p(frame.acting(session.as.name, session.name)),
+            SignOut(h, {
+              props: { subject: "customer", label: frame.stopActing },
+              onEmit: { Done: () => Message.StoppedActing() },
+            }),
+          ),
+        ...above,
+        Ways(h, {
+          props: waysOn,
+          view: () =>
+            main.children(
+              Whereabouts(h, words, Navigation.placeOf(texts, places, route)),
+              unconfirmed,
+              show(h, words, route),
+            ),
+        }),
+        foot,
         Confirm(h, { props: { realm: "customer" } }),
       ),
     );

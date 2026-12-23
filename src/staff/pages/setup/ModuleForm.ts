@@ -1,17 +1,17 @@
 /**
  * The accounts of the operator at registrars, payment providers and tax
- * authorities: a card for each that says what state it is in, and in front of
+ * authorities: a line for each that says what state it is in, and in front of
  * them the form for one, drawn from the schema of its module.
  */
-import { Card, CardContent, CardLink, CardSupportingText } from "@nmnmcc/material/Card";
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Predicate, Record, Redacted } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import { Front } from "#components/Front";
-import { Badge } from "#components/Show";
+import type { IconName } from "#components/Icon";
+import { Lines } from "#components/Lines";
+import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { blankSettings, type ModuleSettings } from "#domain/Modules";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -66,7 +66,7 @@ export const Accounts = <M, A extends Account<string>, Form extends View.Content
     readonly label: (account: A) => string;
     /** One line for whoever does not know it. */
     readonly about: (account: A) => string;
-    readonly icon: string;
+    readonly icon: IconName;
     readonly href: (name: A["name"]) => string;
     readonly edit: string | undefined;
     readonly form: (account: A) => Form;
@@ -75,31 +75,22 @@ export const Accounts = <M, A extends Account<string>, Form extends View.Content
   const own = setup.modules;
   const open = Option.getOrUndefined(Array.findFirst(accounts, ({ name }) => name === edit));
   return h.div.class("stack").children(
-    h.div.class("tiles tiles-l").children(
-      ...Array.map(accounts, (account) =>
-        Card(h, { variant: "filled" })
-          .key(account.name)
-          .children(
-            CardLink(h, { label: label(account), href: href(account.name) }),
-            CardContent(h).children(
-              h.div
-                .class("stack")
-                .children(
-                  h.div
-                    .class("row-apart")
-                    .children(
-                      h.h2.class("with-icon").children(Icon(h, icon), h.span(label(account))),
-                      account.settings === null
-                        ? Badge(h, "quiet", own.unset)
-                        : account.enabled
-                          ? Badge(h, "good", own.inUse)
-                          : Badge(h, "quiet", setup.isOff),
-                    ),
-                  CardSupportingText(h).children(about(account)),
-                ),
-            ),
-          ),
-      ),
+    Lines(
+      h,
+      null,
+      Array.map(accounts, (account) => ({
+        key: account.name,
+        name: label(account),
+        about: about(account),
+        icon,
+        href: href(account.name),
+        end:
+          account.settings === null
+            ? Status(h, "quiet", own.unset)
+            : account.enabled
+              ? Status(h, "good", own.inUse)
+              : Status(h, "quiet", setup.isOff),
+      })),
     ),
     Front(h, {
       props: { title: open === undefined ? null : label(open), name: "edit" },
@@ -131,8 +122,7 @@ export const AccountInputs = <M, Name extends string, Before extends View.Childr
   },
 ) => {
   const fields = Fields.of(h, words, form);
-  const own = texts.setup.modules;
-  const isTried = Array.some(inputs, ({ input }) => input._tag === "Secret");
+  const hasSecret = Array.some(inputs, ({ input }) => input._tag === "Secret");
   const { settings } = form.whole.value;
   // What is stored was entered for the server that stood there, so another one needs its own.
   const isElsewhere = Array.some(
@@ -146,10 +136,13 @@ export const AccountInputs = <M, Name extends string, Before extends View.Childr
       before,
     }),
     fields.checkbox(fields.cell("enabled"), enabled),
-    isTried && form.whole.value.enabled && h.p.class("notice").children(Icon(h, "cable"), h.span(own.tried)),
-    isTried &&
+    hasSecret &&
       account.settings !== null &&
-      h.p(h.a.attr("href", StaffRoute.ModuleCalls.href({ search: { module: account.name } })).children(own.calls)),
+      h.p(
+        h.a
+          .attr("href", StaffRoute.ModuleCalls.href({ search: { module: account.name } }))
+          .children(texts.titles.ModuleCalls),
+      ),
     fields.finish(words.messages.common.save, href),
   );
 };

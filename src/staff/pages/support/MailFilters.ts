@@ -71,7 +71,7 @@ export const MailFilters = Html.component({
         props: { title: texts.titles.MailFilters },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Heading(h, page.title(h.h1), add, own.intro),
+            Heading(h, page.title(h.h1), add),
             Front(h, {
               props: { title: h.props.route.search.edit === "new" ? own.add : null, name: "edit" },
               slots: {
@@ -89,7 +89,7 @@ export const MailFilters = Html.component({
                         fields.cell("value"),
                         form.whole.value.kind === "sender"
                           ? { label: own.address, hint: own.addressHint }
-                          : { label: own.words, hint: own.wordsHint },
+                          : { label: own.words },
                       ),
                       fields.finish(common.save, StaffRoute.MailFilters.href()),
                     );
@@ -101,7 +101,7 @@ export const MailFilters = Html.component({
               Table(h, words, {
                 rows: filters,
                 key: ({ id }) => id,
-                empty: { icon: "block", text: own.empty, add },
+                empty: { text: own.empty, add },
                 columns: [
                   { name: own.value, cell: ({ value }) => value },
                   { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
@@ -119,7 +119,7 @@ export const MailFilters = Html.component({
                               label: common.remove,
                               icon: "delete",
                               isBad: true,
-                              doubt: { question: own.question(value), consequence: own.consequence },
+                              doubt: { question: own.question(value) },
                             },
                           ],
                         },

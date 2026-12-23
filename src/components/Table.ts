@@ -14,8 +14,6 @@ export interface Column<A, C> {
   readonly cell: (row: A) => C;
   /** Numbers stand at the end, so that their digits are below each other. */
   readonly isNumber?: boolean;
-  /** Its name stands before each cell on a narrow screen, which has no head. One date or amount among others needs that. */
-  readonly needsName?: boolean;
 }
 
 type Cell<M> = View.Children<M>[number];
@@ -45,6 +43,8 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
+  // On a narrow screen it stands beside the name of its row. What can be done with the row stands below.
+  const last = Option.getOrUndefined(Array.findLastIndex(all, ({ name }) => name !== null));
   return empty !== undefined && Array.isReadonlyArrayEmpty(rows)
     ? Empty(h, { ...empty, text: empty.text ?? common.nothing })
     : h.div.class("scroll").children(
@@ -68,8 +68,9 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                 ...Array.map(all, (column, index) =>
                   (index === 0 ? h.th.attr("scope", "row") : h.td)
                     .key(`${index}`)
-                    .class(column.isNumber && "number")
-                    .attr("data-name", column.needsName === true ? (column.name ?? undefined) : undefined)
+                    .class(column.isNumber && "number", index > 0 && index === last && "cell-beside")
+                    // A narrow window has no head. There the name of the column stands before the cell.
+                    .attr("data-name", column.name ?? undefined)
                     .children(column.cell(row)),
                 ),
               ),

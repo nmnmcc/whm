@@ -11,7 +11,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { worked } from "#components/Projects";
 import { Part } from "#components/Record";
-import { Badge, Day } from "#components/Show";
+import { Status, Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProjectId, ProjectTaskId } from "#domain/Ids";
@@ -147,7 +147,7 @@ export const ProjectTasks = Html.component({
             props: {
               label: own.add,
               icon: "add",
-              look: "plain",
+              look: "text",
               href: StaffRoute.Project.href({ params, search: { edit: "new" } }),
             },
           }),
@@ -165,17 +165,16 @@ export const ProjectTasks = Html.component({
                   h.div
                     .class("row faint small")
                     .children(
-                      task.doneAt !== null && Badge(h, "quiet", shown.done),
+                      task.doneAt !== null && Status(h, "quiet", shown.done),
                       task.assignee?.name ?? own.nobody,
                       task.dueOn !== null && Day(h, words, task.dueOn),
-                      Option.exists(running, (entry) => entry.taskId === task.id) && Badge(h, "warn", own.running),
+                      Option.exists(running, (entry) => entry.taskId === task.id) && Status(h, "warn", own.running),
                     ),
                 ),
             },
             {
               name: shown.duration,
               isNumber: true,
-              needsName: true,
               cell: ({ minutes }) => minutes > 0 && worked(words, minutes),
             },
             {
@@ -187,14 +186,14 @@ export const ProjectTasks = Html.component({
                     props: {
                       subject: { id, taskId: task.id, isDone: task.doneAt === null },
                       label: task.doneAt === null ? own.tick : own.reopen,
-                      look: "plain",
+                      look: "text",
                     },
                   }),
                   task.doneAt === null &&
                     Option.isNone(running) &&
                     StartButton(h, {
                       key: task.id,
-                      props: { subject: { id, taskId: task.id }, label: own.start, look: "plain" },
+                      props: { subject: { id, taskId: task.id }, label: own.start, look: "text" },
                     }),
                 ),
             },
@@ -214,20 +213,17 @@ export const ProjectTasks = Html.component({
                       up: swapped(tasks, index, -1),
                       down: swapped(tasks, index, 1),
                     },
-                    entries: Array.filter(
-                      [
-                        index > 0 && { name: "up", label: common.moveUp, icon: "arrow_upward" },
-                        index < tasks.length - 1 && { name: "down", label: common.moveDown, icon: "arrow_downward" },
-                        {
-                          name: "remove",
-                          label: common.remove,
-                          icon: "delete",
-                          isBad: true,
-                          doubt: { question: own.removeQuestion(task.title), consequence: own.removeConsequence },
-                        },
-                      ],
-                      (entry) => entry !== false,
-                    ),
+                    entries: [
+                      index > 0 && { name: "up", label: common.moveUp, icon: "up" },
+                      index < tasks.length - 1 && { name: "down", label: common.moveDown, icon: "down" },
+                      {
+                        name: "remove",
+                        label: common.remove,
+                        icon: "delete",
+                        isBad: true,
+                        doubt: { question: own.removeQuestion(task.title), consequence: own.removeConsequence },
+                      },
+                    ],
                   },
                 });
               },

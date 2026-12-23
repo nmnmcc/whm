@@ -101,16 +101,14 @@ export const Projects = Html.component({
                     { name: own.state, cell: ({ status }) => ProjectBadge(h, words, status) },
                     {
                       name: own.assignee,
-                      needsName: true,
                       cell: ({ assignee }) =>
                         assignee === null ? h.span.class("faint").children(own.nobody) : assignee.name,
                     },
                     {
                       name: messages.common.project.dueOn,
-                      needsName: true,
                       cell: ({ dueOn }) => dueOn !== null && Day(h, words, dueOn),
                     },
-                    { name: own.progress, cell: ({ id, progress }) => ProgressOf(h, words, id, progress) },
+                    { name: own.progress, cell: ({ progress }) => ProgressOf(h, words, progress) },
                   ],
                 }),
                 Pager(h, words, before, nextOf(found), (more) =>

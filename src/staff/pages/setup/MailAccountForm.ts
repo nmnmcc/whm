@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { gathered } from "#domain/Completed";
 import { MailAccountId } from "#domain/Ids";
@@ -103,12 +103,12 @@ export const AccountState = <M>(
   { departmentId, isOpen, sends, trouble }: MailAccountView,
 ) =>
   trouble !== null
-    ? Badge(h, "bad", own.failing)
+    ? Status(h, "bad", own.failing)
     : !isOpen
-      ? Badge(h, "warn", own.waits)
+      ? Status(h, "warn", own.waits)
       : departmentId !== null || sends
-        ? Badge(h, "good", own.working)
-        : Badge(h, "quiet", own.unused);
+        ? Status(h, "good", own.working)
+        : Status(h, "quiet", own.unused);
 
 export const MailAccountInputs = <M>(
   h: Html.H<M>,
@@ -118,11 +118,14 @@ export const MailAccountInputs = <M>(
   {
     back,
     departments,
+    isWaiting = false,
     site,
   }: {
     /** Who may get its mails as tickets, or nothing if the account is only there to send. */
     readonly departments: ReadonlyArray<typeof DepartmentView.Type> | null;
     readonly site: Pick<SiteView, "url">;
+    /** Whether the provider is asked first, which matters more than what stands here. */
+    readonly isWaiting?: boolean;
     /** Where the page is without the form for a new account. One that is there already has nothing. */
     readonly back?: string;
   },
@@ -205,7 +208,7 @@ export const MailAccountInputs = <M>(
           options: Array.map(Struct.keys(blanks), (value) => ({ value, label: serviceLabel({ setup }, value) })),
         },
       ),
-    fields.text(fields.cell("address"), { label: own.address, hint: own.addressHint, type: "email" }),
+    fields.text(fields.cell("address"), { label: own.address, type: "email" }),
     hasConsent &&
       h.div
         .class("notice stack")
@@ -216,11 +219,12 @@ export const MailAccountInputs = <M>(
       isStored: !isNew,
     }),
   ] as const;
-  const save = back === undefined ? fields.save() : fields.finish(words.messages.common.save, back);
-  if (departments === null) return fields.form(...account, h.p.class("group-hint").children(own.tried), save);
+  const save =
+    back === undefined ? fields.save(isWaiting ? "side" : "main") : fields.finish(words.messages.common.save, back);
+  if (departments === null) return fields.form(...account, save);
 
   return fields.sheet(
-    fields.group("account", { label: own.account, hint: own.tried }, ...account),
+    fields.group("account", { label: own.account }, ...account),
     fields.group(
       "purpose",
       { label: own.purpose },

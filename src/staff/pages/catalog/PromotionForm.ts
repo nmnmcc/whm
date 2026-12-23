@@ -97,13 +97,13 @@ export const PromotionInputs = <M>(
       .children(
         fields.select(
           { path: "discount.currency", value: discount.currency, set: (code) => put({ ...discount, currency: code }) },
-          { label: own.currency, hint: own.currencyHint, options: currencies(words, offered) },
+          { label: own.currency, options: currencies(words, offered) },
         ),
         currency._tag === "Some" &&
           fields.amount(
             { path: "discount.amount", value: discount.amount, set: (value) => put({ ...discount, amount: value }) },
             currency.value,
-            { label: own.amount, hint: discount._tag === "Override" ? own.overrideHint : undefined },
+            { label: own.amount },
           ),
       );
   };
@@ -139,8 +139,7 @@ export const PromotionInputs = <M>(
           fields.optionalDay(fields.cell("endsOn"), { label: own.endsOn }),
         ),
       // There is no setup fee but the first.
-      discount._tag !== "FreeSetup" &&
-        fields.checkbox(fields.cell("recurring"), { label: own.recurring, hint: own.recurringHint }),
+      discount._tag !== "FreeSetup" && fields.checkbox(fields.cell("recurring"), { label: own.recurring }),
       discount._tag !== "FreeSetup" &&
         recurring &&
         fields.optionalInteger(fields.cell("renewals"), { label: own.renewals, none: own.allRenewals }),
@@ -152,11 +151,11 @@ export const PromotionInputs = <M>(
       fields.checkbox(fields.cell("newCustomersOnly"), { label: own.newCustomersOnly }),
       ProductChecks(h, words, texts, fields, fields.cell("products"), shelves, {
         label: texts.catalog.forProducts,
-        hint: own.productsHint,
+        hint: own.noneMeansAll,
       }),
       fields.checks(fields.cell("cycles"), {
         label: own.cycles,
-        hint: own.cyclesHint,
+        hint: own.noneMeansAll,
         // What is free anyway needs no discount.
         options: pipe(
           Cycle.literals,
@@ -165,9 +164,7 @@ export const PromotionInputs = <M>(
         ),
       }),
     ),
-    h.section
-      .class("form")
-      .children(fields.area(fields.cell("notes"), { label: own.notes, hint: own.notesHint, rows: 2 })),
+    h.section.class("form").children(fields.area(fields.cell("notes"), { label: own.notes, rows: 2 })),
     fields.save(),
   );
 };

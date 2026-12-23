@@ -1,4 +1,3 @@
-import { Icon } from "@nmnmcc/material/Icon";
 /** What an administrator says about themselves. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -9,6 +8,7 @@ import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import { enclosing, Enclosures, Files } from "#components/Files";
 import * as Form from "#components/Form";
+import { Icon } from "#components/Icon";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -96,11 +96,11 @@ export const Profile = Html.component({
               h.section.class("stack").children(
                 h.div.class("row").children(
                   visit.session.picture === null
-                    ? h.span.class("portrait").children(Icon(h, "account_circle"))
+                    ? h.span.class("portrait").children(Icon(h, "customer"))
                     : h.img.class("portrait").attrs({ src: portraitAt(visit.site, visit.session.picture), alt: "" }),
                   visit.session.picture !== null &&
                     RemoveButton(h, {
-                      props: { subject: null, label: own.pictureRemove, look: "plain" },
+                      props: { subject: null, label: own.pictureRemove, look: "text" },
                       onEmit: { Done: () => Message.Saved() },
                     }),
                 ),
@@ -114,7 +114,7 @@ export const Profile = Html.component({
                     const fields = Fields.of(h, words, form);
                     return fields.form(
                       fields.files(fields.cell("enclosures"), { label: own.picture, hint: own.pictureHint }),
-                      fields.submit(own.pictureSave),
+                      fields.submit(own.pictureSave, "side"),
                     );
                   },
                 }),
@@ -145,7 +145,6 @@ export const Profile = Html.component({
                     visit.may("support") &&
                       fields.writing(signature, {
                         label: own.signature,
-                        hint: own.signatureHint,
                         rows: 3,
                         isOwn: true,
                         ready: [

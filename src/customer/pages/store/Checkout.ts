@@ -2,13 +2,13 @@
  * The order itself: who places it, what is asked about what is in it, how it is paid, and the button that places it. It is
  * one page for everybody. Somebody new says who they are in place of signing in.
  */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Match, Option, Redacted, Result, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { WrittenAddress } from "#components/Address";
+import { LinkButton } from "#components/Button";
 import { explain } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -432,6 +432,7 @@ export const Checkout = Html.component({
             h.div(
               LinkButton(h, {
                 label: titles.SignIn,
+                look: "main",
                 href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
               }),
             ),
@@ -452,11 +453,11 @@ export const Checkout = Html.component({
               h.div.class("row").children(
                 LinkButton(h, {
                   label: titles.Register,
+                  look: "main",
                   href: CustomerRoute.Register.href({ search: { next: here } }),
                 }),
                 LinkButton(h, {
                   label: own.account.known,
-                  color: "outlined",
                   href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
                 }),
               ),
@@ -473,6 +474,7 @@ export const Checkout = Html.component({
                 h.div(
                   LinkButton(h, {
                     label: titles.Accounts,
+                    look: "main",
                     href: CustomerRoute.Accounts.href({ search: { next: here } }),
                   }),
                 ),

@@ -72,7 +72,6 @@ export const TicketStatuses = Html.component({
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { statuses: own, succession } = texts.support;
       const { edit, remove } = h.props.route.search;
       const saved = { Sent: () => Message.Saved() };
       return Page(h, {
@@ -83,7 +82,6 @@ export const TicketStatuses = Html.component({
             h.reads,
             { title: page.title(h.h1), statuses: h.queries.statuses, edit, remove },
             {
-              about: { ...own, successorHint: succession.successorHint },
               nameOf: (status) => statusName(words, status),
               badge: (status) => TicketBadge(h, words, status),
               meanings: { all: TicketMeaning.literals, of: meaningsOf, names: words.messages.vocabulary.ticketMeaning },

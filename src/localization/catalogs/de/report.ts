@@ -7,154 +7,136 @@ export const report: Messages["report"] = {
   report: {
     forecast: {
       title: "Erwartete Verlängerungen",
-      about:
-        "Was aktive Dienste, Zusatzleistungen und Domains, die sich verlängern, in den nächsten zwölf Monaten einbringen, nach dem Monat ihrer Fälligkeit, wie vereinbart und abzüglich der Rabatte von Kundengruppen. Dienste, deren Kündigung beantragt ist, sind nicht enthalten.",
+      about: "Verlängerungen der nächsten zwölf Monate nach Fälligkeitsmonat, abzüglich Gruppenrabatten",
     },
     year_on_year: {
       title: "Vergleich mit dem Vorjahr",
-      about:
-        "Nettoeinnahmen, neue Kundenkonten und Bestellungen jedes Monats neben demselben Monat ein Jahr zuvor. Kundenkonten und ihre Bestellungen zählen in der Währung des Kunden.",
+      about: "Nettoeinnahmen, neue Kundenkonten und Bestellungen nach Monat, neben dem Vorjahr",
     },
     countries: {
       title: "Kundenkonten nach Land",
-      about:
-        "Nicht geschlossene Kundenkonten nach dem Land ihrer Adresse: wie viele davon einen aktiven Dienst haben und wie viele aktive Dienste es gibt. Zusatzleistungen zählen nicht mit.",
+      about: "Offene Kundenkonten und aktive Dienste nach Land",
     },
     origins: {
-      title: "Woher die Kundschaft kommt",
-      about:
-        "Kundenkonten, die im Zeitraum eröffnet wurden, nach Monat und nach der Antwort auf das Zusatzfeld, das fragt, wie man Sie gefunden hat. Konten ohne Antwort werden als solche gezählt. Solange kein Feld danach fragt, bleibt der Bericht leer.",
+      title: "Herkunft der Kundschaft",
+      about: "Neue Kundenkonten nach Monat und angegebener Herkunft",
     },
     lifetimes: {
       title: "Laufzeit von Diensten",
-      about:
-        "Wie viele Dienste, Zusatzleistungen und Domains noch laufen und wie viele beendet sind, nach Produkt oder Domainendung und Abrechnungszeitraum, und wie viele Monate die beendeten liefen, im Durchschnitt und im Median: von ihrer Registrierung bis zu dem Tag, an dem sie endeten. Was nie lief, etwa aus einer stornierten Bestellung, ist nicht enthalten.",
+      about: "Laufende und beendete Dienste, Zusatzleistungen und Domains, mit Laufzeit in Monaten bis zum Ende",
     },
     daily: {
       title: "Arbeit nach Tagen",
-      about:
-        "Aufgegebene und angenommene Bestellungen, ausgestellte und bezahlte Rechnungen, eröffnete und beantwortete Anfragen sowie Kündigungsanträge an jedem Tag.",
+      about: "Bestellungen, Rechnungen, Anfragen und Kündigungsanträge nach Tag",
     },
     income: {
       title: "Einnahmen nach Monat",
-      about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter.",
+      about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter",
     },
     gateways: {
       title: "Einnahmen nach Zahlungsart",
-      about: "Eingegangene Zahlungen, Erstattungen und Gebühren für jede Zahlungsart.",
+      about: "Eingegangene Zahlungen, Erstattungen und Gebühren nach Zahlungsmittel",
     },
     products: {
       title: "Verkäufe nach Produkt",
-      about:
-        "Im Zeitraum bestellte Dienste und was für Dienste des Produkts einschließlich Zusatzleistungen und Upgrades bezahlt wurde. Steuern, die zum Preis hinzukommen, sind nicht enthalten.",
+      about: "Bestellte Dienste und bezahlte Beträge nach Produkt, ohne hinzugerechnete Steuern",
     },
     recurring: {
       title: "Monatlich wiederkehrender Umsatz",
-      about:
-        "Was aktive Dienste, Zusatzleistungen und Domains pro Monat einbringen, unabhängig vom Abrechnungszeitraum.",
+      about: "Aktive Dienste, Zusatzleistungen und Domains, auf den Monat umgerechnet",
     },
     taxes: {
       title: "Steuern",
-      about:
-        "Steuern auf Bezahltes, nach dem Tag der Zahlung. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
+      about: "Steuern auf bezahlte Rechnungen nach Zahlungstag; Korrekturen an ihrem eigenen Tag",
     },
     tax_by_country: {
       title: "Steuern nach Land",
-      about:
-        "Steuern auf Rechnungen, die im Zeitraum bezahlt wurden, nach Land und Steuersatz, wie sie die einzige Anlaufstelle (OSS) der Europäischen Union verlangt. Die Umkehrung der Steuerschuld hat einen eigenen Bericht. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
+      about: "Steuern auf bezahlte Rechnungen nach Land und Steuersatz, für die einzige Anlaufstelle der EU (OSS)",
     },
     reverse_charge: {
       title: "Umkehrung der Steuerschuld",
-      about:
-        "Was Unternehmen in anderen Ländern im Zeitraum bezahlt haben und selbst versteuern, nach USt-IdNr., wie es die Zusammenfassende Meldung verlangt. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
+      about: "Zahlungen von Unternehmen in anderen Ländern nach USt-IdNr., für die Zusammenfassende Meldung",
     },
     aging: {
       title: "Unbezahlte Rechnungen",
-      about: "Was noch zu zahlen ist, danach geordnet, wie lange es überfällig ist.",
+      about: "Offene Beträge nach Dauer der Überfälligkeit",
     },
     customers: {
       title: "Neue Kundenkonten und Bestellungen",
-      about:
-        "Wie viele Konten eröffnet wurden, wie viele davon heute einen aktiven Dienst haben und wie viele Bestellungen eingingen.",
+      about: "Registrierungen, davon heute mit aktivem Dienst, und Bestellungen",
     },
     top_customers: {
       title: "Umsatzstärkste Kundenkonten",
-      about:
-        "Die 100 Konten mit den höchsten Zahlungen. Beträge in verschiedenen Währungen werden zu Ihren Wechselkursen verglichen.",
+      about: "Die 100 Kundenkonten mit den höchsten Zahlungen, zu den festgelegten Wechselkursen",
     },
-    credit: { title: "Guthaben", about: "Geld, das Sie für Ihre Kundschaft verwahren, bis es verbraucht ist." },
-    promotions: { title: "Aktionen", about: "Bestellungen mit einem Aktionscode." },
+    credit: { title: "Guthaben", about: "Nicht verbrauchtes Guthaben der Kundschaft" },
+    promotions: { title: "Aktionen", about: "Bestellungen mit einem Aktionscode" },
     affiliates: {
       title: "Partnerprogramm",
-      about: "Wen Ihre Partnerinnen und Partner vermittelt und was sie damit verdient haben.",
+      about: "Geworbene Kundenkonten und Provisionen nach Partner",
     },
-    cancellations: { title: "Kündigungen", about: "Welche Dienste gekündigt wurden und warum." },
-    domains: { title: "Ablaufende Domains", about: "Domains, die innerhalb von 60 Tagen ablaufen." },
+    cancellations: { title: "Kündigungen", about: "Dienste mit Kündigungsantrag und die Gründe" },
+    domains: { title: "Ablaufende Domains", about: "Domains, die innerhalb von 60 Tagen ablaufen" },
     domain_notices: {
       title: "Ablaufhinweise",
-      about:
-        "Wer wann darüber benachrichtigt wurde, dass eine Domain abläuft oder abgelaufen ist, als Nachweis für Registries. Tage vor dem Ablauf sind negativ.",
+      about: "Ablaufhinweise nach Empfang und Tag, als Nachweis für Registries; Tage vor Ablauf sind negativ",
     },
     hosted_domains: {
       title: "Gehostete Domains",
-      about:
-        "Wohin die Namen gehosteter Domains bei der letzten Prüfung führten und welche Zertifikate ihre Websites zeigten – die, die Aufmerksamkeit brauchen, zuerst.",
+      about: "Adressen und Zertifikate gehosteter Domains bei der letzten Prüfung, Probleme zuerst",
     },
     servers: {
       title: "Serverauslastung",
-      about:
-        "Wie viele Dienste auf jedem Server laufen und was sie im Monat einbringen und der Server kostet, in Ihrer Währung.",
+      about: "Dienste, Einnahmen und Kosten im Monat nach Server, in der Standardwährung",
     },
     usage: {
       title: "Vollste Konten",
       about:
-        "Was jeder laufende Dienst verbraucht hat, als sein Panel zuletzt gefragt wurde, in der vergangenen Woche. Größen in Megabyte, Anteile an den Limits.",
+        "Verbrauch laufender Dienste bei der letzten Abfrage der vergangenen Woche, in Megabyte und als Anteil der Limits",
     },
     support: {
       title: "Support nach Abteilung",
-      about: "Im Zeitraum eröffnete Anfragen und wie schnell und wie gut sie beantwortet wurden.",
+      about: "Im Zeitraum eröffnete Anfragen, mit Antwortzeit und Bewertung",
     },
     tags: {
       title: "Anfragen nach Schlagwort",
-      about: "Im Zeitraum eröffnete Anfragen nach den Schlagwörtern, die sie heute haben.",
+      about: "Im Zeitraum eröffnete Anfragen, nach heutigen Schlagwörtern",
     },
     scores: {
       title: "Meinungen zum Team",
-      about: "Wie gut die Hilfe jedes Teammitglieds war, nach den Angaben der Kundschaft zu geschlossenen Anfragen.",
+      about: "Durchschnittliche Bewertung nach Teammitglied zu geschlossenen Anfragen",
     },
-    opinions: { title: "Meinungen zu Anfragen", about: "Was die Kundschaft zu geschlossenen Anfragen gesagt hat." },
+    opinions: {
+      title: "Meinungen zu Anfragen",
+      about: "Bewertungen und Kommentare der Kundschaft zu geschlossenen Anfragen",
+    },
     answers: {
       title: "Antworten pro Teammitglied",
-      about:
-        "Was jedes Teammitglied der Kundschaft in jedem Monat geantwortet hat, und in wie vielen Anfragen. Interne Notizen zählen nicht.",
+      about: "Antworten an die Kundschaft nach Teammitglied und Monat, ohne interne Notizen",
     },
     low_scores: {
       title: "Schlechte Bewertungen",
-      about:
-        "Bewertungen von eins oder zwei nach dem Schließen einer Anfrage, mit der letzten Antwort des bewerteten Teammitglieds.",
+      about: "Bewertungen von eins oder zwei, mit der letzten Antwort",
     },
     suspended: {
       title: "Gesperrte Dienste",
-      about: "Dienste, die jetzt gesperrt sind, mit dem Grund, die am längsten gesperrten zuerst.",
+      about: "Derzeit gesperrte Dienste mit Grund, längste Sperre zuerst",
     },
     credit_given: {
       title: "Gutgeschriebenes Guthaben",
-      about:
-        "Was an jedem Tag dem Guthaben von Konten zugeflossen ist, und warum. Was davon verwendet wurde, ist nicht enthalten.",
+      about: "Den Konten gutgeschriebenes Guthaben nach Tag, mit Grund",
     },
     projects: {
       title: "Projekte",
-      about: "Im Zeitraum begonnene Projekte, wie weit sie sind und wie lange daran gearbeitet wurde.",
+      about: "Im Zeitraum begonnene Projekte, mit Fortschritt und Arbeitszeit",
     },
     project_time: {
       title: "Arbeitszeit",
-      about:
-        "Im Zeitraum an Projekten geleistete Arbeitszeit, nach Person und Projekt, und wie viel davon abgerechnet wurde.",
+      about: "Arbeitszeit im Zeitraum nach Person und Projekt, und der abgerechnete Teil",
     },
     project_money: {
       title: "Einnahmen aus Projekten",
-      about:
-        "Was die Kundschaft im Zeitraum für Arbeitszeit an Projekten bezahlt hat, abzüglich der Rechnungskorrekturen.",
+      about: "Bezahlt für Arbeitszeit an Projekten, abzüglich Rechnungskorrekturen",
     },
   },
   column: {
@@ -323,6 +305,6 @@ export const report: Messages["report"] = {
   answer: { yes: "Ja", no: "Nein" },
   unanswered: "Keine Antwort",
   everyYears: (years) => plural(years, { one: "Jährlich", other: `Alle ${years.text} Jahre` }),
-  perCurrency: "Beträge sind nach Währung aufgeführt und werden nicht über Währungen hinweg addiert.",
-  converted: "Summe, umgerechnet zu Ihren Wechselkursen",
+  perCurrency: "Beträge je Währung, nicht addiert",
+  converted: "Summe, umgerechnet zu den festgelegten Wechselkursen",
 };

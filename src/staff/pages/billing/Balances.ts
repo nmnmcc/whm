@@ -79,13 +79,12 @@ export const Balances = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              about: own.intro,
               actions: [RefreshButton(h, { props: { subject: null, label: own.refresh } })],
             }),
             Loaded(h, words, h.queries.balances, (all) =>
               Array.isReadonlyArrayNonEmpty(all)
                 ? h.div.class("stack stack-l").children(...Array.map(all, provider))
-                : Empty(h, { icon: "account_balance", text: own.none }),
+                : Empty(h, { text: own.none }),
             ),
           ),
       });

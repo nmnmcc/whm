@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { ProductGroupView } from "#domain/ProductGroups";
 import type { ProductEntry } from "#domain/Products";
@@ -72,12 +72,12 @@ export const ProductState = <M>(
   { hidden, retired, stock }: Pick<ProductEntry, "hidden" | "retired" | "stock">,
 ) =>
   retired
-    ? Badge(h, "quiet", texts.retired)
+    ? Status(h, "quiet", texts.retired)
     : stock === 0
-      ? Badge(h, "bad", texts.soldOut)
+      ? Status(h, "bad", texts.soldOut)
       : hidden
-        ? Badge(h, "warn", texts.hidden)
-        : Badge(h, "good", texts.onSale);
+        ? Status(h, "warn", texts.hidden)
+        : Status(h, "good", texts.onSale);
 
 /** A choice of products, which stand below their groups as in the store. */
 export const ProductChecks = <M, Whole extends object>(

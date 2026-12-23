@@ -61,7 +61,7 @@ export const missingPage: Sheet = {
       { labels: texts.en.labels, language: "en" },
       h.main
         .id("content")
-        .class("calm missing")
+        .class("missing")
         .attr("tabindex", "-1")
         .children(
           h.h1.class("poster").children(texts.en.missing.title),

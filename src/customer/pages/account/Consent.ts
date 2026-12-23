@@ -106,14 +106,13 @@ export const Consent = Html.component({
                     h.p
                       .class("faint")
                       .children(h.a.attrs({ href: address.href, rel: "external noreferrer" }).children(address.host)),
-                    h.p(own.hint),
                     h.div.class("row").children(
                       AllowButton(h, {
                         props: { subject: request, label: own.allow },
                         onEmit: { Done: ({ result }) => Answered.Onward(result) },
                       }),
                       DenyButton(h, {
-                        props: { subject: request, label: own.deny, look: "plain" },
+                        props: { subject: request, label: own.deny, look: "text" },
                         onEmit: { Done: ({ result }) => Answered.Onward(result) },
                       }),
                     ),

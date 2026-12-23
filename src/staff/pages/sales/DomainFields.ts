@@ -55,7 +55,7 @@ export const DomainFields = <M, Whole extends object>(
         set: (agreed) => extras.set(agreed === null ? others : [...others, { extra, agreed }]),
       },
       currency,
-      { label: own.extraPrice(vocabulary.domainExtra[extra]), hint: own.extraPriceHint },
+      { label: own.extraPrice(vocabulary.domainExtra[extra]), hint: sales.agreedHint },
     );
   };
   return {
@@ -68,7 +68,6 @@ export const DomainFields = <M, Whole extends object>(
         isInternational(name) &&
         fields.optionalSelect(Form.at(record, "language"), {
           label: own.language,
-          hint: own.languageHint,
           none: own.noLanguage,
           options: nameLanguages(words),
         }),
@@ -86,7 +85,7 @@ export const DomainFields = <M, Whole extends object>(
       premium !== null &&
         fields.decimal(
           { ...renewal, value: renewal.value ?? noNumber },
-          { label: own.premiumRenewal, hint: own.premiumHint, unit: premium.currency },
+          { label: own.premiumRenewal, unit: premium.currency },
         ),
       // Only what the registrar offers, and what the domain has already.
       ...Array.map(
@@ -100,13 +99,13 @@ export const DomainFields = <M, Whole extends object>(
     ],
     dates: [
       fields.optionalDay(Form.at(record, "expiresOn"), { label: domains.expiresOn }),
-      fields.day(Form.at(record, "nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
+      fields.day(Form.at(record, "nextDue"), { label: sales.nextDue }),
     ],
     registrant: fields.group(
       "registrant",
       { label: own.registrant },
       RegistrantFields(h, words, fields, Form.at(record, "registrant")),
     ),
-    notes: fields.area(Form.at(record, "notes"), { label: sales.notes, hint: sales.notesHint }),
+    notes: fields.area(Form.at(record, "notes"), { label: sales.notes }),
   };
 };

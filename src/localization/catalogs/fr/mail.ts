@@ -642,7 +642,7 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description} : ${amount}`,
   changed: (what, before, after) => `${what} : ${before} → ${after}`,
   findings: { taken: "Repris :", open: "En attente de votre décision :", more: "La page en montre d’autres." },
-  fault: "Une erreur s’est produite dans wsctl. Le journal du programme en donne la cause.",
+  fault: "Erreur dans wsctl ; détails dans le journal du programme",
   renewal: {
     automatic: (price) => `Il sera renouvelé dès que le renouvellement sera payé. Le renouvellement coûte ${price}.`,
     paid: "Le renouvellement est payé et sera effectué. Vous n’avez rien à faire.",
@@ -650,6 +650,29 @@ export const mail: Messages["mail"] = {
   },
   unsubscribe:
     "Vous recevez ce message parce que vous avez demandé nos actualités et nos offres. Vous pouvez vous désabonner ici :",
+  signInChange: {
+    password: "Votre mot de passe a été modifié",
+    authenticator_added: "Une application d’authentification a été configurée",
+    authenticator_removed: "L’application d’authentification a été retirée",
+    passkey_added: "Une clé d’accès a été ajoutée",
+    passkey_removed: "Une clé d’accès a été retirée",
+    identity_added: "Un compte d’un autre service a été associé. Vous pouvez vous connecter avec.",
+    identity_removed: "Un compte d’un autre service a été dissocié",
+    application_allowed:
+      "Une de nos applications sait désormais qui vous êtes quand vous vous y connectez avec vos identifiants d’ici. Vous pouvez retirer cette autorisation dans « Connexion et sécurité ».",
+    recovery_codes: "De nouveaux codes de récupération ont été créés. Les anciens ne sont plus valables.",
+    recovery_code_used: "Une connexion a eu lieu avec l’un de vos codes de récupération",
+    second_steps_removed:
+      "La connexion en deux étapes a été retirée pour vous : votre mot de passe seul suffit désormais.",
+  },
+  disputeOutcome: {
+    won: "Le litige est gagné. L’argent vous reste acquis.",
+    takenBack:
+      "Le litige est perdu. Le paiement est sorti des comptes, et les factures qu’il a réglées sont de nouveau à payer.",
+    refunded:
+      "Le litige est perdu. Le prestataire de paiement rend l’argent, ce qui est comptabilisé comme un remboursement.",
+    left: "Le litige est perdu, mais le paiement figure encore dans les comptes : une partie a déjà été rendue, le client n’en a repris qu’une partie, ou le crédit qui en est issu est dépensé. Décidez sur le paiement de ce qu’il en advient.",
+  },
   sample: {
     customer: "Camille Martin",
     message: "Merci pour votre message.\n\nNous avons vérifié, et tout fonctionne de nouveau.",

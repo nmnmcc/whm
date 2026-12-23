@@ -7,143 +7,127 @@ export const report: Messages["report"] = {
   report: {
     forecast: {
       title: "Renovações previstas",
-      about:
-        "Quanto os serviços, adicionais e domínios ativos que se renovam vão render nos próximos doze meses, pelo mês de vencimento, conforme o combinado e com o desconto dos grupos de clientes. Serviços cujo cancelamento o cliente pediu não estão incluídos.",
+      about: "Renovações dos próximos doze meses por mês de vencimento, com o desconto dos grupos",
     },
     year_on_year: {
       title: "Comparação com o ano anterior",
-      about:
-        "Receita líquida, novos clientes e pedidos de cada mês ao lado do mesmo mês um ano antes. Os clientes e seus pedidos contam na moeda do cliente.",
+      about: "Receita líquida, novos clientes e pedidos por mês, ao lado do ano anterior",
     },
     countries: {
       title: "Clientes por país",
-      about:
-        "Contas que não estão encerradas, pelo país do endereço: quantas delas têm um serviço ativo e quantos serviços ativos existem. Os adicionais não são contados.",
+      about: "Contas abertas e serviços ativos por país",
     },
     origins: {
-      title: "De onde vêm os clientes",
-      about:
-        "Clientes que se cadastraram no período, por mês e pela resposta ao campo personalizado que pergunta como encontraram você. Quem não respondeu é contado como tal. Enquanto nenhum campo fizer essa pergunta, o relatório fica vazio.",
+      title: "Origem dos clientes",
+      about: "Novos clientes por mês e origem informada",
     },
     lifetimes: {
       title: "Duração dos serviços",
-      about:
-        "Quantos serviços, adicionais e domínios ainda estão ativos e quantos terminaram, por produto ou extensão de domínio e ciclo de cobrança, e quantos meses duraram os que terminaram, em média e pela mediana: do registro até o dia em que terminaram. O que nunca funcionou, como um pedido cancelado, não está incluído.",
+      about: "Serviços, adicionais e domínios ativos ou terminados, e os meses até o fim",
     },
     daily: {
       title: "Trabalho por dia",
-      about:
-        "Pedidos feitos e aceitos, faturas emitidas e pagas, chamados abertos e respondidos, e pedidos de cancelamento de cada dia.",
+      about: "Pedidos, faturas, chamados e pedidos de cancelamento por dia",
     },
     income: {
       title: "Receita por mês",
-      about: "Pagamentos recebidos, reembolsos e tarifas dos provedores de pagamento.",
+      about: "Pagamentos recebidos, reembolsos e tarifas dos provedores de pagamento",
     },
     gateways: {
       title: "Receita por forma de pagamento",
-      about: "Pagamentos recebidos, reembolsos e tarifas de cada forma de pagamento.",
+      about: "Pagamentos recebidos, reembolsos e tarifas por forma de pagamento",
     },
     products: {
       title: "Vendas por produto",
-      about:
-        "Serviços contratados no período e o que foi pago pelos serviços do produto, com seus adicionais e upgrades. Impostos acrescentados ao preço não estão incluídos.",
+      about: "Serviços contratados e valores pagos por produto, sem impostos acrescentados",
     },
     recurring: {
       title: "Receita recorrente mensal",
-      about: "Quanto os serviços, adicionais e domínios ativos rendem por mês, seja qual for o ciclo de cobrança.",
+      about: "Serviços, adicionais e domínios ativos, convertidos em valor mensal",
     },
     taxes: {
       title: "Impostos",
-      about:
-        "Impostos sobre faturas pagas, pela data do pagamento. O que corrige uma fatura paga conta na sua própria data.",
+      about: "Impostos de faturas pagas por data do pagamento; correções na própria data",
     },
     tax_by_country: {
       title: "Impostos por país",
-      about:
-        "Impostos sobre faturas pagas no período, por país do comprador e alíquota, como pede o balcão único (OSS) da União Europeia. A autoliquidação tem um relatório próprio. O que corrige uma fatura paga conta na sua própria data.",
+      about: "Impostos de faturas pagas por país do comprador e alíquota, para o balcão único (OSS) da UE",
     },
     reverse_charge: {
       title: "Autoliquidação do IVA",
-      about:
-        "O que empresas de outros países pagaram no período e cujo imposto elas mesmas devem, por número de IVA, como pede a declaração recapitulativa. O que corrige uma fatura paga conta na sua própria data.",
+      about: "Valores pagos por empresas de outros países por número de IVA, para a declaração recapitulativa",
     },
-    aging: { title: "Faturas em aberto", about: "O que ainda falta pagar, conforme o tempo de atraso." },
+    aging: { title: "Faturas em aberto", about: "Valores em aberto por tempo de atraso" },
     customers: {
       title: "Novos clientes e pedidos",
-      about: "Quantas contas foram criadas, quantas têm um serviço ativo hoje e quantos pedidos foram feitos.",
+      about: "Cadastros, os que têm serviço ativo hoje, e pedidos",
     },
     top_customers: {
       title: "Principais clientes",
-      about:
-        "Os 100 clientes que mais pagaram. Valores em moedas diferentes são comparados pelas suas taxas de câmbio.",
+      about: "Os 100 clientes com os maiores pagamentos, pelas taxas de câmbio definidas",
     },
-    credit: { title: "Saldos de crédito", about: "Dinheiro que você guarda para os clientes até que o usem." },
-    promotions: { title: "Promoções", about: "Pedidos feitos com um código promocional." },
-    affiliates: { title: "Afiliados", about: "Quem seus afiliados trouxeram e quanto ganharam com isso." },
-    cancellations: { title: "Cancelamentos", about: "Quais serviços os clientes pediram para encerrar e por quê." },
-    domains: { title: "Domínios a expirar", about: "Domínios que expiram em até 60 dias." },
+    credit: { title: "Saldos de crédito", about: "Crédito de clientes ainda não gasto" },
+    promotions: { title: "Promoções", about: "Pedidos com código promocional" },
+    affiliates: { title: "Afiliados", about: "Clientes indicados e comissões por afiliado" },
+    cancellations: { title: "Cancelamentos", about: "Serviços com pedido de cancelamento, e os motivos" },
+    domains: { title: "Domínios a expirar", about: "Domínios que expiram em 60 dias" },
     domain_notices: {
       title: "Avisos de expiração",
       about:
-        "Quem foi avisado, e quando, de que um domínio vai expirar ou expirou, como prova para os registros. Os dias antes da expiração são negativos.",
+        "Avisos de expiração por destinatário e dia, como prova para os registros; dias antes da expiração são negativos",
     },
     hosted_domains: {
       title: "Domínios hospedados",
-      about:
-        "Para onde os nomes dos domínios hospedados levavam e quais certificados os sites apresentavam na última verificação, começando pelos que precisam de atenção.",
+      about: "Endereços e certificados dos domínios hospedados na última verificação, problemas primeiro",
     },
     servers: {
       title: "Carga dos servidores",
-      about:
-        "Quantos serviços há em cada servidor, quanto eles rendem e quanto o servidor custa por mês, na sua moeda.",
+      about: "Serviços, receita e custo por mês por servidor, na moeda padrão",
     },
     usage: {
       title: "Contas mais cheias",
-      about:
-        "O que cada serviço ativo usava na última consulta ao seu painel, na última semana. Tamanhos em megabytes; as porcentagens são dos limites.",
+      about: "Uso dos serviços ativos na última consulta da semana passada, em megabytes e como parte dos limites",
     },
     support: {
       title: "Suporte por departamento",
-      about: "Chamados abertos no período e a rapidez e a qualidade das respostas.",
+      about: "Chamados abertos no período, com tempo de resposta e avaliação",
     },
-    tags: { title: "Chamados por etiqueta", about: "Chamados abertos no período, pelas etiquetas que têm hoje." },
+    tags: { title: "Chamados por etiqueta", about: "Chamados abertos no período, pelas etiquetas atuais" },
     scores: {
       title: "Opiniões sobre a equipe",
-      about: "Como foi a ajuda de cada membro da equipe, segundo os clientes com chamados encerrados.",
+      about: "Avaliação média por membro da equipe após o encerramento dos chamados",
     },
     opinions: {
       title: "Opiniões sobre os chamados",
-      about: "O que os clientes disseram depois que os chamados foram encerrados.",
+      about: "Avaliações e comentários dos clientes após o encerramento dos chamados",
     },
     answers: {
       title: "Respostas por membro da equipe",
-      about:
-        "O que cada membro da equipe respondeu aos clientes em cada mês, e em quantos chamados. Notas internas não contam.",
+      about: "Respostas a clientes por membro da equipe e mês, sem notas internas",
     },
     low_scores: {
       title: "Notas baixas",
-      about: "Notas um ou dois depois que um chamado foi fechado, com a última resposta do membro da equipe avaliado.",
+      about: "Notas um ou dois, com a última resposta",
     },
     suspended: {
       title: "Serviços suspensos",
-      about: "Serviços suspensos agora, com o motivo, os suspensos há mais tempo primeiro.",
+      about: "Serviços suspensos agora, com motivo, os mais antigos primeiro",
     },
     credit_given: {
       title: "Crédito concedido",
-      about: "O que entrou no crédito das contas a cada dia, e por quê. O que foi usado dele não está incluído.",
+      about: "Crédito acrescentado às contas por dia, com motivo",
     },
     projects: {
       title: "Projetos",
-      about: "Projetos iniciados no período, o andamento deles e quanto tempo foi trabalhado neles.",
+      about: "Projetos iniciados no período, com andamento e horas trabalhadas",
     },
     project_time: {
       title: "Horas trabalhadas",
-      about: "As horas trabalhadas em projetos no período, por pessoa e por projeto, e quanto delas foi cobrado.",
+      about: "Horas trabalhadas no período por pessoa e projeto, e a parte cobrada",
     },
     project_money: {
       title: "Receita de projetos",
-      about:
-        "O que os clientes pagaram no período pelas horas trabalhadas em projetos, descontado o que as notas de crédito devolveram.",
+      about: "Pago pelas horas trabalhadas em projetos, descontadas as notas de crédito",
     },
   },
   column: {
@@ -313,6 +297,6 @@ export const report: Messages["report"] = {
   unanswered: "Sem resposta",
   everyYears: (years) =>
     plural(years, { one: "Anual", many: `A cada ${years.text} anos`, other: `A cada ${years.text} anos` }),
-  perCurrency: "Os valores são listados por moeda e não são somados entre moedas.",
-  converted: "Total convertido pelas suas taxas de câmbio",
+  perCurrency: "Valores por moeda, não somados",
+  converted: "Total convertido pelas taxas de câmbio definidas",
 };

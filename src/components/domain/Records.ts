@@ -95,7 +95,6 @@ export const Records = Html.component({
               fields.text(Form.at({ ...line, value }, "url"), { label: own.url, type: "url" }),
               fields.checkbox(Form.at({ ...line, value }, "isPermanent"), {
                 label: own.isPermanent,
-                hint: own.isPermanentHint,
               }),
             ],
             Frame: (value) => [fields.text(Form.at({ ...line, value }, "url"), { label: own.url, type: "url" })],

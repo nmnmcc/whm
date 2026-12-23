@@ -13,7 +13,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Badge, Cut, Moment } from "#components/Show";
+import { Cut, Moment, Status } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -119,20 +119,19 @@ export const Contacts = Html.component({
           h.section.class("stack").children(
             Head(h, {
               title: page.title(h.h1),
-              about: own.intro,
               actions: [
-                Opening(h, {
-                  key: "new",
-                  props: { label: own.add, href: CustomerRoute.Contacts.href({ search: { edit: "new" } }) },
-                }),
                 Opening(h, {
                   key: "invite",
                   props: {
                     label: own.invite,
                     href: CustomerRoute.Contacts.href({ search: { edit: "invite" } }),
-                    look: "primary",
-                    icon: "person_add",
+                    look: "main",
+                    icon: "customer",
                   },
+                }),
+                Opening(h, {
+                  key: "new",
+                  props: { label: own.add, href: CustomerRoute.Contacts.href({ search: { edit: "new" } }) },
                 }),
               ],
             }),
@@ -152,7 +151,6 @@ export const Contacts = Html.component({
                         view: (form) => {
                           const fields = Fields.of(h, words, form);
                           return fields.form(
-                            h.p(own.inviteHint),
                             fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
                             PermissionFields(h, words, fields, fields.cell("permissions"), own),
                             fields.finish(own.sendInvitation, back),
@@ -227,13 +225,12 @@ export const Contacts = Html.component({
                           .class("row")
                           .children(
                             ContactBadge(h, words, state),
-                            isTwoStep && Badge(h, "good", own.twoStep),
-                            isPayer && Badge(h, "quiet", own.isPayer),
+                            isTwoStep && Status(h, "good", own.twoStep),
+                            isPayer && Status(h, "quiet", own.isPayer),
                           ),
                     },
                     {
                       name: own.lastLogin,
-                      needsName: true,
                       cell: ({ lastLoginAt }) => (lastLoginAt === null ? own.never : Moment(h, words, lastLoginAt)),
                     },
                     {
@@ -247,21 +244,14 @@ export const Contacts = Html.component({
                             subject: id,
                             label: name,
                             entries: [
-                              ...(state === "invited" || state === "missed"
-                                ? [
-                                    {
-                                      name: "invite",
-                                      label: own.inviteAgain,
-                                      icon: "forward_to_inbox",
-                                      success: own.invited,
-                                    },
-                                  ]
-                                : []),
-                              ...(isPayer
-                                ? [{ name: "endBill", label: own.endPayer, icon: "receipt_long" }]
-                                : place === null
-                                  ? []
-                                  : [{ name: "bill", label: own.makePayer, icon: "receipt_long" }]),
+                              (state === "invited" || state === "missed") && {
+                                name: "invite",
+                                label: own.inviteAgain,
+                                icon: "send",
+                                success: own.invited,
+                              },
+                              isPayer && { name: "endBill", label: own.endPayer, icon: "invoice" },
+                              !isPayer && place !== null && { name: "bill", label: own.makePayer, icon: "invoice" },
                               {
                                 name: "remove",
                                 label: common.remove,

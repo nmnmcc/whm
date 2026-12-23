@@ -1,9 +1,9 @@
 /** Where the link from a mail leads with which someone chooses a password. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Redacted, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Page } from "#components/Page";

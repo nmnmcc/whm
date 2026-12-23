@@ -44,7 +44,6 @@ export const PinCheck = Html.component({
       const { pin: own } = texts.customers.people;
       return h.section.class("stack").children(
         h.h2(own.title),
-        h.p.class("faint small").children(own.intro),
         isRight !== null &&
           h.p
             .class(isRight ? "notice notice-good" : "notice notice-bad")

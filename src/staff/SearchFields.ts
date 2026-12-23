@@ -12,7 +12,7 @@ export const searchFields = <M, Whole extends object>(
   const cell: Form.Cell<SearchTexts, Whole> = { path, set, value };
   return fields.group(
     path,
-    { label: own.about, hint: own.hint },
+    { label: own.about },
     fields.translated(Form.at(cell, "title"), { label: own.title }),
     fields.translated(Form.at(cell, "description"), { label: own.description, rows: 2 }),
   );

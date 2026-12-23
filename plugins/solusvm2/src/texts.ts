@@ -10,7 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "SolusVM 2",
-    about: "Sets up virtual machines with SolusVM 2.",
+    about: "Virtual machines",
     access: { key: { label: "API token" } },
     settings: {
       projectId: {
@@ -24,7 +24,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "SolusVM 2",
-    about: "使用 SolusVM 2 创建虚拟机。",
+    about: "虚拟机",
     access: { key: { label: "API 令牌" } },
     settings: {
       projectId: { label: "项目 ID", hint: "wsctl 所用令牌对应用户的项目。所有机器都在该项目中创建。" },
@@ -35,7 +35,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "SolusVM 2",
-    about: "使用 SolusVM 2 建立虛擬機器。",
+    about: "虛擬機器",
     access: { key: { label: "API 權杖" } },
     settings: {
       projectId: { label: "專案 ID", hint: "wsctl 所用權杖對應使用者的專案。所有機器都在該專案中建立。" },
@@ -46,7 +46,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "SolusVM 2",
-    about: "SolusVM 2 で仮想マシンを作成します。",
+    about: "仮想マシン",
     access: { key: { label: "API トークン" } },
     settings: {
       projectId: {
@@ -60,7 +60,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "SolusVM 2",
-    about: "Richtet virtuelle Maschinen mit SolusVM 2 ein.",
+    about: "Virtuelle Maschinen",
     access: { key: { label: "API-Token" } },
     settings: {
       projectId: {
@@ -77,7 +77,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "SolusVM 2",
-    about: "Crée des machines virtuelles avec SolusVM 2.",
+    about: "Machines virtuelles",
     access: { key: { label: "Jeton d’API" } },
     settings: {
       projectId: {
@@ -94,7 +94,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "SolusVM 2",
-    about: "Cria máquinas virtuais com SolusVM 2.",
+    about: "Máquinas virtuais",
     access: { key: { label: "Token de API" } },
     settings: {
       projectId: {

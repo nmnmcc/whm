@@ -10,6 +10,7 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
 import { OwnTextInput } from "#domain/OwnWords";
@@ -71,22 +72,16 @@ export const OwnWords = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(own.intro),
-            h.nav
-              .class("tabs")
-              .attr("aria-label", common.language)
-              .children(
-                Array.map(Language.literals, (each) =>
-                  h.a
-                    .key(each)
-                    .attrs({
-                      href: here({ search: { ...narrowed, language: each } }),
-                      lang: each,
-                      "aria-current": each === language ? "page" : undefined,
-                    })
-                    .children(endonyms[each]),
-                ),
-              ),
+            Views(
+              h,
+              common.language,
+              Array.map(Language.literals, (each) => ({
+                label: endonyms[each],
+                lang: each,
+                href: here({ search: { ...narrowed, language: each } }),
+                isCurrent: each === language,
+              })),
+            ),
             Filter(h, FilterText({ label: own.search, name: "search", value: search })),
             Loaded(h, words, h.queries.found, ({ count, texts: found }) => {
               const open = Option.getOrUndefined(Array.findFirst(found, ({ id }) => id === edit));

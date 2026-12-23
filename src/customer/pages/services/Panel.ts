@@ -2,18 +2,18 @@
  * What a control panel says of a service, and what can be done there without signing in to it. The panel may be slow or
  * not answer at all, so each part comes by itself.
  */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Query, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Everything } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Part } from "#components/Record";
-import { Badge, Facts } from "#components/Show";
+import { Status, Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
@@ -122,12 +122,11 @@ const MailboxList = Html.component({
               {
                 name: own.mailboxAddress,
                 cell: ({ address, suspended }) =>
-                  suspended ? h.span(`${address} `, Badge(h, "warn", own.mailboxSuspended)) : address,
+                  suspended ? h.span(`${address} `, Status(h, "warn", own.mailboxSuspended)) : address,
               },
               {
                 name: own.mailboxUsed,
                 cell: ({ quotaMegabytes, usedMegabytes }) => used(usedMegabytes, quotaMegabytes),
-                needsName: true,
               },
             ],
           }),
@@ -215,7 +214,6 @@ export const Panel = Html.component({
                     mailboxes &&
                     LinkButton(h, {
                       label: own.newMailbox,
-                      color: "outlined",
                       href: CustomerRoute.Service.href({ params: { id }, search: { form: "mailbox" } }),
                     }),
                 },

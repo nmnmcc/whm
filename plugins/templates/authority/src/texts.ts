@@ -6,11 +6,11 @@ export const name = "acme";
 
 export const texts = Plugin.texts({
   en: {
-    about: "VAT numbers that Acme knows.",
+    about: "VAT numbers at Acme",
     authorities: {
       [name]: {
         label: "Acme",
-        about: "Whose numbers it knows, and what an operator needs there.",
+        about: "VAT numbers that begin with GB",
         settings: { apiKey: { label: "API key", hint: "Where to find it at Acme." } },
       },
     },

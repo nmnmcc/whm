@@ -64,7 +64,7 @@ export const DownloadFields = <M>(
     }),
     fields.translated(Form.at(download, "body"), { label: own.description, rows: 3 }),
     fields.files(fields.cell("enclosures"), { label: own.file, hint: stored === null ? undefined : own.replace }),
-    fields.optionalText(Form.at(download, "url"), { label: own.url, hint: own.urlHint, type: "url" }),
+    fields.optionalText(Form.at(download, "url"), { label: own.url, type: "url" }),
     fields.select(
       { path: access.path, value: value._tag, set: (tag) => access.set(blankAccess(tag)) },
       {
@@ -84,11 +84,10 @@ export const DownloadFields = <M>(
           h.div.key("owners").children(
             ProductChecks(h, words, texts, fields, Form.at({ ...access, value }, "products"), shelves, {
               label: own.products,
-              hint: own.ownersHint,
             }),
           ),
       }),
-    fields.integer(Form.at(download, "position"), { label: sections.position, hint: sections.positionHint }),
+    fields.integer(Form.at(download, "position"), { label: sections.position }),
     fields.finish(words.messages.common.save, back),
   );
 };

@@ -92,7 +92,6 @@ export const NewProject = Html.component({
                     Array.isReadonlyArrayNonEmpty(lists) &&
                       fields.optionalSelect(fields.cell("taskListId"), {
                         label: own.taskList,
-                        hint: own.taskListHint,
                         none: own.noTaskList,
                         options: Array.map(lists, ({ id, name }) => ({ value: id, label: name })),
                       }),

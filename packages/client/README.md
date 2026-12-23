@@ -21,7 +21,7 @@ const program = Effect.gen(function* () {
 await Effect.runPromise(program);
 ```
 
-An administrator makes the key under **Your API keys**. [The guide](https://nmnmcc.github.io/wsctl/docs/api/#typescript) says
+An administrator makes the key under **Personal API keys**. [The guide](https://nmnmcc.github.io/wsctl/docs/api/#typescript) says
 how to go on, and [the reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) lists the calls. `wsctl.staffBilling.invoices` is
 the one that stands there as **Invoices** under **Billing**.
 

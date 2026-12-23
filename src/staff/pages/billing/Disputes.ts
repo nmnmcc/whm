@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Moment, Pager } from "#components/Show";
+import { Status, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DisputeState } from "#domain/Disputes";
@@ -88,7 +88,7 @@ export const Disputes = Html.component({
                         h.div
                           .class("row")
                           .children(
-                            Badge(h, lookOf[state], vocabulary.disputeState[state]),
+                            Status(h, lookOf[state], vocabulary.disputeState[state]),
                             dueBy !== null && h.span.class("faint small").children(own.until(format.instant(dueBy))),
                           ),
                     },

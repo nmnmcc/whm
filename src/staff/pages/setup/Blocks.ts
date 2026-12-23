@@ -87,7 +87,7 @@ export const Blocks = Html.component({
         const fields = Fields.of(h, words, form);
         return fields.form(
           fields.text(fields.cell("network"), { label: own.network, hint: own.networkHint }),
-          fields.text(fields.cell("reason"), { label: own.reason, hint: own.reasonHint }),
+          fields.text(fields.cell("reason"), { label: own.reason }),
           fields.optionalMoment(fields.cell("until"), { label: own.until, hint: own.untilHint }),
           fields.finish(common.save, StaffRoute.Blocks.href()),
         );
@@ -102,7 +102,6 @@ export const Blocks = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p.class("faint").children(own.intro),
             Loaded(h, words, h.queries.blocks, (blocks) =>
               h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, blocks, {
@@ -140,13 +139,12 @@ export const Blocks = Html.component({
                     { name: own.reason, cell: ({ isAutomatic, reason }) => (isAutomatic ? own.automatic : reason) },
                     {
                       name: own.until,
-                      needsName: true,
                       cell: ({ until }) => (until === null ? own.always : Moment(h, words, until)),
                     },
                     {
                       name: null,
                       cell: ({ id }) =>
-                        RemoveButton(h, { key: id, props: { subject: id, label: own.remove, look: "plain" } }),
+                        RemoveButton(h, { key: id, props: { subject: id, label: own.remove, look: "text" } }),
                     },
                   ],
                 }),

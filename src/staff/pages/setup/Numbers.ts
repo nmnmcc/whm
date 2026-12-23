@@ -61,8 +61,6 @@ export const Numbers = Html.component({
           h.section.class("stack").children(
             page.title(h.h1),
             h.p(
-              own.intro,
-              " ",
               h.a.attr("href", StaffRoute.Settings.href({ params: { section: "invoices" } })).children(titles.Settings),
             ),
             Loaded(h, words, h.queries.numbers, (numbers) =>

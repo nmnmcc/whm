@@ -1,22 +1,22 @@
 /**
- * The one search that finds everything, in the bar above every page. While
- * someone types it shows what it finds, and the pages whose names fit. On a
- * narrow window it is an icon that opens a view of the whole window. Without
- * scripts, and for those who want to see more, it leads to a page with the
- * results.
+ * The one search that finds everything, in front of whatever page is open.
+ * While someone types it shows what it finds, and the pages whose names fit.
+ * Without scripts, and for those who want to see more, it leads to a page
+ * with the results.
  */
-import { LinkIconButton } from "@nmnmcc/material/IconButton";
-import { Search, type SearchSuggestion } from "@nmnmcc/material/Search";
-import { Array, Option, pipe, Schema, String } from "effect";
+import { Array, Option, pipe, Predicate, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
+import { Combobox } from "effect/ui/kit";
 
+import { Icon, type IconName } from "#components/Icon";
 import { Words } from "#components/Words";
-import { type Hit, type HitKind, isEnough } from "#domain/Search";
+import { type HitKind, isEnough } from "#domain/Search";
 
 import { queries } from "./Client.ts";
-import { kindNames, shown } from "./Hits.ts";
+import { going } from "./Going.ts";
+import { HitBadge, kindNames, shown } from "./Hits.ts";
 import * as Navigation from "./Navigation.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
@@ -33,8 +33,8 @@ const Message = UiSchema.TaggedEnum({
   Opened: {},
   Closed: {},
   Picked: { href: Schema.String },
+  /** Somebody wants all that there is, and not only the best of it. */
   Submitted: {},
-  Measured: { isWide: Schema.Boolean },
 });
 
 /** What is compared in names of pages: neither capitals nor accents count. */
@@ -49,31 +49,23 @@ const has = (search: string) => {
   };
 };
 
-const icons: Readonly<Record<HitKind, string>> = {
-  Customer: "person",
-  Contact: "contact_mail",
-  Service: "dns",
-  Domain: "language",
-  Invoice: "receipt_long",
-  Order: "shopping_bag",
-  Quote: "request_quote",
-  Ticket: "support_agent",
-  Payment: "payments",
-  Card: "credit_card",
-  Mistake: "bug_report",
+const icons: Readonly<Record<HitKind, IconName>> = {
+  Customer: "customer",
+  Contact: "team",
+  Service: "server",
+  Domain: "domain",
+  Invoice: "invoice",
+  Order: "order",
+  Quote: "file",
+  Ticket: "ticket",
+  Payment: "payment",
+  Card: "payment",
+  Mistake: "bug",
 };
-
-/** Where a window is wide enough for the bar, as in the frame. */
-const wide = "(width >= 600px)";
 
 export const SearchField = Html.component({
   name: "SearchField",
-  model: Schema.Struct({
-    text: Schema.String,
-    isOpen: Schema.Boolean,
-    /** Unknown until scripts run. Until then the search is a link to its page. */
-    isWide: Schema.NullOr(Schema.Boolean),
-  }),
+  model: Schema.Struct({ text: Schema.String, isOpen: Schema.Boolean }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -84,33 +76,28 @@ export const SearchField = Html.component({
     },
   },
 }).make({
-  init: () => ({ text: "", isOpen: false, isWide: null }),
-  update: {
-    Typed: ($, { text }) => ({ ...$.model, text }),
-    Opened: ($) => ({ ...$.model, isOpen: true }),
-    Closed: ($) => ({ ...$.model, isOpen: false }),
-    Picked: ($, { href }) =>
-      Option.match(StaffRoute.parse(href), {
+  init: () => ({ text: "", isOpen: false }),
+  update: ($, message) => {
+    const leave = (href: string) =>
+      Option.match(going(href), {
         onNone: () => $.model,
-        onSome: (route) =>
-          $.set({ ...$.model, text: "", isOpen: false }).run(Router.push(StaffRoute, route).pipe(Command.asNoop)),
-      }),
-    Submitted: ($) =>
-      Option.match(StaffRoute.parse(StaffRoute.Search.href({ search: { q: String.trim($.model.text) } })), {
-        onNone: () => $.model,
-        onSome: (route) =>
-          $.set({ ...$.model, isOpen: false }).run(Router.push(StaffRoute, route).pipe(Command.asNoop)),
-      }),
-    Measured: ($, { isWide }) => ({ ...$.model, isWide }),
+        onSome: (command) => $.set({ text: "", isOpen: false }).run(command),
+      });
+    return Message.match(message, {
+      Typed: ({ text }) => ({ ...$.model, text }),
+      Opened: () => ({ ...$.model, isOpen: true }),
+      Closed: () => ({ ...$.model, isOpen: false }),
+      Picked: ({ href }) => leave(href),
+      Submitted: () => leave(StaffRoute.Search.href({ search: { q: String.trim($.model.text) } })),
+    });
   },
   subscriptions: () => [
-    HtmlSubscription.onMediaQuery(wide, (isWide) => Message.Measured({ isWide })),
     HtmlSubscription.shortcuts([
       { key: "/", message: Message.Opened() },
       { key: "k", mod: true, message: Message.Opened(), whileTyping: true },
     ]),
   ],
-  view: (h, { isOpen, isWide, text }) => {
+  view: (h, { isOpen, text }) => {
     const { texts, visit, words } = h.reads;
     const { common } = words.messages;
     const own = texts.search;
@@ -118,76 +105,161 @@ export const SearchField = Html.component({
     const fits = has(text);
     const typed = String.trim(text);
 
-    const pages: ReadonlyArray<SearchSuggestion> =
+    const pages =
       visit.session === null || typed === ""
         ? []
         : pipe(
             [
-              ...Array.flatMap(Navigation.sectionsFor(visit.session, visit.site), ({ area, entries }) =>
-                area === "setup" ? [] : Array.map(entries, ({ href, tag }) => ({ href, label: texts.titles[tag] })),
+              ...Array.flatMap(Navigation.sectionsFor(visit.session, visit.site), ({ area, icon, pages: open }) =>
+                Array.flatMap(open, (one) =>
+                  Array.map([one, ...one.beside], ({ href, tag }) => ({
+                    href,
+                    icon,
+                    label: texts.titles[tag],
+                    about: texts.frame.areas[area],
+                  })),
+                ),
               ),
               ...Array.flatMap(Navigation.setupFor(visit.session, visit.site), ({ places }) =>
-                Array.map(places, (place) => ({ href: place.href, label: Navigation.placeName(texts, place) })),
+                Array.map(places, (place) => ({
+                  href: place.href,
+                  icon: place.icon,
+                  label: Navigation.placeName(texts, place),
+                  about: texts.frame.areas.setup,
+                })),
               ),
-              ...Array.map(Navigation.ownFor(visit.session), ({ href, tag }) => ({ href, label: texts.titles[tag] })),
+              ...Array.map(Navigation.ownFor(visit.session), ({ href, icon, tag }) => ({
+                href,
+                icon,
+                label: texts.titles[tag],
+                about: common.account,
+              })),
             ],
             Array.filter(({ label }) => fits(label)),
             Array.dedupeWith((one, other) => one.href() === other.href()),
-            Array.take(4),
-            Array.map(({ href, label }) => ({
+            Array.take(5),
+            Array.map(({ about, href, icon, label }) => ({
               value: href(),
               label,
-              supportingText: own.pages,
-              icon: "arrow_forward",
+              group: own.pages,
+              icon,
+              about,
+              state: null,
             })),
           );
     const names = kindNames(texts);
     const show = shown(words);
+    const kinds = isEnough(text) ? Option.getOrElse(AsyncResult.value(found), () => []) : [];
     const hits = pipe(
-      isEnough(text) ? Option.getOrElse(AsyncResult.value(found), () => []) : [],
-      Array.flatMap(({ entries }) => entries),
-      Array.map((hit: Hit): SearchSuggestion => {
-        const { about, href, name } = show(hit);
-        return {
-          value: href,
-          label: name,
-          supportingText: Array.join(Array.filter([names[hit._tag], about], String.isNonEmpty), " · "),
-          icon: icons[hit._tag],
-        };
-      }),
+      kinds,
+      Array.flatMap(({ entries, kind }) =>
+        Array.map(entries, (hit) => {
+          const { about, href, name } = show(hit);
+          return {
+            value: href,
+            label: name,
+            group: names[kind],
+            icon: icons[kind],
+            about,
+            state: HitBadge(h, words, hit),
+          };
+        }),
+      ),
       // Until the answer to the last letter is there, nothing is offered that it would not have.
-      Array.filter(({ label, supportingText = "" }) => !found.waiting || fits(`${label} ${supportingText}`)),
+      Array.filter(({ about, group, label }) => !found.waiting || fits(`${label} ${group} ${about}`)),
     );
-    const suggestions = Array.dedupeWith([...pages, ...hits], (one, other) => one.value === other.value);
-    const said = typed === "" ? own.what : found.waiting ? common.loading : isEnough(text) ? own.nothing : own.tooShort;
+    const items = Array.dedupeWith([...pages, ...hits], (one, other) => one.value === other.value);
+    const of = new Map(Array.map(items, (item) => [item.value, item] as const));
+    const said = found.waiting ? common.loading : isEnough(text) ? own.nothing : own.tooShort;
     const page = StaffRoute.Search.href(typed === "" ? {} : { search: { q: typed } });
 
-    const search = (layout: "docked" | "fullScreen") =>
-      Search(h, {
-        key: `search-${layout}`,
-        label: own.label,
-        query: text,
-        open: isOpen,
-        layout,
-        suggestions,
-        emptyText: said,
-        statusText: (count) => own.found(words.format.count(count)),
-        backLabel: common.back,
-        clearLabel: common.clear,
-        content: isEnough(text) ? [h.a.attr("href", page).children(own.all)] : [],
-        onRequestOpen: Message.Opened(),
-        onRequestClose: Message.Closed(),
-        onUpdate: (next) => Message.Typed({ text: next }),
-        onPick: (href) => Message.Picked({ href }),
-        onSubmit: () => Message.Submitted(),
-      });
-    const icon = LinkIconButton(h, { icon: "search", ariaLabel: own.label, href: page });
-
-    if (isWide === null) return icon;
-    if (isWide) return search("docked");
-    return h.div.children(
-      icon.on("click", () => Message.Opened(), { preventDefault: true }),
-      isOpen && search("fullScreen"),
+    return h.div.class("search").children(
+      h.a
+        .class("search-open")
+        .attrs({ href: page, "aria-keyshortcuts": "Control+K Meta+K /" })
+        .on("click", Message.Opened(), { preventDefault: true })
+        .children(Icon(h, "search"), h.span(own.label), h.kbd("⌘ K")),
+      h.dialog
+        .class("panel palette")
+        .attr("aria-label", own.label)
+        .modal(isOpen)
+        .on("cancel", Message.Closed())
+        .children(
+          Combobox(h, {
+            props: {
+              open: false,
+              inline: true,
+              value: null,
+              items: Array.map(items, ({ group, label, value }) => ({ group, label, value })),
+              inputValue: text,
+              autoHighlight: true,
+              filter: "none",
+            },
+            onEmit: {
+              Picked: ({ value }) => (Predicate.isString(value) ? Message.Picked({ href: value }) : undefined),
+              RequestedInputValue: ({ inputValue, reason }) =>
+                reason === "input-change" || reason === "input-clear" ? Message.Typed({ text: inputValue }) : undefined,
+              RequestedOpen: () => undefined,
+              RequestedClose: () => undefined,
+              Highlighted: () => undefined,
+              Settled: () => undefined,
+            },
+            view: (combobox) =>
+              h.form
+                .attrs({ method: "get", action: StaffRoute.Search.href() })
+                .on("submit", Message.Submitted())
+                .on("keydown", ({ ctrl, key, meta }) =>
+                  key === "Enter" && (ctrl || meta) ? Message.Submitted() : undefined,
+                )
+                .children(
+                  h.div.class("palette-head").children(
+                    Icon(h, "search"),
+                    combobox.input(
+                      h.input.attrs({
+                        type: "search",
+                        name: "q",
+                        "aria-label": own.label,
+                        autofocus: isOpen ? "" : undefined,
+                      }),
+                    ),
+                    h.button
+                      .class("tag")
+                      .attrs({ type: "button", "aria-label": common.close })
+                      .on("click", Message.Closed())
+                      .children("Esc"),
+                  ),
+                  combobox.empty(h.div.class("palette-empty")).children(typed === "" ? null : said),
+                  combobox.list(h.div.class("palette-list")).children(
+                    ...Array.map(combobox.groups, ({ items: some, key: group = "" }) =>
+                      combobox.group({ element: h.div, group }).children(
+                        combobox.groupLabel({ element: h.div.class("menu-title"), group }).children(group),
+                        ...Array.flatMap(some, ({ label, value }) => {
+                          const item = of.get(value);
+                          return item === undefined
+                            ? []
+                            : [
+                                combobox
+                                  .item({ element: h.div, value })
+                                  .class("palette-entry")
+                                  .children(
+                                    Icon(h, item.icon),
+                                    h.span.class("palette-name").children(label),
+                                    h.span.class("palette-about").children(item.about),
+                                    item.state,
+                                  ),
+                              ];
+                        }),
+                      ),
+                    ),
+                  ),
+                  combobox
+                    .status(h.div.class("unseen"))
+                    .children(typed === "" ? null : own.found(words.format.count(items.length))),
+                  isEnough(text) &&
+                    h.button.class("palette-all").attr("type", "submit").children(own.all, h.kbd("⌘ Enter")),
+                ),
+          }),
+        ),
     );
   },
 });

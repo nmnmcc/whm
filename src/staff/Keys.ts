@@ -4,7 +4,7 @@ import { IpNetwork } from "effect/net";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { Badge, Moment } from "#components/Show";
+import { Status, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { ApiKeyId } from "#domain/Ids";
@@ -37,7 +37,7 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
       id: ApiKeyId,
       props: {
         readonly label: string;
-        readonly look: "plain";
+        readonly look: "text";
         readonly doubt: { readonly question: string; readonly consequence: string };
       },
     ) => C;
@@ -63,22 +63,20 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
             ? own.anywhere
             : words.format.list(Array.map(networks, IpNetwork.format)),
       },
-      { name: own.createdAt, needsName: true, cell: ({ createdAt }: ApiKeyView) => Moment(h, words, createdAt) },
+      { name: own.createdAt, cell: ({ createdAt }: ApiKeyView) => Moment(h, words, createdAt) },
       {
         name: own.expiresAt,
-        needsName: true,
         cell: ({ expiresAt }: ApiKeyView) => {
           const state = keyStateAt(words.openedAt, expiresAt);
           return h.div(
             expiresAt === null ? own.endless : Moment(h, words, expiresAt),
-            state === "expiring" && h.div(Badge(h, "warn", own.ending)),
-            state === "expired" && h.div(Badge(h, "bad", own.ended)),
+            state === "expiring" && h.div(Status(h, "warn", own.ending)),
+            state === "expired" && h.div(Status(h, "bad", own.ended)),
           );
         },
       },
       {
         name: own.lastUsedAt,
-        needsName: true,
         cell: (key: ApiKeyView) =>
           h.div(
             key.lastUsedAt === null ? own.never : Moment(h, words, key.lastUsedAt),
@@ -90,7 +88,7 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
         cell: ({ description, id }: ApiKeyView) =>
           remove(id, {
             label: words.messages.common.remove,
-            look: "plain",
+            look: "text",
             doubt: { question: own.question(description), consequence: own.consequence },
           }),
       },

@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Moment, Pager } from "#components/Show";
+import { Status, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -43,7 +43,6 @@ export const Users = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(own.intro),
             Filter(h, FilterText({ label: own.search, name: "search", value: filter.search })),
             Loaded(h, words, h.queries.users, (users) =>
               h.div.class("stack").children(
@@ -56,11 +55,11 @@ export const Users = Html.component({
                     {
                       name: entrance.signIn.email,
                       cell: ({ email, isVerified }) =>
-                        h.div.class("row").children(email, !isVerified && Badge(h, "warn", own.unverified)),
+                        h.div.class("row").children(email, !isVerified && Status(h, "warn", own.unverified)),
                     },
                     {
                       name: own.twoStep,
-                      cell: ({ isTwoStep }) => (isTwoStep ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off)),
+                      cell: ({ isTwoStep }) => (isTwoStep ? Status(h, "good", own.on) : Status(h, "quiet", own.off)),
                     },
                     {
                       name: fields.lastLogin,

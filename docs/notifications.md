@@ -7,7 +7,7 @@ order: 12
 Everything that wsctl does ends with a line in its activity log: an order is placed, an invoice is paid, a service is
 suspended, a ticket is opened. A notification says which of these events go where, and under which conditions.
 
-Set one up in **Setup → Notifications**. It leads to one of these:
+Set one up in **Settings → Notifications**. It leads to one of these:
 
 | Where to                       | What you enter                                                                                                    |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
@@ -18,8 +18,8 @@ Set one up in **Setup → Notifications**. It leads to one of these:
 | Telegram                       | The token of a bot, and the ID of a chat that it is in or the name of a public channel                            |
 | E-mail                         | Up to 20 addresses. [The text](mail.md#change-a-text) is the template **To chosen addresses: something happened** |
 
-**Send a test** sends an event that says only that this is a test. **Make a copy** makes one like it, turned off, with a secret
-of its own.
+**Send test** sends an event that says only that this is a test. **Duplicate** makes one like it, turned off, with a
+secret of its own.
 
 The [mails that each administrator gets](mail.md#what-is-sent-and-to-whom) are not set up here. Everybody chooses theirs in
 their own profile.
@@ -37,7 +37,7 @@ Customer groups, departments and products that a condition names cannot be delet
 that you remove is replaced by the one that you choose to take its place. Events about tickets have the status with its name
 and with what it means, also for statuses that you added.
 
-An amount is in the currency of your company. Amounts in other currencies are converted with the rates in **Setup →
+An amount is in the currency of your company. Amounts in other currencies are converted with the rates in **Settings →
 Currencies**.
 
 What counts is how things are when the operation is done. If a payment pays an invoice, the event about the payment already
@@ -66,11 +66,11 @@ reference](https://nmnmcc.github.io/wsctl/docs/api/reference/staff/events/) has 
 These are never in it: passwords and keys, transfer codes, what people write in tickets and what staff note there, notes
 about customers, and IP addresses.
 
-How to reach the customer is in it only if you switch on **Include how to reach the customer**: the e-mail address, the
-language, the country, and whether the customer wants news and offers. With it a program can keep a list of addresses
-outside of wsctl, such as at a service for newsletters. Choose **Account created**, **Account details changed**,
-**E-mail address changed** and **Account closed** for that. The event about a changed address holds the new one in any
-case.
+How to reach the customer is in it only if you switch on **Include e-mail address, language, country and consent**: the
+e-mail address, the language, the country, and whether the customer wants news and offers. With it a program can keep a
+list of addresses outside of wsctl, such as at a service for newsletters. Choose **Account created**, **Account details
+changed**, **E-mail address changed** and **Account closed** for that. The event about a changed address holds the new
+one in any case.
 
 **Customer erased** tells such a program to forget someone too. It has the number of the customer and nothing else about them, as nothing else
 is there any more. **Accounts merged** has the number of the account that is gone, beside the one that remains.
@@ -84,7 +84,7 @@ If a program cannot be reached or answers with an error, wsctl tries again after
 so on, 8 times in all within about three hours. Then it gives up, and the staff get a mail. They get one for the first
 event that is given up and no more until something arrives again. New events are still sent meanwhile.
 
-Once the cause is gone, press **Send again what was given up**, or send a single event again on its page.
+Once the cause is gone, press **Send failed ones again**, or send a single event again on its page.
 
 A channel of a chat that says no, such as one that was deleted, is not asked again.
 
@@ -162,5 +162,5 @@ const isFromWsctl = (secret, headers, body) => {
 
 ### Change the secret
 
-Press **Make a new secret** and give it to your program. Until you press **Stop using the old secret**, wsctl signs each
-event with both, so nothing is refused in between.
+Press **New secret** and give it to your program. Until you press **Remove old secret**, wsctl signs each event with
+both, so nothing is refused in between.

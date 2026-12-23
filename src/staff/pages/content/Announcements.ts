@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Moment, Pager } from "#components/Show";
+import { Status, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { AnnouncementInput } from "#domain/Content";
@@ -95,8 +95,8 @@ export const Announcements = Html.component({
             rows: 8,
             markdown: picturesIn(texts, words, newestOf(h.queries.pictures)),
           }),
-          fields.moment(fields.cell("publishedAt"), { label: own.publishedAt, hint: own.publishedAtHint }),
-          fields.checkbox(fields.cell("published"), { label: own.published, hint: own.publishedHint }),
+          fields.moment(fields.cell("publishedAt"), { label: own.publishedAt }),
+          fields.checkbox(fields.cell("published"), { label: own.published }),
           fields.finish(common.save, StaffRoute.Announcements.href()),
         );
 
@@ -150,10 +150,10 @@ export const Announcements = Html.component({
                       name: own.state,
                       cell: ({ published, publishedAt }) =>
                         !published
-                          ? Badge(h, "quiet", own.draft)
+                          ? Status(h, "quiet", own.draft)
                           : DateTime.isGreaterThan(publishedAt, words.openedAt)
-                            ? Badge(h, "warn", own.planned)
-                            : Badge(h, "good", own.public),
+                            ? Status(h, "warn", own.planned)
+                            : Status(h, "good", own.public),
                     },
                     { name: own.publishedAt, cell: ({ publishedAt }) => Moment(h, words, publishedAt) },
                     {
@@ -164,8 +164,11 @@ export const Announcements = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
-                            look: "plain",
-                            doubt: { question: own.question(words.translate(title)), consequence: own.consequence },
+                            look: "text",
+                            doubt: {
+                              question: texts.catalog.question(words.translate(title)),
+                              consequence: texts.catalog.consequence,
+                            },
                           },
                         }),
                     },

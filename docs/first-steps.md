@@ -4,23 +4,23 @@ description: From an empty installation to the first paid order, page by page, a
 order: 4
 ---
 
-After the [installation](installation.md) there is one administrator, one currency, and two departments for tickets. This
-page goes through the rest in an order in which each step finds what it needs. Names in bold are the names on the pages, and
-**Setup → Servers** means the page **Servers** in the part **Setup** of the menu. The field **Find a setting** there finds
-every page and every single rule by what it is called.
+After the [installation](installation.md) there is one administrator, one currency, and two departments for tickets.
+This page goes through the rest in an order in which each step finds what it needs. Names in bold are the names on the
+pages, and **Settings → Taxes** means the page **Taxes** under **Settings** in the menu. The field **Search settings**
+there finds every page and every single rule by what it is called.
 
-**Setup → First steps** is the short way. It lists the four steps without which no customer can come: the e-mail address of
-your company, a way for mails to leave, a way to pay, and a product. Each one asks for what it needs in front of the list,
-and leads to the next as soon as you save. Below them is what you may need later. A step is done once there is what it is
-about, wherever you entered it. Until the four are done, those that are left stand at the top of **Setup**, and the
-**Overview** reminds you of them.
+**Settings → First steps** is the short way. It lists the four steps without which no customer can come: the e-mail
+address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what it needs in front
+of the list, and leads to the next as soon as you save. Below them is what you may need later. A step is done once there
+is what it is about, wherever you entered it. Until the four are done, those that are left stand at the top of
+**Settings**, and the **Overview** reminds you of them.
 
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
 
 ## 1. The company and its rules
 
-Two pages in **Setup** should be right before the first invoice:
+Two pages in **Settings** should be right before the first invoice:
 
 - **Company**: name, address and tax number are printed on each invoice as they are on the day when it is issued. The
   country of the address is yours: addresses there are written without its name, and its taxes are those of home.
@@ -35,79 +35,81 @@ there are, with **Undo** and **Save** beside it. Whoever leaves the page before 
 links to its parts.
 
 Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. wsctl reminds, charges
-and suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services that stay
-unpaid** is off at first.
+and suspends by these rules from the first day, and it deletes only what you tell it to: **Terminate unpaid
+services** is off at first.
 
 ## 2. Taxes
 
 If you charge taxes:
 
-1. Switch on **Charge taxes** in **Setup → Taxes**. Decide about **Prices include taxes** there as well, before
-   you enter prices, since it changes what a price means.
-2. Add a rule for each tax in **Setup → Tax rules**: its name on the invoice, its **Rate**, and where it applies. The rule
-   for an area comes before the one for its country, and that before the one for everywhere.
+1. Switch on **Charge taxes** in **Settings → Taxes**. Decide about **Prices include taxes** there as well, before you
+   enter prices, since it changes what a price means.
+2. Add a rule for each tax in **Settings → Tax rules**: its name on the invoice, its **Rate**, and where it applies. The
+   rule for an area comes before the one for its country, and that before the one for everywhere.
 
-If you are in the European Union, wsctl can do the second step: **Add the rules of the European Union** on that page
-makes a rule for each member state with the rate that it publishes, and [keeps it up to
-date](billing.md#rates-of-the-european-union).
+If you are in the European Union, wsctl can do the second step: **Add EU rules** on that page makes a rule for each
+member state with the rate that it publishes, and [keeps it up to date](billing.md#rates-of-the-european-union).
 
-Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For that,
-switch on the authorities that know their numbers in **Setup → Tax authorities**. **VIES** knows those of the European Union
-and Northern Ireland and needs nothing but the switch. **HMRC** knows those of the United Kingdom and needs an
-[application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what follows.
+Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For
+that, switch on the authorities that know their numbers in **Settings → Tax authorities**. **VIES** knows those of the
+European Union and Northern Ireland and needs nothing but the switch. **HMRC** knows those of the United Kingdom and
+needs an [application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what
+follows.
 
-Who pays no taxes for another reason, such as a charity, gets **Pays no taxes** under **Terms** on their
-page. wsctl does not decide that by itself.
+Who pays no taxes for another reason, such as a charity, gets **Tax-exempt** under **Terms** on their page. wsctl does
+not decide that by itself.
 
 ## 3. Currencies
 
-The currency from the installation is the default one. Others are added in **Setup → Currencies**, with an exchange rate. The
-rate proposes prices and converts your late fee and the like. Each product has a price of its own in each currency, and what
-has none is not offered in it. These prices can also [follow the rates](billing.md#several-currencies) of the European
-Central Bank.
+The currency from the installation is the default one. Others are added in **Settings → Currencies**, with an exchange
+rate. The rate proposes prices and converts your late fee and the like. Each product has a price of its own in each
+currency, and what has none is not offered in it. These prices can also [follow the
+rates](billing.md#several-currencies) of the European Central Bank.
 
 ## 4. Mail
 
-Set `WSCTL_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Setup → Mail accounts** from which wsctl
-sends. **Setup → Mails** says which way mails take now, and **Send a test to me** shows whether they arrive. **Reports →
-Sent mails** shows what became of each. How to change the texts and to take in tickets by mail is in [Mail](mail.md).
+Set `WSCTL_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Settings → Mail accounts** from which wsctl
+sends. **Settings → Mails** says which way mails take now, and **Send test mail** shows whether they arrive.
+**Operations → Records → Sent mails** shows what became of each. How to change the texts and to take in tickets by mail
+is in [Mail](mail.md).
 
 ## 5. A way to pay
 
-Open **Setup → Payment providers**. For **Bank transfer** you enter the instructions that customers see. **Stripe** and
-**PayPal** need keys from there, and have to be told the address under **Notifications**. Switch on **Offer it to customers**
-and save. [Panels, registrars and payments](integrations.md#payment-providers) has the details.
+Open **Settings → Payment providers**. For **Bank transfer** you enter the instructions that customers see. **Stripe**
+and **PayPal** need keys from there, and have to be told the address under **Notifications**. Switch on **Offer to
+customers** and save. [Panels, registrars and payments](integrations.md#payment-providers) has the details.
 
 Begin with the test mode of the provider.
 
 ## 6. A server
 
-If a panel shall set up accounts, add it in **Setup → Servers**: its **Panel**, **Host name**, user name and token.
+If a panel shall set up accounts, add it in **Operations → Servers**: its **Panel**, **Host name**, user name and token.
 After it is saved, its page says whether wsctl gets in, and what to look after if it does not. Servers with the same
-**Group** share the work: a product names the group, and under **Groups** on the list of servers each group either
-fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With its
-**Cost per month** in your currency, the report **Server load** under **Reports** sets what a server costs against what
-its running services bring in a month, at your exchange rates.
+**Group** share the work: a product names the group, and under **Groups** on the list of servers each group either fills
+its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With its **Cost
+per month** in your currency, the report **Server load** under **Reports** sets what a server costs against what its
+running services bring in a month, at your exchange rates.
 
 Without a server, staff set up services by hand and note it in wsctl. With a **Department for work by hand** in
-**Setup → Orders and services**, wsctl asks them in a ticket each time.
+**Settings → Orders and services**, wsctl asks them in a ticket each time.
 
 ## 7. A product
 
-1. Choose **New product** in **Catalog → Products**. Its **Name**, its **Kind**, a **Product group** and one **Price** are
-   enough: with **Put it on sale** it is in the store. Groups are the sections of the store, and **New group…** makes one
-   together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called there.
-   In your other currencies the product costs as much by their exchange rate, until you enter prices of their own.
+1. Choose **New product** in **Products → Products**. Its **Name**, its **Kind**, a **Product group** and one **Price**
+   are enough: with **Put on sale** it is in the store. Groups are the sections of the store, and **New group** makes
+   one together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called
+   there. In your other currencies the product costs as much by their exchange rate, until you enter prices of their
+   own.
 2. The page of the product has everything else. What matters most:
 
-   - **How it is paid** and the **Prices**. A cycle without a price is not offered. With 0 it is free.
+   - **Payment type** and the **Prices**. A cycle without a price is not offered. With 0 it is free.
    - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already.
-   - **When it is set up**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid** is
-     right for most. With **When ordered**, people get the account before you have their money.
-   - **Needs a domain**. Panels of hosting accounts cannot make one without it.
+   - **Time of setup**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid**
+     is right for most. With **When ordered**, people get the account before you have their money.
+   - **Domain required**. Panels of hosting accounts cannot make one without it.
 
-3. In **Catalog → Product groups**, under **Features to compare**, you say what tells the products of a group apart, and the
-   store [shows them side by side](customizing.md#plans-side-by-side).
+3. In **Products → Products → Product groups**, under **Compared features**, you say what tells the products of a group
+   apart, and the store [shows them side by side](customizing.md#plans-side-by-side).
 4. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
    as the memory of a virtual machine: give it the **Name at the panel** that [its panel
    expects](integrations.md#options-that-change-a-setting).
@@ -121,12 +123,13 @@ you try one out.
 
 ## 8. Domains
 
-1. Enter your account in **Setup → Registrars**, and switch on **Use it for domains**.
-2. Choose what you sell in **Catalog → Domain extensions**. The quickest way is to
-   [take the prices over from your registrar](billing.md#prices-from-a-registrar) with a margin. You can also add an extension
-   by hand, with its **Registrar** and the prices to register, transfer and renew it; each price is for all the years together. There are also prices for [extras](billing.md#extras-of-domains), such as
-   hiding the registrant, and fees for [domains that have expired](billing.md#domains-that-expire).
-3. The **Default name servers** are in **Setup → Domains**.
+1. Enter your account in **Settings → Registrars**, and switch on **Use for domains**.
+2. Choose what you sell in **Products → Domain extensions**. The quickest way is to [take the prices over from your
+   registrar](billing.md#prices-from-a-registrar) with a margin. You can also add an extension by hand, with its
+   **Registrar** and the prices to register, transfer and renew it; each price is for all the years together. There are
+   also prices for [extras](billing.md#extras-of-domains), such as hiding the registrant, and fees for [domains that
+   have expired](billing.md#domains-that-expire).
+3. The **Default name servers** are in **Settings → Domains**.
 
 As long as you sell no extension, the store does not offer to register or transfer domains: whoever orders hosting names
 one that they have.
@@ -136,29 +139,30 @@ An extension can do without a registrar. Then staff register each domain by hand
 
 ## 9. Colleagues
 
-**Setup → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission lets
-its owner see a part of wsctl, change it, or [do something in it that more depends on](security.md#roles). Then add
-people in **Setup → Administrators**. Each gets a mail with a link to choose a password. Nobody can give away
+**Settings → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission
+lets its owner see a part of wsctl, change it, or [do something in it that more depends on](security.md#roles). Then add
+people in **Settings → Administrators**. Each gets a mail with a link to choose a password. Nobody can give away
 permissions that they do not have themselves.
 
-In **Setup → Departments**, give each department its address. For each person, choose whose tickets they see and
+In **Settings → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
 
-In **Your profile** everybody also chooses their name as one field, the language of the pages and of their mails, their time
-zone, their [signature](support.md#writing) and a picture, which stands for them above every page and in **Setup →
-Administrators**. Whether the pages are light or dark is chosen in the menu of the account, for each device, as what suits
-one screen may not suit another.
+In **Profile** everybody also chooses their name as one field, the language of the pages and of their mails, their
+time zone, their [signature](support.md#writing) and a picture, which stands for them above every page and in **Settings
+→ Administrators**. Whether the pages are light or dark is chosen in the menu of the account, for each device, as what
+suits one screen may not suit another.
 
 ## 10. The first order
 
 1. Open the store in a private window, at `/store`, put your product into the cart and go to the checkout. Fill in who you are
    as a new customer would: the order makes the account.
-2. Pay in the test mode of the provider. With bank transfer, open the invoice as staff and press **Enter a payment**.
-3. Look at the result: the service is **Active** and its welcome mail is in **Reports → Sent mails**. What wsctl asked
-   the panel and what the panel answered is in **Reports → Module calls**.
+2. Pay in the test mode of the provider. With bank transfer, open the invoice as staff and press **Record payment**.
+3. Look at the result: the service is **Active** and its welcome mail is in **Operations → Records → Sent mails**. What
+   wsctl asked the panel and what the panel answered is in **Operations → Records → Module calls**.
 
-If the service stays **Pending**, look at **Reports → Failed work**. What another system refused is given up at once. What it
-did not answer is [tried again](integrations.md#when-another-system-does-not-answer) for about three hours.
+If the service stays **Pending**, look at **Operations → Status → Failed work**. What another system refused is given up
+at once. What it did not answer is [tried again](integrations.md#when-another-system-does-not-answer) for about three
+hours.
 
 When everything is as it should be, put in the real keys of the payment provider and cancel what you ordered.
 
@@ -167,8 +171,8 @@ When everything is as it should be, put in the real keys of the payment provider
 If they are in another billing system, bring them [from there](moving-in.md), with their services, invoices, tickets and
 passwords. If there is none, or it lets nothing out, the way begins at the panels.
 
-Their accounts on a panel that [lists them](integrations.md#panels) bring them in. Add the server in **Setup → Servers**, open it and choose
-**Compare accounts**. wsctl asks the server for all its accounts, and shows three lists:
+Their accounts on a panel that [lists them](integrations.md#panels) bring them in. Add the server in **Operations →
+Servers**, open it and choose **Compare accounts**. wsctl asks the server for all its accounts, and shows three lists:
 
 - **Only on the server** has the accounts that no service has. Choose those to take over and, for each plan of the panel,
   the product that they get: one that is set up with this plan, or a new one with its name, which the store does not show.
@@ -190,17 +194,18 @@ API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
-2. Choose **Enter a service** on the page of the customer: the product, its options, its server and, once that is chosen,
-   user name and password as they are there, the price that was agreed, and the first day that is not paid for in **Next due date**. What is none of
-   your products gets a name of its own. Add-ons follow from the page of the service with **Enter an add-on**.
-3. Choose **Enter a domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
+2. Choose **New service** on the page of the customer: the product, its options, its server and, once that is
+   chosen, user name and password as they are there, the price that was agreed, and the first day that is not paid for
+   in **Next due date**. What is none of your products gets a name of its own. Add-ons follow from the page of the
+   service with **New add-on**.
+3. Choose **New domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
    due date.
 
 There is no order, and nothing happens at the panel or the registrar. Until the next due date all of it counts as paid.
-If the time before it has not been paid yet, choose **Invoice the first payment now**, and the customer gets a mail with
-the invoice. From then on the service is like any other: wsctl invoices it before the next due date, and can suspend,
-change and delete the account that has this name on the server. So check the user name twice. It works for the
-panels that [list their accounts](integrations.md#panels), but not for machines and game servers, as [their panels do
+If the time before it has not been paid yet, choose **Invoice first payment now**, and the customer gets a mail with the
+invoice. From then on the service is like any other: wsctl invoices it before the next due date, and can suspend, change
+and delete the account that has this name on the server. So check the user name twice. It works for the panels that
+[list their accounts](integrations.md#panels), but not for machines and game servers, as [their panels do
 not](integrations.md#accounts-that-wsctl-did-not-make).
 
 ## Lists
@@ -214,9 +219,9 @@ are in the address of the page, so a bookmark keeps them. **To be paid** as a fi
 only who is late.
 
 Tick some rows, or all on the page with the box in the head, and a bar shows how many they are and what can be done with
-them. With customers that is **Write a mail**, **Put into a group** and **Download (CSV)**. Lists of orders, of
-[invoices](billing.md#what-is-owed-at-a-glance), of billable items and of the services and domains of a customer have such a
-bar as well.
+them. With customers that is **Write mail**, **Add to group** and **Download (CSV)**. Lists of orders, of
+[invoices](billing.md#what-is-owed-at-a-glance), of billable items and of the services and domains of a customer have
+such a bar as well.
 
 Once a row has the focus, these keys work:
 
@@ -227,4 +232,4 @@ Once a row has the focus, these keys work:
 | Enter                              | Opens the row                              |
 | `x`                                | Ticks the row, or no longer                |
 
-On a small screen each row is a card.
+On a small screen each row is a block: its name first, and below it the rest with the names of the columns.

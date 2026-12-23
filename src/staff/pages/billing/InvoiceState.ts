@@ -1,7 +1,7 @@
 /** What staff have to know of an invoice first: whether it is paid, late, or left alone. */
 import type { Html } from "effect/ui/html";
 
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { StaffInvoiceEntry } from "#domain/Invoices";
@@ -14,5 +14,7 @@ export const InvoiceState = <M>(
   { dueOn, hold, status }: Pick<StaffInvoiceEntry, "dueOn" | "hold" | "status">,
 ) => {
   if (hold !== null) return HoldBadge(h, words, hold);
-  return status === "unpaid" && dueOn < words.today ? Badge(h, "bad", billing.overdue) : InvoiceBadge(h, words, status);
+  return status === "unpaid" && dueOn < words.today
+    ? Status(h, "bad", billing.overdue)
+    : InvoiceBadge(h, words, status);
 };

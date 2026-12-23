@@ -1,9 +1,9 @@
 /** Everything that is kept about a customer, in the parts that staff choose, as one file. */
-import { ChipSet, ChipSetItem } from "@nmnmcc/material/Chip";
 import { Array, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Check } from "#components/Control";
 import { Download } from "#components/Download";
 import { PatchAddress } from "#components/Searching";
 import { Words } from "#components/Words";
@@ -45,20 +45,16 @@ export const CustomerData = Html.component({
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerData", () =>
         h.div.class("stack").children(
           h.p.children(own.about),
-          ChipSet(h, {
-            props: {
-              label: own.parts,
-              selection: "multiple",
-              chips: Array.map(DataPart.literals, (value) =>
-                ChipSetItem.Filter({
-                  value,
-                  label: words.messages.vocabulary.dataPart[value],
-                  selected: chosen.includes(value),
-                }),
-              ),
-            },
-            onEmit: (event) => (event._tag === "Toggled" ? Message.Toggled({ value: event.value }) : undefined),
-          }),
+          h.fieldset.class("field").children(
+            h.legend.class("field-label").children(own.parts),
+            ...Array.map(DataPart.literals, (value) =>
+              Check(h, {
+                label: words.messages.vocabulary.dataPart[value],
+                isChecked: Array.contains(chosen, value),
+                onToggle: () => Message.Toggled({ value }),
+              }).key(value),
+            ),
+          ),
           chosen.length === 0
             ? h.p.class("faint").children(own.nothing)
             : h.div.class("row").children(

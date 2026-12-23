@@ -1,11 +1,10 @@
 /** What is written down about a customer, in parts. Each is changed by itself, so that nobody undoes what others do meanwhile. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import { keptFacts, withGaps } from "#components/CustomFields";
 import { peppolIdText } from "#components/Electronic";
@@ -65,7 +64,7 @@ export const CustomerProfile = Html.component({
         visit.may(needOf(part)) &&
         LinkButton(h, {
           label,
-          ...Action.looks.plain,
+          look: "text",
           href: StaffRoute.CustomerProfile.href({ params, search: { edit: part } }),
         }).attr("aria-label", edit[part]);
 
@@ -143,10 +142,10 @@ export const CustomerProfile = Html.component({
                   title: activityText(h.reads, activity),
                   about: [name ?? vocabulary.actorKind[actor], program === null ? "" : log.withKey(program), ip],
                   createdAt,
-                  icon: "how_to_reg",
+                  icon: "customer",
                 }),
               )
-            : Empty(h, { icon: "how_to_reg", text: own.noConsents }),
+            : Empty(h, { text: own.noConsents }),
         ),
       );
 

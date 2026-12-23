@@ -3,14 +3,14 @@
  * style sheet, the logos, and what an installed app is called. Each address
  * says which version it is of, so that browsers can keep what is there.
  */
-import { scheme } from "@nmnmcc/material/Theme";
 import { Array, Effect, Hash, Option, Schema, String } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import { tabIcon } from "#components/Sign";
 import type { LookFileKind, LookFileType } from "#domain/Look";
 import type { Settings } from "#domain/Settings";
 import { addressIn } from "#domain/Site";
-import { sheetOf, sourceOf } from "#style/Colors";
+import { type Brand, black, red, schemeOf, sheetOf, usual, white } from "#style/Colors";
 
 import * as Look from "../Look.ts";
 import { pathOf, shown, versionOf } from "../look/Address.ts";
@@ -30,6 +30,9 @@ const paths = {
   colors: "/look/colors.css",
   app: "/look/app.webmanifest",
   icon: "/look/icon",
+  /** The colours and the sign of wsctl itself, which the pages for staff have. */
+  staffColors: "/look/staff.css",
+  staffIcon: "/look/staff.svg",
   own: "/look/own.css",
 } as const;
 
@@ -42,13 +45,30 @@ const digest = (parts: ReadonlyArray<string>): string => (Hash.string(Array.join
 export const versioned = (path: string, parts: ReadonlyArray<string>): `/${string}` =>
   `/${String.slice(1)(path)}?v=${digest(parts)}`;
 
-const colorsIn = ({ brandColor, brandPalette }: Settings, isDark: boolean) =>
-  scheme(sourceOf(brandColor, brandPalette), isDark);
+const brandOf = ({ brandColor, brandPalette }: Settings): Brand => ({ color: brandColor, palette: brandPalette });
 
-/** What the head of each page says of the look. */
+const staffSheet = sheetOf(usual);
+const staffIcon = tabIcon(red, white);
+
+/** What the head of each page for staff says of the look. It is that of wsctl, whoever runs the installation. */
+export const staffTags = (url: URL): string => {
+  const at = (path: string) => escaped(addressIn({ url: url.href }, path));
+  return Array.join(
+    [
+      `<link rel="stylesheet" href="${at(versioned(paths.staffColors, [staffSheet]))}">`,
+      `<link rel="icon" type="image/svg+xml" href="${at(versioned(paths.staffIcon, [staffIcon]))}">`,
+      `<meta name="theme-color" content="${black}">`,
+    ],
+    "",
+  );
+};
+
+/** What the head of each page for customers says of the look, which is that of the operator. */
 export const tags = (url: URL, settings: Settings): string => {
   const at = (path: string) => escaped(addressIn({ url: url.href }, path));
   const { icon } = settings.lookFiles;
+  const { surface: day } = schemeOf(brandOf(settings), false);
+  const { surface: night } = schemeOf(brandOf(settings), true);
   const iconPath =
     icon === null ? versioned(paths.icon, [settings.companyName, ...colorsOf(settings)]) : pathOf("icon", icon);
   const iconType = icon === null || icon.type === "svg" ? "image/svg+xml" : "image/png";
@@ -57,8 +77,8 @@ export const tags = (url: URL, settings: Settings): string => {
       `<link rel="stylesheet" href="${at(versioned(paths.colors, colorsOf(settings)))}">`,
       `<link rel="icon" type="${iconType}" href="${at(iconPath)}">`,
       `<link rel="manifest" href="${at(versioned(paths.app, [settings.companyName, ...colorsOf(settings)]))}">`,
-      `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${colorsIn(settings, false).surface}">`,
-      `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${colorsIn(settings, true).surface}">`,
+      `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${day}">`,
+      `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${night}">`,
     ],
     "",
   );
@@ -90,12 +110,8 @@ const alone = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; san
 const colors = Effect.gen(function* () {
   const { settings } = yield* office;
   const { url } = yield* Site;
-  const { brandColor, brandPalette, lookFiles } = settings;
-  const { typeface } = lookFiles;
-  const sheet = sheetOf(brandColor, {
-    palette: brandPalette,
-    typeface: typeface === null ? null : shown(url, "typeface", typeface).url,
-  });
+  const { typeface } = settings.lookFiles;
+  const sheet = sheetOf(brandOf(settings), typeface === null ? null : shown(url, "typeface", typeface).url);
   return yield* answer(sheet, "text/css; charset=utf-8");
 });
 
@@ -114,8 +130,8 @@ const file = Effect.gen(function* () {
     });
   }
   if (name !== ("icon" satisfies LookFileKind)) return notFound;
-  const { onPrimary, primary } = colorsIn(settings, false);
-  return yield* answer(drawn(settings.companyName, primary, onPrimary), mediaTypes.svg);
+  const { main, onMain } = schemeOf(brandOf(settings), false);
+  return yield* answer(drawn(settings.companyName, main, onMain), mediaTypes.svg);
 });
 
 const encodeApp = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
@@ -125,7 +141,7 @@ const app = Effect.gen(function* () {
   const { settings } = yield* office;
   const { url } = yield* Site;
   const { icon } = settings.lookFiles;
-  const { surface } = colorsIn(settings, false);
+  const { surface } = schemeOf(brandOf(settings), false);
   const size = icon === null || icon.type === "svg" ? "any" : `${icon.width}x${icon.height}`;
   const text = yield* Effect.orDie(
     encodeApp({
@@ -152,6 +168,8 @@ const app = Effect.gen(function* () {
 export const layer = HttpRouter.addAll([
   HttpRouter.route("GET", paths.colors, colors),
   HttpRouter.route("GET", paths.own, own),
+  HttpRouter.route("GET", paths.staffColors, answer(staffSheet, "text/css; charset=utf-8")),
+  HttpRouter.route("GET", paths.staffIcon, answer(staffIcon, mediaTypes.svg)),
   HttpRouter.route("GET", paths.app, app),
   HttpRouter.route("GET", "/look/:name", file),
 ]);

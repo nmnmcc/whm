@@ -86,6 +86,8 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | erase (a customer, for good)                     | löschen                    | effacer                             | eliminar                   | 消去                        | 清除                    | 清除                    |
 | merge (two accounts)                             | zusammenführen             | fusionner                           | unir                       | 統合                        | 合并                    | 合併                    |
 | mail account                                     | E-Mail-Konto               | compte de messagerie                | conta de e-mail            | メールアカウント            | 邮件账户                | 郵件帳戶                |
+| delete (what then is gone)                       | löschen                    | supprimer                           | excluir                    | 削除                        | 删除                    | 刪除                    |
+| remove (from a list, a cart, a form)             | entfernen                  | retirer                             | remover                    | 外す                        | 移除                    | 移除                    |
 | status (of a ticket)                             | Status                     | statut                              | status                     | ステータス                  | 状态                    | 狀態                    |
 | rule (for tickets)                               | Regel                      | règle                               | regra                      | ルール                      | 规则                    | 規則                    |
 | pinned (in a list)                               | angeheftet                 | épinglé                             | fixado                     | ピン留め                    | 置顶                    | 置頂                    |
@@ -109,7 +111,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | renew                    | verlängern | renouveler | renovar       | 更新 | 续费    | 續費    |
 | transfer (of a domain)   | Transfer   | transfert  | transferência | 移管 | 转移    | 轉移    |
 | suspend                  | sperren    | suspendre  | suspender     | 停止 | 暂停    | 暫停    |
-| reactivate               | entsperren | réactiver  | reativar      | 再開 | 恢复    | 恢復    |
+| resume                   | entsperren | réactiver  | reativar      | 再開 | 恢复    | 恢復    |
 | terminate, delete        | löschen    | supprimer  | excluir       | 削除 | 删除    | 刪除    |
 | cancel (by the customer) | kündigen   | résilier   | cancelar      | 解約 | 取消    | 取消    |
 

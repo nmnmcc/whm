@@ -51,14 +51,13 @@ export const ServerGroups = Html.component({
           ? []
           : [
               h.h2(own.groups),
-              h.p(own.groupsHint),
               Table(h, words, {
                 rows: groups,
                 key: ({ name }) => name,
                 empty: { add: null },
                 columns: [
                   { name: own.group, cell: ({ name }) => name },
-                  { name: own.filling, cell: ({ filling }) => own.fillings[filling], needsName: true },
+                  { name: own.filling, cell: ({ filling }) => own.fillings[filling] },
                   {
                     name: null,
                     cell: ({ filling, name }) =>

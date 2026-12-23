@@ -65,7 +65,6 @@ export const NewInvoice = Html.component({
                 h.section.class("stack").children(
                   page.title(h.h1),
                   Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
-                  h.p(own.hint),
                   InvoiceForm(h, {
                     props: {
                       subject: id,

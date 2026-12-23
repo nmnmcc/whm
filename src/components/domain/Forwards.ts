@@ -49,7 +49,6 @@ export const Forwards = Html.component({
       const own = registry.forwards;
 
       return h.div.class("stack stack-l").children(
-        h.p(own.hint),
         Loaded(h, words, h.queries.forwards, ({ forwards, isServed }) =>
           h.div.class("stack stack-l").children(
             !isServed && OwnServers(h, { props: { id, name } }),

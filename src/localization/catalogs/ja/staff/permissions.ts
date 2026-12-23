@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const permissions: StaffTexts["permissions"] = {
   everything: "すべて（今後追加されるものを含む）",
-  nothing: "まだありません",
+  nothing: "なし",
   presets: "まとめて選択",
   onlyLook: "閲覧のみ",
   areas: {
@@ -34,8 +34,8 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes.answer": "証拠を添えた異議申し立てへの回答",
     "billing.disputes.close": "異議申し立ての受け入れ",
     "billing.balances": "決済サービスの残高の閲覧",
-    "services.passwords": "パスワードと移管コードの表示・設定、管理パネルへのログイン",
-    "services.commands": "管理パネルやレジストラへの操作の指示",
+    "services.passwords": "パスワードと移管コードの表示・設定、コントロールパネルへのログイン",
+    "services.commands": "コントロールパネルやレジストラでの操作",
     "projects.all": "自分のものに限らないすべてのプロジェクト",
     "projects.create": "プロジェクトの作成",
     "projects.edit": "プロジェクト、その関連付けと他のスタッフの作業時間の編集",

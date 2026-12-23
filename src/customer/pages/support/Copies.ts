@@ -1,5 +1,4 @@
 /** Who else gets the answers in one's own ticket: a contact of the account by a press, and anybody by their address. */
-import { ChipSet, ChipSetItem } from "@nmnmcc/material/Chip";
 import { Array, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -94,34 +93,12 @@ export const Copies = Html.component({
                     const chosen = Array.filter(cell.value, isContact);
                     const others = Array.filter(cell.value, Predicate.not(isContact));
                     return fields.form(
-                      h.p.children(own.hint),
                       Array.isReadonlyArrayNonEmpty(contacts) &&
-                        fields.group(
-                          "contacts",
+                        fields.composed(
+                          { ...cell, path: "contacts" },
                           { label: texts.titles.Contacts },
-                          fields.drawn({ ...cell, path: "contacts" }, (within, tell) =>
-                            ChipSet(within, {
-                              props: {
-                                label: texts.titles.Contacts,
-                                chips: Array.map(contacts, (contact) =>
-                                  ChipSetItem.Filter({
-                                    value: contact.email,
-                                    label: contactName(contact),
-                                    selected: Array.contains(chosen, contact.email),
-                                  }),
-                                ),
-                              },
-                              onEmit: (event) =>
-                                event._tag === "Toggled"
-                                  ? tell(
-                                      cell.set(
-                                        Array.contains(cell.value, event.value)
-                                          ? Array.filter(cell.value, (copy) => copy !== event.value)
-                                          : [...cell.value, event.value],
-                                      ),
-                                    )
-                                  : undefined,
-                            }),
+                          ...Array.map(contacts, (contact) =>
+                            fields.member(cell, contact.email, { label: contactName(contact) }),
                           ),
                         ),
                       fields.lines(

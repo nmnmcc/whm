@@ -1,11 +1,11 @@
 /** Work that wsctl gave up. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
@@ -169,27 +169,13 @@ export const Failures = Html.component({
       const { failures: own } = texts.logs;
       const mayChange = visit.may("settings.change");
 
-      /** What was said, and what to do about it. */
+      /** What was said, by a rule or by the other system. */
       const troubleOf = (trouble: Trouble, task: Task) =>
         Trouble.match(trouble, {
           Rule: ({ detail, rule }) =>
-            h.div
-              .class("stack stack-s")
-              .children(
-                h.p(rules[rule]),
-                detail !== null && h.pre(detail),
-                h.p.class("faint").children(own.advice.rule),
-              ),
-          Elsewhere: ({ detail }) =>
-            h.div
-              .class("stack stack-s")
-              .children(h.pre(detail), h.p.class("faint").children(own.advice[outside[task]])),
-          Fault: () =>
-            h.div.class("stack stack-s").children(
-              h.p(own.advice[outside[task] === "plugin" ? "plugin" : "fault"]),
-              // Whatever is broken, the mail is still there and can be answered.
-              outside[task] === "file" && h.p.class("faint").children(own.advice.file),
-            ),
+            h.div.class("stack stack-s").children(h.p(rules[rule]), detail !== null && h.pre(detail)),
+          Elsewhere: ({ detail }) => h.pre(detail),
+          Fault: () => h.p(outside[task] === "plugin" ? own.pluginFault : own.fault),
         });
 
       const failed = ({ createdAt, id, matter, subject, task, trouble }: FailureEntry) => {
@@ -207,7 +193,7 @@ export const Failures = Html.component({
               h.h2
                 .class("with-icon")
                 .children(
-                  Icon(h, "error"),
+                  Icon(h, "warning"),
                   h.span(about === "" ? vocabulary.task[task] : own.about(vocabulary.task[task], about)),
                 ),
               h.p.class("faint small").children(Moment(h, words, createdAt)),
@@ -242,7 +228,6 @@ export const Failures = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              about: own.intro,
               actions: [
                 mayChange && Option.exists(AsyncResult.value(h.queries.failures), ({ entries }) => entries.length > 1)
                   ? RetryAllButton(h, { props: { subject: null, label: own.retryAll, success: own.retried } })
@@ -252,7 +237,7 @@ export const Failures = Html.component({
             Loaded(h, words, h.queries.failures, (failures) =>
               h.div.class("stack").children(
                 Array.isReadonlyArrayEmpty(failures.entries)
-                  ? Empty(h, { icon: "task_alt", text: own.none })
+                  ? Empty(h, { text: own.none })
                   : h.ul.class("stack").children(...Array.map(failures.entries, failed)),
                 Pager(h, words, h.props.route.search.before, nextOf(failures), (search) =>
                   StaffRoute.Failures.href({ search }),

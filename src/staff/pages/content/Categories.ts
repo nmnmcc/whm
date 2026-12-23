@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CategoryInput } from "#domain/Content";
@@ -73,7 +73,7 @@ export const Categories = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { common } = words.messages;
-      const { articles, categories: own } = texts.content;
+      const own = texts.content.categories;
 
       const add = {
         label: own.add,
@@ -102,10 +102,9 @@ export const Categories = Html.component({
                       ),
                     ),
                   }),
-                  fields.integer(fields.cell("position"), { label: own.position, hint: own.positionHint }),
+                  fields.integer(fields.cell("position"), { label: own.position }),
                   fields.select(fields.cell("readers"), {
                     label: own.readers,
-                    hint: own.readersHint,
                     options: readersIn(words),
                   }),
                   fields.finish(common.save, StaffRoute.Categories.href()),
@@ -147,7 +146,7 @@ export const Categories = Html.component({
                           .class("row")
                           .children(
                             h.a.attr("href", StaffRoute.Categories.href({ search: { edit: id } })).children(path),
-                            readers !== "everyone" && Badge(h, "quiet", words.messages.vocabulary.readers[readers]),
+                            readers !== "everyone" && Status(h, "quiet", words.messages.vocabulary.readers[readers]),
                           ),
                     },
                     {
@@ -165,9 +164,9 @@ export const Categories = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
-                            look: "plain",
+                            look: "text",
                             doubt: {
-                              question: articles.question(words.translate(name)),
+                              question: texts.catalog.question(words.translate(name)),
                               consequence: own.consequence,
                             },
                           },

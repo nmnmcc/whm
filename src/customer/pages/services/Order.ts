@@ -5,7 +5,8 @@ import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Day, Facts } from "#components/Show";
+import { Detail, Figures, Part } from "#components/Record";
+import { Day } from "#components/Show";
 import { DomainBadge, InvoiceBadge, OrderBadge, ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
@@ -16,6 +17,7 @@ import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Ask } from "../support/Ask.ts";
 
 class GetOrder extends UiHttpApi.QueryService<GetOrder>()("customer/GetOrder", {
   ...queries,
@@ -122,31 +124,38 @@ export const Order = Html.component({
         return Page(h, {
           props: { title: own.title(number), isPrivate: true },
           view: (page) =>
-            h.section.class("stack stack-l").children(
-              h.div.class("row").children(page.title(h.h1), OrderBadge(h, words, status)),
-              next(order),
-              h.section.class("stack").children(h.h2(own.items), items(order)),
-              Facts(h, [
-                [document.day, Day(h, words, placedOn)],
-                [document.total, format.money(total)],
-                [
-                  own.invoice,
-                  invoice === null
-                    ? null
-                    : h.div
-                        .class("row")
-                        .children(
-                          may("billing")
-                            ? h.a
-                                .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
-                                .children(invoice.number)
-                            : invoice.number,
-                          InvoiceBadge(h, words, invoice.status),
-                        ),
+            Detail(
+              h,
+              {
+                title: page.title(h.h1),
+                state: OrderBadge(h, words, status),
+                notices: [next(order)],
+                figures: Figures(h, [
+                  [document.day, Day(h, words, placedOn)],
+                  [
+                    own.invoice,
+                    invoice === null
+                      ? null
+                      : h.span
+                          .class("row")
+                          .children(
+                            may("billing")
+                              ? h.a
+                                  .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
+                                  .children(invoice.number)
+                              : invoice.number,
+                            InvoiceBadge(h, words, invoice.status),
+                          ),
+                  ],
+                  [own.promotion, promotion],
+                  [document.total, format.money(total)],
+                ]),
+                aside: [
+                  notes !== "" && Part(h, { title: own.notes }, h.p.class("written").children(notes)),
+                  Ask(h, { props: { about: { subject: own.title(number) } } }),
                 ],
-                [own.promotion, promotion],
-                [own.notes, notes === "" ? null : h.span.class("written").children(notes)],
-              ]),
+              },
+              Part(h, { title: own.items }, items(order)),
             ),
         });
       });

@@ -43,13 +43,13 @@ export const ApiKeys = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { setup, titles } = texts;
+      const { titles } = texts;
       return Page(h, {
         props: { title: titles.ApiKeys },
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(setup.keys.intro, " ", h.a.attr("href", StaffRoute.OwnKeys.href()).children(titles.OwnKeys)),
+            h.p(h.a.attr("href", StaffRoute.OwnKeys.href()).children(titles.OwnKeys)),
             Loaded(h, words, h.queries.keys, (keys) =>
               KeyTable(h, words, texts, keys, {
                 hasOwners: true,

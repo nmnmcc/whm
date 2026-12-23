@@ -3,12 +3,12 @@ import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Editing, Heading } from "#components/Editing";
+import { Editing, Heading, Removing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DepartmentId } from "#domain/Ids";
@@ -79,23 +79,18 @@ export const Departments = Html.component({
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof DepartmentInput.Encoded>) =>
         fields.form(
           fields.translated(fields.cell("name"), { label: own.name }),
-          fields.translated(fields.cell("description"), {
-            label: own.description,
-            hint: own.descriptionHint,
-            rows: 2,
-          }),
-          fields.optionalText(fields.cell("email"), { label: own.email, hint: own.emailHint, type: "email" }),
-          fields.checkbox(fields.cell("opensByMail"), { label: own.opensByMail, hint: own.opensByMailHint }),
-          fields.checkbox(fields.cell("customersOnly"), { label: own.customersOnly, hint: own.customersOnlyHint }),
-          fields.checkbox(fields.cell("hidden"), { label: own.hidden, hint: own.hiddenHint }),
-          fields.checkbox(fields.cell("confirms"), { label: own.confirms, hint: own.confirmsHint }),
+          fields.translated(fields.cell("description"), { label: own.description, rows: 2 }),
+          fields.optionalText(fields.cell("email"), { label: own.email, type: "email" }),
+          fields.checkbox(fields.cell("opensByMail"), { label: own.opensByMail }),
+          fields.checkbox(fields.cell("customersOnly"), { label: own.customersOnly }),
+          fields.checkbox(fields.cell("hidden"), { label: own.hidden }),
+          fields.checkbox(fields.cell("confirms"), { label: own.confirms }),
           fields.select(fields.cell("closedBy"), {
-            label: own.closedBy,
-            hint: own.closedByHint,
+            label: vocabulary.ticketField.closedBy,
             options: Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
           }),
-          fields.checkbox(fields.cell("asksOpinion"), { label: own.asksOpinion, hint: own.asksOpinionHint }),
-          fields.integer(fields.cell("position"), { label: own.position, hint: own.positionHint }),
+          fields.checkbox(fields.cell("asksOpinion"), { label: own.asksOpinion }),
+          fields.integer(fields.cell("position"), { label: own.position }),
           fields.finish(common.save, StaffRoute.Departments.href()),
         );
 
@@ -144,29 +139,22 @@ export const Departments = Html.component({
                       }),
                   },
                 }),
-                ...Array.map(
-                  Array.filter(departments, ({ id }) => id === h.props.route.search.remove),
-                  ({ id, name }) =>
-                    h.section
-                      .key(id)
-                      .class("card stack")
-                      .children(
-                        h.h2(texts.support.succession.remove(words.translate(name))),
-                        RemoveForm(h, {
-                          props: { subject: id, initial: { successor: null } },
-                          onEmit: { Sent: () => Message.Saved() },
-                          view: (form) =>
-                            Succession(h, h.reads, form, {
-                              options: departmentsIn(
-                                words,
-                                Array.filter(departments, (other) => other.id !== id),
-                              ),
-                              hint: texts.support.succession.successorHint,
-                              back: StaffRoute.Departments.href(),
-                            }),
+                Removing(h, h.props.route.search.remove, departments, {
+                  title: ({ name }) => texts.support.succession.remove(words.translate(name)),
+                  form: ({ id }) =>
+                    RemoveForm(h, {
+                      props: { subject: id, initial: { successor: null } },
+                      onEmit: { Sent: () => Message.Saved() },
+                      view: (form) =>
+                        Succession(h, h.reads, form, {
+                          options: departmentsIn(
+                            words,
+                            Array.filter(departments, (other) => other.id !== id),
+                          ),
+                          back: StaffRoute.Departments.href(),
                         }),
-                      ),
-                ),
+                    }),
+                }),
                 Table(h, words, {
                   rows: departments,
                   key: ({ id }) => id,
@@ -182,17 +170,16 @@ export const Departments = Html.component({
                     { name: own.email, cell: ({ email }) => email },
                     {
                       name: own.staff,
-                      needsName: true,
                       cell: ({ staff }) => words.format.list(Array.map(staff, ({ name }) => name)),
                     },
                     {
                       name: own.state,
                       cell: ({ customersOnly, hidden }) =>
                         hidden
-                          ? Badge(h, "quiet", own.hidden)
+                          ? Status(h, "quiet", own.hidden)
                           : customersOnly
-                            ? Badge(h, "warn", own.customersOnly)
-                            : Badge(h, "good", own.public),
+                            ? Status(h, "warn", own.customersOnly)
+                            : Status(h, "good", own.public),
                     },
                     {
                       name: null,

@@ -5,190 +5,138 @@ const plural = pluralOf("de");
 
 export const health: StaffTexts["health"] = {
   health: {
-    well: "Alles, was wsctl prüft, ist in Ordnung.",
-    fine: "Was in Ordnung ist",
+    well: "Alles in Ordnung",
+    fine: "In Ordnung",
     check: {
-      ServerSilent: "Die Server sind erreichbar",
-      DailyWorkLate: "Die täglichen Arbeiten laufen",
-      JobsWaiting: "Aufgaben werden rechtzeitig erledigt",
-      MailsOnlyLogged: "Ein Mailserver ist eingerichtet",
-      MailsNotSent: "E-Mails gehen hinaus",
-      MailsReturned: "E-Mails kommen an",
-      WorkFailed: "Keine Aufgabe ist endgültig fehlgeschlagen",
-      SystemSilent: "Andere Systeme antworten",
-      UseUnknown: "Der Verbrauch der Dienste ist bekannt",
-      HookFailing: "Benachrichtigungen kommen an",
-      KeyEnding: "Kein API-Schlüssel läuft bald ab",
-      TestMode: "Zahlungsanbieter und Registrare arbeiten im Echtbetrieb",
-      BackupLate: "Sicherungen werden erstellt",
-      DiskFull: "Auf dem Datenträger ist Platz",
-      MailServerClosed: "wsctl hat Zugang zum Mailserver",
-      SenderUnproven: "Die Domains der Absender haben SPF und DMARC",
-      ProxyUnknown: "Der Webserver vor wsctl ist bekannt",
-      ClocksApart: "Die Uhren von wsctl und seiner Datenbank stimmen überein",
-      OneStepOnly: "Wer vollen Zugriff hat, meldet sich in zwei Schritten an",
+      ServerSilent: "Server",
+      DailyWorkLate: "Tägliche Arbeiten",
+      JobsWaiting: "Wartezeit der Aufgaben",
+      MailsOnlyLogged: "Mailserver",
+      MailsNotSent: "Versand der E-Mails",
+      MailsReturned: "Zustellung der E-Mails",
+      WorkFailed: "Abschluss der Aufgaben",
+      SystemSilent: "Verbundene Systeme",
+      UseUnknown: "Verbrauch der Dienste",
+      HookFailing: "Benachrichtigungen",
+      KeyEnding: "API-Schlüssel",
+      TestMode: "Zahlungsanbieter und Registrare",
+      BackupLate: "Sicherungen",
+      DiskFull: "Speicherplatz",
+      MailServerClosed: "Zugang zum Mailserver",
+      SenderUnproven: "SPF und DMARC",
+      ProxyUnknown: "Webserver vor wsctl",
+      ClocksApart: "Uhren",
+      OneStepOnly: "Anmeldung in zwei Schritten bei vollem Zugriff",
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
-      `wsctl erreicht den Server „${name}“ seit ${moment} nicht: ${checks}.`,
+      `Server „${name}“ seit ${moment} nicht erreichbar: ${checks}`,
     DailyWorkLate: {
-      never:
-        "Die täglichen Arbeiten wurden noch nie erledigt. Bis dahin wird nichts berechnet, angemahnt oder gesperrt. Läuft wsctl ununterbrochen?",
+      never: "Tägliche Arbeiten noch nie erledigt; bis dahin keine Rechnungen, Mahnungen oder Sperrungen",
       since: (moment: string) =>
-        `Die täglichen Arbeiten wurden zuletzt am ${moment} erledigt. Bis zum nächsten Mal wird nichts berechnet, angemahnt oder gesperrt. Läuft wsctl ununterbrochen?`,
+        `Tägliche Arbeiten zuletzt am ${moment} erledigt; seitdem keine Rechnungen, Mahnungen oder Sperrungen`,
     },
     JobsWaiting: (jobs: Count, moment: string) =>
       plural(jobs, {
-        one: `${jobs.text} Aufgabe wartet seit ${moment}. Läuft wsctl ununterbrochen?`,
-        other: `${jobs.text} Aufgaben warten, die älteste seit ${moment}. Läuft wsctl ununterbrochen?`,
+        one: `${jobs.text} Aufgabe wartet seit ${moment}`,
+        other: `${jobs.text} Aufgaben warten, die älteste seit ${moment}`,
       }),
-    MailsOnlyLogged:
-      "Es ist kein Mailserver eingerichtet. E-Mails stehen nur im Protokoll des Programms. Legen Sie ein E-Mail-Konto an, das sendet, oder bitten Sie die Person, die wsctl betreibt, WSCTL_SMTP_HOST zu setzen.",
+    MailsOnlyLogged: "Kein Mailserver; E-Mails nur im Protokoll des Programms",
     MailsNotSent: (mails: Count) =>
       plural(mails, {
-        one: `${mails.text} E-Mail der letzten sieben Tage ging nicht hinaus.`,
-        other: `${mails.text} E-Mails der letzten sieben Tage gingen nicht hinaus.`,
+        one: `${mails.text} E-Mail der letzten 7 Tage nicht gesendet`,
+        other: `${mails.text} E-Mails der letzten 7 Tage nicht gesendet`,
       }),
     MailsReturned: (mails: Count) =>
       plural(mails, {
-        one: `${mails.text} E-Mail der letzten sieben Tage kam zurück.`,
-        other: `${mails.text} E-Mails der letzten sieben Tage kamen zurück.`,
+        one: `${mails.text} E-Mail der letzten 7 Tage zurückgekommen`,
+        other: `${mails.text} E-Mails der letzten 7 Tage zurückgekommen`,
       }),
     WorkFailed: (jobs: Count) =>
-      plural(jobs, {
-        one: `${jobs.text} Aufgabe ist endgültig fehlgeschlagen.`,
-        other: `${jobs.text} Aufgaben sind endgültig fehlgeschlagen.`,
-      }),
+      plural(jobs, { one: `${jobs.text} fehlgeschlagene Aufgabe`, other: `${jobs.text} fehlgeschlagene Aufgaben` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, {
-        one: `${name} hat zuletzt nicht geantwortet, innerhalb eines Tages ${calls.text}-mal.`,
-        other: `${name} hat zuletzt nicht geantwortet, innerhalb eines Tages ${calls.text}-mal.`,
+        one: `${name} antwortet nicht; ${calls.text} fehlgeschlagener Aufruf innerhalb eines Tages`,
+        other: `${name} antwortet nicht; ${calls.text} fehlgeschlagene Aufrufe innerhalb eines Tages`,
       }),
     UseUnknown: (services: Count) =>
       plural(services, {
-        one: `Seit zwei Tagen ist der Verbrauch von ${services.text} Dienst unbekannt, der nach Verbrauch bezahlt wird. Er kann erst berechnet werden, wenn der Server des Dienstes ihn mitteilt.`,
-        other: `Seit zwei Tagen ist der Verbrauch von ${services.text} Diensten unbekannt, die nach Verbrauch bezahlt werden. Er kann erst berechnet werden, wenn die Server der Dienste ihn mitteilen.`,
+        one: `Verbrauch von ${services.text} Dienst seit zwei Tagen unbekannt, ohne Angabe des Servers nicht berechnet`,
+        other: `Verbrauch von ${services.text} Diensten seit zwei Tagen unbekannt, ohne Angabe der Server nicht berechnet`,
       }),
-    HookFailing: (name: string, moment: string) => `Die Benachrichtigung „${name}“ kommt seit ${moment} nicht an.`,
+    HookFailing: (name: string, moment: string) => `Benachrichtigung „${name}“ seit ${moment} nicht zugestellt`,
     KeyEnding: {
       soon: (name: string, owner: string, moment: string) =>
-        `Der API-Schlüssel „${name}“ von ${owner} läuft am ${moment} ab. Programme, die ihn benutzen, können danach nichts mehr tun. Ersetzen Sie ihn rechtzeitig.`,
+        `API-Schlüssel „${name}“ von ${owner} läuft am ${moment} ab`,
       over: (name: string, owner: string, moment: string) =>
-        `Der API-Schlüssel „${name}“ von ${owner} ist am ${moment} abgelaufen. Programme, die ihn benutzen, können nichts tun. Ersetzen Sie ihn, oder entfernen Sie ihn, wenn ihn niemand mehr braucht.`,
+        `API-Schlüssel „${name}“ von ${owner} am ${moment} abgelaufen`,
     },
-    TestMode: (name: string) => `${name} läuft im Testbetrieb. Nichts, was darüber geht, ist echt.`,
+    TestMode: (name: string) => `${name} im Testmodus`,
     BackupLate: {
-      never: "wsctl hat noch keine Sicherung erstellt, obwohl es jeden Tag eine erstellen soll.",
-      since: (moment: string) => `Die letzte Sicherung wurde am ${moment} erstellt. Es soll jeden Tag eine geben.`,
+      never: "Noch keine Sicherung; täglich eine geplant",
+      since: (moment: string) => `Letzte Sicherung am ${moment}; täglich eine geplant`,
     },
     OneStepOnly: (admins: Count) =>
       plural(admins, {
-        one: `${admins.text} Administrationskonto hat vollen Zugriff und ist nur mit einem Passwort geschützt.`,
-        other: `${admins.text} Administrationskonten haben vollen Zugriff und sind nur mit einem Passwort geschützt.`,
+        one: `${admins.text} Administrationskonto mit vollem Zugriff nur mit Passwort geschützt`,
+        other: `${admins.text} Administrationskonten mit vollem Zugriff nur mit Passwort geschützt`,
       }),
     DiskFull: (free: string, size: string) =>
-      `Auf dem Datenträger mit den Dateien von wsctl sind nur noch ${free} von ${size} frei. Ist er voll, lassen sich keine Dateien mehr hochladen, und eine Datenbank auf demselben Datenträger bleibt stehen.`,
-    MailServerClosed: (server: string, detail: string) =>
-      `wsctl hat keinen Zugang zum Mailserver ${server} (${detail}). Bei jeder E-Mail wird der Versand etwa drei Stunden lang wiederholt. Bitten Sie die Person, die wsctl betreibt, WSCTL_SMTP_HOST und die zugehörigen Variablen zu prüfen.`,
-    SenderUnproven: (domain: string, records: string) =>
-      `Im DNS von ${domain}, von wo E-Mails kommen, fehlt ein Eintrag für ${records}. Andere Mailserver können diese E-Mails ablehnen oder als Spam einstufen.`,
-    ProxyUnknown:
-      "WSCTL_TRUSTED_PROXIES nennt den Webserver vor wsctl nicht. Alle Besuche scheinen von einer einzigen Adresse zu kommen, sodass wenige fehlgeschlagene Anmeldungen alle aussperren. Bitten Sie die Person, die wsctl betreibt, die Variable zu setzen.",
+      `Nur ${free} von ${size} frei auf dem Datenträger mit den Dateien von wsctl`,
+    MailServerClosed: (server: string, detail: string) => `Kein Zugang zum Mailserver ${server} (${detail})`,
+    SenderUnproven: (domain: string, records: string) => `Kein Eintrag für ${records} im DNS von ${domain}`,
+    ProxyUnknown: "Webserver vor wsctl fehlt in WSCTL_TRUSTED_PROXIES; alle Besuche haben dieselbe Adresse",
     ClocksApart: (seconds: Count) =>
       plural(seconds, {
-        one: `Die Uhren von wsctl und seiner Datenbank gehen um ${seconds.text} Sekunde auseinander. Eine davon geht falsch. Dadurch stimmen Anmeldecodes, Links und die Zeiten der Aufgaben nicht. Lassen Sie beide Server ihre Zeit aus dem Netz beziehen.`,
-        other: `Die Uhren von wsctl und seiner Datenbank gehen um ${seconds.text} Sekunden auseinander. Eine davon geht falsch. Dadurch stimmen Anmeldecodes, Links und die Zeiten der Aufgaben nicht. Lassen Sie beide Server ihre Zeit aus dem Netz beziehen.`,
+        one: `Uhren von wsctl und seiner Datenbank weichen um ${seconds.text} Sekunde ab`,
+        other: `Uhren von wsctl und seiner Datenbank weichen um ${seconds.text} Sekunden ab`,
       }),
     copy: "Als JSON kopieren",
     download: "Herunterladen (JSON)",
-    vitals: "Worauf wsctl läuft",
-    engine: "Läuft mit",
+    vitals: "System",
+    engine: "Laufzeitumgebung",
     commit: "Commit",
-    disk: "Frei auf dem Datenträger",
+    disk: "Freier Speicherplatz",
     ofDisk: (free: string, size: string) => `${free} von ${size}`,
     dailyWork: "Letzte tägliche Arbeiten",
-    noDailyWork: "Noch nicht erledigt",
+    noDailyWork: "Nie",
     database: "Größe der Datenbank",
     attachments: "Anhänge",
     files: (files: Count, size: string) =>
       plural(files, { one: `${files.text} Datei, ${size}`, other: `${files.text} Dateien, ${size}` }),
     jobs: "Wartende Aufgaben",
     lastBackup: "Letzte Sicherung",
-    noBackup: "Noch keine",
+    noBackup: "Keine",
+    planBackups: "Sicherungen einrichten",
     lastUpdate: "Letzte Aktualisierung",
     fromTo: (from: string | null, to: string) =>
       from === null ? `die Erweiterungen von ${to}` : `von ${from} auf ${to}`,
-    backupBefore: "Sicherung davor",
-    backups: {
-      unplanned:
-        "wsctl erstellt keine Sicherungen, solange kein Ziel dafür festgelegt ist. Nehmen Sie bis dahin die Datenbank, das Verzeichnis der Anhänge und den geheimen Schlüssel in Ihre eigene Datensicherung auf.",
-      planned:
-        "Eine Sicherung von wsctl enthält die Datenbank und die Anhänge, die auf dem Server von wsctl liegen. Der geheime Schlüssel ist nicht dabei. Bewahren Sie eine Kopie davon an einem anderen Ort auf.",
-      plan: "Sicherungen einrichten",
-    },
+    backupBefore: "Sicherung vor dem letzten Update",
   },
   first: {
-    intro:
-      "Von der leeren Installation zur ersten Bestellung. Ein Schritt ist erledigt, sobald es das gibt, worum es geht. Sie können später zu jedem zurückkehren.",
     all: "Alle Schritte",
     done: "Erledigt",
-    later: "Wenn Sie es brauchen",
-    open: "Noch zu tun",
-    ready: "Ihre Kundschaft kann kommen. Alles, was sie braucht, ist da.",
+    later: "Optional",
+    open: "Offen",
+    ready: "Keine erforderlichen Schritte offen",
     left: (steps: Count) =>
       plural(steps, {
-        one: `Es fehlt noch ${steps.text} Schritt, bis Ihre Kundschaft kommen kann.`,
-        other: `Es fehlen noch ${steps.text} Schritte, bis Ihre Kundschaft kommen kann.`,
+        one: `${steps.text} erforderlicher Schritt offen`,
+        other: `${steps.text} erforderliche Schritte offen`,
       }),
     go: "Erste Schritte anzeigen",
     step: {
-      company: {
-        title: "Das Unternehmen",
-        text: "Name, Anschrift und E-Mail-Adresse stehen auf Rechnungen und in E-Mails.",
-      },
-      security: {
-        title: "Ein zweiter Schritt bei der Anmeldung",
-        text: "Wer vollen Zugriff hat, sollte mehr als ein Passwort brauchen, bevor hier die Zugangsdaten Ihrer Server stehen.",
-      },
-      mail: {
-        title: "E-Mails",
-        text: "Das Konto oder der Server, über den wsctl E-Mails sendet. Ein Test zeigt, ob sie ankommen.",
-      },
-      taxes: {
-        title: "Steuern",
-        text: "Nur wenn Sie welche berechnen: Schalten Sie sie in den Einstellungen ein, und legen Sie für jede Steuer eine Regel an.",
-      },
-      currencies: {
-        title: "Weitere Währungen",
-        text: "Preise können in mehreren Währungen angegeben sein. Die aus der Installation gibt es schon.",
-      },
-      payment: {
-        title: "Ein Weg zu bezahlen",
-        text: "Mindestens ein Weg, auf dem Ihre Kundschaft bezahlen kann. Weitere können jederzeit folgen.",
-      },
-      server: {
-        title: "Ein Server",
-        text: "Wenn ein Panel Konten einrichten soll. Ohne Server macht das Ihr Team von Hand.",
-      },
-      product: {
-        title: "Ein Produkt",
-        text: "Was Sie verkaufen, mit seinem Preis. Es steht sofort im Shop.",
-      },
-      registrar: {
-        title: "Ein Registrar",
-        text: "Wenn Sie Domains verkaufen. Ohne Registrar registriert Ihr Team jede von Hand.",
-      },
-      extensions: {
-        title: "Domainendungen",
-        text: "Jede Endung, die Sie verkaufen, mit ihren Preisen.",
-      },
-      colleagues: {
-        title: "Das Team",
-        text: "Eine Rolle legt fest, was jemand sehen und tun darf. Alle im Team bekommen eine E-Mail, um ein Passwort zu wählen.",
-      },
-      order: {
-        title: "Die erste Bestellung",
-        text: "Bestellen Sie etwas im eigenen Shop, und bezahlen Sie im Testbetrieb. So sehen Sie, was Ihre Kundschaft sehen wird.",
-      },
+      company: "Unternehmen",
+      security: "Anmeldung in zwei Schritten",
+      mail: "E-Mails",
+      taxes: "Steuern",
+      currencies: "Weitere Währungen",
+      payment: "Zahlungsarten",
+      server: "Server",
+      product: "Produkte",
+      registrar: "Registrare",
+      extensions: "Domainendungen",
+      colleagues: "Team",
+      order: "Erste Bestellung",
     },
   },
 };

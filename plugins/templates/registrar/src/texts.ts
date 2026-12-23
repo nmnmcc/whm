@@ -6,11 +6,11 @@ export const name = "acme";
 
 export const texts = Plugin.texts({
   en: {
-    about: "Domains through Acme.",
+    about: "Domains through Acme",
     registrars: {
       [name]: {
         label: "Acme",
-        about: "You need an account at Acme, and an API key.",
+        about: "Account at Acme, API key",
         settings: {
           apiKey: { label: "API key", hint: "Where to find it at Acme, and what it has to be allowed." },
           sandbox: { label: "Test environment", hint: "Nothing is registered in truth there." },

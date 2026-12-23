@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Copyable } from "#components/Copyable";
 import { keptFactsWith } from "#components/CustomFields";
 import * as Revealed from "#components/Revealed";
-import { Badge, Breaking, Facts, Moment } from "#components/Show";
+import { Status, Breaking, Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
 import { FieldKey } from "#domain/CustomFields";
@@ -59,7 +59,7 @@ export const AboutCustomer = Html.component({
             owner.email !== email && h.div.class("faint small").children(Breaking(h, owner.email)),
           ),
         ],
-        [people.twoStep, owner.isTwoStep ? Badge(h, "good", people.on) : Badge(h, "quiet", people.off)],
+        [people.twoStep, owner.isTwoStep ? Status(h, "good", people.on) : Status(h, "quiet", people.off)],
         [labels.lastLogin, lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)],
         [labels.since, Moment(h, words, customer.createdAt)],
         [
@@ -90,7 +90,7 @@ export const AboutCustomer = Html.component({
         [labels.language, endonyms[customer.language]],
         ...keptFactsWith(words, fields, ({ key }) =>
           FieldPassword(h, {
-            props: { id: { id, key }, label: texts.sales.service.showPassword, hint: texts.sales.shownHint },
+            props: { id: { id, key }, label: texts.sales.service.showPassword },
           }),
         ),
         [labels.payer, customer.payer?.name ?? null],

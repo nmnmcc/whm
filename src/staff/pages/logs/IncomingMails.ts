@@ -1,15 +1,16 @@
 /** Every mail that people wrote to the departments, also those that became no ticket. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import type { IconName } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
-import { Badge, Facts, Moment, type Mood, Pager } from "#components/Show";
+import { Status, Facts, Moment, type Mood, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import type { IncomingEntry, IncomingView, UnfiledMail } from "#domain/Incoming";
@@ -34,12 +35,12 @@ class GetIncoming extends UiHttpApi.QueryService<GetIncoming>()("staff/GetIncomi
   endpoint: "getIncoming",
 }) {}
 
-const looks: Readonly<Record<MailOutcome, { readonly mood: Mood; readonly icon: string }>> = {
-  opened: { mood: "good", icon: "confirmation_number" },
-  answered: { mood: "good", icon: "reply" },
-  held: { mood: "warn", icon: "hourglass_empty" },
-  ignored: { mood: "quiet", icon: "block" },
-  refused: { mood: "bad", icon: "error" },
+const looks: Readonly<Record<MailOutcome, { readonly mood: Mood; readonly icon: IconName }>> = {
+  opened: { mood: "good", icon: "ticket" },
+  answered: { mood: "good", icon: "undo" },
+  held: { mood: "warn", icon: "schedule" },
+  ignored: { mood: "quiet", icon: "lock" },
+  refused: { mood: "bad", icon: "warning" },
 };
 
 /** Where staff change what kept a mail out. */
@@ -91,7 +92,7 @@ export const IncomingMails = Html.component({
             [own.from, senderIn(texts, mail)],
             [alike.to, recipient],
             [alike.date, Moment(h, words, createdAt)],
-            [alike.state, Badge(h, looks[outcome].mood, own.outcomes[outcome])],
+            [alike.state, Status(h, looks[outcome].mood, own.outcomes[outcome])],
             [own.reason, reason === null ? null : own.reasons[reason]],
             [own.filter, applied],
             [own.ticket, ticket?.number ?? null],
@@ -101,12 +102,11 @@ export const IncomingMails = Html.component({
               visit.sees("Ticket") &&
               LinkButton(h, {
                 label: own.toTicket,
-                color: "tonal",
                 href: StaffRoute.Ticket.href({ params: { id: ticket.id } }),
               }),
             place !== null &&
               visit.sees(place.tag) &&
-              LinkButton(h, { label: texts.titles[place.tag], color: "tonal", href: place.href }),
+              LinkButton(h, { label: texts.titles[place.tag], href: place.href }),
           ),
           message !== "" && h.div.class("card written").children(message),
         );
@@ -116,7 +116,7 @@ export const IncomingMails = Html.component({
         props: { title: texts.titles.IncomingMails },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.intro }),
+            Head(h, { title: page.title(h.h1) }),
             Panes(h, {
               list: (isWide) =>
                 h.div.class("stack").children(
@@ -146,7 +146,7 @@ export const IncomingMails = Html.component({
                               isWide,
                             }),
                           )
-                        : NoEntries(h, words, filter, "inbox"),
+                        : NoEntries(h, words, filter),
                       Pager(h, words, before, nextOf(mails), (more) =>
                         StaffRoute.IncomingMails.href({ search: { ...filter, ...more } }),
                       ),
@@ -155,8 +155,7 @@ export const IncomingMails = Html.component({
                 ),
               entry: open === undefined ? null : Loaded(h, words, h.queries.mail, Entry),
               back: { label: texts.logs.toList, href: StaffRoute.IncomingMails.href({ search: list }) },
-              none: alike.none,
-              icon: "inbox",
+              none: texts.logs.noneOpen,
             }),
           ),
       });

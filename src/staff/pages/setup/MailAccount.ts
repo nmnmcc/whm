@@ -1,9 +1,9 @@
-import { Icon } from "@nmnmcc/material/Icon";
 import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Icon } from "#components/Icon";
 import { Leave } from "#components/Leave";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
@@ -76,7 +76,7 @@ export const MailAccount = Html.component({
       const own = setup.mailAccounts;
       return LoadedPage(h, words, h.queries.account, (account) => {
         const { address, id, isOpen, readAt, service, trouble } = account;
-        const consent = (label: string, look: "primary" | "usual") =>
+        const consent = (label: string, look: "main" | "side") =>
           ConsentButton(h, {
             key: look,
             props: { subject: id, label, look },
@@ -95,7 +95,7 @@ export const MailAccount = Html.component({
                 ),
                 actions: [
                   isOpen && TestButton(h, { key: "test", props: { subject: id, label: own.test, success: own.works } }),
-                  isOpen && "clientId" in service && consent(own.consentAgain, "usual"),
+                  isOpen && "clientId" in service && consent(own.consentAgain, "side"),
                   Menu(h, {
                     props: {
                       subject: id,
@@ -118,21 +118,20 @@ export const MailAccount = Html.component({
                   .class("notice notice-warn stack")
                   .children(
                     h.p.class("with-icon").children(Icon(h, "key"), h.strong(own.waits)),
-                    h.p(own.consentWaits),
-                    h.div(consent(own.consent, "primary")),
+                    h.div(consent(own.consent, "main")),
                   ),
               trouble !== null &&
                 h.div
                   .class("notice notice-bad stack")
                   .children(
-                    h.p.class("with-icon").children(Icon(h, "error"), h.strong(own.failing)),
-                    h.p(own.failingHint),
+                    h.p.class("with-icon").children(Icon(h, "warning"), h.strong(own.failing)),
                     h.p(h.code(trouble)),
                   ),
               Loaded(h, words, h.queries.departments, (departments) =>
                 EditForm(h, {
                   props: { subject: id, initial: filled(account) },
-                  view: (form) => MailAccountInputs(h, words, texts, form, { departments, site: visit.site }),
+                  view: (form) =>
+                    MailAccountInputs(h, words, texts, form, { departments, isWaiting: !isOpen, site: visit.site }),
                 }),
               ),
             ),

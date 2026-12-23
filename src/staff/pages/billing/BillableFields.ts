@@ -117,15 +117,13 @@ export const BillableFields = <M, Whole extends object>(
       { path: "planKind", value: planned?._tag ?? "Over", set: (tag) => plan.set(plans[tag].plan) },
       {
         label: own.plan,
-        hint: planned?._tag === "NextInvoice" ? own.nextInvoiceHint : undefined,
         options: Array.map(kinds, (value) => ({ value, label: plans[value].label })),
       },
     ),
-    planned?._tag === "On" &&
-      fields.day(Form.at({ ...plan, value: planned }, "day"), { label: own.day, hint: own.dayHint }),
+    planned?._tag === "On" && fields.day(Form.at({ ...plan, value: planned }, "day"), { label: own.day }),
     planned?._tag === "Every" &&
       h.div.class("stack").children(
-        fields.day(Form.at({ ...plan, value: planned }, "day"), { label: own.nextDay, hint: own.dayHint }),
+        fields.day(Form.at({ ...plan, value: planned }, "day"), { label: own.nextDay }),
         h.div.class("row").children(
           fields.integer(Form.at({ ...plan, value: planned }, "every"), { label: own.every }),
           fields.select(Form.at({ ...plan, value: planned }, "step"), {

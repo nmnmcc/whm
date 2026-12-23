@@ -1,8 +1,9 @@
 /** The mails that went out, as lists and one by one. The pages of a customer show theirs in the same way. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import type { Html } from "effect/ui/html";
 
-import { Badge, Facts, Moment, type Mood } from "#components/Show";
+import { LinkButton } from "#components/Button";
+import type { IconName } from "#components/Icon";
+import { Status, Facts, Moment, type Mood } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { type MailState, mailStateOf, type StaffMailEntry, type StaffMailView } from "#domain/Mail";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -15,11 +16,11 @@ interface Reads {
 }
 
 const moods: Readonly<Record<MailState, Mood>> = { sent: "good", returned: "bad", failed: "bad", withheld: "quiet" };
-const icons: Readonly<Record<MailState, string>> = {
-  sent: "mark_email_read",
+const icons: Readonly<Record<MailState, IconName>> = {
+  sent: "check",
   returned: "undo",
-  failed: "error",
-  withheld: "pause_circle",
+  failed: "warning",
+  withheld: "suspend",
 };
 
 /** Whether a mail has gone out. */
@@ -29,7 +30,7 @@ export const MailBadge = <M>(
   mail: Pick<StaffMailEntry, "error" | "returned" | "sentAt">,
 ) => {
   const state = mailStateOf(mail);
-  return Badge(h, moods[state], logs.mails.states[state]);
+  return Status(h, moods[state], logs.mails.states[state]);
 };
 
 /** The line of a mail in a list. What went well needs no word. */
@@ -59,20 +60,20 @@ export const MailContent = <M>(
     Facts(h, [
       [own.to, mail.recipient],
       [own.date, Moment(h, words, mail.createdAt)],
-      [own.state, Badge(h, moods[state], own.states[state])],
+      [own.state, Status(h, moods[state], own.states[state])],
     ]),
     state !== "sent" &&
       h.div.class(moods[state] === "bad" ? "notice notice-bad stack" : "notice stack").children(
-        h.p(own.advice[state]),
+        state === "withheld" && h.p(own.withheld),
         mail.error !== null && h.p(h.code(mail.error)),
         mail.returned !== null && h.p(h.code(mail.returned)),
         state !== "returned" &&
           h.div(
             state === "failed"
-              ? LinkButton(h, { label: texts.titles.Failures, color: "text", href: StaffRoute.Failures.href() })
+              ? LinkButton(h, { label: texts.titles.Failures, look: "text", href: StaffRoute.Failures.href() })
               : LinkButton(h, {
                   label: own.rules,
-                  color: "text",
+                  look: "text",
                   href: StaffRoute.Settings.href({ params: { section: "mails" } }),
                 }),
           ),

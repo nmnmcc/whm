@@ -1,13 +1,13 @@
 /**
  * What waits for the reader, each with one thing to do about it. What there is
- * to pay stands first, and has the only filled button of the page.
+ * to pay stands first, and has the only main button of the page.
  */
-import { LinkButton } from "@nmnmcc/material/Button";
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton, type Look } from "#components/Button";
+import { Icon, type IconName } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
@@ -40,7 +40,7 @@ type Content = View.Children<never, never>[number];
 interface Way {
   readonly label: string;
   readonly href: string;
-  readonly color?: "filled" | "tonal";
+  readonly look?: Look;
 }
 
 export const Waiting = Html.component({
@@ -60,11 +60,11 @@ export const Waiting = Html.component({
       const { waiting: own } = home;
       const { format } = words;
 
-      const line = (icon: string, text: string, about: ReadonlyArray<Content>, { color = "tonal", href, label }: Way) =>
+      const line = (icon: IconName, text: string, about: ReadonlyArray<Content>, way: Way) =>
         h.li
           .key(icon)
           .class("notice")
-          .children(Icon(h, icon), h.div(h.strong(text), ...about), LinkButton(h, { color, href, label }));
+          .children(Icon(h, icon), h.div(h.strong(text), ...about), LinkButton(h, way));
       const link = (name: string, href: string) => h.a.attr("href", href).children(name);
       const aside = (text: string) => h.span.class("faint").children(text);
 
@@ -77,7 +77,7 @@ export const Waiting = Html.component({
       const unpaid = CustomerRoute.Invoices.href({ search: { status: "unpaid" } });
       const payment = ({ balance, invoices, overdue }: NonNullable<Domain.Waiting["payment"]>) =>
         line(
-          "receipt_long",
+          "invoice",
           own.pay(format.money(balance)),
           [
             overdue !== null &&
@@ -96,7 +96,7 @@ export const Waiting = Html.component({
           ],
           {
             label: billing.invoice.pay,
-            color: "filled",
+            look: "main",
             href: Option.match(onlyOf(invoices), {
               onNone: () => (visit.site.jointPayments ? CustomerRoute.GatherInvoices.href() : unpaid),
               onSome: ({ id }) => CustomerRoute.Invoice.href({ params: { id } }),
@@ -107,7 +107,7 @@ export const Waiting = Html.component({
       const ending = (domains: Domain.Waiting["domains"]) => {
         const canOrder = visit.session !== null && mayAccess(visit.session, "orders");
         return line(
-          "language",
+          "domain",
           own.domains(format.count(domains.count)),
           named(domains, CustomerRoute.Domains.href(), ({ expiresOn, id, name }) => [
             link(format.host(name), CustomerRoute.Domain.href({ params: { id } })),
@@ -129,7 +129,7 @@ export const Waiting = Html.component({
 
       const answered = (tickets: Domain.Waiting["tickets"]) =>
         line(
-          "mark_chat_unread",
+          "ticket",
           own.tickets(format.count(tickets.count)),
           named(
             tickets,
@@ -147,7 +147,7 @@ export const Waiting = Html.component({
 
       const offered = (quotes: Domain.Waiting["quotes"]) =>
         line(
-          "request_quote",
+          "file",
           own.quotes(format.count(quotes.count)),
           named(quotes, CustomerRoute.Quotes.href(), ({ id, subject, validUntil }) => [
             link(subject, CustomerRoute.Quote.href({ params: { id } })),
@@ -167,7 +167,7 @@ export const Waiting = Html.component({
             tickets.count > 0 && answered(tickets),
             quotes.count > 0 && offered(quotes),
             payMethod !== null &&
-              line("credit_card", own.ended, [h.p(payMethod.name === "" ? payMethod.label : payMethod.name)], {
+              line("payment", own.ended, [h.p(payMethod.name === "" ? payMethod.label : payMethod.name)], {
                 label: titles.PayMethods,
                 href: CustomerRoute.PayMethods.href(),
               }),
@@ -177,7 +177,7 @@ export const Waiting = Html.component({
         );
         return Array.isReadonlyArrayNonEmpty(lines)
           ? h.section.class("stack").children(h.h2(own.title), h.ul.class("notices").children(...lines))
-          : h.p.class("notice notice-good").children(own.nothing);
+          : h.div.attr("hidden", "");
       });
     },
   })

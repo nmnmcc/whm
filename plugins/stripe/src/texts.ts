@@ -10,8 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "Stripe",
-    about:
-      "Customers pay on a page of Stripe, by card or in any other way that you switch on there. Renewals can be charged to a saved card.",
+    about: "Cards and other payment methods, renewals from the saved card",
     pay: "Pay by card or bank account",
     settings: {
       keepMethods: {
@@ -34,7 +33,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "Stripe",
-    about: "客户在 Stripe 的页面上用银行卡或您在那里启用的其他方式付款。续费可以从已保存的卡扣款。",
+    about: "银行卡及其他付款方式，续费从已保存的卡扣款",
     pay: "使用银行卡或银行账户付款",
     settings: {
       keepMethods: {
@@ -54,7 +53,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "Stripe",
-    about: "客戶在 Stripe 的頁面上以卡片或您在那裡啟用的其他方式付款。續約可以向已儲存的卡片扣款。",
+    about: "銀行卡及其他付款方式，續費從已儲存的卡扣款",
     pay: "使用卡片或銀行帳戶付款",
     settings: {
       keepMethods: {
@@ -74,7 +73,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "Stripe",
-    about: "顧客は Stripe のページで、カードやそこで有効にした方法で支払います。更新は登録済みのカードで決済できます。",
+    about: "カードなどの支払い方法、更新は保存済みのカードから",
     pay: "カードまたは銀行口座で支払う",
     settings: {
       keepMethods: {
@@ -97,8 +96,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Stripe",
-    about:
-      "Bezahlt wird auf einer Seite von Stripe, mit Karte oder allem, was Sie dort einschalten. Verlängerungen können von einer hinterlegten Karte abgebucht werden.",
+    about: "Karten und weitere Zahlungsarten, Verlängerungen über die gespeicherte Karte",
     pay: "Mit Karte oder Bankkonto bezahlen",
     settings: {
       keepMethods: {
@@ -121,8 +119,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "Stripe",
-    about:
-      "Les clients paient sur une page de Stripe, par carte ou par tout autre moyen que vous y activez. Les renouvellements peuvent être débités d’une carte enregistrée.",
+    about: "Cartes et autres moyens de paiement, renouvellements sur la carte enregistrée",
     pay: "Payer par carte ou compte bancaire",
     settings: {
       keepMethods: {
@@ -145,8 +142,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "Stripe",
-    about:
-      "Os clientes pagam em uma página da Stripe, com cartão ou qualquer outro meio que você ative lá. Renovações podem ser cobradas em um cartão salvo.",
+    about: "Cartões e outras formas de pagamento, renovações no cartão salvo",
     pay: "Pagar com cartão ou conta bancária",
     settings: {
       keepMethods: {

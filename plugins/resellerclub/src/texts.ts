@@ -10,7 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "ResellerClub",
-    about: "You need an account as a reseller there, and an API key.",
+    about: "Reseller account, API key",
     settings: {
       resellerId: { label: "Reseller ID", hint: "Shown in your profile in the ResellerClub control panel." },
       customerId: {
@@ -26,7 +26,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "ResellerClub",
-    about: "您需要那里的经销商账户和 API 密钥。",
+    about: "经销商账户、API 密钥",
     settings: {
       resellerId: { label: "代理商 ID", hint: "显示在 ResellerClub 控制面板的个人资料中。" },
       customerId: { label: "客户 ID", hint: "ResellerClub 中的客户，所有域名都注册在其名下。" },
@@ -39,7 +39,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "ResellerClub",
-    about: "您需要那裡的經銷商帳戶及 API 金鑰。",
+    about: "經銷商帳戶、API 金鑰",
     settings: {
       resellerId: { label: "經銷商 ID", hint: "顯示於 ResellerClub 控制面板的個人資料中。" },
       customerId: { label: "客戶 ID", hint: "ResellerClub 中的客戶，所有網域都註冊在其名下。" },
@@ -52,7 +52,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "ResellerClub",
-    about: "リセラーアカウントと API キーが必要です。",
+    about: "リセラーアカウント、API キー",
     settings: {
       resellerId: { label: "リセラー ID", hint: "ResellerClub の管理画面のプロフィールに表示されます。" },
       customerId: { label: "顧客 ID", hint: "すべてのドメインの登録先となる、ResellerClub 上の顧客です。" },
@@ -65,7 +65,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "ResellerClub",
-    about: "Sie brauchen dort ein Konto als Reseller und einen API-Schlüssel.",
+    about: "Reseller-Konto, API-Schlüssel",
     settings: {
       resellerId: { label: "Reseller-ID", hint: "Steht in Ihrem Profil im Control Panel von ResellerClub." },
       customerId: {
@@ -81,7 +81,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "ResellerClub",
-    about: "Il vous faut un compte de revendeur et une clé API.",
+    about: "Compte de revendeur, clé API",
     settings: {
       resellerId: { label: "Numéro de revendeur", hint: "Figure dans votre profil, dans le panneau de ResellerClub." },
       customerId: {
@@ -100,7 +100,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "ResellerClub",
-    about: "Você precisa de uma conta de revendedor e de uma chave de API.",
+    about: "Conta de revendedor, chave de API",
     settings: {
       resellerId: { label: "ID de revenda", hint: "Aparece no seu perfil no painel da ResellerClub." },
       customerId: {

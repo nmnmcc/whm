@@ -10,7 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "PayPal",
-    about: "Customers pay on a page of PayPal.",
+    about: "PayPal account",
     pay: "Pay with PayPal",
     settings: {
       clientId: {
@@ -31,7 +31,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "PayPal",
-    about: "客户在 PayPal 的页面上付款。",
+    about: "PayPal 账户",
     pay: "使用 PayPal 付款",
     settings: {
       clientId: { label: "客户端 ID", hint: "位于 PayPal Developer Dashboard 的 Apps & Credentials，与密钥在一起。" },
@@ -46,7 +46,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "PayPal",
-    about: "客戶在 PayPal 的頁面上付款。",
+    about: "PayPal 帳戶",
     pay: "使用 PayPal 付款",
     settings: {
       clientId: { label: "用戶端 ID", hint: "位於 PayPal Developer Dashboard 的 Apps & Credentials，與密鑰在一起。" },
@@ -61,7 +61,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "PayPal",
-    about: "顧客は PayPal のページで支払います。",
+    about: "PayPal アカウント",
     pay: "PayPal で支払う",
     settings: {
       clientId: {
@@ -82,7 +82,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "PayPal",
-    about: "Bezahlt wird auf einer Seite von PayPal.",
+    about: "PayPal-Konto",
     pay: "Mit PayPal bezahlen",
     settings: {
       clientId: {
@@ -103,7 +103,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "PayPal",
-    about: "Les clients paient sur une page de PayPal.",
+    about: "Compte PayPal",
     pay: "Payer avec PayPal",
     settings: {
       clientId: {
@@ -124,7 +124,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "PayPal",
-    about: "Os clientes pagam em uma página do PayPal.",
+    about: "Conta do PayPal",
     pay: "Pagar com PayPal",
     settings: {
       clientId: {

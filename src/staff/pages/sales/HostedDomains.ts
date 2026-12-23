@@ -59,7 +59,6 @@ export const HostedDomains = Html.component({
           h.section.class("stack").children(
             Head(h, {
               title: page.title(h.h1),
-              about: own.intro,
               actions: [LookAgainButton(h, { props: { subject: null, label: own.lookAgain, success: own.ordered } })],
             }),
             Filter(

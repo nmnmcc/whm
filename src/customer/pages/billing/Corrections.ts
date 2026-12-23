@@ -43,7 +43,6 @@ export const Corrections = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(own.about),
             Loaded(h, words, h.queries.corrections, (corrections) =>
               h.div.class("stack").children(
                 Table(h, words, {
@@ -67,7 +66,7 @@ export const Corrections = Html.component({
                       cell: ({ invoice: { id, number } }) =>
                         h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(number),
                     },
-                    { name: document.issuedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
+                    { name: document.issuedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
                     { name: own.reason, cell: ({ reason }) => reason },
                     { name: document.amount, isNumber: true, cell: ({ total }) => format.money(total) },
                   ],

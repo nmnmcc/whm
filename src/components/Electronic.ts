@@ -1,11 +1,11 @@
 /** What an account receives of its documents, Peppol IDs and e-invoices, as both sides enter and show them. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { type Format, type Receiving, Syntax } from "#domain/Electronic";
 import { type ParticipantId, type Scheme, schemes } from "#domain/Peppol";
 
+import { LinkButton } from "./Button.ts";
 import type { Fields, Labelled } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import type { Wording } from "./Words.ts";
@@ -58,9 +58,9 @@ export const ReceivingFields = <M, Whole extends object>(
       none: einvoice.usual(words.messages.vocabulary.einvoiceFormat[usual]),
       options: formatOptions(words, offered),
     }),
-    fields.optionalText(Form.at(cell, "leitwegId"), { label: einvoice.leitwegId, hint: einvoice.leitwegIdHint }),
-    fields.text(Form.at(cell, "reference"), { label: einvoice.reference, hint: einvoice.referenceHint }),
-    PeppolIdFields(h, words, fields, Form.at(cell, "peppolId"), { label: einvoice.peppol, hint: einvoice.peppolHint }),
+    fields.optionalText(Form.at(cell, "leitwegId"), { label: einvoice.leitwegId }),
+    fields.text(Form.at(cell, "reference"), { label: einvoice.reference }),
+    PeppolIdFields(h, words, fields, Form.at(cell, "peppolId"), { label: einvoice.peppol }),
   );
 };
 
@@ -70,7 +70,7 @@ export const peppolIdText = ({ scheme, value }: ParticipantId): string => `${sch
 /** The e-invoice of a document in each syntax, as buttons beside the one for its PDF. */
 export const ElectronicButtons = <M>(h: Html.H<M>, { messages }: Wording, hrefOf: (syntax: Syntax) => string) =>
   Array.map(Syntax.literals, (syntax) =>
-    LinkButton(h, { label: messages.common.einvoice[syntax], href: hrefOf(syntax), color: "outlined" }).attrs({
+    LinkButton(h, { label: messages.common.einvoice[syntax], href: hrefOf(syntax) }).attrs({
       rel: "external",
       download: "",
     }),

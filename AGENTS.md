@@ -61,18 +61,22 @@ A page is a component with the name of its route. What can be known from the add
 state. Forms are made from the schema of what they send (`components/Form.ts`, `components/Fields.ts`), so the rules are never written
 twice. Every command makes everything on the page fresh (`Everything`).
 
-The pages follow [Material 3](https://m3.material.io), and their controls come from `@nmnmcc/material`; its docs are in
-`node_modules/@nmnmcc/material/docs`. Read there what a component is for before you use it, and do not draw one that it has.
-`components/Record.ts`, `Editing.ts`, `Front.ts`, `More.ts` and `Filter.ts` are how pages about one thing, short lists, forms in
-front of a page, menus and filters are made. Colours, fonts and corners are tokens of the library; `style/Colors.ts` makes them from
-one colour. The name of an icon stands in the code as a literal, as a build keeps only the glyphs that it finds.
+The pages wear wsctl's own design: black on white with one red, square corners, and grounds instead of frames and
+shadows (`style/index.css`, `style/grounds.css`). No component library is used: menus, dialogs, selects, dates and
+checkboxes are those of the browser. The floor is Baseline 2025, and what a later browser adds is used only where a page
+does as well without it. `components/Record.ts`, `Editing.ts`, `Front.ts`, `More.ts` and `Filter.ts` are how pages about
+one thing, short lists, forms in front of a page, menus and filters are made; `Table.ts`, `Menu.ts` and `Dialog.ts` have
+lists and what opens over a page. Use what is there before you draw something new. `style/Colors.ts` makes the colours of
+the pages for customers, of mails and of documents from the one of the operator; the pages for staff always look like
+wsctl. Icons are drawn in `components/Icon.ts`.
 
 Start from a page that is like yours:
 `customer/pages/account/{Mails,Mail,Account,Contacts}.ts`, `staff/pages/content/Announcements.ts`.
 
-`test/browser/Pages.test.ts` follows every link as a visitor, a customer and an administrator, and fails on errors in the
-console, on what is not accessible, and on pages that do not fit a small screen or that no link leads to. `Browsers.test.ts` looks at some of
-them in Firefox and in WebKit, which is what Safari is made of.
+`test/browser/pages` follows every link as a visitor, a customer and staff, and fails on errors in the console, on what
+is not accessible, and on pages that do not fit a small screen or that no link leads to. `test/browser/person.ts` holds
+what every page has to keep to: one main button, the sizes of type, and nothing cut off on a narrow screen.
+`Browsers.test.ts` looks at some pages in Firefox and in WebKit, which is what Safari is made of.
 
 ## The website
 

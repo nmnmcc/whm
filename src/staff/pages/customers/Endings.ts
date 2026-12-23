@@ -86,8 +86,7 @@ export const Endings = Html.component({
                 const [from, to] = remains.value === "this" ? [other, customer.name] : [customer.name, other];
                 const goes = remains.value === "this" ? Option.getOrUndefined(decode(otherId.value)) : customer.id;
                 return fields.form(
-                  h.p(own.hint),
-                  CustomerField(h, { texts, words }, form, otherId, { label: own.other }),
+                  CustomerField(h, { texts, words }, form, otherId, { label: own.other, hint: own.hint }),
                   fields.radios(remains, {
                     label: own.remains,
                     options: [
@@ -118,7 +117,7 @@ export const Endings = Html.component({
             return fields.form(
               h.p.class("notice notice-bad").attr("role", "alert").children(own.goes),
               h.p(own.stays),
-              fields.checkbox(fields.cell("withUsers"), { label: own.withUsers, hint: own.withUsersHint }),
+              fields.checkbox(fields.cell("withUsers"), { label: own.withUsers }),
               fields.finish(own.submit, back),
             );
           },

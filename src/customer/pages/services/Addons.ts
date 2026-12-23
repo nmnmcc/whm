@@ -111,7 +111,7 @@ export const Addons = Html.component({
             const fields = Fields.of(h, words, form);
             return fields.form(
               quantities !== "one" && fields.integer(fields.cell("quantity"), { label: document.quantity }),
-              fields.submit(texts.store.put, "outlined"),
+              fields.submit(texts.store.put, "side"),
             );
           },
         });
@@ -138,7 +138,6 @@ export const Addons = Html.component({
               { name: list.price, cell: price, isNumber: true },
               {
                 name: common.change.dueNow,
-                needsName: true,
                 cell: ({ due, period }) =>
                   h.div(
                     h.div(format.money(due)),
@@ -171,7 +170,6 @@ export const Addons = Html.component({
               { name: list.status, cell: ({ status }) => ServiceBadge(h, words, status) },
               {
                 name: list.nextPayment,
-                needsName: true,
                 cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
               },
               { name: list.price, cell: price, isNumber: true },

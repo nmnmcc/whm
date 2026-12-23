@@ -1,5 +1,4 @@
 /** The pages of the manual about the API, made from its contract. */
-import { Icon } from "@nmnmcc/material/Icon";
 import {
   Array,
   Effect,
@@ -17,6 +16,7 @@ import {
 import { HttpApi } from "effect/http-api";
 import { type Html, Markdown } from "effect/ui/html";
 
+import { Icon } from "#components/Icon";
 import { Api } from "#domain/api/Api";
 import type { Rule } from "#domain/Errors";
 import { Event, needsOfEvent } from "#domain/Hooks";
@@ -238,18 +238,13 @@ export const views = <M>(): Markdown.Islands<M> =>
             .children(...shape, h.span.class("call-label").children(label));
     },
     Access: (h: Html.H<M>, { to }, content) =>
-      h.div.class("access").children(Icon(h, to === "all" ? "public" : "key"), ...content),
+      h.div.class("access").children(Icon(h, to === "all" ? "globe" : "key"), ...content),
     Shape: (h: Html.H<M>, { kind, label, size }, content) =>
       h.details
         .class("shape")
         .attr("open", size === "" ? "" : undefined)
         .children(
-          h.summary(
-            Icon(h, "chevron_right"),
-            h.strong(label),
-            kind,
-            size !== "" && h.span.class("shape-size").children(size),
-          ),
+          h.summary(Icon(h, "right"), h.strong(label), kind, size !== "" && h.span.class("shape-size").children(size)),
           ...content,
         ),
   });

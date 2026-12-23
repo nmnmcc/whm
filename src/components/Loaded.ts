@@ -1,6 +1,4 @@
 /** What was asked for, or why it is not there. */
-import { LinkButton } from "@nmnmcc/material/Button";
-import { LoadingIndicator } from "@nmnmcc/material/LoadingIndicator";
 import { Option, Schema, type Scope } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { type Component, Router, type View } from "effect/ui";
@@ -9,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { Forbidden, NotFound } from "#domain/Errors";
 import type { SharedMessages } from "#localization/Messages";
 
+import { LinkButton } from "./Button.ts";
 import { explain, type Failure } from "./Failure.ts";
 import { Missing } from "./Missing.ts";
 import { Page } from "./Page.ts";
@@ -27,10 +26,7 @@ const remaining = <A>(failure: AsyncResult.Failure<A, Failure>): Option.Option<A
 
 /** What stands there until something has arrived. It shows only if that takes a while. */
 export const Arriving = <M>(h: Html.H<M>, { messages: { common } }: Pick<Wording, "messages">) =>
-  h.div
-    .class("loading")
-    .attr("role", "status")
-    .children(LoadingIndicator(h, { label: common.loading }));
+  h.div.class("loading").attr("role", "status").children(common.loading);
 
 /** Within a page, such as a list beside others. */
 export const Loaded = <M, A, C extends View.Content<M, any>>(
@@ -87,7 +83,7 @@ const StandIn = Html.component({
               .children(
                 page.title(h.h1),
                 h.p(failure.broken),
-                h.div(LinkButton(h, { label: retry, icon: "refresh", href: address }).attr("rel", "external")),
+                h.div(LinkButton(h, { label: retry, icon: "renew", href: address }).attr("rel", "external")),
               )
           : Arriving(h, h.props),
     });

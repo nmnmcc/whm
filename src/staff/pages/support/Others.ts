@@ -69,7 +69,7 @@ export const Others = Html.component({
                       props: {
                         subject: { tickets: [ticketId, id] },
                         label: own.merge,
-                        look: "plain",
+                        look: "text",
                         doubt: { question: own.mergeQuestion(subject), consequence: own.mergeConsequence },
                       },
                       onEmit: { Done: ({ result }) => Message.Merged({ id: result }) },

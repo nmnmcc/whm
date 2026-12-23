@@ -1,15 +1,15 @@
 /** What waits for whoever looks: tickets that are theirs, their to-dos, and where colleagues have named them. */
-import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { BareCheck } from "#components/Control";
 import { explain, Failure } from "#components/Failure";
 import { Loaded } from "#components/Loaded";
-import { Badge, Moment } from "#components/Show";
-import { told } from "#components/Submission";
+import { Status, Moment } from "#components/Show";
+import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
@@ -142,10 +142,9 @@ export const ForYou = Html.component({
       const own = texts.overview.you;
 
       const box = (duty: Duty, name: string) =>
-        Checkbox(h, {
-          key: duty.id,
-          checked: Array.some(ticked, ({ id }) => id === duty.id),
-          ariaLabel: own.tick(name),
+        BareCheck(h, {
+          label: own.tick(name),
+          isChecked: Array.some(ticked, ({ id }) => id === duty.id),
           onToggle: (isDone) => (isDone ? Message.Ticked({ duty }) : Message.TookBack({ duty })),
         });
 
@@ -157,7 +156,7 @@ export const ForYou = Html.component({
               h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
               h.div.class("faint small").children(requester.name, " · ", Moment(h, words, lastReplyAt)),
             ),
-            priority === "high" && Badge(h, "bad", texts.support.tickets.high),
+            priority === "high" && Status(h, "bad", texts.support.tickets.high),
           );
 
       const todo = ({ domain, dueOn, id, status, title }: TodoView) =>
@@ -165,7 +164,7 @@ export const ForYou = Html.component({
           .key(id)
           .children(
             h.div
-              .class("tick")
+              .class("with-box")
               .children(
                 box({ _tag: "Todo", id, status }, title),
                 h.div(
@@ -176,8 +175,8 @@ export const ForYou = Html.component({
             dueOn !== null &&
               h.div(
                 dueOn > words.today && h.span.class("faint small").children(format.day(dueOn)),
-                dueOn === words.today && Badge(h, "warn", own.dueToday),
-                dueOn < words.today && Badge(h, "bad", planning.todos.late),
+                dueOn === words.today && Status(h, "warn", own.dueToday),
+                dueOn < words.today && Status(h, "bad", planning.todos.late),
               ),
           );
 
@@ -206,7 +205,7 @@ export const ForYou = Html.component({
           .key(id)
           .children(
             h.div
-              .class("tick")
+              .class("with-box")
               .children(
                 box({ _tag: "Mention", id }, name),
                 h.div(

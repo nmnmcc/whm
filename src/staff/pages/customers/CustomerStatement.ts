@@ -1,12 +1,12 @@
 /** The statement of a customer's account for some days, to read, to keep, and to send to them. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
-import { SpanChips } from "#components/SpanChips";
+import { SpanViews } from "#components/SpanViews";
 import { StatementTable } from "#components/Statement";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
@@ -63,18 +63,17 @@ export const CustomerStatement = Html.component({
             h.div.class("row-apart").children(
               h.p.class("faint").children(words.format.span(span)),
               h.div.class("row").children(
+                SendButton(h, {
+                  props: { subject: { id, span }, label: own.send, look: "main", success: own.sent },
+                }),
                 LinkButton(h, {
                   label: own.download,
                   icon: "download",
-                  color: "outlined",
                   href: addressIn(visit.site, addresses.staffStatements.document({ params, query: search })),
                 }).attrs({ rel: "external", download: "" }),
-                SendButton(h, {
-                  props: { subject: { id, span }, label: own.send, look: "primary", success: own.sent },
-                }),
               ),
             ),
-            SpanChips(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
+            SpanViews(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
           ),
           Loaded(h, words, h.queries.statement, (statement) =>
             StatementTable(h, words, statement, (invoice) => StaffRoute.Invoice.href({ params: { id: invoice } })),

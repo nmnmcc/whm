@@ -7,6 +7,7 @@ import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { Extension as ExtensionName } from "#domain/Text";
 
@@ -61,18 +62,20 @@ export const Extension = Html.component({
           props: { title: extension },
           view: (page) =>
             h.section.class("stack").children(
-              h.div.class("row-apart").children(
-                page.title(h.h1),
-                RemoveButton(h, {
-                  props: {
-                    subject: extension,
-                    label: words.messages.common.remove,
-                    look: "bad",
-                    doubt: { question: texts.catalog.question(extension), consequence: texts.catalog.consequence },
-                  },
-                  onEmit: { Done: () => Message.Removed() },
-                }),
-              ),
+              Head(h, {
+                title: page.title(h.h1),
+                actions: [
+                  RemoveButton(h, {
+                    props: {
+                      subject: extension,
+                      label: words.messages.common.remove,
+                      look: "bad",
+                      doubt: { question: texts.catalog.question(extension), consequence: texts.catalog.consequence },
+                    },
+                    onEmit: { Done: () => Message.Removed() },
+                  }),
+                ],
+              }),
               EditForm(h, {
                 props: { subject: extension, initial: filled(edited) },
                 view: (form) => {

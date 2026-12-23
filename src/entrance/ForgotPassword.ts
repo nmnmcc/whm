@@ -47,7 +47,7 @@ export const ForgotPassword = Html.component({
         view: (page) =>
           h.section.class("entrance stack").children(
             page.title(h.h1),
-            h.p(h.props.isOpen ? texts.intro : words.messages.rule.reset_closed),
+            !h.props.isOpen && h.p(words.messages.rule.reset_closed),
             h.props.isOpen &&
               AddressForm(h, {
                 props: { success: null, subject: h.props.realm, initial: { email: "" } },

@@ -66,11 +66,11 @@ export const SplitTicket = Html.component({
       return LoadedPage(h, words, h.queries.ticket, (ticket) => {
         const { id } = ticket;
         return Page(h, {
-          props: { title: own.title },
+          props: { title: texts.titles.SplitTicket },
           view: (page) =>
             h.section.class("stack").children(
               page.title(h.h1),
-              h.p(own.introduction(ticket.subject)),
+              h.p(h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(ticket.subject)),
               SplitForm(h, {
                 props: {
                   subject: id,
@@ -106,7 +106,7 @@ export const SplitTicket = Html.component({
                         label: messages.vocabulary.priority[value],
                       })),
                     }),
-                    fields.checkbox(fields.cell("tells"), { label: own.tells, hint: own.tellsHint }),
+                    fields.checkbox(fields.cell("tells"), { label: own.tells }),
                     fields.finish(own.make, StaffRoute.Ticket.href({ params: { id } })),
                   );
                 },

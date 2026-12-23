@@ -187,7 +187,6 @@ export const InvoiceForms = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              h.p(own.enterHint),
               MoneyFields(
                 h,
                 { texts, words },
@@ -218,8 +217,8 @@ export const InvoiceForms = Html.component({
               // A draft or proforma needs no credit note.
               invoice.status === "unpaid" &&
                 !invoice.isProforma &&
-                fields.text(fields.cell("reason"), { label: own.cancelReason, hint: own.cancelReasonHint }),
-              coversTime && TimeField(fields, texts, fields.cell("time"), { label: own.time, hint: own.timeHint }),
+                fields.text(fields.cell("reason"), { label: own.cancelReason }),
+              coversTime && TimeField(fields, texts, fields.cell("time")),
               fields.finish(own.cancel, back),
             );
           },
@@ -257,7 +256,7 @@ export const InvoiceForms = Html.component({
             const fields = Fields.of(h, words, form);
             return fields.form(
               h.p(own.awaitHint),
-              fields.day(fields.cell("until"), { label: own.awaitUntil, hint: own.awaitUntilHint }),
+              fields.day(fields.cell("until"), { label: own.awaitUntil }),
               fields.finish(common.save, back),
             );
           },

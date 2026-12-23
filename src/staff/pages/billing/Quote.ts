@@ -1,32 +1,32 @@
 /** A quote: what became of it, what can be done about it, and what it offers. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
-import { Opening } from "#components/Opening";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Prose } from "#components/Prose";
 import { QuoteLines } from "#components/QuoteLines";
-import { Head } from "#components/Record";
-import { Badge, Day, Facts } from "#components/Show";
+import { Detail, Figures, Head, Part } from "#components/Record";
+import { Facts, Status } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
+import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { QuoteAcceptance, QuoteInput, QuoteRead, QuoteSetback, type StaffQuoteView } from "#domain/Quotes";
+import { QuoteAcceptance, QuoteInput, QuoteRead, type QuoteSetback, type StaffQuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
-import { CustomerBar } from "../../CustomerBar.ts";
+import { CustomerBeside } from "../../CustomerBar.ts";
 import { customerQueries } from "../../CustomerField.ts";
-import { InvoiceLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -70,13 +70,20 @@ class RemoveQuote extends UiHttpApi.CommandService<RemoveQuote>()("staff/RemoveQ
 }) {}
 
 const args = (id: QuoteId) => ({ params: { id } });
-const SendButton = Action.make("SendButton", QuoteId, { command: SendQuote, args });
-const SetBackButton = Action.make("SetBackButton", Schema.Struct({ id: QuoteId, ...QuoteSetback.fields }), {
-  command: SetQuoteBack,
-  args: ({ id, stage }) => ({ params: { id }, payload: { stage } }),
+const setBack = (stage: QuoteSetback["stage"]) =>
+  More.doing({ command: SetQuoteBack, args: (id: QuoteId) => ({ params: { id }, payload: { stage } }) });
+const Deeds = More.make("QuoteDeeds", QuoteId, {
+  send: More.doing({ command: SendQuote, args }),
+  on_hold: setBack("on_hold"),
+  lost: setBack("lost"),
+  withdrawn: setBack("withdrawn"),
+  duplicate: More.doing({
+    command: DuplicateQuote,
+    args,
+    leadsTo: (id) => StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
+  }),
+  remove: More.doing({ command: RemoveQuote, needs: "billing.delete", args }),
 });
-const DuplicateButton = Action.make("DuplicateButton", QuoteId, { command: DuplicateQuote, args });
-const RemoveButton = Action.make("RemoveButton", QuoteId, { command: RemoveQuote, needs: "billing.delete", args });
 
 const EditForm = Form.about("QuoteForm", QuoteId, {
   input: QuoteInput,
@@ -95,7 +102,7 @@ const filled = Form.filled(QuoteInput);
 const Message = UiSchema.TaggedEnum({
   Finished: {},
   Accepted: { invoice: InvoiceId },
-  Duplicated: { id: QuoteId },
+  Settled: {},
   Removed: {},
 });
 
@@ -124,110 +131,65 @@ export const Quote = Html.component({
     update: {
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
       Accepted: ($, { invoice }) => $.run(invoices.push({ params: { id: invoice } }).pipe(Command.asNoop)),
-      Duplicated: ($, { id }) => $.run(address.push({ params: { id }, search: { form: "edit" } }).pipe(Command.asNoop)),
+      Settled: ($) => $.model,
       Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, document } = messages;
-      const { billing, customers } = texts;
+      const { billing, customers, titles } = texts;
       const own = billing.quote;
       const { form: open } = h.props.route.search;
 
-      /** What has become of it, in a sentence. */
-      const state = ({ invoices: raised, isExpired, stage, validUntil }: StaffQuoteView) => {
-        const day = format.day(validUntil);
-        if (stage === "accepted") {
-          return h.div
-            .class("notice notice-good row")
-            .children(
-              own.accepted,
-              ...Array.map(raised, (invoice) => h.span.key(invoice.id).children(InvoiceLink(h, words, visit, invoice))),
-            );
-        }
-        if (stage === "lost") return h.p.class("notice").children(own.lost);
-        if (stage === "withdrawn") return h.p.class("notice").children(own.withdrawn);
-        if (stage === "on_hold") return h.p.class("notice").children(own.onHold);
-        if (isExpired) return h.p.class("notice notice-warn").children(own.expired(day));
-        return h.p.class("notice").children(stage === "draft" ? own.draft : own.waits(day));
-      };
-
-      const setBack = (id: QuoteId, stage: QuoteSetback["stage"], label: string) =>
-        SetBackButton(h, { key: stage, props: { subject: { id, stage }, label } });
-
-      const actions = ({ id, isExpired, recipient, stage, subject }: StaffQuoteView) =>
-        h.div.class("row").children(
-          stage !== "accepted" &&
-            !isExpired &&
-            SendButton(h, {
-              props: {
-                subject: id,
-                label: stage === "draft" ? own.send : own.sendAgain,
-                look: stage === "draft" ? "primary" : "usual",
-                success: own.sent,
+      const actions = ({ id, isExpired, recipient, stage, subject }: StaffQuoteView) => {
+        const isOpen = stage !== "accepted";
+        const isOut = stage === "delivered" || stage === "on_hold";
+        return Deeds(h, {
+          props: {
+            subject: id,
+            shown: 2,
+            entries: [
+              isOpen &&
+                !isExpired && {
+                  name: "send",
+                  label: stage === "draft" ? own.send : own.sendAgain,
+                  icon: "send",
+                  isMain: stage === "draft",
+                  success: own.sent,
+                },
+              isOpen && {
+                label: common.edit,
+                icon: "edit",
+                href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
               },
-            }),
-          stage !== "accepted" &&
-            recipient._tag === "Customer" &&
-            LinkButton(h, {
-              label: own.accept,
-              href: StaffRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
-              color: "outlined",
-            }),
-          stage !== "accepted" &&
-            Opening(h, {
-              props: { label: common.edit, href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }) },
-            }),
-          DuplicateButton(h, {
-            props: { subject: id, label: own.duplicate },
-            onEmit: { Done: ({ result }) => Message.Duplicated({ id: result }) },
-          }),
-          stage === "delivered" && setBack(id, "on_hold", own.putOnHold),
-          (stage === "delivered" || stage === "on_hold") && setBack(id, "lost", own.giveUp),
-          (stage === "delivered" || stage === "on_hold") && setBack(id, "withdrawn", own.withdraw),
-          stage !== "accepted" &&
-            RemoveButton(h, {
-              props: {
-                subject: id,
+              isOpen &&
+                recipient._tag === "Customer" && {
+                  label: own.accept,
+                  icon: "check",
+                  href: StaffRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
+                },
+              {
+                label: billing.pdf,
+                icon: "download",
+                isFile: true,
+                href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
+              },
+              { name: "duplicate", label: own.duplicate, icon: "copy" },
+              stage === "delivered" && { name: "on_hold", label: own.putOnHold, icon: "schedule" },
+              isOut && { name: "lost", label: own.giveUp, icon: "close" },
+              isOut && { name: "withdrawn", label: own.withdraw, icon: "undo" },
+              isOpen && {
+                name: "remove",
                 label: own.remove,
-                look: "bad",
+                icon: "delete",
+                isBad: true,
                 doubt: { question: own.removeQuestion(subject), consequence: own.removeConsequence },
               },
-              onEmit: { Done: () => Message.Removed() },
-            }),
-        );
-
-      const details = (quote: StaffQuoteView) => {
-        const { introduction, notes, recipient, staffNotes } = quote;
-        const prospect = recipient._tag === "Prospect" ? recipient.prospect : null;
-        return [
-          state(quote),
-          actions(quote),
-          prospect !== null && quote.stage !== "accepted" && h.p.class("faint small").children(own.noAccount),
-          Facts(h, [
-            [own.number, quote.number],
-            ...(prospect === null
-              ? []
-              : [
-                  [document.quoteFor, prospect.name] as const,
-                  [customers.fields.company, prospect.company] as const,
-                  [
-                    messages.entrance.signIn.email,
-                    h.a.attr("href", `mailto:${prospect.email}`).children(prospect.email),
-                  ] as const,
-                  [customers.fields.language, endonyms[prospect.language]] as const,
-                ]),
-            [document.quotedOn, Day(h, words, quote.createdOn)],
-            [document.validUntil, Day(h, words, quote.validUntil)],
-          ]),
-          introduction !== "" && Prose(h, introduction),
-          QuoteLines(h, words, quote),
-          notes !== "" && h.section.class("stack").children(h.h2(document.notes), h.p.class("written").children(notes)),
-          // After all that the customer reads, as nobody but staff sees them.
-          staffNotes !== "" &&
-            h.section.class("stack").children(h.h2(own.staffNotes), h.p.class("written").children(staffNotes)),
-        ];
+            ],
+          },
+          onEmit: { Done: ({ name }) => (name === "remove" ? Message.Removed() : Message.Settled()) },
+        });
       };
 
       /** What follows if the quote is accepted now. */
@@ -243,8 +205,7 @@ export const Quote = Html.component({
       };
 
       const accepting = (quote: StaffQuoteView) =>
-        h.section.class("card stack").children(
-          h.h2(own.accept),
+        h.div.class("stack").children(
           h.p(consequence(quote)),
           AcceptanceForm(h, {
             props: { subject: Struct.pick(quote, ["id", "version"]), initial: { notify: true } },
@@ -276,30 +237,85 @@ export const Quote = Html.component({
         );
 
       return LoadedPage(h, words, h.queries.quote, (quote) => {
-        const { id, isExpired, stage, subject } = quote;
+        const { introduction, isExpired, notes, recipient, staffNotes, stage, subject } = quote;
+        const prospect = recipient._tag === "Prospect" ? recipient.prospect : null;
+        const isOpen = open !== undefined && stage !== "accepted";
         return Page(h, {
           props: { title: subject },
-          view: (page) =>
-            h.article.class("stack stack-l").children(
-              Head(h, {
-                title: page.title(h.h1),
-                state:
-                  isExpired && stage === "delivered"
-                    ? Badge(h, "quiet", billing.quotes.expired)
-                    : QuoteBadge(h, words, stage),
-                actions: [
-                  LinkButton(h, {
-                    label: billing.pdf,
-                    href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
-                    color: "outlined",
-                  }).attrs({ rel: "external", download: "" }),
-                ],
+          view: (page) => {
+            const head = {
+              title: page.title(h.h1),
+              state:
+                isExpired && stage === "delivered"
+                  ? Status(h, "quiet", billing.quotes.expired)
+                  : QuoteBadge(h, words, stage),
+              actions: [actions(quote)],
+            };
+            const isEditing = isOpen && open === "edit";
+            const isAccepting = isOpen && open === "accept";
+            return h.div.class("as-is").children(
+              // It needs the whole page, and there is nothing to see beside it.
+              isEditing
+                ? h.article.class("stack stack-l").children(Head(h, head), editing(quote))
+                : Detail(
+                    h,
+                    {
+                      ...head,
+                      figures: Figures(h, [
+                        [
+                          titles.Customer,
+                          recipient._tag === "Customer"
+                            ? CustomerLink(h, words, visit, recipient)
+                            : recipient.prospect.name,
+                        ],
+                        [own.number, quote.number],
+                        [document.total, format.money({ amount: quote.total, currency: quote.currency })],
+                      ]),
+                      timeline: Timeline(h, words, null, [
+                        [document.quotedOn, quote.createdOn],
+                        [document.validUntil, quote.validUntil],
+                      ]),
+                      aside: [
+                        Array.isReadonlyArrayNonEmpty(quote.invoices) &&
+                          Part(
+                            h,
+                            { title: titles.Invoices },
+                            h.ul
+                              .class("lines")
+                              .children(
+                                ...Array.map(quote.invoices, (invoice) =>
+                                  h.li.key(invoice.id).children(InvoiceLink(h, words, visit, invoice)),
+                                ),
+                              ),
+                          ),
+                        prospect !== null &&
+                          Part(
+                            h,
+                            { title: document.quoteFor },
+                            Facts(h, [
+                              [customers.fields.company, prospect.company],
+                              [
+                                messages.entrance.signIn.email,
+                                h.a.attr("href", `mailto:${prospect.email}`).children(prospect.email),
+                              ],
+                              [customers.fields.language, endonyms[prospect.language]],
+                            ]),
+                          ),
+                        recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
+                        staffNotes !== "" &&
+                          Part(h, { title: own.staffNotes }, h.p.class("written").children(staffNotes)),
+                      ],
+                    },
+                    introduction !== "" && Prose(h, introduction),
+                    QuoteLines(h, words, quote),
+                    notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),
+                  ),
+              Front(h, {
+                props: { name: "form", title: isAccepting ? own.accept : null },
+                slots: { form: isAccepting ? accepting(quote) : null },
               }),
-              quote.recipient._tag === "Customer" && CustomerBar(h, quote.recipient),
-              ...(open === undefined || stage === "accepted"
-                ? details(quote)
-                : [open === "edit" ? editing(quote) : accepting(quote)]),
-            ),
+            );
+          },
         });
       });
     },

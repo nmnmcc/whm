@@ -107,7 +107,7 @@ export const TicketRules = Html.component({
         const departmentIds = Form.at(when, "departmentIds");
         const tells = fields.cell("tells");
         return fields.form(
-          fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
+          fields.text(fields.cell("name"), { label: own.name }),
           h.h3(own.when),
           fields.integer(Form.at(when, "silentMinutes"), { label: own.silent, unit: own.minutes }),
           fields.checks(
@@ -157,7 +157,6 @@ export const TicketRules = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p(own.intro),
             Loaded(
               h,
               words,
@@ -196,7 +195,6 @@ export const TicketRules = Html.component({
                       },
                       {
                         name: own.when,
-                        needsName: true,
                         cell: ({ when }) =>
                           Facts(h, [
                             [own.silent, words.format.minutes(when.silentMinutes)],
@@ -205,10 +203,9 @@ export const TicketRules = Html.component({
                             [own.priorities, namesOf(priorities, when.priorities)],
                           ]),
                       },
-                      { name: own.does, needsName: true, cell: ({ does }) => Doings(h, h.reads, does, offered) },
+                      { name: own.does, cell: ({ does }) => Doings(h, h.reads, does, offered) },
                       {
                         name: own.tells,
-                        needsName: true,
                         cell: ({ tells }) =>
                           words.format.list([
                             ...(tells.department ? [own.tellsDepartment] : []),
@@ -226,8 +223,8 @@ export const TicketRules = Html.component({
                             props: {
                               subject: id,
                               label: common.remove,
-                              look: "plain",
-                              doubt: { question: own.question(name), consequence: own.consequence },
+                              look: "text",
+                              doubt: { question: own.question(name) },
                             },
                           }),
                       },

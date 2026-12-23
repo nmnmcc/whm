@@ -10,7 +10,7 @@ import { site } from "./Project.ts";
 
 export type Markup = Html.H<never>;
 
-/** Parts of a page. The controls of the library move where a script runs, for which they ask. */
+/** Parts of a page. The controls run where a script does, for which they ask. */
 export type Shown = View.Content<never, Scope.Scope>;
 
 /** Writes the address of something of the site, named by its path such as `docs/billing/`. */
@@ -42,7 +42,7 @@ export const missing = "404.html";
 const anywhere: To = (target) => `${site.pathname}${target}`;
 
 /** The fonts of every page, which a browser would else find only once it has read the style. */
-const fonts = ["roboto-latin-wdth-normal.woff2", "icons.woff2"];
+const fonts = ["inter-latin-opsz-normal.woff2"];
 
 export const fileOf = (path: string): string => (path === missing ? path : `${path}index.html`);
 

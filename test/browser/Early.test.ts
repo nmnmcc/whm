@@ -60,8 +60,8 @@ const signedIn = Effect.fnUntraced(function* (context: BrowserContext, address: 
   return page;
 });
 
-const notice = "What you pressed will be done as soon as it is ready.";
-const stuck = "The buttons and forms on this page do not work";
+const notice = "Page loading, action noted";
+const stuck = "JavaScript missing or turned off";
 
 /** The page is taken over once what it tells before that is gone. */
 const ready = (page: Page) => asked(() => page.locator("#early").waitFor({ state: "detached" }));
@@ -113,16 +113,13 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
         company: "Analytical Engines",
       };
       yield* fill(page, values);
-      // No label lies over what is filled in.
-      const lifted = page.locator("main .md-text-field[data-filled]");
-      assert.strictEqual(yield* asked(() => lifted.count()), Record.size(values));
-      const box = page.locator("main form [role=checkbox]").first();
-      const before = yield* asked(() => box.getAttribute("aria-checked"));
+      const box = page.locator("main form").getByRole("checkbox").first();
+      const before = yield* asked(() => box.isChecked());
       yield* asked(() => box.click());
       release();
       yield* ready(page);
       assert.deepStrictEqual(yield* holds(page, Record.keys(values)), Record.values(values));
-      assert.notStrictEqual(yield* asked(() => box.getAttribute("aria-checked")), before);
+      assert.notStrictEqual(yield* asked(() => box.isChecked()), before);
     }).pipe(Effect.scoped),
   );
 
@@ -206,7 +203,7 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       assert.deepStrictEqual(yield* holds(page, Record.keys(prices)), Record.values(prices));
 
       const places = yield* openingIn(context, `${path}/admin/captcha`);
-      const boxes = places.page.locator("main form [role=checkbox]");
+      const boxes = places.page.locator("main form [type=checkbox]");
       const ticks = Effect.gen(function* () {
         const found = yield* asked(() => boxes.all());
         return yield* Effect.forEach(found, (box) => asked(() => box.isChecked()));
@@ -240,7 +237,7 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
 
       const { page, release } = yield* opening("/register");
       yield* fill(page, { name: "Ada Lovelace" });
-      yield* asked(() => page.locator(`a[href="${path}/store"]`).first().click());
+      yield* asked(() => page.locator(`a[href="${path}/login"]`).first().click());
       yield* asked(() => page.getByText(notice).waitFor());
       release();
       yield* asked(() => page.getByRole("dialog").or(page.getByRole("alertdialog")).waitFor());

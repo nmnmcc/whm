@@ -8,17 +8,17 @@ import * as Navigation from "#staff/Navigation";
 const all = { permissions: ["all"], needsSecondStep: false } as const;
 const everything = { projects: true };
 
-/** Where the menu leads, as the manual says it, such as "Setup → Servers". */
-const places: ReadonlyArray<string> = pipe(
-  Navigation.sectionsFor(all, everything),
-  Array.flatMap(({ area, entries }) =>
-    Array.map(entries, ({ tag }) => `${texts.frame.areas[area]} → ${texts.titles[tag]}`),
-  ),
-  Array.appendAll(
-    Array.flatMap(Navigation.setupFor(all, everything), ({ places: set }) =>
-      Array.map(set, (place) => `${texts.frame.areas.setup} → ${Navigation.placeName(texts, place)}`),
-    ),
-  ),
+/** Where the menu leads, as the manual says it, such as "Operations → Servers", or "Operations → Records → Sent mails". */
+const places: ReadonlyArray<string> = Array.flatMap(Navigation.sectionsFor(all, everything), ({ area, pages }) =>
+  Array.flatMap(pages, ({ beside, group, tag }) => {
+    const place = `${texts.frame.areas[area]} → ${group === undefined ? texts.titles[tag] : texts.frame.groups[group]}`;
+    return [place, ...Array.map(beside, (other) => `${place} → ${texts.titles[other.tag]}`)];
+  }),
+);
+
+/** What is set up. The manual goes on from there to what a page calls a choice of its own. */
+const settings: ReadonlyArray<string> = Array.flatMap(Navigation.setupFor(all, everything), ({ places: set }) =>
+  Array.map(set, (place) => `${texts.frame.areas.setup} → ${Navigation.placeName(texts, place)}`),
 );
 
 describe("The manual", () => {
@@ -35,7 +35,9 @@ describe("The manual", () => {
                 Option.getOrElse(Option.map(Option.fromUndefinedOr(path), String.replace(/\s+/g, " ")), () => ""),
               ),
               Array.filter(
-                (path) => !Array.some(places, (place) => path === place || String.startsWith(`${place} → `)(path)),
+                (path) =>
+                  !Array.contains(places, path) &&
+                  !Array.some(settings, (place) => path === place || String.startsWith(`${place} → `)(path)),
               ),
               Array.map((path) => `${guide}: ${path}`),
             ),

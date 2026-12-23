@@ -1,23 +1,24 @@
 /** What panels, registrars and payment gateways were asked, and what they answered. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Record, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
-import { Badge, Facts, Moment, Pager } from "#components/Show";
+import { Status, Facts, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { ModuleLogEntry } from "#domain/Logs";
-import type { ModuleKind, NamedModules } from "#domain/Modules";
+import type { NamedModules } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { modulePlace, type ModulePlace } from "../../Links.ts";
 import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -30,23 +31,9 @@ class ListCalls extends UiHttpApi.QueryService<ListCalls>()("staff/ListModuleCal
   endpoint: "calls",
 }) {}
 
-interface Place {
-  readonly tag: "AccessPoints" | "Authorities" | "Gateways" | "Registrars" | "Servers" | "TaxRules";
-  readonly href: string;
-}
-
-/** The page on which a module of each kind is set up. */
-const placeOf: { readonly [Kind in ModuleKind]: (edit: string) => Place } = {
-  gateway: (edit) => ({ tag: "Gateways", href: StaffRoute.Gateways.href({ search: { edit } }) }),
-  authority: (edit) => ({ tag: "Authorities", href: StaffRoute.Authorities.href({ search: { edit } }) }),
-  registrar: (edit) => ({ tag: "Registrars", href: StaffRoute.Registrars.href({ search: { edit } }) }),
-  accessPoint: (edit) => ({ tag: "AccessPoints", href: StaffRoute.AccessPoints.href({ search: { edit } }) }),
-  panel: () => ({ tag: "Servers", href: StaffRoute.Servers.href() }),
-};
-
 /** Every system that wsctl asks, with the page on which it is set up. */
-const placesOf = (named: NamedModules): Readonly<Record<string, Place>> => ({
-  ...Record.map(named, ({ kind }, name) => placeOf[kind](name)),
+const placesOf = (named: NamedModules): Readonly<Record<string, ModulePlace>> => ({
+  ...Record.map(named, ({ kind }, name) => modulePlace[kind](name)),
   [EuropeanUnion.database]: { tag: "TaxRules", href: StaffRoute.TaxRules.href() },
 });
 
@@ -70,7 +57,7 @@ export const ModuleCalls = Html.component({
       const modules = placesOf(words.naming.modules);
       const list = { ...filter, ...(before === undefined ? {} : { before }) };
       const stateOf = ({ failed }: ModuleLogEntry) =>
-        failed ? Badge(h, "bad", own.failed) : Badge(h, "good", own.succeeded);
+        failed ? Status(h, "bad", own.failed) : Status(h, "good", own.succeeded);
 
       const Entry = (call: ModuleLogEntry) => {
         const { action, createdAt, failed, module, request, response } = call;
@@ -82,11 +69,10 @@ export const ModuleCalls = Html.component({
             [texts.logs.when, Moment(h, words, createdAt)],
             [own.result, stateOf(call)],
           ]),
-          failed && h.p(own.advice),
           failed &&
             Option.match(place, {
               onNone: () => null,
-              onSome: ({ href, tag }) => h.div(LinkButton(h, { label: texts.titles[tag], color: "tonal", href })),
+              onSome: ({ href, tag }) => h.div(LinkButton(h, { label: texts.titles[tag], href })),
             }),
           h.h3(own.response),
           h.pre.class("card").children(response),
@@ -99,7 +85,7 @@ export const ModuleCalls = Html.component({
         props: { title: texts.titles.ModuleCalls },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.intro }),
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.calls, (calls) =>
               Panes(h, {
                 list: (isWide) =>
@@ -134,10 +120,10 @@ export const ModuleCalls = Html.component({
                             title: action,
                             about: [moduleName(module, words.naming), failed ? own.failed : ""],
                             createdAt,
-                            icon: failed ? "error" : "check_circle",
+                            icon: failed ? "warning" : "check",
                           }),
                         )
-                      : NoEntries(h, words, filter, "swap_calls"),
+                      : NoEntries(h, words, filter),
                     Pager(h, words, before, nextOf(calls), (more) =>
                       StaffRoute.ModuleCalls.href({ search: { ...filter, ...more } }),
                     ),
@@ -147,8 +133,7 @@ export const ModuleCalls = Html.component({
                   { onNone: () => null, onSome: Entry },
                 ),
                 back: { label: texts.logs.toList, href: StaffRoute.ModuleCalls.href({ search: list }) },
-                none: own.none,
-                icon: "swap_calls",
+                none: texts.logs.noneOpen,
               }),
             ),
           ),

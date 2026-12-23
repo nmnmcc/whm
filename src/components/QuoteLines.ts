@@ -25,13 +25,12 @@ export const QuoteLines = <M>(h: Html.H<M>, words: Wording, quote: QuoteView) =>
         cell: ({ description, details }) =>
           h.div(description, details !== "" && h.div.class("faint small written").children(details)),
       },
-      { name: document.quantity, cell: ({ quantity }) => format.number(quantity), isNumber: true, needsName: true },
-      { name: document.unitPrice, cell: ({ unitPrice }) => money(unitPrice), isNumber: true, needsName: true },
+      { name: document.quantity, cell: ({ quantity }) => format.number(quantity), isNumber: true },
+      { name: document.unitPrice, cell: ({ unitPrice }) => money(unitPrice), isNumber: true },
       {
         name: document.discount,
         cell: ({ discount }) => (discount === 0 ? null : format.rate(discount)),
         isNumber: true,
-        needsName: true,
       },
       { name: document.amount, cell: ({ amount }) => money(amount), isNumber: true },
     ],

@@ -1,9 +1,9 @@
 /** The services that can be paid for one period more before they are invoiced, each with what brings it into the cart. */
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -67,7 +67,6 @@ export const RenewalOffers = Html.component({
         if (isSingle && Array.isReadonlyArrayEmpty(offers)) return h.section.attr("hidden", "");
         return h.section.class("stack").children(
           isSingle && h.h2(own.title),
-          h.p(own.hint),
           Table(h, words, {
             rows: offers,
             key: ({ service }) => service.id,
@@ -82,21 +81,21 @@ export const RenewalOffers = Html.component({
                         .attr("href", CustomerRoute.Service.href({ params: { id: offer.service.id } }))
                         .children(nameOf(offer)),
               },
-              { name: own.period, needsName: true, cell: ({ period }) => format.period(period) },
+              { name: own.period, cell: ({ period }) => format.period(period) },
               { name: list.price, cell: ({ price }) => format.money(price), isNumber: true },
               {
                 name: null,
                 cell: (offer) =>
                   isIn(offer)
                     ? h.a.attr("href", CustomerRoute.Cart.href()).children(texts.store.cart.inside)
-                    : Button(h, { label: texts.store.put, color: "outlined", onPress: putting([offer]) }).attr(
+                    : Button(h, { label: texts.store.put, onPress: putting([offer]) }).attr(
                         "aria-label",
                         own.put(nameOf(offer)),
                       ),
               },
             ],
           }),
-          rest.length > 1 && h.div.children(Button(h, { label: own.all, color: "tonal", onPress: putting(rest) })),
+          rest.length > 1 && h.div.children(Button(h, { label: own.all, onPress: putting(rest) })),
         );
       });
     },

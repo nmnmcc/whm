@@ -85,13 +85,12 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
           value: address.value !== null,
           set: (isKnown) => address.set(isKnown ? blankAddress(visit.reading.region) : null),
         },
-        { label: own.withAddress, hint: own.withAddressHint },
+        { label: own.withAddress },
       ),
       address.value !== null && AddressFields(h, words, fields, { ...address, value: address.value }),
       fields.text(Form.at(prospect, "taxId"), { label: labels.taxId }),
       fields.select(Form.at(prospect, "language"), {
         label: labels.language,
-        hint: own.languageHint,
         options: languages,
       }),
       fields.select(Form.at(cell, "currency"), {
@@ -107,8 +106,8 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
     const costs = Array.map(lines.value, costOf);
     return h.div.class("stack").children(
       fields.text(fields.cell("subject"), { label: own.subject }),
-      fields.day(fields.cell("validUntil"), { label: document.validUntil, hint: own.validHint }),
-      fields.area(fields.cell("introduction"), { label: own.introduction, hint: own.introductionHint }),
+      fields.day(fields.cell("validUntil"), { label: document.validUntil }),
+      fields.area(fields.cell("introduction"), { label: own.introduction }),
       fields.entries(lines, {
         label: ownLines.title,
         add: ownLines.add,
@@ -116,7 +115,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         entry: (line) =>
           h.div.class("stack").children(
             fields.text(Form.at(line, "description"), { label: document.description }),
-            fields.area(Form.at(line, "details"), { label: own.details, hint: own.detailsHint }),
+            fields.area(Form.at(line, "details"), { label: own.details }),
             h.div
               .class("row")
               .children(
@@ -145,28 +144,24 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         );
         return lines.set([...written, line]);
       }),
-      h.div(
-        h.p(h.strong(ownLines.sum(money(pipe(costs, Array.getSomes, Amount.sumAll))))),
-        h.p.class("faint small").children(ownLines.taxes),
-      ),
+      h.p(h.strong(ownLines.sum(money(pipe(costs, Array.getSomes, Amount.sumAll))))),
       fields.checkbox(
         {
           path: "hasDeposit",
           value: deposit.value !== null,
           set: (isAsked) => deposit.set(isAsked ? { share: noNumber, restAfter: noNumber } : null),
         },
-        { label: own.withDeposit, hint: own.withDepositHint },
+        { label: own.withDeposit },
       ),
       deposit.value !== null &&
         h.div.class("row").children(
           fields.rate(Form.at({ ...deposit, value: deposit.value }, "share"), { label: own.deposit }),
           fields.integer(Form.at({ ...deposit, value: deposit.value }, "restAfter"), {
             label: own.restAfter,
-            hint: own.restAfterHint,
           }),
         ),
-      fields.area(fields.cell("notes"), { label: document.notes, hint: billing.invoice.notesHint }),
-      fields.area(fields.cell("staffNotes"), { label: own.staffNotes, hint: billing.onlyStaff }),
+      fields.area(fields.cell("notes"), { label: document.notes }),
+      fields.area(fields.cell("staffNotes"), { label: own.staffNotes }),
     );
   };
 

@@ -259,8 +259,6 @@ export interface Vocabulary {
   readonly customerStatus: Names<CustomerStatus>;
   readonly term: Names<Term>;
   readonly contactState: Names<ContactState>;
-  /** Whole sentences, as they stand in a mail. */
-  readonly signInChange: Names<SignInChange>;
   readonly providerKind: Names<ProviderKind>;
   readonly captchaKind: Names<CaptchaKind>;
   readonly captchaPlace: Names<CaptchaPlace>;
@@ -282,8 +280,6 @@ export interface Vocabulary {
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
   readonly disputeState: Names<DisputeState>;
-  /** What a dispute that is over means for the payment, in whole sentences. */
-  readonly disputeOutcome: Names<DisputeOutcome>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;
@@ -367,16 +363,19 @@ export interface MailWords {
   readonly fault: string;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
+  readonly signInChange: Names<SignInChange>;
+  /** What a dispute that is over means for the payment. */
+  readonly disputeOutcome: Names<DisputeOutcome>;
   /** Made-up words for a look at a template. */
   readonly sample: Names<
     "customer" | "event" | "message" | "name" | "product" | "project" | "reason" | "rule" | "status" | "subject"
   >;
 }
 
-/** A rule of the operator in a form. */
+/** A rule of the operator in a form, with its format, unit or range where the label does not show them. */
 interface Explained {
   readonly label: string;
-  readonly help: string;
+  readonly help?: string;
 }
 
 /** What wsctl itself says of what options do at panels. Everything else about a module is said by its plugin. */
@@ -444,7 +443,7 @@ export interface Messages {
     readonly section: Names<Section>;
     readonly setting: Readonly<Record<RuleName, Explained>>;
     /** The files that make the look. */
-    readonly lookFile: Readonly<Record<LookFileKind, Explained>>;
+    readonly lookFile: Readonly<Record<LookFileKind, Required<Explained>>>;
   };
   readonly modules: ModuleWords;
   /** Why credit changed. */

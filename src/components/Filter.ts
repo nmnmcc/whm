@@ -1,21 +1,17 @@
 /**
- * What narrows a list down: a field to search in, and a chip for each choice.
+ * What narrows a list down: a field to search in, and a field for each choice.
  * It stands in the address, so that the result can be linked and reloaded, and
- * takes effect at once.
+ * takes effect at once. Where there is little room, a button opens the choices.
  */
-import { Button } from "@nmnmcc/material/Button";
-import { DatePickerDialog } from "@nmnmcc/material/DatePicker";
-import { Icon } from "@nmnmcc/material/Icon";
-import { IconButton } from "@nmnmcc/material/IconButton";
-import { Menu, MenuItem } from "@nmnmcc/material/Menu";
-import { Ripple } from "@nmnmcc/material/Ripple";
-import { Array, Effect, Option, Schema, Stream, Record } from "effect";
-import { Command, Component, Subscription, UiSchema } from "effect/ui";
+import { Array, Effect, Option, Record, Schema, Stream } from "effect";
+import { Command, Component, Subscription, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { CalendarDate, fromMidnight, midnight } from "#domain/CalendarDate";
+import { CalendarDate } from "#domain/CalendarDate";
 import { SpanName, usualSpans } from "#domain/Spans";
 
+import { Button, IconButton } from "./Button.ts";
+import { Input, SearchInput, Select } from "./Control.ts";
 import { PatchAddress } from "./Searching.ts";
 import { Words } from "./Words.ts";
 
@@ -83,7 +79,7 @@ const Message = UiSchema.TaggedEnum({
   },
   /** Somebody wants to choose the days of a span one by one. */
   WantedDays: { name: Schema.String },
-  Opened: { name: Schema.NullOr(Schema.String) },
+  Unfolded: {},
   Emptied: {},
 });
 
@@ -105,8 +101,8 @@ const Bar = Html.component({
   model: Schema.Struct({
     /** What is in a field, and not in the address yet. */
     typed: Schema.NullOr(Schema.Struct({ name: Schema.String, text: Schema.String })),
-    /** The choice whose menu is open, or the day whose calendar is. */
-    open: Schema.NullOr(Schema.String),
+    /** Whether the choices are shown where there is little room. */
+    isUnfolded: Schema.Boolean,
     /** The span whose days are chosen one by one, even if they are those of a usual one. */
     byDays: Schema.NullOr(Schema.String),
   }),
@@ -114,7 +110,7 @@ const Bar = Html.component({
   reads: { words: Words },
 })
   .make({
-    init: () => ({ typed: null, open: null, byDays: null }),
+    init: () => ({ typed: null, isUnfolded: false, byDays: null }),
     update: ($, message) => {
       return Message.match(message, {
         Typed: (typed) => $.evolve({ typed: () => typed }),
@@ -124,11 +120,11 @@ const Bar = Html.component({
             ? $.model
             : $.evolve({ typed: () => null }).run(narrow({ [typed.name]: given(typed.text) }));
         },
-        Chosen: ({ byDays, patch }) => $.evolve({ open: () => null, byDays: () => byDays }).run(narrow(patch)),
-        WantedDays: ({ name }) => $.evolve({ open: () => null, byDays: () => name }),
-        Opened: ({ name }) => $.evolve({ open: () => name }),
+        Chosen: ({ byDays, patch }) => $.evolve({ byDays: () => byDays }).run(narrow(patch)),
+        WantedDays: ({ name }) => $.evolve({ byDays: () => name }),
+        Unfolded: () => $.evolve({ isUnfolded: (isUnfolded) => !isUnfolded }),
         Emptied: () =>
-          $.set({ typed: null, open: null, byDays: null }).run(
+          $.evolve({ typed: () => null, byDays: () => null }).run(
             narrow(
               Record.fromEntries(
                 Array.map(Array.flatMap($.props.parts, entriesOf), ({ name }) => [name, undefined] as const),
@@ -143,14 +139,18 @@ const Bar = Html.component({
           Stream.fromEffect(Effect.as(Effect.sleep("300 millis"), Message.Rested())),
         ),
     ],
-    view: (h, { byDays, open, typed }) => {
+    view: (h, { byDays, isUnfolded, typed }) => {
       const { parts } = h.props;
-      const { format, messages, today } = h.reads.words;
+      const { messages, today } = h.reads.words;
       const { common } = messages;
-      const chip = (isSet: boolean) =>
-        h.button.class("chip md-interactive").attrs({ type: "button", "data-set": isSet ? "" : undefined });
+      const field = (name: string, label: string) => ({ id: h.id(name), name, label, isRequired: false });
+      const named = <C extends View.Content<typeof Message.Type>>(name: string, label: string, control: C) =>
+        h.div
+          .key(name)
+          .class("field")
+          .children(h.label.class("field-label").attr("for", h.id(name)).children(label), control);
 
-      /** A chip whose menu has the choices, of which the first one lets everything through. */
+      /** The choices, of which the first one lets everything through. */
       const choice = (
         name: string,
         label: string,
@@ -161,104 +161,45 @@ const Bar = Html.component({
         }: Partial<Pick<typeof Part.cases.Choice.Type, "none" | "value">> &
           Pick<typeof Part.cases.Choice.Type, "options">,
         pick: (value: string | undefined) => typeof Message.Type,
-      ) => {
-        const chosen = Array.findFirst(options, (option) => option.value === value);
-        const all = [{ value: anything, label: none }, ...options];
-        return Menu(h, {
-          key: name,
-          props: {
-            open: open === name,
-            items: Array.map(all, (option) => ({ ...option, checked: option.value === value })),
-          },
-          onEmit: (event) =>
-            event._tag === "Picked"
-              ? pick(given(event.value))
-              : event._tag === "RequestedOpen"
-                ? Message.Opened({ name })
-                : event._tag === "RequestedClose"
-                  ? Message.Opened({ name: null })
-                  : undefined,
-          view: (menu) =>
-            h.div.class("chip-menu").children(
-              menu.trigger({
-                element: chip(Option.isSome(chosen))
-                  .attr("title", label)
-                  .children(
-                    Ripple(h),
-                    h.span(Option.match(chosen, { onNone: () => label, onSome: (option) => option.label })),
-                    Icon(h, "arrow_drop_down"),
-                  ),
-              }),
-              menu.positioner(h.div).children(
-                menu.popup(h.div.attr("aria-label", label)).children(
-                  menu.radioGroup(h.div).children(
-                    Array.map(all, (option) =>
-                      menu.radioItem({
-                        element: MenuItem(h, { label: option.label }),
-                        value: option.value,
-                        closeOnClick: true,
-                      }),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        });
-      };
+      ) =>
+        named(
+          name,
+          label,
+          Select(h, {
+            ...field(name, label),
+            value,
+            options: [{ value: anything, label: none }, ...options],
+            onPick: (picked) => pick(given(picked)),
+          }),
+        );
 
-      /** A chip that opens a calendar. A day that is known without a choice cannot be taken away. */
-      const day = (label: string, { name, value }: typeof Day.Type, usual?: CalendarDate) => {
-        const shown = value ?? usual;
-        return h.div
-          .key(name)
-          .class("chip-menu")
-          .children(
-            chip(value !== undefined)
-              .attr("aria-haspopup", "dialog")
-              .on("click", Message.Opened({ name }))
-              .children(
-                Ripple(h),
-                h.span(label),
-                shown !== undefined && h.span(format.day(shown)),
-                Icon(h, "calendar_today"),
-              ),
-            DatePickerDialog(h, {
-              props: {
-                open: open === name,
-                value: shown === undefined ? null : midnight(shown),
-                today: midnight(today),
-                locale: format.locale,
-                clearable: usual === undefined,
-              },
-              onEmit: {
-                Confirmed: ({ date }) =>
-                  Message.Chosen({ patch: { [name]: date === null ? undefined : fromMidnight(date) }, byDays }),
-                RequestedClose: () => Message.Opened({ name: null }),
-              },
-            }),
-          );
-      };
+      /** Without a choice, the day stands there that counts then. */
+      const day = (label: string, { name, value }: typeof Day.Type, usual?: CalendarDate) =>
+        named(
+          name,
+          label,
+          Input(h, {
+            ...field(name, label),
+            type: "date",
+            value: value ?? usual ?? "",
+            onUpdate: (picked) => Message.Chosen({ patch: { [name]: given(picked) }, byDays }),
+          }),
+        );
+
       const part = Part.match({
-        Text: ({ label, name, value }) => {
-          const text = typed?.name === name ? typed.text : (value ?? "");
-          return h.label
+        Text: ({ label, name, value }) =>
+          h.div
             .key(name)
-            .class("search")
+            .class("field filter-text")
             .children(
-              Icon(h, "search"),
-              h.input
-                .attrs({ type: "search", name, placeholder: label, "aria-label": label, autocomplete: "off" })
-                .value(text)
-                .on("input", (typing) => Message.Typed({ name, text: typing.value })),
-              text !== "" &&
-                IconButton(h, {
-                  icon: "close",
-                  ariaLabel: common.clear,
-                  size: "small",
-                  onPress: Message.Chosen({ patch: { [name]: undefined }, byDays }),
-                }),
-            );
-        },
+              h.span.class("field-label").attr("aria-hidden", "true").children(common.search),
+              SearchInput(h, {
+                label,
+                name,
+                value: typed?.name === name ? typed.text : (value ?? ""),
+                onUpdate: (text) => Message.Typed({ name, text }),
+              }),
+            ),
         Day: ({ label, usual, ...each }) => day(label, each, usual),
         Span: ({ from, label, until }) => {
           const usual = usualSpans(today);
@@ -268,51 +209,64 @@ const Bar = Html.component({
             (name) => usual[name].from === from.value && usual[name].until === until.value,
           );
           const isByDays = byDays === from.name || (isAsked && Option.isNone(chosen));
-          return h.div
-            .key(from.name)
-            .class("as-is")
-            .children(
-              choice(
-                from.name,
-                label,
-                {
-                  value: isByDays ? days : Option.getOrUndefined(chosen),
-                  options: [
-                    ...Array.map(SpanName.literals, (value) => ({ value, label: common.spans.names[value] })),
-                    { value: days, label: common.spans.byDays },
-                  ],
-                },
-                (value) => {
-                  if (value === days) return Message.WantedDays({ name: from.name });
-                  const span = Option.map(
-                    Array.findFirst(SpanName.literals, (name) => name === value),
-                    (name) => usual[name],
-                  );
-                  return Message.Chosen({
-                    patch: Option.match(span, {
-                      onNone: () => ({ [from.name]: undefined, [until.name]: undefined }),
-                      onSome: (those) => ({ [from.name]: those.from, [until.name]: those.until }),
-                    }),
-                    byDays: null,
-                  });
-                },
-              ),
-              isByDays && day(common.spans.from, from),
-              isByDays && day(common.spans.until, until),
-            );
+          return [
+            choice(
+              `${from.name}-span`,
+              label,
+              {
+                value: isByDays ? days : Option.getOrUndefined(chosen),
+                options: [
+                  ...Array.map(SpanName.literals, (value) => ({ value, label: common.spans.names[value] })),
+                  { value: days, label: common.spans.byDays },
+                ],
+              },
+              (value) => {
+                if (value === days) return Message.WantedDays({ name: from.name });
+                const span = Option.map(
+                  Array.findFirst(SpanName.literals, (name) => name === value),
+                  (name) => usual[name],
+                );
+                return Message.Chosen({
+                  patch: Option.match(span, {
+                    onNone: () => ({ [from.name]: undefined, [until.name]: undefined }),
+                    onSome: (those) => ({ [from.name]: those.from, [until.name]: those.until }),
+                  }),
+                  byDays: null,
+                });
+              },
+            ),
+            isByDays && day(common.spans.from, from),
+            isByDays && day(common.spans.until, until),
+          ];
         },
         Choice: ({ label, name, none, options, value }) =>
           choice(name, label, { none, options, value }, (picked) =>
             Message.Chosen({ patch: { [name]: picked }, byDays }),
           ),
       });
+      const texts = Array.filter(parts, ({ _tag }) => _tag === "Text");
+      const others = Array.filter(parts, ({ _tag }) => _tag !== "Text");
+      const isAlone = Array.isReadonlyArrayEmpty(texts) || Array.isReadonlyArrayEmpty(others);
+      const isNarrowed = Array.some(Array.flatMap(parts, entriesOf), ({ value }) => value !== undefined);
       return h.div
         .class("filter")
-        .attr("role", "search")
+        .attrs({ role: "search", "data-open": isUnfolded || isAlone ? "" : undefined })
         .children(
-          ...Array.map(parts, part),
-          Array.some(Array.flatMap(parts, entriesOf), ({ value }) => value !== undefined) &&
-            Button(h, { label: common.clearAll, color: "text", onPress: Message.Emptied() }),
+          ...Array.map(texts, part),
+          !isAlone &&
+            h.div
+              .class("filter-more")
+              .children(
+                IconButton(h, { icon: "filter", label: common.filter, onPress: Message.Unfolded() }).attr(
+                  "aria-expanded",
+                  `${isUnfolded}`,
+                ),
+              ),
+          ...Array.map(others, part),
+          isNarrowed &&
+            h.div
+              .class("filter-end")
+              .children(Button(h, { label: common.clearAll, look: "text", onPress: Message.Emptied() })),
         );
     },
   })

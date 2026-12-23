@@ -33,6 +33,8 @@ It opens a page that asks for your company, its country, language, time zone and
 password. Then you are signed in, and see the [first steps](first-steps.md). The link works once. After an hour the log
 has another one, until somebody has followed one of them. Everyone else reads meanwhile that the site is not set up yet.
 
+The pages need a browser of the end of 2025 or later: Chrome or Edge 141, Firefox 145, or Safari 26.2.
+
 `compose.yaml` starts four things: wsctl, PostgreSQL 18, which nothing but wsctl can reach, [Caddy](https://caddyserver.com),
 which gets the certificate and renews it, and for a moment `migrate`, which makes the tables. Without a name, on your own
 computer, leave out the line with `.env`: then wsctl is at `https://localhost`, with a certificate that your browser does not
@@ -208,9 +210,10 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 wsctl does not run like this. Once it is right, run this again: there is more to look at then.
 ```
 
-That there are no tables is right at this point: the next step makes them. Run `doctor` once more after that. Then it also
-looks at what wsctl can do without but you should not: whether the mail server lets wsctl in, whether the domain of your
-mails has records for SPF and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, and whatever else **Reports → Health** shows.
+That there are no tables is right at this point: the next step makes them. Run `doctor` once more after that. Then it
+also looks at what wsctl can do without but you should not: whether the mail server lets wsctl in, whether the domain of
+your mails has records for SPF and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, and whatever else **Operations → Status
+→ Health** shows.
 
 `install`, `migrate` and `serve` look at the same things before they begin, and stop with the same lines. With `--json`,
 `doctor` answers in [JSON](operating.md#on-the-command-line).

@@ -40,7 +40,6 @@ export const Files = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(own.intro),
             Loaded(h, words, h.queries.files, (files) =>
               Table(h, words, {
                 rows: files,
@@ -61,7 +60,7 @@ export const Files = Html.component({
                         h.div.class("faint small").children(`${name} · ${words.format.fileSize(size)}`),
                       ),
                   },
-                  { name: own.added, needsName: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: own.added, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                 ],
               }),
             ),

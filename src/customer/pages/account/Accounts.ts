@@ -1,5 +1,5 @@
 /** The accounts that someone gets into, to choose one or to leave it. */
-import { Array, Schema } from "effect";
+import { Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -8,7 +8,7 @@ import { Heading } from "#components/Editing";
 import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
@@ -68,7 +68,6 @@ export const Accounts = Html.component({
             add === null ? page.title(h.h1) : Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.accounts, (accounts) =>
               h.div.class("stack").children(
-                Array.isReadonlyArrayNonEmpty(accounts) && h.p(own.intro),
                 Table(h, words, {
                   rows: accounts,
                   key: ({ id }) => id,
@@ -85,10 +84,10 @@ export const Accounts = Html.component({
                       cell: ({ id, isOwner, name }) =>
                         h.div.class("row").children(
                           visit.session?.id === id
-                            ? Badge(h, "good", own.isCurrent)
+                            ? Status(h, "good", own.isCurrent)
                             : ChooseButton(h, {
                                 key: `choose ${id}`,
-                                props: { subject: id, label: own.choose, look: "primary" },
+                                props: { subject: id, label: own.choose, look: "main" },
                                 onEmit: { Done: () => Message.Chose() },
                               }),
                           !isOwner &&
@@ -97,7 +96,7 @@ export const Accounts = Html.component({
                               props: {
                                 subject: id,
                                 label: own.leave,
-                                look: "plain",
+                                look: "text",
                                 doubt: { question: own.question(name), consequence: own.consequence },
                               },
                               onEmit: { Done: () => Message.Left() },

@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
-import { Badge, Cut, Moment } from "#components/Show";
+import { Status, Cut, Moment } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -126,13 +126,12 @@ export const CustomerContacts = Html.component({
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerContacts", (customer) =>
         h.div.class("stack").children(
-          h.div.class("row-apart").children(
-            h.p(own.intro),
+          h.div.class("row").children(
             Opening(h, {
               props: {
                 label: own.add,
                 href: StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }),
-                look: "primary",
+                look: "main",
                 needs: "customers.access",
               },
             }),
@@ -202,13 +201,12 @@ export const CustomerContacts = Html.component({
                         .class("row")
                         .children(
                           ContactBadge(h, words, state),
-                          isTwoStep && Badge(h, "good", own.twoStep),
-                          isPayer && Badge(h, "quiet", own.isPayer),
+                          isTwoStep && Status(h, "good", own.twoStep),
+                          isPayer && Status(h, "quiet", own.isPayer),
                         ),
                   },
                   {
                     name: labels.lastLogin,
-                    needsName: true,
                     cell: ({ lastLoginAt }) => (lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)),
                   },
                   {
@@ -222,39 +220,25 @@ export const CustomerContacts = Html.component({
                           subject: { id: customer.id, contactId: id },
                           label: name,
                           entries: [
-                            ...(userId === null
-                              ? []
-                              : [
-                                  {
-                                    label: own.person,
-                                    icon: "person",
-                                    href: StaffRoute.User.href({ params: { id: userId } }),
-                                  },
-                                  {
-                                    name: "handOver",
-                                    label: own.handOver,
-                                    icon: "key",
-                                    doubt: {
-                                      question: own.handOverQuestion(name),
-                                      consequence: own.handOverConsequence,
-                                    },
-                                  },
-                                ]),
-                            ...(state === "invited" || state === "missed"
-                              ? [
-                                  {
-                                    name: "invite",
-                                    label: own.inviteAgain,
-                                    icon: "forward_to_inbox",
-                                    success: own.invited,
-                                  },
-                                ]
-                              : []),
-                            ...(isPayer
-                              ? [{ name: "endBill", label: own.endPayer, icon: "receipt_long" }]
-                              : place === null
-                                ? []
-                                : [{ name: "bill", label: own.makePayer, icon: "receipt_long" }]),
+                            userId !== null && {
+                              label: own.person,
+                              icon: "customer",
+                              href: StaffRoute.User.href({ params: { id: userId } }),
+                            },
+                            userId !== null && {
+                              name: "handOver",
+                              label: own.handOver,
+                              icon: "key",
+                              doubt: { question: own.handOverQuestion(name), consequence: own.handOverConsequence },
+                            },
+                            (state === "invited" || state === "missed") && {
+                              name: "invite",
+                              label: own.inviteAgain,
+                              icon: "send",
+                              success: own.invited,
+                            },
+                            isPayer && { name: "endBill", label: own.endPayer, icon: "invoice" },
+                            !isPayer && place !== null && { name: "bill", label: own.makePayer, icon: "invoice" },
                             {
                               name: "remove",
                               label: common.remove,

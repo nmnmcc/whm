@@ -1,16 +1,17 @@
 /** A campaign: whom it is for, what it says, and how far it has got. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Facts, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -131,7 +132,6 @@ export const Campaign = Html.component({
             isChangeable &&
               LinkButton(h, {
                 label: common.edit,
-                color: "outlined",
                 href: StaffRoute.EditCampaign.href({ params: { id } }),
               }),
             CopyButton(h, {
@@ -153,7 +153,6 @@ export const Campaign = Html.component({
           const starting = h.section.class("card stack").children(
             h.h2(own.start),
             Fit(h, { props: Struct.pick(campaign, ["conditions", "isMarketing"]) }),
-            h.p(own.startHint),
             StartForm(h, {
               props: { subject: id, initial: { at: null } },
               view: (form) => {
@@ -217,7 +216,7 @@ export const Campaign = Html.component({
                               )
                               .children(ReceiptBadge(h, texts, receipt.state)),
                     },
-                    { name: own.error, cell: (receipt) => receipt.error, needsName: true },
+                    { name: own.error, cell: (receipt) => receipt.error },
                   ],
                 }),
                 Pager(h, words, before, nextOf(page), (more) =>
@@ -238,7 +237,7 @@ export const Campaign = Html.component({
                 .class("stack-l stack")
                 .children(
                   h.div.class("stack").children(
-                    h.div.class("row").children(page.title(h.h1), CampaignBadge(h, words, status)),
+                    Head(h, { title: page.title(h.h1), state: CampaignBadge(h, words, status), actions: [actions] }),
                     Facts(h, [
                       [own.starts, campaign.startsAt === null ? null : Moment(h, words, campaign.startsAt)],
                       [own.ends, campaign.endedAt === null ? null : Moment(h, words, campaign.endedAt)],
@@ -249,7 +248,6 @@ export const Campaign = Html.component({
                       [own.portion, format.number(campaign.portion)],
                       [own.minutes, format.number(campaign.minutes)],
                     ]),
-                    actions,
                   ),
                   status === "draft" && starting,
                   status !== "draft" && status !== "scheduled" && receipts,
