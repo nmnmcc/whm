@@ -145,7 +145,7 @@ layer(World.layer, { buildPerTest: true })("Plugins", (test) => {
       );
 
       // Of what failed, only the last 30 days are counted.
-      const call = { module: "stripe", action: "refund", request: "", response: "", failed: true };
+      const call = { module: "stripe", action: "refund", request: "", response: "", matters: [], failed: true };
       const now = yield* DateTime.now;
       const [lately, before] = [DateTime.subtract(now, { days: 2 }), DateTime.subtract(now, { days: 40 })];
       yield* operation(

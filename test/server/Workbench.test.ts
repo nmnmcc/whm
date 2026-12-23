@@ -23,7 +23,7 @@ import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const addClerk = (name: string, permissions: ReadonlyArray<Permission>) =>
-  Effect.flatMap(operation(Staff.addRole({ name: `${name}s`, permissions })), (roleId) =>
+  Effect.flatMap(operation(Staff.addRole({ name: `${name}s`, permissions, overview: [] })), (roleId) =>
     Desk.addAdmin(name, [], { roleId }),
   );
 
