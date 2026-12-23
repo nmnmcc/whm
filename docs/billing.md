@@ -140,7 +140,8 @@ If a server or a registrar refuses, the order shows why, with **Try again**.
 goes, and a credit note takes back what was unpaid for it:
 
 - What runs already stays, with its lines on the invoice. **Delete its services that run already** ends it as well, with
-  everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in any case.
+  everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in any case,
+  and so do those that are on their way: wsctl cannot stop a registrar, and such a domain comes all the same.
 - If the invoice is paid, you choose what becomes of the money for the parts that go: you keep it, or a credit note takes them
   back and the money becomes credit or the payment provider pays it back. What did not come through a provider becomes
   credit then. Whoever pays back needs the permission for refunds.

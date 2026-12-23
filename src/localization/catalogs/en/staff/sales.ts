@@ -159,7 +159,7 @@ export const sales = {
       "What is not set up yet is cancelled, and so is the unpaid invoice of the order. What was already paid towards that invoice becomes credit.",
     endsRunning: "Delete its services that run already",
     endsRunningHint:
-      "Their accounts are deleted from the servers with everything in them. Otherwise they go on and are billed as before. Registered domains stay in any case.",
+      "Their accounts are deleted from the servers with everything in them. Otherwise they go on and are billed as before. Domains that are registered or on their way stay in any case.",
     reopen: "Set back to pending",
     reopenQuestion: (number: string) => `Set order ${number} back to pending?`,
     reopenConsequence:

@@ -151,7 +151,8 @@ export const sales: StaffTexts["sales"] = {
     madeUp: "留空則自動產生。",
     withdrawHint: "尚未開通的內容和訂單的未付帳單都會取消，帳單中已支付的部分會轉為餘額。",
     endsRunning: "刪除其中已開通的服務",
-    endsRunningHint: "伺服器上的帳戶及其全部內容都會刪除。不勾選時，服務會繼續執行並照常計費。已註冊的網域始終保留。",
+    endsRunningHint:
+      "伺服器上的帳戶及其全部內容都會刪除。不勾選時，服務會繼續執行並照常計費。已註冊的網域，以及正在註冊或轉入的網域始終保留。",
     reopen: "恢復為待處理",
     reopenQuestion: (number: string) => `要將訂單 ${number} 恢復為待處理嗎？`,
     reopenConsequence: "隨訂單終止的內容會重新等待開通，未付款的會再次開立帳單。已開通的內容繼續執行。",

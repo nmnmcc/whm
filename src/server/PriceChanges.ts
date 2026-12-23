@@ -10,10 +10,10 @@ import {
   type PriceChangeChoices,
   type PriceChangeOrder,
   type PriceChangePreview,
-  PricedDomainStatus,
   PricedServiceStatus,
   Repriced,
 } from "#domain/PriceChanges";
+import { OpenDomainStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -91,7 +91,7 @@ const about = ({ currency, of, present }: PriceChange, source: Pick<Writer["Serv
         usual(customerId, now),
         oneOf(domains.extension, extensions),
         oneOf(domains.years, years),
-        oneOf(domains.status, statuses.length === 0 ? PricedDomainStatus.literals : statuses),
+        oneOf(domains.status, statuses.length === 0 ? OpenDomainStatus.literals : statuses),
       );
       return {
         owners: source.select({ customerId }).from(domains).where(where),

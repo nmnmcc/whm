@@ -163,7 +163,7 @@ export const sales: StaffTexts["sales"] = {
       "Was noch nicht eingerichtet ist, wird storniert, ebenso die offene Rechnung der Bestellung. Was darauf schon gezahlt wurde, wird zu Guthaben.",
     endsRunning: "Bereits laufende Dienste löschen",
     endsRunningHint:
-      "Ihre Konten werden mit allen Inhalten von den Servern gelöscht. Andernfalls laufen sie weiter und werden wie bisher berechnet. Registrierte Domains bleiben in jedem Fall bestehen.",
+      "Ihre Konten werden mit allen Inhalten von den Servern gelöscht. Andernfalls laufen sie weiter und werden wie bisher berechnet. Domains, die registriert oder unterwegs sind, bleiben in jedem Fall bestehen.",
     reopen: "Auf „Ausstehend“ zurücksetzen",
     reopenQuestion: (number: string) => `Bestellung ${number} auf „Ausstehend“ zurücksetzen?`,
     reopenConsequence:

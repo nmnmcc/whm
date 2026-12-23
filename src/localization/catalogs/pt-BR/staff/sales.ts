@@ -164,7 +164,7 @@ export const sales: StaffTexts["sales"] = {
       "O que ainda não foi instalado é cancelado, assim como a fatura em aberto do pedido. O que já foi pago nela vira crédito.",
     endsRunning: "Excluir os serviços que já estão ativos",
     endsRunningHint:
-      "As contas são excluídas dos servidores com todo o conteúdo. Caso contrário, eles continuam e são cobrados como antes. Os domínios registrados permanecem em qualquer caso.",
+      "As contas são excluídas dos servidores com todo o conteúdo. Caso contrário, eles continuam e são cobrados como antes. Os domínios registrados ou a caminho permanecem em qualquer caso.",
     reopen: "Voltar para pendente",
     reopenQuestion: (number: string) => `Voltar o pedido ${number} para pendente?`,
     reopenConsequence:

@@ -167,7 +167,7 @@ export const sales: StaffTexts["sales"] = {
       "Ce qui n’est pas encore en place est annulé, ainsi que la facture impayée de la commande. Ce qui a déjà été versé pour elle devient du crédit.",
     endsRunning: "Supprimer ses services déjà en place",
     endsRunningHint:
-      "Leurs comptes sont supprimés des serveurs avec tout leur contenu. Sinon, ils continuent et sont facturés comme avant. Les domaines enregistrés restent dans tous les cas.",
+      "Leurs comptes sont supprimés des serveurs avec tout leur contenu. Sinon, ils continuent et sont facturés comme avant. Les domaines enregistrés ou en cours d’arrivée restent dans tous les cas.",
     reopen: "Remettre en attente",
     reopenQuestion: (number: string) => `Remettre la commande ${number} en attente ?`,
     reopenConsequence:

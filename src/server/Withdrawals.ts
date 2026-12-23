@@ -1,6 +1,6 @@
 /** Orders that staff cancel or mark as fraud, with what becomes of the money, and how they come back or go for good. */
-import { and, eq, inArray } from "drizzle-orm";
-import { Array, Boolean, Effect, Predicate, Struct } from "effect";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { Array, Boolean, Effect, Predicate, Result, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
@@ -28,31 +28,33 @@ const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveServ
 
 const isWithdrawn = ({ status }: Pick<Found, "status">) => status === "cancelled" || status === "fraud";
 
-/** What goes with an order that is withdrawn. */
-interface Gone {
+/** Some of what was ordered, such as what goes with an order that is withdrawn. */
+interface Part {
   readonly services: ReadonlySet<ServiceId | null>;
   readonly domains: ReadonlySet<DomainId | null>;
 }
 
-/** The lines of an invoice that are about what goes, the extras of its domains included. */
-const aboutGone = Effect.fnUntraced(function* (items: ReadonlyArray<Invoices.Item>, gone: Gone) {
+/** The lines of an invoice that are about a part of an order, and the others. Extras are part of their domains. */
+const divided = Effect.fnUntraced(function* (items: ReadonlyArray<Invoices.Item>, { domains, services }: Part) {
   const { read } = yield* Database;
-  const extras = yield* read.query.domainExtras.findMany({
-    where: { domainId: { in: Array.filter([...gone.domains], Predicate.isNotNull) } },
+  const found = yield* read.query.domainExtras.findMany({
+    where: { domainId: { in: Array.filter([...domains], Predicate.isNotNull) } },
     columns: { id: true },
   });
-  const goneExtras = new Set<string | null>(Array.map(extras, Struct.get("id")));
-  return Array.filter(
-    items,
-    ({ domainExtraId, domainId, serviceId }) =>
-      gone.services.has(serviceId) || gone.domains.has(domainId) || goneExtras.has(domainExtraId),
+  const extras = new Set<DomainExtraId | null>(Array.map(found, Struct.get("id")));
+  return Array.partition(items, (item) =>
+    services.has(item.serviceId) || domains.has(item.domainId) || extras.has(item.domainExtraId)
+      ? Result.succeed(item)
+      : Result.fail(item),
   );
 });
 
 /**
  * Withdraws an order: whatever was not set up yet, and what is unpaid for it.
- * What runs already goes on and is owed for, unless it shall be deleted.
- * Answers which services and domains go with the order.
+ * What runs already goes on and is owed for, unless it shall be deleted. So
+ * does a domain that its registrar was told to get: it comes all the same, and
+ * the operator pays for it. Answers which services and domains go with the
+ * order.
  */
 export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
   id: OrderId,
@@ -72,7 +74,7 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
   const unregistered = yield* writer
     .update(domains)
     .set({ status })
-    .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])))
+    .where(and(eq(domains.orderId, id), eq(domains.status, "pending"), isNull(domains.orderedFrom)))
     .returning({ id: domains.id });
   yield* Effect.forEach(unregistered, (domain) => Domains.endExtras(domain.id), { discard: true });
   yield* Stock.giveBack(ended);
@@ -80,15 +82,18 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
   if (endsRunning) {
     yield* Effect.forEach(running, (service) => provision(service, "terminateWithdrawn"), { discard: true });
   }
-  const gone: Gone = {
+  const gone: Part = {
     services: new Set([...Array.map(ended, Struct.get("id")), ...(endsRunning ? running : [])]),
     domains: new Set(Array.map(unregistered, Struct.get("id"))),
   };
-  // What is unpaid of the order goes with it, apart from what runs and stays.
-  const staying = new Set<string | null>(endsRunning ? [] : running);
+  // What is unpaid of the order goes with it, apart from what stays.
   const own = order.invoice?.status === "unpaid" ? Corrections.billedOf(yield* Ledger.invoiceOf(order.invoice.id)) : [];
+  const [, leaving] = yield* divided(own, {
+    services: new Set(endsRunning ? [] : running),
+    domains: new Set(Array.filter(Array.map(order.domains, Struct.get("id")), (domain) => !gone.domains.has(domain))),
+  });
   const dropped = [
-    ...Array.filter(own, ({ serviceId }) => !staying.has(serviceId)),
+    ...leaving,
     // An order that came back has invoices besides its own.
     ...Array.flatten(yield* Effect.forEach(ended, ({ id: service }) => Services.unpaidLines(service))),
     ...Array.flatten(yield* Effect.forEach(unregistered, ({ id: domain }) => Domains.unpaidLines(domain))),
@@ -113,7 +118,7 @@ const giveBack = Effect.fnUntraced(function* (id: OrderId, { way, ...withdrawal 
   if (order.invoice?.status !== "paid") return yield* Ledger.refuse("order_not_paid");
   const gone = yield* withdraw(id, withdrawal);
   const invoice = yield* Ledger.invoiceOf(order.invoice.id);
-  const taken = yield* aboutGone(Corrections.billedOf(invoice), gone);
+  const [taken] = yield* divided(Corrections.billedOf(invoice), gone);
   // What was free has nothing that could be taken back.
   const owed = Array.filter(taken, (item) => restOf(item) !== 0);
   if (Array.isReadonlyArrayEmpty(owed)) return { invoiceId: invoice.id, refunds: [] };
