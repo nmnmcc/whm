@@ -176,6 +176,11 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Cancelled",
     fraud: "Fraud",
   },
+  ownOrderStatus: {
+    pending: "In progress",
+    active: "Completed",
+    cancelled: "Cancelled",
+  },
   serviceStatus: {
     pending: "Pending",
     active: "Active",

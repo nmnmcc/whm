@@ -14,6 +14,7 @@ import { Part } from "#components/Record";
 import { Breaking, Empty, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { endonyms } from "#domain/Language";
+import { activityText } from "#localization/ActivityText";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
@@ -21,7 +22,6 @@ import { GroupTag } from "../../Links.ts";
 import { type ProfilePart, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { activityText } from "../logs/ActivityText.ts";
 import { Days, LogLine } from "../logs/Log.ts";
 import { type Customer, CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
@@ -139,7 +139,7 @@ export const CustomerProfile = Html.component({
             ? Days(h, h.reads, entries, ({ activity, actor, createdAt, id, ip, name, program }) =>
                 LogLine(h, words, {
                   id,
-                  title: activityText(h.reads, activity),
+                  title: activityText(h.reads.words, activity),
                   about: [name ?? vocabulary.actorKind[actor], program === null ? "" : log.withKey(program), ip],
                   createdAt,
                   icon: "customer",

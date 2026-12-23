@@ -13,7 +13,6 @@ import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnServices from "#server/OwnServices";
 import * as Services from "#server/Services";
-import * as Upgrades from "#server/Upgrades";
 
 import * as World from "../support/world.ts";
 
@@ -173,23 +172,6 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
         read.query.activities.findFirst({ where: { customerId: id }, orderBy: { id: "desc" } }),
       );
       World.isWith(trace?.activity, { _tag: "ServicePasswordShown", service: "ada.com" });
-    }),
-  );
-
-  test.effect("list changes with the invoices that pay for them", () =>
-    Effect.gen(function* () {
-      const { id, plan, service } = yield* furnished("Ada", "ada.com");
-      const other = yield* World.addCustomer("Bob");
-      const big = yield* World.addProduct({ prices: { monthly: 3000 } });
-      yield* World.makeExchangeable(plan, big);
-      const invoice = yield* World.onAccount(
-        id,
-        Upgrades.order(service.id, { productId: big, cycle: "monthly", quantity: 1, choices: [] }),
-      );
-      const { entries } = yield* reading(id, Upgrades.list({}));
-      World.isWith(entries[0], { applied: false, recurring: World.dollars(3000) });
-      assert.strictEqual(entries[0]?.invoice?.id, invoice?.id);
-      assert.deepStrictEqual((yield* reading(other.id, Upgrades.list({}))).entries, []);
     }),
   );
 });

@@ -100,17 +100,4 @@ export const services: CustomerTexts["services"] = {
     asCredit: (amount: string) => `立即更改；${amount} 转为余额`,
     apply: "更改",
   },
-  orders: {
-    order: "订单",
-    invoice: "账单",
-    empty: "没有订单",
-    title: (number: string) => `订单 ${number}`,
-    unpaid: "等待付款",
-    toInvoice: "账单",
-    checking: "已付款，审核中",
-    promotion: "优惠码",
-    notes: "备注",
-    items: "明细",
-    renewed: (period: string) => `续费周期：${period}`,
-  },
 };

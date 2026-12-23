@@ -9,18 +9,19 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import { Day, Moment } from "#components/Show";
-import { OrderBadge, OwnTicketBadge } from "#components/Status";
+import { OwnTicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { ContactPermission } from "#domain/Vocabulary";
+import { purchasesName } from "#localization/Purchases";
 
 import { queries } from "../../Client.ts";
-import { purchasesName } from "../../Purchases.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { areLate, GetOwed, OwedBrief, OwedTable, PayAll } from "../billing/Owed.ts";
+import { OrderState } from "../orders/OrderState.ts";
 import { GetOutlook } from "../renewals/Queries.ts";
 import { RenewalTable } from "../renewals/RenewalTable.ts";
 import { OwnTable } from "../services/OwnTable.ts";
@@ -72,7 +73,7 @@ export const Overview = Html.component({
     outlook: { query: GetOutlook, args: () => ({ query: { first: most } }) },
     orders: {
       query: ListOrders,
-      args: ({ reads: { visit } }) => permitted(visit.session, "orders", { query: { status: "pending" } as const }),
+      args: ({ reads: { visit } }) => permitted(visit.session, "orders", { query: { part: "open" } as const }),
     },
     quotes: {
       query: ListQuotes,
@@ -195,7 +196,7 @@ export const Overview = Html.component({
                     },
                     { name: texts.billing.owed.contents, cell: ({ about }) => purchasesName(words, about) },
                     { name: document.day, cell: ({ placedOn }) => Day(h, words, placedOn) },
-                    { name: texts.services.list.status, cell: ({ status }) => OrderBadge(h, words, status) },
+                    { name: texts.services.list.status, cell: (entry) => OrderState(h, words, entry) },
                     { name: document.total, cell: ({ total }) => words.format.money(total), isNumber: true },
                   ],
                 }),

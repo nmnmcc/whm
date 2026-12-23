@@ -14,6 +14,7 @@ import type { DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
+import { changeName } from "#localization/Ordered";
 
 import { CustomerLink, OrderLink, type Reader, serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -81,6 +82,14 @@ const itemsOf = (
       about: [vocabulary.domainKind[domain.kind], own.years(format.count(domain.years)), ...saidOf(domain.name)],
       state: { of: "domain" as const, status: domain.status },
       billed: domain.billed,
+    })),
+    ...Array.map(Array.fromNullishOr(order.change), (change) => ({
+      id: change.service.id,
+      name: serviceTitle(words, texts, change.service),
+      href: serviceAt(change.service.id),
+      about: [changeName(words, change), ...periodOf(change.billed)],
+      state: null,
+      billed: change.billed,
     })),
     ...Array.map(order.renewedServices, (service) => ({
       id: service.id,

@@ -107,6 +107,12 @@ export const following = (days: ReadonlyArray<CalendarDate>, had: number): Calen
 /** The same for the day since which it is late. */
 export const lateBy = (since: CalendarDate, days: number): CalendarDate => addDays(since, lateOn(days));
 
+/** The day on which an order is cancelled whose invoice nobody pays, if the operator wants that. */
+export const givenUpOn = (
+  dueOn: CalendarDate,
+  { cancelOrdersAfter }: Pick<Settings, "cancelOrdersAfter">,
+): CalendarDate | null => (cancelOrdersAfter === null ? null : addDays(dueOn, cancelOrdersAfter));
+
 /** What is set down of an invoice that another system has pursued until today, so that nothing is said or done twice. */
 export const pursuedUntil = (today: CalendarDate, dueOn: CalendarDate, settings: Settings) => ({
   remindersSent: reachedBy(noticeDays(dueOn, settings), today),

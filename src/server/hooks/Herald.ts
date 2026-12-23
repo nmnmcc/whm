@@ -53,6 +53,7 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
       with: {
         customer: { columns: {}, with: ofMoney },
         services: { columns: {}, with: { product: { columns: { id: true, name: true } } }, orderBy: { id: "asc" } },
+        upgrade: { columns: {}, with: { product: { columns: { id: true, name: true } } } },
       },
     }),
   );
@@ -119,7 +120,10 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
         total: money(order.total, order.customer.money),
         // Of what staff wrote down by hand, an order has no product.
         products: Array.map(
-          Array.filter(Array.map(order.services, Struct.get("product")), Predicate.isNotNull),
+          Array.filter(
+            Array.map([...order.services, ...Array.fromNullishOr(order.upgrade)], Struct.get("product")),
+            Predicate.isNotNull,
+          ),
           productOf,
         ),
       },

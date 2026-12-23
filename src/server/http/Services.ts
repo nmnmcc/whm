@@ -61,7 +61,6 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
       ),
     act: ({ params: { action, id } }) => wished((customerId) => Provisioning.act({ customerId, id }, action)),
 
-    upgrades: ({ query }) => readOwn(Upgrades.list(query)),
     changes: ({ params }) => readOwn(Upgrades.offers(params.id)),
     options: ({ params }) => readOwn(Upgrades.options(params.id)),
     quoteChange: ({ params, payload }) => readOwn(Upgrades.quote(params.id, payload)),

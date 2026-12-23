@@ -13,6 +13,7 @@ import type {
   InvoiceStatus,
   IssueStatus,
   OrderStatus,
+  OwnOrderStatus,
   ProjectMeaning,
   QuoteStage,
   ServiceStatus,
@@ -75,6 +76,12 @@ export const QuoteBadge = badge<QuoteStage>((names) => names.quoteStage, {
   accepted: "good",
   lost: "quiet",
   withdrawn: "quiet",
+});
+
+export const OwnOrderBadge = badge<OwnOrderStatus>((names) => names.ownOrderStatus, {
+  pending: "warn",
+  active: "good",
+  cancelled: "quiet",
 });
 
 export const OrderBadge = badge<OrderStatus>((names) => names.orderStatus, {

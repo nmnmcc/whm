@@ -182,6 +182,7 @@ export const ProgramRule = Schema.Literals([
   "order_is_pending",
   "order_not_paid",
   "order_not_pending",
+  "order_not_cancellable",
   "order_not_refunded",
   "passkey_alone",
   "passkey_missing",

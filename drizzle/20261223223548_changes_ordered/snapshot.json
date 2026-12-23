@@ -1,0 +1,270 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "26211d7c-0bdf-4576-a655-b41aed0f3f75",
+  "prevIds": [
+    "10e021ec-e56c-4881-9cbc-bf26f5cfea7b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "upgrade_id"
+      ],
+      "writes": [
+        "s|col|public.orders.upgrade_id",
+        "n|col|public.orders.upgrade_id",
+        "e|col|public.orders.upgrade_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "previous_product_id"
+      ],
+      "writes": [
+        "s|col|public.upgrades.previous_product_id",
+        "n|col|public.upgrades.previous_product_id",
+        "e|col|public.upgrades.previous_product_id"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "previous_cycle"
+      ],
+      "writes": [
+        "s|col|public.upgrades.previous_cycle",
+        "n|col|public.upgrades.previous_cycle",
+        "e|col|public.upgrades.previous_cycle"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|enum|public.cycle"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "previous_quantity"
+      ],
+      "writes": [
+        "s|col|public.upgrades.previous_quantity",
+        "n|col|public.upgrades.previous_quantity",
+        "e|col|public.upgrades.previous_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|uq|public.orders.orders_upgrade_id_unique",
+        "n|uq|public.orders.orders_upgrade_id_unique",
+        "e|uq|public.orders.orders_upgrade_id_unique",
+        "n|con|public.orders.orders_upgrade_id_unique",
+        "n|rel|public.orders_upgrade_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.upgrade_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_upgrade_id_upgrades_id_fkey",
+        "n|fk|public.orders.orders_upgrade_id_upgrades_id_fkey",
+        "e|fk|public.orders.orders_upgrade_id_upgrades_id_fkey",
+        "n|con|public.orders.orders_upgrade_id_upgrades_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|col|public.orders.upgrade_id",
+        "n|col|public.upgrades.id",
+        "e|uniqueness|public.upgrades.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "upgrades"
+      ],
+      "writes": [
+        "s|fk|public.upgrades.upgrades_previous_product_id_products_id_fkey",
+        "n|fk|public.upgrades.upgrades_previous_product_id_products_id_fkey",
+        "e|fk|public.upgrades.upgrades_previous_product_id_products_id_fkey",
+        "n|con|public.upgrades.upgrades_previous_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.upgrades.previous_product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "upgrade_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "previous_product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "previous_cycle",
+        "type": "cycle",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "previous_quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_upgrade_id_upgrades_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "upgrade_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "upgrades",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "upgrades_previous_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "previous_product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_upgrade_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "upgrade_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

@@ -71,6 +71,7 @@ export const hooks = {
     OrderAccepted: "Order accepted",
     OrderCancelled: "Order cancelled",
     OrderReopened: "Order set back to pending",
+    OrderNoted: "Notes of an order changed",
     OrderLabelled: "Status of an order changed",
     OrderReferred: "Affiliate noted for an order",
     OrderNotReferred: "Affiliate of an order removed",

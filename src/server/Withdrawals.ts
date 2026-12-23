@@ -18,7 +18,7 @@ import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { accountWording, asked, auditAccount, Office, operation } from "./Operation.ts";
-import { find, type Found, reference, withOwnerOf } from "./Orders.ts";
+import { find, type Found, isUntouched, reference, withOwnerOf } from "./Orders.ts";
 import * as Payments from "./Payments.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
@@ -102,7 +102,8 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
     domains: new Set(Array.filter(Array.map(order.domains, Struct.get("id")), (domain) => !gone.domains.has(domain))),
   });
   const dropped = [
-    ...leaving,
+    // A change that was made stays, and is owed for.
+    ...Array.filter(leaving, ({ upgradeId }) => upgradeId === null || order.upgrade?.applied === false),
     // An order that came back has invoices besides its own.
     ...Array.flatten(yield* Effect.forEach(ended, ({ id: service }) => Services.unpaidLines(service))),
     ...Array.flatten(yield* Effect.forEach(unregistered, ({ id: domain }) => Domains.unpaidLines(domain))),
@@ -115,6 +116,13 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
   );
   yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
   return gone;
+});
+
+/** Withdraws an order for the customer who placed it, together with its invoice. Afterwards only staff can. */
+export const cancel = Effect.fn("Withdrawals.cancel")(function* (id: OrderId) {
+  const order = yield* asked(find(id));
+  if (!isUntouched(order)) return yield* Ledger.refuse("order_not_cancellable");
+  return yield* Effect.asVoid(withdraw(id, { as: "cancelled", endsRunning: false }));
 });
 
 /**

@@ -10,6 +10,7 @@ import type { ServiceChange } from "#domain/Upgrades";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { first, known, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
@@ -103,6 +104,8 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert(order !== undefined);
       assert.deepStrictEqual(due, World.dollars(order.total));
       assert.strictEqual(order.total, 3600);
+      const [listed] = (yield* World.onAccount(id, Orders.list({}))).entries;
+      assert.deepStrictEqual(listed?.total, due);
     }),
   );
 

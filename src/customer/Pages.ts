@@ -59,8 +59,8 @@ export const pages = {
   ServiceUpgrade: Component.lazy("ServiceUpgrade", () =>
     import("./pages/services/ServiceUpgrade.ts").then((file) => file.ServiceUpgrade),
   ),
-  Orders: Component.lazy("Orders", () => import("./pages/services/Orders.ts").then((file) => file.Orders)),
-  Order: Component.lazy("Order", () => import("./pages/services/Order.ts").then((file) => file.Order)),
+  Orders: Component.lazy("Orders", () => import("./pages/orders/Orders.ts").then((file) => file.Orders)),
+  Order: Component.lazy("Order", () => import("./pages/orders/Order.ts").then((file) => file.Order)),
   Projects: Component.lazy("Projects", () => import("./pages/services/Projects.ts").then((file) => file.Projects)),
   Project: Component.lazy("Project", () => import("./pages/services/Project.ts").then((file) => file.Project)),
   Domain: Component.lazy("Domain", () => import("./pages/domains/Domain.ts").then((file) => file.Domain)),

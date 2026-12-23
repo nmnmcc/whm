@@ -129,6 +129,9 @@ export type QuoteStage = typeof QuoteStage.Type;
 
 export const OrderStatus = Schema.Literals(["pending", "active", "cancelled", "fraud"]);
 export type OrderStatus = typeof OrderStatus.Type;
+/** How an order stands for whoever placed it. Nobody is told what they were suspected of. */
+export const OwnOrderStatus = OrderStatus.pick(["pending", "active", "cancelled"]);
+export type OwnOrderStatus = typeof OwnOrderStatus.Type;
 
 /**
  * `completed` is paid for in full and goes on running. `terminated` was

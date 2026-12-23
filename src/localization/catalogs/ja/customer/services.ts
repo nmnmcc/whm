@@ -100,17 +100,4 @@ export const services: CustomerTexts["services"] = {
     asCredit: (amount: string) => `すぐに変更。${amount} を残高に追加`,
     apply: "変更",
   },
-  orders: {
-    order: "ご注文",
-    invoice: "請求書",
-    empty: "ご注文はありません",
-    title: (number: string) => `ご注文 ${number}`,
-    unpaid: "お支払い待ち",
-    toInvoice: "請求書",
-    checking: "お支払い済み、確認中",
-    promotion: "プロモーションコード",
-    notes: "備考",
-    items: "明細",
-    renewed: (period: string) => `${period}の更新`,
-  },
 };

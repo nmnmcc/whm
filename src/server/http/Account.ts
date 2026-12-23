@@ -10,6 +10,7 @@ import type { Cancellation } from "#domain/Services";
 import * as Accounts from "../Accounts.ts";
 import * as Domains from "../Domains.ts";
 import * as EntryLinks from "../EntryLinks.ts";
+import * as History from "../History.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Outlook from "../Outlook.ts";
 import * as OwnProducts from "../OwnProducts.ts";
@@ -49,6 +50,7 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
     renewals: ({ query }) => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Outlook.view(session, query))),
     renewalsFile: () =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(Outlook.file(session)), send)),
+    history: ({ query }) => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(History.of(session, query))),
     chooseRenewals: ({ payload }) => chooseRenewals(payload),
     products: ({ query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnProducts.list(session, query))),

@@ -176,6 +176,7 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "所选选项不可用",
   option_quantity_out_of_range: "所选数量超出范围",
   order_not_pending: "订单已处理",
+  order_not_cancellable: "订单已无法取消",
   order_is_pending: "订单已处于待处理状态",
   order_not_paid: "订单没有可退的付款",
   order_not_refunded: "订单已取消，款项已转为账户余额；支付平台退款失败",

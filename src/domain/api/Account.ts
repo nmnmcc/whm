@@ -14,6 +14,7 @@ import {
 import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
+import { HistoryEntry, HistoryOfOwn } from "../History.ts";
 import { HoldingsRefusals } from "../Holdings.ts";
 import { ContactId } from "../Ids.ts";
 import {
@@ -69,6 +70,12 @@ export class AccountApi extends HttpApiGroup.make("account")
       NeedsOfCustomer,
       "any",
     ),
+    /** What happened to a service, a domain, an order or an invoice of the account, the latest first. */
+    HttpApiEndpoint.get("history", "/account/history", {
+      query: HistoryOfOwn,
+      success: Page(HistoryEntry),
+      error,
+    }).annotate(NeedsOfCustomer, "any"),
     /**
      * Switches on or off that several services and domains renew themselves, each by itself, and says which were left as
      * they were. Off means for a service that its cancellation is requested for the end of what is paid for, and on that
