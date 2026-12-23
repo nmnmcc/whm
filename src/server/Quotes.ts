@@ -39,7 +39,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
-import { mail, mailCustomer } from "./Jobs.ts";
+import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountWording, asked, audit, first, known, Office, withAccount } from "./Operation.ts";
 import { verifyArea } from "./Places.ts";
@@ -330,13 +330,14 @@ export const accept = Effect.fn("Quotes.accept")(function* (id: QuoteId, read: Q
   const { today } = yield* Office;
   const quote = yield* open(id);
   yield* unlessChanged(quote, read);
-  return CalendarDate.isBefore(quote.validUntil, today)
-    ? yield* Ledger.refuse("quote_expired")
-    : yield* fulfil(quote, { notify: true });
+  if (CalendarDate.isBefore(quote.validUntil, today)) return yield* Ledger.refuse("quote_expired");
+  yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: id, stage: "accepted" });
+  return yield* fulfil(quote, { notify: true });
 });
 
 export const decline = Effect.fn("Quotes.decline")(function* (id: QuoteId) {
   yield* close(yield* open(id), { stage: "lost" });
+  yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: id, stage: "lost" });
 });
 
 const ofMoney = { columns: { code: true, decimals: true } } as const;

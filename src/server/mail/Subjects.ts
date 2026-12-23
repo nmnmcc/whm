@@ -980,6 +980,20 @@ const abouts = {
       }),
     };
   }),
+  StaffQuoteAnswered: Effect.fnUntraced(function* ({ quoteId, stage }) {
+    const { own: quote, buyer } = yield* Quotes.find(quoteId);
+    const { href: link } = yield* Site.staffQuotePage(quoteId);
+    return {
+      facts: ({ format, messages }) => ({
+        quote: quote.number,
+        subject: quote.subject,
+        customer: buyer.name,
+        event: messages.vocabulary.quoteStage[stage],
+        total: format.money(money(quote.total, quote.currency)),
+        link,
+      }),
+    };
+  }),
   StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
     const { read } = yield* Database;
     const { dueOn, text, title } = yield* asked(read.query.todos.findFirst({ where: { id, status: { ne: "done" } } }));

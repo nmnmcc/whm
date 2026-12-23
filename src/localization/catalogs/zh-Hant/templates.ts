@@ -57,6 +57,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffNewOrder: "致員工：新訂單",
     StaffTicket: "致員工：工單新訊息",
     StaffCancellation: "給員工：取消申請",
+    StaffQuoteAnswered: "給員工：報價單已有答覆",
     StaffHeldMail: "致員工：非參與者寄到工單的郵件",
     StaffAssignment: "致員工：分配的工單",
     StaffProfileChanged: "致員工：客戶資料變更",

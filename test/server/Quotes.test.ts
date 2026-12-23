@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Struct } from "effect";
+import { Array, Effect, Exit, Ref, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -187,6 +187,33 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* missing(accept(other, id));
       yield* missing(World.onAccount(other, Quotes.decline(id)));
       assert.deepStrictEqual((yield* inquiry(ofAccount(other)(Quotes.list({})))).entries, []);
+    }),
+  );
+
+  test.effect("tell the staff what a customer has answered, but not what they have noted themselves", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const [wanted, unwanted, noted, gone] = yield* Effect.all([
+        delivered(customerId),
+        delivered(customerId),
+        delivered(customerId),
+        delivered(customerId),
+      ]);
+      yield* accept(customerId, wanted);
+      yield* World.onAccount(customerId, Quotes.decline(unwanted));
+      yield* operation(Quotes.acceptFor(noted, { notify: true, version: 1 }));
+      yield* operation(Quotes.setBack(gone, { stage: "lost" }));
+      yield* World.work;
+      const { mails } = yield* World.Outside;
+      assert.deepStrictEqual(
+        Array.filterMap(yield* Ref.get(mails), (mail) =>
+          mail._tag === "StaffQuoteAnswered" ? Result.succeed([mail.quoteId, mail.stage]) : Result.failVoid,
+        ),
+        [
+          [wanted, "accepted"],
+          [unwanted, "lost"],
+        ],
+      );
     }),
   );
 

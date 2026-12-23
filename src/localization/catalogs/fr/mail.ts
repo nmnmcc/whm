@@ -480,6 +480,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffQuoteAnswered: {
+      subject: "Devis {{quote}} – {{event}}",
+      body: paragraphs(
+        "{{customer}} a répondu à ce devis : {{subject}}",
+        "Devis : {{quote}}\nRéponse : {{event}}\nTotal : {{total}}",
+        "{{link}}",
+      ),
+    },
     StaffTodo: {
       subject: "À faire : {{todo}}",
       body: paragraphs(

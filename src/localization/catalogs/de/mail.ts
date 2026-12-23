@@ -478,6 +478,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffQuoteAnswered: {
+      subject: "Angebot {{quote}} – {{event}}",
+      body: paragraphs(
+        "{{customer}} hat auf dieses Angebot geantwortet: {{subject}}",
+        "Angebot: {{quote}}\nAntwort: {{event}}\nGesamtbetrag: {{total}}",
+        "{{link}}",
+      ),
+    },
     StaffTodo: {
       subject: "Aufgabe: {{todo}}",
       body: paragraphs(

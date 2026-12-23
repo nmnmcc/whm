@@ -434,6 +434,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffQuoteAnswered: {
+      subject: "報價單 {{quote}}（{{event}}）",
+      body: paragraphs(
+        "{{customer}} 已答覆以下報價單：{{subject}}",
+        "報價單：{{quote}}\n答覆：{{event}}\n合計：{{total}}",
+        "{{link}}",
+      ),
+    },
     StaffTodo: {
       subject: "待辦：{{todo}}",
       body: paragraphs(

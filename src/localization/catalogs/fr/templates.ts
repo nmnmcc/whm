@@ -57,6 +57,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffNewOrder: "À l’équipe : nouvelle commande",
     StaffTicket: "À l’équipe : message dans une demande",
     StaffCancellation: "À l’équipe : demande de résiliation",
+    StaffQuoteAnswered: "À l’équipe : réponse à un devis",
     StaffHeldMail: "À l’équipe : e-mail d’une personne extérieure à une demande",
     StaffAssignment: "À l’équipe : demande attribuée",
     StaffProfileChanged: "À l’équipe : informations modifiées",

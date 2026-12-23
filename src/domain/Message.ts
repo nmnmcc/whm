@@ -47,6 +47,7 @@ import { inEach, inSomeLanguage } from "./Translated.ts";
 import {
   LockableField,
   type MailKind,
+  QuoteStage,
   RefusedMail,
   ServerCheck,
   SignInChange,
@@ -174,6 +175,8 @@ export const Message = Schema.TaggedUnion({
   StaffTicket: { replyId: TicketReplyId },
   /** A customer wants a service to end. */
   StaffCancellation: { serviceId: ServiceId },
+  /** The customer has accepted a quote, or does not want it. */
+  StaffQuoteAnswered: { quoteId: QuoteId, stage: QuoteStage.pick(["accepted", "lost"]) },
   /** Someone has written to a ticket in which they have no part. */
   StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
@@ -237,6 +240,7 @@ export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
   StaffCancellation: "cancellations",
+  StaffQuoteAnswered: "orders",
   StaffProfileChanged: "customers",
   StaffHeldMail: "tickets",
   StaffFailure: "failures",
@@ -319,6 +323,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffHeldMail: "staff",
   StaffAssignment: "staff",
   StaffCancellation: "staff",
+  StaffQuoteAnswered: "staff",
   StaffProfileChanged: "staff",
   StaffTicketRule: "staff",
   StaffTicketNews: "staff",

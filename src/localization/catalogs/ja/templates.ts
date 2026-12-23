@@ -57,6 +57,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffNewOrder: "スタッフ宛：新規注文",
     StaffTicket: "スタッフ宛：お問い合わせへの投稿",
     StaffCancellation: "スタッフ宛て：解約の申請",
+    StaffQuoteAnswered: "スタッフ宛て：見積書への回答",
     StaffHeldMail: "スタッフ宛：関係者以外からお問い合わせへのメール",
     StaffAssignment: "スタッフ宛：担当になったお問い合わせ",
     StaffProfileChanged: "スタッフ宛：登録情報の変更",
