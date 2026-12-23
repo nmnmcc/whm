@@ -45,7 +45,8 @@ devenv test                             # what CI runs
 `pnpm fmt` formats everything. After a change in `src/server/database/schema`, `pnpm migration --name <what>` writes the
 migration. Read it before you commit it.
 
-A change of behaviour comes with a test that fails without it.
+A change of behaviour comes with a test that fails without it. Many files of tests share a process, so a test puts
+back what it changes of it, such as the clock or an environment variable. A file that does not fails.
 
 ## Release a version
 
