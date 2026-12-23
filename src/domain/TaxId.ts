@@ -21,6 +21,9 @@ const form =
 /** Greece and Northern Ireland have prefixes that are not the code of a country. */
 const countries: Readonly<Record<string, string>> = { EL: "GR", XI: "GB" };
 
+/** With what the numbers of a country begin. Those of Northern Ireland are for goods only. */
+export const prefixOf = (country: CountryCode): string => (country === "GR" ? "EL" : country);
+
 /** Reads what someone entered as their tax number. Without a prefix nobody can say whose number it is. */
 export const read = (taxId: string): Option.Option<VatNumber> => {
   const text = String.replace(/[^\dA-Z+*]/gu, "")(String.toUpperCase(taxId));

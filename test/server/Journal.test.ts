@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Number, Schema, Stream, String } from "effect";
+import { Array, Effect, Number, Result, Schema, Stream, String } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -20,6 +20,7 @@ import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Transactions from "#server/Transactions";
 
+import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const euro = CurrencyCode.make("EUR");
@@ -63,6 +64,9 @@ const vat: Tax.Policy = {
   reverseCharge: false,
 };
 
+/** The same at another rate. */
+const at = (rate: number): Tax.Policy => ({ ...vat, tax1: { ...vat.tax1, rate: Rate.Rate.make(rate) } });
+
 const party = { name: "", company: "", taxId: "", country: CountryCode.make("DE"), address: [] };
 
 const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable });
@@ -79,7 +83,12 @@ interface Issued {
 }
 
 /** An invoice of the 15th of January with its own taxes. */
-const taxedInvoice = (customerId: CustomerId, lines: ReadonlyArray<Tax.Line>, policy: Tax.Policy) =>
+const taxedInvoice = (
+  customerId: CustomerId,
+  lines: ReadonlyArray<Tax.Line>,
+  policy: Tax.Policy,
+  buyer: Partial<typeof party> = {},
+) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -96,7 +105,7 @@ const taxedInvoice = (customerId: CustomerId, lines: ReadonlyArray<Tax.Line>, po
               dueOn: World.begin,
               language: "de",
               seller: party,
-              buyer: party,
+              buyer: { ...party, ...buyer },
               ...totals,
               tax1Name: policy.tax1.name,
               tax2Name: policy.tax2.name,
@@ -255,6 +264,49 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
           { day: World.begin, kind: "Invoiced", document: "INV-3", amount: euros(2400), reason: "two_taxes" },
         ],
       });
+    }),
+  );
+
+  test.effect("keep the taxes of other countries apart, and tell DATEV where they are owed", () =>
+    Effect.gen(function* () {
+      const [belgium, greece, netherlands] = [CountryCode.make("BE"), CountryCode.make("GR"), CountryCode.make("NL")];
+      yield* World.setRules({
+        companyAddress: addressIn("DE"),
+        bookAccounts: {
+          ...accounts,
+          revenue: [
+            { rate: 21_000, account: "8320" },
+            { rate: 21_000, country: "BE", account: "8321" },
+            { rate: 24_000, country: "GR", account: "8324" },
+          ],
+        },
+        datev: { consultant: 29_098, client: 55_003, yearBegins: 1 },
+      });
+      const { id } = yield* customerInEuros;
+      yield* taxedInvoice(id, [line(10_000)], at(21_000), { country: belgium });
+      yield* taxedInvoice(id, [line(10_000)], at(21_000), { country: netherlands });
+      yield* taxedInvoice(id, [line(10_000)], at(24_000), { country: greece });
+      const owed = { ...at(0), reverseCharge: true };
+      yield* taxedInvoice(id, [line(10_000)], owed, { country: belgium, taxId: "BE 0123.456.749" });
+
+      const [, titles = "", ...rows] = String.split(yield* datevOf(january), "\r\n");
+      const wanted = [
+        "Umsatz (ohne Soll/Haben-Kz)",
+        "Gegenkonto (ohne BU-Schlüssel)",
+        "EU-Land u. UStID (Bestimmung)",
+        "EU-Steuersatz (Bestimmung)",
+      ];
+      const told = Array.map(Array.filter(rows, String.isNonEmpty), (row) =>
+        Array.filterMap(Array.zip(String.split(titles, ";"), String.split(row, ";")), ([title, field]) =>
+          Array.contains(wanted, title) ? Result.succeed(field) : Result.failVoid,
+        ),
+      );
+      assert.deepStrictEqual(told, [
+        ["121,00", "8321", '"BE"', "21,00"],
+        ["121,00", "8320", '""', ""],
+        ["124,00", "8324", '"EL"', "24,00"],
+        ["100,00", "8338", '"BE0123456749"', ""],
+      ]);
     }),
   );
 

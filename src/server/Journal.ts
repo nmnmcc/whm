@@ -22,12 +22,14 @@ import { Batch, type BooksView, journalColumns, mostOmissions, Omission } from "
 import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
 import { Refused } from "#domain/Errors";
+import { memberStates } from "#domain/EuropeanUnion";
 import { InvoiceId } from "#domain/Ids";
 import { Taken } from "#domain/Payments";
 import * as Rate from "#domain/Rate";
 import type { Cell } from "#domain/Reports";
 import { type BookAccounts, companyCountry, type Datev } from "#domain/Settings";
 import { type Span, type SpanFilter, spanOf } from "#domain/Spans";
+import * as TaxId from "#domain/TaxId";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 
 import { dayIn, documents, grants, movements } from "./Books.ts";
@@ -52,6 +54,9 @@ const Document = {
   rate: Rate.Rate,
   twoTaxes: Schema.Boolean,
   reverseCharge: Schema.Boolean,
+  /** The buyer, as the invoice names them. */
+  country: Schema.optionalKey(CountryCode),
+  taxId: Schema.String,
 };
 type Document = Schema.Struct.Type<typeof Document>;
 
@@ -110,7 +115,8 @@ const bookings = Effect.fnUntraced(function* ({ from, until }: Span) {
           'funds', documents.funds, 'untaxed', documents.untaxed,
           'rate', case when documents.tax1 <> 0 then ${invoices.tax1Rate}
             when documents.tax2 <> 0 then ${invoices.tax2Rate} else 0 end,
-          'twoTaxes', documents.tax1 <> 0 and documents.tax2 <> 0, 'reverseCharge', ${invoices.reverseCharge}
+          'twoTaxes', documents.tax1 <> 0 and documents.tax2 <> 0, 'reverseCharge', ${invoices.reverseCharge},
+          'country', ${invoices.buyer} ->> 'country', 'taxId', ${invoices.buyer} ->> 'taxId'
         )) as what
         from documents join ${invoices} on ${invoices.id} = documents.invoice_id
         union all
@@ -147,6 +153,14 @@ const bookedIn = Effect.fnUntraced(function* (span: Span) {
   return yield* Effect.forEach(rows, (row) => Effect.map(Effect.orDie(decodeBooked(row)), ({ entry }) => entry));
 });
 
+/** What DATEV asks of revenue that is taxed in another country of the European Union. */
+interface Abroad {
+  /** The code of the country, or the number of the buyer, who owes the tax. */
+  readonly place: string;
+  /** What was charged there. Nothing if the buyer owes it. */
+  readonly rate: Rate.Rate | null;
+}
+
 /** One amount that leaves one account and arrives at another. */
 export interface Posting {
   readonly day: CalendarDate;
@@ -157,6 +171,7 @@ export interface Posting {
   readonly credit: string;
   readonly amount: Amount.Amount;
   readonly currency: Booked["currency"];
+  readonly abroad: Abroad | null;
 }
 
 /** A posting whose amount is never negative: what would be, goes the other way. */
@@ -172,28 +187,41 @@ const posting = (
 
 type Words = ReturnType<typeof wordingFor>;
 
-const revenueAccount = (
+/** An account, and what it says of revenue there. */
+interface Revenue {
+  readonly account: string;
+  readonly abroad: Abroad | null;
+}
+
+const revenueAccount = Effect.fnUntraced(function* (
   accounts: BookAccounts,
   document: Document,
   format: Words["format"],
-): Effect.Effect<string, Refused> =>
-  document.reverseCharge
-    ? Effect.succeed(accounts.reverseCharge)
-    : document.rate === Rate.zero
-      ? Effect.succeed(accounts.untaxed)
-      : Option.match(
-          Array.findFirst(accounts.revenue, ({ rate }) => rate === document.rate),
-          {
-            onNone: () =>
-              Effect.fail(
-                new Refused({
-                  rule: "books_rate_without_account",
-                  detail: Array.join([format.rate(document.rate), document.invoice], ", "),
-                }),
-              ),
-            onSome: ({ account }) => Effect.succeed(account),
-          },
-        );
+) {
+  const { settings } = yield* Office;
+  const isAbroad = (country: CountryCode) =>
+    Array.contains(memberStates, country) && country !== companyCountry(settings);
+  if (document.reverseCharge) {
+    const buyer = Option.filter(TaxId.read(document.taxId), ({ country }) => isAbroad(country));
+    const abroad = Option.map(buyer, ({ text }): Abroad => ({ place: text, rate: null }));
+    return { account: accounts.reverseCharge, abroad: Option.getOrNull(abroad) } satisfies Revenue;
+  }
+  if (document.rate === Rate.zero) return { account: accounts.untaxed, abroad: null } satisfies Revenue;
+  const ofRate = Array.filter(accounts.revenue, ({ rate }) => rate === document.rate);
+  const there = Array.findFirst(ofRate, ({ country }) => country !== undefined && country === document.country);
+  const found = Option.orElse(there, () => Array.findFirst(ofRate, ({ country }) => country === undefined));
+  const { account, country, rate } = yield* Effect.fromOption(found).pipe(
+    Effect.mapError(
+      () =>
+        new Refused({
+          rule: "books_rate_without_account",
+          detail: Array.join([format.rate(document.rate), document.invoice], ", "),
+        }),
+    ),
+  );
+  const abroad = country !== undefined && isAbroad(country) ? { place: TaxId.prefixOf(country), rate } : null;
+  return { account, abroad } satisfies Revenue;
+});
 
 /**
  * Where what a document charges goes: its revenue, its tax and what it does
@@ -209,15 +237,16 @@ const partsOf = Effect.fnUntraced(function* (
 ) {
   const revenue = yield* revenueAccount(accounts, document, format);
   const charged = Amount.subtract(Amount.subtract(document.total, document.funds), document.untaxed);
-  const parts: ReadonlyArray<readonly [string, Amount.Amount]> = isGross
+  const untaxed = { account: accounts.untaxed, abroad: null };
+  const parts: ReadonlyArray<readonly [Revenue, Amount.Amount]> = isGross
     ? [
         [revenue, charged],
-        [accounts.untaxed, document.untaxed],
+        [untaxed, document.untaxed],
       ]
     : [
         [revenue, Amount.subtract(charged, document.tax)],
-        [accounts.tax, document.tax],
-        [accounts.untaxed, document.untaxed],
+        [{ account: accounts.tax, abroad: null }, document.tax],
+        [untaxed, document.untaxed],
       ];
   return parts;
 });
@@ -227,11 +256,19 @@ const moneyAccount = (accounts: BookAccounts, gateway: string) => accounts.money
 /** The postings of what was booked. Those of nothing are left out. */
 const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, messages }: Words) => {
   const change = messages.statement.change(format);
-  return ({ currency, day, what }: Booked): Effect.Effect<ReadonlyArray<Posting>, Refused> => {
-    const about = (document: string, text: string) => ({ day, document, text, currency });
+  return ({ currency, day, what }: Booked): Effect.Effect<ReadonlyArray<Posting>, Refused, Office> => {
+    const about = (document: string, text: string, abroad: Abroad | null = null) => ({
+      day,
+      document,
+      text,
+      currency,
+      abroad,
+    });
     const charged = (document: Document, number: string, text: string) =>
       Effect.map(partsOf(accounts, document, isGross, format), (parts) =>
-        Array.map(parts, ([account, part]) => posting(about(number, text), accounts.receivable, account, part)),
+        Array.map(parts, ([{ abroad, account }, part]) =>
+          posting(about(number, text, abroad), accounts.receivable, account, part),
+        ),
       );
     const moved = (money: Money, text: string) => {
       const { allocated, amount, credited, fee, reference } = money;
@@ -460,6 +497,9 @@ const fieldTitles =
 
 const two = (part: number) => String.padStart(2, "0")(`${part}`);
 
+/** A number with the comma that DATEV reads. */
+const decimal = (text: string) => String.replace(".", ",")(text);
+
 const quoted = (text: string) => `"${String.replaceAll('"', '""')(text)}"`;
 
 const digits = (day: CalendarDate) => String.replaceAll("-", "")(day);
@@ -513,25 +553,21 @@ export const datev = Effect.fn("Journal.datev")(function* (filter: SpanFilter) {
     quoted(""),
   ];
   const titles = String.split(fieldTitles, ";");
-  const rowOf = ({ amount, credit, day, debit, document, text }: Posting) => {
-    const given = [
-      String.replace(".", ",")(Amount.format(amount, 2)),
-      "S",
-      "",
-      "",
-      "",
-      "",
-      debit,
-      credit,
-      "",
-      `${String.slice(8, 10)(day)}${String.slice(5, 7)(day)}`,
-      documentOf(document),
-      "",
-      "",
-      String.slice(0, 60)(text),
-    ];
-    return Array.map(Array.fromIterable(fieldKinds), (kind, index) => {
-      const value = given[index] ?? "";
+  const rowOf = ({ abroad, amount, credit, day, debit, document, text }: Posting) => {
+    const given: Readonly<Record<string, string>> = {
+      "Umsatz (ohne Soll/Haben-Kz)": decimal(Amount.format(amount, 2)),
+      "Soll/Haben-Kennzeichen": "S",
+      Konto: debit,
+      "Gegenkonto (ohne BU-Schlüssel)": credit,
+      Belegdatum: `${String.slice(8, 10)(day)}${String.slice(5, 7)(day)}`,
+      "Belegfeld 1": documentOf(document),
+      Buchungstext: String.slice(0, 60)(text),
+      "EU-Land u. UStID (Bestimmung)": abroad?.place ?? "",
+      "EU-Steuersatz (Bestimmung)":
+        abroad === null || abroad.rate === null ? "" : decimal((abroad.rate / 1000).toFixed(2)),
+    };
+    return Array.zipWith(titles, Array.fromIterable(fieldKinds), (title, kind) => {
+      const value = given[title] ?? "";
       return kind === "T" ? quoted(value) : value;
     });
   };

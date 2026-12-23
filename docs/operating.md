@@ -314,10 +314,14 @@ that part, and the books belong to billing too.
 
 **Reports → Books** writes the postings of the days that you choose as files that accountants import. **Setup → Books**
 says first which account of your chart of accounts each kind of money goes to: what customers owe and what they have paid
-in advance, credit that you give away, revenue for each tax rate, revenue without tax and under reverse charge, the tax,
+in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, revenue without tax and under reverse charge, the tax,
 where the money of each payment provider arrives, money that staff entered under another name or only noted, and the fees
 that providers keep. All accounts have the same number of digits. An invoice whose tax rate has no account cannot be
 booked, and the file says so instead of guessing.
+
+A rate can have an account for each country, such as one for 21 % in Belgium and one for 21 % in the Netherlands, as the
+one-stop shop of the European Union wants them apart. It gets what is charged to buyers of that country at that rate, and the account
+without a country gets the rest. The [API](api.md) sets the country, as `country` in `bookAccounts.revenue`.
 
 The postings come from the same entries as the statements of account, so the two agree:
 
@@ -335,7 +339,9 @@ Two files can be had:
   currency, one posting in each row and in every currency. Programs for accounting import it with a mapping of the columns.
 - **DATEV**, a batch of postings (_Buchungsstapel_) in the format that DATEV publishes for its import of CSV files, with the
   consultant and client numbers and the first month of your fiscal year from **Setup → Books**. Its revenue accounts take
-  the tax out by themselves, so they get revenue with its tax, and no tax account. It has the days of one fiscal year,
+  the tax out by themselves, so they get revenue with its tax, and no tax account. Revenue on an account for another country of
+  the European Union has that country and its rate in the fields that DATEV has for them, and revenue under reverse charge the VAT number
+  of the buyer. It has the days of one fiscal year,
   only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
   taxes, which one account cannot take out. The [API](api.md) names all that it lacks, with the reason, and says what the
   documents in it come to together. Book the rest by hand. Its texts are German, and its signs those of Windows-1252, which DATEV reads
