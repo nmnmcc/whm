@@ -5,11 +5,9 @@ export const services: CustomerTexts["services"] = {
   list: {
     service: "服务",
     status: "状态",
-    search: "域名或用户名",
     nextPayment: "下次付款",
     price: "价格",
     order: "订购",
-    empty: "没有服务",
   },
   service: {
     pending: "等待开通",

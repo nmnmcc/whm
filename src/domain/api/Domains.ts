@@ -7,11 +7,9 @@ import {
   DomainFilter,
   DomainView,
   ExtraOffer,
-  ManyDomains,
   needOfDomainAction,
   Renewable,
   RenewableFilter,
-  RenewalChoice,
 } from "../Domains.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
@@ -42,16 +40,10 @@ export class DomainsApi extends HttpApiGroup.make("domains")
     HttpApiEndpoint.get("list", "/domains", { query: DomainFilter, success: Page(DomainEntry), error }),
     /** A domain, and what can be done with it. */
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: DomainView, error }),
-    /** What can be renewed, the domains that expire first before the others. A renewal is ordered in a cart. */
+    /** What can be renewed, the domains that expire first before the others. A renewal is ordered by itself or in a cart. */
     HttpApiEndpoint.get("renewals", "/domains/renewals", {
       query: RenewableFilter,
       success: Page(Renewable),
-      error,
-    }).annotate(NeedsOfCustomer, "orders"),
-    /** For each of these domains the shortest renewal that can be ordered today, if there is one, to put into a cart. */
-    HttpApiEndpoint.post("renewMany", "/domains/renewals", {
-      payload: Schema.Struct({ ids: ManyDomains }),
-      success: Schema.Array(RenewalChoice),
       error,
     }).annotate(NeedsOfCustomer, "orders"),
     lookOfDomain,

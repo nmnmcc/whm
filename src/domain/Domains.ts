@@ -88,13 +88,9 @@ export const Renewable = Schema.Struct({
 });
 export type Renewable = typeof Renewable.Type;
 
-/** The shortest renewal of a domain that can be ordered today, or nothing if there is none. */
-export const RenewalChoice = Schema.Struct({ id: DomainId, name: HostName, years: Schema.NullOr(Years) });
-export type RenewalChoice = typeof RenewalChoice.Type;
-
-/** Which of them: a single one, or those with a part of a name. */
+/** Which of them: some that are named one by one, or those with a part of a name. */
 export const RenewableFilter = Schema.Struct({
-  id: Schema.optionalKey(DomainId),
+  domains: Schema.optionalKey(ManyDomains),
   search: Schema.optionalKey(OptionalLine),
 });
 export type RenewableFilter = typeof RenewableFilter.Type;

@@ -16,10 +16,6 @@ import { kindOf, nameOf, pageOf } from "./Name.ts";
 
 const monthsIn = (what: Renewing): number => (what._tag === "Domain" ? what.years * 12 : monthsOf(what.cycle));
 
-/** Where its form is open. */
-const formOf = ({ _tag, id }: Renewing): string =>
-  CustomerRoute.Renewals.href({ search: _tag === "Domain" ? { domain: id } : { service: id } });
-
 export const RenewalTable = <M>(
   h: Html.H<M>,
   words: Wording,
@@ -39,7 +35,9 @@ export const RenewalTable = <M>(
     return invoice !== null
       ? mayAccess(session, "billing") &&
           link(texts.billing.invoices.pay, CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
-      : isAhead && mayAccess(session, "orders") && link(texts.domains.list.renew, formOf(what));
+      : isAhead &&
+          mayAccess(session, "orders") &&
+          link(texts.products.renew, CustomerRoute.Renewals.href({ search: { renew: [what.id] } }));
   };
 
   return Table(h, words, {

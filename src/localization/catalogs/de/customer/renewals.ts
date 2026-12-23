@@ -15,9 +15,11 @@ export const renewals: CustomerTexts["renewals"] = {
   total: "Summe",
   form: {
     title: (name: string) => `${name} verlängern`,
+    several: (count: string) => `${count} Produkte verlängern`,
     until: "Bezahlt bis",
     otherWay: "Anders bezahlen",
     tooEarly: "Heute nicht verlängerbar",
+    invoiced: "Rechnung noch offen",
     renewed: (name: string) => `${name} verlängert`,
     invoice: "Rechnung",
   },

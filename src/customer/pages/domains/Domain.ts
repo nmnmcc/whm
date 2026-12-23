@@ -1,11 +1,11 @@
 /** One domain: how long it is registered, for whom, and what its customer can do with it. */
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Button, LinkButton } from "#components/Button";
+import { LinkButton } from "#components/Button";
 import { keptFacts } from "#components/CustomFields";
 import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
@@ -22,7 +22,6 @@ import { DomainId } from "#domain/Ids";
 import { nameOf } from "#domain/Registrant";
 import { isLiveDomain } from "#domain/Vocabulary";
 
-import { Basket, Change, changing, Renewal } from "../../Basket.ts";
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -50,37 +49,30 @@ const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId,
   args: ({ id, isAutomatic }) => ({ params: { id }, payload: { isAutomatic } }),
 });
 
-const { Cart } = Router.navigable(CustomerRoute);
-
-const Message = UiSchema.TaggedEnum({ Renewed: { renewal: Renewal } });
-
 export const Domain = Html.component({
   name: "Domain",
   props: Schema.Struct({ route: CustomerRoute.subset(["Domain"]) }),
   model: Schema.Null,
-  message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     domain: { query: GetDomain, args: ({ props }) => ({ params: props.route.params }) },
     renewable: {
       query: GetRenewable,
       args: ({ props, reads: { visit } }) =>
-        visit.session !== null && mayAccess(visit.session, "orders") ? { query: props.route.params } : undefined,
+        visit.session !== null && mayAccess(visit.session, "orders")
+          ? { query: { domains: [props.route.params.id] } }
+          : undefined,
     },
   },
 })
   .make({
     init: () => null,
-    update: {
-      Renewed: ($, { renewal }) =>
-        $.send(Basket, changing(Change.Added({ items: [], domains: [], renewals: [renewal] }))).run(
-          Cart.push().pipe(Command.asNoop),
-        ),
-    },
+    update: ($) => $.model,
     view: (h) => {
-      const { basket, texts, visit, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format } = words;
-      const { domain: own, list, registrant: ownRegistrant, renewal, renewals, years: yearsOf } = texts.domains;
+      const { domain: own, registrant: ownRegistrant, renewal, renewals, years: yearsOf } = texts.domains;
       const { session, site } = visit;
       const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
 
@@ -88,13 +80,13 @@ export const Domain = Html.component({
         Option.flatMap(({ entries }) => Array.head(entries)),
       );
 
-      /** The shortest renewal goes into the cart, where another one can be chosen. */
-      const renewNow = Option.flatMap(renewable, ({ from, id: domainId, name, offers }) =>
-        Option.map(from === null ? Array.head(offers) : Option.none(), ({ years }) =>
-          Array.some(basket.contents.renewals, (renewed) => renewed.domainId === domainId)
-            ? LinkButton(h, { label: texts.store.cart.inside, href: CustomerRoute.Cart.href() })
-            : Button(h, { label: list.renew, onPress: Message.Renewed({ renewal: { domainId, name, years } }) }),
-        ),
+      const renewNow = Option.map(
+        Option.filter(renewable, ({ from }) => from === null),
+        ({ id }) =>
+          LinkButton(h, {
+            label: texts.products.renew,
+            href: CustomerRoute.Renewals.href({ search: { renew: [id] } }),
+          }),
       );
 
       /** What its customer should know first. */
@@ -184,7 +176,7 @@ export const Domain = Html.component({
                 ],
                 figures: Figures(h, [
                   [ownRegistrant.title, nameOf(registrant)],
-                  [list.expires, expiresOn === null ? null : Day(h, words, expiresOn)],
+                  [texts.domains.list.expires, expiresOn === null ? null : Day(h, words, expiresOn)],
                   [
                     own.order,
                     order === null
@@ -204,7 +196,7 @@ export const Domain = Html.component({
                   [
                     [own.since, registeredOn],
                     [renewal.title, domain.autoRenew && isLiveDomain(status) ? domain.nextDue : null],
-                    [list.expires, expiresOn],
+                    [texts.domains.list.expires, expiresOn],
                   ],
                 ),
                 aside: [

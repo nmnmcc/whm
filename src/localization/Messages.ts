@@ -26,6 +26,7 @@ import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
+import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { DeliveryState } from "#domain/Peppol";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
@@ -404,7 +405,7 @@ interface FeedWords {
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
   /** The titles of the columns of reports and exports. */
-  readonly column: Names<ColumnName | ExportColumn | JournalColumn>;
+  readonly column: Names<ColumnName | ExportColumn | JournalColumn | OwnProductColumn>;
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly answer: Names<"no" | "yes">;

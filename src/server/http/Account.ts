@@ -1,14 +1,21 @@
-import { Effect } from "effect";
+import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
+import type { AutomaticRenewals } from "#domain/OwnProducts";
+import type { Cancellation } from "#domain/Services";
 
 import * as Accounts from "../Accounts.ts";
+import * as Domains from "../Domains.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Outlook from "../Outlook.ts";
+import * as OwnProducts from "../OwnProducts.ts";
+import * as Services from "../Services.ts";
+import * as Several from "../Several.ts";
+import { admitted } from "./Access.ts";
 import { send } from "./Reports.ts";
 
 /** Does something for the customer whose account it is that someone is signed in to. */
@@ -21,12 +28,33 @@ export const readOwn = <A, E, R>(effect: Effect.Effect<A, E, R>) => own((id) => 
 /** Changes the account of whoever is signed in. */
 export const changeOwn = <A, E, R>(effect: Effect.Effect<A, E, R>) => own((id) => operation(withAccount(id)(effect)));
 
+const atItsEnd: Cancellation = { kind: "end_of_period", reason: "", stopDomain: false };
+
+/** Each one is an operation by itself, so that one that refuses keeps no other from it. */
+const chooseRenewals = Effect.fnUntraced(function* ({ domains, isAutomatic, services }: AutomaticRenewals) {
+  const { session } = yield* CurrentCustomer;
+  if (Array.isReadonlyArrayNonEmpty(services)) yield* admitted(session, "services.change");
+  if (Array.isReadonlyArrayNonEmpty(domains)) yield* admitted(session, "domains.change");
+  return {
+    services: yield* Several.each(services, (id) =>
+      changeOwn(isAutomatic ? Services.dismissCancellation(id) : Services.requestCancellation(id, atItsEnd)),
+    ),
+    domains: yield* Several.each(domains, (id) => changeOwn(Domains.setAutoRenew(id, isAutomatic))),
+  };
+});
+
 export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
   handlers.handleAll({
     get: () => readOwn(Accounts.view),
     renewals: ({ query }) => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Outlook.view(session, query))),
     renewalsFile: () =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(Outlook.file(session)), send)),
+    chooseRenewals: ({ payload }) => chooseRenewals(payload),
+    products: ({ query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnProducts.list(session, query))),
+    productSummary: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnProducts.summary(session))),
+    productsFile: ({ query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnProducts.file(session, query)), send)),
     edit: ({ payload }) => changeOwn(Accounts.changeProfile(payload)),
     chooseReceiving: ({ payload }) => changeOwn(Accounts.chooseReceiving(payload)),
     contacts: () => readOwn(Accounts.contactList),

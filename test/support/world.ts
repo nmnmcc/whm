@@ -36,7 +36,7 @@ import { TestClock } from "effect/testing";
 import * as Internet from "#demo/Internet";
 import type { Websites } from "#demo/Internet";
 import { play, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
-import type { Realm } from "#domain/Access";
+import type { CustomerSession, Realm } from "#domain/Access";
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -47,7 +47,16 @@ import type { Recurring } from "#domain/Cycle";
 import type { DailyEntryFilter } from "#domain/DailyWork";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
-import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
+import {
+  ContactId,
+  CustomerId,
+  type DomainId,
+  type InvoiceId,
+  PayableId,
+  type ProductId,
+  type ServiceId,
+  UserId,
+} from "#domain/Ids";
 import { Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import type { UsagePrices } from "#domain/Metering";
@@ -62,6 +71,7 @@ import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import type { Usage } from "#domain/Services";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
+import type { ContactPermission } from "#domain/Vocabulary";
 import type { Plugin } from "#plugin/Plugin";
 import { Actor, system } from "#server/Actor";
 import * as Balances from "#server/Balances";
@@ -950,6 +960,25 @@ export const ownerOf = (id: CustomerId) =>
     );
     return { _tag: "User", id: ownerId } as const;
   });
+
+/** Someone in an account who may do only this. */
+export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPermission>): CustomerSession => ({
+  id,
+  name: "Ada Lovelace",
+  email: Email.make("ada@example.com"),
+  as: {
+    _tag: "Contact",
+    id: ContactId.make("0199a0b2-0000-7000-8000-000000000001"),
+    userId: UserId.make("0199a0b2-0000-7000-8000-000000000002"),
+    name: "Grace",
+  },
+  permissions,
+  currency: usd,
+  language: "en",
+  region: null,
+  timeZone: null,
+  gateway: null,
+});
 
 /** Adds an account as it is kept, with the area of its address known. */
 export const addCustomer = (

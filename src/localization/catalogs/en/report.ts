@@ -132,6 +132,7 @@ export const report: Messages["report"] = {
     customers: "Customers",
     live: "Still live",
     ended: "Ended",
+    endedOn: "Ended on",
     averageMonths: "Months on average",
     medianMonths: "Median months",
     services: "Active services",

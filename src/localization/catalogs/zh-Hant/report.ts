@@ -96,6 +96,7 @@ export const report: Messages["report"] = {
     customers: "客戶數",
     live: "仍在使用",
     ended: "已結束",
+    endedOn: "終止日期",
     averageMonths: "平均月數",
     medianMonths: "月數中位數",
     services: "使用中的服務",

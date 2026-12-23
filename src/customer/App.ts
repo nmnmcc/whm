@@ -99,7 +99,7 @@ const Frame = Html.component({
     const { texts, visit, words } = h.reads;
     const { closed, frame: own, person, session, site } = visit;
     const { common } = words.messages;
-    const { frame, titles } = texts;
+    const { frame, products, titles } = texts;
 
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
     const brand = Brand(h, site, CustomerRoute.Home.href());
@@ -211,7 +211,12 @@ const Frame = Html.component({
         label: frame.areas[area],
         href,
         isCurrent,
-        pages: Array.map(pages, (page) => ({ label: titles[page.tag], href: page.href(), isCurrent: page.isCurrent })),
+        pages: Array.map(pages, ({ href: of, isCurrent: isHere, tag }) => ({
+          // Beside its parts, the list of all is called so.
+          label: tag === "Products" ? products.all : titles[tag],
+          href: of(),
+          isCurrent: isHere,
+        })),
       })),
       ...pipe(
         own.menu,

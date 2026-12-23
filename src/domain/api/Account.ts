@@ -14,7 +14,16 @@ import {
 import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
+import { HoldingsRefusals } from "../Holdings.ts";
 import { ContactId } from "../Ids.ts";
+import {
+  AutomaticRenewals,
+  OwnProduct,
+  OwnProductFilter,
+  OwnProductSelection,
+  OwnProductSummary,
+} from "../OwnProducts.ts";
+import { Page } from "../Page.ts";
 import { Outlook, OutlookFilter } from "../Renewals.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, CustomerInPerson, NeedsOfCustomer } from "./Access.ts";
 
@@ -28,6 +37,26 @@ export class AccountApi extends HttpApiGroup.make("account")
     /** The account: who it belongs to, what may be changed in it, and what it has in credit. */
     HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
     /**
+     * All that the account has and had: services, each with its add-ons, and domains. What goes on stands before what has
+     * ended, and the newest first. It holds what whoever asks may see.
+     */
+    HttpApiEndpoint.get("products", "/account/products", {
+      query: OwnProductFilter,
+      success: Page(OwnProduct),
+      error,
+    }).annotate(NeedsOfCustomer, "any"),
+    /** How much is in each part of that list, and by what it can be narrowed down. */
+    HttpApiEndpoint.get("productSummary", "/account/products/summary", { success: OwnProductSummary, error }).annotate(
+      NeedsOfCustomer,
+      "any",
+    ),
+    /** The same list for a spreadsheet, with a row for each cycle in which something is paid. */
+    HttpApiEndpoint.get("productsFile", "/account/products/file", {
+      query: OwnProductSelection,
+      success: csv,
+      error,
+    }).annotate(NeedsOfCustomer, "any"),
+    /**
      * What is paid for again and again: when it is due, by what it is paid, and what is due for it within a year. It
      * holds the services and the domains that whoever asks may see.
      */
@@ -40,6 +69,16 @@ export class AccountApi extends HttpApiGroup.make("account")
       NeedsOfCustomer,
       "any",
     ),
+    /**
+     * Switches on or off that several services and domains renew themselves, each by itself, and says which were left as
+     * they were. Off means for a service that its cancellation is requested for the end of what is paid for, and on that
+     * this request is withdrawn.
+     */
+    HttpApiEndpoint.put("chooseRenewals", "/account/renewals/automatic", {
+      payload: AutomaticRenewals,
+      success: HoldingsRefusals,
+      error,
+    }).annotate(NeedsOfCustomer, "any"),
     /**
      * Changes what the account says of the customer. It is refused if it would change a field that the operator has
      * locked.

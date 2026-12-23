@@ -36,7 +36,6 @@ import {
   accountMoney,
   accountWording,
   among,
-  asked,
   auditAccount,
   inquiry,
   known,
@@ -366,14 +365,14 @@ const termFrom = ({ nextDue: start }: Domains.Domain, { amount, years }: Pick<Te
 });
 
 /** The domains that the customer can renew, now or later, those that expire first before the others. */
-export const renewable = Effect.fn("Renewals.renewable")(function* ({ id, search }: RenewableFilter) {
+export const renewable = Effect.fn("Renewals.renewable")(function* ({ domains, search }: RenewableFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const office = yield* Office;
   const buyer = yield* Pricing.buyerOf(customer);
   const found = yield* read.query.domains.findMany({
     where: {
-      id: given(id),
+      ...(domains === undefined ? {} : { id: { in: [...domains] } }),
       customerId: customer.id,
       status: { in: [...LiveDomainStatus.literals] },
       RAW: (domain) => given(matching(search, searchable.domain(domain))),
@@ -410,31 +409,6 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ id, search
     entries: Array.filter(shown, ({ from, offers }) => Predicate.isNotNull(from) || offers.length > 0),
     isLast,
   };
-});
-
-/** For each of some domains of the account the shortest renewal that can be ordered today, if there is one. */
-export const shortest = Effect.fn("Renewals.shortest")(function* (ids: ReadonlyArray<DomainId>) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const office = yield* Office;
-  const buyer = yield* Pricing.buyerOf(customer);
-  const found = yield* read.query.domains.findMany({
-    where: { id: { in: [...ids] }, customerId: customer.id },
-    with: withBilled("paid"),
-  });
-  const extensionOf = yield* extensionsOf(found, buyer);
-  return yield* Effect.forEach(
-    ids,
-    Effect.fnUntraced(function* (id) {
-      const domain = yield* asked(
-        Effect.succeed(Array.findFirst(found, (one) => one.id === id).pipe(Option.getOrUndefined)),
-      );
-      const { offers } = isLiveDomain(domain.status)
-        ? yield* offersFor(domain, yield* extensionOf(domain), buyer, office)
-        : { offers: [] };
-      return { id, name: domain.name, years: Option.getOrNull(Option.map(Array.head(offers), Struct.get("years"))) };
-    }),
-  );
 });
 
 /** What the renewals in a cart cost. Nobody renews the domains of others. */
@@ -539,7 +513,7 @@ export const ahead = Effect.fnUntraced(function* (service: Services.Service, buy
 });
 
 /** The services that the customer can renew now. */
-export const offers = Effect.fn("Renewals.offers")(function* ({ service: id }: RenewalFilter) {
+export const offers = Effect.fn("Renewals.offers")(function* ({ services: ids }: RenewalFilter) {
   const { read } = yield* Database;
   const { customer, currency } = yield* Account;
   const { settings } = yield* Office;
@@ -549,7 +523,7 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ service: id }: R
     where: {
       customerId: customer.id,
       status: "active",
-      ...(id === undefined ? {} : { OR: [{ id }, { parentId: id }] }),
+      ...(ids === undefined ? {} : { OR: [{ id: { in: [...ids] } }, { parentId: { in: [...ids] } }] }),
     },
     with: ofService.with,
     orderBy: { id: "asc" },
