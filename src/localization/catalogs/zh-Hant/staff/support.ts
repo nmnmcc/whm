@@ -187,6 +187,8 @@ export const support: StaffTexts["support"] = {
   },
   actions: {
     unchanged: "維持不變",
+    inTurn: "輪流分配",
+    fewestOpen: "分配給未完成工單最少的人",
     pin: "清單中的位置",
     pinned: "置頂",
     unpinned: "取消置頂",
@@ -200,7 +202,8 @@ export const support: StaffTexts["support"] = {
   },
   rules: {
     intro:
-      "規則每分鐘尋找一段時間內無人留言的工單。每張工單只執行一次，有人再次留言後會重新計算。僅適用於建立規則之後提出的工單。",
+      "規則每分鐘尋找符合條件的工單。每張工單只執行一次，有人再次留言後會重新計算。僅適用於建立規則之後提出的工單。",
+    enabled: "啟用此規則",
     add: "新增規則",
     edit: "編輯規則",
     name: "名稱",

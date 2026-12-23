@@ -195,6 +195,8 @@ export const support: StaffTexts["support"] = {
   },
   actions: {
     unchanged: "Não muda",
+    inTurn: "Em rodízio, a quem espera há mais tempo",
+    fewestOpen: "A quem tem menos chamados abertos",
     pin: "Posição na lista",
     pinned: "Fixado no topo",
     unpinned: "Não mais fixado",
@@ -209,7 +211,8 @@ export const support: StaffTexts["support"] = {
   },
   rules: {
     intro:
-      "Uma regra procura, a cada minuto, chamados em que ninguém escreve há algum tempo. Ela age uma vez por chamado e de novo depois que alguém escrever nele. Só contam os chamados abertos depois de criada a regra.",
+      "Uma regra procura, a cada minuto, chamados que atendem às suas condições. Ela age uma vez por chamado e de novo depois que alguém escrever nele. Só contam os chamados abertos depois de criada a regra.",
+    enabled: "Aplicar esta regra",
     add: "Nova regra",
     edit: "Editar regra",
     name: "Nome",

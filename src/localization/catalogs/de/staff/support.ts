@@ -199,6 +199,8 @@ export const support: StaffTexts["support"] = {
   },
   actions: {
     unchanged: "Bleibt, wie es ist",
+    inTurn: "Reihum, wer am längsten keine bekommen hat",
+    fewestOpen: "Wer sich um die wenigsten kümmert",
     pin: "Platz in der Liste",
     pinned: "Oben angeheftet",
     unpinned: "Nicht mehr angeheftet",
@@ -213,7 +215,8 @@ export const support: StaffTexts["support"] = {
   },
   rules: {
     intro:
-      "Eine Regel sucht jede Minute nach Anfragen, in denen eine Weile niemand geschrieben hat. Sie wirkt einmal je Anfrage und wieder, nachdem dort jemand geschrieben hat. Es zählen nur Anfragen, die nach der Regel eröffnet wurden.",
+      "Eine Regel sucht jede Minute nach Anfragen, auf die sie zutrifft. Sie wirkt einmal je Anfrage und wieder, nachdem dort jemand geschrieben hat. Es zählen nur Anfragen, die nach der Regel eröffnet wurden.",
+    enabled: "Diese Regel befolgen",
     add: "Neue Regel",
     edit: "Regel bearbeiten",
     name: "Name",

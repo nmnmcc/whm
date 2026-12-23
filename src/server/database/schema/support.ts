@@ -48,7 +48,8 @@ import type { PictureType } from "#domain/Pictures";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import type { TicketNumber } from "#domain/Support";
-import { Email, Tag } from "#domain/Text";
+import { Email, Tag, Tags } from "#domain/Text";
+import { TicketConditions } from "#domain/TicketConditions";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
@@ -81,6 +82,8 @@ export const issueStatus = pgEnum("issue_status", IssueStatus.literals);
 export const priority = pgEnum("priority", Priority.literals);
 export const replyAuthor = pgEnum("reply_author", ReplyAuthor.literals);
 export const ticketSource = pgEnum("ticket_source", TicketSource.literals);
+/** By what somebody is chosen to whom a ticket is given. */
+export const ticketSharing = pgEnum("ticket_sharing", ["InTurn", "FewestOpen"]);
 export const ticketMeaning = pgEnum("ticket_meaning", TicketMeaning.literals);
 export const planLimit = pgEnum("plan_limit", PlanLimit.literals);
 export const closers = pgEnum("closers", Closers.literals);
@@ -404,20 +407,29 @@ const action = () => ({
    */
   fieldId: uuid().$type<FieldId>(),
   fieldValue: json(FieldSetting.fields.value),
+  /** By what somebody of the department is chosen to take care of it, if not one person is named. */
+  sharing: ticketSharing(),
+  tags: json(Tags).notNull().default([]),
 });
 
 /** A field that is set has a value to be set to. */
 const settingHasValue = (table: string, { fieldId, fieldValue }: { fieldId: AnyPgColumn; fieldValue: AnyPgColumn }) =>
   check(`${table}_field_value`, sql`${fieldId} is null or ${fieldValue} is not null`);
 
-/** What is done with every ticket that is left waiting for too long. */
+/** A ticket is given to one person, or to somebody who is chosen. */
+const givenOnce = (table: string, { assigneeId, sharing }: { assigneeId: AnyPgColumn; sharing: AnyPgColumn }) =>
+  check(`${table}_given_once`, sql`num_nonnulls(${assigneeId}, ${sharing}) < 2`);
+
+/** What is done with every ticket that is as a rule says. */
 export const ticketRules = snakeCase.table(
   "ticket_rules",
   {
     id: id<TicketRuleId>(),
     name: text().notNull(),
-    priorities: json(Schema.Array(Priority)).notNull(),
-    silentMinutes: integer().notNull(),
+    enabled: boolean().notNull(),
+    /** They are followed in this order, each with what the one before has left. */
+    position: integer().notNull(),
+    conditions: json(TicketConditions).notNull(),
     ...action(),
     /** Somebody to whom a rule gives tickets cannot be deleted before that is settled. */
     assigneeId: uuid()
@@ -425,15 +437,11 @@ export const ticketRules = snakeCase.table(
       .references(() => admins.id),
     tellsDepartment: boolean().notNull(),
     /** Tickets that are older are not its matter. */
-    createdAt: instant()
+    since: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [
-    check("ticket_rules_silent_minutes", sql`${t.silentMinutes} > 0`),
-    settingHasValue("ticket_rules", t),
-    index().on(t.fieldId),
-  ],
+  (t) => [settingHasValue("ticket_rules", t), givenOnce("ticket_rules", t), index().on(t.fieldId)],
 );
 
 const ofRule = () =>
@@ -441,35 +449,6 @@ const ofRule = () =>
     .$type<TicketRuleId>()
     .notNull()
     .references(() => ticketRules.id, { onDelete: "cascade" });
-
-/**
- * The departments that a rule is about. One of them cannot be deleted without
- * another in its place, as a rule without any is about all.
- */
-export const ticketRuleDepartments = snakeCase.table(
-  "ticket_rule_departments",
-  {
-    ruleId: ofRule(),
-    departmentId: uuid()
-      .$type<DepartmentId>()
-      .notNull()
-      .references(() => departments.id),
-  },
-  (t) => [primaryKey({ columns: [t.ruleId, t.departmentId] })],
-);
-
-/** The statuses that a rule is about. */
-export const ticketRuleStatuses = snakeCase.table(
-  "ticket_rule_statuses",
-  {
-    ruleId: ofRule(),
-    status: text()
-      .$type<TicketStatusId>()
-      .notNull()
-      .references(() => ticketStatuses.id),
-  },
-  (t) => [primaryKey({ columns: [t.ruleId, t.status] })],
-);
 
 /** Who gets a mail when a rule has done something. */
 export const ticketRuleReaders = snakeCase.table(
@@ -484,17 +463,27 @@ export const ticketRuleReaders = snakeCase.table(
   (t) => [primaryKey({ columns: [t.ruleId, t.adminId] })],
 );
 
-/** The tickets with which a rule is done, until somebody writes in them again. */
+/** With which tickets a rule has done something, and when. It is done with one until somebody writes there again. */
 export const ticketRuleRuns = snakeCase.table(
   "ticket_rule_runs",
   {
+    id: id<string>(),
     ruleId: ofRule(),
     ticketId: uuid()
       .$type<TicketId>()
       .notNull()
       .references(() => tickets.id, { onDelete: "cascade" }),
+    ranAt: instant().notNull(),
+    /** Whether the rule looks at the ticket anew. */
+    isOver: boolean().notNull().default(false),
   },
-  (t) => [primaryKey({ columns: [t.ruleId, t.ticketId] }), index().on(t.ticketId)],
+  (t) => [
+    uniqueIndex("ticket_rule_runs_done")
+      .on(t.ruleId, t.ticketId)
+      .where(sql`not ${t.isOver}`),
+    index().on(t.ruleId, t.ranAt),
+    index().on(t.ticketId),
+  ],
 );
 
 /** What is done once with one ticket. */
@@ -530,6 +519,7 @@ export const ticketPlans = snakeCase.table(
       .where(sql`${t.state} = 'planned'`),
     check("ticket_plans_failed", sql`${t.state} <> 'failed' or ${t.trouble} is not null`),
     settingHasValue("ticket_plans", t),
+    givenOnce("ticket_plans", t),
     index().on(t.fieldId),
   ],
 );

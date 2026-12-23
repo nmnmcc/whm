@@ -199,6 +199,8 @@ export const support: StaffTexts["support"] = {
   },
   actions: {
     unchanged: "Inchangé",
+    inTurn: "À tour de rôle, à qui attend depuis le plus longtemps",
+    fewestOpen: "À qui en a le moins",
     pin: "Place dans la liste",
     pinned: "Épinglée en haut",
     unpinned: "Plus épinglée",
@@ -213,7 +215,8 @@ export const support: StaffTexts["support"] = {
   },
   rules: {
     intro:
-      "Une règle cherche chaque minute les demandes dans lesquelles personne n’a écrit depuis un moment. Elle agit une fois par demande, puis de nouveau après un nouveau message. Seules comptent les demandes ouvertes après la création de la règle.",
+      "Une règle cherche chaque minute les demandes auxquelles elle s’applique. Elle agit une fois par demande, puis de nouveau après un nouveau message. Seules comptent les demandes ouvertes après la création de la règle.",
+    enabled: "Appliquer cette règle",
     add: "Nouvelle règle",
     edit: "Modifier la règle",
     name: "Nom",

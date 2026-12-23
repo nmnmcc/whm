@@ -2,10 +2,10 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { TicketPlanInput, TicketRuleInput, TicketRuleView } from "../Automation.ts";
+import { TicketPlanInput } from "../Automation.ts";
 import { TicketBill } from "../Billables.ts";
 import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket } from "../Drafts.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import {
   AttachmentId,
   CannedReplyId,
@@ -50,6 +50,7 @@ import {
   TicketSplit,
 } from "../Support.ts";
 import { Tag } from "../Text.ts";
+import { TicketRuleHits, TicketRuleInput, TicketRuleTrial, TicketRuleView } from "../TicketRules.ts";
 import { TicketStatusEdit, TicketStatusId, TicketStatusInput, TicketStatusView } from "../TicketStatus.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
@@ -302,13 +303,27 @@ export class DeskApi extends HttpApiGroup.make("desk")
       NeedsOfStaff,
       "settings",
     ),
-    /** Adds a rule for tickets. */
+    /** Adds a rule for tickets after all others. It is about the tickets that are opened from then on. */
     HttpApiEndpoint.post("addRule", "/ticket-rules", {
       payload: TicketRuleInput,
       success: TicketRuleId,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
-    /** Changes a rule for tickets. */
+    /** Puts the rules in another order. Each of them looks at what the one before has left. */
+    HttpApiEndpoint.put("arrangeRules", "/ticket-rules", {
+      payload: Schema.UniqueArray(TicketRuleId).check(Schema.isMaxLength(500)),
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /**
+     * Which of the tickets of the last days a rule would have been about, beside what it is about now. It changes
+     * nothing, and nobody gets a mail. Whoever asks sees only the tickets of their departments.
+     */
+    HttpApiEndpoint.post("tryRule", "/ticket-rule-trials", {
+      payload: TicketRuleTrial,
+      success: TicketRuleHits,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "settings"),
+    /** Changes a rule for tickets. It looks anew at those with which it was done. */
     HttpApiEndpoint.put("editRule", "/ticket-rules/:id", {
       params: { id: TicketRuleId },
       payload: TicketRuleInput,

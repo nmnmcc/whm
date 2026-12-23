@@ -18,6 +18,7 @@ import type {
   TicketsHandling,
   TicketSplit,
 } from "#domain/Support";
+import { withTags } from "#domain/Text";
 import { TicketField } from "#domain/Vocabulary";
 import { statusName } from "#localization/Statuses";
 
@@ -345,7 +346,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
           Option.getOrNull,
         ),
         copies: withCopies([], Array.flatMap(all, Struct.get("copies"))),
-        tags: Array.dedupe(Array.flatMap(all, Struct.get("tags"))),
+        tags: withTags(ticket.tags, Array.flatMap(others, Struct.get("tags"))),
         pinned: Array.some(all, Struct.get("pinned")),
       });
       yield* settle(id);

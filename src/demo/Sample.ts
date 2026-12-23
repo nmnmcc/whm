@@ -7,7 +7,7 @@ import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema } from
 import { SqlClient } from "effect/sql";
 
 import { ContactInput, GroupInput, Registration } from "#domain/Accounts";
-import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
+import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
 import { CalendarEventInput } from "#domain/Calendar";
@@ -56,6 +56,7 @@ import {
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
 import { OwnTemplateInput } from "#domain/Templates";
+import { TicketRuleInput } from "#domain/TicketRules";
 import { TodoInput } from "#domain/Todos";
 import type { ExtensionLabel } from "#domain/Vocabulary";
 
@@ -1420,7 +1421,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.desk.addRule({
     payload: yield* given(TicketRuleInput, {
       name: "Nobody has answered for four hours",
-      when: { departmentIds: [], statuses: ["open", "customer_reply"], priorities: [], silentMinutes: 240 },
+      enabled: true,
+      conditions: {
+        needs: "all",
+        of: [
+          { _tag: "Meaning", isNot: false, meanings: ["waiting"] },
+          { _tag: "Silence", isNot: false, minutes: 240, inWorkTime: false },
+        ],
+      },
       does: { ...noAction, priority: "high", note: "This one has waited **too long**." },
       tells: { adminIds: [], department: true },
     }),

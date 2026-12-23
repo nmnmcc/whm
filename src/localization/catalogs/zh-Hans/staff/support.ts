@@ -187,6 +187,8 @@ export const support: StaffTexts["support"] = {
   },
   actions: {
     unchanged: "保持不变",
+    inTurn: "轮流分配",
+    fewestOpen: "分配给未完成工单最少的人",
     pin: "列表中的位置",
     pinned: "置顶",
     unpinned: "取消置顶",
@@ -200,7 +202,8 @@ export const support: StaffTexts["support"] = {
   },
   rules: {
     intro:
-      "规则每分钟查找一段时间内无人留言的工单。每个工单只执行一次，有人再次留言后会重新计算。仅适用于创建规则之后提交的工单。",
+      "规则每分钟查找符合条件的工单。每个工单只执行一次，有人再次留言后会重新计算。仅适用于创建规则之后提交的工单。",
+    enabled: "启用此规则",
     add: "新建规则",
     edit: "编辑规则",
     name: "名称",

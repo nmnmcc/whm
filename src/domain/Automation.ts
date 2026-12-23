@@ -1,11 +1,9 @@
-/**
- * What wsctl does with tickets by itself: by a rule when one is left waiting, or once because somebody has planned it.
- */
-import { Array, Option, Schema, Struct } from "effect";
+/** What wsctl does with a ticket by itself, by a rule or once because somebody has planned it. */
+import { Array, Equal, Schema, Struct } from "effect";
 
-import { AdminId, DepartmentId, FieldId, TicketPlanId, TicketRuleId } from "./Ids.ts";
+import { AdminId, DepartmentId, FieldId, TicketPlanId } from "./Ids.ts";
 import { expects, type Shape } from "./Problem.ts";
-import { Line, Notes } from "./Text.ts";
+import { Notes, Tags } from "./Text.ts";
 import { TicketStatusId } from "./TicketStatus.ts";
 import { Trouble } from "./Trouble.ts";
 import { PlanLimit, PlanState, Priority } from "./Vocabulary.ts";
@@ -19,12 +17,24 @@ import { PlanLimit, PlanState, Priority } from "./Vocabulary.ts";
 export const FieldSetting = Schema.Struct({ fieldId: FieldId, value: Schema.Union([Schema.String, Schema.Boolean]) });
 export type FieldSetting = typeof FieldSetting.Type;
 
+/** To whom a ticket is given. In turn and by load, it is somebody of its department, unless somebody takes care of it already. */
+export const Assignment = Schema.TaggedUnion({
+  Person: { adminId: AdminId },
+  /** Whoever has waited longest for one. */
+  InTurn: {},
+  /** Whoever takes care of the fewest that are not done. */
+  FewestOpen: {},
+});
+export type Assignment = typeof Assignment.Type;
+
 /** What happens to a ticket. What is null or empty stays as it is. */
 export const TicketAction = Schema.Struct({
   departmentId: Schema.NullOr(DepartmentId),
   status: Schema.NullOr(TicketStatusId),
   priority: Schema.NullOr(Priority),
-  assigneeId: Schema.NullOr(AdminId),
+  assignment: Schema.NullOr(Assignment),
+  /** Words by which it is found again, besides those that it has. */
+  tags: Tags,
   /** Whether it stands at the top of the list. */
   pinned: Schema.NullOr(Schema.Boolean),
   /** What only staff see. */
@@ -39,59 +49,20 @@ export const noAction: TicketAction = {
   departmentId: null,
   status: null,
   priority: null,
-  assigneeId: null,
+  assignment: null,
+  tags: [],
   pinned: null,
   note: "",
   answer: "",
   field: null,
 };
 
-const doesSomething = (action: TicketAction): boolean =>
-  Array.some(Struct.keys(noAction), (part) => action[part] !== noAction[part]);
+export const doesSomething = (action: TicketAction): boolean =>
+  Array.some(Struct.keys(noAction), (part) => !Equal.equals(action[part], noAction[part]));
 
-const shape: Shape = "some_action";
-const nothingDone = { path: ["does", "status"], issue: expects(shape).expected };
-
-/** Which tickets a rule is about. A list without entries leaves nothing out. */
-export const TicketCondition = Schema.Struct({
-  departmentIds: Schema.Array(DepartmentId).check(Schema.isUnique()),
-  /** Without any, the rule is about all tickets that are not done. */
-  statuses: Schema.Array(TicketStatusId).check(Schema.isUnique()),
-  priorities: Schema.Array(Priority).check(Schema.isUnique()),
-  /** For how many minutes nobody has written. */
-  silentMinutes: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 525_600 })),
-});
-export type TicketCondition = typeof TicketCondition.Type;
-
-/**
- * The department of every ticket that a rule is about, if that is one. Only
- * then can the rule set a field without moving the tickets somewhere.
- */
-export const soleDepartment = <Id extends string>(departmentIds: ReadonlyArray<Id>): Id | null =>
-  departmentIds.length === 1 ? Option.getOrNull(Array.head(departmentIds)) : null;
-
-/** What is done with every ticket that is left waiting for too long. */
-export const TicketRuleInput = Schema.Struct({
-  name: Line,
-  when: TicketCondition,
-  does: TicketAction,
-  /** Who gets a mail about it. */
-  tells: Schema.Struct({
-    adminIds: Schema.Array(AdminId).check(Schema.isUnique()),
-    /** All who work for the department that the ticket is in then. */
-    department: Schema.Boolean,
-  }),
-}).check(
-  Schema.makeFilter(
-    ({ does, tells }) =>
-      doesSomething(does) || tells.department || Array.isReadonlyArrayNonEmpty(tells.adminIds) || nothingDone,
-    expects(shape),
-  ),
-);
-export type TicketRuleInput = typeof TicketRuleInput.Type;
-
-export const TicketRuleView = Schema.Struct({ ...TicketRuleInput.fields, id: TicketRuleId });
-export type TicketRuleView = typeof TicketRuleView.Type;
+/** What is wrong with a rule or a plan that would do nothing. */
+export const shape: Shape = "some_action";
+export const nothingDone = { path: ["does", "status"], issue: expects(shape).expected };
 
 /** When something planned is due. */
 export const Due = Schema.TaggedUnion({

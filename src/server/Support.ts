@@ -34,6 +34,7 @@ import {
   Function,
   Number,
   Option,
+  Order,
   pipe,
   Predicate,
   Record,
@@ -117,12 +118,12 @@ import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, folded, given, matching, naming, searchable } from "./database/Search.ts";
 import * as GuestKeys from "./GuestKeys.ts";
-import * as Named from "./hooks/Named.ts";
 import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { nameOf, whoActed } from "./Logs.ts";
 import * as Mentions from "./Mentions.ts";
+import * as Named from "./Named.ts";
 import {
   Account,
   asked,
@@ -482,6 +483,47 @@ const workers = Effect.gen(function* () {
   );
 });
 
+/**
+ * Who of a department gets the next ticket: of those who belong to it, or of all who see it if nobody does, whoever has
+ * waited longest for one, or takes care of the fewest that are not done.
+ */
+export const nextTaker = Effect.fnUntraced(function* (departmentId: DepartmentId, by: "FewestOpen" | "InTurn") {
+  const { read } = yield* Database;
+  const all = yield* workers;
+  const own = Array.filter(all, (worker) => Array.contains(worker.departmentIds, departmentId));
+  const able = Array.isReadonlyArrayNonEmpty(own)
+    ? own
+    : Array.filter(all, (worker) => Array.isReadonlyArrayEmpty(worker.departmentIds));
+  if (!Array.isReadonlyArrayNonEmpty(able)) return null;
+  const loads = yield* read
+    .select({
+      adminId: tickets.assigneeId,
+      open: sql`count(*) filter (where ${ne(ticketStatuses.meaning, "done")})`.mapWith(globalThis.Number),
+      latest: sql<TicketId | null>`(array_agg(${tickets.id} order by ${tickets.id} desc) filter (where ${eq(tickets.departmentId, departmentId)}))[1]`,
+    })
+    .from(tickets)
+    .innerJoin(ticketStatuses, eq(ticketStatuses.id, tickets.status))
+    .where(inArray(tickets.assigneeId, Array.map(able, Struct.get("id"))))
+    .groupBy(tickets.assigneeId);
+  const has = ({ id }: ColleagueView) => Array.findFirst(loads, ({ adminId }) => adminId === id);
+  // Tickets have IDs in the order in which they were opened.
+  const byTurn = Order.mapInput(Order.String, (worker: ColleagueView) =>
+    pipe(
+      has(worker),
+      Option.map(({ latest }) => latest ?? ""),
+      Option.getOrElse(() => ""),
+    ),
+  );
+  const byLoad = Order.mapInput(Order.Number, (worker: ColleagueView) =>
+    pipe(
+      has(worker),
+      Option.map(({ open }) => open),
+      Option.getOrElse(() => 0),
+    ),
+  );
+  return Array.min(able, by === "InTurn" ? byTurn : Order.combine(byLoad, byTurn)).id;
+});
+
 /** Those of them who see a ticket. */
 const workersAt = Effect.fnUntraced(function* (id: TicketId) {
   const { read } = yield* Database;
@@ -547,9 +589,9 @@ const tellWorkers = Effect.fnUntraced(function* (
   yield* mail({ _tag: "Staff", notice: noticeOf[message._tag], also: yield* watchersOf(ticketId) }, message);
 });
 
-/** Somebody has written, so that the rules of the operator begin to count anew. */
+/** Somebody has written, so that the rules of the operator look at the ticket anew. */
 const rulesBeginAnew = (id: TicketId) =>
-  Writer.use((writer) => writer.delete(ticketRuleRuns).where(eq(ticketRuleRuns.ticketId, id)));
+  Writer.use((writer) => writer.update(ticketRuleRuns).set({ isOver: true }).where(eq(ticketRuleRuns.ticketId, id)));
 
 /** Adds what the side that asked writes. A closed ticket is open again. */
 export const receive = Effect.fn("Support.receive")(function* (
@@ -1649,20 +1691,26 @@ export const counts = Effect.gen(function* () {
     .orderBy(asc(ticketStatuses.position), asc(ticketStatuses.id));
 }).pipe(Effect.withSpan("Support.counts"));
 
-type ActionColumns = Omit<TicketAction, "field"> & {
+type ActionColumns = Omit<TicketAction, "assignment" | "field"> & {
+  readonly assigneeId: AdminId | null;
+  readonly sharing: "FewestOpen" | "InTurn" | null;
   readonly fieldId: FieldId | null;
   readonly fieldValue: FieldSetting["value"] | null;
 };
 
 /** What a rule or a plan does, as its record has it. */
-export const actionOf = ({ fieldId, fieldValue, ...action }: ActionColumns): TicketAction => ({
-  ...Struct.pick(action, ["departmentId", "status", "priority", "assigneeId", "pinned", "note", "answer"]),
+export const actionOf = ({ assigneeId, fieldId, fieldValue, sharing, ...action }: ActionColumns): TicketAction => ({
+  ...Struct.pick(action, ["departmentId", "status", "priority", "tags", "pinned", "note", "answer"]),
+  assignment:
+    assigneeId === null ? (sharing === null ? null : { _tag: sharing }) : { _tag: "Person", adminId: assigneeId },
   field: Predicate.isNull(fieldId) || Predicate.isNull(fieldValue) ? null : { fieldId, value: fieldValue },
 });
 
 /** The same as its record keeps it. */
-export const actionColumns = ({ field, ...action }: TicketAction): ActionColumns => ({
+export const actionColumns = ({ assignment, field, ...action }: TicketAction): ActionColumns => ({
   ...action,
+  assigneeId: assignment?._tag === "Person" ? assignment.adminId : null,
+  sharing: assignment === null || assignment._tag === "Person" ? null : assignment._tag,
   fieldId: field?.fieldId ?? null,
   fieldValue: field?.value ?? null,
 });
@@ -1792,7 +1840,7 @@ export const editDepartment = Effect.fn("Support.editDepartment")(function* (id:
 /**
  * Removes a department. Another one takes its place wherever it is named: at
  * its tickets, in the rules, in what is planned, and in the conditions of
- * hooks. Without one, nothing may name it any more.
+ * hooks and rules. Without one, nothing may name it any more.
  */
 export const removeDepartment = Effect.fn("Support.removeDepartment")(function* (
   id: DepartmentId,
@@ -1802,21 +1850,11 @@ export const removeDepartment = Effect.fn("Support.removeDepartment")(function* 
   const { translate } = yield* officeWording;
   if (successor !== undefined && successor !== id) {
     const instead = { departmentId: successor };
-    const { ticketRuleDepartments, ticketRules } = tables;
+    const { ticketRules } = tables;
     yield* writer.update(tickets).set(instead).where(eq(tickets.departmentId, id));
     yield* writer.update(ticketPlans).set(instead).where(eq(ticketPlans.departmentId, id));
     yield* writer.update(ticketRules).set(instead).where(eq(ticketRules.departmentId, id));
-    const bound = yield* writer
-      .delete(ticketRuleDepartments)
-      .where(eq(ticketRuleDepartments.departmentId, id))
-      .returning({ ruleId: ticketRuleDepartments.ruleId });
-    if (Array.isReadonlyArrayNonEmpty(bound)) {
-      yield* writer
-        .insert(ticketRuleDepartments)
-        .values(Array.map(bound, ({ ruleId }) => ({ ruleId, ...instead })))
-        .onConflictDoNothing();
-    }
-    yield* Named.replace("departments", id, successor);
+    yield* Named.replace(id, successor);
   }
   const { name } = yield* asked(
     first(writer.delete(departments).where(eq(departments.id, id)).returning({ name: departments.name })),

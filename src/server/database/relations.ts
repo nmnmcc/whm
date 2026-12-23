@@ -403,15 +403,7 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.ticketVisits.adminId, to: r.admins.id, optional: false }),
   },
   ticketRules: {
-    departments: r.many.ticketRuleDepartments(),
-    statuses: r.many.ticketRuleStatuses(),
     readers: r.many.ticketRuleReaders(),
-  },
-  ticketRuleDepartments: {
-    rule: r.one.ticketRules({ from: r.ticketRuleDepartments.ruleId, to: r.ticketRules.id, optional: false }),
-  },
-  ticketRuleStatuses: {
-    rule: r.one.ticketRules({ from: r.ticketRuleStatuses.ruleId, to: r.ticketRules.id, optional: false }),
   },
   ticketRuleReaders: {
     rule: r.one.ticketRules({ from: r.ticketRuleReaders.ruleId, to: r.ticketRules.id, optional: false }),

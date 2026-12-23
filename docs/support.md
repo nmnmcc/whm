@@ -256,10 +256,26 @@ does not count.
 
 ## Tickets left waiting
 
-Under **Setup → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule can look at the
-department, the status and the priority. It can change all of these, give the ticket to somebody, pin it to the top of the
-list, set a [custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom
-you choose, the whole department, or both.
+Under **Setup → Rules for tickets** you say what happens with tickets that nobody has to look at first, such as those in which
+nobody has written for some minutes. wsctl looks once a minute. A rule asks for some of these, and is about a ticket if all of
+them are so, or any of them, as you choose:
+
+- its department, status, priority, tags and language, and how it came: from the pages, by mail, on the telephone, or from staff
+- the group of its customer, the product that it is about, and how many of their tickets are open
+- words in its subject or in what the requester has written
+- whether somebody takes care of it, or one of some people does, whether staff have answered in it, and whether an answer
+  was [due](#when-an-answer-is-due) before now
+- for how long nobody has written in it, or how long ago it was opened, by the clock or by the hours of your staff
+
+Each of these can also be turned around, such as “none of these departments”. A rule that does not ask for the status is about all
+tickets that are not closed. The page sets up those by department, status, priority and time, and leaves the others of a rule
+as they are; the API has all of them.
+
+A rule can change the department, the status and the priority, add tags, pin the ticket to the top of the list, set a
+[custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom you choose, the
+whole department, or both. It can give the ticket to one person, or to somebody of its department: **in turn**, to whoever has
+waited longest for one, or to **whoever takes care of the fewest**. These two leave a ticket alone that somebody takes care of
+already. If nobody belongs to the department, everybody who sees it counts.
 
 A rule or a plan can set a field of the department that the ticket is in by then, but no password. For a rule, that is one
 department: the one that it moves the tickets to, or the only one that it is about. The value has to fit the field when the rule
@@ -270,7 +286,12 @@ change the rule or the plan first. If a field is removed, rules and plans do the
 - It is about tickets that were **opened after the rule was made**, so a new rule does not write to everybody who has ever
   asked something.
 - Its answers have no name on them but that of your company, and no signature. [Placeholders](#writing) work.
-- If several rules fit, the oldest comes first, and the next one looks at what that has left.
+- Rules are followed one after the other, and each looks at what the one before has left. The API puts them in another order
+  (`PUT /api/staff/ticket-rules`).
+- A rule that is **switched off** rests. When you switch it on again, it is about the tickets that are opened from then on.
+- To see what a rule would do before you save it, let the API try it (`POST /api/staff/ticket-rule-trials`) with the tickets of up
+  to 90 past days. It says which ones it would have been about, and which the rule as it is now, and does nothing to them. What
+  nobody knows of the past is left out, such as the status that a ticket had then, and the answer names it.
 
 ## Planning something
 

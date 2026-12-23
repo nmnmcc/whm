@@ -10,10 +10,12 @@ import * as Filing from "../Filing.ts";
 import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as ReplyTimes from "../ReplyTimes.ts";
+import * as RuleTrial from "../RuleTrial.ts";
 import * as Support from "../Support.ts";
 import * as TicketBills from "../TicketBills.ts";
 import * as TicketFields from "../TicketFields.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
+import { permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping, uploadsOf } from "./Files.ts";
 
@@ -124,6 +126,9 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     removeStatus: ({ params, query }) => operation(TicketStatuses.remove(params.id, query)),
     rules: () => inquiry(Automation.ruleList),
     addRule: ({ payload }) => operation(Automation.addRule(payload)),
+    arrangeRules: ({ payload }) => operation(Automation.arrangeRules(payload)),
+    // Whoever tries a rule reads what the tickets are about.
+    tryRule: ({ payload }) => Effect.andThen(permitted("support"), inquiry(RuleTrial.trial(payload))),
     editRule: ({ params, payload }) => operation(Automation.editRule(params.id, payload)),
     removeRule: ({ params }) => operation(Automation.removeRule(params.id)),
     cannedReplies: () => inquiry(Support.cannedReplyList),

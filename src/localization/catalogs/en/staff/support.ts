@@ -195,6 +195,8 @@ export const support = {
   },
   actions: {
     unchanged: "Stays as it is",
+    inTurn: "In turn, whoever has waited longest for one",
+    fewestOpen: "Whoever takes care of the fewest",
     pin: "Place in the list",
     pinned: "Pinned to the top",
     unpinned: "Not pinned any more",
@@ -208,7 +210,8 @@ export const support = {
   },
   rules: {
     intro:
-      "A rule looks for tickets in which nobody has written for a while, once a minute. It does its work once per ticket, and again after somebody has written there. Only tickets that are opened after the rule was made count.",
+      "A rule looks once a minute for tickets that are as it says. It does its work once per ticket, and again after somebody has written there. Only tickets that are opened after the rule was made count.",
+    enabled: "Follow this rule",
     add: "New rule",
     edit: "Edit rule",
     name: "Name",
