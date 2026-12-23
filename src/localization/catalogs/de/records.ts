@@ -197,8 +197,12 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} erstattet`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} in Guthaben umgewandelt`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) =>
-    `Einzug der Rechnung ${number} über ${gateway} fehlgeschlagen: ${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `Zahlung von ${format.money(amount)} für Rechnung ${number} über ${gateway} begonnen`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) =>
+    `Zahlung der Rechnung ${number} über ${gateway} fehlgeschlagen: ${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `Einzug von ${format.money(amount)} für Rechnung ${number} über ${gateway}${method === "" ? "" : ` (${method})`} fehlgeschlagen: ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `Erstattung ${refund} der Zahlung ${payment} über ${gateway} fehlgeschlagen: ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>

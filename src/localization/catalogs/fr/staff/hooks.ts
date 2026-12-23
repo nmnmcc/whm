@@ -123,6 +123,8 @@ export const hooks: StaffTexts["hooks"] = {
     RefundFailed: "Échec du remboursement d’un paiement",
     PaymentCredited: "Paiement converti en crédit",
     ChargeFailed: "Échec d’un paiement automatique",
+    PaymentBegun: "Paiement commencé",
+    PaymentFailed: "Échec d’un paiement manuel",
     CreditAdjusted: "Crédit modifié par l’équipe",
     PayMethodKept: "Moyen de paiement enregistré",
     PayMethodPreferred: "Moyen de paiement choisi pour les paiements automatiques",

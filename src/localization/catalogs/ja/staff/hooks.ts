@@ -120,6 +120,8 @@ export const hooks: StaffTexts["hooks"] = {
     RefundFailed: "支払いの返金の失敗",
     PaymentCredited: "支払いの残高への振替",
     ChargeFailed: "自動決済の失敗",
+    PaymentBegun: "支払いの開始",
+    PaymentFailed: "手動での支払いの失敗",
     CreditAdjusted: "スタッフによる残高の調整",
     PayMethodKept: "お支払い方法の保存",
     PayMethodPreferred: "自動決済に使うお支払い方法の変更",

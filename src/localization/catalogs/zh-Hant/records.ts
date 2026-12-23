@@ -188,7 +188,11 @@ export const activity: Messages["activity"] = (format) => ({
     `退還帳單 ${number} 的付款 ${reference}，金額 ${format.money(amount)}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `將帳單 ${number} 的付款 ${reference} 中的 ${format.money(amount)} 轉為餘額`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) => `透過 ${gateway} 自動扣款帳單 ${number} 失敗：${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `開始透過 ${gateway} 支付帳單 ${number}：${format.money(amount)}`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) => `透過 ${gateway} 支付帳單 ${number} 失敗：${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `透過 ${gateway}${method === "" ? "" : `（${method}）`} 自動扣款帳單 ${number}（${format.money(amount)}）失敗：${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `透過 ${gateway} 退還付款 ${payment}（${refund}）失敗：${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>

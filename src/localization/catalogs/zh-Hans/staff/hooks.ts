@@ -115,6 +115,8 @@ export const hooks: StaffTexts["hooks"] = {
     RefundFailed: "退款失败",
     PaymentCredited: "付款已转为余额",
     ChargeFailed: "自动扣款失败",
+    PaymentBegun: "开始付款",
+    PaymentFailed: "手动付款失败",
     CreditAdjusted: "员工调整了余额",
     PayMethodKept: "已保存付款方式",
     PayMethodPreferred: "已选择自动扣款的付款方式",

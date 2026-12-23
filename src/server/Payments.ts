@@ -350,6 +350,28 @@ const refundFailed = Effect.fnUntraced(function* (
   );
 });
 
+/**
+ * Writes into the log that somebody could not pay at the provider. A provider
+ * tells the same more than once, which is no news until it is tried again.
+ */
+const noteFailure = Effect.fnUntraced(function* (id: InvoiceId, gateway: GatewayName, reason: string) {
+  const writer = yield* Writer;
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (invoice.status !== "unpaid") return;
+  const latest = yield* writer.query.activities.findFirst({
+    columns: { activity: true },
+    where: {
+      RAW: ({ activity }) =>
+        sql`${Ledger.isAbout(activity, id)}
+          and ${activity}->>'_tag' in ('PaymentBegun', 'PaymentFailed', 'ChargeFailed')`,
+    },
+    orderBy: { id: "desc" },
+  });
+  const told = latest?.activity;
+  if (told !== undefined && "reason" in told && told.reason === reason) return;
+  yield* auditAccount({ _tag: "PaymentFailed", ...Ledger.reference(invoice), gateway, reason });
+});
+
 const bookOther = Effect.fnUntraced(function* (
   gateway: GatewayName,
   event: Exclude<Event, { _tag: "Refunded" }>,
@@ -373,7 +395,8 @@ const bookOther = Effect.fnUntraced(function* (
         }
         const failed = yield* Effect.forEach(ids, (id) => Holds.fail(id, named, event.reason));
         // Nobody who waits for it has read yet that it did not go through.
-        return Array.some(failed, Boolean) ? yield* tellHowItStands("PaymentFailed", payableId) : undefined;
+        if (Array.some(failed, Boolean)) return yield* tellHowItStands("PaymentFailed", payableId);
+        return yield* Effect.forEach(ids, (id) => noteFailure(id, gateway, event.reason), { discard: true });
       }),
     ),
   );
@@ -587,6 +610,23 @@ const beginning = (subject: Subject, gateway: GatewayName) =>
     Effect.flatMap((payable) => quoted(subject, gateway, payable)),
   );
 
+/** Writes into the log that the customer went on to pay at a provider. */
+const noteBegun = ({ customerId, id }: Subject, gateway: GatewayName) =>
+  operation(
+    withAccount(customerId)(
+      Effect.flatMap(
+        Payables.openOf(id),
+        Effect.forEach(
+          Effect.fnUntraced(function* (invoice) {
+            const amount = yield* accountMoney(Ledger.balanceOf(invoice));
+            yield* auditAccount({ _tag: "PaymentBegun", ...Ledger.reference(invoice), gateway, amount });
+          }),
+          { discard: true },
+        ),
+      ),
+    ),
+  );
+
 /**
  * Begins a payment: where the customer goes to pay, a code that they scan,
  * or how they pay by themselves.
@@ -607,11 +647,12 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
   const begun = yield* opened
     .checkout(payable, visitor)
     .pipe(Modules.logged(gateway, "checkout", payable.number, subject.customerId));
+  // Whoever reads where to send money has not begun yet, and nobody would tell what came of it.
+  if (begun._tag === "Instructions") return { ...begun, number: payable.number, amount } satisfies Checkout;
+  yield* noteBegun(subject, gateway);
   switch (begun._tag) {
     case "Posted":
       return (yield* forwarded(begun, payable.customer.language)) satisfies Checkout;
-    case "Instructions":
-      return { ...begun, number: payable.number, amount } satisfies Checkout;
     case "Scan":
       return { ...begun, amount } satisfies Checkout;
     default:
@@ -814,7 +855,7 @@ const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, { customerId, id }: Subj
 /** Writes into the log that a charge was declined, and does what follows from it. */
 const declined = <E, R>(
   { customerId, id }: Subject,
-  { gateway }: Method,
+  { gateway, label: method }: Method,
   { detail: reason }: ModuleError,
   then: Effect.Effect<void, E, R>,
 ) =>
@@ -822,8 +863,19 @@ const declined = <E, R>(
     withAccount(customerId)(
       Effect.gen(function* () {
         const invoices = yield* Payables.openOf(id);
-        yield* Effect.forEach(invoices, (invoice) =>
-          auditAccount({ _tag: "ChargeFailed", ...Ledger.reference(invoice), gateway, reason }),
+        yield* Effect.forEach(
+          invoices,
+          Effect.fnUntraced(function* (invoice) {
+            const amount = yield* accountMoney(Ledger.balanceOf(invoice));
+            yield* auditAccount({
+              _tag: "ChargeFailed",
+              ...Ledger.reference(invoice),
+              gateway,
+              method,
+              amount,
+              reason,
+            });
+          }),
         );
         yield* then;
       }),

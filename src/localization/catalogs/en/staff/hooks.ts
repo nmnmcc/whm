@@ -119,6 +119,8 @@ export const hooks = {
     RefundFailed: "Refund of a payment failed",
     PaymentCredited: "Payment turned into credit",
     ChargeFailed: "Automatic payment failed",
+    PaymentBegun: "Payment begun",
+    PaymentFailed: "Payment by hand failed",
     CreditAdjusted: "Credit changed by staff",
     PayMethodKept: "Payment method saved",
     PayMethodPreferred: "Payment method chosen for automatic payments",

@@ -123,8 +123,12 @@ export const activity: Messages["activity"] = (format) => ({
     `Paid back ${format.money(amount)} of payment ${reference} for invoice ${number}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `Turned ${format.money(amount)} of payment ${reference} for invoice ${number} into credit`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) =>
-    `Could not charge invoice ${number} through ${gateway}: ${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `Began to pay ${format.money(amount)} for invoice ${number} through ${gateway}`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) =>
+    `Paying invoice ${number} through ${gateway} failed: ${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `Could not charge ${format.money(amount)} for invoice ${number} to ${gateway}${method === "" ? "" : ` (${method})`}: ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `The refund ${refund} of payment ${payment} through ${gateway} failed: ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>

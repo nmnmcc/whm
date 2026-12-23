@@ -511,6 +511,10 @@ It charges what a customer owes: renewals, and invoices that staff wrote. It doe
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.
 
+What came of each attempt to pay stands in the log of the invoice, which the [API](api.md) gives with everything else that
+happened to it: when a customer went on to a provider, which kept payment method was charged with how much, by whom, and what
+the provider said if it failed. A customer reads only that the latest attempt failed, and with which payment method.
+
 Each charge tells the provider who started it, as banks want to know: the customer, who pays an invoice on its page with
 a kept payment method, or you, when wsctl charges by itself or staff charge one.
 [Integrations](integrations.md#payment-providers) says what each provider is told. A mandate kept at Mollie is charged

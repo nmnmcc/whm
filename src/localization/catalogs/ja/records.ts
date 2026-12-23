@@ -190,8 +190,12 @@ export const activity: Messages["activity"] = (format) => ({
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を返金`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を残高に振替`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) =>
-    `${gateway} による請求書 ${number} の自動決済に失敗：${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `${gateway} で請求書 ${number} の支払い（${format.money(amount)}）を開始`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) =>
+    `${gateway} による請求書 ${number} の支払いに失敗：${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `${gateway}${method === "" ? "" : `（${method}）`} による請求書 ${number}（${format.money(amount)}）の自動決済に失敗：${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `${gateway} による支払い ${payment} の返金（${refund}）に失敗：${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>

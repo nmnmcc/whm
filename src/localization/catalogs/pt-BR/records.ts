@@ -192,8 +192,12 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} reembolsado`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} convertido em crédito`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) =>
-    `Falha na cobrança da fatura ${number} via ${gateway}: ${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `Início do pagamento de ${format.money(amount)} da fatura ${number} via ${gateway}`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) =>
+    `Falha no pagamento da fatura ${number} via ${gateway}: ${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `Falha na cobrança de ${format.money(amount)} da fatura ${number} via ${gateway}${method === "" ? "" : ` (${method})`}: ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `Falha no reembolso ${refund} do pagamento ${payment} via ${gateway}: ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>

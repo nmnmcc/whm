@@ -42,6 +42,14 @@ const InvoiceLine = Schema.Struct({
   fields: Schema.Array(Printed),
 });
 
+/** An attempt to pay that failed. What the provider said about it is for staff. */
+const PaymentFailure = Schema.Struct({
+  at: Schema.DateTimeUtc,
+  gateway: Schema.String,
+  /** The name of the kept payment method, or empty if none was charged. */
+  method: Schema.String,
+});
+
 /** An invoice as its customer sees it, and what corrects it. All amounts are in the currency of the total. */
 export const InvoiceView = Schema.Struct({
   ...InvoiceEntry.fields,
@@ -70,6 +78,8 @@ export const InvoiceView = Schema.Struct({
   notes: Schema.String,
   /** Nothing unless it is unpaid. */
   ways: Schema.NullOr(WaysToPay),
+  /** The latest attempt to pay it that failed. Nothing unless it is to be paid now. */
+  failure: Schema.NullOr(PaymentFailure),
   /** The latest payment of several invoices at once that it can be paid with, as long as it is unpaid. */
   together: Schema.NullOr(JointPaymentId),
   /** What its e-invoice is, if it has one. One for an account that receives the PDF alone is for staff. */

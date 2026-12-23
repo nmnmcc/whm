@@ -201,7 +201,12 @@ export const Activity = Schema.TaggedUnion({
   TransactionEdited: { reference: Text },
   /** Several invoices can be paid at once. */
   InvoicesGathered: { invoices: Text, amount: Money },
-  ChargeFailed: { ...Invoice, gateway: Text, reason: Text },
+  /** Somebody went on to pay at a provider, which tells later what came of it. */
+  PaymentBegun: { ...Invoice, gateway: Text, amount: Money },
+  /** What was tried at a provider did not go through, as it says itself. */
+  PaymentFailed: { ...Invoice, gateway: Text, reason: Text },
+  /** The kept payment method has its name. A bank debit that failed later than it was made has none. */
+  ChargeFailed: { ...Invoice, gateway: Text, method: Text, amount: Money, reason: Text },
   /**
    * A refund that the provider took has failed after all. What was booked for it stays. The provider's reference of the
    * refund tells one failure that it repeats from another.
