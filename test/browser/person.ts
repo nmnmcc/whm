@@ -1,6 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
-import { Array, Cause, Effect, pipe, Schedule, String } from "effect";
+import { Array, Cause, Effect, pipe, Schedule, String, Struct } from "effect";
 import {
   type Browser,
   type BrowserContext,
@@ -28,10 +28,14 @@ export const visitor = (browser: Browser, options: BrowserContextOptions) =>
     (context) => asked(() => context.close()),
   );
 
+/**
+ * A page of somebody, which closes once nobody looks at it any more. Nobody waits for that: a browser that is asked to
+ * close a page in the moment in which it shows another document may never answer, and then the page goes with its visitor.
+ */
 export const opened = (context: BrowserContext) =>
   Effect.acquireRelease(
     asked(() => context.newPage()),
-    (page) => asked(() => page.close()),
+    (page) => Effect.sync(() => void page.close()),
   );
 
 /** Signs in as the page does, which solves the puzzle that it is answered with first. */
@@ -97,21 +101,33 @@ new MutationObserver(() => { window.wsctlChanged = performance.now(); })
   .observe(document, { subtree: true, childList: true, attributes: true, characterData: true });`;
 
 /**
- * Whether the page has stayed as it is for a while, and nothing moves in time but what moves for ever, such as a sign
- * that something is loading. What moves with the scrolling waits for someone to scroll. A dialog begins to fade in only
- * after the page has been idle for a moment.
+ * When the page last changed, if it has stayed as it is for a while and nothing moves in time but what moves for ever,
+ * such as a sign that something is loading. What moves with the scrolling waits for someone to scroll. A dialog begins
+ * to fade in only after the page has been idle for a moment.
  */
-const isStill = `performance.now() - window.wsctlChanged > 300 && document.getAnimations().every((animation) =>
+const stillSince = `performance.now() - window.wsctlChanged > 300 && document.getAnimations().every((animation) =>
   animation.playState !== "running" || animation.timeline !== document.timeline
-    || animation.effect?.getTiming().iterations === Infinity)`;
+    || animation.effect?.getTiming().iterations === Infinity) ? window.wsctlChanged : null`;
 
+/** Waits until the page is still, and says since when. One that never is has nothing to say after a while. */
 export const settled = Effect.fnUntraced(function* (page: Page) {
   yield* asked(() => page.evaluate(watchChanges));
-  // A page that never stops changing is looked at as it is after a while.
-  yield* asked(() => page.evaluate(isStill)).pipe(
-    Effect.repeat({ while: (still) => still !== true, schedule: Schedule.spaced("50 millis"), times: 200 }),
+  return yield* asked(() => page.evaluate(stillSince)).pipe(
+    Effect.repeat({ while: (since) => since === null, schedule: Schedule.spaced("50 millis"), times: 200 }),
   );
 });
+
+/**
+ * What someone sees who looks at the page for longer than a moment. What is told in passing may begin to leave
+ * meanwhile, and is half gone then, so they look again if anything has changed.
+ */
+const inStillness = <A>(page: Page, look: () => Promise<A>) =>
+  Effect.gen(function* () {
+    const since = yield* settled(page);
+    const seen = yield* asked(look);
+    const changed = yield* asked(() => page.evaluate("window.wsctlChanged"));
+    return { seen, isBlurred: since !== null && since !== changed };
+  }).pipe(Effect.repeat({ while: ({ isBlurred }) => isBlurred, times: 5 }), Effect.map(Struct.get("seen")));
 
 /** These are meant to be moved sideways: figures to compare, code, and a line of tabs, chips or heads of columns. */
 const moved =
@@ -259,11 +275,12 @@ const ofPrograms = {
  * does not fit on a small screen. It stays narrow.
  */
 export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "mail" | "page" = "page") {
-  // Axe names a field only by what can be seen of its label, and a dialog that is still opening shows nothing yet.
-  yield* settled(page);
   // What a frame shows is looked at as a page of its own, or is a mail, in which no script runs.
   const rules = kind === "mail" ? ofPrograms : {};
-  const { violations } = yield* asked(() => new AxeBuilder({ page }).options({ iframes: false, rules }).analyze());
+  // Axe names a field only by what can be seen of its label, and a dialog that is still opening shows nothing yet.
+  const { violations } = yield* inStillness(page, () =>
+    new AxeBuilder({ page }).options({ iframes: false, rules }).analyze(),
+  );
   // The name of an icon that the font lacks is drawn as a word, which is wider than any icon.
   const words = yield* asked(() =>
     page
