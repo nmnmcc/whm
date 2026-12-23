@@ -152,7 +152,7 @@ fieldset.field:has(> .field),
 
   & > legend {
     margin: 0;
-    font-size: var(--size-16);
+    font: 700 var(--size-16) var(--face);
   }
 }
 .field-label {
