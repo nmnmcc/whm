@@ -17,13 +17,14 @@ export const setup: StaffTexts["setup"] = {
   hub: {
     find: "設定を検索",
     groups: {
-      company: "会社とメンバー",
-      look: "外観と文言",
-      money: "お金と税金",
-      delivery: "サービスの提供",
-      contact: "メールとサポート",
-      security: "セキュリティとアクセス",
-      keeping: "ファイルとバックアップ",
+      connections: "接続",
+      company: "会社",
+      look: "外観",
+      money: "請求と入金",
+      delivery: "提供",
+      security: "セキュリティ",
+      contact: "連絡",
+      keeping: "保存",
     },
     about: {
       FirstSteps: "顧客が注文できるようになるまでに残っている作業。",
@@ -288,9 +289,9 @@ export const setup: StaffTexts["setup"] = {
     choose: "ファイルを選択",
     replace: "置き換える",
     palette: {
-      tonalSpot: "落ち着いた",
-      fidelity: "元の色に近い",
-      vibrant: "鮮やか",
+      close: "元の色に近い",
+      calm: "落ち着いた",
+      vivid: "鮮やか",
       neutral: "ほぼグレー",
     },
     corners: {

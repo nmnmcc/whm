@@ -4,12 +4,12 @@ import { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Choice } from "#components/Choice";
+import { SelectField } from "#components/Control";
 import { nameLanguages } from "#components/domain/NameLanguages";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { Badge, type Mood } from "#components/Show";
+import { Status, type Mood } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -65,7 +65,7 @@ const labelMoods: Readonly<Record<ExtensionLabel, Mood>> = { hot: "warn", new: "
 
 /** What draws attention to an extension. */
 const LabelBadge = <M>(h: Html.H<M>, { messages: { vocabulary } }: Wording, label: ExtensionLabel | null) =>
-  label !== null && Badge(h, labelMoods[label], vocabulary.extensionLabel[label]);
+  label !== null && Status(h, labelMoods[label], vocabulary.extensionLabel[label]);
 
 /** What each extension costs for a year, or for the shortest time that it can be had. */
 export const PriceList = <M>(
@@ -104,7 +104,6 @@ export const PriceList = <M>(
         column(domain.renew, "renew"),
         {
           name: domain.late.title,
-          needsName: true,
           cell: ({ late }) =>
             Array.isReadonlyArrayEmpty(late)
               ? domain.late.none
@@ -168,7 +167,7 @@ export const Finds = <M, C extends View.Children<M>[number]>(
             h.span
               .class("row")
               .children(
-                Badge(h, moods[state], texts.domain.states[state]),
+                Status(h, moods[state], texts.domain.states[state]),
                 state === "available" && extension !== null && LabelBadge(h, words, extension.label),
               ),
             state === "misfit" &&
@@ -251,16 +250,14 @@ export const TermChoice = <M>(
             // Where there is only one, there is nothing to choose.
             Option.filter(({ terms }) => terms.length > 1),
             Option.map(({ currency, terms }) =>
-              Choice(h, {
-                props: {
-                  label: texts.domain.years,
-                  options: termChoices(words, texts, currency, terms),
-                  value: `${years}`,
-                },
-                onEmit: {
-                  Picked: ({ value }) => Option.getOrUndefined(Option.map(Number.parse(value), chosen)),
-                  Typed: () => undefined,
-                },
+              SelectField(h, words, {
+                id: `years-${name}`,
+                name: `years-${name}`,
+                label: texts.domain.years,
+                options: termChoices(words, texts, currency, terms),
+                value: `${years}`,
+                isRequired: true,
+                onPick: (value) => Option.getOrUndefined(Option.map(Number.parse(value), chosen)),
               }),
             ),
           ),

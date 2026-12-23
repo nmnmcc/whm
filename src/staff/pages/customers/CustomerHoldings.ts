@@ -117,20 +117,17 @@ export const CustomerHoldings = Html.component({
                     first: { name: titles.Service },
                     columns: [
                       {
-                        name: sales.state,
-                        isBeside: true,
-                        cell: (row, { status }) => ServiceBadge(row, words, status),
-                      },
-                      {
                         name: sales.nextDue,
-                        needsName: true,
                         cell: (row, { nextDue }) => (nextDue === null ? null : Day(row, words, nextDue)),
                       },
-                      { name: messages.common.payMethods.way, needsName: true, cell: (_, { gateway }) => way(gateway) },
+                      { name: messages.common.payMethods.way, cell: (_, { gateway }) => way(gateway) },
                       {
                         name: own.sparedUntil,
-                        needsName: true,
                         cell: (row, { spareUntil }) => (spareUntil === null ? null : Day(row, words, spareUntil)),
+                      },
+                      {
+                        name: sales.state,
+                        cell: (row, { status }) => ServiceBadge(row, words, status),
                       },
                       {
                         name: sales.price,
@@ -155,9 +152,9 @@ export const CustomerHoldings = Html.component({
                     href: ({ id }) => StaffRoute.Domain.href({ params: { id } }),
                     first: { name: titles.Domain },
                     columns: [
-                      { name: sales.state, isBeside: true, cell: (row, { status }) => DomainBadge(row, words, status) },
-                      { name: sales.nextDue, needsName: true, cell: (row, { nextDue }) => Day(row, words, nextDue) },
-                      { name: messages.common.payMethods.way, needsName: true, cell: (_, { gateway }) => way(gateway) },
+                      { name: sales.nextDue, cell: (row, { nextDue }) => Day(row, words, nextDue) },
+                      { name: messages.common.payMethods.way, cell: (_, { gateway }) => way(gateway) },
+                      { name: sales.state, cell: (row, { status }) => DomainBadge(row, words, status) },
                       {
                         name: sales.price,
                         isNumber: true,

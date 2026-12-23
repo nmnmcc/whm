@@ -86,7 +86,6 @@ export const ProjectFiles = Html.component({
             },
             {
               name: own.added,
-              needsName: true,
               cell: (file) =>
                 h.div(Moment(h, words, file.createdAt), h.div.class("faint small").children(file.admin?.name)),
             },
@@ -99,7 +98,7 @@ export const ProjectFiles = Html.component({
                   props: {
                     subject: { id, fileId: file.id },
                     label: messages.common.remove,
-                    look: "plain",
+                    look: "text",
                     doubt: { question: own.removeQuestion(file.name), consequence: own.removeConsequence },
                   },
                 }),

@@ -1,5 +1,5 @@
 /** What can be done with one message of a ticket. */
-import { Array, Schema } from "effect";
+import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -56,35 +56,32 @@ export const MessageMenu = Html.component({
         props: {
           subject: { id: ticketId, replyId: reply.id },
           label,
-          entries: Array.filter(
-            [
-              mayChange && {
-                label: words.messages.common.edit,
-                icon: "edit",
-                href: StaffRoute.Ticket.href({ params, search: { reply: reply.id } }),
+          entries: [
+            mayChange && {
+              label: words.messages.common.edit,
+              icon: "edit",
+              href: StaffRoute.Ticket.href({ params, search: { reply: reply.id } }),
+            },
+            mayChange &&
+              !isOnly && {
+                label: own.splitHere,
+                icon: "copy",
+                href: StaffRoute.SplitTicket.href({ params, search: { reply: reply.id } }),
               },
-              mayChange &&
-                !isOnly && {
-                  label: own.splitHere,
-                  icon: "call_split",
-                  href: StaffRoute.SplitTicket.href({ params, search: { reply: reply.id } }),
-                },
-              reply.mail !== null &&
-                visit.sees("IncomingMails") && {
-                  label: own.whole,
-                  icon: "mail",
-                  href: StaffRoute.IncomingMails.href({ search: { open: reply.mail } }),
-                },
-              !reply.held && {
-                name: "remove",
-                label: words.messages.common.remove,
-                icon: "delete",
-                isBad: true,
-                doubt: { question: own.removeReply, consequence: own.removeReplyConsequence },
+            reply.mail !== null &&
+              visit.sees("IncomingMails") && {
+                label: own.whole,
+                icon: "mail",
+                href: StaffRoute.IncomingMails.href({ search: { open: reply.mail } }),
               },
-            ],
-            (entry) => entry !== false,
-          ),
+            !reply.held && {
+              name: "remove",
+              label: words.messages.common.remove,
+              icon: "delete",
+              isBad: true,
+              doubt: { question: own.removeReply, consequence: own.removeReplyConsequence },
+            },
+          ],
         },
       });
     },

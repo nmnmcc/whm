@@ -2,11 +2,11 @@
  * A mail to write: its subject and its text, and above them all that can be
  * put into them by a press. Whoever types a brace chooses from the same.
  */
-import { ChipSet, ChipSetItem } from "@nmnmcc/material/Chip";
 import { Array, Option, pipe, Record, Schema, String } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { inserted, type Selection } from "#components/Insertion";
 import { Language } from "#domain/Language";
 import { Draft } from "#domain/Message";
@@ -225,16 +225,16 @@ export const MailSheet = Html.component({
     const wrong = Array.filter([says.subject.problem, says.body.problem], (problem) => problem !== null);
     return h.div.class("stack").children(
       Array.isReadonlyArrayNonEmpty(insertable) &&
-        ChipSet(h, {
-          props: {
-            label: own.insert,
-            layout: "scroll",
-            chips: Array.map(insertable, ({ label, variable }) =>
-              ChipSetItem.Assist({ value: variable, label, icon: "add" }),
+        h.div
+          .class("insertions")
+          .attrs({ role: "group", "aria-label": own.insert })
+          .children(
+            ...Array.map(insertable, ({ label, variable }) =>
+              Button(h, { label, icon: "add", look: "text", onPress: Message.Pressed({ value: variable }) }).key(
+                variable,
+              ),
             ),
-          },
-          onEmit: (event) => (event._tag === "Pressed" ? Message.Pressed({ value: event.value }) : undefined),
-        }),
+          ),
       h.div.class("letter").children(
         h.label.class("letter-subject").children(
           h.span(starred(own.subject, "subject")),

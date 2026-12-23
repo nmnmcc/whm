@@ -1,12 +1,12 @@
 /** The products of a section, side by side. */
-import { LinkButton } from "@nmnmcc/material/Button";
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Record } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
+import { Icon } from "#components/Icon";
 import { foreign, Prose } from "#components/Prose";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { Currency } from "#domain/Money";
 import type { Offer, StoreGroup, StoreProduct } from "#domain/Store";
@@ -48,7 +48,7 @@ type Traits = StoreProduct["traits"];
 
 /** How much something has of a trait, or whether it has it at all. The signs are read out as words. */
 const Had = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, had: Option.Option<Traits[number]["value"]>) => {
-  const sign = (drawn: View.Content<M>, said: string) => h.dd(drawn, h.span.class("hidden").children(said));
+  const sign = (drawn: View.Content<M>, said: string) => h.dd(drawn, h.span.class("unseen").children(said));
   return Option.match(had, {
     onNone: () => sign(h.span.attr("aria-hidden", "true").children("–"), texts.without),
     onSome: (value) =>
@@ -127,7 +127,7 @@ export const Shelf = <M>(
               .class("row")
               .children(
                 heading(h.span.attr("lang", foreign(words, name)).children(name.text)),
-                isRecommended && Badge(h, "good", recommendation.text?.text ?? texts.recommended),
+                isRecommended && Status(h, "good", recommendation.text?.text ?? texts.recommended),
               ),
             h.div
               .attr("lang", foreign(words, description))
@@ -141,7 +141,7 @@ export const Shelf = <M>(
               ...Limits(h, words, texts, product),
             ),
             isSoldOut
-              ? h.p(Badge(h, "quiet", texts.soldOut))
+              ? h.p(Status(h, "quiet", texts.soldOut))
               : h.p(
                   LinkButton(h, {
                     label: texts.choose(name.text),

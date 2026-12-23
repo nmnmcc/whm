@@ -146,6 +146,7 @@ export const sales: StaffTexts["sales"] = {
     consequence: "注文は残り、対応する標準の状態のままになります。",
   },
   order: {
+    source: "申し込み元",
     title: (number: string) => `注文 ${number}`,
     notes: "ご注文時のメッセージ",
     accept: "注文を承認する",
@@ -255,6 +256,7 @@ export const sales: StaffTexts["sales"] = {
     search: "ドメインまたはユーザー名",
   },
   service: {
+    account: "アカウント",
     since: "利用開始日",
     options: "オプション",
     suspended: (name: string) => `停止中：${name}`,
@@ -411,6 +413,7 @@ export const sales: StaffTexts["sales"] = {
     taken: "レジストラの情報を記録に反映しました。",
   },
   domain: {
+    renewal: "更新",
     autoRenew: "自動更新",
     isOn: "有効",
     isOff: "無効",
@@ -469,6 +472,7 @@ export const sales: StaffTexts["sales"] = {
     languageHint: "登録時にレジストリへ伝えられます。一部のレジストリが必要とします。",
     noLanguage: "指定しない",
     registry: {
+      title: "レジストリ",
       edit: "レジストリに伝える情報を変更",
       hint: "登録済みのドメインの場合、変更はすぐにレジストラに送られます。",
       fixed: (names: string) =>

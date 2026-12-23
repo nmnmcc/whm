@@ -85,7 +85,7 @@ export const Balances = Html.component({
             Loaded(h, words, h.queries.balances, (all) =>
               Array.isReadonlyArrayNonEmpty(all)
                 ? h.div.class("stack stack-l").children(...Array.map(all, provider))
-                : Empty(h, { icon: "account_balance", text: own.none }),
+                : Empty(h, { text: own.none }),
             ),
           ),
       });

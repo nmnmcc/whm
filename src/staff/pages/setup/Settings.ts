@@ -1,6 +1,4 @@
 /** The business rules of the operator, one section at a time. */
-import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
-import { Ripple } from "@nmnmcc/material/Ripple";
 import { Array, Match, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema, type View } from "effect/ui";
@@ -10,6 +8,7 @@ import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
+import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
@@ -813,20 +812,15 @@ export const Settings = Html.component({
                     ...Struct.pick(values, ["taxCompound", "taxInclusive", "taxPerLine"]),
                   },
                 }),
-              List(h, { label: own.also, variant: "segmented" }).children(
-                ...Array.map(
-                  [
-                    { name: "TaxRules", icon: "rule", href: StaffRoute.TaxRules.href() },
-                    { name: "Authorities", icon: "account_balance", href: StaffRoute.Authorities.href() },
-                  ] as const,
-                  ({ href, icon, name }) =>
-                    ListItemLink(h, {
-                      headline: titles[name],
-                      supportingText: setup.hub.about[name],
-                      leading: [ListIcon(h, icon)],
-                      href,
-                    }).key(name),
-                ),
+              Lines(
+                h,
+                own.also,
+                Array.map(["TaxRules", "Authorities"] as const, (tag) => ({
+                  key: tag,
+                  name: titles[tag],
+                  about: setup.hub.about[tag],
+                  href: StaffRoute[tag].href(),
+                })),
               ),
             ),
           ),
@@ -856,15 +850,14 @@ export const Settings = Html.component({
                         return h.div.class("stack").children(
                           groups.length > few &&
                             h.nav
-                              .class("row contents")
+                              .class("views")
                               .attr("aria-label", own.contents)
                               .children(
                                 ...Array.map(groups, (name) =>
                                   h.a
                                     .key(name)
-                                    .class("chip md-interactive")
                                     .attr("href", `#${anchorOf(name)}`)
-                                    .children(Ripple(h), own.groups[name]),
+                                    .children(own.groups[name]),
                                 ),
                               ),
                           h.div

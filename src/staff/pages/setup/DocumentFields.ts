@@ -1,8 +1,8 @@
 /** The fields for how invoices and quotes look on paper. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import type * as Fields from "#components/Fields";
 import { PaperChoice } from "#domain/Documents";
 import type { Language } from "#domain/Language";
@@ -58,8 +58,7 @@ export const SampleDocument = <M>(
   h.div.class("row").children(
     LinkButton(h, {
       label: documents.sample,
-      icon: "picture_as_pdf",
-      color: "tonal",
+      icon: "download",
       href: addressIn(site, addresses.staffDocuments.sample({ query: { language } })),
     }).attrs({ rel: "external", download: "" }),
     h.p.class("faint").children(documents.sampleHint),

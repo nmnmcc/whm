@@ -1,11 +1,11 @@
 /** Where everyone begins: visitors with what there is, and customers with what needs them now. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Brief } from "#components/Brief";
+import { LinkButton } from "#components/Button";
 import { Page } from "#components/Page";
 import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Moment } from "#components/Show";
@@ -154,9 +154,8 @@ export const Home = Html.component({
             h.div
               .class("row")
               .children(
-                LinkButton(h, { label: titles.Help, color: "outlined", href: CustomerRoute.Help.href() }),
-                mayWrite &&
-                  LinkButton(h, { label: titles.NewTicket, color: "outlined", href: CustomerRoute.NewTicket.href() }),
+                LinkButton(h, { label: titles.Help, href: CustomerRoute.Help.href() }),
+                mayWrite && LinkButton(h, { label: titles.NewTicket, href: CustomerRoute.NewTicket.href() }),
               ),
           );
 

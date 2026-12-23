@@ -1,13 +1,13 @@
 /** The invoices of the account, with what is still to be paid. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Day, Pager } from "#components/Show";
+import { Status, Day, Pager } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -67,7 +67,6 @@ export const Invoices = Html.component({
                     LinkButton(h, {
                       label: own.together,
                       href: CustomerRoute.GatherInvoices.href(),
-                      color: "outlined",
                     }),
                   ),
                 Table(h, words, {
@@ -82,7 +81,7 @@ export const Invoices = Html.component({
                           .class("row")
                           .children(
                             h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(number),
-                            isProforma && Badge(h, "quiet", vocabulary.documentKind.proforma),
+                            isProforma && Status(h, "quiet", vocabulary.documentKind.proforma),
                           ),
                     },
                     {
@@ -90,8 +89,8 @@ export const Invoices = Html.component({
                       cell: ({ hold, status }) =>
                         hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
                     },
-                    { name: document.invoicedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
-                    { name: document.dueOn, needsName: true, cell: ({ dueOn }) => Day(h, words, dueOn) },
+                    { name: document.invoicedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
+                    { name: document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
                     { name: document.total, cell: ({ total }) => words.format.money(total), isNumber: true },
                     {
                       name: null,

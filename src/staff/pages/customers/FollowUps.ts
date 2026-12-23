@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Moment } from "#components/Show";
+import { Status, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -57,13 +57,12 @@ export const FollowUps = Html.component({
                   { name: own.moment, cell: ({ moment }) => own.when[moment._tag](format.count(moment.days)) },
                   {
                     name: campaigns.state,
-                    cell: ({ enabled }) => (enabled ? Badge(h, "good", own.enabled) : Badge(h, "quiet", own.off)),
+                    cell: ({ enabled }) => (enabled ? Status(h, "good", own.enabled) : Status(h, "quiet", own.off)),
                   },
-                  { name: own.sent, cell: ({ sent }) => format.number(sent), isNumber: true, needsName: true },
+                  { name: own.sent, cell: ({ sent }) => format.number(sent), isNumber: true },
                   {
                     name: own.last,
                     cell: ({ lastSentAt }) => (lastSentAt === null ? null : Moment(h, words, lastSentAt)),
-                    needsName: true,
                   },
                 ],
               }),

@@ -161,7 +161,7 @@ export const Roles = Html.component({
                             props: {
                               label: own.arrange,
                               href: StaffRoute.Roles.href({ search: { arrange: id } }),
-                              look: "plain",
+                              look: "text",
                               needs: "admins.change",
                             },
                           }),
@@ -171,7 +171,7 @@ export const Roles = Html.component({
                               props: {
                                 subject: id,
                                 label: common.remove,
-                                look: "plain",
+                                look: "text",
                                 doubt: { question: catalog.question(name), consequence: catalog.consequence },
                               },
                             }),

@@ -1,16 +1,17 @@
 /** Leads from an empty installation to the first customer. What is there says by itself which steps are done. */
-import { List, ListIcon, ListItem, ListItemLink } from "@nmnmcc/material/List";
-import { LinearProgress } from "@nmnmcc/material/Progress";
 import { Array, Option, Schema } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Meter } from "#components/Control";
 import { Front } from "#components/Front";
+import type { IconName } from "#components/Icon";
+import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
-import { Badge } from "#components/Show";
-import { type Wording, Words } from "#components/Words";
+import { Status } from "#components/Show";
+import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { isRequired, RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
 import { MailAccountId } from "#domain/Ids";
@@ -24,7 +25,7 @@ import { GetFirstSteps } from "./Counts.ts";
 import { CompanyStep, MailStep, PaymentStep } from "./StepForms.ts";
 
 interface Place {
-  readonly icon: string;
+  readonly icon: IconName;
   /** Whoever may not open this page has nothing to do there either. */
   readonly tag: StaffRoute["_tag"];
   /** Where the step is done, or, once it is, where there is what came of it. */
@@ -37,37 +38,37 @@ const here = (step: RequiredStep) => () => StaffRoute.FirstSteps.href({ search: 
 const places: Readonly<Record<Step, Place>> = {
   company: { icon: "domain", tag: "Settings", href: here("company") },
   security: { icon: "shield", tag: "Security", href: () => StaffRoute.Security.href() },
-  mail: { icon: "outgoing_mail", tag: "MailAccounts", href: here("mail") },
+  mail: { icon: "send", tag: "MailAccounts", href: here("mail") },
   taxes: {
     icon: "percent",
     tag: "Settings",
     href: () => StaffRoute.Settings.href({ params: { section: "taxes" } }),
   },
   currencies: {
-    icon: "currency_exchange",
+    icon: "currency",
     tag: "Currencies",
     href: (isDone) => StaffRoute.Currencies.href(isDone ? {} : { search: { edit: "new" } }),
   },
-  payment: { icon: "credit_card", tag: "Gateways", href: here("payment") },
+  payment: { icon: "payment", tag: "Gateways", href: here("payment") },
   server: {
-    icon: "dns",
+    icon: "server",
     tag: "Servers",
     href: (isDone) => (isDone ? StaffRoute.Servers : StaffRoute.NewServer).href(),
   },
   product: {
-    icon: "sell",
+    icon: "coupon",
     tag: "Products",
     href: (isDone) => (isDone ? StaffRoute.Products.href() : here("product")()),
   },
-  registrar: { icon: "travel_explore", tag: "Registrars", href: () => StaffRoute.Registrars.href() },
-  extensions: { icon: "language", tag: "Extensions", href: () => StaffRoute.Extensions.href() },
+  registrar: { icon: "domain", tag: "Registrars", href: () => StaffRoute.Registrars.href() },
+  extensions: { icon: "domain", tag: "Extensions", href: () => StaffRoute.Extensions.href() },
   colleagues: {
-    icon: "group_add",
+    icon: "team",
     tag: "Admins",
     href: (isDone) => StaffRoute.Admins.href(isDone ? {} : { search: { edit: "new" } }),
   },
   order: {
-    icon: "shopping_bag",
+    icon: "order",
     tag: "Orders",
     href: (isDone) => (isDone ? StaffRoute.Orders : CustomerRoute.Store).href(),
   },
@@ -86,28 +87,31 @@ const Steps = <M>(
   steps: ReadonlyArray<StepState>,
 ) => {
   const { first: own } = texts.health;
-  // The segments stand out on the surface of a card.
-  const lines = List(h, { label, variant: "segmented" }).children(
-    ...Array.map(steps, ({ isDone, step }) => {
+  return Lines(
+    h,
+    label,
+    Array.map(steps, ({ isDone, step }) => {
       const { href, icon, tag } = places[step];
       const { text, title } = own.step[step];
-      const line = { headline: title, supportingText: text, leading: [ListIcon(h, icon)] };
-      const state = isDone ? Badge(h, "good", own.done) : isRequired(step) && Badge(h, "warn", own.open);
-      return visit.sees(tag)
-        ? ListItemLink(h, { ...line, trailing: [state, ListIcon(h, "chevron_right")], href: href(isDone) }).key(step)
-        : ListItem(h, { ...line, trailing: [state] }).key(step);
+      return {
+        key: step,
+        name: title,
+        about: text,
+        icon,
+        href: visit.sees(tag) ? href(isDone) : undefined,
+        end: isDone ? Status(h, "good", own.done) : isRequired(step) && Status(h, "warn", own.open),
+      };
     }),
   );
-  return h.div.class("card").children(lines);
 };
 
 /** The steps that are still to be done, on the page of all that is set up, until none is left. */
 export const OpenSteps = <M>(
   h: Html.H<M>,
-  reads: { readonly texts: StaffTexts; readonly visit: Seeing; readonly words: Wording },
+  reads: { readonly texts: StaffTexts; readonly visit: Seeing },
   steps: ReadonlyArray<StepState>,
 ) => {
-  const { texts, words } = reads;
+  const { texts } = reads;
   const { first: own } = texts.health;
   const left = stepsLeft(steps);
   return (
@@ -115,7 +119,6 @@ export const OpenSteps = <M>(
     Part(
       h,
       { title: texts.titles.FirstSteps, more: h.a.attr("href", StaffRoute.FirstSteps.href()).children(own.all) },
-      h.p.class("notice").children(own.left(words.format.count(left.length))),
       Steps(
         h,
         reads,
@@ -172,13 +175,7 @@ export const FirstSteps = Html.component({
               const { length: all } = RequiredStep.literals;
               return h.div.class("stack stack-l").children(
                 h.div.class("stack").children(
-                  h.p.class("notice").children(says),
-                  LinearProgress(h, {
-                    label: titles.FirstSteps,
-                    value: all - left.length,
-                    max: all,
-                    valueText: says,
-                  }),
+                  Meter(h, { label: says, value: all - left.length, most: all }),
                   Steps(
                     h,
                     h.reads,

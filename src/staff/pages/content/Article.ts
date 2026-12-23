@@ -8,7 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Facts, Moment } from "#components/Show";
+import { Status, Facts, Moment } from "#components/Show";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
@@ -101,7 +101,7 @@ export const Article = Html.component({
                     ? h.a
                         .attrs({ href: CustomerRoute.Article.href({ params: { id } }), rel: "external" })
                         .children(own.look)
-                    : Badge(h, "quiet", words.messages.vocabulary.readers[readers]),
+                    : Status(h, "quiet", words.messages.vocabulary.readers[readers]),
                 ),
               h.div.class("beside").children(
                 Loaded(h, words, h.queries.categories, (categories) =>

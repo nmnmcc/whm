@@ -11,7 +11,7 @@ import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Pager } from "#components/Show";
+import { Status, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { TodoId } from "#domain/Ids";
@@ -191,11 +191,11 @@ export const Todos = Html.component({
                           h.div(
                             format.day(dueOn),
                             dueOn < words.today && status !== "done" && " ",
-                            dueOn < words.today && status !== "done" && Badge(h, "bad", own.late),
+                            dueOn < words.today && status !== "done" && Status(h, "bad", own.late),
                           ),
                       },
                       { name: own.assignee, cell: ({ assignee }) => assignee?.name ?? own.nobody },
-                      { name: own.status, cell: ({ status }) => Badge(h, moods[status], own.names[status]) },
+                      { name: own.status, cell: ({ status }) => Status(h, moods[status], own.names[status]) },
                       {
                         name: null,
                         cell: ({ id, title }) =>
@@ -204,7 +204,7 @@ export const Todos = Html.component({
                             props: {
                               subject: id,
                               label: common.remove,
-                              look: "plain",
+                              look: "text",
                               doubt: { question: own.question(title), consequence: own.consequence },
                             },
                           }),

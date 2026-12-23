@@ -87,7 +87,7 @@ export const DomainFindings = Html.component({
                                 subject: { id, work: "sync" },
                                 label: own.take,
                                 success: own.taken,
-                                look: "plain",
+                                look: "text",
                               },
                             }),
                     },

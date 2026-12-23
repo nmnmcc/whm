@@ -66,7 +66,7 @@ export const Authorities = Html.component({
                 Accounts(h, texts, accounts, {
                   label: ({ label }) => words.translate(label),
                   about: ({ about }) => words.translate(about),
-                  icon: "account_balance",
+                  icon: "currency",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Authorities.href({ search: { edit } }),
                   form: (account) => {

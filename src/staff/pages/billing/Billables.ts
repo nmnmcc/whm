@@ -88,7 +88,7 @@ export const Billables = Html.component({
                             props: {
                               subject,
                               label: own.invoiceNow,
-                              look: "primary",
+                              look: "main",
                               doubt: {
                                 question: own.invoiceQuestion(words.format.count(subject.length)),
                                 consequence: own.invoiceConsequence,
@@ -109,11 +109,10 @@ export const Billables = Html.component({
                     first: { name: titles.Billable },
                     columns: [
                       { name: titles.Customer, cell: (row, { customer }) => CustomerLink(row, words, visit, customer) },
-                      { name: own.plan, needsName: true, cell: (_, { plan }) => planText({ texts, words }, plan) },
+                      { name: own.plan, cell: (_, { plan }) => planText({ texts, words }, plan) },
                       {
                         name: own.cost,
                         isNumber: true,
-                        isBeside: true,
                         cell: (_, { cost }) => words.format.money(cost),
                       },
                     ],

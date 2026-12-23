@@ -101,7 +101,7 @@ export const Panel = Html.component({
         may.has("unsuspend") &&
         WorkButton(h, {
           key: "unsuspend",
-          props: { subject: { id, work: { _tag: "Unsuspend" } }, label: own.unsuspend, look: "primary" },
+          props: { subject: { id, work: { _tag: "Unsuspend" } }, label: own.unsuspend, look: "main" },
         });
       // Whoever suspends a service once more gives another reason for it.
       const suspending = () =>
@@ -115,7 +115,7 @@ export const Panel = Html.component({
             may.has("create") &&
               WorkButton(h, {
                 key: "create",
-                props: { subject: { id, work: { _tag: "Create" } }, label: own.activate, look: "primary" },
+                props: { subject: { id, work: { _tag: "Create" } }, label: own.activate, look: "main" },
               }),
             unsuspending(),
             suspending(),
@@ -141,7 +141,7 @@ export const Panel = Html.component({
               may.has("create") &&
                 WorkButton(h, {
                   key: "create",
-                  props: { subject: { id, work: { _tag: "Create" } }, label: own.create, look: "primary" },
+                  props: { subject: { id, work: { _tag: "Create" } }, label: own.create, look: "main" },
                 }),
               unsuspending(),
               may.has("login") &&

@@ -1,6 +1,7 @@
 /** What a program can do, in the calls that it takes. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array } from "effect";
+
+import { LinkButton } from "#components/Button";
 
 import { entries } from "../Manual.ts";
 import { calls } from "../Reference.ts";
@@ -33,7 +34,7 @@ const steps = [
 
 export const Program: Section = (h, to, { format, words: { api } }) =>
   h.section
-    .class("calm program")
+    .class("program")
     .children(
       h.div
         .class("program-title")
@@ -41,7 +42,7 @@ export const Program: Section = (h, to, { format, words: { api } }) =>
           h.h2.class("poster").children(api.title),
           h.p.class("lead").children(api.about),
           h.p.class("program-calls").children(api.calls(format.count(calls))),
-          LinkButton(h, { label: api.read, color: "tonal", icon: "search", href: to(entries.api) }),
+          LinkButton(h, { label: api.read, icon: "search", href: to(entries.api) }),
         ),
       h.ol
         .class("terminal steps")

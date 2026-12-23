@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -123,7 +124,7 @@ export const ServiceForms = Html.component({
   name: "ServiceForms",
   props: Schema.Struct({
     service: StaffServiceView,
-    form: Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"]),
+    form: Schema.NullOr(Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"])),
   }),
   model: Schema.Null,
   message: Message,
@@ -307,17 +308,19 @@ export const ServiceForms = Html.component({
           },
         });
 
-      return h.section.class("card stack").children(
-        ...{
-          edit: () => [h.h2(own.edit), Loaded(h, words, h.queries.places, editing)] as const,
-          fields: () => [h.h2(texts.titles.CustomFields), answering()] as const,
-          handover: () => [h.h2(sales.handover.link), handingOver()] as const,
-          suspend: () => [h.h2(own.suspendTitle), suspending()] as const,
-          password: () => [h.h2(own.password), choosingPassword()] as const,
-          cancel: () => [h.h2(own.cancel), cancelling()] as const,
-          move: () => [h.h2(own.move), moving()] as const,
-        }[open](),
-      );
+      const forms = {
+        edit: { title: own.edit, form: () => Loaded(h, words, h.queries.places, editing) },
+        fields: { title: texts.titles.CustomFields, form: () => answering() },
+        handover: { title: sales.handover.link, form: () => handingOver() },
+        suspend: { title: own.suspendTitle, form: () => suspending() },
+        password: { title: own.password, form: () => choosingPassword() },
+        cancel: { title: own.cancel, form: () => cancelling() },
+        move: { title: own.move, form: () => moving() },
+      };
+      return Front(h, {
+        props: { name: "form", title: open === null ? null : forms[open].title },
+        slots: { form: open === null ? null : h.div.key(open).children(forms[open].form()) },
+      });
     },
   })
   .pipe(

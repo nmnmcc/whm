@@ -1,3 +1,4 @@
+import { Array } from "effect";
 /** Pages about one thing: what it is and what state it is in, what can be done with it, and all there is to know about it. */
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -47,12 +48,72 @@ export const Part = <M, C extends View.Children<M>, More extends Content<M> = nu
   ...children: C
 ) => h.section.class("stack").children(h.div.class("row-apart").children(h.h2(title), more), ...children);
 
-/** Its parts, with the facts about it beside them if the window is wide enough, and above them if not. */
-export const Beside = <M, Aside extends Content<M>, C extends View.Children<M>>(
+/** What one wants to know first about a thing, side by side: when it is due, what it costs, whose it is. */
+export const Figures = <M, const Values extends ReadonlyArray<Content<M>>>(
+  h: Html.H<M>,
+  figures: { readonly [Index in keyof Values]: readonly [name: string, value: Values[Index]] },
+) => {
+  const all: ReadonlyArray<readonly [name: string, value: Values[number]]> = figures;
+  return h.dl
+    .class("figures")
+    .children(
+      ...Array.flatMap(all, ([name, value]) =>
+        value === null || value === "" ? [] : [h.div.key(name).children(h.dt(name), h.dd.children(value))],
+      ),
+    );
+};
+
+/** The parts of a page, and beside them what else is known: its terms, what it belongs to. In a small window that comes last. */
+export const Beside = <M, Aside extends View.Children<M>, C extends View.Children<M>>(
   h: Html.H<M>,
   aside: Aside,
   ...children: C
 ) =>
   h.div
     .class("beside")
-    .children(h.aside.class("card stack").children(aside), h.div.class("stack stack-l").children(...children));
+    .children(h.div.class("stack stack-l").children(...children), h.aside.class("stack stack-l").children(...aside));
+
+/**
+ * A page about one thing. Its order is the same everywhere, so that everybody
+ * knows where to look: what it is and what can be done with it, what there is
+ * to say now, the figures, when what happens, and then its parts.
+ */
+export const Detail = <
+  M,
+  Title extends Content<M>,
+  Aside extends View.Children<M>,
+  C extends View.Children<M>,
+  State extends Content<M> = null,
+  About extends Content<M> = null,
+  const Actions extends View.Children<M> = [],
+  Beyond extends Content<M> = null,
+  const Notices extends View.Children<M> = [],
+  Known extends Content<M> = null,
+  Times extends Content<M> = null,
+>(
+  h: Html.H<M>,
+  {
+    aside,
+    figures,
+    notices,
+    timeline,
+    views,
+    ...head
+  }: {
+    readonly title: Title;
+    readonly state?: State;
+    readonly about?: About;
+    readonly actions?: Actions;
+    /** The other pages about it. */
+    readonly views?: Beyond;
+    /** What has to be known before anything is done. */
+    readonly notices?: Notices;
+    readonly figures?: Known;
+    readonly timeline?: Times;
+    readonly aside: Aside;
+  },
+  ...children: C
+) =>
+  h.article
+    .class("stack stack-l")
+    .children(Head(h, head), views, ...(notices ?? []), figures, timeline, Beside(h, aside, ...children));

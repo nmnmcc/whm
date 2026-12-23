@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("pt-BR");
 
 export const support: StaffTexts["support"] = {
   tickets: {
@@ -19,9 +22,6 @@ export const support: StaffTexts["support"] = {
     of: (name) => `Somente os chamados de ${name}`,
     ofOne: "Somente os chamados de um cliente",
     tag: "Etiqueta",
-    choose: (subject: string): string => `Escolher “${subject}”`,
-    deed: "Com os chamados escolhidos",
-    go: "Executar",
     deeds: {
       close: "Encerrar",
       pin: "Fixar no topo",
@@ -29,6 +29,26 @@ export const support: StaffTexts["support"] = {
       merge: "Unir em um só",
       remove: "Excluir",
       block: "Bloquear remetentes e excluir",
+    },
+    deedTitles: {
+      merge: (tickets) =>
+        plural(tickets, {
+          one: `Unir ${tickets.text} chamado`,
+          many: `Unir ${tickets.text} chamados`,
+          other: `Unir ${tickets.text} chamados`,
+        }),
+      remove: (tickets) =>
+        plural(tickets, {
+          one: `Excluir ${tickets.text} chamado`,
+          many: `Excluir ${tickets.text} chamados`,
+          other: `Excluir ${tickets.text} chamados`,
+        }),
+      block: (tickets) =>
+        plural(tickets, {
+          one: `Bloquear o remetente e excluir ${tickets.text} chamado`,
+          many: `Bloquear os remetentes e excluir ${tickets.text} chamados`,
+          other: `Bloquear os remetentes e excluir ${tickets.text} chamados`,
+        }),
     },
     deedHints: {
       merge: "O mais antigo recebe os outros e mantém seu número.",
@@ -53,6 +73,7 @@ export const support: StaffTexts["support"] = {
     send: "Enviar",
   },
   ticket: {
+    recipient: "Para",
     number: "Número",
     staff: "Equipe",
     customer: "Cliente",
@@ -60,13 +81,12 @@ export const support: StaffTexts["support"] = {
     write: "Escrever",
     answer: "Resposta",
     note: "Nota interna",
-    answerHint: (name, language) => `Vai por e-mail para ${name}, que lê o wsctl neste idioma: ${language}.`,
     mention: "Citar um colega",
-    noteHint: "Só a equipe vê. Quem for citado com @ recebe um e-mail.",
+    noteHint: "Visível só para a equipe. @nome envia um e-mail",
     send: "Enviar resposta",
     sent: "Adicionado à conversa.",
     saveNote: "Salvar nota",
-    signed: "A assinatura do seu perfil é acrescentada ao final.",
+    signed: "Com sua assinatura",
     canned: "Inserir uma resposta pronta",
     after: "Status depois",
     unchanged: "Continua como está",
@@ -82,8 +102,6 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `Remover a etiqueta ${tag}`,
     describe: "Assunto e cópias",
     about: "Mais sobre este chamado",
-    tools: "Ferramentas de escrita",
-    takes: "Depois disso, o chamado fica atribuído a você, pois ninguém cuida dele ainda.",
     ofMessage: (name: string): string => `Mensagem de ${name}`,
     give: {
       question: "Passar este chamado adiante?",
@@ -122,7 +140,7 @@ export const support: StaffTexts["support"] = {
     removeQuestion: "Excluir este chamado?",
     removeConsequence:
       "Ele some de vez, com todas as mensagens e arquivos. Chamados fechados são mantidos, então normalmente basta fechar.",
-    history: "Histórico",
+    history: "Registro",
     merge: "Unir",
     mergeQuestion: (subject) => `Unir este chamado a “${subject}”?`,
     mergeConsequence: "Todas as mensagens passam a ficar no chamado mais antigo. O número do outro leva a ele.",

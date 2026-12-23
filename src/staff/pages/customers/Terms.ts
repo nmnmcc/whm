@@ -1,14 +1,14 @@
 /** What is agreed with a customer apart from all others. What is switched here holds at once, and can be taken back. */
-import { Switch } from "@nmnmcc/material/Switch";
 import { Array, Equal, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { Switch } from "#components/Control";
 import { explain, Failure } from "#components/Failure";
 import { Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { told } from "#components/Submission";
+import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
@@ -102,13 +102,13 @@ export const CustomerTerms = Html.component({
             const isGiven = Array.contains(given, term);
             return h.li.key(term).children(
               Switch(h, {
-                checked: isGiven || terms[term],
+                isChecked: isGiven || terms[term],
                 label: names[term],
+                about: isGiven && group !== null ? byGroup(group.name) : hints[term],
                 // Whoever may not change it sees how it stands all the same.
-                readOnly: isGiven || !rights.may("customers.change"),
+                isOff: isGiven || !rights.may("customers.change"),
                 onToggle: (on) => Message.Switched({ change: { [term]: on } }),
               }),
-              h.p.class("faint small").children(isGiven && group !== null ? byGroup(group.name) : hints[term]),
             );
           }),
         ),

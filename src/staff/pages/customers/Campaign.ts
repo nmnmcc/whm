@@ -1,11 +1,11 @@
 /** A campaign: whom it is for, what it says, and how far it has got. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
@@ -131,7 +131,6 @@ export const Campaign = Html.component({
             isChangeable &&
               LinkButton(h, {
                 label: common.edit,
-                color: "outlined",
                 href: StaffRoute.EditCampaign.href({ params: { id } }),
               }),
             CopyButton(h, {
@@ -217,7 +216,7 @@ export const Campaign = Html.component({
                               )
                               .children(ReceiptBadge(h, texts, receipt.state)),
                     },
-                    { name: own.error, cell: (receipt) => receipt.error, needsName: true },
+                    { name: own.error, cell: (receipt) => receipt.error },
                   ],
                 }),
                 Pager(h, words, before, nextOf(page), (more) =>

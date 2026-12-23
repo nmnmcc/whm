@@ -58,7 +58,7 @@ export const Mistakes = Html.component({
                         { name: own.trace, cell: ({ trace }) => h.code(trace) },
                       ],
                     })
-                  : NoEntries(h, words, filter, "task_alt"),
+                  : NoEntries(h, words, filter),
                 Pager(h, words, before, nextOf(mistakes), (more) =>
                   StaffRoute.Mistakes.href({ search: { ...filter, ...more } }),
                 ),

@@ -1,9 +1,9 @@
 /** What staff do with several services and domains of a customer at once. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Match, pipe, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -226,7 +226,7 @@ export const HoldingsDeed = Html.component({
       return h.div.children(
         LinkButton(h, {
           label: begin,
-          icon: "checklist",
+          icon: "board",
           href: StaffRoute.CustomerHoldings.href({ params, search: { ...search, form: "several" } }),
         }),
         Front(h, {

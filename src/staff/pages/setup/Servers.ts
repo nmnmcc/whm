@@ -1,12 +1,12 @@
-import { LinearProgress } from "@nmnmcc/material/Progress";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Meter } from "#components/Control";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { panels } from "#domain/Modules";
@@ -50,7 +50,6 @@ export const Servers = Html.component({
                 rows: servers,
                 key: ({ id }) => id,
                 empty: {
-                  icon: "dns",
                   text: own.empty,
                   add,
                 },
@@ -61,8 +60,8 @@ export const Servers = Html.component({
                   },
                   { name: own.hostname, cell: ({ hostname }) => hostname },
                   { name: own.panel, cell: ({ module }) => panels[module].label },
-                  { name: own.group, cell: ({ groupName }) => groupName, needsName: true },
-                  { name: own.location, cell: ({ location }) => location, needsName: true },
+                  { name: own.group, cell: ({ groupName }) => groupName },
+                  { name: own.location, cell: ({ location }) => location },
                   { name: setup.state, cell: (server) => ServerState(h, texts, server) },
                   {
                     name: own.network,
@@ -75,7 +74,7 @@ export const Servers = Html.component({
                               ...Array.map(silent, ({ check }) =>
                                 h.span
                                   .key(check)
-                                  .children(Badge(h, "bad", words.messages.vocabulary.serverCheck[check])),
+                                  .children(Status(h, "bad", words.messages.vocabulary.serverCheck[check])),
                               ),
                             )
                         : h.div.children(
@@ -86,20 +85,15 @@ export const Servers = Html.component({
                   {
                     name: titles.Services,
                     isNumber: true,
-                    needsName: true,
-                    cell: ({ accounts, id, maxAccounts }) =>
+                    cell: ({ accounts, maxAccounts }) =>
                       maxAccounts === null
                         ? number(accounts)
-                        : h.div.class("load").children(
-                            own.ofAll(number(accounts), number(maxAccounts)),
-                            LinearProgress(h, {
-                              key: id,
-                              label: titles.Services,
-                              value: Math.min(accounts, maxAccounts),
-                              max: Math.max(1, maxAccounts),
-                              valueText: own.ofAll(number(accounts), number(maxAccounts)),
-                            }),
-                          ),
+                        : Meter(h, {
+                            label: own.ofAll(number(accounts), number(maxAccounts)),
+                            value: accounts,
+                            most: maxAccounts,
+                            isBad: accounts >= maxAccounts,
+                          }),
                   },
                 ],
               }),

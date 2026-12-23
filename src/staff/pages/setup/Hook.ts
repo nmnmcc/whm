@@ -1,11 +1,11 @@
 /** A hook: where it leads, what it tells of, and what has become of that. */
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded, LoadedPage } from "#components/Loaded";

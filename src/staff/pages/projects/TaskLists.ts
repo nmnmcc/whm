@@ -145,7 +145,7 @@ export const TaskLists = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
-                            look: "plain",
+                            look: "text",
                             doubt: { question: own.removeQuestion(name), consequence: own.removeConsequence },
                           },
                         }),

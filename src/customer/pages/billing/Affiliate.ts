@@ -7,7 +7,7 @@ import * as Action from "#components/Action";
 import { Copyable } from "#components/Copyable";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Facts, Moment, Pager } from "#components/Show";
+import { Status, Facts, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { AffiliateView } from "#domain/Affiliates";
@@ -98,10 +98,10 @@ const Earnings = Html.component({
                   name: own.state,
                   cell: ({ maturesOn, reversed }) =>
                     reversed
-                      ? Badge(h, "quiet", own.reversed)
+                      ? Status(h, "quiet", own.reversed)
                       : maturesOn > today
-                        ? Badge(h, "warn", own.openUntil(format.day(maturesOn)))
-                        : Badge(h, "good", own.confirmed),
+                        ? Status(h, "warn", own.openUntil(format.day(maturesOn)))
+                        : Status(h, "good", own.confirmed),
                 },
                 { name: document.amount, cell: ({ amount }) => format.money(amount), isNumber: true },
               ],
@@ -183,7 +183,7 @@ export const Affiliate = Html.component({
                       .class("stack")
                       .children(
                         h.p(own.invitation),
-                        JoinButton(h, { props: { subject: null, label: own.join, look: "primary" } }),
+                        JoinButton(h, { props: { subject: null, label: own.join, look: "main" } }),
                       )
                   : h.p(own.closed)
                 : h.div.class("stack stack-l").children(
@@ -204,7 +204,7 @@ export const Affiliate = Html.component({
                       ]),
                       canPayOut(affiliate)
                         ? PayOutButton(h, {
-                            props: { subject: null, label: own.payOut, look: "primary" },
+                            props: { subject: null, label: own.payOut, look: "main" },
                           })
                         : h.p.class("faint").children(own.payOutHint(format.money(affiliate.minimum))),
                     ),

@@ -9,8 +9,8 @@ import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Beside, Head, Part } from "#components/Record";
-import { Badge, Facts, Moment, Pager } from "#components/Show";
+import { Beside, Figures, Head, Part } from "#components/Record";
+import { Facts, Moment, Pager, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { StaffAffiliateView } from "#domain/Affiliates";
@@ -115,10 +115,10 @@ export const Affiliate = Html.component({
                     name: own.state,
                     cell: ({ maturesOn, reversed }) =>
                       reversed
-                        ? Badge(h, "quiet", own.reversed)
+                        ? Status(h, "quiet", own.reversed)
                         : maturesOn > today
-                          ? Badge(h, "warn", own.matures(format.day(maturesOn)))
-                          : Badge(h, "good", own.mature),
+                          ? Status(h, "warn", own.matures(format.day(maturesOn)))
+                          : Status(h, "good", own.mature),
                   },
                   { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                   {
@@ -126,14 +126,14 @@ export const Affiliate = Html.component({
                     cell: ({ amount, id, maturesOn, reversed }) =>
                       h.div.class("row").children(
                         (reversed || maturesOn > today) &&
-                          ApproveButton(h, { key: id, props: { subject: id, label: own.approve, look: "plain" } }),
+                          ApproveButton(h, { key: id, props: { subject: id, label: own.approve, look: "text" } }),
                         !reversed &&
                           ReverseButton(h, {
                             key: id,
                             props: {
                               subject: id,
                               label: own.reverse,
-                              look: "plain",
+                              look: "text",
                               doubt: {
                                 question: own.reverseQuestion(format.money(amount)),
                                 consequence: own.reverseConsequence,
@@ -182,25 +182,35 @@ export const Affiliate = Html.component({
 
       const details = (affiliate: StaffAffiliateView) => {
         const { commission, createdAt, maturing, paidOut, payable, recurring } = affiliate;
-        return Beside(
-          h,
-          Facts(h, [
-            [labels.payable, h.strong(format.money(payable))],
+        return h.div.class("stack stack-l").children(
+          Figures(h, [
+            [labels.payable, format.money(payable)],
             [labels.maturing, format.money(maturing)],
             [labels.paidOut, format.money(paidOut)],
-            [
-              own.commission,
-              commission._tag === "Share"
-                ? format.rate(commission.rate)
-                : ownCurrency !== undefined && format.money({ amount: commission.amount, currency: ownCurrency }),
-            ],
-            [own.earnedBy, recurring ? own.ofAll : own.ofFirst],
-            [labels.visitors, format.number(affiliate.visitors)],
-            [labels.code, h.code(Copyable(h, { props: { text: affiliate.code } }))],
-            [own.since, Moment(h, words, createdAt)],
           ]),
-          commissions(),
-          payouts(),
+          Beside(
+            h,
+            [
+              Part(
+                h,
+                { title: texts.customers.terms.title },
+                Facts(h, [
+                  [
+                    own.commission,
+                    commission._tag === "Share"
+                      ? format.rate(commission.rate)
+                      : ownCurrency !== undefined && format.money({ amount: commission.amount, currency: ownCurrency }),
+                  ],
+                  [own.earnedBy, recurring ? own.ofAll : own.ofFirst],
+                  [labels.visitors, format.number(affiliate.visitors)],
+                  [labels.code, h.code(Copyable(h, { props: { text: affiliate.code } }))],
+                  [own.since, Moment(h, words, createdAt)],
+                ]),
+              ),
+            ],
+            commissions(),
+            payouts(),
+          ),
         );
       };
 
@@ -218,15 +228,15 @@ export const Affiliate = Html.component({
                 title: page.title(h.h1),
                 about: CustomerLink(h, words, visit, customer),
                 actions: [
+                  payable.amount > 0 &&
+                    Opening(h, {
+                      key: "settle",
+                      props: { label: own.settle, icon: "payment", look: "main", href: opening("settle") },
+                    }),
                   Opening(h, {
                     key: "edit",
                     props: { label: common.edit, icon: "edit", href: opening("edit") },
                   }),
-                  payable.amount > 0 &&
-                    Opening(h, {
-                      key: "settle",
-                      props: { label: own.settle, icon: "payments", look: "primary", href: opening("settle") },
-                    }),
                 ],
               }),
               details(affiliate),

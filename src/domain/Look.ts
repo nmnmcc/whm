@@ -13,11 +13,11 @@ export const Color = Schema.TemplateLiteral(["#", Schema.String]).check(
 );
 export type Color = typeof Color.Type;
 
-/** The colour of wsctl itself, for whoever has not chosen one. */
-export const usualColor: Color = "#0a6549";
+/** The black in which the pages stand for whoever has not chosen a colour. */
+export const usualColor: Color = "#0a0a0a";
 
-/** How far the other colours go away from the one that they follow from. */
-export const Palette = Schema.Literals(["tonalSpot", "fidelity", "vibrant", "neutral"]);
+/** How strong the colour of the operator is drawn: as it is, softer, stronger, or almost grey. */
+export const Palette = Schema.Literals(["close", "calm", "vivid", "neutral"]);
 export type Palette = typeof Palette.Type;
 
 export const Corners = Schema.Literals(["round", "soft", "sharp"]);

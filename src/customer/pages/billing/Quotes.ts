@@ -60,7 +60,7 @@ export const Quotes = Html.component({
                       name: texts.billing.invoices.status,
                       cell: (quote) => QuoteState(h, words, own, quote),
                     },
-                    { name: document.validUntil, needsName: true, cell: ({ validUntil }) => Day(h, words, validUntil) },
+                    { name: document.validUntil, cell: ({ validUntil }) => Day(h, words, validUntil) },
                   ],
                 }),
                 Pager(h, words, before, nextOf(quotes), (more) =>

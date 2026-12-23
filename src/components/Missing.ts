@@ -1,16 +1,17 @@
 /** What stands in place of a page that does not exist, or of which nobody else may know, with the ways on from there. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Order, pipe, Schema, String } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "./Button.ts";
 import { Find } from "./Find.ts";
+import { IconName } from "./Icon.ts";
 import { Page } from "./Page.ts";
 import { Words } from "./Words.ts";
 
 const WaysOn = Schema.Struct({
   /** The likeliest first. */
-  links: Schema.Array(Schema.Struct({ label: Schema.String, icon: Schema.String, href: Schema.String })),
+  links: Schema.Array(Schema.Struct({ label: Schema.String, icon: IconName, href: Schema.String })),
   /** Where to look for what was meant, if there is such a place, beginning with what the address tells of it. */
   search: Schema.NullOr(Schema.Struct({ address: Schema.String, label: Schema.String, sought: Schema.String })),
 });
@@ -44,11 +45,7 @@ export const Missing = Html.component({
           .children(
             page.title(h.h1),
             h.p(text),
-            h.div
-              .class("row")
-              .children(
-                ...Array.map(ways.links, (link) => LinkButton(h, { ...link, color: "outlined" }).key(link.href)),
-              ),
+            h.div.class("row").children(...Array.map(ways.links, (link) => LinkButton(h, { ...link }).key(link.href))),
             ways.search !== null && Find(h, words, ways.search),
           ),
     });

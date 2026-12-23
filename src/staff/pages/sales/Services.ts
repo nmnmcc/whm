@@ -76,7 +76,6 @@ export const Services = Html.component({
                     { name: own.username, cell: ({ username }) => (username === "" ? null : h.code(username)) },
                     {
                       name: own.nextDue,
-                      needsName: true,
                       cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
                     },
                     {

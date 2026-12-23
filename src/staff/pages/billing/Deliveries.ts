@@ -47,13 +47,15 @@ export const Deliveries = Html.component({
                 .class("stack")
                 .children(
                   h.h3(document.numbered(vocabulary.documentKind[kind], number), " ", DeliveryBadge(h, words, state)),
-                  h.ol.class("timeline").children(
+                  h.ol.class("timeline timeline-below").children(
                     ...Array.map(steps, ({ at, detail, state: reached }, index) =>
                       h.li.key(`${index}`).children(
                         h.p.class("timeline-day").children(Moment(h, words, at)),
-                        h.p(vocabulary.deliveryState[reached]),
-                        // In the words of the access point.
-                        detail !== null && h.p(detail),
+                        h.div(
+                          h.p(vocabulary.deliveryState[reached]),
+                          // In the words of the access point.
+                          detail !== null && h.p(detail),
+                        ),
                       ),
                     ),
                   ),

@@ -135,7 +135,7 @@ export const Invitation = Html.component({
                   : h.div.class("stack").children(
                       h.p(own.asYou(person.name, person.email)),
                       AcceptButton(h, {
-                        props: { subject: token, label: own.accept, look: "primary" },
+                        props: { subject: token, label: own.accept, look: "main" },
                         onEmit: { Done: () => Message.Joined() },
                       }),
                     ),

@@ -1,9 +1,9 @@
 /** What a customer has left with the operator, how it came about, and the way to change it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -87,8 +87,7 @@ export const CustomerCredit = Html.component({
             h.div.class("row").children(
               LinkButton(h, {
                 label: own.invoice,
-                icon: "request_quote",
-                color: "tonal",
+                icon: "file",
                 href: StaffRoute.CustomerCredit.href({ params, search: { form: "new" } }),
               }),
             ),

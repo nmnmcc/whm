@@ -1,5 +1,6 @@
 /** What the pages are called, in their titles and in the links to them. */
 export const titles = {
+  Setup: "Settings",
   Overview: "Overview",
   SignIn: "Sign in",
   ForgotPassword: "Forgot password",

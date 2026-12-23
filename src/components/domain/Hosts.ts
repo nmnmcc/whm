@@ -98,7 +98,7 @@ export const Hosts = Html.component({
                         props: {
                           subject: { id, label },
                           label: common.remove,
-                          look: "plain",
+                          look: "text",
                           doubt: { question: own.question(`${label}.${domain}`), consequence: own.consequence },
                         },
                       }),

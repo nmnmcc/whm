@@ -53,7 +53,7 @@ export const make = <Id, IdCode, Args, Sent, R>(
         answer === undefined
           ? h.div.class("stack").children(
               Button(h, {
-                props: { subject: h.props.id, label: h.props.label, look: "plain", ...Struct.pick(h.props, ["doubt"]) },
+                props: { subject: h.props.id, label: h.props.label, look: "text", ...Struct.pick(h.props, ["doubt"]) },
                 onEmit: { Done: ({ result }) => Message.Answered({ secret: secretOf(result) }) },
               }),
               h.props.hint !== undefined &&

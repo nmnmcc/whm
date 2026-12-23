@@ -18,7 +18,7 @@ export const Heading = <M, C extends View.Children<M>[number]>(
     title,
     about,
     // Who may not add anything does not see the button.
-    actions: [Opening(h, { props: { ...add, look: "primary", icon: "add" } })],
+    actions: [Opening(h, { props: { ...add, look: "main", icon: "add" } })],
   });
 
 export const Editing = <

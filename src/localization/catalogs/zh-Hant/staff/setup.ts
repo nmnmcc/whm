@@ -17,13 +17,14 @@ export const setup: StaffTexts["setup"] = {
   hub: {
     find: "尋找設定",
     groups: {
-      company: "公司與人員",
-      look: "外觀與文字",
-      money: "款項與稅務",
-      delivery: "開通服務",
-      contact: "郵件與支援",
-      security: "安全與存取",
-      keeping: "檔案與備份",
+      connections: "連接",
+      company: "公司",
+      look: "外觀",
+      money: "收款",
+      delivery: "交付",
+      security: "安全",
+      contact: "聯絡",
+      keeping: "保存",
     },
     about: {
       FirstSteps: "客戶可以下單之前還需完成的事項。",
@@ -288,9 +289,9 @@ export const setup: StaffTexts["setup"] = {
     choose: "選擇檔案",
     replace: "取代",
     palette: {
-      tonalSpot: "柔和",
-      fidelity: "貼近原色",
-      vibrant: "鮮明",
+      close: "貼近原色",
+      calm: "柔和",
+      vivid: "鮮明",
       neutral: "接近灰色",
     },
     corners: {

@@ -111,7 +111,7 @@ export const Renewals = Html.component({
                     search === undefined
                       ? {
                           text: own.none,
-                          add: { label: list.find, icon: "search", href: CustomerRoute.DomainSearch.href() },
+                          add: { label: list.find, href: CustomerRoute.DomainSearch.href() },
                         }
                       : { text: common.notFound, add: null },
                   columns: [
@@ -125,7 +125,6 @@ export const Renewals = Html.component({
                     },
                     {
                       name: list.expires,
-                      needsName: true,
                       cell: ({ expiresOn, nextDue }) => Day(h, words, expiresOn ?? nextDue),
                     },
                     { name: list.renewal, cell: choice },

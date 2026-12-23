@@ -150,6 +150,7 @@ export const billing = {
     other: (what: string, price: string) => `${what}: ${price}`,
   },
   billables: {
+    edit: "Edit billable item",
     hint: "Note here what you want to be paid for, such as work by the hour. It is invoiced when you say so.",
     invoicing: "When it is invoiced",
     invoicings: {
@@ -224,6 +225,7 @@ export const billing = {
     sums: "All of these together",
   },
   money: {
+    edit: "Edit payment",
     paidOn: "Day of the payment",
     receiveHint:
       "For money that has arrived without a payment provider, such as one bank transfer for several invoices.",

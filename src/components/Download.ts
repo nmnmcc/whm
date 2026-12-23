@@ -1,9 +1,9 @@
 /** A file that only whoever has shown again that it is them gets. A link could not ask for that, so a button does. */
-import { Button } from "@nmnmcc/material/Button";
 import { Effect, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "./Button.ts";
 import { Confirmer } from "./Confirming.ts";
 
 /** The address answers with a file to keep. A link says so to the browser, which then knows that the page stays. */
@@ -47,7 +47,7 @@ export const Download = Html.component({
       return Button(h, {
         label,
         icon: "download",
-        color: isPlain ? "text" : "filled",
+        look: isPlain ? "text" : "main",
         onPress: Message.Pressed(),
       }).attr("aria-description", description);
     },

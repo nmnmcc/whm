@@ -1,14 +1,14 @@
-import { LinkButton } from "@nmnmcc/material/Button";
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { PlaceForm } from "#components/Address";
+import { LinkButton } from "#components/Button";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
@@ -193,8 +193,7 @@ export const TaxRules = Html.component({
                 isIncomplete &&
                   LinkButton(h, {
                     label: own.union,
-                    icon: "euro",
-                    color: "outlined",
+                    icon: "currency",
                     href: StaffRoute.UnionTaxRules.href(),
                   }),
                 LinkButton(h, {
@@ -241,7 +240,7 @@ export const TaxRules = Html.component({
                   },
                 }),
                 Array.isReadonlyArrayEmpty(rules)
-                  ? Empty(h, { icon: "percent", text: own.empty })
+                  ? Empty(h, { text: own.empty })
                   : h.div.class("stack").children(
                       Table(h, words, {
                         rows: rules,

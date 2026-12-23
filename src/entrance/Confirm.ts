@@ -1,19 +1,19 @@
 /** The dialog in which whoever is signed in shows again that it is them. It stands in front of every page. */
-import { Button } from "@nmnmcc/material/Button";
-import { Dialog } from "@nmnmcc/material/Dialog";
 import { Effect, Redacted, Schema, Stream } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { Confirmer } from "#components/Confirming";
+import { Dialog } from "#components/Dialog";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { AskAgain } from "#components/Leave";
 import { shared, SharedClient } from "#components/SharedClient";
 import { SignOut } from "#components/SignOut";
-import { busy, failed, idle, Outcome, pending, Submission, Submit } from "#components/Submission";
+import { failed, idle, Outcome, pending, Submission, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Realm } from "#domain/Access";
 import { ConfirmationAnswer } from "#domain/Credentials";
@@ -149,14 +149,14 @@ export const Confirm = Html.component({
       const { realm } = h.props;
       const { confirm: own, signIn } = words.messages.entrance;
 
-      const back = Button(h, { label: words.messages.common.cancel, color: "text", onPress: Message.Closed() });
+      const back = Button(h, { label: words.messages.common.cancel, onPress: Message.Closed() });
       /** The end of a form: one way on, and one back. */
       const finish = (submission: Submission) =>
         h.div
           .class("stack")
           .children(
             Outcome(h, words, submission),
-            h.div.class("finish").children(back, Submit(h, own.confirm, submission)),
+            h.div.class("finish").children(Submit(h, own.confirm, submission), back),
           );
 
       const shown = ConfirmationAnswer.match({
@@ -165,8 +165,8 @@ export const Confirm = Html.component({
           h.div
             .class("finish")
             .children(
-              back,
               SignOut(h, { props: { subject: realm, label: own.again }, onEmit: { Done: () => Message.SignedOut() } }),
+              back,
             ),
         Password: () =>
           PasswordForm(h, {
@@ -189,12 +189,10 @@ export const Confirm = Html.component({
               h.div.class("action").children(
                 Button(h, {
                   label: signIn.orPasskey,
-                  icon: "passkey",
-                  color: "tonal",
-                  disabled: passkey._tag === "Pending",
-                  softDisabled: true,
+                  icon: "key",
+                  isBusy: passkey._tag === "Pending",
                   onPress: Message.PasskeyWanted({ request }),
-                }).attr("aria-busy", busy(passkey)),
+                }),
                 Outcome(h, words, passkey),
               ),
             CodeForm(h, {
@@ -214,19 +212,13 @@ export const Confirm = Html.component({
           ),
       });
 
-      return Dialog(h, {
-        props: {
-          open: isOpen,
-          headline: own.title,
-          supportingText: question?._tag === "Nothing" ? own.nothing : own.intro,
-          disablePointerDismissal: true,
-        },
-        slots: {
-          content: [question !== null && isOpen && h.div.class("dialog-form").children(shown(question))],
-          actions: [],
-        },
-        onEmit: { RequestedClose: () => Message.Closed(), Settled: () => undefined },
-      });
+      return Dialog(
+        h,
+        words,
+        { title: own.title, isOpen, onClosed: Message.Closed() },
+        h.p(question?._tag === "Nothing" ? own.nothing : own.intro),
+        question !== null && isOpen && h.div.class("front-body").children(shown(question)),
+      );
     },
   })
   .pipe(Component.provide([Show.layer, ShowPasskey.layer, Settle.layer]));

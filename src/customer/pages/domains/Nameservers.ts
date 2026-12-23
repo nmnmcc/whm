@@ -3,12 +3,12 @@
  * entered here, or else what everyone finds. They are changed in front of the
  * page, where those of the host are entered with one press.
  */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -88,7 +88,7 @@ export const Nameservers = Html.component({
           return fields.form(
             fields.lines(fields.cell("nameservers"), { label: own.names, hint: own.hint, rows: 4 }),
             Array.isReadonlyArrayNonEmpty(hostNameservers) &&
-              h.div.children(fields.changes(own.ours, written(hostNameservers), "dns")),
+              h.div.children(fields.changes(own.ours, written(hostNameservers), "server")),
             fields.finish(common.save, page),
           );
         },
@@ -102,7 +102,7 @@ export const Nameservers = Html.component({
             mayChange &&
             LinkButton(h, {
               label: own.change,
-              color: "text",
+              look: "text",
               href: CustomerRoute.Domain.href({ params: { id }, search: { edit: "nameservers" } }),
             }),
         },

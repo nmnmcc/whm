@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { gathered } from "#domain/Completed";
 import { ServerId } from "#domain/Ids";
@@ -74,17 +74,17 @@ export const ServerState = <M>(
   { accounts, disabled, maxAccounts }: ServerView,
 ) =>
   disabled
-    ? Badge(h, "quiet", own.closed)
+    ? Status(h, "quiet", own.closed)
     : maxAccounts !== null && accounts >= maxAccounts
-      ? Badge(h, "warn", own.full)
-      : Badge(h, "good", own.open);
+      ? Status(h, "warn", own.full)
+      : Status(h, "good", own.open);
 
 /** Whether what is asked of a server works. */
 export const AnswerBadge = <M>(
   h: Html.H<M>,
   { setup: { servers: own } }: StaffTexts,
   { isAnswering }: ServerView["answers"][number],
-) => (isAnswering ? Badge(h, "good", own.answers) : Badge(h, "bad", own.silent));
+) => (isAnswering ? Status(h, "good", own.answers) : Status(h, "bad", own.silent));
 
 export const ServerInputs = <M>(
   h: Html.H<M>,

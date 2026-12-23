@@ -77,7 +77,11 @@ export const customers: StaffTexts["customers"] = {
     intro: "客戶會收到一封郵件，內含設定密碼的連結。",
     save: "建立帳戶",
   },
-  tabs: {
+  views: {
+    overview: "總覽",
+    holdings: "產品",
+    billing: "帳務",
+    records: "記錄",
     profile: "資料",
   },
   notes: {

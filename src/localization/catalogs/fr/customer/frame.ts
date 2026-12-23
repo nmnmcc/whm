@@ -2,9 +2,8 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const frame: CustomerTexts["frame"] = {
   areas: {
-    services: "Services",
-    domains: "Domaines",
-    billing: "Facturation",
+    products: "Produits",
+    billing: "Factures",
     support: "Assistance",
     account: "Compte",
   },

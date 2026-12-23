@@ -9,11 +9,7 @@ export const support = {
     none: "No ticket was found.",
     search: "Search in your tickets",
     /** What a ticket is to whoever asked, with how many there are. */
-    turns: {
-      yours: (count: string): string => `Waiting for you (${count})`,
-      open: (count: string): string => `Open (${count})`,
-      closed: (count: string): string => `Closed (${count})`,
-    },
+    turns: { yours: "Waiting for you", open: "Open", closed: "Closed" },
   },
   question: {
     /** Below what the message would be about, before the way to it. */

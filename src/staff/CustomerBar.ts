@@ -2,13 +2,12 @@
  * Whose the record on a page is: the customer with what one has to know of them, and what sticks to them. In a wide
  * window all else that there is to know can stay open beside the page.
  */
-import { ToggleIconButton } from "@nmnmcc/material/IconButton";
-import { SideSheet } from "@nmnmcc/material/SideSheet";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button, IconButton } from "#components/Button";
 import { Words } from "#components/Words";
 import { CustomerName } from "#domain/Reference";
 
@@ -30,9 +29,9 @@ export const Side = Component.define({
   shares: { value: ({ model }) => model, receives: ["Opened"] },
 }).make({ init: () => ({ isOpen: false }), update: { Opened: (_, { isOpen }) => ({ isOpen }) } });
 
-/** The customer in one line. */
-export const CustomerLine = Html.component({
-  name: "CustomerLine",
+/** What one has to know of the customer whose thing a page shows, beside it. */
+export const CustomerBeside = Html.component({
+  name: "CustomerBeside",
   props: Schema.Struct({ customer: CustomerName }),
   model: Schema.Null,
   message: Message,
@@ -53,50 +52,44 @@ export const CustomerLine = Html.component({
       const { customer } = h.props;
       const found = Option.getOrNull(AsyncResult.value(h.queries.found));
       const { side } = texts.customers;
-      if (found === null) return h.div.class("customer-line row").children(CustomerLink(h, words, visit, customer));
-      return h.div.class("customer-line row").children(
-        CustomerLink(h, words, visit, customer),
+      if (found === null) return h.span.attr("hidden", "");
+      return h.section.class("stack").children(
+        h.div.class("row-apart").children(
+          h.h2(texts.titles.Customer),
+          h.span.class("side-switch").children(
+            Button(h, { label: side.show, look: "text", onPress: Message.Opened({ isOpen: !beside.isOpen }) }).attrs({
+              "aria-expanded": `${beside.isOpen}`,
+              "aria-controls": h.id("side"),
+            }),
+          ),
+        ),
         Marks(h, h.reads, found),
-        h.span.class("side-switch").children(
-          ToggleIconButton(h, {
-            icon: "dock_to_left",
-            ariaLabel: side.show,
-            selected: beside.isOpen,
-            onToggle: (isOpen) => Message.Opened({ isOpen }),
-          }),
-        ),
-        h.div.class("side").children(
-          SideSheet(h, {
-            props: {
-              open: beside.isOpen,
-              modal: false,
-              headline: texts.titles.Customer,
-              closeLabel: words.messages.common.close,
-            },
-            slots: {
-              content: h.div
-                .class("stack")
-                .children(
-                  CustomerLink(h, words, visit, customer),
-                  Ways(h, words, found),
-                  AboutCustomer(h, { props: { customer: found } }),
-                ),
-              actions: [],
-            },
-            onEmit: {
-              RequestedClose: () => Message.Opened({ isOpen: false }),
-              RequestedBack: () => undefined,
-              Settled: () => undefined,
-            },
-          }),
-        ),
+        Ways(h, words, found),
+        StickyNotes(h, { props: { customerId: customer.id } }),
+        // It stays while one works on the page, so a press elsewhere does not close it.
+        h.aside
+          .class("side")
+          .attrs({ id: h.id("side"), "aria-label": texts.titles.Customer })
+          .popover("manual", beside.isOpen)
+          .children(
+            h.div.class("front-head").children(
+              h.h2(texts.titles.Customer),
+              IconButton(h, {
+                icon: "close",
+                label: words.messages.common.close,
+                isBare: true,
+                onPress: Message.Opened({ isOpen: false }),
+              }),
+            ),
+            h.div
+              .class("front-body stack")
+              .children(
+                CustomerLink(h, words, visit, customer),
+                Ways(h, words, found),
+                AboutCustomer(h, { props: { customer: found } }),
+              ),
+          ),
       );
     },
   })
   .pipe(Component.provide(GetCustomer.layer));
-
-/** The same with what sticks to the customer, for below the head of a page. */
-export const CustomerBar = <M>(h: Html.H<M>, customer: typeof CustomerName.Type) =>
-  h.div
-    .class("stack stack-s")
-    .children(CustomerLine(h, { props: { customer } }), StickyNotes(h, { props: { customerId: customer.id } }));

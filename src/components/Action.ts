@@ -1,5 +1,4 @@
 /** A button that does one thing at the server. What cannot be taken back is asked for once more before. */
-import { Button } from "@nmnmcc/material/Button";
 import { Predicate, Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,25 +6,14 @@ import { ToastProvider } from "effect/ui/kit";
 
 import type { Need } from "#domain/Permission";
 
+import { Button, Look } from "./Button.ts";
 import { Doubt, Doubting } from "./Doubt.ts";
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
 import { Rights } from "./Rights.ts";
-import { busy, done, failed, idle, Outcome, pending, Submission, told } from "./Submission.ts";
+import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
+import { told } from "./Toasts.ts";
 import { Words } from "./Words.ts";
-
-/** How each look is drawn. What destroys something is in the colour of errors. */
-export const looks = {
-  primary: { color: "filled" },
-  usual: { color: "outlined" },
-  bad: { color: "outlined" },
-  /** Within a line of a list. */
-  plain: { color: "text", size: "extraSmall" },
-  /** Where there is nothing yet, to the first one. */
-  first: { color: "tonal" },
-} as const;
-
-export const Look = Schema.Literals(["primary", "usual", "bad", "plain", "first"]);
 
 export const make = <Subject, SubjectCode, Args, Sent, R>(
   name: string,
@@ -89,24 +77,24 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
       }),
     view: (h, { isOpen, submission }) => {
-      const { doubt, label, look = "usual" } = h.props;
+      const { doubt, label, look = "side" } = h.props;
       const { rights, words } = h.reads;
       if (!rights.may(needs)) return h.span.attr("hidden", "");
       const trigger = Button(h, {
         label,
-        ...looks[look],
-        disabled: submission._tag === "Pending",
-        softDisabled: true,
+        look,
+        isBusy: submission._tag === "Pending",
         onPress: Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened(),
-      }).attr("aria-busy", busy(submission));
-      return h.div.class("action", look === "bad" && "danger").children(
+      });
+      return h.div.class("action").children(
         trigger,
         Outcome(h, words, submission),
         Predicate.isNotUndefined(doubt) &&
           Doubting(h, words, {
             doubt,
             isOpen,
-            isBad: look === "bad" || look === "plain",
+            // Within a line of a list, a button does not say so itself.
+            isBad: look === "bad" || look === "text",
             label,
             onClosed: Message.Closed(),
             onConfirmed: Message.Pressed(),

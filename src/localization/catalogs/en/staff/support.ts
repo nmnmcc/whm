@@ -1,3 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 export const support = {
   tickets: {
     subject: "Subject",
@@ -17,9 +21,6 @@ export const support = {
     of: (name: string): string => `Only the tickets of ${name}`,
     ofOne: "Only the tickets of one customer",
     tag: "Tag",
-    choose: (subject: string): string => `Choose “${subject}”`,
-    deed: "With the chosen tickets",
-    go: "Do it",
     deeds: {
       close: "Close",
       pin: "Pin to the top",
@@ -27,6 +28,17 @@ export const support = {
       merge: "Merge into one",
       remove: "Delete",
       block: "Block senders and delete",
+    },
+    deedTitles: {
+      merge: (tickets: Count): string =>
+        plural(tickets, { one: `Merge ${tickets.text} ticket`, other: `Merge ${tickets.text} tickets` }),
+      remove: (tickets: Count): string =>
+        plural(tickets, { one: `Delete ${tickets.text} ticket`, other: `Delete ${tickets.text} tickets` }),
+      block: (tickets: Count): string =>
+        plural(tickets, {
+          one: `Block the sender and delete ${tickets.text} ticket`,
+          other: `Block the senders and delete ${tickets.text} tickets`,
+        }),
     },
     deedHints: {
       merge: "The oldest takes in the others, and its number stays.",
@@ -51,6 +63,7 @@ export const support = {
     send: "Send",
   },
   ticket: {
+    recipient: "To",
     number: "Number",
     staff: "Staff",
     customer: "Customer",
@@ -58,14 +71,12 @@ export const support = {
     write: "Write",
     answer: "Answer",
     note: "Internal note",
-    answerHint: (name: string, language: string): string =>
-      `It goes to ${name} by mail. They read wsctl in this language: ${language}.`,
     mention: "Name a colleague",
-    noteHint: "Only staff see it. Whoever is named in it with an @ gets a mail.",
+    noteHint: "Visible to staff. @name sends a mail",
     send: "Send answer",
     sent: "Added to the conversation.",
     saveNote: "Save note",
-    signed: "Your signature from your profile is put below it.",
+    signed: "With your signature",
     canned: "Insert a canned reply",
     after: "Status afterwards",
     unchanged: "Stays as it is",
@@ -81,8 +92,6 @@ export const support = {
     removeTag: (tag: string): string => `Remove the tag ${tag}`,
     describe: "Subject and copies",
     about: "More about this ticket",
-    tools: "Tools for writing",
-    takes: "You take care of the ticket from then on, as nobody does yet.",
     /** What the menu at a message is about. */
     ofMessage: (name: string): string => `Message from ${name}`,
     /** Before a ticket goes to a department or to someone else, so that whoever does it sees it no more. */
@@ -123,7 +132,7 @@ export const support = {
     removeQuestion: "Delete this ticket?",
     removeConsequence:
       "It is gone for good, with all messages and files. Closed tickets stay, so closing is usually enough.",
-    history: "What has happened",
+    history: "Log",
     merge: "Merge",
     mergeQuestion: (subject: string): string => `Make one ticket of this one and “${subject}”?`,
     mergeConsequence: "All messages are in the older ticket then. The number of the other one leads to it.",

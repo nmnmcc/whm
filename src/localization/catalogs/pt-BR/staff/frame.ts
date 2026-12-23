@@ -1,18 +1,53 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const frame: StaffTexts["frame"] = {
+  related: "Relacionados",
   areas: {
-    overview: "Visão geral",
+    overview: "Painel",
     customers: "Clientes",
     sales: "Vendas",
-    billing: "Cobrança",
+    billing: "Faturamento",
     support: "Suporte",
-    catalog: "Catálogo",
-    setup: "Configuração",
+    catalog: "Produtos",
+    operations: "Operação",
     reports: "Relatórios",
+    setup: "Configurações",
+  },
+  groups: {
+    queue: "Pendências",
+    notes: "Notas",
+    mailing: "Envios em massa",
+    changes: "Alterações e cancelamentos",
+    payments: "Pagamentos",
+    balances: "Créditos e correções",
+    files: "Arquivos",
+    extras: "Opções e adicionais",
+    health: "Estado",
+    work: "Tarefas automáticas",
+    records: "Registros",
+  },
+  keys: {
+    title: "Atalhos de teclado",
+    list: "Listas",
+    everywhere: "Em todas as páginas",
+    jumps: "Ir para",
+    next: "Próxima linha",
+    previous: "Linha anterior",
+    open: "Abrir",
+    tick: "Selecionar",
+    ends: "Primeira, última linha",
+    send: "Salvar, enviar",
   },
   /** The button that leads to whatever staff make every day. */
   create: "Novo",
+  nouns: {
+    todo: "Tarefa",
+    event: "Evento",
+  },
+  forbidden: {
+    needed: "Permissão necessária",
+    address: "Endereço",
+  },
   waiting: (count) => `Pendentes: ${count}`,
   closed: "As páginas dos clientes estão fechadas.",
 };

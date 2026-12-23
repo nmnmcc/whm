@@ -1,5 +1,6 @@
 /** How fast it is, in the figures of the last benchmark. */
-import { LinkButton } from "@nmnmcc/material/Button";
+
+import { LinkButton } from "#components/Button";
 
 import type { Results } from "../../../bench/Results.ts";
 import { bars, measured } from "../Comparison.ts";
@@ -12,14 +13,14 @@ export const Speed =
     const perSecond = (value: number) => format.number(value < 100 ? Math.round(value) : Number(value.toPrecision(3)));
     const { customers, invoices } = results.settings;
     return h.section
-      .class("loud speed")
+      .class("speed")
       .children(
         h.div
           .class("speed-title")
           .children(
             h.h2.class("poster").children(speed.title),
             h.p.class("lead").children(speed.about(format.number(customers), format.number(invoices))),
-            LinkButton(h, { label: speed.how, color: "outlined", href: to("docs/performance/") }),
+            LinkButton(h, { label: speed.how, href: to("docs/performance/") }),
           ),
         h.div
           .class("comparison")

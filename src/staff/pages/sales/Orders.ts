@@ -1,10 +1,10 @@
 /** What customers have ordered. Those that wait are a queue, with the order that comes next beside it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Number, Option, Schema, Stream, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
@@ -124,12 +124,11 @@ export const Orders = Html.component({
         const { deeds, questions, removeHint, withdrawHint } = own.orders;
         const isWithdrawn = Array.every(chosen, ({ status }) => status === "cancelled" || status === "fraud");
         return [
-          !isWithdrawn && AcceptOrders(h, { props: { subject, label: deeds.accept, look: "primary" } }),
+          !isWithdrawn && AcceptOrders(h, { props: { subject, label: deeds.accept, look: "main" } }),
           visit.sees("Mailings") &&
             LinkButton(h, {
               label: own.several.write,
               href: StaffRoute.Mailings.href({ search: { orders: subject } }),
-              color: "outlined",
             }),
           !isWithdrawn &&
             CancelOrders(h, {
@@ -210,12 +209,6 @@ export const Orders = Html.component({
                       href: ({ id }) => StaffRoute.Order.href({ params: { id } }),
                       columns: [
                         {
-                          name: own.state,
-                          isBeside: true,
-                          cell: (row, { label, status }) =>
-                            row.div.class("row").children(OrderBadge(row, words, status), LabelTag(row, label)),
-                        },
-                        {
                           name: titles.Customer,
                           by: "customer",
                           cell: (row, { customer }) => CustomerLink(row, words, visit, customer),
@@ -227,7 +220,6 @@ export const Orders = Html.component({
                         },
                         {
                           name: own.orders.placedBy,
-                          needsName: true,
                           cell: (_, { placedBy }) =>
                             placedBy === null ? null : own.orders.placers[placedBy.as](placedBy.name),
                         },
@@ -239,6 +231,11 @@ export const Orders = Html.component({
                         {
                           name: own.orders.provider,
                           cell: (_, { gateway }) => (gateway === null ? null : moduleName(gateway, words.naming)),
+                        },
+                        {
+                          name: own.state,
+                          cell: (row, { label, status }) =>
+                            row.div.class("row").children(OrderBadge(row, words, status), LabelTag(row, label)),
                         },
                         {
                           name: document.total,
@@ -260,7 +257,6 @@ export const Orders = Html.component({
                 isOffered: search.open === undefined,
                 back: { label: own.orders.back, href: StaffRoute.Orders.href({ search: filter }) },
                 none: own.orders.allDone,
-                icon: "done_all",
                 list: (isWide) =>
                   h.div.class("stack").children(
                     filters,
@@ -277,12 +273,6 @@ export const Orders = Html.component({
                         open: isWide ? open : undefined,
                         columns: [
                           {
-                            name: document.total,
-                            by: "total",
-                            isBeside: true,
-                            cell: (_, { total }) => words.format.money(total),
-                          },
-                          {
                             name: titles.Customer,
                             by: "customer",
                             cell: (_, { customer }) => customer.name,
@@ -293,6 +283,11 @@ export const Orders = Html.component({
                             cell: (row, { placedOn }) => Day(row, words, placedOn),
                           },
                           { name: own.order.label, cell: (row, { label }) => LabelTag(row, label) },
+                          {
+                            name: document.total,
+                            by: "total",
+                            cell: (_, { total }) => words.format.money(total),
+                          },
                         ],
                       }),
                     ),

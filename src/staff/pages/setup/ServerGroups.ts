@@ -58,7 +58,7 @@ export const ServerGroups = Html.component({
                 empty: { add: null },
                 columns: [
                   { name: own.group, cell: ({ name }) => name },
-                  { name: own.filling, cell: ({ filling }) => own.fillings[filling], needsName: true },
+                  { name: own.filling, cell: ({ filling }) => own.fillings[filling] },
                   {
                     name: null,
                     cell: ({ filling, name }) =>

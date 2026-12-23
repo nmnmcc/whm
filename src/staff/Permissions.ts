@@ -1,14 +1,13 @@
 /** How the permissions of roles and keys are chosen and shown: for each area together what may be done there. */
-import { ChipSet, ChipSetItem } from "@nmnmcc/material/Chip";
-import { SegmentedButton } from "@nmnmcc/material/SegmentedButton";
 import { Array, Option, pipe, Result, String, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { Segments } from "#components/Control";
 import type { Fields } from "#components/Fields";
 import type { Cell } from "#components/Form";
 import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
-import { looking, Permission } from "#domain/Permission";
+import { looking, type Need, Permission } from "#domain/Permission";
 import { ReportName } from "#domain/Reports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -36,6 +35,17 @@ const nameOf = ({ permissions: { special, verbs }, report }: Told, permission: P
     ),
     Option.getOrElse(() => verbs.look),
   );
+
+/** What one needs to do something, as whoever grants it finds it. */
+export const neededName = (texts: Told, needed: Need): string => {
+  const { areas } = texts.permissions;
+  const area = Option.getOrElse(
+    Array.findFirst(Struct.keys(areas), (each) => each === needed || String.startsWith(`${each}.`)(needed)),
+    () => null,
+  );
+  const name = needed === "reports" ? "" : nameOf(texts, needed);
+  return Array.join(Array.filter([area === null ? "" : areas[area], name], String.isNonEmpty), " · ");
+};
 
 /** Those of them that lie in an area, which is what stands before the dot. */
 const within = (area: string, permissions: Permissions): Permissions =>
@@ -127,20 +137,12 @@ const AreaLine = <M, Whole extends object>(
               ),
           ),
       fields.drawn({ ...cell, path: `${cell.path}.${area}.level` }, (inside, tell) =>
-        SegmentedButton(inside, {
-          ariaLabel: label,
-          required: true,
-          density: -2,
-          segments: Array.map(levels, (each) => ({ value: each, label: verbs[each] })),
-          value: [level],
-          onChange: ([picked]) =>
-            Option.match(
-              Array.findFirst(levels, (each) => each === picked),
-              {
-                onNone: () => tell(cell.set(cell.value)),
-                onSome: (next) => tell(choose(atLevel(next, chosen, offered))),
-              },
-            ),
+        Segments(inside, {
+          name: `${cell.path}.${area}.level`,
+          label,
+          options: Array.map(levels, (each) => ({ value: each, label: verbs[each] })),
+          value: level,
+          onPick: (next) => tell(choose(atLevel(next, chosen, offered))),
         }),
       ),
     );
@@ -166,9 +168,9 @@ export const permissionFields = <M, Whole extends object>(
 ) => {
   const { onlyLook, presets } = texts.permissions;
   const offered = Array.filter(Permission.literals, may);
-  const ready: ReadonlyArray<{ readonly value: string; readonly label: string; readonly grants: Permissions }> = [
-    ...(everything === null ? [] : [{ value: "everything", label: everything.label, grants: ["all" as const] }]),
-    { value: "look", label: onlyLook, grants: looksIn(offered) },
+  const ready: ReadonlyArray<{ readonly label: string; readonly grants: Permissions }> = [
+    ...(everything === null ? [] : [{ label: everything.label, grants: ["all" as const] }]),
+    { label: onlyLook, grants: looksIn(offered) },
   ];
   // Whoever may do everything needs nothing else.
   const hasAll = Array.contains(cell.value, "all");
@@ -176,23 +178,19 @@ export const permissionFields = <M, Whole extends object>(
     cell,
     { label, hint: hasAll ? everything?.hint : undefined },
     fields.drawn({ ...cell, path: `${cell.path}.presets` }, (inside, tell) =>
-      ChipSet(inside, {
-        props: {
-          label: presets,
-          selection: "single",
-          chips: Array.map(ready, ({ grants, label: name, value }) =>
-            ChipSetItem.Filter({ value, label: name, selected: areSame(cell.value, grants) }),
-          ),
-        },
-        onEmit: (event) =>
-          event._tag === "Toggled"
-            ? pipe(
-                ready,
-                Array.findFirst(({ value }) => event.selected && value === event.value),
-                Option.match({ onNone: () => tell(cell.set([])), onSome: ({ grants }) => tell(cell.set(grants)) }),
-              )
-            : undefined,
-      }),
+      inside.div
+        .class("segments")
+        .attrs({ role: "group", "aria-label": presets })
+        .children(
+          ...Array.map(ready, ({ grants, label: name }) => {
+            const isChosen = areSame(cell.value, grants);
+            return inside.button
+              .key(name)
+              .attrs({ type: "button", "aria-pressed": `${isChosen}` })
+              .on("click", () => tell(cell.set(isChosen ? [] : grants)))
+              .children(name);
+          }),
+        ),
     ),
     !hasAll &&
       h.div

@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("de");
 
 export const support: StaffTexts["support"] = {
   tickets: {
@@ -19,9 +22,6 @@ export const support: StaffTexts["support"] = {
     of: (name) => `Nur Anfragen von ${name}`,
     ofOne: "Nur Anfragen eines Kundenkontos",
     tag: "Schlagwort",
-    choose: (subject: string): string => `„${subject}“ auswählen`,
-    deed: "Mit den ausgewählten Anfragen",
-    go: "Ausführen",
     deeds: {
       close: "Schließen",
       pin: "Oben anheften",
@@ -29,6 +29,20 @@ export const support: StaffTexts["support"] = {
       merge: "Zu einer zusammenführen",
       remove: "Löschen",
       block: "Absender sperren und löschen",
+    },
+    deedTitles: {
+      merge: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} Anfrage zusammenführen`,
+          other: `${tickets.text} Anfragen zusammenführen`,
+        }),
+      remove: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage löschen`, other: `${tickets.text} Anfragen löschen` }),
+      block: (tickets) =>
+        plural(tickets, {
+          one: `Absender sperren und ${tickets.text} Anfrage löschen`,
+          other: `Absender sperren und ${tickets.text} Anfragen löschen`,
+        }),
     },
     deedHints: {
       merge: "Die älteste nimmt die anderen auf und behält ihre Nummer.",
@@ -53,6 +67,7 @@ export const support: StaffTexts["support"] = {
     send: "Senden",
   },
   ticket: {
+    recipient: "An",
     number: "Nummer",
     staff: "Team",
     customer: "Kundenkonto",
@@ -60,14 +75,12 @@ export const support: StaffTexts["support"] = {
     write: "Schreiben",
     answer: "Antwort",
     note: "Interne Notiz",
-    answerHint: (name, language) =>
-      `Sie geht per E-Mail an ${name}. Dort wird wsctl in dieser Sprache gelesen: ${language}.`,
     mention: "Teammitglied nennen",
-    noteHint: "Nur das Team sieht sie. Wer darin mit einem @ genannt wird, bekommt eine E-Mail.",
+    noteHint: "Nur für das Team sichtbar. @Name sendet eine E-Mail",
     send: "Antwort senden",
     sent: "Der Unterhaltung hinzugefügt.",
     saveNote: "Notiz speichern",
-    signed: "Darunter steht Ihre Signatur aus Ihrem Profil.",
+    signed: "Mit Ihrer Signatur",
     canned: "Textbaustein einfügen",
     after: "Status danach",
     unchanged: "Bleibt, wie er ist",
@@ -83,8 +96,6 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `Schlagwort ${tag} entfernen`,
     describe: "Betreff und Kopien",
     about: "Mehr über diese Anfrage",
-    tools: "Werkzeuge zum Schreiben",
-    takes: "Danach sind Sie dafür zuständig, da es noch niemand ist.",
     ofMessage: (name: string): string => `Nachricht von ${name}`,
     give: {
       question: "Diese Anfrage abgeben?",
@@ -125,7 +136,7 @@ export const support: StaffTexts["support"] = {
     removeQuestion: "Diese Anfrage löschen?",
     removeConsequence:
       "Sie ist endgültig weg, mit allen Nachrichten und Dateien. Geschlossene Anfragen bleiben erhalten, Schließen genügt also meistens.",
-    history: "Verlauf",
+    history: "Protokoll",
     merge: "Zusammenführen",
     mergeQuestion: (subject) => `Diese Anfrage und „${subject}“ zusammenführen?`,
     mergeConsequence: "Alle Nachrichten stehen danach in der älteren Anfrage. Die Nummer der anderen führt dorthin.",

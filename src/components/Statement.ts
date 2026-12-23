@@ -49,15 +49,14 @@ export const StatementTable = <M>(
             return invoice === null ? text : h.a.attr("href", invoiceHref(invoice)).children(text);
           },
         },
-        { name: messages.document.day, needsName: true, cell: ({ day }) => Day(h, words, day) },
-        { name: own.debit, needsName: true, isNumber: true, cell: ({ amount }) => money(amount.amount) },
+        { name: messages.document.day, cell: ({ day }) => Day(h, words, day) },
+        { name: own.debit, isNumber: true, cell: ({ amount }) => money(amount.amount) },
         {
           name: own.credit,
-          needsName: true,
           isNumber: true,
           cell: ({ amount }) => money(Amount.negate(amount.amount)),
         },
-        { name: own.balance, needsName: true, isNumber: true, cell: ({ balance }) => format.money(balance) },
+        { name: own.balance, isNumber: true, cell: ({ balance }) => format.money(balance) },
       ],
     }),
     closing.amount < 0 && h.p.class("faint small").children(own.inFavour),

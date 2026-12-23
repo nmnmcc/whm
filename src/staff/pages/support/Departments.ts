@@ -8,7 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DepartmentId } from "#domain/Ids";
@@ -182,17 +182,16 @@ export const Departments = Html.component({
                     { name: own.email, cell: ({ email }) => email },
                     {
                       name: own.staff,
-                      needsName: true,
                       cell: ({ staff }) => words.format.list(Array.map(staff, ({ name }) => name)),
                     },
                     {
                       name: own.state,
                       cell: ({ customersOnly, hidden }) =>
                         hidden
-                          ? Badge(h, "quiet", own.hidden)
+                          ? Status(h, "quiet", own.hidden)
                           : customersOnly
-                            ? Badge(h, "warn", own.customersOnly)
-                            : Badge(h, "good", own.public),
+                            ? Status(h, "warn", own.customersOnly)
+                            : Status(h, "good", own.public),
                     },
                     {
                       name: null,

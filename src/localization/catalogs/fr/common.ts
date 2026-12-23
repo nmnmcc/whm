@@ -101,6 +101,9 @@ const shape: Readonly<Record<Shape, string>> = {
 };
 
 export const common: Common = {
+  details: "Détails",
+  all: "Tout",
+  new: "Créer",
   skip: "Aller au contenu",
   menu: "Menu",
   language: "Langue",
@@ -149,6 +152,7 @@ export const common: Common = {
   any: "Tous",
   clear: "Effacer",
   clearAll: "Effacer les filtres",
+  filter: "Filtres",
   otherLanguages: "Autres langues",
   pages: "Pages de cette liste",
   newest: "Les plus récents",
@@ -207,7 +211,7 @@ export const common: Common = {
   no: "Non",
   none: "Aucun",
   notGiven: "Non renseigné",
-  optional: "facultatif",
+  optional: "(facultatif)",
   choose: "Veuillez choisir",
   stored: "Déjà enregistré – à saisir pour remplacer",
   error: "Erreur",

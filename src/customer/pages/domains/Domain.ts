@@ -1,19 +1,20 @@
 /** One domain: how long it is registered, for whom, and what its customer can do with it. */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Button, LinkButton } from "#components/Button";
 import { keptFacts } from "#components/CustomFields";
 import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
-import { Head } from "#components/Record";
+import { Detail, Figures } from "#components/Record";
 import { Day, Facts } from "#components/Show";
 import { DomainBadge } from "#components/Status";
+import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { type CustomerNeed, mayAccess } from "#domain/Access";
 import type { DomainView } from "#domain/Domains";
@@ -91,7 +92,7 @@ export const Domain = Html.component({
       const renewNow = Option.flatMap(renewable, ({ from, id: domainId, name, offers }) =>
         Option.map(from === null ? Array.head(offers) : Option.none(), ({ years }) =>
           Array.some(basket.contents.renewals, (renewed) => renewed.domainId === domainId)
-            ? LinkButton(h, { label: texts.store.cart.inside, color: "tonal", href: CustomerRoute.Cart.href() })
+            ? LinkButton(h, { label: texts.store.cart.inside, href: CustomerRoute.Cart.href() })
             : Button(h, { label: renewals.now, onPress: Message.Renewed({ renewal: { domainId, name, years } }) }),
         ),
       );
@@ -166,30 +167,72 @@ export const Domain = Html.component({
         return Page(h, {
           props: { title: format.host(name), isPrivate: true },
           view: (page) =>
-            h.section.class("stack stack-l").children(
-              Head(h, {
+            Detail(
+              h,
+              {
                 title: page.title(h.h1),
                 state: DomainBadge(h, words, status),
                 actions: [Option.getOrNull(renewNow)],
-              }),
-              state(domain),
-              Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
-              Facts(h, [
-                [list.expires, expiresOn === null ? null : Day(h, words, expiresOn)],
-                [own.since, Day(h, words, registeredOn)],
-                [
-                  own.order,
-                  order === null
-                    ? null
-                    : may("orders")
-                      ? h.a.attr("href", CustomerRoute.Order.href({ params: { id: order.id } })).children(order.number)
-                      : order.number,
+                notices: [
+                  h.div
+                    .class("as-is")
+                    .children(
+                      state(domain),
+                      Array.contains(actions, "verification") &&
+                        Verification(h, { props: { id, email: registrant.email } }),
+                    ),
                 ],
-              ]),
-              h.a
-                .attr("href", CustomerRoute.Whois.href({ params: { name } }))
-                .children(words.messages.registry.whois.link),
-              isLiveDomain(status) && renewing(domain),
+                figures: Figures(h, [
+                  [ownRegistrant.title, nameOf(registrant)],
+                  [list.expires, expiresOn === null ? null : Day(h, words, expiresOn)],
+                  [
+                    own.order,
+                    order === null
+                      ? null
+                      : may("orders")
+                        ? h.a
+                            .attr("href", CustomerRoute.Order.href({ params: { id: order.id } }))
+                            .children(order.number)
+                        : order.number,
+                  ],
+                  [texts.services.list.price, format.money(domain.recurring)],
+                ]),
+                timeline: Timeline(
+                  h,
+                  words,
+                  isLiveDomain(status) ? words.messages.vocabulary.domainStatus[status] : null,
+                  [
+                    [own.since, registeredOn],
+                    [renewal.title, domain.autoRenew && isLiveDomain(status) ? domain.nextDue : null],
+                    [list.expires, expiresOn],
+                  ],
+                ),
+                aside: [
+                  isLiveDomain(status) && renewing(domain),
+                  h.section.class("stack").children(
+                    h.h2(ownRegistrant.title),
+                    PartyLines(h, words, {
+                      name: nameOf(registrant),
+                      company: registrant.organization,
+                      address: postal,
+                      country: registrant.address.country,
+                      taxId: "",
+                    }),
+                    h.div.children(h.div(registrant.email), h.div(format.phone(registrant.phone))),
+                    Array.contains(actions, "contacts")
+                      ? h.p(
+                          LinkButton(h, {
+                            label: words.messages.registry.part.contacts,
+                            href: CustomerRoute.DomainPart.href({ params: { id, part: "contacts" } }),
+                          }),
+                        )
+                      : h.p.class("faint small").children(ownRegistrant.hint),
+                  ),
+                  h.a
+                    .attr("href", CustomerRoute.Whois.href({ params: { name } }))
+                    .children(words.messages.registry.whois.link),
+                ],
+              },
               (isLiveDomain(status) || Array.isReadonlyArrayNonEmpty(domain.nameservers)) &&
                 Nameservers(h, {
                   props: {
@@ -205,26 +248,6 @@ export const Domain = Html.component({
                 Registrar(h, {
                   props: { actions, ...Struct.pick(domain, ["id", "name", "registrant"]) },
                 }),
-              h.section.class("stack").children(
-                h.h2(ownRegistrant.title),
-                PartyLines(h, words, {
-                  name: nameOf(registrant),
-                  company: registrant.organization,
-                  address: postal,
-                  country: registrant.address.country,
-                  taxId: "",
-                }),
-                h.div.children(h.div(registrant.email), h.div(format.phone(registrant.phone))),
-                Array.contains(actions, "contacts")
-                  ? h.p(
-                      LinkButton(h, {
-                        label: words.messages.registry.part.contacts,
-                        color: "outlined",
-                        href: CustomerRoute.DomainPart.href({ params: { id, part: "contacts" } }),
-                      }),
-                    )
-                  : h.p.class("faint small").children(ownRegistrant.hint),
-              ),
               Array.some(told, ([, kept]) => kept !== "") &&
                 h.section.class("stack").children(h.h2(words.messages.registry.asked.title), Facts(h, told)),
             ),

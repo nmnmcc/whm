@@ -2,12 +2,12 @@
  * The other programs of the operator in which customers sign in with their sign-in here, and what they need to know of
  * wsctl.
  */
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Redacted, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Button } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
@@ -134,7 +134,7 @@ export const Applications = Html.component({
               h.dt(own.fresh),
               h.dd(h.code(Copyable(h, { props: { text: Redacted.value(secret) } }))),
             ),
-            Button(h, { label: own.kept, color: "tonal", onPress: Message.Kept() }),
+            Button(h, { label: own.kept, onPress: Message.Kept() }),
           );
 
       const add = {
@@ -203,7 +203,7 @@ export const Applications = Html.component({
                             props: {
                               subject: id,
                               label: own.renew,
-                              look: "plain",
+                              look: "text",
                               doubt: { question: own.renewQuestion(name), consequence: own.renewConsequence },
                             },
                             onEmit: { Done: ({ result }) => Message.Told({ secret: result }) },
@@ -213,7 +213,7 @@ export const Applications = Html.component({
                             props: {
                               subject: id,
                               label: common.remove,
-                              look: "plain",
+                              look: "text",
                               doubt: { question: own.question(name), consequence: own.consequence },
                             },
                           }),

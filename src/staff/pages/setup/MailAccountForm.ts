@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { gathered } from "#domain/Completed";
 import { MailAccountId } from "#domain/Ids";
@@ -103,12 +103,12 @@ export const AccountState = <M>(
   { departmentId, isOpen, sends, trouble }: MailAccountView,
 ) =>
   trouble !== null
-    ? Badge(h, "bad", own.failing)
+    ? Status(h, "bad", own.failing)
     : !isOpen
-      ? Badge(h, "warn", own.waits)
+      ? Status(h, "warn", own.waits)
       : departmentId !== null || sends
-        ? Badge(h, "good", own.working)
-        : Badge(h, "quiet", own.unused);
+        ? Status(h, "good", own.working)
+        : Status(h, "quiet", own.unused);
 
 export const MailAccountInputs = <M>(
   h: Html.H<M>,

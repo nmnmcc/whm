@@ -1,13 +1,13 @@
 /** What is to happen to a ticket later, and what has come of it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, DateTime, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Badge, Moment, type Mood } from "#components/Show";
+import { Status, Moment, type Mood } from "#components/Show";
 import { Words } from "#components/Words";
 import { noAction, TicketPlanInput, TicketPlanView } from "#domain/Automation";
 import { DepartmentId, TicketId, TicketPlanId } from "#domain/Ids";
@@ -74,7 +74,7 @@ export const Plans = Html.component({
                   .class("row-apart")
                   .children(
                     Moment(h, words, plan.dueAt),
-                    Badge(h, moods[plan.state], vocabulary.planState[plan.state]),
+                    Status(h, moods[plan.state], vocabulary.planState[plan.state]),
                   ),
                 Doings(h, h.reads, plan.does, choices),
                 h.div
@@ -87,7 +87,7 @@ export const Plans = Html.component({
                 plan.state === "planned" &&
                   DropButton(h, {
                     key: plan.id,
-                    props: { subject: { id: ticketId, planId: plan.id }, label: own.drop, look: "plain" },
+                    props: { subject: { id: ticketId, planId: plan.id }, label: own.drop, look: "text" },
                   }),
               ),
             ),
@@ -95,7 +95,7 @@ export const Plans = Html.component({
         LinkButton(h, {
           label: own.add,
           icon: "schedule",
-          color: "text",
+          look: "text",
           href: StaffRoute.Ticket.href({ params: { id: ticketId }, search: { form: "plan" } }),
         }),
       );

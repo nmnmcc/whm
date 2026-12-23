@@ -45,7 +45,7 @@ export const OwnTemplates = Html.component({
               Table(h, words, {
                 rows: templates,
                 key: ({ id }) => id,
-                empty: { icon: "draft", text: own.empty, add },
+                empty: { text: own.empty, add },
                 columns: [
                   {
                     name: setup.name,

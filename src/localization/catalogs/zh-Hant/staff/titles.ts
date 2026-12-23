@@ -1,6 +1,7 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const titles: StaffTexts["titles"] = {
+  Setup: "設定",
   Overview: "總覽",
   SignIn: "登入",
   ForgotPassword: "忘記密碼",

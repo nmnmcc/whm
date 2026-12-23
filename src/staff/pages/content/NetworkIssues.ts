@@ -185,10 +185,9 @@ export const NetworkIssues = Html.component({
                     },
                     { name: own.kind, cell: ({ kind }) => vocabulary.issueKind[kind] },
                     { name: own.status, cell: ({ status }) => IssueBadge(h, words, status) },
-                    { name: own.startsAt, needsName: true, cell: ({ startsAt }) => Moment(h, words, startsAt) },
+                    { name: own.startsAt, cell: ({ startsAt }) => Moment(h, words, startsAt) },
                     {
                       name: own.endsAt,
-                      needsName: true,
                       cell: ({ endsAt }) => endsAt !== null && Moment(h, words, endsAt),
                     },
                     {
@@ -199,7 +198,7 @@ export const NetworkIssues = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
-                            look: "plain",
+                            look: "text",
                             doubt: {
                               question: articles.question(words.translate(title)),
                               consequence: own.consequence,

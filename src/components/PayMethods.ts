@@ -16,7 +16,7 @@ import { AddressFields } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
 import type * as Form from "./Form.ts";
 import { blankAddress } from "./Profile.ts";
-import { Badge } from "./Show.ts";
+import { Status } from "./Show.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
@@ -45,7 +45,6 @@ export const PayMethodTable = <M, Actions extends Content<M>>(
       },
       {
         name: document.validUntil,
-        needsName: true,
         cell: ({ expires }) => (expires === null ? null : words.format.month(CalendarDate.make(`${expires}-01`))),
       },
       {
@@ -54,9 +53,9 @@ export const PayMethodTable = <M, Actions extends Content<M>>(
           h.div
             .class("row")
             .children(
-              method.isDefault && Badge(h, "good", own.isDefault),
-              hasEnded(method, words.today) && Badge(h, "bad", own.expired),
-              !method.isUsable && Badge(h, "warn", own.unusable),
+              method.isDefault && Status(h, "good", own.isDefault),
+              hasEnded(method, words.today) && Status(h, "bad", own.expired),
+              !method.isUsable && Status(h, "warn", own.unusable),
             ),
       },
       { name: null, cell: actions },

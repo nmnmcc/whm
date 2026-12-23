@@ -88,13 +88,12 @@ export const MailDomains = Html.component({
                   { name: own.attempts, isNumber: true, cell: ({ attempts }) => words.format.number(attempts) },
                   {
                     name: own.last,
-                    needsName: true,
                     cell: ({ lastAttemptAt }) => lastAttemptAt !== null && Moment(h, words, lastAttemptAt),
                   },
                   {
                     name: null,
                     cell: ({ domain }) =>
-                      RemoveButton(h, { key: domain, props: { subject: domain, label: own.remove, look: "plain" } }),
+                      RemoveButton(h, { key: domain, props: { subject: domain, label: own.remove, look: "text" } }),
                   },
                 ],
               }),

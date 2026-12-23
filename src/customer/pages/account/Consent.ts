@@ -113,7 +113,7 @@ export const Consent = Html.component({
                         onEmit: { Done: ({ result }) => Answered.Onward(result) },
                       }),
                       DenyButton(h, {
-                        props: { subject: request, label: own.deny, look: "plain" },
+                        props: { subject: request, label: own.deny, look: "text" },
                         onEmit: { Done: ({ result }) => Answered.Onward(result) },
                       }),
                     ),

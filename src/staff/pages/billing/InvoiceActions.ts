@@ -2,18 +2,20 @@
  * What staff can do with an invoice now. One button stands out, the two that
  * its state asks for are beside it, and a menu has all others under headings.
  */
-import { SplitButton } from "@nmnmcc/material/SplitButton";
-import { Array, Option, Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
+import { Button } from "#components/Button";
 import { Doubting } from "#components/Doubt";
 import { explain, Failure } from "#components/Failure";
+import type { IconName } from "#components/Icon";
+import { Menu, MenuButton, MenuPart } from "#components/Menu";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
-import { told } from "#components/Submission";
+import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { zero } from "#domain/Amount";
 import { Syntax } from "#domain/Electronic";
@@ -104,8 +106,7 @@ const Deeds = More.make("InvoiceDeeds", Subject, {
 
 const PayMessage = UiSchema.TaggedEnum({
   Entered: {},
-  Asked: { isOpen: Schema.Boolean },
-  Picked: { method: Schema.String },
+  Picked: { method: PayMethodId },
   Closed: {},
   Confirmed: {},
   Charged: { outcome: Outcome },
@@ -125,7 +126,6 @@ const PayButton = Html.component({
     methods: Schema.Array(Schema.Struct({ id: PayMethodId, label: Schema.String })),
   }),
   model: Schema.Struct({
-    isOpen: Schema.Boolean,
     /** The method that was picked, and is asked for once more. */
     asked: Schema.NullOr(PayMethodId),
     isCharging: Schema.Boolean,
@@ -134,22 +134,11 @@ const PayButton = Html.component({
   events: PayEvents,
   reads: { words: Words, texts: Texts },
 }).make({
-  init: () => ({ isOpen: false, asked: null, isCharging: false }),
+  init: () => ({ asked: null, isCharging: false }),
   update: {
     Entered: ($) =>
       $.run(address.push({ params: { id: $.props.id }, search: { form: "payment" } }).pipe(Command.asNoop)),
-    Asked: ($, { isOpen }) => $.evolve({ isOpen: () => isOpen }),
-    Picked: ($, { method }) =>
-      $.evolve({
-        isOpen: () => false,
-        asked: () =>
-          Option.getOrNull(
-            Option.map(
-              Array.findFirst($.props.methods, ({ id }) => id === method),
-              Struct.get("id"),
-            ),
-          ),
-      }),
+    Picked: ($, { method }) => $.evolve({ asked: () => method }),
     Closed: ($) => $.evolve({ asked: () => null }),
     Confirmed: ($) => {
       const { asked: payMethodId } = $.model;
@@ -168,20 +157,29 @@ const PayButton = Html.component({
     Failed: ($, { failure }) =>
       $.evolve({ isCharging: () => false }).send(ToastProvider, told(explain(failure, $.reads.words))),
   },
-  view: (h, { asked, isCharging, isOpen }) => {
+  view: (h, { asked, isCharging }) => {
     const { texts, words } = h.reads;
     const own = texts.billing.invoice;
     const { methods, sum } = h.props;
-    return h.div.class("more").children(
-      SplitButton(h, {
-        label: own.enter,
-        onPress: PayMessage.Entered(),
-        menuLabel: own.moreWays,
-        open: isOpen,
-        onOpenChange: (next) => PayMessage.Asked({ isOpen: next }),
-        items: Array.map(methods, ({ id, label }) => ({ value: id, label: own.charge(label), icon: "credit_card" })),
-        onPick: (method) => PayMessage.Picked({ method }),
-        disabled: isCharging,
+    return h.div.class("split").children(
+      Button(h, { label: own.enter, look: "main", isBusy: isCharging, onPress: PayMessage.Entered() }),
+      Menu(h, {
+        props: { label: own.moreWays, icon: "down" },
+        slots: {
+          button: null,
+          entries: MenuPart(
+            h,
+            null,
+            ...Array.map(methods, ({ id, label }) =>
+              MenuButton(h, {
+                label: own.charge(label),
+                icon: "payment",
+                isOff: isCharging,
+                onPress: PayMessage.Picked({ method: id }),
+              }).key(id),
+            ),
+          ),
+        },
       }),
       ...Array.map(
         Array.filter(methods, ({ id }) => id === asked),
@@ -242,7 +240,7 @@ export const InvoiceActions = Html.component({
       /** What it says is final as soon as it is issued, and is corrected by other documents from then on. */
       const isFinal = !isProforma && (isUnpaid || status === "paid");
 
-      const opening = (form: FormName, label: string, icon: string, group: string): More.Entry => ({
+      const opening = (form: FormName, label: string, icon: IconName, group: string): More.Entry => ({
         label,
         icon,
         group,
@@ -251,18 +249,18 @@ export const InvoiceActions = Html.component({
 
       const file: More.Entry = {
         label: pdf,
-        icon: "picture_as_pdf",
+        icon: "download",
         isFile: true,
         href: addressIn(visit.site, addresses.staffDocuments.invoice({ params })),
       };
       const resending: More.Entry = {
         name: "resend",
         label: isUnpaid ? own.resend : own.receipt,
-        icon: "forward_to_inbox",
+        icon: "send",
         success: own.resent,
       };
       const editing = opening("edit", common.edit, "edit", correct);
-      const deferring = opening("defer", own.defer, "event_upcoming", collect);
+      const deferring = opening("defer", own.defer, "schedule", collect);
       const releasing: More.Entry = {
         name: "release",
         label: isPaying(hold) ? own.awaitNoMore : own.collectNoMore,
@@ -273,10 +271,10 @@ export const InvoiceActions = Html.component({
       const crediting: More.Entry = {
         name: "credit",
         label: own.fromCredit(format.money({ amount: credit, currency: balance.currency })),
-        icon: "account_balance_wallet",
+        icon: "payment",
         group: collect,
       };
-      const copying: More.Entry = { name: "copy", label: own.copy, icon: "content_copy", group: combine };
+      const copying: More.Entry = { name: "copy", label: own.copy, icon: "copy", group: combine };
 
       /** What its state asks for first. */
       const first = (): ReadonlyArray<More.Entry | false> => {
@@ -291,13 +289,13 @@ export const InvoiceActions = Html.component({
         ];
       };
       const changes: ReadonlyArray<More.Entry | false> = [
-        isDraft && { name: "issueQuietly", label: own.issueQuietly, icon: "unsubscribe" },
+        isDraft && { name: "issueQuietly", label: own.issueQuietly, icon: "mail" },
         (isUnpaid || status === "paid") && resending,
         (isDraft || (isUnpaid && isProforma)) && editing,
-        isFinal && opening("credit", corrections.credit, "remove_circle", correct),
-        isFinal && opening("debit", corrections.debit, "add_circle", correct),
-        isFinal && hold === null && opening("replace", own.replace, "find_replace", correct),
-        (isDraft || isUnpaid) && { ...opening("cancel", own.cancel, "cancel", correct), isBad: true },
+        isFinal && opening("credit", corrections.credit, "minus", correct),
+        isFinal && opening("debit", corrections.debit, "add", correct),
+        isFinal && hold === null && opening("replace", own.replace, "switch", correct),
+        (isDraft || isUnpaid) && { ...opening("cancel", own.cancel, "close", correct), isBad: true },
         isDraft && {
           name: "remove",
           label: own.remove,
@@ -308,13 +306,13 @@ export const InvoiceActions = Html.component({
         },
         credit > 0 && crediting,
         isUnpaid && deferring,
-        (isDraft || isUnpaid) && opening("way", common.payMethods.chooseWay, "credit_card", collect),
-        isUnpaid && hold === null && opening("await", own.await, "hourglass_top", collect),
+        (isDraft || isUnpaid) && opening("way", common.payMethods.chooseWay, "payment", collect),
+        isUnpaid && hold === null && opening("await", own.await, "schedule", collect),
         isUnpaid &&
           hold === null && {
             name: "collect",
             label: own.collect,
-            icon: "gavel",
+            icon: "shield",
             group: collect,
             doubt: { question: own.collectQuestion, consequence: own.collectConsequence },
           },
@@ -322,7 +320,7 @@ export const InvoiceActions = Html.component({
         isUnpaid &&
           hold === null && {
             label: own.merge,
-            icon: "merge",
+            icon: "link",
             group: combine,
             href: StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
           },
@@ -333,19 +331,21 @@ export const InvoiceActions = Html.component({
             group: combine,
             href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
           },
-        isDraft && lines.length > 1 && opening("split", own.split, "call_split", combine),
+        isDraft && lines.length > 1 && opening("split", own.split, "copy", combine),
         copying,
       ];
       const reads: ReadonlyArray<More.Entry | false> = [
         file,
-        ...(einvoice === null
-          ? []
-          : Array.map(Syntax.literals, (syntax) => ({
+        ...Array.map(
+          Syntax.literals,
+          (syntax) =>
+            einvoice !== null && {
               label: common.einvoice[syntax],
-              icon: "code",
+              icon: "download" as const,
               isFile: true,
               href: addressIn(visit.site, addresses.staffDocuments.invoiceXml({ params: { id, syntax } })),
-            }))),
+            },
+        ),
         !isDraft &&
           visit.sees("Mailings") && {
             label: texts.customers.customer.write,
@@ -369,15 +369,15 @@ export const InvoiceActions = Html.component({
           : Opening(h, {
               props: {
                 label: own.enter,
-                look: "primary",
+                look: "main",
                 href: StaffRoute.Invoice.href({ params, search: { form: "payment" } }),
               },
             });
 
       return h.div
-        .class("as-is")
+        .class("actions")
         .children(
-          isDraft && IssueButton(h, { props: { subject: id, label: own.issue, look: "primary" } }),
+          isDraft && IssueButton(h, { props: { subject: id, label: own.issue, look: "main" } }),
           isUnpaid && mayChange && paying(),
           Deeds(h, { props: { subject: { id, customerId: customer.id }, entries: Array.dedupe(all), shown: 2 } }),
         );

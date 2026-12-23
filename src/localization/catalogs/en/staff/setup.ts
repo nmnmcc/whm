@@ -21,13 +21,14 @@ export const setup = {
   hub: {
     find: "Find a setting",
     groups: {
-      company: "Company and people",
-      look: "Look and words",
-      money: "Money and taxes",
+      connections: "Connections",
+      company: "Company",
+      look: "Appearance",
+      money: "Payments",
       delivery: "Delivery",
-      contact: "Mails and support",
-      security: "Security and access",
-      keeping: "Files and backups",
+      security: "Security",
+      contact: "Contact",
+      keeping: "Storage",
     },
     about: {
       FirstSteps: "What is still to be done before customers can order.",
@@ -298,9 +299,9 @@ export const setup = {
     choose: "Choose a file",
     replace: "Replace",
     palette: {
-      tonalSpot: "Calm",
-      fidelity: "Close to the colour",
-      vibrant: "Vivid",
+      close: "Close to the colour",
+      calm: "Calm",
+      vivid: "Vivid",
       neutral: "Nearly grey",
     },
     corners: {

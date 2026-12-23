@@ -2,7 +2,6 @@
  * Invoices, what corrects them, quotes and statements as files: what is written on them, in the language and with the
  * customs of their reader.
  */
-import { scheme } from "@nmnmcc/material/Theme";
 import { Array, Effect, HashSet, Layer, Match, Predicate, Stream, String, Struct } from "effect";
 import { Base64 } from "effect/encoding";
 
@@ -25,7 +24,7 @@ import { wayOf } from "#localization/Cells";
 import { printedLines } from "#localization/Shown";
 import { depositOf, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
-import { sourceOf } from "#style/Colors";
+import { schemeOf } from "#style/Colors";
 
 import * as Books from "../Books.ts";
 import * as Corrections from "../Corrections.ts";
@@ -122,7 +121,7 @@ const highestLogo = 30;
 const stationery = Effect.gen(function* () {
   const { settings } = yield* Office;
   const { brandColor, brandPalette, documentLogoWidth, lookFiles } = settings;
-  const accent = scheme(sourceOf(brandColor, brandPalette), false).primary;
+  const accent = schemeOf({ color: brandColor, palette: brandPalette }, false).main;
   const logo = paperLogoOf(lookFiles);
   if (logo === null) return { accent, logo };
   const { file } = logo;

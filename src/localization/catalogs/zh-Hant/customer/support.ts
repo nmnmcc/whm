@@ -9,11 +9,7 @@ export const support: CustomerTexts["support"] = {
     empty: "您尚未聯絡過我們。",
     none: "找不到工單。",
     search: "在您的工單中搜尋",
-    turns: {
-      yours: (count) => `等待您回覆（${count}）`,
-      open: (count) => `處理中（${count}）`,
-      closed: (count) => `已關閉（${count}）`,
-    },
+    turns: { yours: "待回覆", open: "處理中", closed: "已關閉" },
   },
   question: {
     ask: "有疑問，或遇到了問題？",

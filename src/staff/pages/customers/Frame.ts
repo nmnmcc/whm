@@ -1,5 +1,5 @@
 /** What the pages about one customer have in common: who it is, in which state, and the ways between the pages. */
-import { Array } from "effect";
+import { Array, Struct } from "effect";
 import type { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -8,6 +8,7 @@ import type { Failure } from "#components/Failure";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { Views, Within } from "#components/Views";
 import type { Wording } from "#components/Words";
 import type { CustomerView } from "#domain/Accounts";
 import type { CustomerId } from "#domain/Ids";
@@ -34,39 +35,17 @@ export interface Reads {
   readonly visit: { readonly sees: (tag: StaffRoute["_tag"]) => boolean };
 }
 
-type Tab =
-  | "Customer"
-  | "CustomerProfile"
-  | "CustomerContacts"
-  | "CustomerHoldings"
-  | "CustomerCredit"
-  | "CustomerPayMethods"
-  | "CustomerStatement"
-  | "CustomerData"
-  | "CustomerTaxId"
-  | "CustomerMails"
-  | "CustomerNotes"
-  | "CustomerFiles";
+/** What there is to see of a customer. A view of several pages names them below itself. */
+const views = {
+  overview: ["Customer"],
+  holdings: ["CustomerHoldings"],
+  billing: ["CustomerCredit", "CustomerPayMethods", "CustomerStatement", "CustomerTaxId"],
+  records: ["CustomerNotes", "CustomerMails", "CustomerFiles"],
+  profile: ["CustomerProfile", "CustomerContacts", "CustomerData"],
+} as const;
+type Tab = (typeof views)[keyof typeof views][number];
 
-const tab = (tag: Tab, label: string, href: string) => ({ tag, label, href });
-
-const tabsOf = (id: CustomerId, { customers, titles }: StaffTexts) => {
-  const params = { id };
-  return [
-    tab("Customer", titles.Overview, StaffRoute.Customer.href({ params })),
-    tab("CustomerProfile", customers.tabs.profile, StaffRoute.CustomerProfile.href({ params })),
-    tab("CustomerNotes", titles.CustomerNotes, StaffRoute.CustomerNotes.href({ params })),
-    tab("CustomerFiles", titles.CustomerFiles, StaffRoute.CustomerFiles.href({ params })),
-    tab("CustomerContacts", titles.CustomerContacts, StaffRoute.CustomerContacts.href({ params })),
-    tab("CustomerHoldings", titles.CustomerHoldings, StaffRoute.CustomerHoldings.href({ params })),
-    tab("CustomerCredit", titles.CustomerCredit, StaffRoute.CustomerCredit.href({ params })),
-    tab("CustomerPayMethods", titles.CustomerPayMethods, StaffRoute.CustomerPayMethods.href({ params })),
-    tab("CustomerStatement", titles.CustomerStatement, StaffRoute.CustomerStatement.href({ params })),
-    tab("CustomerTaxId", titles.CustomerTaxId, StaffRoute.CustomerTaxId.href({ params })),
-    tab("CustomerMails", titles.CustomerMails, StaffRoute.CustomerMails.href({ params })),
-    tab("CustomerData", titles.CustomerData, StaffRoute.CustomerData.href({ params })),
-  ];
-};
+const addressOf = (tag: Tab, id: CustomerId): string => StaffRoute[tag].href({ params: { id } });
 
 /** A page about a customer. Its heading is the customer, and only the title of the window says which page it is. */
 export const CustomerPage = <M, C extends View.Content<M, any>, Actions extends View.Children<M>[number] = null>(
@@ -77,33 +56,46 @@ export const CustomerPage = <M, C extends View.Content<M, any>, Actions extends 
   view: (customer: Customer) => C,
   /** What can be done for the customer, on the page where that is looked for. */
   actionsFor?: (customer: Customer) => Actions,
-) =>
-  LoadedPage(h, words, customer, (found) =>
+) => {
+  const { titles } = texts;
+  const seen = Array.flatMap(Struct.keys(views), (name) => {
+    const pages: ReadonlyArray<Tab> = views[name];
+    const [first, ...others] = Array.filter(pages, visit.sees);
+    return first === undefined ? [] : [{ name, first, pages: [first, ...others] }];
+  });
+  const beside = Array.flatMap(seen, ({ pages }) => (Array.contains(pages, current) ? pages : []));
+  return LoadedPage(h, words, customer, (found) =>
     Page(h, {
-      props: { title: current === "Customer" ? found.name : `${texts.titles[current]} · ${found.name}` },
+      props: { title: current === "Customer" ? found.name : `${titles[current]} · ${found.name}` },
       view: () =>
         h.section.class("stack-l stack").children(
+          Head(h, {
+            title: h.h1(found.name),
+            state: h.div
+              .class("row")
+              .children(Marks(h, { texts, words }, found), found.group !== null && GroupTag(h, found.group)),
+            about: Ways(h, words, found),
+            ...(actionsFor === undefined ? {} : { actions: [actionsFor(found)] }),
+          }),
           h.div.class("stack").children(
-            Head(h, {
-              title: h.h1(found.name),
-              state: h.div
-                .class("row")
-                .children(Marks(h, { texts, words }, found), found.group !== null && GroupTag(h, found.group)),
-              about: Ways(h, words, found),
-              ...(actionsFor === undefined ? {} : { actions: [actionsFor(found)] }),
-            }),
-            h.nav
-              .class("tabs")
-              .attr("aria-label", texts.titles.Customer)
-              .children(
-                ...Array.map(
-                  Array.filter(tabsOf(found.id, texts), ({ tag }) => visit.sees(tag)),
-                  ({ href, label, tag }) =>
-                    h.a
-                      .key(tag)
-                      .attrs({ href, "aria-current": tag === current ? "page" : undefined })
-                      .children(label),
-                ),
+            Views(
+              h,
+              titles.Customer,
+              Array.map(seen, ({ first, name, pages }) => ({
+                label: texts.customers.views[name],
+                href: addressOf(first, found.id),
+                isCurrent: Array.contains(pages, current),
+              })),
+            ),
+            beside.length > 1 &&
+              Within(
+                h,
+                titles[current],
+                Array.map(beside, (tag) => ({
+                  label: titles[tag],
+                  href: addressOf(tag, found.id),
+                  isCurrent: tag === current,
+                })),
               ),
           ),
           // The page of the notes has them all.
@@ -112,3 +104,4 @@ export const CustomerPage = <M, C extends View.Content<M, any>, Actions extends 
         ),
     }),
   );
+};

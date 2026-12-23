@@ -1,7 +1,7 @@
 /** What became of a quote. As long as it is open, it is up to the customer, or the time for that is over. */
 import type { Html } from "effect/ui/html";
 
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { QuoteEntry } from "#domain/Quotes";
@@ -15,5 +15,5 @@ export const QuoteState = <M>(
   stage !== "delivered"
     ? QuoteBadge(h, words, stage)
     : isExpired
-      ? Badge(h, "quiet", own.ended)
-      : Badge(h, "warn", own.waiting);
+      ? Status(h, "quiet", own.ended)
+      : Status(h, "warn", own.waiting);

@@ -119,7 +119,7 @@ export const Access = Html.component({
           h.div.class("stack").children(
             login &&
               OpenButton(h, {
-                props: { subject: { id, to: null }, label: own.open, look: "primary" },
+                props: { subject: { id, to: null }, label: own.open, look: "main" },
                 onEmit: signedIn,
               }),
             Array.isReadonlyArrayNonEmpty(shortcuts) &&
@@ -130,7 +130,7 @@ export const Access = Html.component({
                   ...Array.map(shortcuts, (to) =>
                     OpenButton(h, {
                       key: to,
-                      props: { subject: { id, to }, label: own.shortcut[to], look: "plain" },
+                      props: { subject: { id, to }, label: own.shortcut[to], look: "text" },
                       onEmit: signedIn,
                     }),
                   ),

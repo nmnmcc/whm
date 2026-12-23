@@ -1,10 +1,9 @@
 /** What the pages about the daily work share: their top, how one time that it was done is called, and having it done. */
-import { Array, Match, Schema } from "effect";
+import { Match, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Tabs } from "#components/Frame";
 import { Loaded } from "#components/Loaded";
 import { Facts, Moment } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
@@ -13,7 +12,6 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink, DomainLink, InvoiceLink, OrderLink, type Reader, ServiceLink } from "../../Links.ts";
-import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { GetCounts } from "../../Waiting.ts";
 
@@ -55,12 +53,9 @@ export const causeText = ({ texts, words }: Reads, cause: DailyCause): string =>
     Command: () => texts.logs.daily.by.command,
   });
 
-const pages = ["DailyWork", "DailyTasks"] as const;
-
-/** Whether it is done every day, when it is done again, and the way from what was done to the tasks. */
+/** Whether it is done every day, and when it is done again. */
 export const DailyTop = Html.component({
   name: "DailyTop",
-  props: Schema.Struct({ current: Schema.Literals(pages) }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
@@ -75,21 +70,11 @@ export const DailyTop = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { daily: own } = texts.logs;
-      const labels = { DailyWork: own.history, DailyTasks: own.parts };
       return h.div.class("stack").children(
         Loaded(h, words, h.queries.counts, ({ daily }) =>
           h.div(daily.isLate && h.p.class("notice notice-bad").attr("role", "alert").children(own.late)),
         ),
         Loaded(h, words, h.queries.plan, ({ nextAt }) => Facts(h, [[own.next, Moment(h, words, nextAt)]])),
-        Tabs(
-          h,
-          texts.titles.DailyWork,
-          Array.map(pages, (page) => ({
-            href: StaffRoute[page].href(),
-            label: labels[page],
-            current: page === h.props.current ? "page" : undefined,
-          })),
-        ),
       );
     },
   })

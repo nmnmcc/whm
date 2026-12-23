@@ -4,9 +4,6 @@
  * order takes its place once one is done. Then it stays the same part of the
  * page, so that whoever presses its keys or buttons goes on from there.
  */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
-import { IconButton } from "@nmnmcc/material/IconButton";
-import { SplitButton } from "@nmnmcc/material/SplitButton";
 import { Array, Effect, Option, Schema, Stream } from "effect";
 import { IpNetwork } from "effect/net";
 import { AsyncResult } from "effect/reactivity";
@@ -14,16 +11,19 @@ import { Command, Component, Router, Subscription, UiHttpApi, UiSchema, type Vie
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { Button, IconButton, LinkButton } from "#components/Button";
 import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
+import type { IconName } from "#components/Icon";
 import { Loaded, LoadedPage } from "#components/Loaded";
+import { Menu, MenuButton, MenuPart } from "#components/Menu";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Beside, Head, Part } from "#components/Record";
+import { Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { Day, Empty, Facts } from "#components/Show";
 import { OrderBadge } from "#components/Status";
-import { told } from "#components/Submission";
+import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { BlockInput } from "#domain/Blocks";
@@ -33,7 +33,7 @@ import { type Acceptance, StaffOrderFilter, type StaffOrderView, WithdrawnStatus
 import { moduleName } from "#localization/Cells";
 
 import { commands, outside, queries } from "../../Client.ts";
-import { CustomerBar } from "../../CustomerBar.ts";
+import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
@@ -95,8 +95,6 @@ const VisitorMenu = More.make("VisitorMenu", BlockInput, {
 
 const Message = UiSchema.TaggedEnum({
   Accepted: { isEverything: Schema.Boolean },
-  Offered: { isOpen: Schema.Boolean },
-  Picked: { way: Schema.String },
   Began: { form: OrderForm },
   Turned: { to: Schema.Literals(["next", "previous"]) },
   Done: { id: OrderId, number: Schema.String, ...Ending.fields },
@@ -155,7 +153,6 @@ export const OrderWork = Html.component({
   }),
   model: Schema.Struct({
     /** Whether the other ways to accept are shown. */
-    isOpen: Schema.Boolean,
     pace: Pace,
     /** What can be taken back. */
     last: Schema.NullOr(OrderId),
@@ -174,7 +171,7 @@ export const OrderWork = Html.component({
   },
 })
   .make({
-    init: () => ({ isOpen: false, pace: "ready", last: null }),
+    init: () => ({ pace: "ready", last: null }),
     update: ($, message) => {
       const { model } = $;
       const { form: shown, id, queue } = $.props;
@@ -204,7 +201,7 @@ export const OrderWork = Html.component({
         if (!isWaiting || model.pace !== "ready") return model;
         const { number } = order;
         const begins = Array.some(waitingIn(order), ({ waitsFor }) => isEverything || waitsFor === "acceptance");
-        return $.set({ ...model, isOpen: false, pace: "underway" }).run(
+        return $.set({ ...model, pace: "underway" }).run(
           AcceptOrder.make({
             params: { id: order.id },
             payload: isEverything ? everything(order) : { services: [], domains: [] },
@@ -219,14 +216,11 @@ export const OrderWork = Html.component({
 
       return Message.match(message, {
         Accepted: ({ isEverything }) => accept(isEverything),
-        Offered: ({ isOpen }) => ({ ...model, isOpen }),
-        Picked: ({ way }) =>
-          way === "everything" ? accept(true) : $.set({ ...model, isOpen: false }).run(put("accept")),
         Began: ({ form }) => (isWaiting ? $.run(put(form)) : model),
         Turned: ({ to }) => (queue === null || queue[to] === null ? model : $.run(goTo(queue[to]))),
         Done: ({ deed, id: done, isUndoable, number }) => {
           const said = own.told[deed](number);
-          const next = $.set({ isOpen: false, pace: "resting", last: isUndoable ? done : null }).send(
+          const next = $.set({ pace: "resting", last: isUndoable ? done : null }).send(
             ToastProvider,
             isUndoable ? undoable(words, toast, said) : told(said),
           );
@@ -275,7 +269,7 @@ export const OrderWork = Html.component({
             ]),
       ]),
     ],
-    view: (h, { isOpen }) => {
+    view: (h) => {
       const { rights, texts, visit, words } = h.reads;
       const { common } = words.messages;
       const { catalog, sales, titles } = texts;
@@ -284,7 +278,7 @@ export const OrderWork = Html.component({
       const mayChange = rights.may("orders.change");
       const names = Option.getOrElse(AsyncResult.value(h.queries.names), Array.empty);
 
-      if (id === null) return Empty(h, { icon: "done_all", text: orders.allDone });
+      if (id === null) return Empty(h, { text: orders.allDone });
 
       const at = (which?: OrderForm) => {
         const search = which === undefined ? {} : { form: which };
@@ -295,27 +289,37 @@ export const OrderWork = Html.component({
 
       const accepting = (order: StaffOrderView) => {
         const waiting = waitingIn(order);
-        const looks = { label: orders.deeds.accept, icon: "check", onPress: Message.Accepted({ isEverything: false }) };
+        const looks = { label: orders.deeds.accept, onPress: Message.Accepted({ isEverything: false }) };
         return h.div
           .key("accept")
           .attrs({ role: "group", "aria-label": own.accept, "aria-keyshortcuts": "a" })
           .children(
             Array.isReadonlyArrayEmpty(waiting)
-              ? Button(h, looks)
-              : SplitButton(h, {
-                  ...looks,
-                  key: "ways",
-                  menuLabel: own.ways.title,
-                  open: isOpen,
-                  onOpenChange: (next) => Message.Offered({ isOpen: next }),
-                  items: [
-                    ...(Array.some(waiting, ({ waitsFor }) => waitsFor !== "acceptance")
-                      ? [{ value: "everything", label: own.ways.everything, icon: "done_all" }]
-                      : []),
-                    { value: "choose", label: own.ways.choose, icon: "tune" },
-                  ],
-                  onPick: (way) => Message.Picked({ way }),
-                }),
+              ? Button(h, { ...looks, look: "main" })
+              : h.div.class("split").children(
+                  Button(h, { ...looks, look: "main" }),
+                  Menu(h, {
+                    props: { label: own.ways.title, icon: "down" },
+                    slots: {
+                      button: null,
+                      entries: MenuPart(
+                        h,
+                        null,
+                        Array.some(waiting, ({ waitsFor }) => waitsFor !== "acceptance") &&
+                          MenuButton(h, {
+                            label: own.ways.everything,
+                            icon: "check",
+                            onPress: Message.Accepted({ isEverything: true }),
+                          }),
+                        MenuButton(h, {
+                          label: own.ways.choose,
+                          icon: "settings",
+                          onPress: Message.Began({ form: "accept" }),
+                        }),
+                      ),
+                    },
+                  }),
+                ),
           );
       };
 
@@ -324,40 +328,37 @@ export const OrderWork = Html.component({
           props: {
             subject: id,
             entries: [
-              ...(mayChange && status === "pending"
-                ? [{ label: own.fraud, icon: "gpp_bad", href: at("fraud"), shortcut: "f", isBad: true }]
-                : []),
-              ...(mayChange && status === "active"
-                ? [
-                    { label: own.cancel, icon: "cancel", href: at("cancel"), isBad: true },
-                    { label: own.fraud, icon: "gpp_bad", href: at("fraud"), isBad: true },
-                  ]
-                : []),
-              ...(mayChange ? [{ label: own.label, icon: "label", href: at("label") }] : []),
-              ...(mayChange && visit.may("billing") && Array.isReadonlyArrayNonEmpty(services)
-                ? [{ label: titles.Affiliate, icon: "handshake", href: at("affiliate") }]
-                : []),
-              ...(status === "pending"
-                ? []
-                : [
-                    {
-                      name: "reopen",
-                      label: own.reopen,
-                      icon: "undo",
-                      doubt: { question: own.reopenQuestion(number), consequence: own.reopenConsequence },
-                    },
-                  ]),
-              ...(isWithdrawn(status)
-                ? [
-                    {
-                      name: "remove",
-                      label: own.remove,
-                      icon: "delete",
-                      isBad: true,
-                      doubt: { question: own.removeQuestion(number), consequence: own.removeConsequence },
-                    },
-                  ]
-                : []),
+              mayChange &&
+                status === "pending" && {
+                  label: own.fraud,
+                  icon: "shield",
+                  href: at("fraud"),
+                  shortcut: "f",
+                  isBad: true,
+                },
+              mayChange && status === "active" && { label: own.cancel, icon: "close", href: at("cancel"), isBad: true },
+              mayChange && status === "active" && { label: own.fraud, icon: "shield", href: at("fraud"), isBad: true },
+              mayChange && { label: own.label, icon: "coupon", href: at("label") },
+              mayChange &&
+                visit.may("billing") &&
+                Array.isReadonlyArrayNonEmpty(services) && {
+                  label: titles.Affiliate,
+                  icon: "handshake",
+                  href: at("affiliate"),
+                },
+              status !== "pending" && {
+                name: "reopen",
+                label: own.reopen,
+                icon: "undo",
+                doubt: { question: own.reopenQuestion(number), consequence: own.reopenConsequence },
+              },
+              isWithdrawn(status) && {
+                name: "remove",
+                label: own.remove,
+                icon: "delete",
+                isBad: true,
+                doubt: { question: own.removeQuestion(number), consequence: own.removeConsequence },
+              },
             ],
           },
           onEmit: { Done: ({ name }) => Message.Left({ name }) },
@@ -377,13 +378,13 @@ export const OrderWork = Html.component({
                   entries: [
                     {
                       label: own.visitor.orders,
-                      icon: "travel_explore",
+                      icon: "domain",
                       href: StaffRoute.Orders.href({ search: { network } }),
                     },
                     {
                       name: "block",
                       label: own.visitor.block,
-                      icon: "block",
+                      icon: "lock",
                       isBad: true,
                       doubt: {
                         question: own.visitor.question(IpNetwork.format(network)),
@@ -397,26 +398,35 @@ export const OrderWork = Html.component({
             ),
         });
 
-      const facts = (order: StaffOrderView) =>
-        Facts(h, [
-          [words.messages.entrance.signIn.email, order.email],
-          [sales.orderedOn, Day(h, words, order.placedOn)],
-          [orders.placedBy, order.placedBy === null ? null : orders.placers[order.placedBy.as](order.placedBy.name)],
-          [sales.ip, visitor(order)],
-          [titles.Invoice, order.invoice === null ? null : InvoiceLink(h, words, visit, order.invoice)],
-          [orders.provider, order.gateway === null ? null : moduleName(order.gateway, words.naming)],
-          [
-            titles.Promotion,
-            order.promotion === null
-              ? null
-              : own.promotion({
-                  code: order.promotion.code,
-                  taken: taken(words, catalog, [order.total.currency], order.promotion.discount),
-                }),
-          ],
-          [titles.Affiliate, order.affiliate === null ? null : CustomerLink(h, words, visit, order.affiliate)],
-          [own.notes, order.notes === "" ? null : h.span.class("written").children(order.notes)],
-        ]);
+      /** Where it comes from. */
+      const source = (order: StaffOrderView) =>
+        Part(
+          h,
+          { title: own.source },
+          Facts(h, [
+            [words.messages.entrance.signIn.email, order.email],
+            [orders.placedBy, order.placedBy === null ? null : orders.placers[order.placedBy.as](order.placedBy.name)],
+            [sales.ip, visitor(order)],
+            [
+              titles.Promotion,
+              order.promotion === null
+                ? null
+                : own.promotion({
+                    code: order.promotion.code,
+                    taken: taken(words, catalog, [order.total.currency], order.promotion.discount),
+                  }),
+            ],
+            [titles.Affiliate, order.affiliate === null ? null : CustomerLink(h, words, visit, order.affiliate)],
+          ]),
+        );
+
+      /** What one has to know before accepting it. */
+      const aside = (order: StaffOrderView) =>
+        [
+          source(order),
+          order.notes !== "" && Part(h, { title: own.notes }, h.p.class("written").children(order.notes)),
+          CustomerBeside(h, { props: { customer: order.customer } }),
+        ] as const;
 
       const failed = ({ failures }: StaffOrderView) =>
         Array.isReadonlyArrayNonEmpty(failures) &&
@@ -471,23 +481,24 @@ export const OrderWork = Html.component({
         });
       };
 
-      const head = <Title extends View.Children<typeof Message.Type>[number]>(order: StaffOrderView, title: Title) =>
-        Head(h, {
-          title,
-          state: h.span.class("row").children(OrderBadge(h, words, order.status), LabelTag(h, order.label)),
-          about: words.format.money(order.total),
-          actions:
-            mayChange && order.status === "pending"
-              ? [
-                  accepting(order),
-                  LinkButton(h, { label: own.cancel, href: at("cancel"), color: "outlined" }).attr(
-                    "aria-keyshortcuts",
-                    "c",
-                  ),
-                  more(order),
-                ]
-              : [more(order)],
-        });
+      const head = <Title extends View.Children<typeof Message.Type>[number]>(order: StaffOrderView, title: Title) => ({
+        title,
+        state: h.span.class("row").children(OrderBadge(h, words, order.status), LabelTag(h, order.label)),
+        actions: [
+          mayChange && order.status === "pending" && accepting(order),
+          mayChange &&
+            order.status === "pending" &&
+            LinkButton(h, { label: orders.deeds.cancelled, href: at("cancel") }).attr("aria-keyshortcuts", "c"),
+          more(order),
+        ],
+        figures: Figures(h, [
+          [titles.Customer, CustomerLink(h, words, visit, order.customer)],
+          [sales.orderedOn, Day(h, words, order.placedOn)],
+          [titles.Invoice, order.invoice === null ? null : InvoiceLink(h, words, visit, order.invoice)],
+          [orders.provider, order.gateway === null ? null : moduleName(order.gateway, words.naming)],
+          [words.messages.document.total, words.format.money(order.total)],
+        ]),
+      });
 
       const parts = (order: StaffOrderView) => [
         failed(order),
@@ -527,25 +538,27 @@ export const OrderWork = Html.component({
           Page(h, {
             props: { title: own.title(order.number) },
             view: (page) =>
-              h.article
-                .class("stack stack-l")
-                .children(
-                  head(order, page.title(h.h1)),
-                  CustomerBar(h, order.customer),
-                  order.status === "pending" && keys(true),
-                  Beside(h, facts(order), ...parts(order)),
-                  front(order),
+              h.div.class("as-is").children(
+                Detail(
+                  h,
+                  {
+                    ...head(order, page.title(h.h1)),
+                    notices: [order.status === "pending" && keys(true)],
+                    aside: aside(order),
+                  },
+                  ...parts(order),
                 ),
+                front(order),
+              ),
           }),
         );
       }
 
-      const turning = (to: "next" | "previous", icon: string, key: string) =>
+      const turning = (to: "next" | "previous", icon: IconName, key: string) =>
         IconButton(h, {
           icon,
-          ariaLabel: own[to],
-          disabled: queue[to] === null,
-          softDisabled: true,
+          label: own[to],
+          isOff: queue[to] === null,
           onPress: Message.Turned({ to }),
         }).attr("aria-keyshortcuts", key);
 
@@ -554,8 +567,8 @@ export const OrderWork = Html.component({
           .key("turning")
           .class("row turning")
           .children(
-            turning("previous", "keyboard_arrow_up", "k"),
-            turning("next", "keyboard_arrow_down", "j"),
+            turning("previous", "up", "k"),
+            turning("next", "down", "j"),
             queue.place !== null &&
               h.span
                 .class("faint")
@@ -565,22 +578,24 @@ export const OrderWork = Html.component({
             keys(Option.exists(AsyncResult.value(h.queries.order), ({ status }) => status === "pending")),
           ),
         Loaded(h, words, h.queries.order, (order) =>
-          h.div
-            .class("stack stack-l")
-            .children(
-              head(
-                order,
-                h.h2(
-                  h.a
-                    .attr("href", StaffRoute.Order.href({ params: { id: order.id } }))
-                    .children(own.title(order.number)),
+          h.div.class("as-is").children(
+            Detail(
+              h,
+              {
+                ...head(
+                  order,
+                  h.h2(
+                    h.a
+                      .attr("href", StaffRoute.Order.href({ params: { id: order.id } }))
+                      .children(own.title(order.number)),
+                  ),
                 ),
-              ),
-              CustomerBar(h, order.customer),
+                aside: aside(order),
+              },
               ...parts(order),
-              h.section.class("card").children(facts(order)),
-              front(order),
             ),
+            front(order),
+          ),
         ),
       );
     },

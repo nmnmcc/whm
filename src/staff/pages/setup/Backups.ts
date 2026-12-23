@@ -103,7 +103,7 @@ export const Backups = Html.component({
             props: {
               subject: null,
               label: publicKey === null ? own.makeKey : own.newKey,
-              look: "usual",
+              look: "side",
               ...(publicKey === null
                 ? {}
                 : { doubt: { question: own.newKeyQuestion, consequence: own.newKeyConsequence } }),
@@ -183,7 +183,7 @@ export const Backups = Html.component({
                     {
                       title: own.backups,
                       more: CopyButton(h, {
-                        props: { subject: null, label: own.makeBackup, look: "usual", success: own.ordered },
+                        props: { subject: null, label: own.makeBackup, look: "side", success: own.ordered },
                       }),
                     },
                     h.p.class("faint").children(own.holds),
@@ -191,7 +191,7 @@ export const Backups = Html.component({
                       Table(h, words, {
                         rows: copies,
                         key: ({ name }) => name,
-                        empty: { icon: "backup", text: own.noBackups, add: null },
+                        empty: { text: own.noBackups, add: null },
                         columns: [
                           { name: own.made, cell: ({ madeAt }) => Moment(h, words, madeAt) },
                           { name: own.size, isNumber: true, cell: ({ size }) => format.fileSize(size) },

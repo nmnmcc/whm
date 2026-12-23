@@ -68,44 +68,41 @@ export const TicketMenu = Html.component({
       return Entries(h, {
         props: {
           subject: { id, sender: requester.email },
-          entries: Array.filter(
-            [
-              isWatched
-                ? { name: "unwatch", label: own.unwatch, icon: "notifications_off" }
-                : { name: "watch", label: own.watch, icon: "notifications", success: own.watchHint },
-              visit.may("support.change") && {
-                label: own.describe,
-                icon: "edit",
-                href: StaffRoute.Ticket.href({ params: { id }, search: { form: "description" } }),
+          entries: [
+            isWatched
+              ? { name: "unwatch", label: own.unwatch, icon: "bell" }
+              : { name: "watch", label: own.watch, icon: "bell", success: own.watchHint },
+            visit.may("support.change") && {
+              label: own.describe,
+              icon: "edit",
+              href: StaffRoute.Ticket.href({ params: { id }, search: { form: "description" } }),
+            },
+            visit.may("customers") && {
+              label: own.move,
+              icon: "up",
+              href: StaffRoute.Ticket.href({ params: { id }, search: { form: "requester" } }),
+            },
+            requester._tag === "Customer" &&
+              visit.may("billing.change") && {
+                label: own.bill,
+                icon: "file",
+                href: StaffRoute.Ticket.href({ params: { id }, search: { form: "bill" } }),
               },
-              visit.may("customers") && {
-                label: own.move,
-                icon: "move_up",
-                href: StaffRoute.Ticket.href({ params: { id }, search: { form: "requester" } }),
-              },
-              requester._tag === "Customer" &&
-                visit.may("billing.change") && {
-                  label: own.bill,
-                  icon: "request_quote",
-                  href: StaffRoute.Ticket.href({ params: { id }, search: { form: "bill" } }),
-                },
-              requester._tag === "Guest" && {
-                name: "block",
-                label: own.block.label,
-                icon: "block",
-                doubt: { question: own.block.question(requester.email), consequence: own.block.consequence },
-                success: own.block.blocked,
-              },
-              {
-                name: "remove",
-                label: own.remove,
-                icon: "delete",
-                isBad: true,
-                doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
-              },
-            ],
-            (entry) => entry !== false,
-          ),
+            requester._tag === "Guest" && {
+              name: "block",
+              label: own.block.label,
+              icon: "lock",
+              doubt: { question: own.block.question(requester.email), consequence: own.block.consequence },
+              success: own.block.blocked,
+            },
+            {
+              name: "remove",
+              label: own.remove,
+              icon: "delete",
+              isBad: true,
+              doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
+            },
+          ],
         },
         onEmit: { Done: ({ name }) => Message.Done({ name }) },
       });

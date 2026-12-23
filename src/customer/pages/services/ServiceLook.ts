@@ -2,11 +2,11 @@
  * Where the domain of a hosting service leads, and the certificate of its
  * website. If it leads elsewhere, its customer reads what to enter where.
  */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { LookFacts } from "#components/HostedLook";
 import { Hosts } from "#components/Hosts";
 import { Loaded } from "#components/Loaded";
@@ -57,7 +57,6 @@ export const ServiceLook = Html.component({
           h.div.children(
             LinkButton(h, {
               label: texts.domains.nameservers.change,
-              color: "outlined",
               href: CustomerRoute.Domain.href({ params: { id: registration }, search: { edit: "nameservers" } }),
             }),
           ),

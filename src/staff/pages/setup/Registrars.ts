@@ -74,7 +74,7 @@ export const Registrars = Html.component({
                 Accounts(h, texts, accounts, {
                   label: labelOf,
                   about: ({ name }) => own.about[name],
-                  icon: "language",
+                  icon: "domain",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Registrars.href({ search: { edit } }),
                   form: (account) =>

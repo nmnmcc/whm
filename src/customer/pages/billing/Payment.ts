@@ -155,7 +155,7 @@ export const Payment = Html.component({
               props: {
                 subject: id,
                 label: own.credit(format.money({ ...balance, amount: credit })),
-                look: "primary",
+                look: "main",
               },
             }),
           ...Array.map(payMethods, ({ id: payMethodId, label }, index) =>
@@ -164,7 +164,7 @@ export const Payment = Html.component({
               props: {
                 subject: { id, payMethodId },
                 label: own.stored(label),
-                look: index === 0 && credit === 0 ? "primary" : "usual",
+                look: index === 0 && credit === 0 ? "main" : "side",
               },
               onEmit: { Done: ({ result }) => Message.Charged(result) },
             }),
@@ -178,7 +178,7 @@ export const Payment = Html.component({
                   onNone: () => words.translate(way.pay),
                   onSome: own.stored,
                 }),
-                look: index === 0 && credit === 0 && Array.isReadonlyArrayEmpty(payMethods) ? "primary" : "usual",
+                look: index === 0 && credit === 0 && Array.isReadonlyArrayEmpty(payMethods) ? "main" : "side",
               },
               onEmit: { Done: ({ result }) => Message.CheckedOut({ checkout: result, gateway: way.gateway }) },
             }),

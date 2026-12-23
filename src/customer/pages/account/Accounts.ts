@@ -8,7 +8,7 @@ import { Heading } from "#components/Editing";
 import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
@@ -85,10 +85,10 @@ export const Accounts = Html.component({
                       cell: ({ id, isOwner, name }) =>
                         h.div.class("row").children(
                           visit.session?.id === id
-                            ? Badge(h, "good", own.isCurrent)
+                            ? Status(h, "good", own.isCurrent)
                             : ChooseButton(h, {
                                 key: `choose ${id}`,
-                                props: { subject: id, label: own.choose, look: "primary" },
+                                props: { subject: id, label: own.choose, look: "main" },
                                 onEmit: { Done: () => Message.Chose() },
                               }),
                           !isOwner &&
@@ -97,7 +97,7 @@ export const Accounts = Html.component({
                               props: {
                                 subject: id,
                                 label: own.leave,
-                                look: "plain",
+                                look: "text",
                                 doubt: { question: own.question(name), consequence: own.consequence },
                               },
                               onEmit: { Done: () => Message.Left() },

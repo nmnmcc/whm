@@ -66,7 +66,7 @@ export const HeldMail = Html.component({
             props: {
               subject: mail,
               label: held.dismiss,
-              look: "plain",
+              look: "text",
               doubt: { question: held.question, consequence: held.consequence },
             },
           }),
@@ -75,7 +75,7 @@ export const HeldMail = Html.component({
               props: {
                 subject: sender,
                 label: block.label,
-                look: "plain",
+                look: "text",
                 doubt: { question: block.question(sender), consequence: block.consequence },
                 success: block.blocked,
               },

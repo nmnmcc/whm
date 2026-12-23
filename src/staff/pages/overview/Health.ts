@@ -1,9 +1,9 @@
 /** What is not well with this installation, and what it runs on. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -59,7 +59,6 @@ export const Health = Html.component({
                   LinkButton(h, {
                     label: own.download,
                     icon: "download",
-                    color: "outlined",
                     href: addressIn(visit.site, addresses.overview.health()),
                   }).attrs({ rel: "external", download: "health.json" }),
                 ),

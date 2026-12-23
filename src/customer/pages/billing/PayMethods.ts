@@ -121,7 +121,7 @@ export const PayMethods = Html.component({
               if (Array.isReadonlyArrayEmpty(gateways) && Array.isReadonlyArrayEmpty(methods)) {
                 const invoices = {
                   label: texts.titles.Invoices,
-                  icon: "receipt_long",
+                  icon: "invoice",
                   href: CustomerRoute.Invoices.href(),
                 };
                 return h.div.class("stack").children(title, Empty(h, { text: perInvoice, add: invoices }));
@@ -132,7 +132,7 @@ export const PayMethods = Html.component({
                   props: {
                     subject: gateway,
                     label: gateways.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
-                    look: index === 0 ? "primary" : "usual",
+                    look: index === 0 ? "main" : "side",
                   },
                   onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
                 }),
@@ -179,23 +179,19 @@ export const PayMethods = Html.component({
                           subject: id,
                           label: name === "" ? label : name,
                           entries: [
-                            ...(isDefault ? [] : [{ name: "prefer", label: own.prefer, icon: "star" }]),
+                            !isDefault && { name: "prefer", label: own.prefer, icon: "star" },
                             {
                               label: common.edit,
                               icon: "edit",
                               href: CustomerRoute.PayMethods.href({ search: { edit: id } }),
                             },
-                            ...(canRemove
-                              ? [
-                                  {
-                                    name: "remove",
-                                    label: common.remove,
-                                    icon: "delete",
-                                    isBad: true,
-                                    doubt: { question: own.question(label), consequence: own.consequence },
-                                  },
-                                ]
-                              : []),
+                            canRemove && {
+                              name: "remove",
+                              label: common.remove,
+                              icon: "delete",
+                              isBad: true,
+                              doubt: { question: own.question(label), consequence: own.consequence },
+                            },
                           ],
                         },
                       }),

@@ -1,5 +1,4 @@
 /** What belongs to whoever is signed in, whichever account they are in: their name, and how they sign in. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, type DateTime, Effect, Predicate, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
@@ -7,6 +6,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Everything } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -325,7 +325,7 @@ export const Security = Html.component({
                 props: {
                   subject: slug,
                   label: identities.disconnect,
-                  look: "plain",
+                  look: "text",
                   doubt: { question: identities.question(name), consequence: identities.consequence },
                 },
                 onEmit: { Done: () => Message.Saved() },
@@ -363,13 +363,13 @@ export const Security = Html.component({
             Array.map(allowed, ({ address: site, allowedAt, id, lastUsedAt, name, scopes }) => ({
               key: id,
               name,
-              icon: "apps",
+              icon: "plan",
               state: line(
                 format.list(Array.map(scopes, (scope) => messages.vocabulary.scope[scope])),
                 programs.used(format.day(format.dayOf(allowedAt)), on(lastUsedAt)),
               ),
               action: h.div.class("actions").children(
-                LinkButton(h, { label: programs.open, href: site.href, color: "text" }).attr(
+                LinkButton(h, { label: programs.open, href: site.href, look: "text" }).attr(
                   "rel",
                   "external noreferrer",
                 ),
@@ -377,7 +377,7 @@ export const Security = Html.component({
                   props: {
                     subject: id,
                     label: programs.withdraw,
-                    look: "plain",
+                    look: "text",
                     doubt: { question: programs.question(name), consequence: programs.consequence },
                   },
                   onEmit: { Done: () => Message.Saved() },
@@ -418,16 +418,16 @@ export const Security = Html.component({
               const open = edit === undefined || isOwn(edit) ? null : parts[edit];
               return h.div.class("stack").children(
                 Entrance.Demand(h, words, signIn),
-                Settings(h, words, { title: own.title }, [
+                Settings(h, words, own.title, [
                   {
                     name: own.nameAndLanguage,
-                    icon: "badge",
+                    icon: "customer",
                     state: line(self.name, endonyms[self.language]),
                     href: linkTo("person"),
                   },
                   {
                     name: email.title,
-                    icon: "alternate_email",
+                    icon: "mail",
                     state: line(
                       signIn.email,
                       visit.person?.isVerified === true ? email.isConfirmed : email.isUnconfirmed,
@@ -436,13 +436,13 @@ export const Security = Html.component({
                   },
                   pin !== null && {
                     name: phonePin.title,
-                    icon: "call",
+                    icon: "phone",
                     state: pin.isMade ? phonePin.isMade : phonePin.isMissing,
                     href: linkTo("phonePin"),
                   },
                   parts.removal !== null && {
                     name: own.removeTitle,
-                    icon: "person_remove",
+                    icon: "customer",
                     state: own.isRemovable,
                     href: linkTo("removal"),
                   },
@@ -458,7 +458,7 @@ export const Security = Html.component({
                   onEmit: { Finished: () => Message.Saved() },
                 }),
                 (parts.identities !== null || parts.applications !== null) &&
-                  Settings(h, words, { title: connected }, [
+                  Settings(h, words, connected, [
                     parts.identities !== null && {
                       name: identities.title,
                       icon: "link",
@@ -469,7 +469,7 @@ export const Security = Html.component({
                     },
                     parts.applications !== null && {
                       name: programs.title,
-                      icon: "apps",
+                      icon: "plan",
                       state: format.list(Array.map(allowed, ({ name }) => name)),
                       href: linkTo("applications"),
                     },

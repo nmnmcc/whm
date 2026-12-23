@@ -77,8 +77,12 @@ export const customers: StaffTexts["customers"] = {
     intro: "顧客には、パスワード設定用のリンクがメールで届きます。",
     save: "アカウントを作成する",
   },
-  tabs: {
-    profile: "顧客情報",
+  views: {
+    overview: "概要",
+    holdings: "製品",
+    billing: "請求",
+    records: "記録",
+    profile: "情報",
   },
   notes: {
     intro: "この顧客についてスタッフが知っておくべきことです。顧客には表示されません。",

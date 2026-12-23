@@ -1,7 +1,8 @@
 /** The pages of the manual: the text, what is beside it, and the way to all others. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, HashMap, Option, pipe, String } from "effect";
 import { Html, type Markdown } from "effect/ui/html";
+
+import { Icon } from "#components/Icon";
 
 import type { Paint } from "./Colours.ts";
 import { framed, type Labels } from "./Frame.ts";
@@ -62,7 +63,7 @@ const listed = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) => {
         ? links(members)
         : h.details
             .attr("open", group === page.group ? "" : undefined)
-            .children(h.summary(group, Icon(h, "expand_more")), links(members));
+            .children(h.summary(group, Icon(h, "down")), links(members));
     }),
   );
 };
@@ -106,7 +107,7 @@ const contents = (h: Markup, page: Page) => {
         before: h.details
           .class("contents contents-before")
           .attr("data-pagefind-ignore", "")
-          .children(h.summary(Icon(h, "toc"), title, Icon(h, "expand_more")), list),
+          .children(h.summary(Icon(h, "book"), title, Icon(h, "down")), list),
         beside: h.nav.class("contents contents-beside").attr("aria-label", title).children(h.h2(title), list),
       };
 };
@@ -120,7 +121,7 @@ const neighbours = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) =
     h.a
       .class(rel)
       .attrs({ href: to(there.path), rel })
-      .children(Icon(h, rel === "next" ? "arrow_forward" : "arrow_back"), h.span(there.title));
+      .children(Icon(h, rel === "next" ? "right" : "left"), h.span(there.title));
   return (
     page.part === "guides" &&
     h.nav

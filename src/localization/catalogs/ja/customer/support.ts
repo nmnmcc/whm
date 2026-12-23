@@ -9,11 +9,7 @@ export const support: CustomerTexts["support"] = {
     empty: "お問い合わせはまだありません。",
     none: "該当するお問い合わせはありません。",
     search: "お問い合わせを検索",
-    turns: {
-      yours: (count) => `お客様の返信待ち（${count}）`,
-      open: (count) => `対応中（${count}）`,
-      closed: (count) => `終了（${count}）`,
-    },
+    turns: { yours: "返信待ち", open: "対応中", closed: "終了" },
   },
   question: {
     ask: "ご不明な点や問題がございますか？",

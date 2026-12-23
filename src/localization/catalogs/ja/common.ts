@@ -92,6 +92,9 @@ const shape: Readonly<Record<Shape, string>> = {
 };
 
 export const common: Common = {
+  details: "詳細",
+  all: "すべて",
+  new: "新規作成",
   skip: "本文へ移動",
   menu: "メニュー",
   language: "言語",
@@ -135,6 +138,7 @@ export const common: Common = {
   any: "すべて",
   clear: "消去",
   clearAll: "絞り込みを解除",
+  filter: "絞り込み",
   otherLanguages: "ほかの言語",
   pages: "一覧のページ",
   newest: "最新",
@@ -192,7 +196,7 @@ export const common: Common = {
   no: "いいえ",
   none: "なし",
   notGiven: "未回答",
-  optional: "任意",
+  optional: "（任意）",
   choose: "選択してください",
   stored: "保存済み（変更する場合のみ入力）",
   error: "エラー",

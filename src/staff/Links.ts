@@ -49,19 +49,17 @@ export const UserLink = <M>(h: Html.H<M>, { sees }: Reader, { id, name }: typeof
 export const OrderLink = <M>(h: Html.H<M>, { sees }: Reader, { id, number }: typeof OrderName.Type) =>
   link(h, sees("Order"), StaffRoute.Order.href({ params: { id } }), number);
 
-/** An invoice with its state. A draft has no number, and the state says so. */
-export const InvoiceLink = <M>(
+/** An invoice by its number. */
+export const InvoiceNumber = <M>(
   h: Html.H<M>,
   words: Wording,
   { sees }: Reader,
-  { id, number, status }: typeof InvoiceName.Type,
-) =>
-  h.span
-    .class("row")
-    .children(
-      link(h, sees("Invoice"), StaffRoute.Invoice.href({ params: { id } }), number ?? words.messages.document.invoice),
-      InvoiceBadge(h, words, status),
-    );
+  { id, number }: Pick<typeof InvoiceName.Type, "id" | "number">,
+) => link(h, sees("Invoice"), StaffRoute.Invoice.href({ params: { id } }), number ?? words.messages.document.invoice);
+
+/** The same with its state, where nothing else tells it. */
+export const InvoiceLink = <M>(h: Html.H<M>, words: Wording, reader: Reader, invoice: typeof InvoiceName.Type) =>
+  h.span.class("row").children(InvoiceNumber(h, words, reader, invoice), InvoiceBadge(h, words, invoice.status));
 
 /** A service by its product and how many there are of it, with its domain below. */
 export const ServiceLink = <M>(

@@ -52,10 +52,9 @@ export const CancelRequests = Html.component({
                   columns: [
                     { name: titles.Service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                    { name: own.requestedOn, needsName: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                    { name: own.requestedOn, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                     {
                       name: own.end,
-                      needsName: true,
                       cell: ({ kind, nextDue }) =>
                         kind === "end_of_period" && nextDue !== null ? Day(h, words, nextDue) : cancelKind[kind],
                     },

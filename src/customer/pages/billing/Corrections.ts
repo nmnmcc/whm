@@ -67,7 +67,7 @@ export const Corrections = Html.component({
                       cell: ({ invoice: { id, number } }) =>
                         h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(number),
                     },
-                    { name: document.issuedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
+                    { name: document.issuedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
                     { name: own.reason, cell: ({ reason }) => reason },
                     { name: document.amount, isNumber: true, cell: ({ total }) => format.money(total) },
                   ],

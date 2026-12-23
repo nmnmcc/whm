@@ -92,6 +92,8 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
   readonly admitted: (viewer: Viewer, route: A, settings: Settings) => Effect.Effect<Admitted, never, Admitting>;
   /** The folder with the script that takes over in the browser. */
   readonly folder: string;
+  /** What the head of a page says of the look. */
+  readonly head: (url: URL, settings: Settings) => string;
   readonly render: (
     visit: Viewer & Visit,
     settings: Settings,
@@ -145,8 +147,7 @@ const addressesOf = (asked: URL): string => {
 const zoneOf = ({ isOwnTime, timeZone }: Reading): string =>
   isOwnTime ? "" : `<meta name="${"wsctl-time-zone" satisfies Marks["timeZone"]}" content="${escaped(timeZone)}">`;
 
-const told = (name: Told, text: string) =>
-  `<div class="md-snackbar" data-told="${name}" hidden><p class="md-snackbar__message">${text}</p></div>`;
+const told = (name: Told, text: string) => `<div class="toast" data-told="${name}" hidden><p>${text}</p></div>`;
 
 /**
  * What the page tells until it is taken over, in the place where it tells things later: that what was pressed is still
@@ -155,7 +156,7 @@ const told = (name: Told, text: string) =>
 const noticeOf = ({ early, retry }: SharedMessages["common"]): string =>
   Array.join(
     [
-      `<div id="${"early" satisfies Marks["notice"]}" class="early md-snackbar-viewport" role="status">`,
+      `<div id="${"early" satisfies Marks["notice"]}" class="early toasts" role="status">`,
       told("held", escaped(early.held)),
       told("stuck", `${escaped(early.stuck)} <a href="">${escaped(retry)}</a>`),
       "</div>",
@@ -245,8 +246,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
       zoneOf(reading),
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
       isOpen && isKnown ? addressesOf(new URL(here, url)) : "",
-      Look.tags(url, settings),
-      side.folder === "customer" ? Look.ownSheet(url, settings) : "",
+      side.head(url, settings),
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
       status: isClosed ? 503 : isKnown ? status : 404,
@@ -350,6 +350,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         alongside(isShared(viewer, route) ? admittedBy(settings) : nobody, { hosts, isStyled: false }),
       ),
     folder: "customer",
+    head: (url, settings) => `${Look.tags(url, settings)}${Look.ownSheet(url, settings)}`,
     render: (seen: CustomerViewer & Visit, settings, route) =>
       Effect.gen(function* () {
         const { language } = seen.reading;
@@ -398,6 +399,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     isClosed: () => false,
     admitted: () => Effect.succeed(nobody),
     folder: "staff",
+    head: Look.staffTags,
     render: (seen: { readonly session: StaffSession | null } & Visit, { taxWrittenLines }) => {
       const visit: StaffVisit = { ...seen, taxWrittenLines };
       const catalog = catalogs[visit.reading.language];

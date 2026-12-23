@@ -142,6 +142,7 @@ export const sales: StaffTexts["sales"] = {
     consequence: "訂單會保留，並維持其對應的一般狀態。",
   },
   order: {
+    source: "來源",
     title: (number: string) => `訂單 ${number}`,
     notes: "訂單留言",
     accept: "接受訂單",
@@ -246,6 +247,7 @@ export const sales: StaffTexts["sales"] = {
     search: "網域或使用者名稱",
   },
   service: {
+    account: "帳戶",
     since: "開始日期",
     options: "選項",
     suspended: (name: string) => `已暫停：${name}`,
@@ -394,6 +396,7 @@ export const sales: StaffTexts["sales"] = {
     taken: "記錄現已與註冊商一致。",
   },
   domain: {
+    renewal: "續費",
     autoRenew: "自動續費",
     isOn: "已開啟",
     isOff: "已關閉",
@@ -449,6 +452,7 @@ export const sales: StaffTexts["sales"] = {
     languageHint: "註冊時會告知註冊局。部分註冊局需要此資訊。",
     noLanguage: "不指定",
     registry: {
+      title: "註冊局",
       edit: "變更註冊局要求的資訊",
       hint: "如果網域已註冊，變更會立即傳送給註冊商。",
       fixed: (names: string) => `註冊局不接受變更以下資訊：${names}。對於已註冊的網域，這些資訊只會記錄在這裡。`,

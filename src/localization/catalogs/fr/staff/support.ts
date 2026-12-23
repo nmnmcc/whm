@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("fr");
 
 export const support: StaffTexts["support"] = {
   tickets: {
@@ -19,9 +22,6 @@ export const support: StaffTexts["support"] = {
     of: (name) => `Uniquement les demandes de ${name}`,
     ofOne: "Uniquement les demandes d’un seul client",
     tag: "Étiquette",
-    choose: (subject: string): string => `Choisir « ${subject} »`,
-    deed: "Avec les demandes choisies",
-    go: "Exécuter",
     deeds: {
       close: "Fermer",
       pin: "Épingler en haut",
@@ -29,6 +29,26 @@ export const support: StaffTexts["support"] = {
       merge: "Réunir en une seule",
       remove: "Supprimer",
       block: "Bloquer les expéditeurs et supprimer",
+    },
+    deedTitles: {
+      merge: (tickets) =>
+        plural(tickets, {
+          one: `Réunir ${tickets.text} demande`,
+          many: `Réunir ${tickets.text} demandes`,
+          other: `Réunir ${tickets.text} demandes`,
+        }),
+      remove: (tickets) =>
+        plural(tickets, {
+          one: `Supprimer ${tickets.text} demande`,
+          many: `Supprimer ${tickets.text} demandes`,
+          other: `Supprimer ${tickets.text} demandes`,
+        }),
+      block: (tickets) =>
+        plural(tickets, {
+          one: `Bloquer l’expéditeur et supprimer ${tickets.text} demande`,
+          many: `Bloquer les expéditeurs et supprimer ${tickets.text} demandes`,
+          other: `Bloquer les expéditeurs et supprimer ${tickets.text} demandes`,
+        }),
     },
     deedHints: {
       merge: "La plus ancienne reprend les autres et garde son numéro.",
@@ -53,6 +73,7 @@ export const support: StaffTexts["support"] = {
     send: "Envoyer",
   },
   ticket: {
+    recipient: "À",
     number: "Numéro",
     staff: "Équipe",
     customer: "Client",
@@ -60,14 +81,12 @@ export const support: StaffTexts["support"] = {
     write: "Écrire",
     answer: "Réponse",
     note: "Note interne",
-    answerHint: (name, language) =>
-      `Elle est envoyée par e-mail à ${name}, qui lit wsctl dans cette langue : ${language}.`,
     mention: "Citer un collègue",
-    noteHint: "Seule l’équipe la voit. Toute personne citée avec un @ reçoit un e-mail.",
+    noteHint: "Visible par l’équipe seulement. @nom envoie un e-mail",
     send: "Envoyer la réponse",
     sent: "Ajouté à la conversation.",
     saveNote: "Enregistrer la note",
-    signed: "Votre signature, définie dans votre profil, est ajoutée en dessous.",
+    signed: "Avec votre signature",
     canned: "Insérer une réponse type",
     after: "Statut après l’envoi",
     unchanged: "Reste inchangé",
@@ -83,8 +102,6 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `Retirer l’étiquette ${tag}`,
     describe: "Objet et copies",
     about: "Plus d’informations sur cette demande",
-    tools: "Outils de rédaction",
-    takes: "La demande vous est ensuite attribuée, car personne ne s’en occupe encore.",
     ofMessage: (name: string): string => `Message de ${name}`,
     give: {
       question: "Céder cette demande ?",

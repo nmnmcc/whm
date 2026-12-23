@@ -1,9 +1,9 @@
-import { LinkButton } from "@nmnmcc/material/Button";
 /** What every page of the site has above and below what it is about. */
-import { Icon } from "@nmnmcc/material/Icon";
-import { IconButton } from "@nmnmcc/material/IconButton";
 import { Array, Record } from "effect";
 
+import { IconButton, LinkButton } from "#components/Button";
+import { Icon } from "#components/Icon";
+import { Sign } from "#components/Sign";
 import { homeIn } from "#demo/Texts";
 import { endonyms, Language } from "#domain/Language";
 
@@ -38,7 +38,7 @@ interface Place {
 
 /** The languages open in front of the page, which a browser does by itself. */
 const tongues = (h: Markup, to: To, { hint, labels, language }: Place) => [
-  IconButton(h, { icon: "translate", ariaLabel: labels.languages }).attr("popovertarget", "languages"),
+  IconButton(h, { icon: "globe", label: labels.languages }).attr("popovertarget", "languages"),
   h.nav
     .id("languages")
     .class("sheet tongues")
@@ -64,8 +64,8 @@ const tongues = (h: Markup, to: To, { hint, labels, language }: Place) => [
 ];
 
 const ways = (to: To, { drawer, labels }: Place) => [
-  { href: to("docs/"), label: labels.manual, icon: "menu_book", isHere: drawer !== undefined },
-  { href: repository, label: labels.source, icon: "code", isHere: false },
+  { href: to("docs/"), label: labels.manual, icon: "book" as const, isHere: drawer !== undefined },
+  { href: repository, label: labels.source, icon: "webhook" as const, isHere: false },
 ];
 
 export const framed = (h: Markup, to: To, place: Place, content: Shown): Shown => {
@@ -73,11 +73,11 @@ export const framed = (h: Markup, to: To, place: Place, content: Shown): Shown =
   return h.div.class(drawer === undefined ? "site" : "site site-manual").children(
     h.a.class("skip").attr("href", "#content").children(labels.skip),
     h.header.class("top").children(
-      IconButton(h, { icon: "menu", ariaLabel: labels.menu }).class("top-menu").attr("popovertarget", "drawer"),
+      IconButton(h, { icon: "menu", label: labels.menu }).class("top-menu").attr("popovertarget", "drawer"),
       h.a
         .class("top-brand")
         .attr("href", to(homeIn(language)))
-        .children("wsctl"),
+        .children(Sign(h), h.span("wsctl")),
       h.nav
         .class("top-ways")
         .attr("aria-label", "wsctl")
@@ -91,7 +91,7 @@ export const framed = (h: Markup, to: To, place: Place, content: Shown): Shown =
         .children(
           search,
           ...tongues(h, to, place),
-          LinkButton(h, { label: labels.demo, icon: "play_arrow", href: to(demo(language)) }),
+          LinkButton(h, { label: labels.demo, icon: "play", href: to(demo(language)) }),
         ),
     ),
     h.div

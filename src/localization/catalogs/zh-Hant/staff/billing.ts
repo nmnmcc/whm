@@ -143,6 +143,7 @@ export const billing: StaffTexts["billing"] = {
     other: (what, price) => `${what}：${price}`,
   },
   billables: {
+    edit: "編輯待計費項目",
     hint: "在此記錄需要收費的內容，例如按小時計費的工作。何時出帳由您決定。",
     invoicing: "出帳時間",
     invoicings: {
@@ -206,6 +207,7 @@ export const billing: StaffTexts["billing"] = {
     sums: "以上合計",
   },
   money: {
+    edit: "編輯付款",
     paidOn: "付款日期",
     receiveHint: "用於登記未經支付服務商入帳的款項，例如一筆支付多張帳單的銀行轉帳。",
     payOut: "登記向客戶付款",

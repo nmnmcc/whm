@@ -4,6 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Filter, FilterChoice } from "#components/Filter";
+import type { IconName } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
@@ -27,11 +28,11 @@ class ListActivities extends UiHttpApi.QueryService<ListActivities>()("staff/Lis
 }) {}
 
 /** Who did something, at a glance. */
-export const icons: Readonly<Record<ActorKind, string>> = {
+export const icons: Readonly<Record<ActorKind, IconName>> = {
   system: "schedule",
-  admin: "badge",
-  customer: "person",
-  gateway: "credit_card",
+  admin: "team",
+  customer: "customer",
+  gateway: "payment",
   mail: "mail",
 };
 
@@ -118,7 +119,7 @@ export const Activities = Html.component({
                           ...(href === false ? {} : { href }),
                         });
                       })
-                    : NoEntries(h, words, filter, "history"),
+                    : NoEntries(h, words, filter),
                   Pager(h, words, before, nextOf(activities), (more) =>
                     StaffRoute.Activities.href({ search: { ...filter, ...more } }),
                   ),

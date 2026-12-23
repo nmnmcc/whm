@@ -1,5 +1,5 @@
 /*
- * The page around the demo. It is dark by day and by night, so that nobody
+ * The page around the demo. It is black by day and by night, so that nobody
  * takes it for a part of wsctl, which is in the bright window in its middle.
  */
 @import "../style/index.css";
@@ -13,21 +13,12 @@
   .demo {
     block-size: 100dvb;
   }
-  /* Above the buttons for the time. */
-  .demo {
-    --md-snackbar-bottom: 4.75rem;
-  }
-  @media (width >= 1000px) {
-    .demo {
-      --md-snackbar-bottom: 2rem;
-    }
-  }
 
   .start,
   .stage {
     color-scheme: dark;
-    background: var(--md-sys-color-tertiary-container);
-    color: var(--md-sys-color-on-tertiary-container);
+    background: var(--paper);
+    color: var(--ink);
   }
 
   /* While the world opens. */
@@ -38,18 +29,21 @@
     justify-content: center;
     gap: var(--gap-l);
     min-block-size: 100%;
-    padding: var(--gap-l) clamp(1rem, 4vw, 3rem);
+    padding: var(--gap-l) var(--margin);
   }
   .start-brand {
-    font: 900 1.75rem / 1 var(--md-ref-typeface-brand);
+    display: flex;
+    align-items: center;
+    gap: var(--gap-s);
+    font: 700 var(--size-20) var(--face);
   }
   .start > h1 {
-    font: 800 clamp(2rem, 1.2rem + 3.6vw, 4rem) / 1.05 var(--md-ref-typeface-brand);
-    letter-spacing: -0.02em;
+    font: 700 var(--size-32) var(--face);
   }
-  .start > h1:is(:lang(ja), :lang(zh)) {
-    line-height: 1.25;
-    letter-spacing: 0;
+  @media (width >= 840px) {
+    .start > h1 {
+      font: 700 var(--size-64) var(--face);
+    }
   }
   /* No browser knows the words of Chinese, so that a line ends only where the sentence pauses. */
   .start > h1:lang(zh) {
@@ -57,18 +51,15 @@
   }
   .start-about {
     max-inline-size: 40rem;
-    font: 400 1.25rem / 1.5 var(--md-ref-typeface-plain);
+    font: 400 var(--size-20) var(--face);
   }
   .start-progress {
     display: grid;
     gap: var(--gap-m);
     padding-block: var(--gap-m);
   }
-  .start-progress {
-    --md-sys-color-secondary-container: var(--md-sys-color-on-tertiary);
-  }
   .start-progress > p {
-    font: var(--title-large);
+    font-weight: 700;
   }
   .doors {
     display: grid;
@@ -80,33 +71,29 @@
     }
   }
   .door {
+    display: grid;
     gap: var(--gap-s);
-    padding: var(--gap-l);
-    border-radius: var(--md-sys-shape-corner-extra-large);
-    background: var(--md-sys-color-on-tertiary-container);
-    color: var(--md-sys-color-tertiary-container);
-    font: var(--body-large);
-    transition: border-radius var(--md-motion-fast-spatial);
+    align-content: start;
+    justify-items: start;
+    padding: var(--gap-m);
+    border: 1px solid var(--rule);
+    background: none;
+    text-align: start;
+    cursor: pointer;
   }
-  .door:has([aria-pressed="true"]) {
-    border-radius: var(--md-sys-shape-corner-extra-extra-large);
-    background: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
+  .door:hover {
+    background: var(--fill);
   }
-  .door > h2 {
-    font: var(--title-large);
-  }
-  .door-chosen {
-    position: absolute;
-    inset-block-start: var(--gap-l);
-    inset-inline-end: var(--gap-l);
+  .door[aria-pressed="true"] {
+    background: var(--inverse);
+    color: var(--on-inverse);
   }
   .start-time {
     display: flex;
-    gap: var(--gap-m);
-    font: var(--body-large);
+    gap: var(--gap-s);
+    color: var(--dim);
   }
-  .start-time > .md-icon {
+  .start-time > .icon {
     flex: none;
   }
 
@@ -116,19 +103,22 @@
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
     grid-template-areas: "places" "window" "time";
     block-size: 100%;
-    padding-inline: var(--gap-xs);
   }
   .stage-places {
     grid-area: places;
     display: flex;
     align-items: center;
+    gap: var(--gap-s);
+    min-inline-size: 0;
+    padding: var(--gap-xs) var(--gap-m);
   }
-  .stage-places > .md-tabs {
+  .stage-places > .views {
     flex: 1;
+    min-inline-size: 0;
+    border: 0;
   }
   .stage-places > h1 {
     display: none;
-    font: 900 1.5rem / 1 var(--md-ref-typeface-brand);
   }
   .stage-window {
     grid-area: window;
@@ -136,16 +126,16 @@
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     overflow: hidden;
-    border-radius: var(--md-sys-shape-corner-large);
     color-scheme: light dark;
-    background: var(--md-sys-color-surface);
-    color: var(--md-sys-color-on-surface);
+    background: var(--paper);
+    color: var(--ink);
   }
   /* Lies on the edge, so that nothing moves when it comes and goes. */
-  .stage-window > .md-progress {
+  .stage-window > progress {
     position: absolute;
     inset: 0 0 auto;
     z-index: 1;
+    block-size: 0.25rem;
   }
   .stage-window > iframe {
     inline-size: 100%;
@@ -153,33 +143,23 @@
     border: 0;
   }
   .stage-time {
-    --md-sys-color-outline-variant: currentcolor;
     grid-area: time;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: end;
     gap: var(--gap-s);
-    min-block-size: 4rem;
-    padding-inline: var(--gap-s);
+    padding: var(--gap-s) var(--gap-m);
   }
   .stage-time > p {
     display: flex;
     align-items: center;
     gap: var(--gap-s);
     margin-inline-end: auto;
-    font: var(--title-small);
-    font-variant-numeric: tabular-nums;
+    font-weight: 700;
   }
   @media (width < 600px) {
-    .stage-places {
-      --md-sys-typescale-title-small-size: var(--md-sys-typescale-label-medium-size);
-    }
-    .stage-time {
-      gap: var(--gap-xs);
-      padding-inline: var(--gap-xs);
-    }
-    .stage-time > p > .md-icon,
-    .stage-time > .md-button .md-icon {
+    .stage-time > p > .icon {
       display: none;
     }
   }
@@ -187,40 +167,32 @@
     .stage {
       grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
       grid-template-areas: "places time" "window window";
-      padding: 0 var(--gap-s) var(--gap-s);
     }
     .stage-places {
       gap: var(--gap-l);
-      padding-inline-start: var(--gap-m);
     }
     .stage-places > h1 {
       display: block;
     }
-    .stage-places > .md-tabs {
-      max-inline-size: 30rem;
+    .stage-places > .views {
+      flex: none;
     }
-  }
-  .stage .md-tabs {
-    --md-sys-color-surface: transparent;
-    --md-sys-color-surface-variant: transparent;
   }
 
   .about {
-    inset: calc(4rem + var(--gap-s)) var(--gap-m) auto auto;
+    inset: 4rem var(--gap-m) auto auto;
     max-inline-size: min(32rem, 100vw - 2rem);
     margin: 0;
     padding: var(--gap-l);
-    border: 0;
-    border-radius: var(--md-sys-shape-corner-extra-large);
-    background: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface);
-    box-shadow: var(--md-sys-elevation-level3);
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
   }
   /* Below its button, where a browser can do that. */
   @supports (position-area: block-end) {
     .about {
       inset: auto;
-      margin: var(--gap-s);
+      margin-block: var(--gap-s);
       position-area: block-end span-inline-end;
       position-try-fallbacks: flip-inline;
     }
@@ -230,13 +202,12 @@
     gap: var(--gap-m);
   }
   .phone-none {
-    color: var(--faint);
+    color: var(--dim);
   }
   .about-ways {
     display: flex;
     flex-wrap: wrap;
-    justify-content: end;
-    gap: var(--gap-s);
+    gap: var(--gap-m);
   }
 
   /* The mails. */
@@ -253,14 +224,13 @@
     gap: var(--gap-m);
     max-inline-size: 26rem;
     padding: var(--gap-l);
-    color: var(--faint);
-    font: var(--body-large);
+    color: var(--dim);
     text-align: center;
   }
   .mails-list {
     overflow-y: auto;
-    padding: var(--gap-s);
-    background: var(--md-sys-color-surface-container-low);
+    padding-inline: var(--gap-m);
+    border-block-end: 1px solid var(--rule);
   }
   .mail {
     display: flex;
@@ -271,10 +241,10 @@
     overflow: auto;
   }
   .mail > h2 {
-    font: var(--title-large);
+    font: 700 var(--size-24) var(--face);
   }
   .mail-ends {
-    color: var(--faint);
+    color: var(--dim);
   }
   .mail-files {
     display: flex;
@@ -287,13 +257,16 @@
     inline-size: 100%;
     min-block-size: 20rem;
     border: 1px solid var(--line);
-    border-radius: var(--md-sys-shape-corner-medium);
     color-scheme: light;
-    background: var(--md-sys-color-surface-container-lowest);
+    background: var(--paper);
   }
   @media (width >= 840px) {
     .mails {
-      grid-template: minmax(0, 1fr) / minmax(16rem, 24rem) minmax(0, 1fr);
+      grid-template: minmax(0, 1fr) / minmax(16rem, 25rem) minmax(0, 1fr);
+    }
+    .mails-list {
+      border-block-end: 0;
+      border-inline-end: 1px solid var(--rule);
     }
     .mail {
       padding: var(--gap-l);

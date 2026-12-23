@@ -1,9 +1,9 @@
 /** What is asked of an order, whoever places it, and beside it what it comes to with the button that places it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { QuestionFields } from "#components/CustomFields";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
@@ -233,7 +233,7 @@ export const Bill = <M, Whole extends object, C extends View.Children<M>[number]
             .class("row-apart")
             .children(
               h.h2(store.cart.sum),
-              LinkButton(h, { label: own.toCart, color: "text", href: CustomerRoute.Cart.href() }),
+              LinkButton(h, { label: own.toCart, look: "text", href: CustomerRoute.Cart.href() }),
             ),
           Ordered(h, words, quote),
           Additions(h, words, quote),

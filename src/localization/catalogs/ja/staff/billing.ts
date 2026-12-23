@@ -144,6 +144,7 @@ export const billing: StaffTexts["billing"] = {
     other: (what, price) => `${what}：${price}`,
   },
   billables: {
+    edit: "請求予定項目を編集",
     hint: "時間単位の作業など、請求したいものをここに記録します。請求の時期は自由に決められます。",
     invoicing: "請求時期",
     invoicings: {
@@ -209,6 +210,7 @@ export const billing: StaffTexts["billing"] = {
     sums: "一覧の合計",
   },
   money: {
+    edit: "支払いを編集",
     paidOn: "入出金日",
     receiveHint: "複数の請求書に対する 1 件の銀行振込など、決済サービスを介さない入金を登録します。",
     payOut: "顧客への出金を登録する",

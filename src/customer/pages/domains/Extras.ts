@@ -105,7 +105,7 @@ export const Extras = Html.component({
                   ),
               },
               { name: own.yearly, cell: ({ yearly }) => format.money(yearly), isNumber: true },
-              { name: own.dueNow, cell: ({ due }) => format.money(due), isNumber: true, needsName: true },
+              { name: own.dueNow, cell: ({ due }) => format.money(due), isNumber: true },
               {
                 name: null,
                 cell: ({ due, extra }) =>
@@ -142,7 +142,7 @@ export const Extras = Html.component({
                 cell: ({ endsOn, status }) =>
                   endsOn === null ? vocabulary.extraStatus[status] : own.endsOn(format.day(endsOn)),
               },
-              { name: own.yearly, cell: ({ yearly }) => format.money(yearly), isNumber: true, needsName: true },
+              { name: own.yearly, cell: ({ yearly }) => format.money(yearly), isNumber: true },
               {
                 name: null,
                 cell: ({ endsOn, extra }) =>
@@ -152,7 +152,7 @@ export const Extras = Html.component({
                         props: {
                           subject: { id, extra },
                           label: own.end,
-                          look: "plain",
+                          look: "text",
                           doubt: {
                             question: own.endQuestion(vocabulary.domainExtra[extra]),
                             consequence: own.endConsequence[extra],

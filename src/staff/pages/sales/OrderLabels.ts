@@ -131,7 +131,7 @@ export const OrderLabels = Html.component({
                 Table(h, words, {
                   rows: labels,
                   key: ({ id }) => id,
-                  empty: { icon: "label", text: own.none, add },
+                  empty: { text: own.none, add },
                   columns: [
                     {
                       name: own.name,
@@ -152,7 +152,7 @@ export const OrderLabels = Html.component({
                             props: {
                               subject: id,
                               label: common.remove,
-                              look: "plain",
+                              look: "text",
                               doubt: { question: own.question(name), consequence: own.consequence },
                             },
                           }),

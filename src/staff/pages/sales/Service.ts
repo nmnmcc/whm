@@ -6,29 +6,31 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { keptFactsWith, withGaps } from "#components/CustomFields";
 import { LoadedPage } from "#components/Loaded";
-import { Opening } from "#components/Opening";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
+import { Detail, Figures, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
 import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
+import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
 import { ServiceId } from "#domain/Ids";
-import type { Permission } from "#domain/Permission";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService, isOpenService } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerBar } from "../../CustomerBar.ts";
-import { InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Panel } from "./Panel.ts";
+import { Recurring } from "./Recurring.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 import { ServiceLook } from "./ServiceLook.ts";
 
@@ -76,9 +78,8 @@ const DismissButton = Action.make("DismissButton", ServiceId, {
   args: (id) => ({ params: { id } }),
 });
 
-const RemoveButton = Action.make("RemoveButton", ServiceId, {
-  command: RemoveService,
-  args: (id) => ({ params: { id } }),
+const Deeds = More.make("ServiceDeeds", ServiceId, {
+  remove: More.doing({ command: RemoveService, args: (id: ServiceId) => ({ params: { id } }) }),
 });
 
 const Message = UiSchema.TaggedEnum({ Finished: {}, Removed: {} });
@@ -103,7 +104,7 @@ export const Service = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages, translate } = words;
       const { common, vocabulary } = messages;
-      const { sales, titles } = texts;
+      const { frame, sales, titles } = texts;
       const own = sales.service;
       const { form } = h.props.route.search;
 
@@ -112,176 +113,224 @@ export const Service = Html.component({
         const { suspension } = service;
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
-        const linked = (label: string, href: string, needs: Permission = "services.change") =>
-          Opening(h, { key: href, props: { label, href, needs } });
-        const opening = (
+        const asking = (
           which: "cancel" | "edit" | "fields" | "handover" | "move",
-          label: string,
-          needs?: Permission,
-        ) => linked(label, StaffRoute.Service.href({ params: { id }, search: { form: which } }), needs);
+          entry: Pick<More.Entry, "icon" | "isBad" | "label">,
+        ) => ({ ...entry, href: StaffRoute.Service.href({ params: { id }, search: { form: which } }) });
+        const mayChange = visit.may("services.change");
+        const entries: ReadonlyArray<More.Entry | false> = [
+          mayChange && asking("edit", { label: common.edit, icon: "edit" }),
+          mayChange &&
+            status === "active" &&
+            service.productId !== null && {
+              label: sales.change.link,
+              icon: "switch",
+              href: StaffRoute.ServiceChange.href({ params: { id } }),
+            },
+          mayChange &&
+            isOpenService(status) &&
+            parent === null && {
+              label: sales.enter.addon,
+              icon: "add",
+              href: StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),
+            },
+          mayChange &&
+            status === "active" &&
+            nextDue !== null &&
+            cancellation === null &&
+            asking("move", { label: own.move, icon: "schedule" }),
+          visit.may("services.passwords") &&
+            isLiveService(status) &&
+            parent === null &&
+            asking("handover", { label: sales.handover.link, icon: "team" }),
+          visit.sees("Mailings") && {
+            label: texts.customers.customer.write,
+            icon: "mail",
+            href: StaffRoute.Mailings.href({ search: { service: id } }),
+          },
+          mayChange &&
+            isLiveService(status) &&
+            cancellation === null &&
+            asking("cancel", { label: own.cancel, icon: "close", isBad: true }),
+          !isOpenService(status) && {
+            name: "remove",
+            label: sales.record.remove,
+            icon: "delete",
+            isBad: true,
+            doubt: { question: sales.record.question(title), consequence: sales.record.consequence },
+          },
+        ];
 
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
 
-        const details = () => [
-          h.section.class("stack").children(
-            Facts(h, [
-              [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
-              [sales.price, service.billing?._tag === "Once" ? null : format.money(service.recurring)],
-              [own.cycle, vocabulary.cycle[service.cycle]],
-              [sales.nextDue, dayOf(nextDue)],
-              [
-                own.moves,
-                service.move === null
-                  ? null
-                  : h.span
-                      .class("row")
-                      .children(Day(h, words, service.move.day), InvoiceLink(h, words, visit, service.move.invoice)),
-              ],
-              [own.completesOn, dayOf(service.completesOn)],
-              [own.lastDay, dayOf(service.endsOn)],
-              [sales.first, format.money(service.first)],
-              [own.subscription, service.subscription],
-              [titles.Promotion, service.promotion],
-              [own.since, Day(h, words, service.registeredOn)],
-              [sales.endedOn, dayOf(service.terminatedOn)],
-              [titles.Order, order === null ? null : OrderLink(h, visit, order)],
-              [titles.Server, service.server === null ? null : format.host(service.server.hostname)],
-              [sales.ip, service.ip],
-              [sales.username, service.username === "" ? null : h.code(service.username)],
-              [
-                own.storedPassword,
-                service.hasPassword
-                  ? StoredPassword(h, { props: { id, label: own.showPassword, hint: sales.shownHint } })
-                  : null,
-              ],
-              [own.overdueExempt, service.overdueExempt ? common.yes : null],
-              [own.spareUntil, dayOf(service.spareUntil)],
-              [common.payMethods.way, service.gateway === null ? null : moduleName(service.gateway, words.naming)],
-              [sales.notes, service.notes === "" ? null : h.span.class("written").children(service.notes)],
-            ]),
-            h.div.class("row").children(
-              opening("edit", common.edit),
-              status === "active" &&
-                service.productId !== null &&
-                linked(sales.change.link, StaffRoute.ServiceChange.href({ params: { id } })),
-              isOpenService(status) &&
-                parent === null &&
-                linked(
-                  sales.enter.addon,
-                  StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),
-                ),
-              status === "active" && nextDue !== null && cancellation === null && opening("move", own.move),
-              isLiveService(status) &&
-                parent === null &&
-                opening("handover", sales.handover.link, "services.passwords"),
-              isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
-              visit.sees("Mailings") &&
-                linked(texts.customers.customer.write, StaffRoute.Mailings.href({ search: { service: id } })),
-              !isOpenService(status) &&
-                RemoveButton(h, {
-                  props: {
-                    subject: id,
-                    label: sales.record.remove,
-                    look: "bad",
-                    doubt: { question: sales.record.question(title), consequence: sales.record.consequence },
-                  },
-                  onEmit: { Done: () => Message.Removed() },
-                }),
-            ),
-          ),
-          Array.isReadonlyArrayNonEmpty(service.actions) &&
-            (service.panel !== null || visit.may("services.commands")) &&
-            Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),
-          // Only the domains of services that run are looked at.
-          status === "active" && domain !== null && visit.site.looksAtDomains && ServiceLook(h, { props: { id } }),
-          Array.isReadonlyArrayNonEmpty(options) &&
-            h.section.class("stack").children(
-              h.h2(own.options),
-              Facts(
-                h,
-                Array.map(
-                  options,
-                  ({ kind, name, quantity, value }) =>
-                    [translate(name), kind === "quantity" ? format.number(quantity) : translate(value)] as const,
-                ),
-              ),
-            ),
-          Array.isReadonlyArrayNonEmpty(service.fields) &&
-            h.section.class("stack").children(
-              h.h2(titles.CustomFields),
-              Facts(
-                h,
-                withGaps(
-                  words,
-                  keptFactsWith(words, service.fields, ({ key }) =>
-                    FieldPassword(h, {
-                      props: { id: { id, key }, label: own.showPassword, hint: sales.shownHint },
-                    }),
-                  ),
-                ),
-              ),
-              h.div.class("row").children(opening("fields", common.edit)),
-            ),
-          Array.isReadonlyArrayNonEmpty(addons) &&
-            h.section.class("stack").children(
-              h.h2(titles.Addons),
-              Table(h, words, {
-                rows: addons,
-                key: (addon) => addon.id,
-                empty: { add: null },
-                columns: [
-                  {
-                    name: titles.Service,
-                    cell: (addon) => ServiceLink(h, words, visit, { ...addon, domain: null }),
-                  },
-                  { name: sales.state, cell: (addon) => ServiceBadge(h, words, addon.status) },
-                  { name: own.cycle, cell: ({ cycle }) => vocabulary.cycle[cycle] },
-                  {
-                    name: sales.nextDue,
-                    cell: (addon) => (addon.nextDue === null ? null : Day(h, words, addon.nextDue)),
-                  },
-                  { name: sales.price, isNumber: true, cell: ({ recurring }) => format.money(recurring) },
-                ],
-              }),
-            ),
-        ];
+        const account = [
+          [titles.Server, service.server === null ? null : format.host(service.server.hostname)],
+          [sales.ip, service.ip],
+          [sales.username, service.username === "" ? null : h.code(service.username)],
+          [
+            own.storedPassword,
+            service.hasPassword
+              ? StoredPassword(h, { props: { id, label: own.showPassword, hint: sales.shownHint } })
+              : null,
+          ],
+        ] as const;
+        const hasAccount = Array.some(account, ([, value]) => value !== null && value !== "");
 
         return Page(h, {
           props: { title },
           view: (page) =>
-            h.article.class("stack stack-l").children(
-              h.div.class("row").children(page.title(h.h1), ServiceBadge(h, words, status)),
-              CustomerBar(h, customer),
-              status === "suspended" &&
-                suspension !== null &&
-                h.p
-                  .class("notice notice-warn")
-                  .children(own.suspended(Suspension.match(suspension, messages.suspension))),
-              cancellation !== null &&
-                h.section.class("notice notice-warn stack").children(
-                  h.h2(own.requested),
-                  h.p(
-                    cancellation === "end_of_period" && nextDue !== null
-                      ? own.endsOn(format.day(nextDue))
-                      : own.endsNow,
-                  ),
-                  DismissButton(h, {
-                    props: {
-                      subject: id,
-                      label: own.dismiss,
-                      doubt: { question: own.dismissQuestion(title), consequence: own.dismissConsequence },
-                    },
-                  }),
-                ),
-              ...(form === undefined
-                ? details()
-                : [
-                    ServiceForms(h, {
-                      key: form,
-                      props: { service, form },
-                      onEmit: { Finished: () => Message.Finished() },
-                    }),
+            h.div.class("as-is").children(
+              Detail(
+                h,
+                {
+                  title: page.title(h.h1),
+                  state: ServiceBadge(h, words, status),
+                  actions: [
+                    Deeds(h, { props: { subject: id, entries, shown: 2 }, onEmit: { Done: () => Message.Removed() } }),
+                  ],
+                  notices: [
+                    status === "suspended" &&
+                      suspension !== null &&
+                      h.p
+                        .class("notice notice-warn")
+                        .children(own.suspended(Suspension.match(suspension, messages.suspension))),
+                    cancellation !== null &&
+                      h.section.class("notice notice-warn stack").children(
+                        h.h2(own.requested),
+                        h.p(
+                          cancellation === "end_of_period" && nextDue !== null
+                            ? own.endsOn(format.day(nextDue))
+                            : own.endsNow,
+                        ),
+                        DismissButton(h, {
+                          props: {
+                            subject: id,
+                            label: own.dismiss,
+                            doubt: { question: own.dismissQuestion(title), consequence: own.dismissConsequence },
+                          },
+                        }),
+                      ),
+                  ],
+                  figures: Figures(h, [
+                    [titles.Customer, CustomerLink(h, words, visit, customer)],
+                    [sales.nextDue, dayOf(nextDue)],
+                    [
+                      common.payMethods.way,
+                      service.gateway === null ? null : moduleName(service.gateway, words.naming),
+                    ],
+                    [
+                      sales.price,
+                      service.billing?._tag === "Once"
+                        ? null
+                        : Recurring(h, words, service.recurring, vocabulary.cycle[service.cycle]),
+                    ],
                   ]),
+                  timeline: Timeline(h, words, isOpenService(status) ? vocabulary.serviceStatus[status] : null, [
+                    [own.since, service.registeredOn],
+                    [own.moves, service.move?.day ?? null],
+                    [sales.nextDue, nextDue],
+                    [own.lastDay, service.endsOn],
+                    [own.completesOn, service.completesOn],
+                    [sales.endedOn, service.terminatedOn],
+                  ]),
+                  aside: [
+                    Part(
+                      h,
+                      { title: frame.areas.billing },
+                      Facts(h, [
+                        [sales.first, format.money(service.first)],
+                        [own.moves, service.move === null ? null : InvoiceLink(h, words, visit, service.move.invoice)],
+                        [own.subscription, service.subscription],
+                        [titles.Promotion, service.promotion],
+                        [own.overdueExempt, service.overdueExempt ? common.yes : null],
+                        [own.spareUntil, dayOf(service.spareUntil)],
+                      ]),
+                    ),
+                    (parent !== null || order !== null) &&
+                      Part(
+                        h,
+                        { title: frame.related },
+                        Facts(h, [
+                          [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
+                          [titles.Order, order === null ? null : OrderLink(h, visit, order)],
+                        ]),
+                      ),
+                    CustomerBeside(h, { props: { customer } }),
+                    service.notes !== "" &&
+                      Part(h, { title: sales.notes }, h.p.class("written").children(service.notes)),
+                  ],
+                },
+                hasAccount && Part(h, { title: own.account }, Facts(h, account)),
+                Array.isReadonlyArrayNonEmpty(addons) &&
+                  h.section.class("stack").children(
+                    h.h2(titles.Addons),
+                    Table(h, words, {
+                      rows: addons,
+                      key: (addon) => addon.id,
+                      empty: { add: null },
+                      columns: [
+                        {
+                          name: titles.Service,
+                          cell: (addon) => ServiceLink(h, words, visit, { ...addon, domain: null }),
+                        },
+                        { name: sales.state, cell: (addon) => ServiceBadge(h, words, addon.status) },
+                        { name: own.cycle, cell: ({ cycle }) => vocabulary.cycle[cycle] },
+                        {
+                          name: sales.nextDue,
+                          cell: (addon) => (addon.nextDue === null ? null : Day(h, words, addon.nextDue)),
+                        },
+                        { name: sales.price, isNumber: true, cell: ({ recurring }) => format.money(recurring) },
+                      ],
+                    }),
+                  ),
+                Array.isReadonlyArrayNonEmpty(service.actions) &&
+                  (service.panel !== null || visit.may("services.commands")) &&
+                  Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),
+                // Only the domains of services that run are looked at.
+                status === "active" &&
+                  domain !== null &&
+                  visit.site.looksAtDomains &&
+                  ServiceLook(h, { props: { id } }),
+                Array.isReadonlyArrayNonEmpty(options) &&
+                  h.section.class("stack").children(
+                    h.h2(own.options),
+                    Facts(
+                      h,
+                      Array.map(
+                        options,
+                        ({ kind, name, quantity, value }) =>
+                          [translate(name), kind === "quantity" ? format.number(quantity) : translate(value)] as const,
+                      ),
+                    ),
+                  ),
+                Array.isReadonlyArrayNonEmpty(service.fields) &&
+                  h.section.class("stack").children(
+                    h.div
+                      .class("row-apart")
+                      .children(
+                        h.h2(titles.CustomFields),
+                        mayChange &&
+                          h.a
+                            .attr("href", StaffRoute.Service.href({ params: { id }, search: { form: "fields" } }))
+                            .children(common.edit),
+                      ),
+                    Facts(
+                      h,
+                      withGaps(
+                        words,
+                        keptFactsWith(words, service.fields, ({ key }) =>
+                          FieldPassword(h, {
+                            props: { id: { id, key }, label: own.showPassword, hint: sales.shownHint },
+                          }),
+                        ),
+                      ),
+                    ),
+                  ),
+              ),
+              ServiceForms(h, {
+                props: { service, form: form ?? null },
+                onEmit: { Finished: () => Message.Finished() },
+              }),
             ),
         });
       });

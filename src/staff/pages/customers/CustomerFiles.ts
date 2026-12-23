@@ -1,17 +1,17 @@
 /** Files that staff keep with an account, such as a contract. The customer sees those that are shared. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
-import { Badge, Moment } from "#components/Show";
+import { Status, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { FileInput } from "#domain/CustomerFiles";
@@ -112,8 +112,8 @@ export const CustomerFiles = Html.component({
                 props: {
                   label: own.add,
                   href: StaffRoute.CustomerFiles.href({ params, search: { edit: "new" } }),
-                  look: "primary",
-                  icon: "upload_file",
+                  look: "main",
+                  icon: "upload",
                 },
               }),
             ),
@@ -178,11 +178,11 @@ export const CustomerFiles = Html.component({
                 },
                 {
                   name: own.seenBy,
-                  cell: ({ shared }) => (shared ? Badge(h, "good", own.customerToo) : Badge(h, "quiet", own.onlyStaff)),
+                  cell: ({ shared }) =>
+                    shared ? Status(h, "good", own.customerToo) : Status(h, "quiet", own.onlyStaff),
                 },
                 {
                   name: own.addedBy,
-                  needsName: true,
                   cell: ({ author, createdAt }) =>
                     h.div(
                       Moment(h, words, createdAt),
@@ -196,7 +196,7 @@ export const CustomerFiles = Html.component({
                       visit.may("customers.change") &&
                         LinkButton(h, {
                           label: common.edit,
-                          ...Action.looks.plain,
+                          look: "text",
                           href: StaffRoute.CustomerFiles.href({ params, search: { edit: id } }),
                         }),
                       RemoveButton(h, {
@@ -204,7 +204,7 @@ export const CustomerFiles = Html.component({
                         props: {
                           subject: { id: customer.id, fileId: id },
                           label: common.remove,
-                          look: "plain",
+                          look: "text",
                           doubt: { question: own.question(title), consequence: own.consequence },
                         },
                       }),

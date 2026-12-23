@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Facts } from "#components/Show";
+import { Status, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { FollowUpId } from "#domain/Ids";
 import { Language } from "#domain/Language";
@@ -102,7 +102,7 @@ export const FollowUp = Html.component({
                           h.p(
                             own.when[moment._tag](words.format.count(moment.days)),
                             " ",
-                            followUp.enabled ? Badge(h, "good", own.enabled) : Badge(h, "quiet", own.off),
+                            followUp.enabled ? Status(h, "good", own.enabled) : Status(h, "quiet", own.off),
                           ),
                           "of" in moment && Facts(h, serviceFacts(words, texts, moment.of, choices)),
                           h.h2(campaigns.conditions),

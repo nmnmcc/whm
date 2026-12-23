@@ -4,12 +4,11 @@
  * first. The browser keeps the answer, and it counts for the scripts that it
  * was given for: others are asked for again.
  */
-import { BottomSheet } from "@nmnmcc/material/BottomSheet";
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Effect, Schema } from "effect";
 import { Command, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { Words } from "#components/Words";
 import type { CustomerSession } from "#domain/Access";
 import { OthersView, PaidOrder } from "#domain/Others";
@@ -24,7 +23,6 @@ const Message = UiSchema.TaggedEnum({
   Recalled: { answer: Answer },
   Answered: { isGranted: Schema.Boolean },
   Opened: {},
-  Closed: {},
   /** Whether a script that counts visits is there. */
   Loaded: { counts: Schema.Boolean },
   Paid: { orders: Schema.Array(PaidOrder) },
@@ -148,7 +146,6 @@ export const OtherMakers = Html.component({
       return !wasGranted && isGranted ? answered.run(load(askingOf(others), session)) : answered;
     },
     Opened: ($) => ({ ...$.model, isOpen: true }),
-    Closed: ($) => ({ ...$.model, isOpen: false }),
     Loaded: ($, { counts }) => {
       return counts && customerOf($.reads.visit.session) !== null
         ? $.run(
@@ -172,31 +169,24 @@ export const OtherMakers = Html.component({
     return h.span.class("others-choice").children(
       ...(Array.isReadonlyArrayNonEmpty(asking)
         ? [
-            Button(h, { label: others.choose, color: "text", size: "extraSmall", onPress: Message.Opened() }),
-            BottomSheet(h, {
-              props: { open: isOpen, label: others.title, modal: false, showDragHandle: false },
-              slots: {
-                content: h.div.class("others stack").children(
-                  h.h2(others.title),
-                  h.p(others.text(visit.site.companyName, names)),
-                  privacyUrl !== null && h.p(h.a.attr("href", privacyUrl).children(privacy)),
-                  // Saying no is as easy as saying yes.
-                  h.div.class("row").children(
-                    Button(h, {
-                      label: others.allow,
-                      color: "tonal",
-                      onPress: Message.Answered({ isGranted: true }),
-                    }),
-                    Button(h, {
-                      label: others.decline,
-                      color: "tonal",
-                      onPress: Message.Answered({ isGranted: false }),
-                    }),
+            Button(h, { label: others.choose, look: "text", onPress: Message.Opened() }),
+            h.section
+              .class("others")
+              .attr("aria-label", others.title)
+              // The page can be used without an answer, so it is no dialog, and nothing beside it closes it.
+              .popover("manual", isOpen)
+              .children(
+                h.h2(others.title),
+                h.p(others.text(visit.site.companyName, names)),
+                privacyUrl !== null && h.p(h.a.attr("href", privacyUrl).children(privacy)),
+                // Saying no is as easy as saying yes.
+                h.div
+                  .class("finish")
+                  .children(
+                    Button(h, { label: others.allow, onPress: Message.Answered({ isGranted: true }) }),
+                    Button(h, { label: others.decline, onPress: Message.Answered({ isGranted: false }) }),
                   ),
-                ),
-              },
-              onEmit: { RequestedClose: () => Message.Closed(), Snapped: () => undefined, Settled: () => undefined },
-            }),
+              ),
           ]
         : []),
     );

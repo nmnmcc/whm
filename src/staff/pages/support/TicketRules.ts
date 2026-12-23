@@ -196,7 +196,6 @@ export const TicketRules = Html.component({
                       },
                       {
                         name: own.when,
-                        needsName: true,
                         cell: ({ when }) =>
                           Facts(h, [
                             [own.silent, words.format.minutes(when.silentMinutes)],
@@ -205,10 +204,9 @@ export const TicketRules = Html.component({
                             [own.priorities, namesOf(priorities, when.priorities)],
                           ]),
                       },
-                      { name: own.does, needsName: true, cell: ({ does }) => Doings(h, h.reads, does, offered) },
+                      { name: own.does, cell: ({ does }) => Doings(h, h.reads, does, offered) },
                       {
                         name: own.tells,
-                        needsName: true,
                         cell: ({ tells }) =>
                           words.format.list([
                             ...(tells.department ? [own.tellsDepartment] : []),
@@ -226,7 +224,7 @@ export const TicketRules = Html.component({
                             props: {
                               subject: id,
                               label: common.remove,
-                              look: "plain",
+                              look: "text",
                               doubt: { question: own.question(name), consequence: own.consequence },
                             },
                           }),

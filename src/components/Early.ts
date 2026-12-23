@@ -60,7 +60,7 @@ export type UnsentMark = "data-unsent";
   };
   /** What tells something from what else may stand in its place. */
   const nameOf = (element: Element): string => {
-    const text = element.matches("button, a, summary, [role=button]") ? element.textContent : "";
+    const text = element.matches("button, a, summary") ? element.textContent : "";
     return [element.localName, element.getAttribute("name"), element.getAttribute("aria-label"), text].join(" ");
   };
 
@@ -95,8 +95,6 @@ export type UnsentMark = "data-unsent";
   type Field = HTMLInputElement | HTMLTextAreaElement;
   const isField = (value: unknown): value is Field =>
     value instanceof HTMLInputElement || value instanceof HTMLTextAreaElement;
-  /** Lifts the label of a field in which something stands, as the library does it. Otherwise it lies over the text. */
-  const lift = (field: Field) => field.closest(".md-text-field")?.toggleAttribute("data-filled", field.value !== "");
 
   /** Shows what was written on an earlier visit and not sent, so that nobody writes something else in its place unknowingly. */
   const comeBack = () => {
@@ -111,7 +109,6 @@ export type UnsentMark = "data-unsent";
           const field = form.elements.namedItem(path);
           if (!isField(field) || field.value !== field.defaultValue) continue;
           field.value = text;
-          lift(field);
         }
       }
     } catch {
@@ -131,8 +128,7 @@ export type UnsentMark = "data-unsent";
    * A choice stands, whatever comes after it. What sends a form, opens something or leads elsewhere is only done if it
    * was the last thing that somebody did: a form is not sent while they go on filling it in.
    */
-  const standing = () =>
-    held.filter(({ to }) => to.matches("button[type=button]:not([aria-haspopup], [role=combobox])"));
+  const standing = () => held.filter(({ to }) => to.matches("button[type=button]"));
 
   const keep = (event: Event, control: HTMLElement) => {
     event.preventDefault();
@@ -162,12 +158,20 @@ export type UnsentMark = "data-unsent";
     });
   };
 
-  /** What is unfolded, filled in or has the focus, which is all that a page can lose when it is taken over. */
+  /** Opens once more what is open in front of the page, so that the scripts hear of it. */
+  const reopen = (part: HTMLElement) => {
+    if (part.matches(":popover-open")) part.hidePopover();
+    part.showPopover();
+  };
+
+  /** What is open, filled in or has the focus, which is all that a page can lose when it is taken over. */
   const noted = (): ReadonlyArray<Deed> => {
+    const inFront = document.querySelectorAll<HTMLElement>("#app :popover-open");
     const unfolded = document.querySelectorAll<HTMLElement>("#app details[open]");
     const fields = document.querySelectorAll<Field>("#app :is(input, textarea)");
     const focused = document.activeElement?.closest<HTMLElement>("#app *") ?? null;
     return [
+      ...[...inFront].map((part) => deed(part, reopen)),
       ...[...unfolded].map((part) => deed(part, (there) => there.setAttribute("open", ""))),
       ...[...fields].filter((field) => field.value !== field.defaultValue).map(refill),
       ...(focused === null
@@ -213,10 +217,9 @@ export type UnsentMark = "data-unsent";
   window.addEventListener(
     "click",
     (event) => {
-      const control =
-        event.target instanceof Element ? event.target.closest<HTMLElement>("a[href], button, [role=button]") : null;
-      // A label does what it is for by itself, such as to choose files, which a script may not do later.
-      if (control === null || (control instanceof HTMLSpanElement && control.closest("label") !== null)) return;
+      const control = event.target instanceof Element ? event.target.closest<HTMLElement>("a[href], button") : null;
+      // What opens in front of the page is opened by the browser itself.
+      if (control === null || control.matches("[popovertarget]")) return;
       if (control instanceof HTMLAnchorElement) {
         // Whoever leaves is asked about what is filled in, and what was pressed before is done first.
         const isLeaving =
@@ -240,7 +243,6 @@ export type UnsentMark = "data-unsent";
     ({ isTrusted, target }) => {
       // The scripts repeat what was filled in when they take a field over, and then nobody has typed.
       if (!isTrusted) return;
-      if (isField(target)) lift(target);
       isBegun ||= target instanceof Element && target.closest("form:not([method=get])") !== null;
       hold(standing());
       // What is typed while the page is taken over is newer than what was noted.

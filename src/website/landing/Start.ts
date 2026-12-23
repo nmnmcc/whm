@@ -1,5 +1,6 @@
 /** Whose it is, and how to begin. */
-import { LinkButton } from "@nmnmcc/material/Button";
+
+import { LinkButton } from "#components/Button";
 
 import { repository } from "../Project.ts";
 import type { Section } from "./Reader.ts";
@@ -13,7 +14,7 @@ pnpm wsctl serve`;
 
 export const Start: Section = (h, to, { words: { freedom, start } }) =>
   h.section
-    .class("calm start")
+    .class("begin")
     .children(
       h.div
         .class("start-title")
@@ -28,8 +29,8 @@ export const Start: Section = (h, to, { words: { freedom, start } }) =>
           h.div
             .class("ways")
             .children(
-              LinkButton(h, { label: start.install, color: "tonal", href: to("docs/installation/") }),
-              LinkButton(h, { label: start.source, color: "text", href: repository }),
+              LinkButton(h, { label: start.install, href: to("docs/installation/") }),
+              LinkButton(h, { label: start.source, look: "text", href: repository }),
             ),
         ),
     );

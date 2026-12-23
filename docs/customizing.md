@@ -37,7 +37,7 @@ The files are in the [directory for attachments](configuration.md), and belong i
 
 If that is not enough, **Style sheet of your own** takes CSS. It is served by your installation as a file of its own, and comes after
 everything else, so it has the last word without `!important`. The colours and fonts are custom properties such as
-`--md-sys-color-primary`, which you can read and set. The names of the classes are no promise: an update may
+`--main`, which you can read and set. The names of the classes are no promise: an update may
 change them, so look at your pages after one.
 
 It is only for the pages for customers. The pages for staff never get it, not even the one for signing in. If something goes

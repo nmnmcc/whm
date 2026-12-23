@@ -1,12 +1,10 @@
 /** Who takes care of a ticket, how urgent it is, and what is to become of it. What is changed here holds at once. */
-import { InputChip } from "@nmnmcc/material/Chip";
-import { Switch } from "@nmnmcc/material/Switch";
-import { TextField } from "@nmnmcc/material/TextField";
 import { Array, Option, pipe, Schema, String, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Choice } from "#components/Choice";
+import { IconButton } from "#components/Button";
+import { SelectField, Switch, TextField } from "#components/Control";
 import { Rights } from "#components/Rights";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Unfold } from "#components/Unfold";
@@ -96,36 +94,35 @@ export const Filing = Html.component({
       const { colleagues, departments, statuses } = choices;
 
       const choosing = <A extends string | null>(
+        name: string,
         label: string,
         value: A,
         options: ReadonlyArray<{ readonly value: A; readonly label: string }>,
         change: (value: A) => TicketEdit,
       ) =>
-        Choice(h, {
-          key: label,
-          props: {
-            label,
-            options: Array.map(options, (option) => ({ value: option.value ?? nothing, label: option.label })),
-            value: value ?? nothing,
-          },
-          onEmit: {
-            Picked: ({ value: picked }) =>
-              pipe(
-                Array.findFirst(options, (option) => (option.value ?? nothing) === picked),
-                Option.map((option) => Message.Chosen({ filing: change(option.value) })),
-                Option.getOrUndefined,
-              ),
-            Typed: () => undefined,
-          },
+        SelectField(h, words, {
+          id: h.id(name),
+          name,
+          label,
+          isRequired: true,
+          options: Array.map(options, (option) => ({ value: option.value ?? nothing, label: option.label })),
+          value: value ?? nothing,
+          onPick: (picked) =>
+            pipe(
+              Array.findFirst(options, (option) => (option.value ?? nothing) === picked),
+              Option.map((option) => Message.Chosen({ filing: change(option.value) })),
+              Option.getOrUndefined,
+            ),
         });
 
       const shown = h.fieldset
-        .class("stack")
+        .class("stack filing")
         // Whoever may not change tickets sees how it is filed all the same.
         .attr("disabled", rights.may() ? undefined : "")
         .children(
-          choosing(tickets.state, filing.status, statusesIn(words, statuses), (status) => ({ status })),
+          choosing("status", tickets.state, filing.status, statusesIn(words, statuses), (status) => ({ status })),
           choosing(
+            "assignee",
             tickets.assignee,
             filing.assigneeId,
             [
@@ -134,10 +131,17 @@ export const Filing = Html.component({
             ],
             (assigneeId) => ({ assigneeId }),
           ),
-          choosing(tickets.department, filing.departmentId, departmentsIn(words, departments), (departmentId) => ({
-            departmentId,
-          })),
           choosing(
+            "department",
+            tickets.department,
+            filing.departmentId,
+            departmentsIn(words, departments),
+            (departmentId) => ({
+              departmentId,
+            }),
+          ),
+          choosing(
+            "priority",
             newTicket.priority,
             filing.priority,
             Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] })),
@@ -151,13 +155,17 @@ export const Filing = Html.component({
                 .children(
                   ...Array.map(filing.tags, (known) =>
                     h.li.key(known).children(
-                      InputChip(h, {
-                        label: known,
-                        removeLabel: own.removeTag(known),
-                        onRemove: Message.Chosen({
-                          filing: { tags: Array.filter(filing.tags, (other) => other !== known) },
+                      h.span.class("tag").children(
+                        known,
+                        IconButton(h, {
+                          icon: "close",
+                          label: own.removeTag(known),
+                          isBare: true,
+                          onPress: Message.Chosen({
+                            filing: { tags: Array.filter(filing.tags, (other) => other !== known) },
+                          }),
                         }),
-                      }),
+                      ),
                     ),
                   ),
                 ),
@@ -165,25 +173,21 @@ export const Filing = Html.component({
               .attr("method", "post")
               // One word is no page of its own, so the key that sends a form adds it.
               .on("submit", Message.Ended())
+              .on("focusout", Message.Ended())
               .children(
-                TextField(h, {
-                  key: "tag",
+                TextField(h, words, {
+                  id: h.id("tag"),
                   name: "tag",
-                  style: "outlined",
-                  fullWidth: true,
                   label: own.addTag,
-                  autocomplete: "off",
+                  isRequired: true,
                   value: tag,
-                  error: isWrong,
-                  errorText: own.tagsHint,
-                  errorIconLabel: words.messages.common.error,
+                  problem: isWrong ? own.tagsHint : undefined,
                   onUpdate: (text) => Message.Typed({ text }),
-                  onBlur: Message.Ended(),
                 }),
               ),
           ),
           Switch(h, {
-            checked: filing.pinned,
+            isChecked: filing.pinned,
             label: own.pinned,
             onToggle: (pinned) => Message.Chosen({ filing: { pinned } }),
           }),
@@ -198,6 +202,7 @@ export const Filing = Html.component({
                     h.div.children(
                       Array.isReadonlyArrayNonEmpty(services) &&
                         choosing(
+                          "service",
                           own.service,
                           filing.serviceId,
                           [{ value: null, label: words.messages.common.none }, ...serviceChoices(words, services)],
@@ -206,6 +211,7 @@ export const Filing = Html.component({
                     ),
                 }),
               choosing(
+                "closedBy",
                 own.closedBy,
                 filing.closedBy,
                 [

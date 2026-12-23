@@ -1,9 +1,9 @@
 /** The services of the customer. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -60,7 +60,6 @@ export const Services = Html.component({
                     LinkButton(h, {
                       label: texts.titles.ServiceRenewals,
                       href: CustomerRoute.ServiceRenewals.href(),
-                      color: "outlined",
                     }),
                   LinkButton(h, { label: own.order, href: CustomerRoute.Store.href() }),
                 ),
@@ -103,7 +102,6 @@ export const Services = Html.component({
                     { name: own.status, cell: ({ status }) => ServiceBadge(h, words, status) },
                     {
                       name: own.nextPayment,
-                      needsName: true,
                       cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
                     },
                     {

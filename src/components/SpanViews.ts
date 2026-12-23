@@ -1,5 +1,4 @@
 /** Which days a page is about: one of the usual spans by a press, or any days. */
-import { ChipSet, ChipSetItem } from "@nmnmcc/material/Chip";
 import { Array, Equal, Option, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,6 +8,7 @@ import { Span, SpanName, usualSpans } from "#domain/Spans";
 
 import { Filter, FilterDay } from "./Filter.ts";
 import { PatchAddress } from "./Searching.ts";
+import { Views } from "./Views.ts";
 import { Words } from "./Words.ts";
 
 /** Stands for days that somebody chooses one by one. */
@@ -16,8 +16,8 @@ const days = "days";
 
 const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.String } });
 
-export const SpanChips = Html.component({
-  name: "SpanChips",
+export const SpanViews = Html.component({
+  name: "SpanViews",
   props: Schema.Struct({
     /** The one that the page is about. */
     span: Span,
@@ -58,23 +58,14 @@ export const SpanChips = Html.component({
           );
       const isOther = Option.isNone(chosen);
       return h.div.class("stack stack-s").children(
-        ChipSet(h, {
-          props: {
-            label: own.label,
-            selection: "single",
-            chips: [
-              ...Array.map(SpanName.literals, (value) =>
-                ChipSetItem.Filter({
-                  value,
-                  label: own.names[value],
-                  selected: Option.contains(chosen, value),
-                }),
-              ),
-              ChipSetItem.Filter({ value: days, label: own.byDays, icon: "date_range", selected: isOther }),
-            ],
-          },
-          onEmit: (event) => (event._tag === "Toggled" ? Message.Picked({ value: event.value }) : undefined),
-        }),
+        Views(h, own.label, [
+          ...Array.map(SpanName.literals, (value) => ({
+            label: own.names[value],
+            isCurrent: Option.contains(chosen, value),
+            onPress: Message.Picked({ value }),
+          })),
+          { label: own.byDays, isCurrent: isOther, onPress: Message.Picked({ value: days }) },
+        ]),
         isOther &&
           Filter(
             h,

@@ -9,11 +9,7 @@ export const support: CustomerTexts["support"] = {
     empty: "Vous ne nous avez pas encore écrit.",
     none: "Aucune demande trouvée.",
     search: "Rechercher dans vos demandes",
-    turns: {
-      yours: (count) => `À vous de répondre (${count})`,
-      open: (count) => `Ouvertes (${count})`,
-      closed: (count) => `Fermées (${count})`,
-    },
+    turns: { yours: "À vous de répondre", open: "Ouvertes", closed: "Fermées" },
   },
   question: {
     ask: "Une question, ou quelque chose ne fonctionne pas ?",

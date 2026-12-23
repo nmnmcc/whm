@@ -10,7 +10,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
 import { FieldInput, type FieldView, longest } from "#domain/CustomFields";
@@ -182,12 +182,12 @@ const fieldInputs =
 const fieldColumns = <M>(h: Html.H<M>, words: Wording, own: Own, whose: Whose, hrefOf: (field: FieldId) => string) => {
   const where = (field: FieldView) =>
     whose === "addon" || field.staffOnly
-      ? Badge(h, "quiet", own.staffOnly)
+      ? Status(h, "quiet", own.staffOnly)
       : whose === "department"
-        ? Badge(h, "good", own.withTicket)
+        ? Status(h, "good", own.withTicket)
         : field.asked
-          ? Badge(h, "good", whose === "customers" ? own.atSignUp : own.atOrder)
-          : Badge(h, "quiet", whose === "customers" ? own.inProfile : own.byStaff);
+          ? Status(h, "good", whose === "customers" ? own.atSignUp : own.atOrder)
+          : Status(h, "quiet", whose === "customers" ? own.inProfile : own.byStaff);
   return [
     {
       name: own.name,
@@ -202,9 +202,9 @@ const fieldColumns = <M>(h: Html.H<M>, words: Wording, own: Own, whose: Whose, h
           .class("row")
           .children(
             where(field),
-            field.required && Badge(h, "warn", own.required),
-            field.onInvoice && Badge(h, "quiet", own.onInvoice),
-            field.origin && Badge(h, "quiet", own.originShort),
+            field.required && Status(h, "warn", own.required),
+            field.onInvoice && Status(h, "quiet", own.onInvoice),
+            field.origin && Status(h, "quiet", own.originShort),
           ),
     },
   ] as const;
@@ -416,7 +416,7 @@ export const CustomFields = Html.component({
                           cell: (field) =>
                             RemoveCustomerButton(h, {
                               key: field.id,
-                              props: { subject: field.id, label: remove, look: "plain" },
+                              props: { subject: field.id, label: remove, look: "text" },
                             }),
                         },
                       ],
@@ -456,7 +456,7 @@ export const CustomFields = Html.component({
                           cell: (field) =>
                             RemoveDepartmentButton(h, {
                               key: field.id,
-                              props: { subject: { id: departmentId, field: field.id }, label: remove, look: "plain" },
+                              props: { subject: { id: departmentId, field: field.id }, label: remove, look: "text" },
                             }),
                         },
                       ],
@@ -553,7 +553,7 @@ export const ProductFields = Html.component({
                     cell: (field) =>
                       RemoveProductButton(h, {
                         key: field.id,
-                        props: { subject: { id, field: field.id }, label: words.messages.common.remove, look: "plain" },
+                        props: { subject: { id, field: field.id }, label: words.messages.common.remove, look: "text" },
                       }),
                   },
                 ],

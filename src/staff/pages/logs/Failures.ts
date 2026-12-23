@@ -1,11 +1,11 @@
 /** Work that wsctl gave up. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
@@ -193,7 +193,7 @@ export const Failures = Html.component({
               h.h2
                 .class("with-icon")
                 .children(
-                  Icon(h, "error"),
+                  Icon(h, "warning"),
                   h.span(about === "" ? vocabulary.task[task] : own.about(vocabulary.task[task], about)),
                 ),
               h.p.class("faint small").children(Moment(h, words, createdAt)),
@@ -238,7 +238,7 @@ export const Failures = Html.component({
             Loaded(h, words, h.queries.failures, (failures) =>
               h.div.class("stack").children(
                 Array.isReadonlyArrayEmpty(failures.entries)
-                  ? Empty(h, { icon: "task_alt", text: own.none })
+                  ? Empty(h, { text: own.none })
                   : h.ul.class("stack").children(...Array.map(failures.entries, failed)),
                 Pager(h, words, h.props.route.search.before, nextOf(failures), (search) =>
                   StaffRoute.Failures.href({ search }),

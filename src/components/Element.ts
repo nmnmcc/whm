@@ -5,7 +5,6 @@
  * is done, the provider sends the browser to wsctl, which asks the provider
  * what came of it.
  */
-import { Button } from "@nmnmcc/material/Button";
 import type { Appearance, StripeElements, StripeError } from "@stripe/stripe-js";
 import { Effect, Queue, Schema, Stream } from "effect";
 import { Mount, UiSchema } from "effect/ui";
@@ -13,6 +12,7 @@ import { Html } from "effect/ui/html";
 
 import { Element } from "#domain/Payments";
 
+import { Button } from "./Button.ts";
 import { Words } from "./Words.ts";
 
 /** What the form tells the page. */
@@ -43,10 +43,10 @@ const appearanceOf = (node: HTMLElement): Appearance => {
   const white = "rgb(255, 255, 255)";
   const isDark = drawn(`light-dark(rgb(0, 0, 0), ${white})`) === white;
   const variables = {
-    colorPrimary: drawn("var(--md-sys-color-primary)"),
-    colorBackground: drawn("var(--md-sys-color-surface-container-highest)"),
-    colorText: drawn("var(--md-sys-color-on-surface)"),
-    colorDanger: drawn("var(--md-sys-color-error)"),
+    colorPrimary: drawn("var(--main)"),
+    colorBackground: drawn("var(--paper)"),
+    colorText: drawn("var(--ink)"),
+    colorDanger: drawn("var(--bad-strong)"),
     fontFamily: getComputedStyle(node).fontFamily,
   };
   probe.remove();
@@ -140,9 +140,8 @@ export const ProviderForm = Html.component({
       h.div.class("row").children(
         Button(h, {
           label,
-          color: "filled",
-          disabled: state !== "ready",
-          softDisabled: true,
+          look: "main",
+          isBusy: state !== "ready",
           onPress: Message.Pressed(),
         }).attr("aria-busy", state === "confirming" ? "true" : undefined),
       ),

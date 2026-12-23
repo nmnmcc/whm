@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Badge, Facts, Moment } from "#components/Show";
+import { Status, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -120,7 +120,7 @@ export const Automation = Html.component({
         return h.div.class("stack").children(
           Facts(h, [
             [own.day, h.a.attr("href", StaffRoute.DailyWork.href({ search: { open: id } })).children(format.day(day))],
-            [own.ended, isOver ? endedAt && Moment(h, words, endedAt) : Badge(h, "quiet", own.progress[progress])],
+            [own.ended, isOver ? endedAt && Moment(h, words, endedAt) : Status(h, "quiet", own.progress[progress])],
           ]),
           Array.isReadonlyArrayEmpty(tasks)
             ? h.p(isOver ? own.nothing : own.nothingYet)
@@ -138,7 +138,7 @@ export const Automation = Html.component({
                           .class("counts")
                           .children(
                             done > 0 && h.span(own.doneCount(format.count(done))),
-                            failed > 0 && Badge(h, "bad", own.failedCount(format.count(failed))),
+                            failed > 0 && Status(h, "bad", own.failedCount(format.count(failed))),
                           ),
                       ),
                   ),
@@ -255,7 +255,6 @@ export const ServerUse = Html.component({
               {
                 name: texts.titles.Services,
                 isNumber: true,
-                needsName: true,
                 cell: ({ accounts, maxAccounts }) =>
                   maxAccounts === null
                     ? number(accounts)

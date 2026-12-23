@@ -78,7 +78,11 @@ export const customers: StaffTexts["customers"] = {
     intro: "Das neue Konto bekommt eine E-Mail mit einem Link, um ein Passwort festzulegen.",
     save: "Konto anlegen",
   },
-  tabs: {
+  views: {
+    overview: "Übersicht",
+    holdings: "Produkte",
+    billing: "Abrechnung",
+    records: "Aufzeichnungen",
     profile: "Daten",
   },
   notes: {

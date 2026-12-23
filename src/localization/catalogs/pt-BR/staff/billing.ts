@@ -152,6 +152,7 @@ export const billing: StaffTexts["billing"] = {
     other: (what, price) => `${what}: ${price}`,
   },
   billables: {
+    edit: "Editar item faturável",
     hint: "Anote aqui o que você quer cobrar, como trabalho por hora. É faturado quando você decidir.",
     invoicing: "Quando é faturado",
     invoicings: {
@@ -233,6 +234,7 @@ export const billing: StaffTexts["billing"] = {
     sums: "Total destas transações",
   },
   money: {
+    edit: "Editar pagamento",
     paidOn: "Data do pagamento",
     receiveHint: "Para dinheiro recebido sem um provedor de pagamento, como uma transferência para várias faturas.",
     payOut: "Registrar pagamento ao cliente",

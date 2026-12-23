@@ -2,13 +2,16 @@
  * The customer who asks: what they have and owe here, and what was done for
  * them last. Everyone sees of it what they may see elsewhere.
  */
-import { Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Brief } from "#components/Brief";
-import { Badge, Facts } from "#components/Show";
+import { Loaded } from "#components/Loaded";
+import { Log } from "#components/Log";
+import { Part } from "#components/Record";
+import { Facts, Status } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { type CustomerId, UserId } from "#domain/Ids";
@@ -23,6 +26,9 @@ import { GetCustomer } from "../customers/Frame.ts";
 import { PinCheck } from "../customers/PinCheck.ts";
 import * as Records from "../customers/Records.ts";
 import { activityText } from "../logs/ActivityText.ts";
+
+/** Few enough that what follows is seen too. */
+const few = 5;
 
 const unpaidOf = (customerId: CustomerId): StaffInvoiceFilter => ({ customerId, status: "unpaid" });
 
@@ -77,34 +83,35 @@ export const TicketCustomer = Html.component({
       const search = { customerId: customer.id };
       const faint = (text: string) => h.div.class("faint small").children(text);
 
-      return h.section.class("card stack").children(
-        h.h2(CustomerLink(h, words, visit, customer)),
-        visit.sees("Invoices") &&
-          Option.match(AsyncResult.value(found), {
-            onNone: () => null,
-            onSome: ({ credit, unpaid }) =>
-              Facts(h, [
-                [labels.unpaid, format.money(unpaid)],
-                [labels.credit, format.money(credit)],
-              ]),
-          }),
+      const balances = visit.sees("Invoices") ? Option.getOrNull(AsyncResult.value(found)) : null;
+
+      return h.div.class("stack stack-l").children(
+        Part(
+          h,
+          { title: titles.Customer },
+          Facts(h, [
+            [labels.name, CustomerLink(h, words, visit, customer)],
+            [labels.unpaid, balances === null ? null : format.money(balances.unpaid)],
+            [labels.credit, balances === null ? null : format.money(balances.credit)],
+          ]),
+        ),
         visit.sees("Invoices") &&
           Brief(h, words, invoices, {
             title: titles.Invoices,
-            all: { label: about.all.invoices, href: StaffRoute.Invoices.href({ search }) },
+            all: { label: messages.common.all, href: StaffRoute.Invoices.href({ search }) },
             empty: { add: null },
             what: (invoice) =>
               h.div(
                 InvoiceLink(h, words, visit, invoice),
                 faint(about.due(format.day(invoice.dueOn))),
-                invoice.dueOn < words.today && Badge(h, "bad", texts.billing.overdue),
+                invoice.dueOn < words.today && Status(h, "bad", texts.billing.overdue),
               ),
             state: ({ balance }) => h.span.class("number").children(format.money(balance)),
           }),
         visit.sees("Services") &&
           Brief(h, words, services, {
             title: titles.Services,
-            all: { label: about.all.services, href: StaffRoute.Services.href({ search }) },
+            all: { label: messages.common.all, href: StaffRoute.Services.href({ search }) },
             empty: { add: null },
             what: (service) =>
               h.div(
@@ -117,7 +124,7 @@ export const TicketCustomer = Html.component({
         visit.sees("Domains") &&
           Brief(h, words, domains, {
             title: titles.Domains,
-            all: { label: about.all.domains, href: StaffRoute.Domains.href({ search }) },
+            all: { label: messages.common.all, href: StaffRoute.Domains.href({ search }) },
             empty: { add: null },
             what: (domain) =>
               h.div(
@@ -130,14 +137,24 @@ export const TicketCustomer = Html.component({
             state: ({ status }) => DomainBadge(h, words, status),
           }),
         visit.sees("Activities") &&
-          Brief(h, words, activities, {
-            title: titles.Activities,
-            all: { label: about.all.activities, href: StaffRoute.Activities.href({ search }) },
-            empty: { add: null },
-            what: ({ activity, actor, name }) =>
-              h.div(activityText(h.reads, activity), faint(name ?? messages.vocabulary.actorKind[actor])),
-            state: ({ createdAt }) => faint(format.instant(createdAt)),
-          }),
+          Part(
+            h,
+            {
+              title: titles.Activities,
+              more: h.a.attr("href", StaffRoute.Activities.href({ search: search })).children(messages.common.all),
+            },
+            Loaded(h, words, activities, ({ entries }) =>
+              Log(
+                h,
+                Array.map(Array.take(entries, few), ({ activity, actor, createdAt, id, name }) => ({
+                  key: id,
+                  when: format.instant(createdAt),
+                  who: name ?? messages.vocabulary.actorKind[actor],
+                  what: activityText(h.reads, activity),
+                })),
+              ),
+            ),
+          ),
         userId !== null &&
           visit.site.phonePin &&
           visit.may("customers.access") &&

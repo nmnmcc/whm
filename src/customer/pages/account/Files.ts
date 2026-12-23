@@ -61,7 +61,7 @@ export const Files = Html.component({
                         h.div.class("faint small").children(`${name} · ${words.format.fileSize(size)}`),
                       ),
                   },
-                  { name: own.added, needsName: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: own.added, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                 ],
               }),
             ),

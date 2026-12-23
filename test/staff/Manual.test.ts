@@ -11,8 +11,8 @@ const everything = { projects: true };
 /** Where the menu leads, as the manual says it, such as "Setup → Servers". */
 const places: ReadonlyArray<string> = pipe(
   Navigation.sectionsFor(all, everything),
-  Array.flatMap(({ area, entries }) =>
-    Array.map(entries, ({ tag }) => `${texts.frame.areas[area]} → ${texts.titles[tag]}`),
+  Array.flatMap(({ area, pages }) =>
+    Array.map(pages, ({ tag }) => `${texts.frame.areas[area]} → ${texts.titles[tag]}`),
   ),
   Array.appendAll(
     Array.flatMap(Navigation.setupFor(all, everything), ({ places: set }) =>

@@ -151,6 +151,7 @@ export const sales: StaffTexts["sales"] = {
     consequence: "Die Bestellungen bleiben bestehen und behalten den üblichen Status, als der er zählt.",
   },
   order: {
+    source: "Herkunft",
     title: (number: string) => `Bestellung ${number}`,
     notes: "Nachricht zur Bestellung",
     accept: "Bestellung annehmen",
@@ -267,6 +268,7 @@ export const sales: StaffTexts["sales"] = {
     search: "Domain oder Benutzername",
   },
   service: {
+    account: "Konto",
     since: "Seit",
     options: "Optionen",
     suspended: (name: string) => `Gesperrt: ${name}`,
@@ -427,6 +429,7 @@ export const sales: StaffTexts["sales"] = {
     taken: "Der Eintrag folgt jetzt dem Registrar.",
   },
   domain: {
+    renewal: "Verlängerung",
     autoRenew: "Automatische Verlängerung",
     isOn: "Ein",
     isOff: "Aus",
@@ -487,6 +490,7 @@ export const sales: StaffTexts["sales"] = {
     languageHint: "Die Registrierungsstelle erfährt sie bei der Registrierung. Manche wollen sie wissen.",
     noLanguage: "Keine Angabe",
     registry: {
+      title: "Registrierungsstelle",
       edit: "Angaben für die Registrierungsstelle ändern",
       hint: "Ist die Domain registriert, erfährt der Registrar die Änderung sofort.",
       fixed: (names: string) =>

@@ -7,24 +7,25 @@ import * as Action from "#components/Action";
 import { keptFacts, withGaps } from "#components/CustomFields";
 import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
-import { Opening } from "#components/Opening";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
+import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Moment } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
-import { Words, type Wording } from "#components/Words";
+import { Timeline } from "#components/Timeline";
+import { type Wording, Words } from "#components/Words";
 import type { DomainExtraView, DomainNotice } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
-import type { Permission } from "#domain/Permission";
 import { nameOf } from "#domain/Registrant";
 import { isLiveDomain } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
-import { CustomerBar } from "../../CustomerBar.ts";
-import { OrderLink } from "../../Links.ts";
+import { CustomerBeside } from "../../CustomerBar.ts";
+import { CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -50,9 +51,8 @@ const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId,
   args: ({ id, isAutomatic }) => ({ params: { id }, payload: { isAutomatic } }),
 });
 
-const RemoveButton = Action.make("RemoveButton", DomainId, {
-  command: RemoveDomain,
-  args: (id) => ({ params: { id } }),
+const Deeds = More.make("DomainDeeds", DomainId, {
+  remove: More.doing({ command: RemoveDomain, args: (id: DomainId) => ({ params: { id } }) }),
 });
 
 type Mail = DomainNotice["mails"][number];
@@ -100,7 +100,7 @@ export const Domain = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, vocabulary } = messages;
-      const { logs, sales, titles } = texts;
+      const { frame, logs, sales, titles } = texts;
       const { domains, domain: own } = sales;
       const { form } = h.props.route.search;
 
@@ -115,143 +115,180 @@ export const Domain = Html.component({
               props: {
                 subject: { id, isAutomatic: false },
                 label: own.turnOff,
-                look: "plain",
+                look: "text",
                 doubt: { question: own.turnOffQuestion(name), consequence: own.turnOffConsequence },
               },
             })
           : RenewalButton(h, {
               key: "on",
-              props: { subject: { id, isAutomatic: true }, label: own.turnOn, look: "plain" },
+              props: { subject: { id, isAutomatic: true }, label: own.turnOn, look: "text" },
             });
 
-        const opening = (which: "edit" | "handover" | "registry", label: string, needs: Permission) =>
-          Opening(h, {
-            key: which,
-            props: { label, href: StaffRoute.Domain.href({ params: { id }, search: { form: which } }), needs },
-          });
-
-        const details = () => [
-          registrar === null && h.p.class("notice").children(own.noRegistrar),
-          h.section.class("stack").children(
-            Facts(h, [
-              [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
-              [own.autoRenew, h.div.class("row").children(domain.autoRenew ? own.isOn : own.isOff, renewal)],
-              [sales.nextDue, Day(h, words, domain.nextDue)],
-              [sales.price, sales.priceFor(format.money(domain.recurring), format.count(domain.years))],
-              [sales.first, format.money(domain.first)],
-              [sales.order.kind, vocabulary.domainKind[domain.kind]],
-              [sales.orderedOn, Day(h, words, domain.registeredOn)],
-              [titles.Order, order === null ? null : OrderLink(h, visit, order)],
-              [domains.registrar, registrar === null ? null : moduleName(registrar, words.naming)],
-              [own.syncedAt, domain.syncedAt === null ? null : Moment(h, words, domain.syncedAt)],
-              [own.language, domain.language === null ? null : format.language(domain.language)],
-              [
-                sales.whois.record,
-                h.a.attr("href", StaffRoute.Whois.href({ search: { name: domain.name } })).children(name),
-              ],
-              [
-                own.nameservers,
-                Array.isReadonlyArrayEmpty(domain.nameservers)
-                  ? null
-                  : h.div(...Array.map(domain.nameservers, (host) => h.div.key(host).children(host))),
-              ],
-              [
-                own.extras,
-                Array.isReadonlyArrayEmpty(domain.extras)
-                  ? null
-                  : h.div(
-                      ...Array.map(domain.extras, (extra) =>
-                        h.div.key(extra.extra).children(ExtraLine(words, own, extra)),
-                      ),
-                    ),
-              ],
-              [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
-            ]),
-            h.div.class("row").children(
-              opening("edit", common.edit, "services.change"),
-              isLiveDomain(domain.status) && opening("handover", sales.handover.link, "services.passwords"),
-              visit.sees("Mailings") &&
-                h.a
-                  .class("button")
-                  .attr("href", StaffRoute.Mailings.href({ search: { domain: id } }))
-                  .children(texts.customers.customer.write),
-              !isLiveDomain(domain.status) &&
-                domain.status !== "pending" &&
-                RemoveButton(h, {
-                  props: {
-                    subject: id,
-                    label: sales.record.remove,
-                    look: "bad",
-                    doubt: { question: sales.record.question(name), consequence: sales.record.consequence },
-                  },
-                  onEmit: { Done: () => Message.Removed() },
-                }),
-            ),
-          ),
-          Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
-          Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
-          isLiveDomain(domain.status) && visit.site.looksAtDomains && DomainLook(h, { props: { id } }),
-          h.section.class("stack").children(
-            h.h2(own.registrant),
-            PartyLines(h, words, {
-              name: nameOf(registrant),
-              company: registrant.organization,
-              address: domain.postal,
-              country: registrant.address.country,
-              taxId: "",
-            }),
-            Facts(h, [
-              [
-                words.messages.registry.person.email,
-                h.a.attr("href", `mailto:${registrant.email}`).children(registrant.email),
-              ],
-              [
-                words.messages.registry.person.phone,
-                h.a.attr("href", `tel:${registrant.phone}`).children(format.phone(registrant.phone)),
-              ],
-            ]),
-          ),
-          Array.isReadonlyArrayNonEmpty(domain.registryFields) &&
-            h.section
-              .class("stack")
-              .children(
-                h.h2(messages.registry.asked.title),
-                Facts(h, withGaps(words, keptFacts(words, domain.registryFields))),
-                h.div.class("row").children(opening("registry", common.edit, "services.commands")),
-              ),
-          h.section.class("stack").children(
-            h.h2(own.notices.title),
-            Table(h, words, {
-              rows: proofs,
-              key: ({ id: notice, mail }) => `${notice} ${mail.recipient}`,
-              empty: { text: own.notices.none, add: null },
-              columns: [
-                { name: own.notices.message, cell: ({ message }) => own.notices.about[message] },
-                { name: domains.expiresOn, cell: (notice) => Day(h, words, notice.expiresOn), needsName: true },
-                { name: own.notices.days, cell: ({ days }) => format.number(days), isNumber: true, needsName: true },
-                { name: logs.mails.to, cell: ({ mail }) => mail.recipient },
-                { name: logs.mails.date, cell: ({ createdAt, mail }) => Moment(h, words, mail.sentAt ?? createdAt) },
-                { name: logs.mails.state, cell: ({ mail }) => MailBadge(h, texts, mail) },
-              ],
-            }),
-          ),
-        ];
+        const asking = (which: "edit" | "handover" | "registry") =>
+          StaffRoute.Domain.href({ params: { id }, search: { form: which } });
+        const isLive = isLiveDomain(domain.status);
+        const deeds = Deeds(h, {
+          props: {
+            subject: id,
+            shown: 2,
+            entries: [
+              visit.may("services.change") && { label: common.edit, icon: "edit", href: asking("edit") },
+              visit.sees("Mailings") && {
+                label: texts.customers.customer.write,
+                icon: "mail",
+                href: StaffRoute.Mailings.href({ search: { domain: id } }),
+              },
+              visit.sees("Whois") && {
+                label: sales.whois.record,
+                icon: "search",
+                href: StaffRoute.Whois.href({ search: { name: domain.name } }),
+              },
+              isLive &&
+                visit.may("services.passwords") && {
+                  label: sales.handover.link,
+                  icon: "team",
+                  href: asking("handover"),
+                },
+              !isLive &&
+                domain.status !== "pending" && {
+                  name: "remove",
+                  label: sales.record.remove,
+                  icon: "delete",
+                  isBad: true,
+                  doubt: { question: sales.record.question(name), consequence: sales.record.consequence },
+                },
+            ],
+          },
+          onEmit: { Done: () => Message.Removed() },
+        });
 
         return Page(h, {
           props: { title: name },
           view: (page) =>
-            h.article.class("stack stack-l").children(
-              h.div.class("row").children(page.title(h.h1), DomainBadge(h, words, domain.status)),
-              CustomerBar(h, customer),
-              ...(form === undefined
-                ? details()
-                : [
-                    DomainForms(h, {
-                      key: form,
-                      props: { domain, form },
-                      onEmit: { Finished: () => Message.Finished() },
-                    }),
+            h.div.class("as-is").children(
+              Detail(
+                h,
+                {
+                  title: page.title(h.h1),
+                  state: DomainBadge(h, words, domain.status),
+                  actions: [deeds],
+                  notices: [registrar === null && h.p.class("notice").children(own.noRegistrar)],
+                  figures: Figures(h, [
+                    [titles.Customer, CustomerLink(h, words, visit, customer)],
+                    [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
+                    [sales.price, sales.priceFor(format.money(domain.recurring), format.count(domain.years))],
+                    [domains.registrar, registrar === null ? null : moduleName(registrar, words.naming)],
                   ]),
+                  timeline: Timeline(h, words, isLive ? vocabulary.domainStatus[domain.status] : null, [
+                    [sales.orderedOn, domain.registeredOn],
+                    [sales.nextDue, domain.nextDue],
+                    [domains.expiresOn, expiresOn],
+                  ]),
+                  aside: [
+                    h.section.class("stack").children(
+                      h.h2(own.renewal),
+                      Facts(h, [
+                        [own.autoRenew, h.div.class("row").children(domain.autoRenew ? own.isOn : own.isOff, renewal)],
+                        [sales.first, format.money(domain.first)],
+                        [
+                          own.extras,
+                          Array.isReadonlyArrayEmpty(domain.extras)
+                            ? null
+                            : h.div(
+                                ...Array.map(domain.extras, (extra) =>
+                                  h.div.key(extra.extra).children(ExtraLine(words, own, extra)),
+                                ),
+                              ),
+                        ],
+                      ]),
+                    ),
+                    h.section.class("stack").children(
+                      h.h2(own.registrant),
+                      PartyLines(h, words, {
+                        name: nameOf(registrant),
+                        company: registrant.organization,
+                        address: domain.postal,
+                        country: registrant.address.country,
+                        taxId: "",
+                      }),
+                      Facts(h, [
+                        [
+                          words.messages.registry.person.email,
+                          h.a.attr("href", `mailto:${registrant.email}`).children(registrant.email),
+                        ],
+                        [
+                          words.messages.registry.person.phone,
+                          h.a.attr("href", `tel:${registrant.phone}`).children(format.phone(registrant.phone)),
+                        ],
+                      ]),
+                    ),
+                    order !== null &&
+                      Part(
+                        h,
+                        { title: frame.related },
+                        Facts(h, [
+                          [titles.Order, OrderLink(h, visit, order)],
+                          [sales.order.kind, vocabulary.domainKind[domain.kind]],
+                        ]),
+                      ),
+                    CustomerBeside(h, { props: { customer } }),
+                    domain.notes !== "" && Part(h, { title: sales.notes }, h.p.class("written").children(domain.notes)),
+                  ],
+                },
+                Part(
+                  h,
+                  { title: own.registry.title },
+                  Facts(h, [
+                    [
+                      own.nameservers,
+                      Array.isReadonlyArrayEmpty(domain.nameservers)
+                        ? null
+                        : h.div(...Array.map(domain.nameservers, (host) => h.div.key(host).children(host))),
+                    ],
+                    [own.language, domain.language === null ? null : format.language(domain.language)],
+                    [own.syncedAt, domain.syncedAt === null ? null : Moment(h, words, domain.syncedAt)],
+                  ]),
+                ),
+                Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
+                Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
+                isLiveDomain(domain.status) && visit.site.looksAtDomains && DomainLook(h, { props: { id } }),
+                Array.isReadonlyArrayNonEmpty(domain.registryFields) &&
+                  h.section
+                    .class("stack")
+                    .children(
+                      h.div
+                        .class("row-apart")
+                        .children(
+                          h.h2(messages.registry.asked.title),
+                          visit.may("services.commands") && h.a.attr("href", asking("registry")).children(common.edit),
+                        ),
+                      Facts(h, withGaps(words, keptFacts(words, domain.registryFields))),
+                    ),
+                Array.isReadonlyArrayNonEmpty(proofs) &&
+                  h.section.class("stack").children(
+                    h.h2(own.notices.title),
+                    Table(h, words, {
+                      rows: proofs,
+                      key: ({ id: notice, mail }) => `${notice} ${mail.recipient}`,
+                      empty: { text: own.notices.none, add: null },
+                      columns: [
+                        { name: own.notices.message, cell: ({ message }) => own.notices.about[message] },
+                        { name: domains.expiresOn, cell: (notice) => Day(h, words, notice.expiresOn) },
+                        { name: own.notices.days, cell: ({ days }) => format.number(days), isNumber: true },
+                        { name: logs.mails.to, cell: ({ mail }) => mail.recipient },
+                        {
+                          name: logs.mails.date,
+                          cell: ({ createdAt, mail }) => Moment(h, words, mail.sentAt ?? createdAt),
+                        },
+                        { name: logs.mails.state, cell: ({ mail }) => MailBadge(h, texts, mail) },
+                      ],
+                    }),
+                  ),
+              ),
+              DomainForms(h, {
+                props: { domain, form: form ?? null },
+                onEmit: { Finished: () => Message.Finished() },
+              }),
             ),
         });
       });

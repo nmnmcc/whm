@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
@@ -163,7 +163,7 @@ export const IdentityProviders = Html.component({
                     { name: own.people, isNumber: true, cell: ({ people }) => words.format.number(people) },
                     {
                       name: own.state,
-                      cell: ({ enabled }) => (enabled ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off)),
+                      cell: ({ enabled }) => (enabled ? Status(h, "good", own.on) : Status(h, "quiet", own.off)),
                     },
                     {
                       name: null,
@@ -173,7 +173,7 @@ export const IdentityProviders = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
-                            look: "plain",
+                            look: "text",
                             doubt: { question: own.question(name), consequence: own.consequence },
                           },
                         }),

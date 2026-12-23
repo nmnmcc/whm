@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
+import type { IconName } from "#components/Icon";
 import * as More from "#components/More";
 import { PatchAddress } from "#components/Searching";
 import { Words } from "#components/Words";
@@ -133,7 +134,7 @@ export const InvoicesActions = Html.component({
       };
       const { form: asked } = route.search;
       const open = asked !== undefined && isPossible[asked] ? asked : undefined;
-      const opening = (form: keyof typeof titles, icon: string): More.Entry | false =>
+      const opening = (form: keyof typeof titles, icon: IconName): More.Entry | false =>
         isPossible[form] && {
           label: titles[form],
           icon,
@@ -141,25 +142,25 @@ export const InvoicesActions = Html.component({
           href: StaffRoute.Invoices.href({ search: { ...route.search, form } }),
         };
       const entries: ReadonlyArray<More.Entry | false> = [
-        areIn("paid", "unpaid") && { name: "resend", label: own.resend, icon: "forward_to_inbox" },
-        opening("defer", "event_upcoming"),
+        areIn("paid", "unpaid") && { name: "resend", label: own.resend, icon: "send" },
+        opening("defer", "schedule"),
         Array.every(chosen, ({ number }) => number !== null) && {
           label: pdf,
-          icon: "picture_as_pdf",
+          icon: "download",
           isFile: true,
           href: addressIn(visit.site, addresses.staffDocuments.invoices({ query: { invoices: subject } })),
         },
-        opening("await", "hourglass_top"),
+        opening("await", "schedule"),
         areFree && {
           name: "collect",
           label: own.collect,
-          icon: "gavel",
+          icon: "shield",
           doubt: { question: many.collectQuestion, consequence: own.collectConsequence },
         },
         areFree && {
           name: "merge",
           label: texts.titles.MergeInvoices,
-          icon: "merge",
+          icon: "link",
           ...(areOfOne
             ? {
                 doubt: {
@@ -169,7 +170,7 @@ export const InvoicesActions = Html.component({
               }
             : { why: many.mergeWhich }),
         },
-        opening("cancel", "cancel"),
+        opening("cancel", "close"),
       ];
 
       const onEmit = {

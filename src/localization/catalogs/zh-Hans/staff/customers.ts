@@ -77,7 +77,11 @@ export const customers: StaffTexts["customers"] = {
     intro: "客户会收到一封邮件，内含设置密码的链接。",
     save: "创建账户",
   },
-  tabs: {
+  views: {
+    overview: "总览",
+    holdings: "产品",
+    billing: "账务",
+    records: "记录",
     profile: "资料",
   },
   notes: {

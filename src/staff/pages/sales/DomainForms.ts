@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { answersOf, Questions, questionsOf } from "#domain/CustomFields";
@@ -83,7 +84,7 @@ export const DomainForms = Html.component({
   name: "DomainForms",
   props: Schema.Struct({
     domain: StaffDomainView,
-    form: Schema.Literals(["edit", "handover", "nameservers", "registry"]),
+    form: Schema.NullOr(Schema.Literals(["edit", "handover", "nameservers", "registry"])),
   }),
   model: Schema.Null,
   message: Message,
@@ -180,14 +181,16 @@ export const DomainForms = Html.component({
           },
         });
 
-      return h.section.class("card stack").children(
-        ...{
-          edit: () => [h.h2(own.edit), editing()] as const,
-          handover: () => [h.h2(sales.handover.link), handingOver()] as const,
-          nameservers: () => [h.h2(own.nameservers), leading()] as const,
-          registry: () => [h.h2(own.registry.edit), answering()] as const,
-        }[open](),
-      );
+      const forms = {
+        edit: { title: own.edit, form: () => editing() },
+        handover: { title: sales.handover.link, form: () => handingOver() },
+        nameservers: { title: own.nameservers, form: () => leading() },
+        registry: { title: own.registry.edit, form: () => answering() },
+      };
+      return Front(h, {
+        props: { name: "form", title: open === null ? null : forms[open].title },
+        slots: { form: open === null ? null : h.div.key(open).children(forms[open].form()) },
+      });
     },
   })
   .pipe(

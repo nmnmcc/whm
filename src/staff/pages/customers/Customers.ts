@@ -1,14 +1,14 @@
 /** All customers, and the way to find one of them. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, String, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Day, Pager } from "#components/Show";
+import { Status, Day, Pager } from "#components/Show";
 import { CustomerBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { CustomerOrder } from "#domain/Accounts";
@@ -135,14 +135,14 @@ export const Customers = Html.component({
                               LinkButton(h, {
                                 label: about.write,
                                 icon: "mail",
-                                color: "text",
+                                look: "text",
                                 href: StaffRoute.Mailings.href({ search: { customers } }),
                               }),
                             visit.may("customers.change") && Grouping(h, { props: { customers, groups } }),
                             LinkButton(h, {
                               label: texts.reports.exports.download,
                               icon: "download",
-                              color: "text",
+                              look: "text",
                               href: addressIn(visit.site, addresses.customers.file({ query: { customers } })),
                             }).attr("rel", "external"),
                           ];
@@ -156,50 +156,46 @@ export const Customers = Html.component({
                         sorting: CustomerOrder.sorting(search),
                         empty: isFiltered ? common.notFound : common.nothing,
                         first: { name: fields.name, by: "name" },
-                        about: (row, { company, group }) => [
-                          group === null ? null : row.small(GroupTag(row, group)),
+                        about: (row, { company, email }) => [
+                          row.div.class("small faint").children(email),
                           String.isNonEmpty(company) ? row.div.class("small faint").children(company) : null,
                         ],
                         columns: [
-                          { name: words.messages.entrance.signIn.email, cell: (_, { email }) => email },
                           {
-                            name: fields.unpaid,
-                            by: "owed",
-                            isNumber: true,
-                            isBeside: true,
-                            cell: (row, { isOverdue, owed }) =>
-                              owed.amount === 0
-                                ? null
-                                : row.span
-                                    .class("whole")
-                                    .children(
-                                      ...(isOverdue ? [Badge(row, "warn", totals.standing.overdue), " "] : []),
-                                      words.format.money(owed),
-                                    ),
+                            name: fields.group,
+                            cell: (row, { group }) => (group === null ? null : GroupTag(row, group)),
                           },
                           {
                             name: list.running,
                             isNumber: true,
-                            needsName: true,
                             cell: (_, { services }) => words.format.number(services),
                           },
                           {
                             name: fields.lastLogin,
                             by: "lastSignIn",
-                            needsName: true,
                             cell: (row, { lastLoginAt }) =>
                               lastLoginAt === null ? fields.never : Day(row, words, words.format.dayOf(lastLoginAt)),
                           },
                           {
                             name: fields.since,
                             by: "since",
-                            needsName: true,
                             cell: (row, { createdAt }) => Day(row, words, words.format.dayOf(createdAt)),
                           },
                           {
                             name: list.status,
-                            isBeside: true,
-                            cell: (row, { status }) => CustomerBadge(row, words, status),
+                            cell: (row, { isOverdue, status }) =>
+                              isOverdue
+                                ? Status(row, "bad", totals.standing.overdue)
+                                : CustomerBadge(row, words, status),
+                          },
+                          {
+                            name: fields.unpaid,
+                            by: "owed",
+                            isNumber: true,
+                            cell: (row, { isOverdue, owed }) =>
+                              owed.amount === 0
+                                ? null
+                                : row.span.class(isOverdue && "late").children(words.format.money(owed)),
                           },
                         ],
                       }),

@@ -776,6 +776,12 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NotFound: "any",
 };
 
+/** The same as a list, to be told. */
+export const needsOf = (tag: Tag): ReadonlyArray<Need> => {
+  const needed = needs[tag];
+  return needed === "any" || needed === "self" ? [] : Array.ensure(needed);
+};
+
 /** Through what these pages set up go all files, and the links that let people in. */
 const guarded: ReadonlyArray<Tag> = ["Files", "MailAccount", "MailAccounts"];
 

@@ -1,12 +1,12 @@
 /** What is wrong with the network, or soon will be, above every page. Whoever has read a notice can close it. */
-import { Icon } from "@nmnmcc/material/Icon";
-import { IconButton } from "@nmnmcc/material/IconButton";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { IconButton } from "#components/Button";
 import { tell } from "#components/Cookie";
+import { Icon, type IconName } from "#components/Icon";
 import { foreign } from "#components/Prose";
 import { Words } from "#components/Words";
 import type { IssueNotice } from "#domain/Content";
@@ -35,7 +35,7 @@ const Message = UiSchema.TaggedEnum({ Closed: { id: NetworkIssueId, current: Sch
 /** So many leave room for the page. Whoever closes one sees the next. */
 const most = 3;
 
-const icons: Readonly<Record<IssueKind, string>> = { outage: "cloud_off", maintenance: "build", other: "info" };
+const icons: Readonly<Record<IssueKind, IconName>> = { outage: "warning", maintenance: "schedule", other: "info" };
 
 export const CurrentIssues = Html.component({
   name: "CurrentIssues",
@@ -96,7 +96,7 @@ export const CurrentIssues = Html.component({
                   ),
                   IconButton(h, {
                     icon: "close",
-                    ariaLabel: own.close(title.text),
+                    label: own.close(title.text),
                     onPress: Message.Closed({ id, current }),
                   }),
                 );

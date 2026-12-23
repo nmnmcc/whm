@@ -1,0 +1,759 @@
+/* What is pressed, filled in and chosen, and what opens from it. */
+
+.icon {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: currentColor;
+}
+.icon-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-miterlimit: 10;
+}
+
+/* Buttons. */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: var(--control);
+  padding: 0.4375rem 0.9375rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--corner);
+  background: none;
+  color: var(--ink);
+  font: 700 var(--size-16) var(--face);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--quick);
+
+  & > .icon {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+  &:hover {
+    background: var(--fill);
+  }
+  &:active {
+    background: var(--press);
+  }
+}
+.button-main {
+  border-color: var(--main);
+  background: var(--main);
+  color: var(--on-main);
+
+  &:hover {
+    border-color: var(--main-hover);
+    background: var(--main-hover);
+  }
+  &:active {
+    border-color: var(--main-press);
+    background: var(--main-press);
+  }
+}
+.button-bad {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+
+  &:hover {
+    border-color: var(--red-hover);
+    background: var(--red-hover);
+  }
+  &:active {
+    border-color: var(--red-press);
+    background: var(--red-press);
+  }
+}
+.button-text {
+  padding-inline: 0;
+  border-color: transparent;
+
+  &:is(:hover, :active) {
+    background: none;
+    text-decoration: underline;
+  }
+}
+.button[aria-disabled]:not([aria-busy]) {
+  border-color: var(--fill);
+  background: var(--fill);
+  color: var(--off);
+  text-decoration: none;
+  cursor: default;
+}
+.button-text[aria-disabled]:not([aria-busy]) {
+  border-color: transparent;
+  background: none;
+}
+[aria-busy="true"] {
+  cursor: progress;
+}
+
+.icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--control);
+  block-size: var(--control);
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--corner);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--quick);
+
+  &:hover {
+    background: var(--fill);
+  }
+  &:active {
+    background: var(--press);
+  }
+  &[aria-disabled] {
+    border-color: var(--line);
+    background: none;
+    color: var(--off);
+    cursor: default;
+  }
+}
+.icon-button-bare {
+  border-color: transparent;
+}
+
+/* Two buttons that are one: what is usual, and beside it the ways to do it otherwise. */
+.split {
+  display: inline-flex;
+
+  & > .button {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  & > .menu > .icon-button {
+    margin-inline-start: 1px;
+    border-color: var(--main);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    background: var(--main);
+    color: var(--on-main);
+
+    &:hover {
+      background: var(--main-hover);
+    }
+  }
+}
+
+/* Fields: the name above, the control in a frame, and the note below. */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.field-label {
+  margin-block-end: 0.375rem;
+  font: 700 var(--size-14) var(--face);
+}
+.field-optional {
+  color: var(--dim);
+  font-weight: 400;
+}
+.field-hint {
+  display: block;
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+}
+.field > .field-hint,
+.field-problem {
+  margin-block-start: 0.375rem;
+}
+.field-problem {
+  color: var(--bad-strong);
+  font: 400 var(--size-14) var(--face);
+}
+
+.box,
+textarea {
+  border: 1px solid var(--rule);
+  border-radius: var(--corner);
+  background: var(--paper);
+}
+.box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  block-size: 3rem;
+  padding-inline: 0.6875rem;
+  cursor: text;
+
+  & > :is(input, select) {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    text-overflow: ellipsis;
+  }
+  & > .icon {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    pointer-events: none;
+  }
+  & > .icon-button {
+    margin-inline-end: -0.6875rem;
+  }
+}
+.box-unit {
+  flex: none;
+  max-inline-size: 50%;
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+}
+/* The whole frame opens the list, its arrow too. */
+.box:has(> select) {
+  padding-inline: 0;
+  cursor: pointer;
+
+  & > select {
+    padding-inline: 0.6875rem 2.25rem;
+    appearance: none;
+    cursor: pointer;
+  }
+  & > .icon {
+    position: absolute;
+    inset-inline-end: 0.6875rem;
+  }
+  & option {
+    background: var(--paper);
+    color: var(--ink);
+  }
+}
+textarea {
+  --rows: 3;
+  display: block;
+  inline-size: 100%;
+  min-block-size: calc(var(--rows) * 1.5rem + 1.5rem);
+  padding: 0.6875rem;
+  resize: vertical;
+  field-sizing: content;
+
+  &[rows="1"] {
+    --rows: 1;
+  }
+  &[rows="2"] {
+    --rows: 2;
+  }
+  &:is([rows="4"], [rows="5"]) {
+    --rows: 4;
+  }
+  &:is([rows="6"], [rows="8"]) {
+    --rows: 6;
+  }
+  &:is([rows="12"], [rows="20"]) {
+    --rows: 12;
+  }
+}
+.code textarea {
+  font: 400 var(--size-14) var(--mono);
+}
+:is(.box:focus-within, textarea:focus) {
+  outline: 3px solid var(--focus);
+  outline-offset: -2px;
+}
+:is(.box:has(> :is([aria-invalid], :user-invalid)), textarea:is([aria-invalid], :user-invalid)):not(
+  :focus,
+  :focus-within
+) {
+  border-color: transparent;
+  outline: 2px solid var(--bad);
+  outline-offset: -2px;
+}
+:is(.box:has(> :disabled), textarea:disabled) {
+  border-color: var(--line);
+  background: var(--fill);
+  color: var(--off);
+}
+::-webkit-search-cancel-button {
+  display: none;
+}
+::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+/* What is ticked, chosen or switched: its name beside it, and at the end what goes with it. */
+
+.check {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  cursor: pointer;
+
+  & > input {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0.125rem 0;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    appearance: none;
+    cursor: inherit;
+
+    &::before {
+      content: "";
+      display: none;
+    }
+    &:checked::before {
+      display: block;
+    }
+  }
+  & > [type="radio"] {
+    border-radius: 50%;
+
+    &::before {
+      inline-size: 0.625rem;
+      block-size: 0.625rem;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+  }
+  & > [type="checkbox"]:not([role="switch"]) {
+    border-radius: min(var(--corner), 5px);
+
+    &:is(:checked, [data-partly]) {
+      border-color: var(--inverse);
+      background: var(--inverse);
+    }
+    &::before {
+      inline-size: 1rem;
+      block-size: 1rem;
+      background: var(--on-inverse);
+      clip-path: polygon(14% 54%, 23% 45%, 43% 65%, 79% 23%, 88% 31%, 44% 83%);
+    }
+    &[data-partly]::before {
+      display: block;
+      clip-path: inset(44% 12%);
+    }
+  }
+  &:has(:disabled) {
+    color: var(--off);
+    cursor: default;
+  }
+  & > :disabled {
+    border-color: var(--off);
+    background: var(--fill);
+  }
+  & > [aria-invalid] {
+    border-color: transparent;
+    outline: 2px solid var(--bad);
+  }
+}
+.check-text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+.check-end {
+  flex: none;
+}
+.check-bare {
+  display: inline-flex;
+}
+.check-switch > input {
+  position: relative;
+  inline-size: 2.75rem;
+  block-size: 1.5rem;
+  margin: 0;
+  border-radius: min(var(--corner), 0.75rem);
+
+  &::before {
+    position: absolute;
+    display: block;
+    inset-inline-start: 2px;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    border-radius: min(var(--corner), 0.5rem);
+    background: var(--ink);
+    transition: inset-inline-start var(--usual) var(--pace);
+  }
+  &:checked {
+    background: var(--inverse);
+
+    &::before {
+      inset-inline-start: 1.375rem;
+      background: var(--on-inverse);
+    }
+  }
+}
+.radios {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.segments {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: var(--corner);
+
+  & > label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-inline-size: calc(var(--control) - 2px);
+    min-block-size: calc(var(--control) - 2px);
+    padding-inline: 0.75rem;
+    cursor: pointer;
+  }
+  & > label + label {
+    border-inline-start: 1px solid var(--rule);
+  }
+  & > label:hover {
+    background: var(--fill);
+  }
+  & > label:has(:checked) {
+    background: var(--inverse);
+    color: var(--on-inverse);
+    font-weight: 700;
+  }
+  & > label:has(:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  & input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+}
+
+.meter {
+  display: grid;
+  gap: 0.25rem;
+}
+progress {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.75rem;
+  border: 0;
+  background: var(--fill);
+  appearance: none;
+
+  &::-webkit-progress-bar {
+    background: var(--fill);
+  }
+  &::-webkit-progress-value {
+    background: var(--ink);
+  }
+  &::-moz-progress-bar {
+    background: var(--ink);
+  }
+  &.meter-bad::-webkit-progress-value {
+    background: var(--red);
+  }
+  &.meter-bad::-moz-progress-bar {
+    background: var(--red);
+  }
+}
+
+/* What lies in front of the page. */
+
+dialog,
+[popover] {
+  border: 0;
+  background: var(--paper);
+}
+dialog::backdrop {
+  background: var(--scrim);
+}
+
+/* A form or a question, at the end of the window. Whoever answers still sees what it is about. */
+.front {
+  position: fixed;
+  inset-block: 0;
+  inset-inline: auto 0;
+  z-index: 5;
+  inline-size: min(100%, 37.5rem);
+  block-size: 100dvb;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  /* It is there before a script opens it. */
+  &[data-open]:not([open]) {
+    display: block;
+  }
+  &[open] {
+    animation: from-end var(--slow) var(--pace);
+  }
+}
+.front-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
+
+  & > h2 {
+    min-inline-size: 0;
+    font: 700 var(--size-32) var(--face);
+    letter-spacing: -0.015em;
+  }
+  & > .icon-button {
+    margin-block-start: 0.0625rem;
+    margin-inline-end: -0.5rem;
+
+    & > .icon {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
+  }
+}
+@keyframes from-end {
+  from {
+    translate: 100%;
+  }
+}
+@keyframes from-below {
+  from {
+    translate: 0 100%;
+  }
+}
+
+/* Something to look at or to look in, in the middle of the window. */
+.panel {
+  inline-size: min(100% - 2rem, 60rem);
+  max-inline-size: none;
+  max-block-size: calc(100dvb - 4rem);
+  margin: auto;
+  padding: 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (width < 600px) {
+  .front {
+    inset-block: auto 0;
+    inset-inline: 0;
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: calc(100dvb - 3.5rem);
+    padding: 1.25rem;
+
+    &[open] {
+      animation-name: from-below;
+    }
+  }
+  .front-head {
+    margin-block-end: 1rem;
+
+    & > h2 {
+      font: 700 var(--size-24) var(--face);
+    }
+    & > .icon-button {
+      margin-block-start: -0.5rem;
+      margin-inline-end: -0.75rem;
+    }
+  }
+  .panel {
+    padding: 1.25rem;
+  }
+}
+
+/* What opens below a button. A browser that cannot place it there shows it as a small window does, at the lower edge. */
+.menu {
+  display: inline-flex;
+}
+.menu-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.menu-body {
+  position: fixed;
+  inset: auto 0 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  max-block-size: calc(100dvb - 3.5rem);
+  margin: 0;
+  padding: 0 0 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &::backdrop {
+    background: var(--scrim);
+  }
+  &:popover-open {
+    animation: from-below var(--slow) var(--pace);
+  }
+}
+.menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 0.5rem 0.5rem 1.25rem;
+  font: 700 var(--size-24) var(--face);
+}
+.menu-part {
+  padding-block: 0.25rem;
+
+  & + & {
+    border-block-start: 1px solid var(--line);
+  }
+}
+.menu-title {
+  padding: 0.5rem 1rem 0.25rem;
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+}
+.menu-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: 0.6875rem 1rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 var(--size-16) var(--face);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover,
+  &[data-highlighted] {
+    background: var(--fill);
+  }
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+  &[aria-disabled] {
+    background: none;
+    color: var(--off);
+    cursor: default;
+  }
+}
+.menu-bad {
+  color: var(--bad-strong);
+}
+.menu-text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.menu-end {
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+}
+@media (width < 600px) {
+  .menu-entry {
+    padding-inline: 1.25rem;
+  }
+  /* What can be done with the thing of the page opens where the button is, as wide as the page. */
+  @supports (position-area: block-end) {
+    .head-actions .menu-body {
+      inset: auto;
+      inline-size: calc(100vi - 2 * var(--margin));
+      margin-block: 0.625rem;
+      padding: 0;
+      border: 1px solid var(--rule);
+      position-area: block-end span-all;
+      position-try-fallbacks: flip-block;
+
+      &::backdrop {
+        background: none;
+      }
+      &:popover-open {
+        animation: none;
+      }
+    }
+    .head-actions .menu-head {
+      display: none;
+    }
+  }
+}
+@media (width >= 600px) {
+  @supports (position-area: block-end) {
+    .menu-body {
+      inset: auto;
+      inline-size: max-content;
+      min-inline-size: max(15rem, anchor-size(inline));
+      max-inline-size: min(26rem, 100vi - 2rem);
+      max-block-size: calc(100dvb - 6rem);
+      margin-block: 0.5rem;
+      padding: 0;
+      border: 1px solid var(--rule);
+      position-area: block-end span-inline-start;
+      position-try-fallbacks:
+        flip-inline,
+        flip-block,
+        flip-block flip-inline;
+
+      &::backdrop {
+        background: none;
+      }
+      &:popover-open {
+        animation: appear var(--usual) var(--pace);
+      }
+    }
+    .menu-head {
+      display: none;
+    }
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A field with offers from the server below it. */
+.lookup {
+  z-index: 6;
+}
+.lookup-list {
+  inline-size: max(var(--anchor-width, 0px), 15rem);
+  max-block-size: 20rem;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+
+  & > .field-hint:not(:empty) {
+    padding: 0.6875rem 1rem;
+  }
+}
+
+/* A field that is changed on its own, with its name beside it. */
+.filing {
+  container-type: inline-size;
+  gap: 0.75rem;
+
+  & .field:has(> .box select) {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+
+    & > .field-label {
+      color: var(--dim);
+      font: 400 var(--size-14) var(--face);
+    }
+    & > .box {
+      block-size: 2.5rem;
+    }
+  }
+}

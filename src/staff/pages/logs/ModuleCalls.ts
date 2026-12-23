@@ -1,15 +1,15 @@
 /** What panels, registrars and payment gateways were asked, and what they answered. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Record, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
-import { Badge, Facts, Moment, Pager } from "#components/Show";
+import { Status, Facts, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
@@ -73,7 +73,7 @@ export const ModuleCalls = Html.component({
       const modules = { ...builtIn, ...brought(words.naming.modules) };
       const list = { ...filter, ...(before === undefined ? {} : { before }) };
       const stateOf = ({ failed }: ModuleLogEntry) =>
-        failed ? Badge(h, "bad", own.failed) : Badge(h, "good", own.succeeded);
+        failed ? Status(h, "bad", own.failed) : Status(h, "good", own.succeeded);
 
       const Entry = (call: ModuleLogEntry) => {
         const { action, createdAt, failed, module, request, response } = call;
@@ -89,7 +89,7 @@ export const ModuleCalls = Html.component({
           failed &&
             Option.match(place, {
               onNone: () => null,
-              onSome: ({ href, tag }) => h.div(LinkButton(h, { label: texts.titles[tag], color: "tonal", href })),
+              onSome: ({ href, tag }) => h.div(LinkButton(h, { label: texts.titles[tag], href })),
             }),
           h.h3(own.response),
           h.pre.class("card").children(response),
@@ -137,10 +137,10 @@ export const ModuleCalls = Html.component({
                             title: action,
                             about: [moduleName(module, words.naming), failed ? own.failed : ""],
                             createdAt,
-                            icon: failed ? "error" : "check_circle",
+                            icon: failed ? "warning" : "check",
                           }),
                         )
-                      : NoEntries(h, words, filter, "swap_calls"),
+                      : NoEntries(h, words, filter),
                     Pager(h, words, before, nextOf(calls), (more) =>
                       StaffRoute.ModuleCalls.href({ search: { ...filter, ...more } }),
                     ),
@@ -151,7 +151,6 @@ export const ModuleCalls = Html.component({
                 ),
                 back: { label: texts.logs.toList, href: StaffRoute.ModuleCalls.href({ search: list }) },
                 none: own.none,
-                icon: "swap_calls",
               }),
             ),
           ),

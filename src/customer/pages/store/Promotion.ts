@@ -1,9 +1,9 @@
 /** The code of a promotion: the one that is in the cart, or the field for one. */
-import { Button } from "@nmnmcc/material/Button";
 import { Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Wrong } from "#components/Submission";
@@ -59,10 +59,7 @@ export const Promotion = Html.component({
           onEmit: { Sent: ({ result }) => Message.Chosen({ promotion: result.promotion }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            return fields.form(
-              fields.optionalText(fields.cell("code"), { label: own.code }),
-              fields.submit(own.apply, "tonal"),
-            );
+            return fields.form(fields.optionalText(fields.cell("code"), { label: own.code }), fields.submit(own.apply));
           },
         });
       }
@@ -71,7 +68,7 @@ export const Promotion = Html.component({
           h.span(own.codeUsed(cart.promotion)),
           Button(h, {
             label: words.messages.common.remove,
-            color: "text",
+            look: "text",
             onPress: Message.Chosen({ promotion: null }),
           }).attr("aria-label", own.remove(own.codeUsed(cart.promotion))),
         ),

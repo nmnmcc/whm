@@ -101,7 +101,7 @@ export const MailFilters = Html.component({
               Table(h, words, {
                 rows: filters,
                 key: ({ id }) => id,
-                empty: { icon: "block", text: own.empty, add },
+                empty: { text: own.empty, add },
                 columns: [
                   { name: own.value, cell: ({ value }) => value },
                   { name: own.kind, cell: ({ kind }) => own.kinds[kind] },

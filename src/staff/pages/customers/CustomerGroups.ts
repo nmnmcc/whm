@@ -154,7 +154,7 @@ export const CustomerGroups = Html.component({
                             props: {
                               subject: id,
                               label: common.remove,
-                              look: "plain",
+                              look: "text",
                               doubt: { question: own.question(name), consequence: own.consequence },
                             },
                           }),

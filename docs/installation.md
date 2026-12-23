@@ -33,6 +33,8 @@ It opens a page that asks for your company, its country, language, time zone and
 password. Then you are signed in, and see the [first steps](first-steps.md). The link works once. After an hour the log
 has another one, until somebody has followed one of them. Everyone else reads meanwhile that the site is not set up yet.
 
+The pages need a browser of the end of 2025 or later: Chrome or Edge 141, Firefox 145, or Safari 26.2.
+
 `compose.yaml` starts four things: wsctl, PostgreSQL 18, which nothing but wsctl can reach, [Caddy](https://caddyserver.com),
 which gets the certificate and renews it, and for a moment `migrate`, which makes the tables. Without a name, on your own
 computer, leave out the line with `.env`: then wsctl is at `https://localhost`, with a certificate that your browser does not

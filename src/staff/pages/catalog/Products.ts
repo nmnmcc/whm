@@ -83,7 +83,7 @@ export const Products = Html.component({
                           );
                       }),
                     )
-                  : Empty(h, { icon: "sell", text: own.none, add }),
+                  : Empty(h, { text: own.none, add }),
             ),
           ),
       });

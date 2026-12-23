@@ -8,7 +8,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Badge, Pager } from "#components/Show";
+import { Status, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Direction } from "#domain/Payments";
@@ -78,14 +78,12 @@ export const Transactions = Html.component({
                 {
                   name: own.directions.in,
                   isNumber: true,
-                  needsName: true,
                   cell: ({ received }) => format.money(received),
                 },
-                { name: own.fees, isNumber: true, needsName: true, cell: ({ fees }) => format.money(fees) },
+                { name: own.fees, isNumber: true, cell: ({ fees }) => format.money(fees) },
                 {
                   name: own.directions.out,
                   isNumber: true,
-                  needsName: true,
                   cell: ({ paidOut }) => format.money(paidOut),
                 },
               ],
@@ -103,7 +101,7 @@ export const Transactions = Html.component({
                 Opening(h, {
                   props: {
                     label: titles.NewTransaction,
-                    look: "primary",
+                    look: "main",
                     needs: "billing.change",
                     href:
                       filter.customerId === undefined
@@ -168,20 +166,18 @@ export const Transactions = Html.component({
                           row.div(
                             row.div
                               .class("row")
-                              .children(reference, isStruck && Badge(row, "quiet", billing.money.struck)),
+                              .children(reference, isStruck && Status(row, "quiet", billing.money.struck)),
                             note !== "" && row.div.class("faint small").children(note),
                           ),
                       },
                       {
                         name: billing.fee,
-                        needsName: true,
                         isNumber: true,
                         cell: (_, { fee }) => (fee.amount === 0 ? null : format.money(fee)),
                       },
                       {
                         name: document.amount,
                         isNumber: true,
-                        isBeside: true,
                         cell: (_, { amount }) => format.money(amount),
                       },
                     ],

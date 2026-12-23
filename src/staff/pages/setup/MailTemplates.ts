@@ -1,12 +1,12 @@
-import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
 import { Array, pipe, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { endonyms } from "#domain/Language";
 import { MailKind } from "#domain/Vocabulary";
@@ -54,19 +54,19 @@ export const MailTemplates = Html.component({
                       .class("stack")
                       .children(
                         h.h2(mailKind[kind]),
-                        List(h, { label: mailKind[kind], variant: "segmented" }).children(
-                          ...Array.map(ofKind, ({ disabled, message, replaced }) =>
-                            ListItemLink(h, {
-                              headline: names.title[message],
-                              supportingText: Array.isReadonlyArrayNonEmpty(replaced)
-                                ? own.ownIn(words.format.list(Array.map(replaced, (language) => endonyms[language])))
-                                : undefined,
-                              leading: [ListIcon(h, disabled ? "notifications_off" : "mail")],
-                              // Nearly all are sent. Those that are not should stand out.
-                              trailing: disabled ? [Badge(h, "warn", setup.isOff)] : undefined,
-                              href: StaffRoute.MailTemplate.href({ params: { message } }),
-                            }).key(message),
-                          ),
+                        Lines(
+                          h,
+                          mailKind[kind],
+                          Array.map(ofKind, ({ disabled, message, replaced }) => ({
+                            key: message,
+                            name: names.title[message],
+                            about: Array.isReadonlyArrayNonEmpty(replaced)
+                              ? own.ownIn(words.format.list(Array.map(replaced, (language) => endonyms[language])))
+                              : undefined,
+                            // Nearly all are sent. Those that are not should stand out.
+                            end: disabled && Status(h, "warn", setup.isOff),
+                            href: StaffRoute.MailTemplate.href({ params: { message } }),
+                          })),
                         ),
                       ),
                   ),

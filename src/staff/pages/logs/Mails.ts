@@ -84,7 +84,7 @@ export const Mails = Html.component({
                               isWide,
                             }),
                           )
-                        : NoEntries(h, words, filter, "mail"),
+                        : NoEntries(h, words, filter),
                       Pager(h, words, before, nextOf(mails), (more) =>
                         StaffRoute.Mails.href({ search: { ...filter, ...more } }),
                       ),
@@ -111,7 +111,6 @@ export const Mails = Html.component({
                     ),
               back: { label: texts.logs.toList, href: StaffRoute.Mails.href({ search: list }) },
               none: own.none,
-              icon: "mail",
             }),
           ),
       });

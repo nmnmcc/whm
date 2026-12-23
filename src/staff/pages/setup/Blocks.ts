@@ -140,13 +140,12 @@ export const Blocks = Html.component({
                     { name: own.reason, cell: ({ isAutomatic, reason }) => (isAutomatic ? own.automatic : reason) },
                     {
                       name: own.until,
-                      needsName: true,
                       cell: ({ until }) => (until === null ? own.always : Moment(h, words, until)),
                     },
                     {
                       name: null,
                       cell: ({ id }) =>
-                        RemoveButton(h, { key: id, props: { subject: id, label: own.remove, look: "plain" } }),
+                        RemoveButton(h, { key: id, props: { subject: id, label: own.remove, look: "text" } }),
                     },
                   ],
                 }),

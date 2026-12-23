@@ -1,8 +1,8 @@
 /** The field for the name that someone would like to have. It also works before the script runs. */
-import { Button } from "@nmnmcc/material/Button";
-import { Icon } from "@nmnmcc/material/Icon";
 import type { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
+import { Icon } from "#components/Icon";
 import type { Wording } from "#components/Words";
 import type { Narrowing } from "#domain/Store";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -39,7 +39,7 @@ export const SearchForm = <M>(
     .children(
       h.div.class("row").children(
         h.label.class("search").children(
-          Icon(h, "travel_explore"),
+          Icon(h, "domain"),
           h.input.attrs({
             type: "text",
             name: "name",

@@ -99,6 +99,9 @@ const shape: Readonly<Record<Shape, string>> = {
 };
 
 export const common = {
+  details: "Details",
+  all: "All",
+  new: "New",
   skip: "Skip to the content",
   menu: "Menu",
   language: "Language",
@@ -147,6 +150,7 @@ export const common = {
   any: "All",
   clear: "Clear",
   clearAll: "Clear filters",
+  filter: "Filters",
   otherLanguages: "Other languages",
   pages: "Pages of this list",
   newest: "Newest",
@@ -206,7 +210,7 @@ export const common = {
   none: "None",
   /** Stands where nobody has answered yet, which is no answer. */
   notGiven: "Not given",
-  optional: "optional",
+  optional: "(optional)",
   /** A choice that has not been made yet. */
   choose: "Please choose",
   /** Stands in the empty field for a secret that is stored and never shown. */

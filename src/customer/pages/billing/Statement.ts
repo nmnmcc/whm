@@ -1,13 +1,13 @@
 /** The statement of the account for some days: what was owed, what changed it, and what is owed now. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { SpanChips } from "#components/SpanChips";
+import { SpanViews } from "#components/SpanViews";
 import { StatementTable } from "#components/Statement";
 import { Words } from "#components/Words";
 import { addressIn } from "#domain/Site";
@@ -50,12 +50,11 @@ export const Statement = Html.component({
                 LinkButton(h, {
                   label: texts.billing.statement.download,
                   icon: "download",
-                  color: "outlined",
                   href: addressIn(visit.site, addresses.statements.document({ query: search })),
                 }).attrs({ rel: "external", download: "" }),
               ],
             }),
-            SpanChips(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
+            SpanViews(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
             Loaded(h, words, h.queries.statement, (statement) =>
               StatementTable(h, words, statement, (id) => CustomerRoute.Invoice.href({ params: { id } })),
             ),

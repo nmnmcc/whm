@@ -1,5 +1,4 @@
 /** The accounts of a server beside the services here: what only one of them has, and where they differ. */
-import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Array, Match, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,14 +7,14 @@ import { ToastProvider } from "effect/ui/kit";
 import { explain } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Tabs } from "#components/Frame";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Badge, Day } from "#components/Show";
+import { Status, Day } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
-import { told } from "#components/Submission";
 import { Table } from "#components/Table";
+import { told } from "#components/Toasts";
+import { Views } from "#components/Views";
 import { Words, type Wording } from "#components/Words";
 import {
   type Compared,
@@ -135,10 +134,10 @@ export const ServerAccounts = Html.component({
             const isNew = Array.some(plans, ({ accounts, productId }) => productId === null && accounts.length > 0);
 
             const planPart = (plan: Form.Cell<(typeof plans)[number], typeof form.whole.value>) => {
-              const { accounts: chosen, cycle, productId } = plan.value;
+              const { cycle, productId } = plan.value;
+              const accountsOf = Form.at(plan, "accounts");
               const accounts = Array.filter(compared.stray, ({ account }) => account.plan === plan.value.plan);
               const ids = Array.flatMap(accounts, ({ account, address }) => (address === null ? [] : [account.id]));
-              const choose = (accountIds: ReadonlyArray<string>) => plan.set({ ...plan.value, accounts: accountIds });
               return fields.group(
                 plan.path,
                 { label: plan.value.plan === "" ? own.stray.noPlan : own.stray.plan(plan.value.plan) },
@@ -171,17 +170,7 @@ export const ServerAccounts = Html.component({
                     cycle !== "free" &&
                     fields.amount(Form.at(plan, "price"), compared.currency, { label: own.stray.price }),
                 ),
-                h.div.class("check").children(
-                  form.control(h, `${plan.path}.all`, (within, tell) =>
-                    Checkbox(within, {
-                      parent: true,
-                      checked: chosen.length === ids.length,
-                      indeterminate: chosen.length > 0 && chosen.length < ids.length,
-                      label: own.stray.all(format.count(ids.length)),
-                      onToggle: (isChosen) => tell(choose(isChosen ? ids : [])),
-                    }),
-                  ),
-                ),
+                fields.everyone(accountsOf, ids, own.stray.all(format.count(ids.length))),
                 Table(h, words, {
                   rows: accounts,
                   key: ({ account }) => account.id,
@@ -190,21 +179,10 @@ export const ServerAccounts = Html.component({
                     {
                       name: own.account,
                       cell: ({ account, address }) =>
-                        form.control(h, `${plan.path}.accounts.${account.id}`, (within, tell) =>
-                          Checkbox(within, {
-                            checked: Array.contains(chosen, account.id),
-                            disabled: address === null,
-                            label: nameOf(words, account),
-                            onToggle: (isChosen) =>
-                              tell(
-                                choose(
-                                  isChosen
-                                    ? [...chosen, account.id]
-                                    : Array.filter(chosen, (one) => one !== account.id),
-                                ),
-                              ),
-                          }),
-                        ),
+                        fields.member(accountsOf, account.id, {
+                          label: nameOf(words, account),
+                          isOff: address === null,
+                        }),
                     },
                     { name: own.username, cell: ({ account }) => account.username },
                     {
@@ -220,13 +198,12 @@ export const ServerAccounts = Html.component({
                         address === null
                           ? h.span.class("faint").children(own.stray.nobody)
                           : customer === null
-                            ? Badge(h, "quiet", own.stray.newCustomer)
+                            ? Status(h, "quiet", own.stray.newCustomer)
                             : CustomerLink(h, words, visit, customer),
                     },
                     {
                       name: own.stray.since,
                       cell: ({ account }) => (account.since === null ? "" : Day(h, words, account.since)),
-                      needsName: true,
                     },
                     {
                       name: own.state,
@@ -302,17 +279,7 @@ export const ServerAccounts = Html.component({
               fields.group(
                 "services",
                 { label: own.lost.services, hint: own.lost.intro },
-                h.div.class("check").children(
-                  form.control(h, "services.all", (within, tell) =>
-                    Checkbox(within, {
-                      parent: true,
-                      checked: services.value.length === ids.length,
-                      indeterminate: services.value.length > 0 && services.value.length < ids.length,
-                      label: own.lost.all(format.count(ids.length)),
-                      onToggle: (isChosen) => tell(services.set(isChosen ? ids : [])),
-                    }),
-                  ),
-                ),
+                fields.everyone(services, ids, own.lost.all(format.count(ids.length))),
                 Table(h, words, {
                   rows: compared.lost,
                   key: ({ service }) => service.id,
@@ -322,21 +289,10 @@ export const ServerAccounts = Html.component({
                       name: own.lost.service,
                       cell: ({ service }) =>
                         h.div.class("row").children(
-                          form.control(h, `services.${service.id}`, (within, tell) =>
-                            Checkbox(within, {
-                              checked: Array.contains(services.value, service.id),
-                              ariaLabel:
-                                service.domain === null ? translate(service.product) : format.host(service.domain),
-                              onToggle: (isChosen) =>
-                                tell(
-                                  services.set(
-                                    isChosen
-                                      ? [...services.value, service.id]
-                                      : Array.filter(services.value, (one) => one !== service.id),
-                                  ),
-                                ),
-                            }),
-                          ),
+                          fields.member(services, service.id, {
+                            label: service.domain === null ? translate(service.product) : format.host(service.domain),
+                            isBare: true,
+                          }),
                           ServiceLink(h, words, visit, service),
                         ),
                     },
@@ -398,23 +354,12 @@ export const ServerAccounts = Html.component({
                         h.div.class("stack").children(
                           ...Array.map(differences, (difference) => {
                             const kind: DifferenceKind = difference._tag;
-                            const { kinds } = entry.value;
                             const isPossible = difference._tag !== "Plan" || difference.product !== null;
                             return h.div.key(kind).children(
-                              form.control(h, `${entry.path}.${kind}`, (within, tell) =>
-                                Checkbox(within, {
-                                  checked: Array.contains(kinds, kind),
-                                  disabled: !isPossible,
-                                  label: said(difference),
-                                  onToggle: (isChosen) =>
-                                    tell(
-                                      entry.set({
-                                        ...entry.value,
-                                        kinds: isChosen ? [...kinds, kind] : Array.filter(kinds, (one) => one !== kind),
-                                      }),
-                                    ),
-                                }),
-                              ),
+                              fields.member(Form.at(entry, "kinds"), kind, {
+                                label: said(difference),
+                                isOff: !isPossible,
+                              }),
                               !isPossible && h.p.class("group-hint").children(own.different.noProduct),
                             );
                           }),
@@ -444,14 +389,14 @@ export const ServerAccounts = Html.component({
         return h.div.class("stack").children(
           h.p.class("faint").children(own.agree(format.count(compared.equal))),
           compared.resold > 0 && h.p.class("faint").children(own.resold(format.count(compared.resold))),
-          Tabs(
+          Views(
             h,
             own.views,
             Array.map(views, (view) => ({
               href: StaffRoute.ServerAccounts.href({ params, search: { show: view } }),
               label: own[view].tab,
-              current: view === shown ? "page" : undefined,
-              ...(counts[view] > 0 ? { badge: format.number(counts[view]) } : {}),
+              isCurrent: view === shown,
+              count: counts[view] > 0 ? format.number(counts[view]) : undefined,
             })),
           ),
           Array.isReadonlyArrayNonEmpty(left) &&

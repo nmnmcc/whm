@@ -1,10 +1,9 @@
 /** The domains of the customer, of which some are ticked to do the same with each. */
-import { LinkButton } from "@nmnmcc/material/Button";
-import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Together } from "#components/domain/Together";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
@@ -84,7 +83,7 @@ export const Domains = Html.component({
       const { list: own, years: yearsOf } = texts.domains;
       const { before, ...search } = h.props.route.search;
       const mayOrder = visit.session !== null && mayAccess(visit.session, "orders");
-      const find = { label: own.find, icon: "search", href: CustomerRoute.DomainSearch.href() };
+      const find = { label: own.find, icon: "search" as const, href: CustomerRoute.DomainSearch.href() };
       return Page(h, {
         props: { title: texts.titles.Domains },
         view: (page) =>
@@ -95,11 +94,10 @@ export const Domains = Html.component({
                 h.div.class("row").children(
                   LinkButton(h, {
                     label: texts.titles.Renewals,
-                    icon: "autorenew",
-                    color: "outlined",
+                    icon: "renew",
                     href: CustomerRoute.Renewals.href(),
                   }),
-                  LinkButton(h, { ...find, color: "tonal" }),
+                  LinkButton(h, { ...find }),
                 ),
             ),
             Filter(
@@ -137,20 +135,7 @@ export const Domains = Html.component({
                           {
                             name: null,
                             cell: ({ id, name }) =>
-                              form.control(h, `ids.${id}`, (within, tell) =>
-                                Checkbox(within, {
-                                  ariaLabel: format.host(name),
-                                  checked: Array.contains(ticked.value, id),
-                                  onToggle: (isTicked) =>
-                                    tell(
-                                      ticked.set(
-                                        isTicked
-                                          ? [...ticked.value, id]
-                                          : Array.filter(ticked.value, (other) => other !== id),
-                                      ),
-                                    ),
-                                }),
-                              ),
+                              fields.member(ticked, id, { label: format.host(name), isBare: true }),
                           },
                           {
                             name: own.domain,
@@ -162,7 +147,6 @@ export const Domains = Html.component({
                           { name: own.status, cell: ({ status }) => DomainBadge(h, words, status) },
                           {
                             name: own.expires,
-                            needsName: true,
                             cell: ({ expiresOn }) => (expiresOn === null ? null : Day(h, words, expiresOn)),
                           },
                           {

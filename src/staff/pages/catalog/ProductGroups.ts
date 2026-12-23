@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProductGroupId } from "#domain/Ids";
@@ -205,7 +205,7 @@ export const ProductGroups = Html.component({
                       {
                         name: common.state,
                         cell: ({ hidden }) =>
-                          hidden ? Badge(h, "warn", common.hidden) : Badge(h, "good", common.onSale),
+                          hidden ? Status(h, "warn", common.hidden) : Status(h, "good", common.onSale),
                       },
                       {
                         name: titles.Products,
@@ -228,7 +228,7 @@ export const ProductGroups = Html.component({
                             props: {
                               subject: id,
                               label: words.messages.common.remove,
-                              look: "plain",
+                              look: "text",
                               doubt: {
                                 question: common.question(words.translate(name)),
                                 consequence: common.consequence,

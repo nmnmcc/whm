@@ -142,6 +142,7 @@ export const sales: StaffTexts["sales"] = {
     consequence: "订单会保留，并保持其对应的常规状态。",
   },
   order: {
+    source: "来源",
     title: (number: string) => `订单 ${number}`,
     notes: "订单留言",
     accept: "接受订单",
@@ -246,6 +247,7 @@ export const sales: StaffTexts["sales"] = {
     search: "域名或用户名",
   },
   service: {
+    account: "账户",
     since: "开始日期",
     options: "选项",
     suspended: (name: string) => `已暂停：${name}`,
@@ -394,6 +396,7 @@ export const sales: StaffTexts["sales"] = {
     taken: "记录现已与注册商一致。",
   },
   domain: {
+    renewal: "续费",
     autoRenew: "自动续费",
     isOn: "已开启",
     isOff: "已关闭",
@@ -449,6 +452,7 @@ export const sales: StaffTexts["sales"] = {
     languageHint: "注册时会告知注册局。部分注册局需要此信息。",
     noLanguage: "不指定",
     registry: {
+      title: "注册局",
       edit: "更改注册局要求的信息",
       hint: "如果域名已注册，更改会立即发送给注册商。",
       fixed: (names: string) => `注册局不接受更改以下信息：${names}。对于已注册的域名，这些信息只会记录在这里。`,

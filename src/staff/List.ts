@@ -3,13 +3,14 @@
  * can be put in order; the table, the order in the address, the boxes and the
  * keys follow from that. The first column is the way to what the row is about.
  */
-import { DataTable } from "@nmnmcc/material/extended/DataTable";
 import { Array, Option, Predicate, Schema, type Scope, Struct } from "effect";
-import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html";
 
+import { BareCheck } from "#components/Control";
+import { Icon } from "#components/Icon";
 import { PatchAddress } from "#components/Searching";
+import { Empty } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { Sorting } from "#domain/Page";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -43,10 +44,6 @@ export interface Column<A, By> {
   readonly by?: By;
   /** Numbers stand at the end, so that their digits are below each other. */
   readonly isNumber?: boolean;
-  /** Its name stands before each cell on a narrow screen, where the head is far away. */
-  readonly needsName?: boolean;
-  /** On a narrow screen it stands beside the name of the row. */
-  readonly isBeside?: boolean;
 }
 
 type Draw = (h: H, chosen: ReadonlyArray<string> | null) => View.Content<Message, Scope.Scope>;
@@ -121,12 +118,27 @@ const Rows = Html.component({
   })
   .pipe(Component.provide(PatchAddress.layer));
 
-/** What stands in a cell. A press on it leads where it leads and chooses nothing, as only the box does. */
-const Cell = (h: H, { isBeside, name, needsName }: Pick<Column<never, never>, "isBeside" | "name" | "needsName">) =>
-  h.div
-    .class("cell")
-    .attrs({ "data-name": needsName === true ? name : undefined, "data-beside": isBeside === true ? "" : undefined })
-    .on("click", () => undefined);
+/** The head of a column. A press on one by which the list can be put in order does that, and another turns it round. */
+const Title = <By extends string>(
+  h: H,
+  { by, isNumber = false, name }: { readonly by?: By; readonly isNumber?: boolean; readonly name: string },
+  sorting: Sorting<By> | undefined,
+) => {
+  const cell = h.th
+    .key(name)
+    .attr("scope", "col")
+    .class(isNumber && "number");
+  if (by === undefined || sorting === undefined) return cell.children(name);
+  const { now, pressed } = sorting;
+  const isNow = now.by === by;
+  return cell.attr("aria-sort", isNow ? (now.isDescending ? "descending" : "ascending") : undefined).children(
+    h.button
+      .class("sorts")
+      .attr("type", "button")
+      .on("click", () => Message.Sorted({ order: pressed(by) }))
+      .children(name, isNow && Icon(h, now.isDescending ? "down" : "up")),
+  );
+};
 
 /** Rows that have a page each. It stands within `Several`, which has what is chosen of them. */
 export const List = <M, A extends { readonly id: string }, By extends string>(
@@ -156,6 +168,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly first: Pick<Column<A, By>, "by" | "name">;
     /** What stands beside or below the name. */
     readonly about?: (h: H, row: A) => ReadonlyArray<Shown>;
+    /** The last of them, an amount or a state, stands beside the name of its row on a narrow screen. */
     readonly columns: ReadonlyArray<Column<A, By>>;
     /** What is said when there are no rows. */
     readonly empty?: string;
@@ -168,70 +181,68 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly open?: string | null | undefined;
   },
 ) => {
-  if (Array.isReadonlyArrayEmpty(rows)) return h.p.class("empty").children(empty ?? words.messages.common.nothing);
-  const sortable = Array.flatMap([first, ...columns], ({ by }) => (by === undefined ? [] : [by]));
+  if (Array.isReadonlyArrayEmpty(rows)) return Empty(h, { text: empty ?? words.messages.common.nothing });
+  const ids = Array.map(rows, Struct.get("id"));
   const draw: Draw = (within, chosen) =>
-    DataTable(within, {
-      label,
-      density: -2,
-      rowId: ({ id }) => id,
-      columns: [
-        {
-          id: first.by ?? first.name,
-          header: first.name,
-          sortable: first.by !== undefined,
-          value: name,
-          cell: (row) => {
-            const page = href(row);
-            return Cell(within, { name: first.name }).children(
-              page === null
-                ? name(row)
-                : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
-                    .ref(Row.at(row.id))
-                    .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
-                    .on("focus", () => Message.Reached({ id: row.id }))
-                    .children(name(row)),
-              ...(about?.(within, row) ?? []),
-            );
-          },
-        },
-        ...Array.map(columns, (column) => ({
-          id: column.by ?? column.name,
-          header: column.name,
-          numeric: column.isNumber === true,
-          sortable: column.by !== undefined,
-          value: () => null,
-          cell: (row: A) => Cell(within, column).children(column.cell(within, row)),
-        })),
-      ],
-      strings: { selectAll: several.all, selectRow: several.choose },
-      ...(chosen === null
-        ? {}
-        : { selected: chosen, onSelect: (ids: ReadonlyArray<string>) => Message.Chose({ ids }) }),
-      result: AsyncResult.success({ rows, total: rows.length }),
-      request: {
-        page: 0,
-        pageSize: null,
-        sort:
-          sorting === undefined
-            ? null
-            : { column: sorting.now.by, direction: sorting.now.isDescending ? "descending" : "ascending" },
-      },
-      onRequest: ({ sort }) =>
-        Option.match(
-          Option.flatMap(Option.fromUndefinedOr(sorting), ({ now, pressed }) =>
-            // The table lets go of a column that is pressed for the third time. A list always has an order.
-            Option.map(
-              Array.findFirst(sortable, (by) => by === (sort?.column ?? now.by)),
-              pressed,
-            ),
+    within.table
+      .class("list")
+      .attr("aria-label", label)
+      .children(
+        within.thead(
+          within.tr(
+            chosen !== null &&
+              within.td.class("tick").children(
+                BareCheck(within, {
+                  label: chosen.length === ids.length ? several.none : several.all,
+                  isChecked: chosen.length === ids.length,
+                  isPartly: chosen.length > 0 && chosen.length < ids.length,
+                  onToggle: (isChecked) => Message.Chose({ ids: isChecked ? ids : [] }),
+                }),
+              ),
+            Title(within, first, sorting),
+            ...Array.map(columns, (column) => Title(within, column, sorting)),
           ),
-          { onNone: () => Message.Settled(), onSome: (order) => Message.Sorted({ order }) },
         ),
-    });
+        within.tbody(
+          ...Array.map(rows, (row) => {
+            const page = href(row);
+            const isChosen = chosen !== null && Array.contains(chosen, row.id);
+            return within.tr
+              .key(row.id)
+              .class(isChosen && "row-chosen", row.id === open && "row-open")
+              .children(
+                chosen !== null &&
+                  within.td.class("tick").children(
+                    BareCheck(within, {
+                      label: several.choose(name(row)),
+                      isChecked: isChosen,
+                      onToggle: (isChecked) =>
+                        Message.Chose({
+                          ids: isChecked ? [...chosen, row.id] : Array.filter(chosen, (id) => id !== row.id),
+                        }),
+                    }),
+                  ),
+                within.th.attr("scope", "row").children(
+                  page === null
+                    ? name(row)
+                    : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
+                        .ref(Row.at(row.id))
+                        .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
+                        .on("focus", () => Message.Reached({ id: row.id }))
+                        .children(name(row)),
+                  ...(about?.(within, row) ?? []),
+                ),
+                ...Array.map(columns, ({ cell, isNumber = false, name: column }, index) =>
+                  within.td
+                    .key(column)
+                    .class(isNumber && "number", index === columns.length - 1 && "cell-beside")
+                    .attr("data-name", column)
+                    .children(cell(within, row)),
+                ),
+              );
+          }),
+        ),
+      );
   // Several lists may stand on a page, each with a name of its own.
-  return Rows(h, {
-    key: label,
-    props: { ids: Array.map(rows, Struct.get("id")), draw, ...(open === undefined ? {} : { open }) },
-  });
+  return Rows(h, { key: label, props: { ids, draw, ...(open === undefined ? {} : { open }) } });
 };

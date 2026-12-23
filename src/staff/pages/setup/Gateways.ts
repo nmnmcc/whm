@@ -1,4 +1,3 @@
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -6,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
@@ -114,7 +114,7 @@ export const Gateways = Html.component({
                 Accounts(h, texts, accounts, {
                   label: ({ label }) => words.translate(label),
                   about: ({ about }) => words.translate(about),
-                  icon: "credit_card",
+                  icon: "payment",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Gateways.href({ search: { edit } }),
                   form: (account) =>

@@ -1,9 +1,9 @@
 /** A new key for a program of an administrator. It is shown once, with a call that tries it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Redacted, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";

@@ -177,7 +177,7 @@ export const KeptStatuses = <
               name: setup.name,
               cell: (status) => h.a.attr("href", href({ edit: status.id })).children(kind.badge(status)),
             },
-            { name: own.meaning, needsName: true, cell: ({ meaning }) => meanings.names[meaning] },
+            { name: own.meaning, cell: ({ meaning }) => meanings.names[meaning] },
             {
               name: null,
               cell: (status) =>

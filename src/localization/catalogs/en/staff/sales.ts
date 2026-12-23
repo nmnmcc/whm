@@ -148,6 +148,7 @@ export const sales = {
     consequence: "Its orders stay and keep the usual status that it counts as.",
   },
   order: {
+    source: "Source",
     title: (number: string) => `Order ${number}`,
     notes: "Message with the order",
     accept: "Accept order",
@@ -262,6 +263,7 @@ export const sales = {
     search: "Domain or user name",
   },
   service: {
+    account: "Account",
     since: "Since",
     options: "Options",
     suspended: (name: string) => `Suspended: ${name}`,
@@ -420,6 +422,7 @@ export const sales = {
     taken: "The record follows the registrar now.",
   },
   domain: {
+    renewal: "Renewal",
     autoRenew: "Automatic renewal",
     isOn: "On",
     isOff: "Off",
@@ -479,6 +482,7 @@ export const sales = {
     languageHint: "Its registry is told it when it is registered. Some want to know it.",
     noLanguage: "Not given",
     registry: {
+      title: "Registry",
       edit: "Change the details for the registry",
       hint: "The registrar is told at once if the domain is registered there.",
       fixed: (names: string) =>

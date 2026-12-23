@@ -10,7 +10,7 @@ import type { Section } from "./Reader.ts";
 export const Tongues: Section = (h, to, { words: { languages } }) =>
   h.section.class("voices").children(
     h.div
-      .class("calm voices-title")
+      .class("voices-title")
       .children(h.h2.class("poster").children(languages.title), h.p.class("lead").children(languages.about)),
     h.ul
       .class("voices-row")

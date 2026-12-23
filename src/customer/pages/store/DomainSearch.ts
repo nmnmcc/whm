@@ -1,10 +1,10 @@
 /** Finds a domain that can still be had, and brings one here that someone has elsewhere. */
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Match, Option, pipe, Result, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
@@ -113,7 +113,6 @@ export const DomainSearch = Html.component({
           canOrder(found) &&
             Button(h, {
               label: store.put,
-              color: "outlined",
               onPress: Message.Took({ domains: [usualDomain(host, "register")] }),
             }),
           // A name that was not asked for is hardly one that someone has.

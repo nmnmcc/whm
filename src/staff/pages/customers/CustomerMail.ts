@@ -94,7 +94,7 @@ export const CustomerMail = Html.component({
                       props: {
                         label: own.again,
                         href: StaffRoute.CustomerMail.href({ params, search: { form: "again" } }),
-                        icon: "forward_to_inbox",
+                        icon: "send",
                         needs: "customers.change",
                       },
                     }),

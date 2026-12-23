@@ -8,7 +8,7 @@ import { Heading } from "#components/Editing";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Moment, Pager } from "#components/Show";
+import { Status, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -75,7 +75,7 @@ export const Articles = Html.component({
                             h.a
                               .attr("href", StaffRoute.Article.href({ params: { id } }))
                               .children(words.translate(title)),
-                            readers !== "everyone" && Badge(h, "quiet", words.messages.vocabulary.readers[readers]),
+                            readers !== "everyone" && Status(h, "quiet", words.messages.vocabulary.readers[readers]),
                           ),
                     },
                     {
@@ -86,16 +86,14 @@ export const Articles = Html.component({
                           { onNone: () => "", onSome: ({ label }) => label },
                         ),
                     },
-                    { name: own.changed, needsName: true, cell: ({ updatedAt }) => Moment(h, words, updatedAt) },
+                    { name: own.changed, cell: ({ updatedAt }) => Moment(h, words, updatedAt) },
                     {
                       name: own.views,
                       isNumber: true,
-                      needsName: true,
                       cell: ({ views }) => words.format.number(views),
                     },
                     {
                       name: own.useful,
-                      needsName: true,
                       cell: ({ useful, useless }) =>
                         useful + useless > 0 && own.ofVotes(...shareOf(words, useful, useful + useless)),
                     },

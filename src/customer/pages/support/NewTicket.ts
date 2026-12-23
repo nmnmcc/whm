@@ -226,7 +226,6 @@ export const NewTicket = Html.component({
                                     {
                                       label: own.department,
                                       isDemanded: true,
-                                      isColumn: true,
                                       options: Array.map(departments, ({ description, id, name: called }) => ({
                                         value: id,
                                         label: words.translate(called),

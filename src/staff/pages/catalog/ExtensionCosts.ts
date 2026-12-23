@@ -1,5 +1,4 @@
 /** What registrars ask for each extension, beside what it costs customers. Prices can be made from it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Order, pipe, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,8 +8,9 @@ import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { type ExtensionCost, PriceAdoption, type RegistrarCosts, type Yearly } from "#domain/Costs";
@@ -141,7 +141,6 @@ export const ExtensionCosts = Html.component({
                     },
                     {
                       name: ask.now,
-                      needsName: true,
                       cell: ({ offer }) =>
                         offer === null
                           ? null
@@ -152,7 +151,6 @@ export const ExtensionCosts = Html.component({
                     ...Array.map(kinds, (kind) => ({
                       name: kind === "redemption" ? ask.redemption : own[kind],
                       isNumber: true,
-                      needsName: true,
                       cell: (entry: ExtensionCost) => {
                         const price = entry.offer?.prices[kind] ?? null;
                         const cost = entry.costs[kind];
@@ -160,7 +158,7 @@ export const ExtensionCosts = Html.component({
                           price !== null && h.div(format.money({ amount: price, currency })),
                           cost !== null &&
                             h.div.class("faint small").children(ask.cost(format.money({ amount: cost, currency }))),
-                          isLoss(entry, kind) && Badge(h, "bad", ask.loss),
+                          isLoss(entry, kind) && Status(h, "bad", ask.loss),
                         );
                       },
                     })),
@@ -211,16 +209,14 @@ export const ExtensionCosts = Html.component({
               return Array.isReadonlyArrayEmpty(telling)
                 ? h.p.class("notice").children(ask.none)
                 : h.div.class("stack").children(
-                    h.div.class("row").children(
-                      ...Array.map(telling, (name) =>
-                        LinkButton(h, {
-                          label: registrars[name].label,
-                          color: name === registrar ? "tonal" : "outlined",
-                          href: StaffRoute.ExtensionCosts.href({ search: { registrar: name } }),
-                        })
-                          .key(name)
-                          .attr("aria-current", name === registrar ? "page" : undefined),
-                      ),
+                    Views(
+                      h,
+                      texts.titles.Registrars,
+                      Array.map(telling, (name) => ({
+                        label: registrars[name].label,
+                        isCurrent: name === registrar,
+                        href: StaffRoute.ExtensionCosts.href({ search: { registrar: name } }),
+                      })),
                     ),
                     registrar !== undefined &&
                       Filter(

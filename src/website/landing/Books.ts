@@ -1,6 +1,7 @@
 /** The rules about money, and what the database says to whoever breaks one. */
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array } from "effect";
+
+import { Icon } from "#components/Icon";
 
 import { refusals } from "../Refusals.ts";
 import type { Section } from "./Reader.ts";
@@ -9,7 +10,7 @@ const rules = ["sum", "final", "refund", "twice", "balance", "gap"] as const;
 
 export const Books: Section = (h, _to, { words: { books } }) =>
   h.section
-    .class("calm books")
+    .class("books")
     .children(
       h.div
         .class("books-title")
@@ -35,6 +36,6 @@ export const Books: Section = (h, _to, { words: { books } }) =>
         .class("books-rules")
         .children(
           h.p(books.refused),
-          h.ul.children(Array.map(rules, (rule) => h.li.children(Icon(h, "block"), books[rule]))),
+          h.ul.children(Array.map(rules, (rule) => h.li.children(Icon(h, "lock"), books[rule]))),
         ),
     );

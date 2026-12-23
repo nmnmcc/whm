@@ -1,9 +1,9 @@
 /** Says with one to five stars how good an answer was. It can be changed at any time. */
-import { IconButton } from "@nmnmcc/material/IconButton";
 import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { IconButton } from "#components/Button";
 import { Failure } from "#components/Failure";
 import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
@@ -71,12 +71,11 @@ export const Stars = Html.component({
               // The stars up to the one chosen are full, and that one alone is pressed.
               IconButton(h, {
                 icon: "star",
-                ariaLabel: common.conversation.stars(words.format.number(count)),
-                size: "small",
-                filled: count <= (rating ?? 0),
+                label: common.conversation.stars(words.format.number(count)),
                 onPress: Message.Pressed({ rating: count }),
               })
                 .key(`${count}`)
+                .class(count <= (rating ?? 0) && "star-full")
                 .attr("aria-pressed", count === rating ? "true" : "false"),
             ),
           ),

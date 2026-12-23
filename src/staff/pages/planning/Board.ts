@@ -1,11 +1,11 @@
 /** The board on which the staff leave notes for each other. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -153,7 +153,7 @@ export const Board = Html.component({
                         h.div.class("row").children(
                           LinkButton(h, {
                             label: common.edit,
-                            color: "text",
+                            look: "text",
                             href: StaffRoute.Board.href({ search: { edit: id } }),
                           }),
                           RemoveButton(h, {
@@ -161,7 +161,7 @@ export const Board = Html.component({
                             props: {
                               subject: id,
                               label: common.remove,
-                              look: "plain",
+                              look: "text",
                               doubt: { question: own.question(title), consequence: own.consequence },
                             },
                           }),

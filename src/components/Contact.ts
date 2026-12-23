@@ -44,7 +44,6 @@ export const PermissionFields = <M, Whole extends object>(
       },
       {
         label: permissions,
-        isColumn: true,
         options: Array.map(Sets.literals, (each) => ({ value: each, label: vocabulary.permissionSet[each] })),
       },
     ),

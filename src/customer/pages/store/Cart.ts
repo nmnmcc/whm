@@ -1,9 +1,9 @@
 /** What someone has chosen so far, with what it costs and what keeps it from being ordered. */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Array, Match, Option, Result, Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button, LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Page } from "#components/Page";
@@ -71,7 +71,7 @@ export const Cart = Html.component({
       const removing = (change: Change, name: string) =>
         Button(h, {
           label: common.remove,
-          color: "text",
+          look: "text",
           onPress: Message.Changed({ change }),
         }).attr("aria-label", own.remove(name));
       const Priced = (currency: Currency, priced: Pick<CartQuote["products"][number], "lines">, later: string | null) =>

@@ -1,5 +1,4 @@
 /** The tickets of the account, those that wait for its customer first, with a search over all that was said in them. */
-import { ChipSet, ChipSetItem } from "@nmnmcc/material/Chip";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -13,6 +12,7 @@ import { PatchAddress } from "#components/Searching";
 import { Moment, Pager } from "#components/Show";
 import { OwnTicketBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { TicketTurn } from "#domain/Support";
 
@@ -77,24 +77,21 @@ export const Tickets = Html.component({
               onSome: (counts) =>
                 // Who has never written has nothing to look for.
                 (isNarrowed || Array.some(TicketTurn.literals, (each) => counts[each] > 0)) &&
-                h.div.class("stack stack-s").children(
-                  Filter(h, FilterText({ label: own.search, name: "search", value: search })),
-                  ChipSet(h, {
-                    props: {
-                      label: own.state,
-                      chips: Array.map(TicketTurn.literals, (each) =>
-                        ChipSetItem.Filter({
-                          value: each,
-                          label: own.turns[each](words.format.number(counts[each])),
-                          selected: each === turn,
-                        }),
-                      ),
+                h.div.class("stack").children(
+                  Views(h, own.state, [
+                    {
+                      label: words.messages.common.any,
+                      isCurrent: turn === undefined,
+                      onPress: Message.Turned({ to: undefined }),
                     },
-                    onEmit: (event) =>
-                      event._tag === "Toggled"
-                        ? Message.Turned({ to: event.value === turn ? undefined : event.value })
-                        : undefined,
-                  }),
+                    ...Array.map(TicketTurn.literals, (each) => ({
+                      label: own.turns[each],
+                      count: words.format.number(counts[each]),
+                      isCurrent: each === turn,
+                      onPress: Message.Turned({ to: each }),
+                    })),
+                  ]),
+                  Filter(h, FilterText({ label: own.search, name: "search", value: search })),
                 ),
             }),
             Loaded(h, words, h.queries.tickets, (tickets) =>
@@ -115,7 +112,7 @@ export const Tickets = Html.component({
                     },
                     { name: own.department, cell: ({ department }) => words.translate(department) },
                     { name: own.state, cell: ({ status }) => OwnTicketBadge(h, words, status) },
-                    { name: own.lastReply, needsName: true, cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt) },
+                    { name: own.lastReply, cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt) },
                   ],
                 }),
                 Pager(h, words, before, nextOf(tickets), (more) =>

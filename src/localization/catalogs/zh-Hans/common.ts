@@ -89,6 +89,9 @@ const shape: Readonly<Record<Shape, string>> = {
 };
 
 export const common: Common = {
+  details: "详情",
+  all: "全部",
+  new: "新建",
   skip: "跳到正文",
   menu: "菜单",
   language: "语言",
@@ -132,6 +135,7 @@ export const common: Common = {
   any: "全部",
   clear: "清除",
   clearAll: "清除筛选",
+  filter: "筛选",
   otherLanguages: "其他语言",
   pages: "列表分页",
   newest: "最新",
@@ -187,7 +191,7 @@ export const common: Common = {
   no: "否",
   none: "无",
   notGiven: "未填写",
-  optional: "选填",
+  optional: "（可选）",
   choose: "请选择",
   stored: "已保存，输入新值即可替换",
   error: "错误",

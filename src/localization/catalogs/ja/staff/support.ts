@@ -19,9 +19,6 @@ export const support: StaffTexts["support"] = {
     of: (name) => `${name}さんのお問い合わせのみ`,
     ofOne: "1人の顧客のお問い合わせのみ",
     tag: "タグ",
-    choose: (subject: string): string => `「${subject}」を選択`,
-    deed: "選択したお問い合わせへの操作",
-    go: "実行",
     deeds: {
       close: "終了する",
       pin: "先頭にピン留めする",
@@ -29,6 +26,11 @@ export const support: StaffTexts["support"] = {
       merge: "1 件に統合する",
       remove: "削除する",
       block: "差出人をブロックして削除する",
+    },
+    deedTitles: {
+      merge: (tickets) => `${tickets.text} 件のお問い合わせを統合`,
+      remove: (tickets) => `${tickets.text} 件のお問い合わせを削除`,
+      block: (tickets) => `差出人をブロックして ${tickets.text} 件のお問い合わせを削除`,
     },
     deedHints: {
       merge: "最も古いお問い合わせに統合され、その番号が残ります。",
@@ -53,6 +55,7 @@ export const support: StaffTexts["support"] = {
     send: "送信する",
   },
   ticket: {
+    recipient: "宛先",
     number: "番号",
     staff: "スタッフ",
     customer: "顧客",
@@ -60,13 +63,12 @@ export const support: StaffTexts["support"] = {
     write: "書く",
     answer: "返信",
     note: "社内メモ",
-    answerHint: (name, language) => `${name}さんにメールで送信されます。表示言語: ${language}`,
     mention: "同僚を指名",
-    noteHint: "スタッフだけに表示されます。@ を付けて名前を書いた相手にはメールが届きます。",
+    noteHint: "スタッフのみに表示。@名前でメールを送信",
     send: "返信を送信する",
     sent: "会話に追加しました。",
     saveNote: "メモを保存する",
-    signed: "プロフィールで設定した署名が末尾に付きます。",
+    signed: "署名付き",
     canned: "定型文を挿入する",
     after: "送信後のステータス",
     unchanged: "変更しない",
@@ -82,8 +84,6 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `タグ「${tag}」を外す`,
     describe: "件名とコピーの宛先",
     about: "このお問い合わせの詳細",
-    tools: "書くためのツール",
-    takes: "まだ担当者がいないため、送信するとご自身が担当者になります。",
     ofMessage: (name: string): string => `${name}さんのメッセージ`,
     give: {
       question: "このお問い合わせを引き渡しますか？",
@@ -123,7 +123,7 @@ export const support: StaffTexts["support"] = {
     removeQuestion: "このお問い合わせを削除しますか？",
     removeConsequence:
       "すべてのメッセージとファイルを含めて、完全に削除されます。クローズしたお問い合わせは残るため、通常はクローズするだけで十分です。",
-    history: "履歴",
+    history: "記録",
     merge: "統合",
     mergeQuestion: (subject) => `このお問い合わせと「${subject}」を統合しますか？`,
     mergeConsequence:

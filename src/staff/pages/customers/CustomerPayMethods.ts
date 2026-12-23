@@ -126,7 +126,7 @@ export const CustomerPayMethods = Html.component({
                     props: {
                       subject: { id: customer.id, gateway },
                       label: keepers.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
-                      look: index === 0 ? "primary" : "usual",
+                      look: index === 0 ? "main" : "side",
                     },
                     onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
                   }),
@@ -179,7 +179,7 @@ export const CustomerPayMethods = Html.component({
                           subject: { id: customer.id, method: id },
                           label: name === "" ? label : name,
                           entries: [
-                            ...(isDefault ? [] : [{ name: "prefer", label: own.prefer, icon: "star" }]),
+                            !isDefault && { name: "prefer", label: own.prefer, icon: "star" },
                             { label: common.edit, icon: "edit", href: here({ edit: id }) },
                             {
                               name: "remove",

@@ -60,44 +60,41 @@ export const ProjectMenu = Html.component({
       return Entries(h, {
         props: {
           subject: id,
-          entries: Array.filter(
-            [
-              isWatched
-                ? { name: "unwatch", label: own.unwatch, icon: "notifications_off" }
-                : { name: "watch", label: own.watch, icon: "notifications", success: own.watchHint },
-              visit.may("projects.change") && {
-                label: own.takeList,
-                icon: "playlist_add",
-                href: StaffRoute.Project.href({ params, search: { form: "list" } }),
+          entries: [
+            isWatched
+              ? { name: "unwatch", label: own.unwatch, icon: "bell" }
+              : { name: "watch", label: own.watch, icon: "bell", success: own.watchHint },
+            visit.may("projects.change") && {
+              label: own.takeList,
+              icon: "add",
+              href: StaffRoute.Project.href({ params, search: { form: "list" } }),
+            },
+            mayEdit &&
+              Array.isReadonlyArrayNonEmpty(tasks) && {
+                label: own.keepList,
+                icon: "check",
+                href: StaffRoute.Project.href({ params, search: { form: "keep" } }),
               },
-              mayEdit &&
-                Array.isReadonlyArrayNonEmpty(tasks) && {
-                  label: own.keepList,
-                  icon: "playlist_add_check",
-                  href: StaffRoute.Project.href({ params, search: { form: "keep" } }),
-                },
-              mayEdit &&
-                customer !== null && {
-                  label: own.link,
-                  icon: "link",
-                  href: StaffRoute.Project.href({ params, search: { form: "link" } }),
-                },
-              customer !== null &&
-                visit.sees("Mailings") && {
-                  label: own.mail,
-                  icon: "mail",
-                  href: StaffRoute.Mailings.href({ search: { project: id } }),
-                },
-              {
-                name: "remove",
-                label: own.remove,
-                icon: "delete",
-                isBad: true,
-                doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
+            mayEdit &&
+              customer !== null && {
+                label: own.link,
+                icon: "link",
+                href: StaffRoute.Project.href({ params, search: { form: "link" } }),
               },
-            ],
-            (entry) => entry !== false,
-          ),
+            customer !== null &&
+              visit.sees("Mailings") && {
+                label: own.mail,
+                icon: "mail",
+                href: StaffRoute.Mailings.href({ search: { project: id } }),
+              },
+            {
+              name: "remove",
+              label: own.remove,
+              icon: "delete",
+              isBad: true,
+              doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
+            },
+          ],
         },
         onEmit: { Done: ({ name }) => Message.Done({ name }) },
       });

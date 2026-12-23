@@ -77,7 +77,11 @@ export const customers = {
     intro: "The customer gets a mail with a link to choose a password.",
     save: "Create the account",
   },
-  tabs: {
+  views: {
+    overview: "Overview",
+    holdings: "Products",
+    billing: "Billing",
+    records: "Records",
     profile: "Details",
   },
   notes: {

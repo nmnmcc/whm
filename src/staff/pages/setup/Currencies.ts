@@ -9,7 +9,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CurrencyEdit, CurrencyInput } from "#domain/Currencies";
@@ -180,10 +180,9 @@ export const Currencies = Html.component({
                     {
                       name: own.rate,
                       isNumber: true,
-                      needsName: true,
                       cell: ({ code, isDefault, rate: worth }) =>
                         isDefault
-                          ? Badge(h, "good", own.standard)
+                          ? Status(h, "good", own.standard)
                           : own.worth(standard, format.decimal(Number.round(worth, 6)), code),
                     },
                     {

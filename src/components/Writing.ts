@@ -1,16 +1,15 @@
 /** The field for a text with Markdown: buttons for its marks and for texts that are ready, and how it will look. */
-import { Button } from "@nmnmcc/material/Button";
-import { Icon } from "@nmnmcc/material/Icon";
-import { IconButton } from "@nmnmcc/material/IconButton";
-import { Ripple } from "@nmnmcc/material/Ripple";
 import { Array, Schema, String } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
 import { isLatestFirst, type ReplyView } from "#domain/Support";
 
+import { Button } from "./Button.ts";
+import { type About, Note } from "./Control.ts";
 import type * as Fields from "./Fields.ts";
 import type * as Form from "./Form.ts";
+import { Icon } from "./Icon.ts";
 import { around, asCode, before, type Inserted, inserted, quoted, type Selection } from "./Insertion.ts";
 import { beginningOf, Prose, Unlinked } from "./Prose.ts";
 import type { Wording } from "./Words.ts";
@@ -129,13 +128,13 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
   form: Fields.Parts<Whole>,
   cell: Form.Cell<string, Whole>,
   {
+    about,
     field,
     isOwn,
-    label,
     lang,
     ready,
   }: {
-    readonly label: string;
+    readonly about: About;
     /** Draws the field itself around its control. */
     readonly field: (control: Html.H<M>["textarea"]) => C;
     readonly isOwn: boolean;
@@ -149,27 +148,30 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
     // A form can have several, such as one in each language.
     key: cell.path,
     view: ({ changes, isShown, looks, open, opens, seeks, selection, sought, text }) => {
-      const mark = (icon: string, name: string, change: (text: string, selection: Selection | null) => Inserted) => {
+      const mark = (sign: string, name: string, change: (text: string, selection: Selection | null) => Inserted) => {
         const next = change(value, selection);
         return changes(
-          form.changes(IconButton(h, { icon, ariaLabel: name, size: "small" }), cell.set(next.text)),
+          form.changes(
+            h.button.class("mark").attrs({ type: "button", "aria-label": name, title: name }).children(sign),
+            cell.set(next.text),
+          ),
           next,
-        ).attr("title", name);
+        );
       };
-      return h.div.class("stack").children(
+      return h.div.class("field").children(
         h.div.class("row-apart").children(
-          h.label.class("writing-label").attr("for", form.id(cell.path)).children(label),
+          h.label.class("field-label").attr("for", form.id(cell.path)).children(about.label),
           h.div
             .class("marks")
             .attrs({ role: "group", "aria-label": own.marks })
             .children(
-              mark("format_bold", own.bold, around("**")),
-              mark("format_italic", own.italic, around("*")),
-              mark("code", own.code, asCode),
-              mark("link", own.link, around("[", "](https://)")),
-              mark("format_list_bulleted", own.list, before("- ")),
-              mark("format_quote", own.quote, before("> ")),
-              looks(Button(h, { label: own.preview, size: "extraSmall", color: "text" })),
+              mark("B", own.bold, around("**")),
+              mark("I", own.italic, around("*")),
+              mark("</>", own.code, asCode),
+              mark("[ ]", own.link, around("[", "](https://)")),
+              mark("•", own.list, before("- ")),
+              mark(">", own.quote, before("> ")),
+              looks(Button(h, { label: own.preview, look: "text" })),
             ),
         ),
         Array.some(ready, ({ texts }) => Array.isReadonlyArrayNonEmpty(texts)) &&
@@ -179,10 +181,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
               ...Array.map(ready, ({ texts, title }) =>
                 Array.isReadonlyArrayEmpty(texts)
                   ? null
-                  : opens(
-                      h.button.class("chip md-interactive").children(Ripple(h), title, Icon(h, "arrow_drop_down")),
-                      title,
-                    ),
+                  : opens(h.button.class("button button-side").children(title, Icon(h, "down")), title),
               ),
             ),
         ...Array.map(ready, ({ texts, title }) =>
@@ -193,10 +192,10 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
                 .children(
                   texts.length > few &&
                     h.label
-                      .class("search")
+                      .class("box")
                       .children(
-                        Icon(h, "search"),
                         seeks(h.input.attrs({ "aria-label": own.seek, placeholder: own.seek })),
+                        Icon(h, "search"),
                       ),
                   h.ul
                     .class("stack choices")
@@ -210,10 +209,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
                             .key(id)
                             .children(
                               changes(
-                                form.changes(
-                                  Button(h, { label: name, color: "text", size: "small" }),
-                                  cell.set(next.text),
-                                ),
+                                form.changes(Button(h, { label: name, look: "text" }), cell.set(next.text)),
                                 next,
                               ),
                               glimpse !== undefined && h.div.class("glimpse faint small").children(glimpse),
@@ -225,6 +221,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
             : null,
         ),
         field(text(h.textarea.attr("lang", lang))),
+        Note(h, about),
         isShown &&
           h.section
             .class("card")

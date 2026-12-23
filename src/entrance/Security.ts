@@ -1,10 +1,10 @@
 /** How someone signs in, and what makes that safer. Customers, contacts and staff have the same. */
-import { Button } from "@nmnmcc/material/Button";
 import { Array, Redacted, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -124,7 +124,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
       const { back, links, onward, open, signIn: own } = h.props;
       const { format, messages } = words;
       const { choose, security, signIn: labels } = messages.entrance;
-      const { codes, goOn, passkeys, password, ready, second, totp } = security;
+      const { codes, goOn, passkeys, password, ready, totp } = security;
       const isTwoStep = hasSecondStep(own);
       const dayOf = (at: typeof own.totpSince & {}) => format.day(format.dayOf(at));
 
@@ -134,7 +134,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
           .children(
             h.p(codes.freshHint),
             h.ul(...Array.map(fresh, (code, index) => h.li.key(`${index}`).children(h.code(Redacted.value(code))))),
-            Button(h, { label: codes.kept, color: "filled", onPress: Message.Kept() }),
+            Button(h, { label: codes.kept, look: "main", onPress: Message.Kept() }),
           );
 
       const changePassword = () =>
@@ -201,7 +201,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
                   words,
                   back,
                   ProposeButton(h, {
-                    props: { subject: null, label: totp.start, look: "primary" },
+                    props: { subject: null, label: totp.start, look: "main" },
                     onEmit: { Done: ({ result }) => Message.Proposed({ proposal: result }) },
                   }),
                 ),
@@ -218,13 +218,13 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
               Array.map(own.passkeys, ({ createdAt, id, lastUsedAt, name }) => ({
                 key: id,
                 name,
-                icon: "passkey",
+                icon: "key",
                 state: passkeys.about(dayOf(createdAt), lastUsedAt === null ? null : dayOf(lastUsedAt)),
                 action: RemoveButton(h, {
                   props: {
                     subject: id,
                     label: passkeys.remove,
-                    look: "plain",
+                    look: "text",
                     doubt: { question: passkeys.question(name), consequence: passkeys.consequence },
                   },
                   onEmit: { Done: () => Message.Changed({ codes: [] }) },
@@ -282,22 +282,22 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
               h.section.class("notice notice-good stack").children(h.h2(codes.fresh), told()),
           ),
         onward !== null && isTwoStep && h.p(ready, " ", h.a.attrs({ href: onward, rel: "external" }).children(goOn)),
-        Settings(h, words, { title: security.how, about: isTwoStep ? second.isOn : second.isOff }, [
+        Settings(h, words, security.how, [
           {
             name: password.title,
-            icon: "password",
+            icon: "key",
             state: own.hasPassword ? password.isSet : password.isMissing,
             href: links.password,
           },
           {
             name: totp.title,
-            icon: "phonelink_lock",
+            icon: "lock",
             state: own.totpSince === null ? totp.isOff : totp.isOn(dayOf(own.totpSince)),
             href: links.totp,
           },
           {
             name: passkeys.title,
-            icon: "passkey",
+            icon: "key",
             state: Array.isReadonlyArrayNonEmpty(own.passkeys)
               ? format.list(Array.map(own.passkeys, ({ name }) => name))
               : passkeys.none,
@@ -305,7 +305,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
           },
           isTwoStep && {
             name: codes.title,
-            icon: "pin",
+            icon: "key",
             state: codes.left(format.number(own.codesLeft)),
             href: links.codes,
           },

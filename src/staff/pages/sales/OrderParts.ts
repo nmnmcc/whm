@@ -3,7 +3,7 @@ import { Array, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { Money } from "#domain/Money";
@@ -114,7 +114,6 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
   const figure = (name: string, of: (billed: Billed) => Money) => ({
     name,
     isNumber: true,
-    needsName: true,
     cell: (_: unknown, { billed }: Item) => (billed === null ? null : words.format.money(of(billed))),
   });
   return Part(
@@ -136,19 +135,8 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
         ],
         columns: [
           {
-            name: state,
-            isBeside: true,
-            cell: (row, item) =>
-              item.state === null
-                ? null
-                : item.state.of === "service"
-                  ? ServiceBadge(row, words, item.state.status)
-                  : DomainBadge(row, words, item.state.status),
-          },
-          {
             name: document.quantity,
             isNumber: true,
-            needsName: true,
             cell: (_, { quantity }) => words.format.number(quantity),
           },
           figure(price, (billed) => billed.price),
@@ -159,6 +147,15 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
               billed === null || billed.discount.amount === 0 ? null : words.format.money(billed.discount),
           },
           figure(own.tax, (billed) => billed.tax),
+          {
+            name: state,
+            cell: (row, item) =>
+              item.state === null
+                ? null
+                : item.state.of === "service"
+                  ? ServiceBadge(row, words, item.state.status)
+                  : DomainBadge(row, words, item.state.status),
+          },
           figure(document.total, (billed) => billed.total),
         ],
       }),
@@ -173,7 +170,7 @@ export const Signals = <M>(
   { signals }: Pick<StaffOrderView, "signals">,
 ) => {
   const { signals: own } = texts.sales.order;
-  const said = (text: string) => Badge(h, "warn", text);
+  const said = (text: string) => Status(h, "warn", text);
   const line = (signal: Signal) =>
     Signal.match(signal, {
       FirstOrder: () => [said(own.FirstOrder)],

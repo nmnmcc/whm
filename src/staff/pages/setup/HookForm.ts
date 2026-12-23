@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 import { Copyable } from "#components/Copyable";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
 import {
@@ -257,7 +257,7 @@ export const FreshSecret = <M, C extends View.Content<M, any>>(
     );
 
 export const DeliveryBadge = <M>(h: Html.H<M>, { hooks: own }: StaffTexts, status: DeliveryStatus) =>
-  Badge(h, ({ waiting: "quiet", delivered: "good", failed: "bad" } as const)[status], own.status[status]);
+  Status(h, ({ waiting: "quiet", delivered: "good", failed: "bad" } as const)[status], own.status[status]);
 
 /** Whether a hook tells anything, and whether that arrives. */
 export const HookState = <M>(
@@ -267,6 +267,6 @@ export const HookState = <M>(
 ) =>
   enabled
     ? failingSince === null
-      ? Badge(h, "good", own.enabled)
-      : Badge(h, "bad", own.notArriving)
-    : Badge(h, "quiet", own.off);
+      ? Status(h, "good", own.enabled)
+      : Status(h, "bad", own.notArriving)
+    : Status(h, "quiet", own.off);

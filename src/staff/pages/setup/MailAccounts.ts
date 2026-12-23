@@ -1,9 +1,9 @@
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Empty } from "#components/Show";
@@ -50,13 +50,13 @@ export const MailAccounts = Html.component({
             Loaded(h, words, h.queries.accounts, (accounts) =>
               Loaded(h, words, h.queries.departments, (departments) =>
                 Array.isReadonlyArrayEmpty(accounts)
-                  ? Empty(h, { icon: "alternate_email", text: own.empty, add })
+                  ? Empty(h, { text: own.empty, add })
                   : h.div.class("stack").children(
                       !Array.some(accounts, ({ sends }) => sends) &&
                         h.p
                           .class("notice row")
                           .children(
-                            Icon(h, "outgoing_mail"),
+                            Icon(h, "send"),
                             h.span(own.sendsNowhere),
                             h.a
                               .attr("href", StaffRoute.Settings.href({ params: { section: "mails" } }))

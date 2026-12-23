@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CategoryInput } from "#domain/Content";
@@ -147,7 +147,7 @@ export const Categories = Html.component({
                           .class("row")
                           .children(
                             h.a.attr("href", StaffRoute.Categories.href({ search: { edit: id } })).children(path),
-                            readers !== "everyone" && Badge(h, "quiet", words.messages.vocabulary.readers[readers]),
+                            readers !== "everyone" && Status(h, "quiet", words.messages.vocabulary.readers[readers]),
                           ),
                     },
                     {
@@ -165,7 +165,7 @@ export const Categories = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
-                            look: "plain",
+                            look: "text",
                             doubt: {
                               question: articles.question(words.translate(name)),
                               consequence: own.consequence,

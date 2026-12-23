@@ -18,13 +18,14 @@ export const setup: StaffTexts["setup"] = {
   hub: {
     find: "Buscar uma configuração",
     groups: {
-      company: "Empresa e equipe",
-      look: "Aparência e textos",
-      money: "Dinheiro e impostos",
+      connections: "Conexões",
+      company: "Empresa",
+      look: "Aparência",
+      money: "Cobrança",
       delivery: "Entrega",
-      contact: "E-mails e suporte",
-      security: "Segurança e acesso",
-      keeping: "Arquivos e backups",
+      security: "Segurança",
+      contact: "Contato",
+      keeping: "Armazenamento",
     },
     about: {
       FirstSteps: "O que ainda falta fazer antes que os clientes possam fazer pedidos.",
@@ -336,9 +337,9 @@ export const setup: StaffTexts["setup"] = {
     choose: "Escolher um arquivo",
     replace: "Substituir",
     palette: {
-      tonalSpot: "Calmos",
-      fidelity: "Próximos da cor",
-      vibrant: "Vivos",
+      close: "Próximos da cor",
+      calm: "Calmos",
+      vivid: "Vivos",
       neutral: "Quase cinza",
     },
     corners: {

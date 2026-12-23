@@ -236,7 +236,6 @@ export const Files = Html.component({
                     rows: stores,
                     key: ({ id }) => id,
                     empty: {
-                      icon: "cloud",
                       text: own.none,
                       add: { label: own.add, href: StaffRoute.Files.href({ search: { edit: "new" } }) },
                     },

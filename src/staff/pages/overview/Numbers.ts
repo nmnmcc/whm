@@ -205,7 +205,6 @@ export const Income = Html.component({
                   name: label,
                   cell: (earned: Earned) => format.money(earned[span].now),
                   isNumber: true,
-                  needsName: true,
                 })),
               ],
             }),

@@ -34,7 +34,8 @@ import * as Problem from "#domain/Problem";
 
 import { Failure } from "./Failure.ts";
 import { Rights } from "./Rights.ts";
-import { done, failed, idle, pending, Submission, told } from "./Submission.ts";
+import { done, failed, idle, pending, Submission } from "./Submission.ts";
+import { told } from "./Toasts.ts";
 import { Unsaved } from "./Unsaved.ts";
 import { Kept, type Texts, Unsent, unsentMark, wrote } from "./Unsent.ts";
 import { Words } from "./Words.ts";

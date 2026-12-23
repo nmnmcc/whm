@@ -9,7 +9,7 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Badge } from "#components/Show";
+import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { CurrencyView } from "#domain/Currencies";
 import { OptionGroupId } from "#domain/Ids";
@@ -113,9 +113,9 @@ export const OptionGroupInputs = <M>(
           h.div.class("row").children(
             h.h3.id(form.id(`${path}-title`)).children(label),
             about !== null && h.span.class("faint small").children(about),
-            hidden && Badge(h, "warn", catalog.hidden),
+            hidden && Status(h, "warn", catalog.hidden),
             // What is wrong would not be seen otherwise.
-            !isOpen && form.problem(path) !== undefined && Badge(h, "bad", own.incomplete),
+            !isOpen && form.problem(path) !== undefined && Status(h, "bad", own.incomplete),
           ),
           h.div.class("row").children(
             length > 1 && h.div.class("order").children(place("up", "↑", -1), place("down", "↓", 1)),
