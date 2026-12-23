@@ -161,7 +161,13 @@ const posting = (
     ? { ...of, debit: credit, credit: debit, amount: Amount.negate(amount) }
     : { ...of, debit, credit, amount };
 
-const revenueAccount = (accounts: BookAccounts, document: Document): Effect.Effect<string, Refused> =>
+type Words = ReturnType<typeof wordingFor>;
+
+const revenueAccount = (
+  accounts: BookAccounts,
+  document: Document,
+  format: Words["format"],
+): Effect.Effect<string, Refused> =>
   document.reverseCharge
     ? Effect.succeed(accounts.reverseCharge)
     : document.rate === Rate.zero
@@ -169,7 +175,13 @@ const revenueAccount = (accounts: BookAccounts, document: Document): Effect.Effe
       : Option.match(
           Array.findFirst(accounts.revenue, ({ rate }) => rate === document.rate),
           {
-            onNone: () => Effect.fail(new Refused({ rule: "books_rate_without_account" })),
+            onNone: () =>
+              Effect.fail(
+                new Refused({
+                  rule: "books_rate_without_account",
+                  detail: Array.join([format.rate(document.rate), document.invoice], ", "),
+                }),
+              ),
             onSome: ({ account }) => Effect.succeed(account),
           },
         );
@@ -180,8 +192,13 @@ const revenueAccount = (accounts: BookAccounts, document: Document): Effect.Effe
  * Programs that take the tax out of revenue by themselves get the revenue with
  * its tax.
  */
-const partsOf = Effect.fnUntraced(function* (accounts: BookAccounts, document: Document, isGross: boolean) {
-  const revenue = yield* revenueAccount(accounts, document);
+const partsOf = Effect.fnUntraced(function* (
+  accounts: BookAccounts,
+  document: Document,
+  isGross: boolean,
+  format: Words["format"],
+) {
+  const revenue = yield* revenueAccount(accounts, document, format);
   const charged = Amount.subtract(Amount.subtract(document.total, document.funds), document.untaxed);
   const parts: ReadonlyArray<readonly [string, Amount.Amount]> = isGross
     ? [
@@ -198,8 +215,6 @@ const partsOf = Effect.fnUntraced(function* (accounts: BookAccounts, document: D
 
 const moneyAccount = (accounts: BookAccounts, gateway: string) => accounts.money[gateway] ?? accounts.elsewhere;
 
-type Words = ReturnType<typeof wordingFor>;
-
 /** The postings of what was booked. Those of nothing are left out. */
 const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, messages }: Words) => {
   const change = messages.statement.change(format);
@@ -209,7 +224,7 @@ const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, messages
       // Revenue accounts that take one tax out by themselves cannot take two.
       isGross && document.twoTaxes
         ? Effect.succeed([])
-        : Effect.map(partsOf(accounts, document, isGross), (parts) =>
+        : Effect.map(partsOf(accounts, document, isGross, format), (parts) =>
             Array.map(parts, ([account, part]) => posting(about(number, text), accounts.receivable, account, part)),
           );
     const moved = (money: Money, text: string) => {

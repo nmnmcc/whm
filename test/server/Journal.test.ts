@@ -258,7 +258,10 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
       assert.deepStrictEqual(yield* inquiry(Journal.view(summer)), { span: summer, isSetUp: true, datev: "two_years" });
 
       yield* taxedInvoice(id, [line(10_000)], { ...vat, tax1: { name: {}, rate: Rate.Rate.make(7000) } });
-      assert.strictEqual(yield* ruleOf(journalOf(january)), "books_rate_without_account");
+      World.isWith(yield* Effect.flip(journalOf(january)), {
+        rule: "books_rate_without_account",
+        detail: "7%, INV-1",
+      });
     }),
   );
 
