@@ -17,12 +17,14 @@
  * Hetzner does not tell how full a disk is, and the traffic that it includes
  * is a matter between Hetzner and the operator, not a limit of the service.
  */
-import { Array, Effect, Option, Record, Redacted, Schedule, Schema, String, Struct } from "effect";
+import { Array, Context, Effect, Option, Record, type Redacted, Schedule, Schema, String, Struct } from "effect";
+import type { Digest, SecureRandom } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
 
 import type { ServiceId } from "#domain/Ids";
 import { panels, type PanelSettings } from "#domain/Modules";
 
+import { hash } from "../../security/ShadowPasswords.ts";
 import { exchange, Http, isSuccess, json } from "../Http.ts";
 import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type Held, type PanelDriver, type Server } from "../Panel.ts";
@@ -85,16 +87,15 @@ const Command = Schema.fromJsonString(Schema.Array(Schema.String));
 
 /**
  * Hetzner takes no root password, so cloud-init sets it as the system starts
- * for the first time. The password is an argument, which no shell reads.
+ * for the first time. Hetzner keeps what cloud-init is told, and tells it to
+ * every program on the machine that asks. So this has only a hash of the
+ * password, as an argument, which no shell reads.
  */
 const userDataFor = (password: Redacted.Redacted) =>
-  Schema.encodeEffect(Command)([
-    "sh",
-    "-c",
-    `printf 'root:%s\\n' "$1" | chpasswd`,
-    "wsctl",
-    Redacted.value(password),
-  ]).pipe(
+  hash(password).pipe(
+    Effect.flatMap((hashed) =>
+      Schema.encodeEffect(Command)(["sh", "-c", `printf 'root:%s\\n' "$1" | chpasswd -e`, "wsctl", hashed]),
+    ),
     Effect.map((command) => `#cloud-config\nruncmd:\n- ${command}\n`),
     Effect.orDie,
   );
@@ -197,14 +198,18 @@ const connect = (http: Http["Service"], server: Server) => {
   return { ask, existing, find, findMade, perform, settle, shutDown };
 };
 
-export const hetzner: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
+type Services = Digest.Digest | Http | SecureRandom.SecureRandom;
+
+export const hetzner: Effect.Effect<PanelDriver, never, Services> = Effect.map(Effect.context<Services>(), (services) =>
   define("hetzner", {
     // Customers have no user there.
     usernameLength: 32,
     test: (server) =>
-      Effect.asVoid(connect(http, server).ask(get("/servers", { urlParams: { per_page: 1 } }), Several)),
+      Effect.asVoid(
+        connect(Context.get(services, Http), server).ask(get("/servers", { urlParams: { per_page: 1 } }), Several),
+      ),
     open: (server, settings) => {
-      const { ask, existing, find, findMade, perform, settle, shutDown } = connect(http, server);
+      const { ask, existing, find, findMade, perform, settle, shutDown } = connect(Context.get(services, Http), server);
 
       const start = Effect.fn("Hetzner.start")(function* (account: Account) {
         const machine = yield* existing(account);
@@ -236,7 +241,7 @@ export const hetzner: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
           // The machine is made, and then started.
           yield* Effect.forEach([action, ...next_actions], settle, { discard: true });
           return { username: "root", data: { id: `${machine.id}` } };
-        }),
+        }, Effect.provideContext(services)),
         // There is nothing in between. To suspend turns the machine off, hard.
         suspend: Effect.fn("Hetzner.suspend")(function* (account) {
           const machine = yield* existing(account);
@@ -299,7 +304,7 @@ export const hetzner: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
             yield* perform(
               on(machine, "rebuild").pipe(bodyJsonUnsafe({ image, user_data: yield* userDataFor(account.password) })),
             );
-          }),
+          }, Effect.provideContext(services)),
         },
       };
     },

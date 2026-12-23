@@ -387,9 +387,9 @@ as `nbg1`.
 - The name of a machine is the domain of its service, or else the user name that wsctl chose. Hetzner wants it to be
   unique in the project, so give the machines of all customers different domains.
 - Hetzner takes no root password. wsctl gives the machine cloud-init user data that sets the password of the service for
-  `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init, and the
-  password is written in the user data, which Hetzner keeps with the machine. Customers should change it once they have
-  signed in, or have Hetzner choose a new one.
+  `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init. Hetzner keeps
+  the user data with the machine, and every program on the machine can read it there, so it has only a hash of the
+  password.
 - A new password of root is one that Hetzner chooses. It can set it only on a machine that runs, with the QEMU guest
   agent.
 - To suspend means to turn the machine off, hard, and to reactivate to turn it on. Hetzner has nothing in between.

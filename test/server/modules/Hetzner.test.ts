@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Layer, Redacted, Schema, String } from "effect";
+import { Digest, SecureRandom } from "effect/crypto";
 
 import type { MachineAction } from "#domain/Modules";
 import { HostName } from "#domain/Text";
@@ -51,7 +52,15 @@ const textOf = ({ data, status = 200 }: Reply) =>
 const converse = Effect.fnUntraced(function* (conversation: ReadonlyArray<Turn>, chosen: Schema.Json = settings) {
   const replies = (yield* Effect.forEach(conversation, ({ reply }) => textOf(reply)))[Symbol.iterator]();
   const { http, received } = yield* simulate(() => replies.next().value ?? { status: 418, body: "" });
-  const driver = yield* Effect.provide(hetzner, yield* Layer.build(http));
+  // Without chance, the salt of a hash is always the same.
+  const random = Layer.succeed(
+    SecureRandom.SecureRandom,
+    SecureRandom.make((size) => new Uint8Array(size)),
+  );
+  const driver = yield* Effect.provide(
+    hetzner,
+    yield* Layer.build(Layer.mergeAll(http, random, Digest.layerWebCrypto)),
+  );
   return {
     driver,
     hypervisor: yield* driver.open(server, chosen),
@@ -135,9 +144,10 @@ const lookup = (...servers: ReadonlyArray<Schema.Json>) =>
     },
   });
 
-/** What cloud-init is told, which sets the password of root. */
+/** What cloud-init is told, which sets the password of root. Whoever can read it learns only the hash. */
 const userData =
-  '#cloud-config\nruncmd:\n- ["sh","-c","printf \'root:%s\\\\n\' \\"$1\\" | chpasswd","wsctl","s3cret&=X0"]\n';
+  '#cloud-config\nruncmd:\n- ["sh","-c","printf \'root:%s\\\\n\' \\"$1\\" | chpasswd -e","wsctl",' +
+  '"$6$................$eB9WnXPrhSinNLqcZUzb2vGH30av5dtJi1ngcoYmZu4rePl1EDFMXga/gkdtrmYl9l8w4rNaMc9/N6yVIdvVT/"]\n';
 
 const creation = (reply: Reply) =>
   turn("POST /servers", reply, {
