@@ -446,10 +446,7 @@ export const Talk = Html.component({
                     requester._tag === "Customer" ? CustomerLink(h, words, visit, requester) : requester.name,
                   ],
                   [own.contact, requester._tag === "Customer" ? (requester.contact?.name ?? null) : null],
-                  [
-                    texts.support.newTicket.email,
-                    h.a.class("whole").attr("href", `mailto:${asking.email}`).children(asking.email),
-                  ],
+                  [texts.support.newTicket.email, h.a.attr("href", `mailto:${asking.email}`).children(asking.email)],
                   [own.opened, Moment(h, words, ticket.createdAt)],
                   [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
                   [own.language, endonyms[language]],

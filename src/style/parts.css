@@ -79,9 +79,6 @@
   text-align: end;
   white-space: nowrap;
 }
-.whole {
-  white-space: nowrap;
-}
 .late {
   color: var(--bad-strong);
 }
@@ -1210,6 +1207,7 @@ summary {
 .glimpse {
   display: -webkit-box;
   max-inline-size: var(--measure);
+  text-align: start;
   overflow: hidden;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
