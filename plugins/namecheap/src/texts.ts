@@ -21,8 +21,8 @@ export const texts = Plugin.texts({
         label: "IP address of this server",
         hint: "Public IPv4 address",
       },
-      sandbox: { label: "Test environment", hint: "Uses sandbox.namecheap.com, which requires a separate account." },
-      apiKey: { label: "API key", hint: "In your Namecheap account under Profile > Tools > API Access." },
+      sandbox: { label: "Test environment", hint: "sandbox.namecheap.com" },
+      apiKey: { label: "API key", hint: "Profile › Tools › API Access" },
     },
   }),
   "zh-Hans": words({
@@ -35,8 +35,8 @@ export const texts = Plugin.texts({
         label: "本服务器的 IP 地址",
         hint: "公网 IPv4 地址",
       },
-      sandbox: { label: "测试环境", hint: "使用 sandbox.namecheap.com，需要单独的账户。" },
-      apiKey: { label: "API 密钥", hint: "位于 Namecheap 账户的 Profile > Tools > API Access。" },
+      sandbox: { label: "测试环境" },
+      apiKey: { label: "API 密钥" },
     },
   }),
   "zh-Hant": words({
@@ -49,8 +49,8 @@ export const texts = Plugin.texts({
         label: "此伺服器的 IP 位址",
         hint: "公用 IPv4 位址",
       },
-      sandbox: { label: "測試環境", hint: "使用 sandbox.namecheap.com，需要另一個帳戶。" },
-      apiKey: { label: "API 金鑰", hint: "位於 Namecheap 帳戶的 Profile > Tools > API Access。" },
+      sandbox: { label: "測試環境" },
+      apiKey: { label: "API 金鑰" },
     },
   }),
   ja: words({
@@ -66,8 +66,8 @@ export const texts = Plugin.texts({
         label: "このサーバーの IP アドレス",
         hint: "グローバル IPv4 アドレス",
       },
-      sandbox: { label: "テスト環境", hint: "sandbox.namecheap.com を使います。別のアカウントが必要です。" },
-      apiKey: { label: "API キー", hint: "Namecheap のアカウントの Profile > Tools > API Access にあります。" },
+      sandbox: { label: "テスト環境" },
+      apiKey: { label: "API キー" },
     },
   }),
   de: words({
@@ -83,8 +83,8 @@ export const texts = Plugin.texts({
         label: "IP-Adresse dieses Servers",
         hint: "Öffentliche IPv4-Adresse",
       },
-      sandbox: { label: "Testumgebung", hint: "Verwendet sandbox.namecheap.com, wofür ein eigenes Konto nötig ist." },
-      apiKey: { label: "API-Schlüssel", hint: "In Ihrem Namecheap-Konto unter Profile > Tools > API Access." },
+      sandbox: { label: "Testumgebung" },
+      apiKey: { label: "API-Schlüssel" },
     },
   }),
   fr: words({
@@ -102,9 +102,8 @@ export const texts = Plugin.texts({
       },
       sandbox: {
         label: "Environnement de test",
-        hint: "Utilise sandbox.namecheap.com, qui nécessite un compte distinct.",
       },
-      apiKey: { label: "Clé API", hint: "Dans votre compte Namecheap, sous Profile > Tools > API Access." },
+      apiKey: { label: "Clé API" },
     },
   }),
   "pt-BR": words({
@@ -120,8 +119,8 @@ export const texts = Plugin.texts({
         label: "Endereço IP deste servidor",
         hint: "Endereço IPv4 público",
       },
-      sandbox: { label: "Ambiente de testes", hint: "Usa sandbox.namecheap.com, que exige uma conta separada." },
-      apiKey: { label: "Chave de API", hint: "Na sua conta da Namecheap, em Profile > Tools > API Access." },
+      sandbox: { label: "Ambiente de testes" },
+      apiKey: { label: "Chave de API" },
     },
   }),
 });

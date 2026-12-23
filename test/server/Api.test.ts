@@ -208,10 +208,8 @@ describe("The contract", () => {
       const isOpening = need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(need, one));
       return called.method !== "GET" && isOpening && !called.isGuarded;
     });
-    // What takes access away opens nothing, and neither does how the first page of a role is arranged, nor what tells only
-    // whether something heard is right.
+    // What takes access away opens nothing, and neither does what tells only whether something heard is right.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
-      "admins.arrangeRole",
       "customers.removeContact",
       "users.comparePhonePin",
       "backups.makeCopy",

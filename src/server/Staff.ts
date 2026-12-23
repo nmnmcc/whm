@@ -4,11 +4,10 @@
  * permissions than they have themselves.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Predicate, type Redacted } from "effect";
+import { Array, DateTime, Duration, Effect, Predicate, type Redacted, Struct } from "effect";
 import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
-import type { Arrangement } from "#domain/Arrangement";
 import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
@@ -88,14 +87,6 @@ export const editRole = Effect.fn("Staff.editRole")(function* (id: RoleId, input
   yield* roleSaved(input.name);
 });
 
-/** Arranges the first page of those who have a role, unless they do it themselves. */
-export const arrangeRole = Effect.fn("Staff.arrangeRole")(function* (id: RoleId, overview: Arrangement) {
-  const writer = yield* Writer;
-  const { name } = yield* roleOf(id);
-  yield* writer.update(roles).set({ overview }).where(eq(roles.id, id));
-  yield* roleSaved(name);
-});
-
 export const removeRole = Effect.fn("Staff.removeRole")(function* (id: RoleId) {
   const writer = yield* Writer;
   const { name } = yield* roleOf(id);
@@ -103,7 +94,29 @@ export const removeRole = Effect.fn("Staff.removeRole")(function* (id: RoleId) {
   yield* audit({ _tag: "RecordDeleted", record: "role", name });
 });
 
-export const roleList = Database.use(({ read }) => read.query.roles.findMany({ orderBy: { name: "asc" } }));
+const roleViews = Effect.fnUntraced(function* (id?: RoleId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.roles.findMany({
+    where: id === undefined ? {} : { id },
+    orderBy: { name: "asc" },
+    with: {
+      admins: {
+        columns: { id: true, name: true },
+        orderBy: { name: "asc" },
+        with: { keys: { columns: { id: true } } },
+      },
+    },
+  });
+  return Array.map(found, ({ admins: having, ...role }) => ({
+    ...role,
+    admins: Array.map(having, Struct.pick(["id", "name"])),
+    keys: Array.length(Array.flatMap(having, ({ keys }) => keys)),
+  }));
+});
+
+export const roleList = roleViews();
+
+export const roleBy = Effect.fn("Staff.roleBy")((id: RoleId) => asked(first(roleViews(id))));
 
 const adminSaved = (name: string) => audit({ _tag: "RecordSaved", record: "admin", name });
 

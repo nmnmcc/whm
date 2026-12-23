@@ -21,7 +21,6 @@ export const texts = Plugin.texts({
     settings: {
       package: {
         label: "Package",
-        hint: "Name of a SiteWorx package in NodeWorx. Its limits are copied into the account.",
       },
       ip: { label: "IP address", hint: "Empty: IP address of the server" },
     },
@@ -34,7 +33,7 @@ export const texts = Plugin.texts({
       key: { label: "API 密钥", hint: "含首行和末行" },
     },
     settings: {
-      package: { label: "套餐", hint: "NodeWorx 中 SiteWorx 套餐的名称。其限制会复制到账户中。" },
+      package: { label: "套餐" },
       ip: { label: "IP 地址", hint: "留空：服务器的 IP 地址" },
     },
   }),
@@ -46,7 +45,7 @@ export const texts = Plugin.texts({
       key: { label: "API 金鑰", hint: "含首行和末行" },
     },
     settings: {
-      package: { label: "套裝方案", hint: "NodeWorx 中 SiteWorx 套裝方案的名稱。其限制會複製到帳戶中。" },
+      package: { label: "套裝方案" },
       ip: { label: "IP 位址", hint: "留空：伺服器的 IP 位址" },
     },
   }),
@@ -66,7 +65,6 @@ export const texts = Plugin.texts({
     settings: {
       package: {
         label: "パッケージ",
-        hint: "NodeWorx にある SiteWorx パッケージの名前です。その制限がアカウントにコピーされます。",
       },
       ip: { label: "IP アドレス", hint: "空欄：サーバーの IP アドレス" },
     },
@@ -87,7 +85,6 @@ export const texts = Plugin.texts({
     settings: {
       package: {
         label: "Paket",
-        hint: "Name eines SiteWorx-Pakets in NodeWorx. Seine Limits werden in das Konto übernommen.",
       },
       ip: { label: "IP-Adresse", hint: "Leer: IP-Adresse des Servers" },
     },
@@ -108,7 +105,6 @@ export const texts = Plugin.texts({
     settings: {
       package: {
         label: "Forfait",
-        hint: "Nom d’un forfait SiteWorx dans NodeWorx. Ses limites sont copiées dans le compte.",
       },
       ip: { label: "Adresse IP", hint: "Vide : adresse IP du serveur" },
     },
@@ -129,7 +125,6 @@ export const texts = Plugin.texts({
     settings: {
       package: {
         label: "Pacote",
-        hint: "Nome de um pacote do SiteWorx no NodeWorx. Os limites dele são copiados para a conta.",
       },
       ip: { label: "Endereço IP", hint: "Vazio: endereço IP do servidor" },
     },

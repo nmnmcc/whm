@@ -83,7 +83,7 @@ If the holder of the mailbox comes later and asks for a new password, the accoun
 sign in with goes, and so do the applications that had been let in. Only a second step stays, which no link takes away. If
 that is not theirs, delete the person in **Customers → People**.
 
-Staff correct the address of an account on its page, for which they need **Decide who can sign in and who gets mails**. An
+Staff correct the address of an account on its page, for which they need **Sign-in and contacts**. An
 owner who has never signed in gets the invitation at the new address.
 
 In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
@@ -275,20 +275,23 @@ security questions: what can be found out about somebody does not show who they 
 
 ## Roles
 
-A role is a list of permissions, and each administrator has one role. For each part of wsctl there is a permission to
-**See** it, and others go further and include that one:
+A role is a list of permissions, and each administrator has one role. **Settings → Roles** has all roles side by side, with
+those who have them above. The name of a role leads to its page, where a table has a row for each part of wsctl. For each there
+is a permission to **See** it, and others go further and include that one, so ticking one of them ticks **See** as well. Under
+**Changes** stands what is not saved yet, and **Undo** takes one of them back:
 
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
 - **Read only** chooses **See** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
-- For customers: **Close accounts**, **Decide who can sign in and who gets mails**, which covers contacts, owners, addresses and
-  second steps, and **Act as a customer in their account**.
-- For billing: **Refund payments**.
-- For services and domains: **See and set passwords and transfer codes, sign in to panels**, which is also needed to hand one to
-  another customer or to have it stand for another account at a panel, and **Run actions at panels and registrars**, which is also
+- For customers: **Close accounts**, **Sign-in and contacts**, who can sign in and who gets mails, which covers owners, addresses and
+  second steps, and **Act as customer**, which is to be in their account and do there what its owner can.
+- For billing: **Refunds**, **See disputes**, **Answer disputes**, **Give up disputes**, and **Provider balances**, what payment
+  providers hold for you.
+- For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to
+  another customer or to have it stand for another account at a panel, and **Panel and registrar actions**, which is also
   needed to end one at once. The activity log keeps who has looked at a password.
-- For settings: **Sign in to the panels of servers**, as the user that wsctl has there.
-- For projects: **All projects, not only one’s own**, **Create projects**, **Edit projects, their links and the time of others**,
-  and **Bill time worked**. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
+- For settings: **Server panels**, to get into them as the user that wsctl has there.
+- For projects: **All projects**, **Create projects**, **Edit projects**, with their links and the time of others,
+  and **Bill projects**, which has time worked invoiced. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
 - Each report has its own, as some have figures that not everyone should know. The income on the overview belongs to the report
   about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,

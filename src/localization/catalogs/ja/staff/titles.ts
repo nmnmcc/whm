@@ -153,6 +153,8 @@ export const titles: StaffTexts["titles"] = {
   OwnTemplate: "カスタムテンプレート",
   Admins: "管理者",
   Roles: "役割",
+  NewRole: "新しい役割",
+  Role: "役割",
   ApiKeys: "API キー",
   Reports: "レポート",
   Report: "レポート",

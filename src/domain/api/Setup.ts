@@ -15,6 +15,7 @@ import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
 import { Fingerprint, ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
 import { SafeguardsChange, SettingsChange, SettingsForm } from "../Settings.ts";
+import { SetupState } from "../SetupState.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, HostName } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
@@ -29,6 +30,8 @@ const block = { id: BlockId };
 
 export class SetupApi extends HttpApiGroup.make("setup")
   .add(
+    /** What is set up besides the rules of the operator: what is connected, and how many there are of everything else. */
+    HttpApiEndpoint.get("state", "/setup", { success: SetupState, error }),
     /** The rules of the operator. */
     HttpApiEndpoint.get("settings", "/settings", { success: SettingsForm, error }),
     /** Saves the rules that are sent. The others stay as they are. */

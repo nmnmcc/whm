@@ -7,7 +7,7 @@ import { TestClock } from "effect/testing";
 import { Profile, type Registration } from "#domain/Accounts";
 import type { SignIn } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
-import { type AdminId, UserId } from "#domain/Ids";
+import { type AdminId, RoleId, UserId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
@@ -446,7 +446,7 @@ const hire = (name: string, permissions: ReadonlyArray<Permission>) =>
       email,
       language: "en",
       timeZone: null,
-      roleId: yield* operation(Staff.addRole({ name, permissions })),
+      roleId: yield* operation(Staff.addRole({ name, permissions, overview: [] })),
       departments: [],
       notices: [],
       disabled: false,
@@ -481,11 +481,11 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const asManager = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
         answer(operation(effect).pipe(acting(manager.id)));
       assert.strictEqual(
-        yield* asManager(Staff.addRole({ name: "Friend", permissions: ["billing"] })),
+        yield* asManager(Staff.addRole({ name: "Friend", permissions: ["billing"], overview: [] })),
         "permission_not_yours",
       );
       assert.strictEqual(
-        yield* asManager(Staff.editRole(root.roleId, { name: "Nothing", permissions: [] })),
+        yield* asManager(Staff.editRole(root.roleId, { name: "Nothing", permissions: [], overview: [] })),
         "permission_not_yours",
       );
       assert.strictEqual(
@@ -495,6 +495,36 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       assert.strictEqual(yield* asManager(Staff.removeSecondSteps(root.id)), "permission_not_yours");
       assert.strictEqual(yield* asManager(Staff.sendReset(root.id)), "permission_not_yours");
       assert.strictEqual(yield* asManager(Staff.sendReset(agent.id)), "done");
+    }),
+  );
+
+  test.effect("are named by their role, with how many keys they have", () =>
+    Effect.gen(function* () {
+      const root = yield* firstAdmin;
+      const agent = yield* hire("Agent", ["support"]);
+      const { role } = yield* known(
+        Database.use(({ read }) => read.query.admins.findFirst({ where: { id: agent.id }, with: { role: true } })),
+      );
+      const seen = inquiry(Staff.roleBy(role.id));
+      World.isWith(yield* seen, { name: "Agent", admins: [{ id: agent.id, name: "Agent" }], keys: 0 });
+      yield* operation(
+        Staff.addKey(agent.id, { description: "Script", permissions: ["support"], networks: [], days: 30 }),
+      ).pipe(acting(agent.id));
+      World.isWith(yield* seen, { keys: 1 });
+      // The list says the same of each.
+      World.isWith(
+        Array.findFirst(yield* inquiry(Staff.roleList), ({ id }) => id === root.roleId).pipe(Option.getOrUndefined),
+        {
+          admins: [{ id: root.id, name: "Root" }],
+          keys: 0,
+        },
+      );
+      yield* operation(
+        Staff.removeRole(yield* operation(Staff.addRole({ name: "Nobody", permissions: [], overview: [] }))),
+      );
+      World.isWith(yield* Effect.flip(inquiry(Staff.roleBy(RoleId.make("00000000-0000-7000-8000-000000000000")))), {
+        _tag: "NotFound",
+      });
     }),
   );
 
@@ -571,9 +601,9 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       assert.deepStrictEqual(session.permissions, ["admins", "admins.change"]);
 
       const byProgram = as({ _tag: "Admin", id: chief.id, ip: here, program });
-      yield* operation(Staff.addRole({ name: "Clerk", permissions: ["admins"] })).pipe(byProgram);
+      yield* operation(Staff.addRole({ name: "Clerk", permissions: ["admins"], overview: [] })).pipe(byProgram);
       // The administrator could give this away, but the key is not for that.
-      const beyond = operation(Staff.addRole({ name: "Desk", permissions: ["customers"] }));
+      const beyond = operation(Staff.addRole({ name: "Desk", permissions: ["customers"], overview: [] }));
       assert.strictEqual(yield* answer(beyond.pipe(byProgram)), "permission_not_yours");
       assert.strictEqual(yield* answer(beyond.pipe(acting(chief.id))), "done");
 

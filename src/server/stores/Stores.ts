@@ -197,6 +197,9 @@ const counted = Effect.gen(function* () {
   return [...Array.flatten(rows), ...look];
 });
 
+/** How many files there are of all kinds. */
+export const total = Effect.map(counted, (rows) => Number.sumAll(Array.map(rows, Struct.get("files"))));
+
 export const view = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read

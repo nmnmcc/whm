@@ -32,7 +32,7 @@ export const texts = Plugin.texts({
       bridge: { label: "Network bridge" },
       cloudInit: {
         label: "Use cloud-init",
-        hint: "Only if the template has a cloud-init drive. It sets the user and the password.",
+        hint: "Requires a cloud-init drive",
       },
       start: { label: "Start after creation" },
     },
@@ -59,7 +59,7 @@ export const texts = Plugin.texts({
       diskGigabytes: { label: "磁盘（GB）" },
       storage: { label: "存储" },
       bridge: { label: "网桥" },
-      cloudInit: { label: "使用 cloud-init", hint: "仅当模板带有 cloud-init 驱动器时可用，用于设置用户名和密码。" },
+      cloudInit: { label: "使用 cloud-init", hint: "需要 cloud-init 驱动器" },
       start: { label: "创建后启动" },
     },
   }),
@@ -87,7 +87,7 @@ export const texts = Plugin.texts({
       bridge: { label: "網路橋接器" },
       cloudInit: {
         label: "使用 cloud-init",
-        hint: "只有範本具備 cloud-init 磁碟機時才可使用，用於設定使用者名稱及密碼。",
+        hint: "需要 cloud-init 磁碟機",
       },
       start: { label: "建立後啟動" },
     },
@@ -116,7 +116,7 @@ export const texts = Plugin.texts({
       bridge: { label: "ネットワークブリッジ" },
       cloudInit: {
         label: "cloud-init を使う",
-        hint: "テンプレートに cloud-init ドライブがある場合のみ使えます。ユーザー名とパスワードを設定します。",
+        hint: "cloud-init ドライブが必要",
       },
       start: { label: "作成後に起動する" },
     },
@@ -148,7 +148,7 @@ export const texts = Plugin.texts({
       bridge: { label: "Netzwerkbrücke" },
       cloudInit: {
         label: "cloud-init verwenden",
-        hint: "Nur, wenn die Vorlage ein cloud-init-Laufwerk hat. Damit werden Benutzername und Passwort gesetzt.",
+        hint: "Setzt ein cloud-init-Laufwerk voraus",
       },
       start: { label: "Nach dem Erstellen starten" },
     },
@@ -180,7 +180,7 @@ export const texts = Plugin.texts({
       bridge: { label: "Pont réseau" },
       cloudInit: {
         label: "Utiliser cloud-init",
-        hint: "Uniquement si le modèle possède un lecteur cloud-init. Il définit l’utilisateur et le mot de passe.",
+        hint: "Nécessite un lecteur cloud-init",
       },
       start: { label: "Démarrer après la création" },
     },
@@ -209,7 +209,7 @@ export const texts = Plugin.texts({
       bridge: { label: "Ponte de rede" },
       cloudInit: {
         label: "Usar cloud-init",
-        hint: "Somente se o modelo tiver uma unidade cloud-init. Ela define o usuário e a senha.",
+        hint: "Requer uma unidade cloud-init",
       },
       start: { label: "Iniciar após a criação" },
     },

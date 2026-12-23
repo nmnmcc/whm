@@ -14,7 +14,7 @@ export const texts = Plugin.texts({
     settings: {
       apiKey: {
         label: "API key",
-        hint: "In e-invoice.be under API settings of the company. With the key of a sandbox company, every document goes by e-mail to the company instead of through Peppol.",
+        hint: "API settings",
       },
     },
   }),
@@ -24,7 +24,6 @@ export const texts = Plugin.texts({
     settings: {
       apiKey: {
         label: "API 密钥",
-        hint: "在 e-invoice.be 中该公司的 API settings 下。使用沙盒公司的密钥时，每份单据都通过电子邮件发送给该公司，而不经由 Peppol。",
       },
     },
   }),
@@ -34,7 +33,6 @@ export const texts = Plugin.texts({
     settings: {
       apiKey: {
         label: "API 金鑰",
-        hint: "在 e-invoice.be 中該公司的 API settings 下。使用沙箱公司的金鑰時，每份單據都透過電子郵件寄給該公司，而不經由 Peppol。",
       },
     },
   }),
@@ -44,7 +42,6 @@ export const texts = Plugin.texts({
     settings: {
       apiKey: {
         label: "API キー",
-        hint: "e-invoice.be の会社の API settings にあります。サンドボックスの会社のキーでは、すべての書類が Peppol ではなくメールで会社に送られます。",
       },
     },
   }),
@@ -54,7 +51,6 @@ export const texts = Plugin.texts({
     settings: {
       apiKey: {
         label: "API-Schlüssel",
-        hint: "In e-invoice.be unter API settings des Unternehmens. Mit dem Schlüssel eines Sandbox-Unternehmens geht jedes Dokument per E-Mail an das Unternehmen statt über Peppol.",
       },
     },
   }),
@@ -64,7 +60,6 @@ export const texts = Plugin.texts({
     settings: {
       apiKey: {
         label: "Clé API",
-        hint: "Dans e-invoice.be, sous API settings de l’entreprise. Avec la clé d’une entreprise sandbox, chaque document part par e-mail vers l’entreprise au lieu de passer par Peppol.",
       },
     },
   }),
@@ -74,7 +69,6 @@ export const texts = Plugin.texts({
     settings: {
       apiKey: {
         label: "Chave de API",
-        hint: "No e-invoice.be, em API settings da empresa. Com a chave de uma empresa sandbox, cada documento vai por e-mail para a empresa em vez de passar pelo Peppol.",
       },
     },
   }),

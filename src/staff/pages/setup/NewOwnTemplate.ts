@@ -68,7 +68,7 @@ export const NewOwnTemplate = Html.component({
                     form,
                     fields,
                     language: language ?? words.house,
-                    onSelect: (chosen) => Message.Chosen({ language: chosen }),
+                    open: (chosen) => ({ onPress: Message.Chosen({ language: chosen }) }),
                   }),
                   fields.finish(words.messages.common.save, StaffRoute.OwnTemplates.href()),
                 );

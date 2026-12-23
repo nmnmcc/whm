@@ -6,7 +6,7 @@ import { ToastProvider } from "effect/ui/kit";
 
 import type { Need } from "#domain/Permission";
 
-import { Button, Look } from "./Button.ts";
+import { Button, Look, SwitchButton } from "./Button.ts";
 import { Doubt, Doubting } from "./Doubt.ts";
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
@@ -44,6 +44,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       subject,
       label: Schema.String,
       look: Schema.optionalKey(Look),
+      /** It switches something that is on or off now. Its label says what that is. */
+      isOn: Schema.optionalKey(Schema.Boolean),
       doubt: Schema.optionalKey(Doubt),
       /** What is told once it was done, unless the page shows that by itself. */
       success: Schema.optionalKey(Schema.String),
@@ -77,15 +79,15 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
       }),
     view: (h, { isOpen, submission }) => {
-      const { doubt, label, look = "side" } = h.props;
+      const { doubt, isOn, label, look = "side" } = h.props;
       const { rights, words } = h.reads;
       if (!rights.may(needs)) return h.span.attr("hidden", "");
-      const trigger = Button(h, {
+      const press = {
         label,
-        look,
         isBusy: submission._tag === "Pending",
         onPress: Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened(),
-      });
+      };
+      const trigger = isOn === undefined ? Button(h, { ...press, look }) : SwitchButton(h, { ...press, isOn });
       return h.div.class("action").children(
         trigger,
         Outcome(h, words, submission),

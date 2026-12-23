@@ -7,7 +7,8 @@ order: 4
 After the [installation](installation.md) there is one administrator, one currency, and two departments for tickets.
 This page goes through the rest in an order in which each step finds what it needs. Names in bold are the names on the
 pages, and **Settings → Taxes** means the page **Taxes** under **Settings** in the menu. The field **Search settings**
-there finds every page and every single rule by what it is called.
+there finds every page and every single rule by what it is called. The first page of **Settings** says for each page what is
+set there now, and beside the others stands the list of all of them.
 
 **Settings → First steps** is the short way. It lists the four steps without which no customer can come: the e-mail
 address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what it needs in front

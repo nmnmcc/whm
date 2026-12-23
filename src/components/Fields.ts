@@ -24,6 +24,7 @@ import {
   saying,
   Segments,
   SelectField,
+  Switch,
   TextArea,
   TextField,
 } from "./Control.ts";
@@ -128,7 +129,18 @@ const noChoice = "-";
 const keyed = <A extends string>(options: Offered<A>["options"]) =>
   Array.map(options, ({ label, value }) => ({ key: value, label, value }));
 
-export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: Parts<Whole>) => {
+/**
+ * How a long form stands on its page: its short fields two and two, or each field in a row of its own like a list, with
+ * its name before it, switches in place of boxes to tick, and at the end in which form or range it is.
+ */
+export type Sheet = "pairs" | "rows";
+
+export const of = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  form: Parts<Whole>,
+  sheetLook: Sheet = "pairs",
+) => {
   const { format, messages } = words;
   const { common } = messages;
 
@@ -734,19 +746,20 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
 
   const checkbox = (cell: Form.Cell<boolean, Whole>, options: Labelled) => {
     const { hint, id, isRequired, label, problem } = about(cell.path, options, form.isRequired(cell, false));
+    const isRow = sheetLook === "rows";
     return h.div.class("field").children(
       form.control(h, cell.path, (within, tell) =>
-        Check(within, {
+        (isRow ? Switch : Check)(within, {
           label,
-          about: hint,
+          about: isRow ? undefined : hint,
           name: cell.path,
           isChecked: cell.value,
           isRequired,
-          noteId: problem === undefined ? undefined : noteOf(id),
+          noteId: problem === undefined && !(isRow && hint !== undefined) ? undefined : noteOf(id),
           onToggle: (isChecked) => tell(cell.set(isChecked)),
         }),
       ),
-      Note(h, { id, problem }),
+      Note(h, { id, problem, hint: isRow ? hint : undefined }),
     );
   };
 
@@ -864,8 +877,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     form: around("form"),
     /** A long form, around the sections that it has. */
     sections: around("stack stack-l"),
-    /** A form whose groups are cards, beside each other where there is room. */
-    sheet: around("form form-sheet"),
+    /** A long form, each of whose groups has a surface of its own. */
+    sheet: around(`form form-sheet form-${sheetLook}`),
     /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
     beside: around("form-beside"),
     /** Sends the form, and says what went wrong. */

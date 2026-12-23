@@ -126,7 +126,7 @@ Everyone sees only the cards that their role allows. The menu at the name of a c
 and the menu beside the title of the page brings back what is hidden. All that holds for you alone, and is kept.
 
 Until you arrange the page yourself, it is as your role has it. Whoever may change administrators decides that in
-**Settings → Roles** with **Arrange overview**, so that a new colleague in support begins with what support needs.
+**Settings → Roles** on the page of a role, under **Workbench**, so that a new colleague in support begins with what support needs.
 **Reset to role** in the menu beside the title goes back to that.
 
 Someone is online if they asked for a page in the last 15 minutes. wsctl writes down when a session was last used, to

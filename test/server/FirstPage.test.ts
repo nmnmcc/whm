@@ -29,7 +29,7 @@ const trend = (step: "day" | "month" | "year") =>
   }));
 
 const addRole = (name: string, permissions: ReadonlyArray<Permission>) =>
-  operation(Staff.addRole({ name, permissions }));
+  operation(Staff.addRole({ name, permissions, overview: [] }));
 const addClerk = (name: string, roleId: RoleId) => Desk.addAdmin(name, [], { roleId });
 
 /** The parts that somebody sees, in their order. One that is not open says how it looks. */
@@ -91,10 +91,14 @@ layer(World.layer, { buildPerTest: true })("The first page of the staff", (test)
       const support = yield* addRole("Support", ["support"]);
       const ben = yield* addClerk("Ben", support);
       yield* operation(
-        Staff.arrangeRole(support, [
-          { part: "you", look: "open" },
-          { part: "running", look: "hidden" },
-        ]),
+        Staff.editRole(support, {
+          name: "Support",
+          permissions: ["support"],
+          overview: [
+            { part: "you", look: "open" },
+            { part: "running", look: "hidden" },
+          ],
+        }),
       );
       const asRole = ["you", "running hidden", "waiting", "board", "staffOnline"];
       assert.deepStrictEqual(yield* partsOf(ben), asRole);
@@ -190,11 +194,11 @@ layer(World.layer, { buildPerTest: true })("The first page of the staff", (test)
       yield* noted(ada, id, "Ask @Grace.");
       assert.deepStrictEqual(yield* placesOf(grace), ["Customer", "Ticket"]);
 
-      yield* operation(Staff.editRole(role, { name: "Support", permissions: ["support"] }));
+      yield* operation(Staff.editRole(role, { name: "Support", permissions: ["support"], overview: [] }));
       assert.deepStrictEqual(yield* placesOf(grace), ["Ticket"]);
       yield* operation(Writer.use((writer) => writer.update(tables.tickets).set({ departmentId: billing })));
       assert.isEmpty(yield* placesOf(grace));
-      yield* operation(Staff.editRole(role, { name: "Support", permissions: ["billing"] }));
+      yield* operation(Staff.editRole(role, { name: "Support", permissions: ["billing"], overview: [] }));
       assert.isEmpty(yield* placesOf(grace));
     }),
   );
