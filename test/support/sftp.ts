@@ -10,6 +10,13 @@ import { Digest } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 import ssh2, { type Connection, type ParsedKey, type Server } from "ssh2";
 
+declare module "ssh2" {
+  interface Connection {
+    /** It is there, as it is for a client, but the types do not say so. */
+    setNoDelay(noDelay?: boolean): this;
+  }
+}
+
 const { OPEN_MODE, STATUS_CODE } = ssh2.utils.sftp;
 
 export const user = "backups";
@@ -66,6 +73,7 @@ export class SftpServer extends Context.Service<
         });
         // A client that does not trust the server breaks off, which is what a test may want to see.
         client.on("error", () => undefined);
+        client.setNoDelay(true);
         client.on("ready", () =>
           client.on("session", (acceptSession) =>
             acceptSession().on("sftp", (acceptSftp) => {

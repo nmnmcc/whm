@@ -27,7 +27,7 @@
     "./plugin/testing": "./src/plugin/Testing.ts"
   },
   "scripts": {
-    "prepare": "effect-tsgo patch --typescript --oxlint",
+    "prepare": "effect-tsgo patch --typescript --oxlint --tsrs",
     "wsctl": "node src/main.ts",
     "dev": "node --watch src/main.ts serve",
     "build": "vite build",
@@ -35,8 +35,8 @@
     "fmt:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
-    "typecheck": "effect-tsgo tsc",
-    "check": "pnpm fmt:check && pnpm lint && pnpm typecheck",
+    "typecheck": "tsrs",
+    "check": "pnpm fmt:check && pnpm lint",
     "test": "vitest run",
     "bench": "node bench/main.ts",
     "site": "node src/website/build.ts dist/site",
@@ -95,10 +95,10 @@
     "drizzle-kit": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "pagefind": "catalog:",
     "playwright-core": "catalog:",
     "shiki": "catalog:",
+    "tsrs": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

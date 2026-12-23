@@ -5,6 +5,7 @@
     "./node_modules/@effect/tsgo/oxlint-presets/effect-native.json",
     "./node_modules/@effect/tsgo/oxlint-presets/antipattern.json"
   ],
+  "options": { "typeCheck": true },
   "plugins": ["typescript", "unicorn", "oxc", "import", "node"],
   "categories": {
     "correctness": "error",

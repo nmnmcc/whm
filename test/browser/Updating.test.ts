@@ -40,7 +40,7 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   const pressed = yield* Ref.make(0);
   const filled = yield* Ref.make(0);
   const front = page.locator("dialog[open]");
-  const within = page.locator('ol[aria-label="First steps"], dialog[open]');
+  const within = page.getByRole("list", { name: "First steps" }).or(front);
   const press = (role: "button" | "link", name: string) =>
     Effect.andThen(
       asked(() => within.getByRole(role, { name }).click()),

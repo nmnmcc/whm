@@ -20,6 +20,8 @@ let
       pkgs.noto-fonts-cjk-sans-static
     ];
   };
+  # With the Java that veraPDF needs anyway. By itself it brings another one, of 600 MB.
+  saxon = pkgs.saxon-he.override { inherit (pkgs) jre; };
   # The rules of Peppol BIS Billing 3.0 as two stylesheets. OpenPEPPOL publishes them without a licence that allows copies,
   # so they are not part of the source. SchXslt, from Maven Central, turns their Schematron into XSLT. Each file is pinned
   # by its hash and fetched once, so that no test depends on whether these sites answer while it runs.
@@ -42,7 +44,7 @@ let
         sha256 = "4f4f21edab7b37f96ad59ae12a344d3510f1092ac46b6d81a4efa0120b73cb58";
       };
     in
-    pkgs.runCommand "peppol-rules-3.1.0" { nativeBuildInputs = [ pkgs.saxon-he ]; } ''
+    pkgs.runCommand "peppol-rules-3.1.0" { nativeBuildInputs = [ saxon ]; } ''
       mkdir $out
       compile() {
         saxon-he "-s:$2" "-xsl:jar:file:${schxslt}!/xslt/2.0/pipeline-for-svrl.xsl" "-o:$out/PEPPOL-EN16931-$1.xsl"
@@ -62,6 +64,8 @@ in
       enable = true;
       install.enable = true;
     };
+    # It is made for TypeScript 5 and brings that along. TypeScript 7 is a language server itself.
+    lsp.enable = false;
   };
 
   packages = [
@@ -71,7 +75,7 @@ in
     pkgs.harfbuzz.dev
     # The tests check electronic invoices against the published schemas and rules, and their PDF against PDF/A.
     pkgs.libxml2.bin
-    pkgs.saxon-he
+    saxon
     pkgs.verapdf
   ];
 
@@ -82,6 +86,12 @@ in
       { name = "wsctl"; }
       { name = "wsctl_test"; }
     ];
+    # What is in here can be made again, so nobody waits until it is on the disk. The tests make a database each.
+    settings = {
+      fsync = false;
+      full_page_writes = false;
+      synchronous_commit = false;
+    };
   };
 
   services.mailpit.enable = true;
@@ -97,6 +107,9 @@ in
     # no graphics card.
     __EGL_VENDOR_LIBRARY_FILENAMES = "${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json";
 
+    # Node.js keeps here what it has compiled. The program starts in half the time with it.
+    NODE_COMPILE_CACHE = "${config.env.DEVENV_STATE}/node";
+
     WSCTL_DATABASE_URL = "postgres:///wsctl?host=${config.env.PGHOST}";
     WSCTL_TEST_DATABASE_URL = "postgres:///wsctl_test?host=${config.env.PGHOST}";
     WSCTL_SECRET_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
@@ -110,12 +123,17 @@ in
     WSCTL_MAIL_FROM = "wsctl@example.com";
   };
 
+  # The tests start what they need besides the database by themselves.
+  processes.mailpit.start.enable = !config.devenv.isTesting;
+
   processes.vite = {
+    start.enable = !config.devenv.isTesting;
     exec = "exec pnpm vite --port ${toString vite} --strictPort";
     ports.http.allocate = 5173;
   };
 
   processes.wsctl = {
+    start.enable = !config.devenv.isTesting;
     exec = ''
       pnpm wsctl migrate
       WSCTL_PORT=${toString http} WSCTL_VITE_URL=http://localhost:${toString vite} exec pnpm dev

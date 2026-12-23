@@ -92,6 +92,8 @@ const connected = Effect.fnUntraced(function* (server: SftpTarget, privateKey: R
       readyTimeout: 30_000,
     });
   });
+  // Each request waits for the answer to the one before it. TCP would keep the end of a request until then as well.
+  client.setNoDelay(true);
   return { ask, ended, sftp: yield* ask<SFTPWrapper>((done) => client.sftp(done)) };
 });
 type Session = Effect.Success<ReturnType<typeof connected>>;

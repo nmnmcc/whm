@@ -14,7 +14,7 @@ updates:
       - dependency-name: "@electric-sql/pglite"
         versions: [">=0.6"]
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /.github/actions/*]
     schedule:
       interval: weekly
   - package-ecosystem: docker
