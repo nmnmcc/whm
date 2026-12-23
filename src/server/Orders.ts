@@ -826,7 +826,8 @@ export const attribute = Effect.fn("Orders.attribute")(function* (
   const services = Array.filter(order.services, ({ parentId }) => parentId === null);
   const gained = yield* Affiliates.attribute(Array.map(services, Struct.get("id")), affiliate?.id ?? null);
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "paid") {
-    yield* Affiliates.earnFrom(yield* Ledger.invoiceOf(order.invoice.id), gained);
+    const invoice = yield* Ledger.invoiceOf(order.invoice.id);
+    yield* Effect.forEach(gained, (service) => Affiliates.earn(invoice, service), { discard: true });
   }
   yield* auditAccount(
     affiliate === null

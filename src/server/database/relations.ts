@@ -280,6 +280,7 @@ export const relations = defineRelations(schema, (r) => ({
     cancelRequests: r.many.cancelRequests(),
     referral: r.one.referrals({ from: r.services.id, to: r.referrals.serviceId }),
     upgrades: r.many.upgrades(),
+    lines: r.many.invoiceItems(),
   },
   upgrades: {
     service: r.one.services({ from: r.upgrades.serviceId, to: r.services.id, optional: false }),

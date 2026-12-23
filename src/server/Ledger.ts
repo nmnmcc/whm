@@ -10,7 +10,7 @@
  * Nothing else writes entries.
  */
 import { eq } from "drizzle-orm";
-import { Array, Context, Effect, Option, pipe, Struct } from "effect";
+import { Array, Context, Effect, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type CalendarDate, max } from "#domain/CalendarDate";
@@ -19,6 +19,7 @@ import type { CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
 import type { InvoiceId, TransactionId } from "#domain/Ids";
 import { inDecimals, type Money } from "#domain/Money";
+import * as Tax from "#domain/Tax";
 import type { CountryCode, CurrencyCode } from "#domain/Text";
 
 import { Actor, adminId } from "./Actor.ts";
@@ -83,7 +84,7 @@ export class Delivery extends Context.Service<
   {
     /** Gives a customer what a paid invoice was for. One that is paid for the second time gives nothing twice. */
     readonly deliver: Delivering;
-    /** Makes the time that an invoice was for due again, as its payment turned out to be none. */
+    /** Takes back what a paid invoice has given, as its payment turned out to be none. */
     readonly retract: Delivering;
   }
 >()("wsctl/server/Delivery") {}
@@ -636,6 +637,25 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
 });
 
 /**
+ * What has to be paid of an invoice for what it delivers. What debit notes add
+ * delivers nothing, so what was delivered stays if only that is unpaid.
+ */
+const deliveredFor = (invoice: Invoice): Amount.Amount => {
+  const policy = Corrections.policyOf(invoice);
+  const added = Array.map(invoice.corrections, ({ id }) =>
+    Tax.compute(
+      policy,
+      pipe(
+        Corrections.billedOf(invoice),
+        Array.filter(({ correctionId }) => correctionId === id),
+        Array.map((item) => ({ amount: restOf(item), taxable: item.taxable })),
+      ),
+    ),
+  );
+  return Amount.subtract(invoice.payable, Amount.sumAll(Array.map(added, Struct.get("total"))));
+};
+
+/**
  * Takes from an invoice what it got of a payment that never was one. If it
  * was paid, the customer owes it again.
  */
@@ -660,14 +680,18 @@ const retake = Effect.fnUntraced(function* (
     reference: payment.reference,
   });
   const struck = yield* again(whole);
-  if (struck.status !== "paid" || balanceOf(struck) <= 0) return yield* settle(struck, "Overpaid");
-  yield* writer
-    .update(tables.invoices)
-    .set({ status: "unpaid", paidOn: null })
-    .where(eq(tables.invoices.id, struck.id));
-  const { retract } = yield* Delivery;
-  yield* retract(struck);
-  return yield* reopen(struck, max(struck.dueOn, today));
+  const isDelivered = Predicate.isNotNull(struck.paidOn);
+  if (!isDelivered || balanceOf(struck) <= 0) return yield* settle(struck, "Overpaid");
+  if (heldBy(struck) < deliveredFor(struck)) {
+    yield* writer
+      .update(tables.invoices)
+      .set({ status: "unpaid", paidOn: null })
+      .where(eq(tables.invoices.id, struck.id));
+    const { retract } = yield* Delivery;
+    yield* retract(struck);
+  }
+  const due = max(struck.dueOn, today);
+  return yield* struck.status === "paid" ? reopen(struck, due) : extend(struck, due);
 });
 
 /** Takes back what no invoice got of money that never moved. */

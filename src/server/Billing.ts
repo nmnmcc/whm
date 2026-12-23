@@ -327,6 +327,18 @@ const rebill = Effect.fnUntraced(function* (line: Invoices.Item, withdrawn: Read
   if (Predicate.isNotNull(domainExtraId)) yield* DomainExtras.dropped(domainExtraId, line, withdrawn);
 });
 
+/** Takes back the time that lines have paid for which were withdrawn. */
+export const dueAgain = (lines: ReadonlyArray<Invoices.Item>) =>
+  Effect.forEach(
+    covering(lines),
+    Effect.fnUntraced(function* (line) {
+      const { domainId, serviceId } = line;
+      if (Predicate.isNotNull(serviceId)) yield* Services.retract(serviceId, [line]);
+      if (Predicate.isNotNull(domainId)) yield* Domains.retract(domainId, [line]);
+    }),
+    { discard: true },
+  );
+
 /** Has everything billed again whose lines were withdrawn. */
 export const rebillAll = (lines: ReadonlyArray<Invoices.Item>) =>
   Effect.andThen(
@@ -363,7 +375,11 @@ const fateOf = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Item>,
 });
 
 const decided = (lines: ReadonlyArray<Invoices.Item>, fate: "waived" | "withdrawn") =>
-  fate === "waived" ? Effect.forEach(covering(lines), give, { discard: true }) : rebillAll(lines);
+  Effect.andThen(
+    fate === "waived" ? Effect.forEach(covering(lines), give, { discard: true }) : rebillAll(lines),
+    // Nothing is left to be paid of what has no time.
+    Services.relieve(Array.filter(lines, (line) => !coversTime(line))),
+  );
 
 /** Withdraws an invoice that is not paid. */
 export const cancel = Effect.fn("Billing.cancel")(function* (id: InvoiceId, { reason, time }: Withdrawal) {
@@ -407,10 +423,7 @@ export const credit = Effect.fn("Billing.credit")(function* (
   const fate = yield* fateOf(whole, time);
   const correctionId = yield* Corrections.credit(invoice, taken, reason, fate);
   yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
-  if (invoice.status === "paid" && fate === "withdrawn") {
-    const { retract } = yield* Ledger.Delivery;
-    yield* retract({ ...invoice, items: whole });
-  }
+  if (invoice.status === "paid" && fate === "withdrawn") yield* dueAgain(whole);
   yield* decided(whole, fate);
   if (notify) yield* Invoices.announce("CreditNoteIssued", correctionId);
   return correctionId;

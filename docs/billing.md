@@ -630,13 +630,16 @@ A service is suspended when
 - neither the customer nor the group is marked as **Never suspended for not paying**, nor the service as **Never suspend it
   for not paying**, or with a day until which it is not suspended.
 
+What has no time of its own counts from the day by which its invoice is due: a service that is paid for once, and a change of
+plan that was made and whose payment [was taken back](#what-comes-back-with-a-payment). The service is suspended for either.
+
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
 lifted by staff. An overdue notice says how many days the invoice is late, which notice it is, and on which day the first
 service on it is suspended, if one will be. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
 **Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due
-date**. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
+date**, or after that day of the invoice. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
 the suspension.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
@@ -814,9 +817,24 @@ What a refund does to the invoice depends on what was paid:
 **A refund ends nothing**: the service goes on until you end it.
 
 A payment that was none, such as one that was entered at the wrong invoice or that the bank has called back, is not a refund.
-**Take out of the books** on the page of the transaction books it out again, and its invoices are unpaid as they were before. The
-time that they were for counts as unpaid, and credit that came of it is taken back. What staff entered by mistake disappears from
-the reports of its day. What a payment provider told counts as gone today.
+**Take out of the books** on the page of the transaction books it out again, and its invoices are unpaid as they were before.
+Credit that came of it is taken back. What staff entered by mistake disappears from the reports of its day. What a payment
+provider told counts as gone today.
+
+### What comes back with a payment
+
+With a payment that is taken out of the books, wsctl takes back what the payment brought:
+
+| What was paid for           | What becomes of it                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| Time of a service or domain | It is due again from the day on which it began. A paid instalment is open again.     |
+| A service that is paid once | It goes on, and is suspended if its invoice stays unpaid.                            |
+| A change of plan or options | It stays as it was made, and the service is suspended if its invoice stays unpaid.   |
+| An extra of a domain        | It is switched off until it is paid.                                                 |
+| What a debit note asked for | It is owed again. What the invoice was for stays, as long as the rest of it is paid. |
+
+If the invoice is paid after all, everything goes on as before, and nothing is given or billed twice. Until a change of plan is
+paid for, the plan cannot be changed again. If you give the change away with a credit note, the service runs again.
 
 ## Disputes and payments taken back
 

@@ -569,15 +569,33 @@ const endings = part({
   act: ({ id }) => provision(id, "terminateOnDay"),
 });
 
+/**
+ * What is true of a service that nobody has paid for since so many days, or for
+ * what it has besides its time (see `Services.lateSince`).
+ */
+const unpaidFor = (after: number, today: CalendarDate.CalendarDate) => {
+  const since = { lt: today, lte: CalendarDate.addDays(today, -after) };
+  const isOwed = { standing: "billed", invoice: { status: "unpaid", dueOn: since } } as const;
+  return {
+    OR: [
+      { nextDue: since },
+      { nextDue: { isNull: true }, lines: { kind: "service", ...isOwed } } as const,
+      { upgrades: { applied: true, lines: isOwed } },
+    ],
+  };
+};
+
 const suspensions = part({
   find: onlyIf(
     ({ settings }) => settings.suspendAfter,
     (after, { today }) => {
       const isLate = {
         status: { in: [...BilledServiceStatus.literals] },
-        nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) },
         overdueExempt: false,
-        OR: [{ spareUntil: { isNull: true } } as const, { spareUntil: { lt: today } } as const],
+        AND: [
+          unpaidFor(after, today),
+          { OR: [{ spareUntil: { isNull: true } } as const, { spareUntil: { lt: today } }] },
+        ],
       };
       return Database.use(({ read }) =>
         read.query.services.findMany({
@@ -610,7 +628,7 @@ const terminations = part({
         const { read } = yield* Database;
         const services = yield* read.query.services.findMany({
           columns: { id: true, suspension: true },
-          where: { status: "suspended", nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) } },
+          where: { status: "suspended", ...unpaidFor(after, today) },
         });
         // Staff decide about what staff have suspended.
         return Array.filter(services, ({ suspension }) => suspension?._tag === "Overdue");

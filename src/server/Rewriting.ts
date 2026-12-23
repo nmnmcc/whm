@@ -52,11 +52,10 @@ const subjectOf = ({ periodEnd, periodStart, ...item }: Invoices.Item) => ({
  */
 const giveUp = Effect.fnUntraced(function* (invoice: Ledger.Invoice, reason: string) {
   if (invoice.status === "paid") {
-    const { retract } = yield* Ledger.Delivery;
     const correctionId = yield* Corrections.creditAll(invoice, reason, "withdrawn");
     yield* Invoices.announce("CreditNoteIssued", correctionId);
     yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
-    yield* retract(invoice);
+    yield* Billing.dueAgain(Corrections.billedOf(invoice));
   } else {
     yield* Invoices.withdraw(invoice, "withdrawn", reason);
   }

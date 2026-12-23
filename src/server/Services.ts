@@ -1,6 +1,6 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
-import { and, eq, getColumns, inArray, or } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Struct, Schema } from "effect";
+import { and, eq, getColumns, or } from "drizzle-orm";
+import { Array, Effect, Option, Predicate, Result, Struct, Schema } from "effect";
 
 import { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -179,34 +179,60 @@ const isPaidInFull = ({ completesOn, nextDue }: Pick<Dates, "completesOn" | "nex
 export const runningStatus = (service: Pick<Dates, "completesOn" | "nextDue">) =>
   isPaidInFull(service) ? ("completed" as const) : ("active" as const);
 
-/** Lifts the suspension of the service that an add-on is for, if nothing is owed any more. */
-const release = Effect.fnUntraced(function* ({ parentId }: Pick<Service, "parentId">) {
-  if (Predicate.isNull(parentId)) return;
-  if (isSuspendedOverdue(yield* serviceFrom(parentId))) yield* provision(parentId, "unsuspendPaid");
+/**
+ * Lifts the suspension of a service, and of the one that it is an add-on for,
+ * if they were suspended for a debt. Whether they owe nothing any more is
+ * looked at when the panel is asked.
+ */
+const release = Effect.fnUntraced(function* (service: Service) {
+  const { settings } = yield* Office;
+  if (!settings.unsuspendWhenPaid) return;
+  const parents = Predicate.isNull(service.parentId) ? [] : [yield* serviceFrom(service.parentId)];
+  yield* Effect.forEach(
+    Array.filter([service, ...parents], isSuspendedOverdue),
+    ({ id }) => provision(id, "unsuspendPaid"),
+    { discard: true },
+  );
+});
+
+/** Has services run again that were suspended for lines alone which nobody has to pay any more. */
+export const relieve = Effect.fn("Services.relieve")(function* (lines: ReadonlyArray<Invoices.Item>) {
+  const { read } = yield* Database;
+  const named = <A>(of: (line: Invoices.Item) => A | null) =>
+    Array.filterMap(lines, (line) => Result.fromNullishOr(of(line), () => undefined));
+  const found = yield* read.query.services.findMany({
+    where: {
+      OR: [
+        { id: { in: named(({ serviceId }) => serviceId) } },
+        { upgrades: { id: { in: named(({ upgradeId }) => upgradeId) } } },
+      ],
+    },
+  });
+  yield* Effect.forEach(found, release, { discard: true });
+});
+
+/** Gives a service the time that is paid for. Answers whether that reaches until today, which it does if it has no time. */
+const giveTime = Effect.fnUntraced(function* ({ anchorDay, completesOn, id, nextDue, nextInvoice, status }: Service) {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  if (Predicate.isNull(nextDue) || Predicate.isNull(nextInvoice)) return true;
+  const lines = yield* read.query.invoiceItems.findMany({
+    where: { serviceId: id, kind: "service", ...Invoices.settled },
+  });
+  const days = Invoices.advance({ nextDue, nextInvoice }, lines);
+  const isCompleted = isPaidInFull({ completesOn, nextDue: days.nextDue });
+  yield* update(id, {
+    ...days,
+    anchorDay: Cycle.anchorFrom(days.nextDue, anchorDay),
+    ...(isCompleted && status === "active" ? { status: "completed" } : {}),
+  });
+  return isCompleted || !CalendarDate.isBefore(days.nextDue, today);
 });
 
 /** Gives a service the time that is paid for, and sets it up or lifts its suspension if that waited for the money. */
 export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
-  const { read } = yield* Database;
-  const { settings, today } = yield* Office;
-  const { completesOn, nextDue, nextInvoice, ...service } = yield* serviceFrom(id);
-  if (Predicate.isNotNull(nextDue) && Predicate.isNotNull(nextInvoice)) {
-    const lines = yield* read.query.invoiceItems.findMany({
-      where: { serviceId: id, kind: "service", ...Invoices.settled },
-    });
-    const days = Invoices.advance({ nextDue, nextInvoice }, lines);
-    const isCompleted = isPaidInFull({ completesOn, nextDue: days.nextDue });
-    yield* update(id, {
-      ...days,
-      anchorDay: Cycle.anchorFrom(days.nextDue, service.anchorDay),
-      ...(isCompleted && service.status === "active" ? { status: "completed" } : {}),
-    });
-    const isCurrent = isCompleted || !CalendarDate.isBefore(days.nextDue, today);
-    if (isCurrent && settings.unsuspendWhenPaid) {
-      if (isSuspendedOverdue(service)) yield* provision(id, "unsuspendPaid");
-      yield* release(service);
-    }
-  }
+  const service = yield* serviceFrom(id);
+  if (yield* giveTime(service)) yield* release(service);
   const product = yield* productOf(service);
   if (
     service.status === "pending" &&
@@ -217,25 +243,38 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
   }
 });
 
-/** The unpaid lines about a service: its own, and those of upgrades that wait for payment. */
+/** The unpaid lines about a service: its own, and those of its upgrades, with whether these were made already. */
 export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: ServiceId) {
   const { read } = yield* Database;
   const { invoiceItems: items, invoices, upgrades } = tables;
   return yield* read
-    .select({ ...getColumns(items), hold: invoices.hold })
+    .select({ ...getColumns(items), dueOn: invoices.dueOn, hold: invoices.hold, applied: upgrades.applied })
     .from(items)
     .innerJoin(invoices, eq(invoices.id, items.invoiceId))
+    .leftJoin(upgrades, eq(upgrades.id, items.upgradeId))
     .where(
       and(
         eq(invoices.status, "unpaid"),
         eq(items.standing, "billed"),
-        or(
-          eq(items.serviceId, id),
-          inArray(items.upgradeId, read.select({ id: upgrades.id }).from(upgrades).where(eq(upgrades.serviceId, id))),
-        ),
+        or(eq(items.serviceId, id), eq(upgrades.serviceId, id)),
       ),
     );
 });
+type Unpaid = Effect.Success<ReturnType<typeof unpaidLines>>[number];
+
+/** Whether a line is for a change that the service has already. */
+export const isMade = ({ applied }: Pick<Unpaid, "applied">): boolean => applied === true;
+
+/**
+ * Since when a line of an unpaid invoice is late, if the service has what it is
+ * for. The time of a service is late since the day up to which that is paid.
+ * What has no time of its own, such as a service that is paid for once or a
+ * change that was made, is late when its invoice is.
+ */
+export const lateSince = (
+  { nextDue }: Pick<Service, "nextDue">,
+  { applied, dueOn, kind }: Pick<Unpaid, "applied" | "dueOn" | "kind">,
+): CalendarDate.CalendarDate | null => (kind === "service" ? (nextDue ?? dueOn) : isMade({ applied }) ? dueOn : null);
 
 /**
  * The day on which the daily work suspends the first service of an unpaid
@@ -243,8 +282,9 @@ export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: Serv
  */
 export const suspensionFor = Effect.fn("Services.suspensionFor")(function* ({
   customerId,
+  dueOn,
   id,
-}: Pick<typeof tables.invoices.$inferSelect, "customerId" | "id">) {
+}: Pick<typeof tables.invoices.$inferSelect, "customerId" | "dueOn" | "id">) {
   const { read } = yield* Database;
   const {
     settings: { suspendAfter },
@@ -253,19 +293,17 @@ export const suspensionFor = Effect.fn("Services.suspensionFor")(function* ({
   const customer = yield* known(read.query.customers.findFirst({ where: { id: customerId } }));
   if (Predicate.isNull(suspendAfter) || (yield* termsOf(customer)).overdueExempt) return null;
   const lines = yield* read.query.invoiceItems.findMany({
-    where: {
-      invoiceId: id,
-      kind: "service",
-      standing: "billed",
-      service: { status: "active", overdueExempt: false, nextDue: { isNotNull: true } },
-    },
-    with: { service: { columns: { nextDue: true, spareUntil: true } } },
+    where: { invoiceId: id, standing: "billed" },
+    with: { service: true, upgrade: { with: { service: true } } },
   });
-  const days = Array.flatMap(lines, ({ service }) => {
-    if (Predicate.isNullish(service?.nextDue)) return [];
-    const { nextDue, spareUntil } = service;
+  const days = Array.flatMap(lines, ({ kind, service: own, upgrade }) => {
+    const service = own ?? upgrade?.service;
+    if (service?.status !== "active" || service.overdueExempt) return [];
+    const { spareUntil } = service;
+    const since = lateSince(service, { applied: upgrade?.applied ?? null, dueOn, kind });
+    if (Predicate.isNull(since)) return [];
     // On the day itself nobody is late yet, and on the last day that a service is spared it still runs.
-    const late = CalendarDate.addDays(nextDue, Math.max(1, suspendAfter));
+    const late = CalendarDate.addDays(since, Math.max(1, suspendAfter));
     return [Predicate.isNull(spareUntil) ? late : CalendarDate.max(late, CalendarDate.addDays(spareUntil, 1))];
   });
   return Array.isReadonlyArrayNonEmpty(days)
@@ -273,13 +311,13 @@ export const suspensionFor = Effect.fn("Services.suspensionFor")(function* ({
     : null;
 });
 
-/** The day up to which something is paid for, if what lines have paid for turns out to be unpaid. */
-const dueAgain = (nextDue: CalendarDate.CalendarDate | null, lines: ReadonlyArray<Invoices.Item>) =>
-  Predicate.isNull(nextDue) ? {} : { nextDue: Invoices.resumeAt(nextDue, lines) };
-
-/** Takes back the time that lines were to pay for. */
-export const retract = ({ id, nextDue }: Pick<Service, "id" | "nextDue">, lines: ReadonlyArray<Invoices.Item>) =>
-  update(id, dueAgain(nextDue, lines));
+/** Takes back the time that lines were to pay for. What is paid for once has none, and is owed for with its invoice. */
+export const retract = Effect.fn("Services.retract")(function* (id: ServiceId, lines: ReadonlyArray<Invoices.Item>) {
+  const { completesOn, nextDue, status } = yield* serviceFrom(id);
+  if (Predicate.isNull(nextDue)) return;
+  const dates = { completesOn, nextDue: Invoices.resumeAt(nextDue, lines) };
+  yield* update(id, { ...dates, ...(isRunningService(status) ? { status: runningStatus(dates) } : {}) });
+});
 
 /** Has a service billed again from the first day of the lines that were withdrawn. */
 export const rebill = ({ id, nextInvoice }: Pick<Service, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
@@ -304,7 +342,9 @@ export const requireChangeable = Effect.fn("Services.requireChangeable")(functio
   const request = yield* read.query.cancelRequests.findFirst({ where: { serviceId: { in: ids }, done: false } });
   if (request !== undefined) return yield* refuse("cancel_requests_one_open");
   const unpaid = yield* unpaidLines(service.id);
-  return Array.some(unpaid, ({ kind }) => kind === "service") ? yield* refuse("invoice_renewal_exists") : undefined;
+  return Array.some(unpaid, (line) => line.kind === "service" || isMade(line))
+    ? yield* refuse("invoice_renewal_exists")
+    : undefined;
 });
 
 /** The registration of the domain of a service, if its customer has that here too. */

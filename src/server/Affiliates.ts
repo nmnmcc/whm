@@ -18,7 +18,7 @@ import type {
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
-import type { AffiliateId, CommissionId, CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
+import type { AffiliateId, CommissionId, CustomerId, ServiceId } from "#domain/Ids";
 import { convert } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { type Span, usualSpans } from "#domain/Spans";
@@ -79,14 +79,16 @@ export const refer = Effect.fn("Affiliates.refer")(function* (affiliateId: Affil
 });
 
 /**
- * Gives the affiliate who brought a service the commission on a payment for
- * it, in the currency of the affiliate. Renewals earn only if that was agreed.
+ * Gives the affiliate who brought a service the commission on what is left of
+ * its lines on a paid invoice, in the currency of the affiliate. Renewals earn
+ * only if that was agreed.
  */
 export const earn = Effect.fn("Affiliates.earn")(function* (
-  invoiceId: InvoiceId,
+  invoice: Pick<Ledger.Invoice, "id" | "items">,
   serviceId: ServiceId,
-  price: Amount.Amount,
 ) {
+  const lines = Array.filter(billedOf(invoice), (item) => item.serviceId === serviceId);
+  const price = Amount.sumAll(Array.map(lines, restOf));
   const writer = yield* Writer;
   const { customer, currency } = yield* Account;
   const { settings, today } = yield* Office;
@@ -108,28 +110,12 @@ export const earn = Effect.fn("Affiliates.earn")(function* (
       .values({
         affiliateId: affiliate.id,
         referralId: referral.id,
-        invoiceId,
+        invoiceId: invoice.id,
         amount,
         maturesOn: CalendarDate.addDays(today, settings.commissionMaturesAfter),
       })
       // An invoice that is paid for the second time earns nothing more.
       .onConflictDoNothing()
-  );
-});
-
-/** Gives the affiliates who brought services of a paid invoice their commissions, for what is left of their lines. */
-export const earnFrom = Effect.fn("Affiliates.earnFrom")(function* (
-  invoice: Pick<Ledger.Invoice, "id" | "items">,
-  services: ReadonlyArray<ServiceId>,
-) {
-  const items = billedOf(invoice);
-  yield* Effect.forEach(
-    services,
-    (service) => {
-      const own = Array.filter(items, ({ serviceId }) => serviceId === service);
-      return earn(invoice.id, service, Amount.sumAll(Array.map(own, restOf)));
-    },
-    { discard: true },
   );
 });
 
