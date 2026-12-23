@@ -349,6 +349,10 @@ export type TicketEntry = typeof TicketEntry.Type;
 export const TicketTurn = Schema.Literals(["yours", "open", "closed"]);
 export type TicketTurn = typeof TicketTurn.Type;
 
+/** Or every ticket in which somebody still has to say something. */
+export const TicketTurns = Schema.Union([TicketTurn, Schema.Literal("pending")]);
+export type TicketTurns = typeof TicketTurns.Type;
+
 const ownSearch = {
   /** Words from a subject or from the messages, or a number. */
   search: Schema.optionalKey(OptionalLine),
@@ -357,7 +361,7 @@ const ownSearch = {
 /** Which of their tickets customers look at. */
 export const OwnTicketFilter = Schema.Struct({
   ...ownSearch,
-  turn: Schema.optionalKey(TicketTurn),
+  turn: Schema.optionalKey(TicketTurns),
   before: Schema.optionalKey(TicketId),
 });
 export type OwnTicketFilter = typeof OwnTicketFilter.Type;

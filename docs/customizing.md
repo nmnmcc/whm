@@ -53,8 +53,7 @@ Each text can be written in several languages. A visitor reads theirs, or else t
 Each of your product groups has its lowest price there. Prices of different cycles are compared by what they come to in a month.
 What is free, sold out or, next to something that is paid again and again, paid only once does not count.
 
-Customers who are signed in see [what waits for them](billing.md#what-waits-for-a-customer) there instead, and below it their
-services, their tickets and the news.
+Customers who are signed in see [an overview of what they have](billing.md#the-first-page-of-customers) there instead.
 
 ## Plans side by side
 

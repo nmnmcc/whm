@@ -9,7 +9,7 @@ import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
 import { CartProduct, CartRenewal, KeptDomain, saidLast } from "#domain/Cart";
-import { DomainId, ServiceId } from "#domain/Ids";
+import { DomainId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
 import { FoundText } from "#domain/Translated";
@@ -32,10 +32,6 @@ export type Item = typeof Item.Type;
 /** A domain of the customer that is renewed. The cart can name it also when nobody is signed in. */
 export const Renewal = Schema.Struct({ ...CartRenewal.fields, name: HostName });
 export type Renewal = typeof Renewal.Type;
-
-/** A service of the customer that is renewed before it is due, by the name that it has. */
-export const RenewedService = Schema.Struct({ id: ServiceId, name: Schema.String });
-export type RenewedService = typeof RenewedService.Type;
 
 /** Who brought the customer. After a while it does not count any more. */
 const Referral = Schema.Struct({ code: Line, until: Schema.DateTimeUtc });
@@ -61,7 +57,6 @@ export const Contents = Schema.Struct({
   items: fitting(Item),
   domains: fitting(KeptDomain),
   renewals: fitting(Renewal),
-  renewedServices: fitting(RenewedService),
   promotion: fittingOrNone(PromotionCode),
   referral: fittingOrNone(Referral),
 });
@@ -71,7 +66,6 @@ export const empty: Contents = {
   items: [],
   domains: [],
   renewals: [],
-  renewedServices: [],
   promotion: null,
   referral: null,
 };
@@ -82,8 +76,6 @@ export const Change = UiSchema.TaggedEnum({
   ItemRemoved: { item: Item },
   DomainRemoved: { name: HostName },
   RenewalRemoved: { domainId: DomainId },
-  ServicesRenewed: { services: Schema.Array(RenewedService) },
-  RenewedServiceRemoved: { id: ServiceId },
   PromotionChosen: { promotion: Schema.NullOr(PromotionCode) },
   Referred: { referral: Referral },
   Ordered: {},
@@ -123,17 +115,6 @@ export const changed = (contents: Contents, change: Change): Contents =>
     RenewalRemoved: ({ domainId }) => ({
       ...contents,
       renewals: Array.filter(contents.renewals, (renewal) => renewal.domainId !== domainId),
-    }),
-    ServicesRenewed: ({ services }) => ({
-      ...contents,
-      renewedServices: Array.dedupeWith(
-        [...contents.renewedServices, ...services],
-        (one, other) => one.id === other.id,
-      ),
-    }),
-    RenewedServiceRemoved: ({ id }) => ({
-      ...contents,
-      renewedServices: Array.filter(contents.renewedServices, (renewed) => renewed.id !== id),
     }),
     PromotionChosen: ({ promotion }) => ({ ...contents, promotion }),
     Referred: ({ referral }) => ({ ...contents, referral }),
@@ -208,5 +189,5 @@ export const changing = (change: Change) => Message.Changed({ change });
 export const renewedOf = (renewals: ReadonlyArray<Renewal>): ReadonlyArray<CartRenewal> =>
   Array.map(renewals, Struct.omit(["name"]));
 
-export const countOf = ({ domains, items, renewals, renewedServices }: Contents): number =>
-  items.length + domains.length + renewals.length + renewedServices.length;
+export const countOf = ({ domains, items, renewals }: Contents): number =>
+  items.length + domains.length + renewals.length;

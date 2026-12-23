@@ -2,7 +2,9 @@
 import { Array, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { List } from "#components/List";
 import { Part } from "#components/Record";
+import { Several } from "#components/Several";
 import { Status } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
@@ -14,9 +16,7 @@ import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 
 import { CustomerLink, OrderLink, type Reader, serviceTitle } from "../../Links.ts";
-import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
-import { Several } from "../../Several.ts";
 
 export interface Reads {
   readonly words: Wording;
@@ -126,9 +126,8 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
     Several(
       h,
       words,
-      texts,
       { rows: items, name: ({ name }) => name, actions: false },
-      List(h, words, texts, {
+      List(h, words, {
         label: own.items,
         rows: items,
         name: ({ name }) => name,

@@ -29,6 +29,7 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
     list: ({ query }) => readOwn(Orders.list(query)),
     place: ({ payload }) =>
       Store.confirm(payload.cart).pipe(Effect.andThen(changeOwn(Orders.place(payload))), Effect.map(told)),
+    renew: ({ payload }) => Effect.map(changeOwn(Orders.renew(payload)), told),
     get: ({ params }) => readOwn(Orders.view(params.id)),
     tellPaid: () => changeOwn(Orders.tellPaid),
   }),

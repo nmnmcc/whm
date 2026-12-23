@@ -13,6 +13,7 @@ import * as Holdings from "../Holdings.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
 import { inquiry, ofAccount, operation } from "../Operation.ts";
+import * as OwnServices from "../OwnServices.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Services from "../Services.ts";
@@ -24,7 +25,7 @@ import { explained, wished } from "./Elsewhere.ts";
 
 export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => readOwn(Services.list(query)),
+    list: ({ query }) => readOwn(OwnServices.list(query)),
     get: ({ params }) => readOwn(Services.view(params.id)),
     renewals: ({ query }) => readOwn(Renewals.offers(query)),
     issues: ({ query }) => readOwn(Network.issuesOfServices(query.language)),
@@ -39,6 +40,8 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
           ? Effect.fail(new NotFound())
           : changeOwn(Services.requestCancellation(params.id, payload)),
       ),
+
+    withdrawCancellation: ({ params }) => changeOwn(Services.dismissCancellation(params.id)),
 
     abilities: ({ params: { id } }) => own((customerId) => Provisioning.abilities({ customerId, id })),
     usage: ({ params: { id } }) => wished((customerId) => Provisioning.usage({ customerId, id })),

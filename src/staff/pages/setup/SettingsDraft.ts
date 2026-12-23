@@ -85,7 +85,7 @@ export const SettingsDraft = Html.component({
     },
     view: (h, { chosen, note }) => {
       const { texts, visit, words } = h.reads;
-      const { sales, settings, setup, titles } = texts;
+      const { settings, setup, titles } = texts;
       const { versions: own } = setup;
       const { common } = words.messages;
       const { count, number } = words.format;
@@ -195,7 +195,6 @@ export const SettingsDraft = Html.component({
                       key: (rule) => rule,
                       choosing: {
                         chosen: ready,
-                        texts: sales.several,
                         name: (rule) => settings.setting[rule].label,
                         isOff,
                         onChosen: (some) => Message.Chose({ rules: some }),

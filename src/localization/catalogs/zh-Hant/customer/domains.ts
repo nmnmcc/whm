@@ -42,13 +42,9 @@ export const domains: CustomerTexts["domains"] = {
     consequence: "到期後網站與郵件停止，網域可由他人註冊",
   },
   renewals: {
-    now: "續費",
     term: "期限",
-    none: "沒有可續費的網域",
     until: (day) => `至 ${day}`,
-    from: (day) => `${day}起`,
     withFee: (fee) => `含過期費用 ${fee}`,
-    more: "最先到期",
   },
   extras: {
     title: "附加服務",

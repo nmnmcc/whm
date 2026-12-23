@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { LineItem } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { opening, opensBeside, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Status, Facts, Moment } from "#components/Show";
@@ -15,7 +16,6 @@ import type { DailyPlan, DailyTask } from "#domain/DailyWork";
 import { DailyRunId } from "#domain/Ids";
 
 import { outside } from "../../Client.ts";
-import { opening, opensBeside, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

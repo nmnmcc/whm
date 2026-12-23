@@ -6,7 +6,7 @@ import { CorrectionEntry, CorrectionFilter } from "../Corrections.ts";
 import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
-import { InvoiceEntry, InvoiceFilter, InvoiceView, JointPaymentView } from "../Invoices.ts";
+import { InvoiceEntry, InvoiceFilter, InvoiceView, JointPaymentView, Owed } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import {
@@ -31,6 +31,8 @@ export class BillingApi extends HttpApiGroup.make("billing")
   .add(
     /** The invoices of the account, the newest first. */
     HttpApiEndpoint.get("invoices", "/invoices", { query: InvoiceFilter, success: Page(InvoiceEntry), error }),
+    /** What is to be paid, with what is charged by itself and when, and what is suspended if nobody pays. */
+    HttpApiEndpoint.get("owed", "/owed-invoices", { success: Owed, error }),
     /** An invoice with its lines, its payments, and the ways to pay it. */
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: InvoiceView, error }),
     /** The credit notes and debit notes to them. */

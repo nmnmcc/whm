@@ -10,6 +10,7 @@ import { Leave } from "#components/Leave";
 import { Lines } from "#components/Lines";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Panes } from "#components/Panes";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Empty, Moment, Pager } from "#components/Show";
 import { Table } from "#components/Table";
@@ -20,7 +21,6 @@ import type { SettingsForm } from "#domain/Settings";
 import { RuleName, type SettingsVersion, VersionNumber } from "#domain/SettingsVersions";
 
 import { queries } from "../../Client.ts";
-import { Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -111,7 +111,7 @@ const Version = Html.component({
     view: (h, { chosen }) => {
       const { texts, visit, words } = h.reads;
       const { current, number } = h.props;
-      const { sales, settings, setup } = texts;
+      const { settings, setup } = texts;
       const { versions: own } = setup;
       const { format } = words;
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
@@ -162,7 +162,6 @@ const Version = Html.component({
                 key: (rule) => rule,
                 choosing: {
                   chosen,
-                  texts: sales.several,
                   name: (rule) => settings.setting[rule].label,
                   isOff,
                   onChosen: (some) => Message.Chose({ rules: some }),

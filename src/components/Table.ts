@@ -27,7 +27,6 @@ export interface Choosing<M, A> {
   readonly onChosen: (rows: ReadonlyArray<A>) => M;
   /** Those that nobody can choose, such as one that is wrong, have a box all the same. */
   readonly isOff?: (row: A) => boolean;
-  readonly texts: { readonly all: string; readonly none: string; readonly choose: (name: string) => string };
   readonly name: (row: A) => string;
 }
 
@@ -38,8 +37,9 @@ type Rows<A> =
 
 const AllChosen = <M, A>(
   h: Html.H<M>,
+  { several }: Wording["messages"]["common"],
   rows: ReadonlyArray<A>,
-  { chosen, isOff = () => false, onChosen, texts }: Choosing<M, A>,
+  { chosen, isOff = () => false, onChosen }: Choosing<M, A>,
 ) => {
   // Some that are chosen may be in another part of the list, and stay so.
   const elsewhere = Array.difference(chosen, rows);
@@ -47,7 +47,7 @@ const AllChosen = <M, A>(
   const open = Array.filter(rows, (row) => !isOff(row));
   const isAll = open.length > 0 && here.length === open.length;
   return BareCheck(h, {
-    label: isAll ? texts.none : texts.all,
+    label: isAll ? several.none : several.all,
     isChecked: isAll,
     isPartly: !isAll && here.length > 0,
     isOff: open.length === 0,
@@ -80,8 +80,8 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
-  // On a narrow screen it stands beside the name of its row. What can be done with the row stands below.
-  const last = Option.getOrUndefined(Array.findLastIndex(all, ({ name }) => name !== null));
+  // On a narrow screen it stands beside the name of its row: what can be done with it, or else what it comes to.
+  const last = all.length - 1;
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
   return empty !== undefined && Array.isReadonlyArrayEmpty(rows)
     ? Empty(h, { ...empty, text: empty.text ?? common.nothing })
@@ -89,7 +89,7 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
         h.table.class("list", isFixed && "list-fixed").children(
           h.thead(
             h.tr(
-              choosing !== undefined && h.td.class("tick").children(AllChosen(h, rows, choosing)),
+              choosing !== undefined && h.td.class("tick").children(AllChosen(h, common, rows, choosing)),
               ...Array.map(all, ({ isNumber, name }, index) =>
                 name === null
                   ? h.td.key(`${index}`)
@@ -111,7 +111,7 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                   choosing !== undefined &&
                     h.td.class("tick").children(
                       BareCheck(h, {
-                        label: choosing.texts.choose(choosing.name(row)),
+                        label: common.several.choose(choosing.name(row)),
                         isChecked: isChosen(row),
                         isOff: choosing.isOff?.(row) ?? false,
                         onToggle: (isChecked) =>

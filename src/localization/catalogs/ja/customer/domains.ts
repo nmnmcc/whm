@@ -42,13 +42,9 @@ export const domains: CustomerTexts["domains"] = {
     consequence: "期限後はサイトとメールが停止し、名前は誰でも登録できます",
   },
   renewals: {
-    now: "更新",
     term: "期間",
-    none: "更新するドメインはありません",
     until: (day) => `${day}まで`,
-    from: (day) => `${day}から`,
     withFee: (fee) => `期限切れ手数料 ${fee} を含む`,
-    more: "期限の近い順",
   },
   extras: {
     title: "追加オプション",

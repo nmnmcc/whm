@@ -77,7 +77,7 @@ const build = (reader: Reader) => {
   const locale = localeOf(reader);
   /** So many of a unit of time, in words. Few pages need them, so that nobody else waits for their making. */
   const lasting =
-    (unit: "day" | "hour" | "month") =>
+    (unit: "day" | "hour" | "month" | "year") =>
     (count: number): string =>
       new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(count);
   const timeZone = DateTime.zoneToString(reader.timeZone);
@@ -163,7 +163,8 @@ const build = (reader: Reader) => {
     /** How long some days are, such as "30 days". */
     days: lasting("day"),
     hours: lasting("hour"),
-    months: lasting("month"),
+    /** How long some months are, in years if they are whole ones, such as "3 months" or "1 year". */
+    months: (count: number): string => (count % 12 === 0 ? lasting("year")(count / 12) : lasting("month")(count)),
     /** A full hour of the day. Only a setting needs it, so that nobody else waits for its making. */
     hour: (hour: number): string =>
       new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour)),
@@ -182,6 +183,15 @@ const build = (reader: Reader) => {
     /** The same where there is little room. */
     monthAndYear: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", ...utc }).format(midnight(day)),
+    /** The months from one day to another, such as "Dec 2026 – Nov 2027". */
+    monthSpan: ({ from, until }: Span): string =>
+      new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", ...utc }).formatRange(
+        midnight(from),
+        midnight(until),
+      ),
+    /** The month that a day is in, in few letters and without the year, where many stand beside each other. */
+    monthInShort: (day: CalendarDate.CalendarDate): string =>
+      new Intl.DateTimeFormat(locale, { month: "short", ...utc }).format(midnight(day)),
     /** The name of the month that a day is in, without the year, such as for the end of a card. */
     monthOfYear: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(midnight(day)),

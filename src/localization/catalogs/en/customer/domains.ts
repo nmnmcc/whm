@@ -44,13 +44,9 @@ export const domains = {
     consequence: "Websites and mail stop at the end; the name becomes free",
   },
   renewals: {
-    now: "Renew",
     term: "Term",
-    none: "No domains to renew",
     until: (day: string) => `Until ${day}`,
-    from: (day: string) => `From ${day}`,
     withFee: (fee: string) => `Including a late fee of ${fee}`,
-    more: "First to expire",
   },
   extras: {
     title: "Extras",

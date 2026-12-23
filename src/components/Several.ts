@@ -9,19 +9,17 @@ import { Component, UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import * as Action from "#components/Action";
-import { Button, IconButton, Look } from "#components/Button";
-import { Doubt } from "#components/Doubt";
-import { explain } from "#components/Failure";
-import type { Sender } from "#components/Form";
-import { told } from "#components/Toasts";
-import type { Wording } from "#components/Words";
 import { Refused } from "#domain/Errors";
 import type { Need } from "#domain/Permission";
 import { Refusals } from "#domain/Several";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { Texts } from "./Texts.ts";
+import * as Action from "./Action.ts";
+import { Button, IconButton, Look } from "./Button.ts";
+import { Doubt } from "./Doubt.ts";
+import { explain } from "./Failure.ts";
+import type { Sender } from "./Form.ts";
+import { told } from "./Toasts.ts";
+import { type Wording, Words } from "./Words.ts";
 
 const Ids = Schema.Array(Schema.String);
 
@@ -57,7 +55,7 @@ const Scope = Html.component({
   }),
   model: Schema.Struct({ chosen: Ids, refused: Message.cases.Worked.fields.refused }),
   message: Message,
-  reads: { texts: Texts },
+  reads: { words: Words },
   shares: {
     key: Chosen,
     value: ({ model, props }) =>
@@ -73,7 +71,7 @@ const Scope = Html.component({
       Worked: ({ refused }) => {
         const next = $.set({ chosen: Array.map(refused, Struct.get("id")), refused });
         return Array.isReadonlyArrayEmpty(refused)
-          ? next.run(back).send(ToastProvider, told($.reads.texts.sales.several.done))
+          ? next.run(back).send(ToastProvider, told($.reads.words.messages.common.several.done))
           : next;
       },
       Cleared: () => $.set({ chosen: [], refused: [] }).run(back),
@@ -105,7 +103,6 @@ export const Several = <
 >(
   h: Html.H<M>,
   words: Wording,
-  { sales: { several: own } }: StaffTexts,
   {
     actions,
     name,
@@ -117,8 +114,9 @@ export const Several = <
     readonly actions: ((chosen: ReadonlyArray<A>) => Actions) | false;
   },
   ...children: Rows
-) =>
-  Scope(h, {
+) => {
+  const { several: own } = words.messages.common;
+  return Scope(h, {
     props: {
       shown: Array.map(rows, (row) => ({ id: row.id, name: name(row) })),
       isOpen: actions !== false && Array.isReadonlyArrayNonEmpty(rows),
@@ -173,6 +171,7 @@ export const Several = <
       );
     },
   });
+};
 
 /** A button in the bar that does something at the server. */
 export const work = <Id extends string, Args, R>(

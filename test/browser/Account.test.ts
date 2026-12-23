@@ -62,11 +62,9 @@ layer(services, {
       const page = yield* opened(context);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/"), { waitUntil: "networkidle" }));
-      const invoices = yield* asked(() => page.locator("main .notice a[href*='/invoices/']").allInnerTexts());
+      const invoices = yield* asked(() => page.locator("main .list th a[href*='/invoices/']").allInnerTexts());
       assert.isAbove(invoices.length, 1);
-      const filled = page.locator("main .button-main");
-      assert.strictEqual(yield* asked(() => filled.count()), 1);
-      yield* asked(() => filled.click());
+      yield* asked(() => page.locator("main a[href$='/joint-payments']").click());
       yield* asked(() => page.waitForURL("**/joint-payments"));
       yield* Effect.forEach(invoices, (number) =>
         asked(() => page.getByRole("checkbox", { name: `${number}:`, checked: true }).waitFor()),
@@ -110,7 +108,7 @@ layer(services, {
       const ticket = "a[href*='/tickets/']";
       yield* asked(() => page.goto(at("/")));
       const line = page
-        .locator("main .brief li")
+        .locator("main .list tr")
         .filter({ has: page.locator(ticket) })
         .first();
       const said = yield* asked(() => line.locator(".status").innerText());

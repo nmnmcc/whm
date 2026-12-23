@@ -86,13 +86,6 @@ export const services: CustomerTexts["services"] = {
     addon: "附加服务",
     available: "可添加",
   },
-  renewals: {
-    title: "续费",
-    empty: "没有可续费的项目",
-    period: "下一周期",
-    all: "全部加入购物车",
-    put: (name: string) => `加入购物车：${name}`,
-  },
   cancel: {
     title: "取消服务",
     kind: "结束时间",

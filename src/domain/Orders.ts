@@ -1,5 +1,5 @@
 /** Orders: how one is placed, what staff do with it, and how customers and staff see them. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { FirstAccount } from "./Accounts.ts";
 import { Amount } from "./Amount.ts";
@@ -14,6 +14,7 @@ import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
 import { ordering } from "./Page.ts";
+import { Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { DomainState } from "./Store.ts";
@@ -33,6 +34,13 @@ export const Placement = Schema.Struct({
   total: Schema.optionalKey(Amount),
 });
 export type Placement = typeof Placement.Type;
+
+/** What a customer renews where it stands, without a cart. */
+export const RenewalOrder = Schema.Struct({
+  ...Struct.pick(Cart.fields, ["renewals", "renewedServices"]),
+  total: Placement.fields.total,
+});
+export type RenewalOrder = typeof RenewalOrder.Type;
 
 /** An order of somebody who has no account yet. The account is made with it, and there is none without the order. */
 export const FirstOrder = Schema.Struct({ account: FirstAccount, order: Placement });
@@ -107,15 +115,17 @@ export type OrderLabel = typeof OrderLabel.Type;
 /** The customer who has brought an order as an affiliate. */
 export const Attribution = Schema.Struct({ customerId: Schema.NullOr(CustomerId) });
 
-/** A line in the list of a customer's orders. */
-export const OrderEntry = Schema.Struct({
+const order = {
   id: OrderId,
   number: Schema.String,
   status: OrderStatus,
   total: Money,
   placedOn: CalendarDate,
   invoice: Schema.NullOr(InvoiceName),
-});
+};
+
+/** A line in the list of a customer's orders. */
+export const OrderEntry = Schema.Struct({ ...order, about: Purchases });
 export type OrderEntry = typeof OrderEntry.Type;
 
 const OrderedService = Schema.Struct({
@@ -140,7 +150,7 @@ const RenewedService = Schema.Struct({ ...ServiceName.fields, period: Period });
 
 /** An order as its customer sees it, with what came of it. */
 export const OrderView = Schema.Struct({
-  ...OrderEntry.fields,
+  ...order,
   /** The code that was used. */
   promotion: Schema.NullOr(Schema.String),
   notes: Schema.String,
@@ -163,7 +173,7 @@ export type PaymentState = typeof PaymentState.Type;
 
 /** A line in the list of orders that staff see. */
 export const StaffOrderEntry = Schema.Struct({
-  ...OrderEntry.fields,
+  ...order,
   label: Schema.NullOr(OrderLabel),
   customer: CustomerName,
   /** The payment provider that its invoice is paid with, if one is chosen. */

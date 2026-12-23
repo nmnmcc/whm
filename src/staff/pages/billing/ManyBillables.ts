@@ -1,10 +1,10 @@
 /** What staff do with several billable items of the list at once. */
 import { Component, UiHttpApi } from "effect/ui";
 
+import * as Several from "#components/Several";
 import { BillableId } from "#domain/Ids";
 
 import { commands } from "../../Client.ts";
-import * as Several from "../../Several.ts";
 
 class Invoice extends UiHttpApi.CommandService<Invoice>()("staff/InvoiceBillables", {
   ...commands,

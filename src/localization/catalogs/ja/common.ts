@@ -113,6 +113,19 @@ export const common: Common = {
   saved: "保存しました",
   undo: "元に戻す",
   undone: "元に戻しました",
+  effects: "影響",
+  about: (what, name) => `${what}：${name}`,
+  /** Work on several things at once. */
+  several: {
+    all: "すべて選択",
+    none: "選択を解除",
+    choose: (name) => `${name} を選択`,
+    /** In the bar that has what can be done with them. */
+    count: (number) => `${number} 件を選択中`,
+    deed: "選択した項目",
+    done: "完了",
+    refused: "変更できなかった項目",
+  },
   unsaved: (changes: Count): string => `${changes.text} 件の変更`,
   discarding: {
     question: "変更を破棄",

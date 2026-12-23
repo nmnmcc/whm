@@ -1,6 +1,6 @@
 /** The account of a customer, for whoever works in it. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
   AccountView,
@@ -15,10 +15,11 @@ import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId } from "../Ids.ts";
-import { Waiting } from "../Waiting.ts";
+import { Outlook, OutlookFilter } from "../Renewals.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, CustomerInPerson, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const limited = [...error, TooMany];
 const params = { id: ContactId };
 
@@ -26,8 +27,19 @@ export class AccountApi extends HttpApiGroup.make("account")
   .add(
     /** The account: who it belongs to, what may be changed in it, and what it has in credit. */
     HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
-    /** What there is to pay, to answer and to decide, as far as whoever asks may do it. */
-    HttpApiEndpoint.get("waiting", "/account/waiting", { success: Waiting, error }).annotate(NeedsOfCustomer, "any"),
+    /**
+     * What is paid for again and again: when it is due, by what it is paid, and what is due for it within a year. It
+     * holds the services and the domains that whoever asks may see.
+     */
+    HttpApiEndpoint.get("renewals", "/account/renewals", { query: OutlookFilter, success: Outlook, error }).annotate(
+      NeedsOfCustomer,
+      "any",
+    ),
+    /** The same for a spreadsheet, with a row for each service and each domain. */
+    HttpApiEndpoint.get("renewalsFile", "/account/renewals/file", { success: csv, error }).annotate(
+      NeedsOfCustomer,
+      "any",
+    ),
     /**
      * Changes what the account says of the customer. It is refused if it would change a field that the operator has
      * locked.

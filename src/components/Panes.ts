@@ -3,9 +3,9 @@ import { Schema } from "effect";
 import { Command, UiSchema, type View } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
-import { PatchAddress } from "#components/Searching";
-import { Empty } from "#components/Show";
+import { LinkButton } from "./Button.ts";
+import { PatchAddress } from "./Searching.ts";
+import { Empty } from "./Show.ts";
 
 /** Where a list that needs little room has its entries beside it. */
 export const early = "(width >= 840px)";

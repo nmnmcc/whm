@@ -42,6 +42,7 @@ import {
   type Element,
   type Keepers,
   type Keeping as KeepingView,
+  type KeptMethod,
   kindOf,
   type KeptOutcome,
   type PayMethodEdit,
@@ -902,6 +903,42 @@ export const methodsOf = Effect.fn("Payments.methodsOf")(function* (customerId: 
 /** The payment methods of the account. */
 export const methods = Effect.flatMap(Account, ({ customer }) => methodsOf(customer.id));
 
+type Choosable = Pick<typeof tables.payMethods.$inferSelect, "gateway" | "id" | "isDefault">;
+
+const byChoice = Order.combine(
+  Order.mapInput(Order.flip(Order.Boolean), ({ isDefault }: Choosable) => isDefault),
+  Order.mapInput(Order.flip(Order.String), ({ id }: Choosable) => id),
+);
+
+/**
+ * Which of the payment methods that a customer has left pays in a way,
+ * beginning with the one that they chose. In no particular way, any of them does.
+ */
+export const methodAmong = <A extends Choosable>(
+  kept: ReadonlyArray<A>,
+  gateway: GatewayName | null,
+  usable: ReadonlyArray<GatewayName>,
+): A | undefined => {
+  // A way that was switched off is as if none was chosen, and nothing kept with it can be charged.
+  const ways = gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
+  return Array.sort(
+    Array.filter(kept, (method) => Array.contains(ways, method.gateway)),
+    byChoice,
+  )[0];
+};
+
+/** Tells what is charged by itself for what the account pays in a way, if it is charged and something is kept. */
+export const charged = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const usable = yield* available;
+  const kept = customer.chargeExempt ? [] : yield* methods;
+  return (gateway: GatewayName | null): KeptMethod | null =>
+    Option.fromNullishOr(methodAmong(kept, gateway, usable)).pipe(
+      Option.map(Struct.pick(["id", "label", "name", "expires"])),
+      Option.getOrNull,
+    );
+}).pipe(Effect.withSpan("Payments.charged"));
+
 type Method = typeof tables.payMethods.$inferSelect;
 
 const methodOf = (customerId: CustomerId, id?: PayMethodId) =>
@@ -959,30 +996,6 @@ const declined = <E, R>(
       }),
     ),
   );
-
-type Choosable = Pick<typeof tables.payMethods.$inferSelect, "gateway" | "id" | "isDefault">;
-
-const byChoice = Order.combine(
-  Order.mapInput(Order.flip(Order.Boolean), ({ isDefault }: Choosable) => isDefault),
-  Order.mapInput(Order.flip(Order.String), ({ id }: Choosable) => id),
-);
-
-/**
- * Which of the payment methods that a customer has left pays in a way,
- * beginning with the one that they chose. In no particular way, any of them does.
- */
-export const methodAmong = <A extends Choosable>(
-  kept: ReadonlyArray<A>,
-  gateway: GatewayName | null,
-  usable: ReadonlyArray<GatewayName>,
-): A | undefined => {
-  // A way that was switched off is as if none was chosen, and nothing kept with it can be charged.
-  const ways = gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
-  return Array.sort(
-    Array.filter(kept, (method) => Array.contains(ways, method.gateway)),
-    byChoice,
-  )[0];
-};
 
 /** The payment method of a customer that pays in a way. */
 export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {

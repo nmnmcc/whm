@@ -3,7 +3,9 @@ import { Array, Schema, Struct } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
+import { Several } from "#components/Several";
 import { Day, Pager } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
@@ -13,9 +15,7 @@ import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 
 import { serviceTitle } from "../../Links.ts";
-import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
-import { Several } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Recurring } from "../sales/Recurring.ts";
@@ -88,7 +88,6 @@ export const CustomerHoldings = Html.component({
             return Several(
               h,
               words,
-              texts,
               {
                 rows: held,
                 name: ({ name }) => name,
@@ -108,7 +107,7 @@ export const CustomerHoldings = Html.component({
               h.div.class("stack-l stack").children(
                 h.section.class("stack").children(
                   h.h2(titles.Services),
-                  List(h, words, texts, {
+                  List(h, words, {
                     label: titles.Services,
                     rows: services.entries,
                     name: titleOf,
@@ -144,7 +143,7 @@ export const CustomerHoldings = Html.component({
                 ),
                 h.section.class("stack").children(
                   h.h2(titles.Domains),
-                  List(h, words, texts, {
+                  List(h, words, {
                     label: titles.Domains,
                     rows: domains.entries,
                     name: ({ name }) => format.host(name),

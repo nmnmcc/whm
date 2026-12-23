@@ -1,5 +1,5 @@
 /** The pages for customers and visitors. Every link is printed from here, so that none leads to nowhere. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Schema } from "effect";
 import { Route } from "effect/ui";
 
 import { AnnouncementFilter } from "#domain/Content";
@@ -7,7 +7,7 @@ import { CorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { Given } from "#domain/CustomFields";
-import { DomainFilter, DomainPart, RenewableFilter } from "#domain/Domains";
+import { DomainFilter, DomainPart } from "#domain/Domains";
 import {
   AnnouncementId,
   ArticleId,
@@ -142,10 +142,12 @@ export const CustomerRoute = Route.union({
     params: { id: ServiceId },
     search: { form: Schema.optionalKey(ServiceForm) },
   }),
-  ServiceRenewals: Route.make("/renewals"),
+  /** All that is paid for again and again. The form for one of them is open if the address names it. */
+  Renewals: Route.make("/renewals", {
+    search: { service: Schema.optionalKey(ServiceId), domain: Schema.optionalKey(DomainId) },
+  }),
   ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
   Domains: Route.make("/domains", { search: DomainFilter.fields }),
-  Renewals: Route.make("/domains/renewals", { search: Struct.pick(RenewableFilter.fields, ["search"]) }),
   Domain: Route.make("/domains/:id", {
     params: { id: DomainId },
     search: { edit: Schema.optionalKey(Schema.Literal("nameservers")) },

@@ -313,6 +313,13 @@ export const BareCheck = <M>(h: Html.H<M>, { label, ...ticked }: Ticked<M>) =>
 export const Switch = <M>(h: Html.H<M>, switched: Ticked<M>) =>
   h.label.class("check check-switch").children(...LineText(h, switched), ticking(h, switched).attr("role", "switch"));
 
+/** The same whose name is only heard, such as one in a row that says what it is. */
+export const BareSwitch = <M>(h: Html.H<M>, { label, ...switched }: Ticked<M>) =>
+  h.label
+    .class("check check-switch check-bare")
+    .attr("title", label)
+    .children(ticking(h, switched).attrs({ role: "switch", "aria-label": label }));
+
 /** One of few, all of which are seen, below each other. */
 export const Radios = <M, A extends string>(
   h: Html.H<M>,

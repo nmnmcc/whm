@@ -457,21 +457,6 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>, allo
   );
 });
 
-/**
- * The domains that the account loses before a day unless its customer does something, beginning with those that end
- * first. Where a renewal is paid for, the rest is up to the registrar.
- */
-export const ending = Effect.fn("Domains.ending")(function* (day: CalendarDate.CalendarDate) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const found = yield* read.query.domains.findMany({
-    where: { customerId: customer.id, ...endingBefore(day) },
-    columns: { id: true, name: true, status: true, expiresOn: true, nextDue: true },
-    orderBy: { expiresOn: "asc", id: "asc" },
-  });
-  return Array.filter(found, (domain) => !awaitsRenewal(domain));
-});
-
 /** The domains that match, the newest first. */
 export const staffList = Effect.fn("Domains.staffList")(function* (filter: StaffDomainFilter) {
   return pageOf(yield* entriesOf(yield* select(filter), DomainAction.literals));
