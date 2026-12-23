@@ -35,7 +35,7 @@ const named = { columns: { id: true, name: true } } as const;
 
 type Row = typeof ticketDrafts.$inferSelect;
 
-const draftOf = (row: Row): DraftView => Struct.pick(row, ["changedAt", "internal", "message", "note"]);
+export const draftOf = (row: Row): DraftView => Struct.pick(row, ["changedAt", "internal", "message", "note"]);
 
 export const view = Effect.fn("Drafts.view")(function* (id: TicketId) {
   const { read } = yield* Database;
@@ -45,10 +45,22 @@ export const view = Effect.fn("Drafts.view")(function* (id: TicketId) {
     with: { admin: named },
     orderBy: { changedAt: "desc" },
   });
+  const sent = yield* read.query.ticketSendings.findFirst({ where: { ticketId: id, adminId }, with: { files: true } });
   return {
     own: pipe(
       Array.findFirst(found, (draft) => draft.adminId === adminId),
       Option.map(draftOf),
+      Option.getOrNull,
+    ),
+    sending: pipe(
+      Option.fromUndefinedOr(sent),
+      Option.map(({ answer: { internal = false, message, note = "" }, files, sendsAt }) => ({
+        message,
+        internal,
+        note,
+        files: files.length,
+        sendsAt,
+      })),
       Option.getOrNull,
     ),
     others: pipe(
@@ -91,6 +103,17 @@ const keep = Effect.fnUntraced(function* (ticketId: TicketId, adminId: AdminId, 
 export const save = Effect.fn("Drafts.save")(function* (id: TicketId, draft: DraftInput) {
   const { adminId } = yield* sighted(id);
   yield* keep(id, adminId, draft);
+});
+
+/** What somebody was about to send, above what they have begun since. */
+export const putBack = Effect.fnUntraced(function* (ticketId: TicketId, adminId: AdminId, draft: DraftInput) {
+  const writer = yield* Writer;
+  const begun = yield* first(writer.select().from(ticketDrafts).where(isOf(ticketId, adminId)));
+  yield* keep(ticketId, adminId, {
+    message: joined(draft.message, begun?.message ?? ""),
+    note: joined(draft.note, begun?.note ?? ""),
+    internal: draft.internal || begun?.internal === true,
+  });
 });
 
 const joined = (...texts: ReadonlyArray<string>) => Array.join(Array.filter(texts, String.isNonEmpty), "\n\n");

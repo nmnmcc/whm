@@ -37,6 +37,7 @@ import * as Listening from "./plugins/Listening.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
+import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
@@ -250,14 +251,19 @@ const work = Effect.fnUntraced(function* (lane: Lane) {
 });
 
 /**
- * Does something every minute, once wsctl is set up. Until then nobody has said in which time zone a day begins, and
+ * Does something again and again, once wsctl is set up. Until then nobody has said in which time zone a day begins, and
  * there is nobody to do anything for.
  */
-const everyMinute = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string) =>
-  onItsOwn(Effect.when(effect, Installations.isSetUp), problem).pipe(
-    Effect.repeat(Schedule.spaced(Duration.minutes(1))),
-    Effect.forkScoped,
-  );
+const every =
+  (pause: Duration.Duration) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string) =>
+    onItsOwn(Effect.when(effect, Installations.isSetUp), problem).pipe(
+      Effect.repeat(Schedule.spaced(pause)),
+      Effect.forkScoped,
+    );
+const everyMinute = every(Duration.minutes(1));
+/** Somebody waits for this to happen. */
+const everyMoment = every(Duration.seconds(5));
 
 /** Does jobs as long as the program runs. */
 export const layer = Layer.effectDiscard(
@@ -273,6 +279,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Campaigns.advance, "No campaign went on");
     yield* everyMinute(Peppol.orderLooks, "No access point was ordered to be asked about deliveries");
     yield* everyMinute(Automation.run, "The planned work was not done");
+    yield* everyMoment(Sendings.run, "The answers that wait were not sent");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
   }),

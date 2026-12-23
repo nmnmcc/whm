@@ -151,6 +151,16 @@ The API keeps what each of your staff has begun to write in a ticket (`PUT /api/
 again on another device. It is gone once they have answered. A colleague can go on with it: it comes below what they have
 written themselves, and is a note if one of the two was meant as one. What nobody has touched for 90 days is deleted.
 
+## Taking an answer back
+
+An answer can wait for half a minute before it is sent (`PUT /api/staff/tickets/{id}/sending`). Until then its writer can take
+it back (`DELETE` of the same address), and it is a draft again. Files have to be added once more. The page can be closed in the
+meantime, and the ticket can be given to somebody else: the answer goes out all the same.
+
+If somebody else writes in the ticket in this time, be it the customer or a colleague, the answer is not sent, as it may be wrong
+by then. It becomes a draft, and whoever has written it gets a mail that says so. The same happens if it cannot be sent for
+another reason. An answer that goes to the usual address (`POST /api/staff/tickets/{id}/replies`) is sent at once.
+
 ## Two who answer at once
 
 A program that shows tickets to your staff says that somebody has one open with `PUT /api/staff/tickets/{id}/presence`, every

@@ -29,6 +29,7 @@ import * as Incoming from "./Incoming.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
+import * as Sendings from "./Sendings.ts";
 import {
   askOpinion,
   asStaff,
@@ -315,6 +316,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
           .values(Array.map(watching, ({ adminId }) => ({ ticketId: id, adminId })))
           .onConflictDoNothing();
       }
+      yield* Sendings.giveUp(formerIds);
       // Of what somebody has begun in several of them, the latest stays.
       const begun = yield* writer
         .select()

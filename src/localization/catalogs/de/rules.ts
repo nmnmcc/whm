@@ -250,6 +250,7 @@ export const rule: Messages["rule"] = {
   fields_key_taken: "Name bereits von einem anderen Feld verwendet",
   fields_origin: "Frage nach der Herkunft nur in Feldern der Kundschaft",
   fields_on_invoice: "Feld von Anfragen auf Rechnungen nicht möglich",
+  answer_sent: "Antwort bereits gesendet",
   ticket_changed: "Anfrage inzwischen geändert oder beantwortet",
   ticket_closed_by_staff: "Anfrage nur durch das Team schließbar",
   ticket_without_message: "Keine für die anfragende Person sichtbare Nachricht übrig",

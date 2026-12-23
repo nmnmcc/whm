@@ -64,6 +64,7 @@ back**. They are not sent later. The links to reset a password are held back as 
 | To staff: summary of the daily work                                       | The daily work that began at its hour has ended                                                                              |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                                                              |
 | To staff: answer due                                                      | An answer is due soon, or was, and you want [reminders](support.md#when-an-answer-is-due)                                    |
+| To staff: answer not sent                                                 | Your answer waited to be sent, and [something came in between](support.md#taking-an-answer-back)                             |
 | To staff: ticket left waiting                                             | [A rule](support.md#tickets-left-waiting) says so                                                                            |
 | To staff: news in a watched ticket                                        | Something has happened to a [ticket that they watch](support.md#watching-a-ticket)                                           |
 | To staff: named in a note                                                 | A colleague has named them with an `@`                                                                                       |

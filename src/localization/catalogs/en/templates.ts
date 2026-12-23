@@ -62,6 +62,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffHeldMail: "To staff: mail to a ticket from someone who has no part in it",
     StaffAssignment: "To staff: ticket given to someone",
     StaffReplyDue: "To staff: answer due",
+    StaffAnswerUnsent: "To staff: answer not sent",
     StaffProfileChanged: "To staff: changed details",
     StaffDomains: "To staff: differences at registrars",
     StaffTicketRule: "To staff: ticket left waiting",

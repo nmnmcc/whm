@@ -453,6 +453,16 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffAnswerUnsent: {
+      subject: "Não enviada: resposta a {{subject}}",
+      body: paragraphs(
+        "Sua resposta no chamado {{ticket}} de {{customer}} não foi enviada. Ela ficou lá como rascunho.",
+        "Motivo: {{reason}}",
+        "A última mensagem no chamado:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "Novidade: {{subject}}",
       body: paragraphs(

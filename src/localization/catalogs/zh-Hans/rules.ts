@@ -249,6 +249,7 @@ export const rule: Messages["rule"] = {
   fields_key_taken: "名称已被其他字段使用",
   fields_origin: "仅客户字段可询问来源",
   fields_on_invoice: "工单字段不能打印在账单上",
+  answer_sent: "回复已发送",
   ticket_changed: "工单在此期间已更改或回复",
   ticket_closed_by_staff: "工单只能由员工关闭",
   ticket_without_message: "没有提交人可见的消息",

@@ -249,6 +249,7 @@ export const rule: Messages["rule"] = {
   fields_key_taken: "この名前は別の項目で使われています",
   fields_origin: "どこで知ったかを尋ねられるのは顧客の項目だけです",
   fields_on_invoice: "お問い合わせの項目は請求書に印刷できません",
+  answer_sent: "回答は送信済み",
   ticket_changed: "お問い合わせはその間に変更または返信されました",
   ticket_closed_by_staff: "お問い合わせを終了できるのはスタッフだけです",
   ticket_without_message: "問い合わせ元に表示されるメッセージが残りません",

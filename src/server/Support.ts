@@ -1461,21 +1461,61 @@ const answered = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, 
   return replyId;
 });
 
+/** Gives an answer, and the note that goes to colleagues along with it. */
+const give = Effect.fnUntraced(function* (
+  ticket: Ticket,
+  adminId: AdminId,
+  { note = "", ...message }: Omit<StaffReplyInput, "seen">,
+  files: Files,
+) {
+  yield* answered(ticket, adminId, message, files);
+  if (String.isNonEmpty(note)) yield* say(ticket, adminId, { message: note, internal: true }, []);
+});
+
 /** Answers a ticket, or adds a note to it. */
 export const answer = Effect.fn("Support.answer")(function* (
   id: TicketId,
-  { note = "", seen, ...message }: StaffReplyInput,
+  { seen, ...input }: StaffReplyInput,
   files: Files,
 ) {
   const writer = yield* Writer;
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
-      yield* answered(ticket, adminId, message, files);
-      if (String.isNonEmpty(note)) yield* say(ticket, adminId, { message: note, internal: true }, []);
+      yield* give(ticket, adminId, input, files);
       yield* writer.delete(ticketDrafts).where(and(eq(ticketDrafts.ticketId, id), eq(ticketDrafts.adminId, adminId)));
     }),
     seen,
+  );
+});
+
+/**
+ * Gives an answer that somebody has ordered a moment ago. They may have moved the ticket out of their sight since. If
+ * somebody else has written in it, the answer may be wrong by now.
+ */
+export const answerAsOrdered = Effect.fn("Support.answerAsOrdered")(function* (
+  id: TicketId,
+  input: Omit<StaffReplyInput, "seen">,
+  files: Files,
+  orderedAt: DateTime.Utc,
+) {
+  const { read } = yield* Database;
+  const { adminId } = yield* colleague;
+  yield* locking(
+    id,
+    Effect.fnUntraced(function* (ticket) {
+      const later = yield* read.query.ticketReplies.findFirst({
+        where: {
+          ticketId: id,
+          held: false,
+          createdAt: { gte: orderedAt },
+          OR: [{ adminId: { isNull: true } }, { adminId: { ne: adminId } }],
+        },
+        columns: { id: true },
+      });
+      if (later !== undefined) return yield* refuse("ticket_changed");
+      return yield* give(ticket, adminId, input, files);
+    }),
   );
 });
 

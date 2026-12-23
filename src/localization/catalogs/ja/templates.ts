@@ -62,6 +62,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffHeldMail: "スタッフ宛：関係者以外からお問い合わせへのメール",
     StaffAssignment: "スタッフ宛：担当になったお問い合わせ",
     StaffReplyDue: "スタッフ宛：回答期限",
+    StaffAnswerUnsent: "スタッフ宛：回答の未送信",
     StaffProfileChanged: "スタッフ宛：登録情報の変更",
     StaffDomains: "スタッフ宛：レジストラとの差異",
     StaffTicketRule: "スタッフ宛：未対応のお問い合わせ",

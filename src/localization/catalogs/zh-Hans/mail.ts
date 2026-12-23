@@ -426,6 +426,16 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffAnswerUnsent: {
+      subject: "未发送：对“{{subject}}”的回复",
+      body: paragraphs(
+        "您在 {{customer}} 的工单 {{ticket}} 中的回复没有发送，已作为草稿保留在工单中。",
+        "原因：{{reason}}",
+        "工单中的最新消息：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "动态：{{subject}}",
       body: paragraphs("{{actor}} 更新了您关注的工单 {{ticket}}：", "{{event}}", "{{message}}", "{{link}}"),

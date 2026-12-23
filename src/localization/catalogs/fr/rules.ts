@@ -253,6 +253,7 @@ export const rule: Messages["rule"] = {
   fields_key_taken: "Nom déjà utilisé par un autre champ",
   fields_origin: "Question sur l’origine réservée aux champs des clients",
   fields_on_invoice: "Champ des demandes impossible sur les factures",
+  answer_sent: "Réponse déjà envoyée",
   ticket_changed: "Demande modifiée ou répondue entre-temps",
   ticket_closed_by_staff: "Fermeture de la demande réservée à l’équipe",
   ticket_without_message: "Aucun message visible par le demandeur",

@@ -6,6 +6,7 @@ import { Array, type Redacted, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { DisputeOutcome } from "./Disputes.ts";
+import { Rule } from "./Errors.ts";
 import {
   ActivityId,
   AffiliateId,
@@ -186,6 +187,8 @@ export const Message = Schema.TaggedUnion({
   },
   /** Somebody waits for an answer that is due soon, or was. */
   StaffReplyDue: { replyId: TicketReplyId, dueAt: Schema.DateTimeUtc },
+  /** An answer of the reader was not sent after all, for this reason, and waits as a draft. */
+  StaffAnswerUnsent: { ticketId: TicketId, rule: Rule },
   /** A rule of the operator has found a ticket that is left waiting. */
   StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
   /** Something has happened to a ticket that the reader watches. The message is named if one was written. */
@@ -336,6 +339,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffQuoteAnswered: "staff",
   StaffProfileChanged: "staff",
   StaffReplyDue: "staff",
+  StaffAnswerUnsent: "staff",
   StaffTicketRule: "staff",
   StaffTicketNews: "staff",
   StaffMention: "staff",

@@ -455,6 +455,16 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffAnswerUnsent: {
+      subject: "未送信の回答：{{subject}}",
+      body: paragraphs(
+        "{{customer}} 様からのお問い合わせ {{ticket}} への回答は送信されませんでした。下書きとして残っています。",
+        "理由：{{reason}}",
+        "お問い合わせの最新のメッセージは次のとおりです。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "更新：{{subject}}",
       body: paragraphs(

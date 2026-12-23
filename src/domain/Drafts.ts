@@ -17,12 +17,21 @@ export const DraftInput = Schema.Struct({
 });
 export type DraftInput = typeof DraftInput.Type;
 
+/** How long an answer waits before it is sent, so that whoever has written it can take it back. */
+export const sendsAfter = Duration.seconds(30);
+
+/** An answer that is on its way. */
+export const Sending = Schema.Struct({ ...DraftInput.fields, files: Schema.Int, sendsAt: Schema.DateTimeUtc });
+export type Sending = typeof Sending.Type;
+
 export const DraftView = Schema.Struct({ ...DraftInput.fields, changedAt: Schema.DateTimeUtc });
 export type DraftView = typeof DraftView.Type;
 
 /** What was begun in a ticket, by the one who asks and by their colleagues. */
 export const Drafts = Schema.Struct({
   own: Schema.NullOr(DraftView),
+  /** What the one who asks has sent and can still take back. */
+  sending: Schema.NullOr(Sending),
   others: Schema.Array(Schema.Struct({ ...DraftView.fields, id: AdminId, name: Schema.String })),
 });
 export type Drafts = typeof Drafts.Type;

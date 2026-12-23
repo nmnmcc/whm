@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { TicketPlanInput } from "../Automation.ts";
 import { TicketBill } from "../Billables.ts";
-import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket } from "../Drafts.ts";
+import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import {
   AttachmentId,
@@ -183,6 +183,23 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     })
       .annotate(NeedsOfStaff, "support.change")
       .middleware(UploadLimit),
+    /**
+     * Has an answer sent in half a minute. Until then it can be taken back. If somebody else writes in the ticket before,
+     * it is not sent, but becomes a draft again, and whoever has written it gets a mail.
+     */
+    HttpApiEndpoint.put("answerSoon", "/tickets/:id/sending", {
+      params,
+      payload: withFiles(StaffReplyInput),
+      success: Sending,
+      error,
+    })
+      .annotate(NeedsOfStaff, "support.change")
+      .middleware(UploadLimit),
+    /** Takes back an answer that is not sent yet. It is a draft again, without its files. */
+    HttpApiEndpoint.delete("takeBack", "/tickets/:id/sending", { params, success: DraftView, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
     /** What was begun in a ticket and is not sent yet, by the one who asks and by their colleagues. */
     HttpApiEndpoint.get("drafts", "/tickets/:id/drafts", { params, success: Drafts, error }),
     /** Keeps what the one who asks has written so far. Without any text nothing is kept. An answer takes the draft away. */

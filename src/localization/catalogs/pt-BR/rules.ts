@@ -249,6 +249,7 @@ export const rule: Messages["rule"] = {
   fields_key_taken: "Nome já usado por outro campo",
   fields_origin: "Pergunta sobre a origem só em campos de clientes",
   fields_on_invoice: "Campo de chamados não permitido nas faturas",
+  answer_sent: "Resposta já enviada",
   ticket_changed: "Chamado alterado ou respondido nesse meio-tempo",
   ticket_closed_by_staff: "Chamado só pode ser encerrado pela equipe",
   ticket_without_message: "Nenhuma mensagem visível para quem abriu",

@@ -5,6 +5,7 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -17,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { ActorKind } from "#domain/Actor";
 import { FieldSetting } from "#domain/Automation";
 import type { DownloadAccess } from "#domain/Downloads";
 import type {
@@ -49,7 +51,7 @@ import type { Language } from "#domain/Language";
 import type { PictureType } from "#domain/Pictures";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
-import type { TicketNumber } from "#domain/Support";
+import { StaffReplyInput, type TicketNumber } from "#domain/Support";
 import { Email, Tag, Tags } from "#domain/Text";
 import { ListConditions, TicketConditions } from "#domain/TicketConditions";
 import type { TicketStatusId } from "#domain/TicketStatus";
@@ -308,6 +310,43 @@ export const ticketDrafts = snakeCase.table(
     changedAt: instant().notNull(),
   },
   (t) => [primaryKey({ columns: [t.ticketId, t.adminId] })],
+);
+
+/** An answer that is sent in a moment. Until then whoever has written it can take it back. */
+export const ticketSendings = snakeCase.table(
+  "ticket_sendings",
+  {
+    ...atTicket(),
+    /** Who is to be named as the one who has answered, with the program that they used. */
+    actor: json(ActorKind).notNull(),
+    answer: json(StaffReplyInput).notNull(),
+    orderedAt: instant().notNull(),
+    sendsAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.adminId] }), index().on(t.sendsAt)],
+);
+
+/** The files of an answer that is sent in a moment. */
+export const sendingFiles = snakeCase.table(
+  "sending_files",
+  {
+    id: id<AttachmentId>(),
+    ticketId: uuid().$type<TicketId>().notNull(),
+    adminId: uuid().$type<AdminId>().notNull(),
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.ticketId, t.adminId],
+      foreignColumns: [ticketSendings.ticketId, ticketSendings.adminId],
+    }).onDelete("cascade"),
+    index().on(t.ticketId, t.adminId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+  ],
 );
 
 /** Who has a ticket open. Whoever has not been seen for some minutes has left it. */

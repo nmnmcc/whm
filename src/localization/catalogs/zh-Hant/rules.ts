@@ -249,6 +249,7 @@ export const rule: Messages["rule"] = {
   fields_key_taken: "名稱已被其他欄位使用",
   fields_origin: "僅客戶欄位可詢問來源",
   fields_on_invoice: "工單欄位不能列印在帳單上",
+  answer_sent: "回覆已傳送",
   ticket_changed: "工單在此期間已變更或回覆",
   ticket_closed_by_staff: "工單只能由員工關閉",
   ticket_without_message: "沒有提出者可見的訊息",

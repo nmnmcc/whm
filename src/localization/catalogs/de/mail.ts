@@ -461,6 +461,16 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffAnswerUnsent: {
+      subject: "Nicht gesendet: Antwort zu {{subject}}",
+      body: paragraphs(
+        "Ihre Antwort auf die Anfrage {{ticket}} von {{customer}} wurde nicht gesendet. Sie wartet dort als Entwurf.",
+        "Grund: {{reason}}",
+        "Die letzte Nachricht in der Anfrage:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "Neues: {{subject}}",
       body: paragraphs(
