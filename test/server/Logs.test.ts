@@ -55,6 +55,14 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
     }),
   );
 
+  test.effect("has nothing for whoever may see none of its kinds", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.onAccount(id, auditAccount({ _tag: "ProfileChanged" }));
+      assert.deepStrictEqual((yield* inquiry(Logs.activities({}, []))).entries, []);
+    }),
+  );
+
   test.effect("of other systems can be reduced to one of them and to what failed", () =>
     Effect.gen(function* () {
       yield* Effect.void.pipe(Modules.logged("stripe", "charge", "1", Modules.nothing));

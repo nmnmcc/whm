@@ -18,6 +18,7 @@ import {
   ServiceId,
   TicketId,
   TicketReplyId,
+  TicketViewId,
   UserId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -25,6 +26,7 @@ import { expects, fitting } from "./Problem.ts";
 import { GroupName, ServiceName } from "./Reference.ts";
 import { ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
+import { ListConditions } from "./TicketConditions.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import {
@@ -524,6 +526,10 @@ export const TicketFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
   assigneeId: Schema.optionalKey(AdminId),
   tag: Schema.optionalKey(Tag),
+  /** A list that somebody has kept. */
+  view: Schema.optionalKey(TicketViewId),
+  /** What such a list would ask, as JSON, to look at one before it is kept. */
+  conditions: Schema.optionalKey(Schema.fromJsonString(ListConditions)),
   before: Schema.optionalKey(TicketId),
 });
 export type TicketFilter = typeof TicketFilter.Type;

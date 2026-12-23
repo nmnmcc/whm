@@ -379,7 +379,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
             const found = yield* writer
               .select({ id: tickets.id })
               .from(tickets)
-              .where(yield* ofOpenTickets(conditions, tickets));
+              .where((yield* ofOpenTickets(conditions))(tickets));
             return Array.contains(Array.map(found, Struct.get("id")), ticket);
           }),
         );

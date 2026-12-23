@@ -142,6 +142,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "稅務規則",
   template: "郵件範本",
   ticketRule: "工單規則",
+  ticketView: "工單清單",
   ticketStatus: "工單狀態",
   tld: "網域後綴",
   todo: "待辦事項",

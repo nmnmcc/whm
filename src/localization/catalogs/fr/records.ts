@@ -146,6 +146,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "règle de taxe",
   template: "modèle d’e-mail",
   ticketRule: "règle pour les demandes",
+  ticketView: "liste de demandes",
   ticketStatus: "statut de demande",
   tld: "extension de domaine",
   todo: "tâche",

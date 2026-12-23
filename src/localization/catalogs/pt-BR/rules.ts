@@ -260,6 +260,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "Alteração indisponível para este serviço",
   upgrade_paid_ahead: "Valor já pago acima do preço do plano; mudança só no fim do período",
   usage_price_missing: "Falta o preço de uma faixa na moeda padrão",
+  list_for_others: "Listas para outros apenas com permissão para alterar configurações",
   not_for_assignee: "Não visível para este colega",
   work_not_fitting: "Impossível para este item",
   upgrade_changes_nothing: "Serviço já configurado assim",

@@ -36,12 +36,14 @@ import type {
   PictureId,
   ProductId,
   ReplyReminderId,
+  RoleId,
   ServerId,
   ServiceId,
   TicketId,
   TicketPlanId,
   TicketReplyId,
   TicketRuleId,
+  TicketViewId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { PictureType } from "#domain/Pictures";
@@ -49,7 +51,7 @@ import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import type { TicketNumber } from "#domain/Support";
 import { Email, Tag, Tags } from "#domain/Text";
-import { TicketConditions } from "#domain/TicketConditions";
+import { ListConditions, TicketConditions } from "#domain/TicketConditions";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
@@ -74,7 +76,7 @@ import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { services } from "./sales.ts";
-import { admins, storeOf } from "./system.ts";
+import { admins, roles, storeOf } from "./system.ts";
 
 export const readers = pgEnum("readers", Readers.literals);
 export const issueKind = pgEnum("issue_kind", IssueKind.literals);
@@ -442,6 +444,30 @@ export const ticketRules = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [settingHasValue("ticket_rules", t), givenOnce("ticket_rules", t), index().on(t.fieldId)],
+);
+
+/**
+ * A list of tickets that somebody has kept: for themselves, for a role, or for everyone if it names neither. What it
+ * asks may name something that is gone since. Then it finds nothing by that, and keeps nobody from deleting.
+ */
+export const ticketViews = snakeCase.table(
+  "ticket_views",
+  {
+    id: id<TicketViewId>(),
+    name: text().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    roleId: uuid()
+      .$type<RoleId>()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    conditions: json(ListConditions).notNull(),
+  },
+  (t) => [
+    check("ticket_views_reader", sql`num_nonnulls(${t.adminId}, ${t.roleId}) < 2`),
+    index().on(t.adminId),
+    index().on(t.roleId),
+  ],
 );
 
 const ofRule = () =>

@@ -511,6 +511,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "tax rule",
   template: "mail template",
   ticketRule: "ticket rule",
+  ticketView: "ticket list",
   ticketStatus: "ticket status",
   tld: "domain extension",
   todo: "to-do",

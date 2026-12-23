@@ -32,7 +32,7 @@ const partsOf = Effect.fnUntraced(function* ({ needs, of }: TicketConditions) {
   const isMeant: SQL =
     needs === "any" && Array.isReadonlyArrayEmpty(others) && Array.isReadonlyArrayNonEmpty(silences)
       ? sql`false`
-      : yield* ofTickets({ needs, of: others }, tickets);
+      : (yield* ofTickets({ needs, of: others }))(tickets);
   return { needs, isMeant, silences };
 });
 

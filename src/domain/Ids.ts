@@ -277,6 +277,9 @@ export type ExtensionCategoryId = typeof ExtensionCategoryId.Type;
 export const TicketRuleId = id().pipe(Schema.brand("TicketRuleId"));
 export type TicketRuleId = typeof TicketRuleId.Type;
 
+export const TicketViewId = id().pipe(Schema.brand("TicketViewId"));
+export type TicketViewId = typeof TicketViewId.Type;
+
 export const TldPriceId = id().pipe(Schema.brand("TldPriceId"));
 export type TldPriceId = typeof TldPriceId.Type;
 

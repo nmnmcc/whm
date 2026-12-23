@@ -26,6 +26,16 @@ first message that nobody has answered. If the last message shall count, turn of
 **Settings → Support**. Open tickets that do not wait for staff stand in the same order, but with the latest message
 first. The list renews itself while it is open.
 
+The API has more to look at them by. `GET /api/staff/ticket-desk` says how many tickets wait and since when the first one
+does, how many of these you take care of and how many nobody does, and how many are late. `GET /api/staff/ticket-desks`
+says for each colleague what they have open, how many answers they have given today, and how soon their first answers of the
+last seven days came; it needs the right to see the report **Answers**.
+
+What you look for again and again can be a list of its own (`POST /api/staff/ticket-views`). It asks what a
+[rule](#tickets-left-waiting) can ask, all of it or any, and besides that whether you take care of a ticket or watch it. Each list
+says how many tickets are in it, and `GET /api/staff/tickets?view=` has them. Whoever may change settings also makes lists for a
+role or for everyone. Everybody finds in them what they may see, no more.
+
 Tick some tickets to close, pin, merge or delete them, all at once. **Block senders and delete** is
 for unwanted mail: wsctl ignores mail from those who asked there from now on, as **Settings → Unwanted mail** shows.
 

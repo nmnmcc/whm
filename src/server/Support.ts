@@ -104,6 +104,7 @@ import {
   usesDays,
 } from "#domain/Support";
 import type { Email, Tag } from "#domain/Text";
+import * as TicketConditions from "#domain/TicketConditions";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type { Translated } from "#domain/Translated";
 import type { Closers, Notation, Priority, TicketMeaning } from "#domain/Vocabulary";
@@ -141,7 +142,9 @@ import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import { serviceOf } from "./Services.ts";
+import { ofOpenTickets } from "./TicketConditions.ts";
 import * as TicketFields from "./TicketFields.ts";
+import * as TicketViews from "./TicketViews.ts";
 import { wordingFor } from "./Wording.ts";
 
 const {
@@ -1611,13 +1614,20 @@ export const staffList = Effect.fn("Support.staffList")(function* ({
   search,
   status,
   tag,
+  view: viewId,
+  conditions,
   ...filter
 }: TicketFilter) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const who = yield* colleague;
-  const places = yield* placesFor(who.adminId, status === "waiting");
-  const isWork = status === "waiting" || status === "pending";
+  const asks = viewId === undefined ? conditions : (yield* TicketViews.known(viewId)).conditions;
+  const isListed = asks === undefined ? undefined : yield* ofOpenTickets(TicketConditions.asReadBy(who.adminId)(asks));
+  const places = yield* placesFor(
+    who.adminId,
+    status === "waiting" || (asks !== undefined && TicketConditions.isQueue(asks)),
+  );
+  const isWork = status === "waiting" || status === "pending" || asks !== undefined;
   const person = { columns: { id: true, name: true, email: true } } as const;
   const found = yield* read.query.tickets.findMany({
     ...latest,
@@ -1629,6 +1639,7 @@ export const staffList = Effect.fn("Support.staffList")(function* ({
         status === undefined ? {} : having(status),
         search === undefined || search === "" ? {} : searched(search),
         tag === undefined ? {} : { RAW: ({ tags }) => sql`${tags} ? ${tag}` },
+        isListed === undefined ? {} : { RAW: isListed },
         before !== undefined && isWork ? behind(places, before) : following(before),
       ],
     },

@@ -1,5 +1,5 @@
 /** What staff look up about the past: who did what, and what other systems were asked. */
-import { and, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect } from "effect";
 
 import { EventName, isOf } from "#domain/Hooks";
@@ -92,8 +92,8 @@ export const activities = Effect.fn("Logs.activities")(function* (
           and(
             isMeant(logged),
             matching(search, searchable.activity(logged)),
-            events === undefined ? undefined : sql`${logged.activity} ->> '_tag' in ${events}`,
-            kinds === undefined ? undefined : sql`${logged.activity} ->> '_tag' in ${kinds}`,
+            events === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, events),
+            kinds === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, kinds),
             event === undefined ? undefined : sql`${logged.activity} ->> '_tag' = ${event}`,
             network === undefined ? undefined : isFrom(sql`nullif(${logged.ip}, '')::inet`, network),
           ),

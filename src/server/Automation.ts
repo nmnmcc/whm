@@ -207,7 +207,7 @@ const matterOf = Effect.fnUntraced(function* ({ conditions, id, since }: Rule, o
         only === undefined ? undefined : eq(tickets.id, only),
         gt(tickets.createdAt, since),
         not(isDone),
-        yield* ofOpenTickets(conditions, tickets),
+        (yield* ofOpenTickets(conditions))(tickets),
       ),
     )
     .orderBy(tickets.lastReplyAt, tickets.id);

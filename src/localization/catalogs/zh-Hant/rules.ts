@@ -260,6 +260,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "服務不提供此變更",
   upgrade_paid_ahead: "已付金額高於此方案價格；只能在週期結束時變更",
   usage_price_missing: "有階梯缺少預設貨幣的價格",
+  list_for_others: "為他人建立清單需要變更設定的權限",
   not_for_assignee: "該同事無權檢視",
   work_not_fitting: "不適用於此項",
   upgrade_changes_nothing: "服務已是此設定",

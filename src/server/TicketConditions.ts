@@ -11,7 +11,7 @@ import { folded, matching } from "./database/Search.ts";
 import { Office } from "./Operation.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 
-const { customers, services, ticketReplies, tickets, ticketStatuses } = tables;
+const { customers, services, ticketReplies, tickets, ticketStatuses, ticketWatchers } = tables;
 
 /** The tickets among which one is counted. */
 const other = alias(tickets, "other");
@@ -32,72 +32,65 @@ const means = (status: SQLWrapper, meaning: SQL | undefined) =>
 export const isPending = ({ status }: { readonly status: SQLWrapper }) =>
   means(status, ne(ticketStatuses.meaning, "done"));
 
-/** The moment that is so long ago. Where nobody ever works, there is none. */
-export const longAgo = Effect.fnUntraced(function* ({
-  inWorkTime,
-  minutes,
-}: {
-  readonly minutes: number;
-  readonly inWorkTime: boolean;
-}) {
-  const { now } = yield* Office;
-  const distance = Duration.minutes(minutes);
-  return inWorkTime
-    ? before(yield* ReplyTimes.rules, now, distance)
-    : Option.some(DateTime.subtractDuration(now, distance));
-});
-
-const known = (is: SQL | undefined) => Effect.succeed(is ?? sql`false`);
-
 const since = (column: AnyPgColumn, moment: Option.Option<DateTime.Utc>) =>
   Option.match(moment, { onNone: () => sql`false`, onSome: (at) => sql`${column} <= ${sql.param(at, column)}` });
 
-/** What one condition asks of a ticket. */
-const asks = Effect.fnUntraced(function* (condition: TicketCondition, ticket: typeof tickets) {
+/** Tickets, by the name that they have in a question. */
+type Tickets = typeof tickets;
+
+/** What each condition asks of a ticket at present. */
+const asking = Effect.gen(function* () {
   const { now } = yield* Office;
-  return yield* TicketCondition.match(condition, {
-    Department: ({ departments }) => known(inArray(ticket.departmentId, departments)),
-    Status: ({ ticketStatuses: statuses }) => known(inArray(ticket.status, statuses)),
-    Meaning: ({ meanings }) => known(means(ticket.status, inArray(ticketStatuses.meaning, meanings))),
-    Priority: ({ priorities }) => known(inArray(ticket.priority, priorities)),
-    Unassigned: () => known(isNull(ticket.assigneeId)),
-    Assignee: ({ admins }) => known(inArray(ticket.assigneeId, admins)),
-    Group: ({ groups }) =>
-      known(sql`exists (select from ${customers}
-        where ${customers.id} = ${ticket.customerId} and ${inArray(customers.groupId, groups)})`),
-    Product: ({ products }) =>
-      known(sql`exists (select from ${services}
-        where ${services.id} = ${ticket.serviceId} and ${inArray(services.productId, products)})`),
-    Tag: ({ tags }) => known(sql`${ticket.tags} ?| ${sql.param([...tags])}::text[]`),
-    Language: ({ languages }) => known(inArray(ticket.language, languages)),
-    Source: ({ sources }) => known(inArray(ticket.source, sources)),
-    Words: ({ words }) =>
-      known(sql`exists (select from (select ${saidIn(ticket)} as words) as spoken
-        where ${or(...Array.map(words, (each) => matching(each, sql`spoken.words`)))})`),
-    Answered: () => known(isAnswered(ticket)),
-    Late: () => known(sql`${ReplyTimes.dueOf(ticket)} < ${sql.param(now, ticket.createdAt)}`),
-    Open: ({ atLeast }) =>
-      known(sql`(select count(*) from ${tickets} as ${other} where ${isPending(other)} and case
+  const time = yield* ReplyTimes.rules;
+  /** The moment that is so long ago. Where nobody ever works, there is none. */
+  const ago = ({ inWorkTime, minutes }: { readonly minutes: number; readonly inWorkTime: boolean }) => {
+    const distance = Duration.minutes(minutes);
+    return inWorkTime ? before(time, now, distance) : Option.some(DateTime.subtractDuration(now, distance));
+  };
+  return (condition: TicketCondition, ticket: Tickets): SQL =>
+    TicketCondition.match(condition, {
+      Department: ({ departments }) => inArray(ticket.departmentId, departments),
+      Status: ({ ticketStatuses: statuses }) => inArray(ticket.status, statuses),
+      Meaning: ({ meanings }) => means(ticket.status, inArray(ticketStatuses.meaning, meanings)),
+      Priority: ({ priorities }) => inArray(ticket.priority, priorities),
+      Unassigned: () => isNull(ticket.assigneeId),
+      Assignee: ({ admins }) => inArray(ticket.assigneeId, admins),
+      Watcher: ({ admins }) => sql`exists (select from ${ticketWatchers}
+        where ${ticketWatchers.ticketId} = ${ticket.id} and ${inArray(ticketWatchers.adminId, admins)})`,
+      Group: ({ groups }) => sql`exists (select from ${customers}
+        where ${customers.id} = ${ticket.customerId} and ${inArray(customers.groupId, groups)})`,
+      Product: ({ products }) => sql`exists (select from ${services}
+        where ${services.id} = ${ticket.serviceId} and ${inArray(services.productId, products)})`,
+      Tag: ({ tags }) => sql`${ticket.tags} ?| ${sql.param([...tags])}::text[]`,
+      Language: ({ languages }) => inArray(ticket.language, languages),
+      Source: ({ sources }) => inArray(ticket.source, sources),
+      Words: ({ words }) => sql`exists (select from (select ${saidIn(ticket)} as words) as spoken
+        where ${or(...Array.map(words, (each) => matching(each, sql`spoken.words`)))})`,
+      Answered: () => isAnswered(ticket),
+      Late: () => sql`${ReplyTimes.dueOf(ticket)} < ${sql.param(now, ticket.createdAt)}`,
+      Open: ({ atLeast }) => sql`(select count(*) from ${tickets} as ${other} where ${isPending(other)} and case
         when ${ticket.customerId} is null then ${other.customerId} is null and ${other.guestEmail} = ${ticket.guestEmail}
-        else ${other.customerId} = ${ticket.customerId} end) >= ${atLeast}`),
-    Silence: (time) => Effect.map(longAgo(time), (moment) => since(ticket.lastReplyAt, moment)),
-    Age: (time) => Effect.map(longAgo(time), (moment) => since(ticket.createdAt, moment)),
-  });
+        else ${other.customerId} = ${ticket.customerId} end) >= ${atLeast}`,
+      Silence: (long) => since(ticket.lastReplyAt, ago(long)),
+      Age: (long) => since(ticket.createdAt, ago(long)),
+    });
 });
 
-/** Whether a ticket is one of those that are meant. Without any condition, all are. */
-export const ofTickets = Effect.fnUntraced(function* ({ needs, of }: TicketConditions, ticket: typeof tickets) {
-  const asked = yield* Effect.forEach(of, (condition) =>
+/** Tells whether a ticket is one of those that are meant. Without any condition, all are. */
+export const ofTickets = Effect.fnUntraced(function* ({ needs, of }: TicketConditions) {
+  const ask = yield* asking;
+  return (ticket: Tickets): SQL => {
     // What nobody knows of a ticket is not so.
-    Effect.map(asks(condition, ticket), (is) => (condition.isNot ? sql`not coalesce(${is}, false)` : is)),
-  );
-  if (!Array.isReadonlyArrayNonEmpty(asked)) return sql`true`;
-  return (needs === "all" ? and(...asked) : or(...asked)) ?? sql`true`;
+    const asked = Array.map(of, (condition) =>
+      condition.isNot ? sql`not coalesce(${ask(condition, ticket)}, false)` : ask(condition, ticket),
+    );
+    return (needs === "all" ? and(...asked) : or(...asked)) ?? sql`true`;
+  };
 });
 
 /** The same for what is still to be done: tickets that are not done, unless something is said about their status. */
-export const ofOpenTickets = Effect.fnUntraced(function* (conditions: TicketConditions, ticket: typeof tickets) {
-  const isMeant = yield* ofTickets(conditions, ticket);
+export const ofOpenTickets = Effect.fnUntraced(function* (conditions: TicketConditions) {
+  const isMeant = yield* ofTickets(conditions);
   const isAskedFor = Array.some(conditions.of, ({ _tag }) => _tag === "Status" || _tag === "Meaning");
-  return isAskedFor ? isMeant : and(isPending(ticket), isMeant);
+  return (ticket: Tickets): SQL => (isAskedFor ? isMeant(ticket) : sql`(${isPending(ticket)} and ${isMeant(ticket)})`);
 });

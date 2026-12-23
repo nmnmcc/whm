@@ -128,6 +128,7 @@ describe("The contract", () => {
       "news.showUnsubscribe",
       "news.unsubscribe",
       "guestTickets.departments",
+      "guestTickets.hours",
       "guestTickets.open",
       "guestTickets.get",
       "guestTickets.reply",

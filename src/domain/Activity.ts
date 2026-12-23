@@ -130,6 +130,7 @@ export const RecordKind = Schema.Literals([
   "taxRule",
   "template",
   "ticketRule",
+  "ticketView",
   "ticketStatus",
   "tld",
   "todo",
