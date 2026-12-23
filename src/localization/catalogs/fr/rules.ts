@@ -25,6 +25,10 @@ export const rule: Messages["rule"] = {
     "Seule une option supplémentaire sans module propre peut modifier le service auquel elle se rattache.",
   services_depth: "Une option supplémentaire ne peut pas avoir ses propres options supplémentaires.",
   services_account_taken: "Ce compte sur le serveur appartient à un autre client.",
+  services_panel:
+    "Le produit et le serveur ont des panneaux différents. Ce qui a déjà des services, même terminés, garde son panneau. Ajoutez plutôt un nouveau produit ou un nouveau serveur.",
+  product_upgrades_panel:
+    "On ne peut passer que d’un produit à un autre mis en place de la même façon, par le même panneau.",
   products_in_stock: "Ce produit est épuisé.",
   quantity_not_offered: "Ce produit n’est pas proposé dans cette quantité.",
   options_quantities: "La quantité maximale ne doit pas être inférieure à la quantité minimale.",

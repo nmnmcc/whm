@@ -22,6 +22,8 @@ export const rule: Messages["rule"] = {
   products_feature: "只有沒有自身模組的附加服務才能變更其所屬的服務。",
   services_depth: "附加服務不能再有自己的附加服務。",
   services_account_taken: "伺服器上的這個帳戶屬於其他客戶。",
+  services_panel: "產品與伺服器的面板不同。已有服務（包括已終止的服務）的產品或伺服器不能更換面板，請另外新增。",
+  product_upgrades_panel: "只能在開通方式和面板都相同的產品之間變更。",
   products_in_stock: "此產品已售完。",
   quantity_not_offered: "此產品不提供此數量。",
   options_quantities: "最大數量不得小於最小數量。",

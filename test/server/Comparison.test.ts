@@ -284,10 +284,9 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("cannot be read of a panel that does not tell them", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
-      yield* operation(
-        Writer.use((writer) => writer.update(tables.servers).set({ module: "proxmox", username: "root@pam!wsctl" })),
-      );
+      yield* World.runningMachine;
+      const { read } = yield* Database;
+      const { id } = yield* known(read.query.servers.findFirst({ where: { module: "proxmox" } }));
       assert.strictEqual(yield* ruleOf(compare(id)), "module_unavailable");
     }),
   );

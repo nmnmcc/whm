@@ -1,5 +1,6 @@
 /** The products on sale: what staff see and change of them. */
-import { and, asc, eq, inArray, ne, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -50,6 +51,7 @@ export const list = Database.use(({ read }) =>
       slug: products.slug,
       kind: products.kind,
       module: products.module,
+      isFeature: sql<boolean>`${products.feature} is not null`,
       payType: products.payType,
       stock: products.stock,
       hidden: products.hidden,
@@ -141,7 +143,6 @@ const columnsOf = Effect.fnUntraced(function* (input: ProductInput) {
 /** Connects a product with what can be had with it, and with what it can be changed to. */
 const connect = Effect.fnUntraced(function* (productId: ProductId, input: ProductInput) {
   const writer = yield* Writer;
-  yield* writer.delete(productUpgrades).where(eq(productUpgrades.productId, productId));
   yield* writer
     .delete(productAddons)
     .where(or(eq(productAddons.productId, productId), eq(productAddons.addonId, productId)));
@@ -166,9 +167,29 @@ const connect = Effect.fnUntraced(function* (productId: ProductId, input: Produc
   if (had.length > 0) yield* writer.insert(productTraits).values(had);
 });
 
-/** Takes a product out of what its section says of it: what it has there, and that it is recommended if it moves on. */
-const leave = Effect.fnUntraced(function* (productId: ProductId, { place }: ProductInput) {
+/**
+ * Takes a product out of what its section says of it: what it has there, and that it is recommended if it moves on.
+ * What can be changed to it stays only as long as both are set up in the same way.
+ */
+const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, place }: ProductInput) {
   const writer = yield* Writer;
+  const { feature, module } = yield* deliveryColumns(delivery);
+  const others = alias(products, "others");
+  const isOtherwise = or(
+    sql`${others.module} is distinct from ${module}`,
+    Predicate.isNull(feature) ? isNotNull(others.feature) : isNull(others.feature),
+  );
+  yield* writer
+    .delete(productUpgrades)
+    .where(
+      or(
+        eq(productUpgrades.productId, productId),
+        and(
+          eq(productUpgrades.upgradeId, productId),
+          inArray(productUpgrades.productId, writer.select({ id: others.id }).from(others).where(isOtherwise)),
+        ),
+      ),
+    );
   yield* writer.delete(productTraits).where(eq(productTraits.productId, productId));
   yield* writer
     .delete(recommendations)

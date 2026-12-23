@@ -994,7 +994,9 @@ e-invoice through Peppol changed**.
 ## Changing a plan
 
 Customers can switch to the products listed under **Can be changed to**, to another cycle, and to other options. The service
-has to be active, with no unpaid renewal and no cancellation.
+has to be active, with no unpaid renewal and no cancellation. Only products that are set up in the same way can be listed
+there, by the same panel or all by hand, as an account cannot move from one panel to another by itself. For the same reason,
+a product keeps its panel once it has services at servers.
 
 - **In the same cycle**, the rest of the paid time is worked out by days, at the new price and at the old. The customer pays
   the difference now and the new price from the next renewal on.

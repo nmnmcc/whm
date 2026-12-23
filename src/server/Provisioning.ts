@@ -175,9 +175,6 @@ const panelOf = Effect.fnUntraced(function* (service: Services.Service) {
   const server = Predicate.isNull(service.serverId)
     ? undefined
     : yield* read.query.servers.findFirst({ where: { id: service.serverId } });
-  if (server !== undefined && Predicate.isNotNull(module) && server.module !== module) {
-    return yield* refuse("module_unavailable");
-  }
   const place =
     server === undefined || Predicate.isNull(module)
       ? undefined

@@ -22,6 +22,9 @@ export const rule: Messages["rule"] = {
   products_feature: "対象のサービスを変更できるのは、独自のモジュールを持たない追加オプションだけです。",
   services_depth: "追加オプションに、さらに追加オプションを付けることはできません。",
   services_account_taken: "サーバー上のこのアカウントは、別の顧客のものです。",
+  services_panel:
+    "商品とサーバーのパネルが異なります。終了したものも含め、すでにサービスがある商品やサーバーのパネルは変更できません。代わりに新しく追加してください。",
+  product_upgrades_panel: "変更できるのは、同じ方法、同じパネルで開設される商品の間だけです。",
   products_in_stock: "この商品は在庫切れです。",
   quantity_not_offered: "この商品は、この数量ではご注文いただけません。",
   options_quantities: "最大数量は最小数量以上にしてください。",
