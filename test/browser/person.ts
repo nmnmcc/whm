@@ -185,7 +185,7 @@ const inStillness = <A>(page: Page, look: () => Promise<A>) =>
   }).pipe(Effect.repeat({ while: ({ isBlurred }) => isBlurred, times: 5 }), Effect.map(Struct.get("seen")));
 
 /** These are meant to be moved sideways: figures to compare, code, a line of views or of days, and heads of columns. */
-const moved = ".scroll:has(> :is(.list-fixed, .prices)), pre, .views, .scroll-days, .records thead tr";
+const moved = ".scroll:has(> :is(.list-fixed, .prices)), pre, .views, .flow, .records thead tr";
 
 /**
  * What was typed or chosen may be longer than its field. What is cut on purpose says all of it when it is pointed at. The
@@ -320,6 +320,8 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
       const found: Array<{ readonly text: string; readonly place: number; readonly isFirst: boolean }> = [];
       for (const button of all) {
         if (!button.checkVisibility({ visibilityProperty: true })) continue;
+        // In a picture of a page nothing can be pressed.
+        if (button.closest("[inert]") !== null) continue;
         const place = button.closest("dialog, [popover]") ?? document.body;
         // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
         if (!places.includes(place)) places.push(place);

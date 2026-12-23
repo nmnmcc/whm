@@ -370,6 +370,15 @@
     font: 400 var(--size-14) var(--face);
   }
 }
+/* What is waiting there, and the version that holds. */
+.setup-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding-block: 1.25rem 0.5rem;
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+}
 /* Beside the menu and the places there is room for one column. */
 @media (width < 1440px) {
   .content-setup .beside {

@@ -72,6 +72,7 @@ import {
 import { DeliveryView } from "../Peppol.ts";
 import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
 import { Refusals, some } from "../Several.ts";
+import { InvoiceSimulation, MovedSuspension, MovedSuspensionFilter } from "../Simulation.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -108,6 +109,24 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     }).annotate(NeedsOfStaff, "billing.change"),
     /** An invoice with its lines, its payments, and whether it is held. */
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: StaffInvoiceView, error }),
+    /**
+     * What is done about an unpaid invoice on which day if nobody ever pays it, by the rules that hold and by those that
+     * wait in the draft. It is only counted out: nobody gets a mail, and nothing is charged.
+     */
+    HttpApiEndpoint.get("simulateInvoice", "/invoices/:id/simulation", {
+      params: invoice,
+      success: InvoiceSimulation,
+      error,
+    }),
+    /**
+     * The unpaid invoices whose services the draft of the rules would have suspended on another day, or not at all, the
+     * newest first.
+     */
+    HttpApiEndpoint.get("movedSuspensions", "/moved-suspensions", {
+      query: MovedSuspensionFilter,
+      success: Page(MovedSuspension),
+      error,
+    }),
     /** What has happened to the invoice, the latest first: attempts to pay it, and what staff and wsctl did with it. */
     HttpApiEndpoint.get("invoiceLog", "/invoices/:id/log", {
       params: invoice,

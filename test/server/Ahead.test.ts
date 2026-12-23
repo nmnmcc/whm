@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Record } from "effect";
+import { Array, Effect, Option, Record, String } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
@@ -12,6 +12,7 @@ import * as Holds from "#server/Holds";
 import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import { inquiry, known, operation } from "#server/Operation";
+import * as Simulation from "#server/Simulation";
 
 import * as World from "../support/world.ts";
 
@@ -94,7 +95,9 @@ layer(World.layer, { buildPerTest: true })("What comes next for an unpaid invoic
         gateway: "stripe",
         method: { label: "4242", isEnded: false },
       });
-      assert.deepStrictEqual(yield* isKept(id, 30), [
+      const { now: plan } = yield* inquiry(Simulation.simulateInvoice(id));
+      const lived = yield* isKept(id, 30);
+      assert.deepStrictEqual(lived, [
         "2025-02-08 reminder",
         "2025-02-15 charge",
         "2025-02-16 notice",
@@ -105,6 +108,20 @@ layer(World.layer, { buildPerTest: true })("What comes next for an unpaid invoic
         "2025-02-22 notice",
         "2025-02-27 termination",
       ]);
+
+      // The plan of the first day was right about all of it. The list names only the gravest of what falls on one day.
+      const [issued, ...planned] = plan;
+      assert.deepStrictEqual(issued, { step: "invoice", on: first });
+      assert.isEmpty(
+        Array.difference(
+          lived,
+          Array.map(planned, ({ on, step }) => `${on} ${step}`),
+        ),
+      );
+      assert.deepStrictEqual(
+        Array.dedupe(Array.map(planned, ({ on }) => on)),
+        Array.map(lived, (line) => CalendarDate.make(String.takeLeft(line, 10))),
+      );
     }),
   );
 

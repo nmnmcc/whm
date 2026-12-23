@@ -199,7 +199,9 @@ textarea {
   padding-inline: 0.75rem;
   cursor: text;
 
-  & > :is(input, select) {
+  /* A field that has offers comes with something around it that has no box. */
+  & > :is(input, select),
+  & > [style*="contents"] > input {
     flex: 1;
     min-inline-size: 0;
     block-size: 100%;
@@ -322,8 +324,8 @@ textarea {
   & > fieldset.field > legend {
     margin-block-end: 0.5rem;
   }
-  /* A row is the innermost field. What has others in it is a group of them. */
-  & .field:where(:not(.form-rows > *, :has(.field))) {
+  /* A row is the innermost field. What has others in it is a group of them, and what is in a table has its row there. */
+  & .field:where(:not(.form-rows > *, td *, :has(.field))) {
     display: grid;
     grid-template-columns: minmax(0, 15fr) minmax(0, 15fr) minmax(0, 8fr);
     gap: 0 1rem;

@@ -111,7 +111,6 @@ export const setup = {
     againEvery: "Every",
     againTimes: "Times",
     dayOfMonth: "Day of the month",
-    asAbove: "as above",
     format: "Format",
     noProforma: "No pro forma invoices",
     withInvoices: "Count with the invoices",
@@ -137,12 +136,10 @@ export const setup = {
       pages: "On every page",
       issue: "New invoices",
       collect: "Until the due date",
-      late: "After the due date",
       credit: "Buying credit",
       kept: "Kept payment methods",
       orders: "Orders",
       accounts: "New accounts at panels",
-      unpaid: "Unpaid services",
       customers: "Actions for customers",
       sums: "Tax calculation",
       taxed: "Taxed items",
@@ -192,7 +189,6 @@ export const setup = {
     },
     /** From when a number of days, hours or months is counted. */
     from: {
-      beforeDue: "Before the due date",
       afterDue: "After the due date",
       silent: "Without a new message",
       beforeLast: "Before the last day",
@@ -228,22 +224,35 @@ export const setup = {
     },
     also: "More about taxes",
     letterhead: "Invoice preview",
-    timeline: {
-      title: "Unpaid renewal",
+    flow: {
+      steps: "Steps",
+      action: "Action",
+      /** Above how many days before or after the due date each step is. */
+      from: "From due date",
+      mail: "Email",
+      rules: "Rules",
       due: "Due date",
-      before: (count: Count) => plural(count, { one: `${count.text} day before`, other: `${count.text} days before` }),
-      after: (count: Count) => plural(count, { one: `${count.text} day after`, other: `${count.text} days after` }),
-      invoicedWithCredit: "Invoice sent, credit applied",
-      invoiced: "Invoice sent",
-      invoicedFor: (what: string) => `${what}: invoice sent`,
-      invoicedWithCreditFor: (what: string) => `${what}: invoice sent, credit applied`,
-      reminded: "Reminder sent",
-      charged: "Payment method charged",
-      chargedAgain: "Payment method charged again",
-      noticed: "Overdue notice sent",
-      fee: "Late fee added",
-      suspended: "Service suspended",
-      terminated: "Service deleted with all data",
+      invoice: "Invoice",
+      /** What is renewed, by how much of it is paid at once. */
+      renewed: { months: "1 to 6 months", years: "1 year or longer" },
+      lanes: { mails: "Emails", charges: "Charges", services: "Services" },
+      /** Behind a number that somebody types. */
+      daysBefore: (count: Count) => plural(count, { one: `day before`, other: `days before` }),
+      daysAfter: (count: Count) => plural(count, { one: `day after`, other: `days after` }),
+      addNotice: "Add overdue notice",
+      removeNotice: "Remove overdue notice",
+      /** Of a step that cannot be switched off. */
+      always: "Always",
+      moved: "Invoices with another suspension date",
+      oldDay: "Old date",
+      newDay: "New date",
+      byInvoice: "By invoice",
+      byDay: "By date",
+      renewal: "Renewal",
+      outcome: "Outcome of charges",
+      declined: "Declined",
+      accepted: "Successful",
+      suspension: (version: string) => `Suspension, ${version}`,
     },
     example: {
       title: "Example",
@@ -884,6 +893,39 @@ export const setup = {
     removeSteps: "Switch off two-step sign-in",
     stepsQuestion: (name: string) => `Switch off two-step sign-in for ${name}`,
     stepsConsequence: "Passkeys and recovery codes are deleted too",
+  },
+  /** What the settings were, are, and will be once somebody publishes them. */
+  versions: {
+    version: (number: string): string => `Version\u00a0${number}`,
+    /** How many changes of the settings wait to be published. */
+    drafts: (count: string): string => `Draft ${count}`,
+    publish: (count: Count): string =>
+      plural(count, { one: `Publish ${count.text} change`, other: `Publish ${count.text} changes` }),
+    published: (number: string): string => `Version ${number} published`,
+    /** When something of a page was put into the draft the last time. */
+    savedAt: (time: string): string => `Draft, saved ${time}`,
+    current: "Current version",
+    next: "New version",
+    latest: "Last change",
+    publishedAt: "Published",
+    /** For how long a version held. */
+    lasted: "In use",
+    changes: "Changes",
+    errors: "Errors",
+    rule: "Setting",
+    place: "Page",
+    valid: "Valid",
+    reserved: "To confirm",
+    /** Whoever publishes it is asked again who they are. */
+    confirmed: "Confirmation required",
+    beyond: "Full access required",
+    note: "Note",
+    differences: "Differences from the current version",
+    made: "Changes in this version",
+    restore: (count: Count): string =>
+      plural(count, { one: `Restore ${count.text} setting`, other: `Restore ${count.text} settings` }),
+    /** The note of a version that has settings of an older one. */
+    restored: (number: string): string => `From version ${number}`,
   },
   roles: {
     add: "New role",

@@ -174,7 +174,10 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/settings/taxes")));
       yield* asked(() => page.getByLabel("Tax lines written by hand").uncheck());
       yield* asked(() => page.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => page.getByText("Saved").waitFor());
+      // It holds once it is published, and the others that wait in the sample do not matter here.
+      yield* asked(() => page.getByRole("link", { name: /^Publish \d+ changes$/ }).click());
+      yield* asked(() => page.getByRole("button", { name: /^Publish \d+ changes$/ }).click());
+      yield* asked(() => page.getByText(/^Version \d+ published$/).waitFor());
       yield* asked(() => page.goto(at("/admin/quotes/new")));
       yield* forProspect;
       assert.isFalse(yield* asked(() => taxed.isChecked()));

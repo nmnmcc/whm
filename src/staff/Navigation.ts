@@ -130,6 +130,7 @@ const setup: ReadonlyArray<SetupGroup> = [
   {
     group: "money",
     places: [
+      rules("flow", "schedule"),
       rules("invoices", "invoice"),
       place("Numbers", StaffRoute.Numbers, "order"),
       place("Currencies", StaffRoute.Currencies, "currency"),
@@ -469,18 +470,17 @@ export const currentFor = ({ href }: Entry, path: string): "page" | "true" | und
       ? "true"
       : undefined;
 
+const placesOfSetup = Array.flatMap(setup, ({ group, places }) => Array.map(places, (at) => ({ group, place: at })));
+
+/** Where a section of the rules is among the places of the setup. */
+export const placeOfRules = (section: Rules) =>
+  Array.findFirst(placesOfSetup, ({ place: { name } }) => name === section);
+
 /** Where a page is among those of the setup, which have no place in the menu. */
 export const setupOf = (route: StaffRoute) => {
+  if (route._tag === "Settings") return placeOfRules(route.params.section);
   const path = StaffRoute.printPath(route);
-  return pipe(
-    setup,
-    Array.flatMap(({ group, places }) => Array.map(places, (at) => ({ group, place: at }))),
-    Array.findFirst(({ place: one }) =>
-      one.tag === "Settings" && route._tag === "Settings"
-        ? one.name === route.params.section
-        : currentFor(one, path) !== undefined,
-    ),
-  );
+  return Array.findFirst(placesOfSetup, ({ place: one }) => currentFor(one, path) !== undefined);
 };
 
 export interface Here {

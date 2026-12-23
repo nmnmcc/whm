@@ -118,7 +118,6 @@ export const MailSending = Html.component({
                     ? {
                         label: texts.titles.NewMailAccount,
                         href: StaffRoute.NewMailAccount.href(),
-                        look: "main",
                         needs: "all",
                       }
                     : { label: texts.titles.MailAccounts, href: StaffRoute.MailAccounts.href() },
