@@ -12,35 +12,37 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Take the exchange rates
    of the European Central Bank every day** in **Settings → Automation** is on,
 3. brings the prices of premium names of domains up to date,
-4. issues the invoices for renewals,
-5. stops waiting for payments that were promised and did not come,
-6. charges kept payment methods, tells whose card ends this month, and removes those that have ended,
-7. sends reminders and overdue notices,
-8. adds late fees,
-9. cancels invoices on which nothing was paid for long, if you have set that,
-10. ends the services whose cancellation is due,
-11. ends the services whose [last day](billing.md#a-last-day) has come,
-12. suspends services,
-13. deletes services, if you have set that,
-14. cancels unpaid orders, if you have set that,
-15. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-16. sends the notices about domains that expire or have expired,
-17. orders renewals of domains again that were paid and did not happen,
-18. tells staff where registrars knew something else of domains,
-19. has the domains looked at, those of hosting services and those that are registered: where their names lead, and
-    which certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
-20. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-21. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-22. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
+4. adds up what services [have used](billing.md#paying-by-use) in the month that is over, on its first day,
+5. issues the invoices for renewals,
+6. stops waiting for payments that were promised and did not come,
+7. charges kept payment methods, tells whose card ends this month, and removes those that have ended,
+8. sends reminders and overdue notices,
+9. reminds of quotes that [end soon](billing.md#quotes),
+10. adds late fees,
+11. cancels invoices on which nothing was paid for long, if you have set that,
+12. ends the services whose cancellation is due,
+13. ends the services whose [last day](billing.md#a-last-day) has come,
+14. suspends services,
+15. deletes services, if you have set that,
+16. cancels unpaid orders, if you have set that,
+17. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+18. sends the notices about domains that expire or have expired,
+19. orders renewals of domains again that were paid and did not happen,
+20. tells staff where registrars knew something else of domains,
+21. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+    certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
+22. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+23. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+24. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-23. sends the [follow-ups](mail.md#follow-ups) that are due,
-24. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-25. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+25. sends the [follow-ups](mail.md#follow-ups) that are due,
+26. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+27. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-26. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-27. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-28. takes up moves of files that stopped,
-29. makes a [backup](#backups-by-wsctl), if you have set where they go.
+28. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+29. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+30. takes up moves of files that stopped,
+31. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -82,6 +84,9 @@ whether wsctl was running.
 Tickets do not wait for the daily work. Once a minute wsctl follows your [rules for
 tickets](support.md#tickets-left-waiting), does what [was planned](support.md#planning-something), and
 [closes](support.md#silent-tickets) those in which nobody answers any more.
+
+It also looks whether it is time to ask the servers what services use that are [paid for by
+that](integrations.md#what-services-use), which is every four hours.
 
 ## Work in the background
 
@@ -163,7 +168,8 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
 **Operations → Status → Health** is the page to open first. It says what is not well, with the way to where you see
 more: a server does not [answer](content.md#how-the-servers-are), the daily work did not run, jobs wait, no mail server
 is set up, mails did not leave or [came back](mail.md#mails-that-come-back), work was given up, a panel, registrar or
-payment provider does not answer, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has
+payment provider does not answer, nobody has told for two days [what a service
+uses](integrations.md#what-services-use) that is paid for by that, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has
 ended, something is in test mode, wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours although you
 have set where they go, or somebody who may do everything signs in with a password alone. It also looks at what wsctl
 stands on:
@@ -289,8 +295,8 @@ A command that cannot do its work says why in a line, or in one line for each th
 
 ## Exports
 
-**Reports → Exports** puts together tables of customers, domains, invoices, services, or payments and refunds, for a
-spreadsheet. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
+**Reports → Exports** puts together tables for a spreadsheet: of customers, services, domains and orders, of invoices, their
+lines, credit and debit notes, payments and refunds, and of quotes, billable items and commissions of affiliates. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
 there on the day it is downloaded. The columns keep the order of the page. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
 which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
@@ -298,6 +304,9 @@ which it falls. An amount is compared in whole units of the currency of its row.
 Drafts and pro forma invoices are no invoices yet, so that a file of invoices leaves them out and no sum contains them. For a
 file of drafts, filter by **Status**, and for one of pro forma invoices by **Pro forma invoice**. **Total** is what an
 invoice was written for, **Credit and debit notes** what changed about that since, and **Balance due** what is still to be paid.
+In a file of credit and debit notes, the amounts of credit notes are negative, so that they add up with the invoices of the same
+days. A file of lines has those of debit notes as well, and what credit notes took back of each. There is no export of tickets,
+as not everybody [sees all of them](support.md).
 
 The file is written for the spreadsheet of whoever downloads it: in their language, with their decimal sign, and with a
 semicolon between the fields where the decimal sign is a comma. Days are written as 2026-12-31, which every spreadsheet reads
@@ -312,10 +321,14 @@ that part, and the books belong to billing too.
 
 **Reports → Books** writes the postings of the days that you choose as files that accountants import. **Settings →
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
-have paid in advance, credit that you give away, revenue for each tax rate, revenue without tax and under reverse
+have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, revenue without tax and under reverse
 charge, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
 noted, and the fees that providers keep. All accounts have the same number of digits. An invoice whose tax rate has no
 account cannot be booked, and the file says so instead of guessing.
+
+A rate can have an account for each country, such as one for 21 % in Belgium and one for 21 % in the Netherlands, as the
+one-stop shop of the European Union wants them apart. It gets what is charged to buyers of that country at that rate, and the account
+without a country gets the rest. The [API](api.md) sets the country, as `country` in `bookAccounts.revenue`.
 
 The postings come from the same entries as the statements of account, so the two agree:
 
@@ -331,13 +344,15 @@ Two files can be had:
 
 - **Journal**, a CSV file as the exports are written: day, document, description, debit account, credit account, amount and
   currency, one posting in each row and in every currency. Programs for accounting import it with a mapping of the columns.
-- **DATEV**, a batch of postings (_Buchungsstapel_) in the format that DATEV publishes for its import of CSV files, with
-  the consultant and client numbers and the first month of your fiscal year from **Settings → Books**. Its revenue
-  accounts take the tax out by themselves, so they get revenue with its tax, and no tax account. It has the days of one
-  fiscal year, only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no
-  document with two taxes, which one account cannot take out. Its texts are German, and its signs those of Windows-1252,
-  which DATEV reads by default. All customers share the account of what they owe, as wsctl does not number them as
-  debtors.
+- **DATEV**, a batch of postings (_Buchungsstapel_) in the format that DATEV publishes for its import of CSV files, with the
+  consultant and client numbers and the first month of your fiscal year from **Settings → Books**. Its revenue accounts take
+  the tax out by themselves, so they get revenue with its tax, and no tax account. Revenue on an account for another country of
+  the European Union has that country and its rate in the fields that DATEV has for them, and revenue under reverse charge the VAT number
+  of the buyer. It has the days of one fiscal year,
+  only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
+  taxes, which one account cannot take out. The [API](api.md) names all that it lacks, with the reason, and says what the
+  documents in it come to together. Book the rest by hand. Its texts are German, and its signs those of Windows-1252, which DATEV reads
+  by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
 
 No other format is written.
 

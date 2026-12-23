@@ -62,6 +62,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "0〜100 パーセント",
   single_line: "1 行のみ",
   six_weeks: "最長 6 週間",
+  rising_steps: "最初の段階は 0 から、以降は前の段階より大きい値から",
   slug: "英字と数字、その間のハイフンのみ",
   some_action: "操作が選択されていません",
   some_language: "少なくとも 1 つの言語で入力が必要です",

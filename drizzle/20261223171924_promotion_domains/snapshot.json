@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8215a13c-4324-4bf7-a3de-7d41d95157ce",
+  "prevIds": [
+    "11eb8d64-1a44-451f-92e3-53d7a64493a9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "promotions",
+        "domains"
+      ],
+      "writes": [
+        "s|col|public.promotions.domains",
+        "n|col|public.promotions.domains",
+        "e|col|public.promotions.domains"
+      ],
+      "reads": [
+        "n|tbl|public.promotions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotions",
+        "name": "domains",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

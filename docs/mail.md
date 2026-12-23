@@ -43,6 +43,8 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Credit note, Debit note                                                   | [Something corrects an invoice](billing.md#correcting-an-invoice)                                                            |
 | Payment refunded, Payment turned into credit                              | Money went back, and staff chose to tell the customer                                                                        |
 | Service ready, Service suspended, Service active again, Service ended     | The panel has done it                                                                                                        |
+| Included amount used up                                                   | A service has used 80 percent, or all, of what [a month includes](billing.md#paying-by-use)                                  |
+| Limit of use reached                                                      | What a service has used [costs as much](billing.md#paying-by-use) as the customer has set, if it does not stop for that      |
 | Service changed                                                           | A change of plan, term or options was made                                                                                   |
 | Cancellation received                                                     | Somebody has cancelled a service                                                                                             |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                                                                    |
@@ -51,11 +53,13 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Question how good the help was                                            | A ticket was closed, if [its department asks](support.md#opinions)                                                           |
 | Message that was not accepted                                             | A mail [from a mailbox](#from-a-mailbox) was refused                                                                         |
 | Quote                                                                     | Staff sent it                                                                                                                |
+| Quote that ends soon                                                      | It can be accepted for so many more days as **Remind of open quotes** says. Once for each last day                           |
 | Quote accepted                                                            | The customer accepted it, or staff did so and chose to tell them. It says what is due when                                   |
 | Commission paid out                                                       | A commission became credit                                                                                                   |
 | Affiliate’s figures of the month                                          | [Something came through their link](billing.md#affiliates) in the last month                                                 |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                                                                         |
 | To staff: cancellation requested, To staff: account details changed       | A customer did that. Staff who do it themselves cause no mail                                                                |
+| To staff: quote answered                                                  | The customer has accepted a quote or does not want it. Staff who note that themselves cause no mail                          |
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                         |
 | To staff: summary of the daily work                                       | The daily work that began at its hour has ended                                                                              |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                                                              |

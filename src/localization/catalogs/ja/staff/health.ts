@@ -16,6 +16,7 @@ export const health: StaffTexts["health"] = {
       MailsReturned: "メールの配信",
       WorkFailed: "処理の完了",
       SystemSilent: "外部システム",
+      UseUnknown: "サービスの使用量",
       HookFailing: "通知",
       KeyEnding: "API キー",
       TestMode: "決済サービスとレジストラ",
@@ -44,6 +45,8 @@ export const health: StaffTexts["health"] = {
     WorkFailed: (jobs: Count) => plural(jobs, { other: `失敗した処理が ${jobs.text} 件あります` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, { other: `${name} が応答しません（1 日以内の失敗 ${calls.text} 回）` }),
+    UseUnknown: (services: Count) =>
+      plural(services, { other: `サービス ${services.text} 件の使用量が 2 日間不明、サーバーからの報告まで請求不可` }),
     HookFailing: (name: string, moment: string) => `通知「${name}」は ${moment} から届いていません`,
     KeyEnding: {
       soon: (name: string, owner: string, moment: string) =>

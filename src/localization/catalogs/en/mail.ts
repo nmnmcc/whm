@@ -216,6 +216,23 @@ export const mail: Messages["mail"] = {
         "You can manage it here:\n{{link}}",
       ),
     },
+    UsageWarning: {
+      subject: `{{share}} of the included amount used: ${service}`,
+      body: letter(
+        `Your service ${service} has used {{share}} of what a month includes.`,
+        "{{metric}}: {{used}}\nIncluded: {{included}}",
+        "What goes beyond it is charged at the prices of the plan, on the invoice after the end of the month.",
+        "You can see the use and set a limit here:\n{{link}}",
+      ),
+    },
+    UsageLimitReached: {
+      subject: `Limit of use reached: ${service}`,
+      body: letter(
+        `What your service ${service} has used in this month has come to the limit that you have set.`,
+        "Until now: {{amount}}\nLimit: {{limit}}",
+        "The service goes on, and what it uses is charged. You can change the limit here, or have the service suspended when it is reached:\n{{link}}",
+      ),
+    },
     CancellationReceived: {
       subject: `Your cancellation: ${service}`,
       body: letter(
@@ -331,6 +348,15 @@ export const mail: Messages["mail"] = {
       subject: "Quote {{quote}}: {{subject}}",
       body: letter(
         "We have prepared a quote for you: {{subject}}",
+        "{{items}}",
+        "Total: {{total}}\nValid until: {{validUntil}}",
+        given("link", "You can see and accept it here:\n{{link}}"),
+      ),
+    },
+    QuoteEnding: {
+      subject: "Quote {{quote}} is valid until {{validUntil}}: {{subject}}",
+      body: letter(
+        "Our quote ends soon: {{subject}}",
         "{{items}}",
         "Total: {{total}}\nValid until: {{validUntil}}",
         given("link", "You can see and accept it here:\n{{link}}"),
@@ -457,6 +483,14 @@ export const mail: Messages["mail"] = {
         "{{customer}} wants this service to end: {{product}}{{#domain}} – {{domain}}{{/domain}}",
         "When: {{end}}",
         given("reason", "Reason: {{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffQuoteAnswered: {
+      subject: "Quote {{quote}} – {{event}}",
+      body: paragraphs(
+        "{{customer}} has answered this quote: {{subject}}",
+        "Quote: {{quote}}\nAnswer: {{event}}\nTotal: {{total}}",
         "{{link}}",
       ),
     },

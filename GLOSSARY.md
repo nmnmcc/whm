@@ -38,6 +38,12 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | passkey                              | Passkey                     | clé d’accès                    | chave de acesso         | パスキー         | 通行密钥    | 通行金鑰      |
 | recovery code                        | Wiederherstellungscode      | code de récupération           | código de recuperação   | リカバリーコード | 恢复码      | 復原碼        |
 | due                                  | fällig                      | à payer                        | com vencimento          | お支払い期限     | 到期付款    | 到期付款      |
+| use (of what is paid for by it)      | Verbrauch                   | consommation                   | uso                     | 使用量           | 用量        | 用量          |
+| included amount                      | enthaltene Menge            | quantité incluse               | quantidade incluída     | 無料分           | 包含用量    | 包含用量      |
+| limit (of use)                       | Verbrauchsgrenze            | limite de consommation         | limite de uso           | 使用料金の上限   | 用量上限    | 用量上限      |
+| step (of a price)                    | Stufe                       | palier                         | faixa                   | 段階             | 阶梯        | 階梯          |
+| disk space                           | Speicherplatz               | espace disque                  | espaço em disco         | ディスク容量     | 磁盘空间    | 磁碟空間      |
+| traffic                              | Datenverkehr                | trafic                         | tráfego                 | データ転送量     | 流量        | 流量          |
 | late fee                             | Mahngebühr                  | frais de retard                | multa por atraso        | 延滞料           | 逾期费用    | 逾期費用      |
 | collection (by somebody else)        | Inkasso                     | recouvrement                   | cobrança externa        | 回収委託         | 委托催收    | 委託催收      |
 | payment under way                    | Zahlung unterwegs           | paiement en cours              | pagamento em andamento  | 入金待ち         | 付款处理中  | 付款處理中    |

@@ -16,7 +16,7 @@ export const profile = {
     notices: "Mails about",
     notice: {
       tickets: "New messages in tickets",
-      orders: "New orders",
+      orders: "New orders and answers to quotes",
       cancellations: "Cancellation requests",
       todos: "Domain work to do by hand",
       summary: "Summary of the daily work",

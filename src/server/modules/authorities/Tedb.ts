@@ -11,6 +11,7 @@ import { HttpClientRequest } from "effect/http";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { memberStates } from "#domain/EuropeanUnion";
 import * as Rate from "#domain/Rate";
+import { prefixOf } from "#domain/TaxId";
 import type { CountryCode } from "#domain/Text";
 
 import { contentOf, element, elementsAt, write } from "../Elements.ts";
@@ -22,7 +23,6 @@ const address = "https://ec.europa.eu/taxation_customs/tedb/ws/";
 const operation = "urn:ec.europa.eu:taxud:tedb:services:v1:VatRetrievalService/RetrieveVatRates";
 
 /** Greece has another code here than anywhere else. */
-const codeOf = (country: CountryCode): string => (country === "GR" ? "EL" : country);
 
 /** Hosting, by the statistical classification of products. Without it, the answer has the reduced rates of everything. */
 const hosting = "63.11";
@@ -34,7 +34,7 @@ const question = (day: CalendarDate): Xml.Element => ({
       "e:Body",
       element(
         "s:retrieveVatRatesReqMsg",
-        element("t:memberStates", ...Array.map(memberStates, (state) => element("t:isoCode", codeOf(state)))),
+        element("t:memberStates", ...Array.map(memberStates, (state) => element("t:isoCode", prefixOf(state)))),
         element("t:situationOn", day),
         element("t:cpaCodes", element("t:value", hosting)),
       ),
@@ -61,7 +61,7 @@ const isSpecial = ({ comment = "" }: typeof Standard.Type): boolean => /^VAT - .
 const rateIn = (found: ReadonlyArray<typeof Standard.Type>, state: CountryCode): Option.Option<Rate.Rate> =>
   pipe(
     found,
-    Array.filter((entry) => entry.memberState === codeOf(state) && !isSpecial(entry)),
+    Array.filter((entry) => entry.memberState === prefixOf(state) && !isSpecial(entry)),
     Array.map(({ rate }) => rate.value),
     Array.dedupe,
     Option.liftPredicate((rates) => rates.length === 1),

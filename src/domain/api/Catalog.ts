@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { ProductCommissionChoice } from "../Affiliates.ts";
 import { CatalogChoices } from "../Catalog.ts";
 import { PriceAdoption, RegistrarCosts } from "../Costs.ts";
 import { NotFound, Refused } from "../Errors.ts";
@@ -14,12 +15,20 @@ import {
   ExtensionsChange,
 } from "../Extensions.ts";
 import { ExtensionCategoryId, OptionGroupId, ProductGroupId, ProductId, PromotionId } from "../Ids.ts";
+import { UsagePrices } from "../Metering.ts";
 import { RegistrarName } from "../Modules.ts";
 import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.ts";
 import { Page } from "../Page.ts";
 import { ProductGroupInput, ProductGroupView } from "../ProductGroups.ts";
 import { ProductEntry, ProductInput, ProductStart, ProductView } from "../Products.ts";
-import { PromotionEntry, PromotionFilter, PromotionInput, PromotionView } from "../Promotions.ts";
+import {
+  PromotionBatch,
+  PromotionCode,
+  PromotionEntry,
+  PromotionFilter,
+  PromotionInput,
+  PromotionView,
+} from "../Promotions.ts";
 import { Extension } from "../Text.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -96,6 +105,29 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       NeedsOfStaff,
       "catalog.change",
     ),
+    /** What a product costs by how much of something is used, such as traffic, on top of its price. */
+    HttpApiEndpoint.get("usagePrices", "/products/:id/usage-prices", { params: product, success: UsagePrices, error }),
+    /**
+     * Replaces all of them. Who has the product already pays the new ones from the next month on, also for what cost
+     * nothing until now. What is not named costs nothing from then on.
+     */
+    HttpApiEndpoint.put("setUsagePrices", "/products/:id/usage-prices", {
+      params: product,
+      payload: UsagePrices,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** What affiliates earn with a product, if it is not what they earn with the others. */
+    HttpApiEndpoint.get("commission", "/products/:id/commission", {
+      params: product,
+      success: ProductCommissionChoice,
+      error,
+    }),
+    /** Changes that for what is paid from now on. What was agreed with one affiliate comes before it. */
+    HttpApiEndpoint.put("setCommission", "/products/:id/commission", {
+      params: product,
+      payload: ProductCommissionChoice,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
     /** Answers with the copy, which is hidden until someone shows it. */
     HttpApiEndpoint.post("duplicateProduct", "/products/:id/copies", {
       params: product,
@@ -136,6 +168,15 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     HttpApiEndpoint.post("addPromotion", "/promotions", {
       payload: PromotionInput,
       success: PromotionId,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /**
+     * Adds up to 1000 promotions that differ only in their codes, each for one order, and answers the codes. What
+     * follows the prefix cannot be guessed. The list finds them by the prefix.
+     */
+    HttpApiEndpoint.post("addPromotions", "/promotion-batches", {
+      payload: PromotionBatch,
+      success: Schema.Array(PromotionCode),
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
     /** A promotion, with the products and cycles that it is for. */

@@ -16,6 +16,7 @@ import {
   kinds,
 } from "#domain/Exports";
 import type { CustomerId, ExportId } from "#domain/Ids";
+import * as Rate from "#domain/Rate";
 import { companyCountry } from "#domain/Settings";
 
 import { encode } from "./Csv.ts";
@@ -29,14 +30,24 @@ import { tableOf } from "./Reports.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
 const {
+  affiliates,
   allocations,
+  billables,
+  commissions,
+  corrections,
   currencies,
   customerGroups,
   customers,
   domains,
   exports,
+  invoiceItems,
   invoices,
+  orders,
   products,
+  promotions,
+  quoteItems,
+  quotes,
+  referrals,
   servers,
   services,
   transactions,
@@ -58,6 +69,14 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
     join ${customers} on ${customers.id} = ${owner}
     join ${currencies} on ${currencies.code} = ${customers.currency}`;
   const isProforma = sql`(${invoices.number} is not null and not ${invoices.isFinal})`;
+  // Neither they nor drafts, which have no number, are invoices, and they would be in every sum of them.
+  const unissued = { proforma: isProforma, status: sql`${invoices.number} is null` };
+  const change = sql`case ${corrections.kind} when 'credit_note' then -1 else 1 end`;
+  // Of a prospect who has no account yet, the quote itself says who it is.
+  const reader = (what: "email" | "name") =>
+    sql`coalesce(${customers[what]}, ${quotes.prospect} ->> ${sql.raw(`'${what}'`)})`;
+  const worth = sql`${billables.worth}`;
+  const full = sql`(${quoteItems.quantity}::numeric * ${quoteItems.unitPrice})`;
   return {
     customers: {
       columns: {
@@ -116,8 +135,130 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
       },
       from: owned(invoices, invoices.customerId),
       order: sql`${invoices.issuedOn}, ${invoices.id}`,
-      // Neither they nor drafts, which have no number, are invoices, and they would be in every sum of them.
-      apart: { proforma: isProforma, status: sql`${invoices.number} is null` },
+      apart: unissued,
+    },
+    lines: {
+      columns: {
+        ...customer,
+        number: invoices.number,
+        note: corrections.number,
+        proforma: isProforma,
+        status: invoices.status,
+        issuedOn: sql`coalesce(${corrections.issuedOn}, ${invoices.issuedOn})`,
+        description: invoiceItems.description,
+        periodStart: invoiceItems.periodStart,
+        // The day after the last one is kept.
+        periodEnd: sql`${invoiceItems.periodEnd} - 1`,
+        taxed: invoiceItems.taxable,
+        amount: money(sql`${invoiceItems.amount}`),
+        credited: money(sql`${invoiceItems.credited}`),
+      },
+      from: sql`from ${invoiceItems}
+        join ${invoices} on ${invoices.id} = ${invoiceItems.invoiceId}
+        join ${customers} on ${customers.id} = ${invoices.customerId}
+        join ${currencies} on ${currencies.code} = ${customers.currency}
+        left join ${corrections} on ${corrections.id} = ${invoiceItems.correctionId}`,
+      order: sql`${invoices.issuedOn}, ${invoices.id}, ${invoiceItems.id}`,
+      apart: unissued,
+    },
+    corrections: {
+      columns: {
+        ...customer,
+        number: corrections.number,
+        kind: corrections.kind,
+        invoice: invoices.number,
+        country: sql`${invoices.buyer} ->> 'country'`,
+        vatNumber: sql`${invoices.buyer} ->> 'taxId'`,
+        issuedOn: corrections.issuedOn,
+        reason: corrections.reason,
+        subtotal: money(sql`${change} * ${corrections.subtotal}`),
+        taxes: money(sql`${change} * (${corrections.tax1} + ${corrections.tax2})`),
+        total: money(sql`${change} * ${corrections.total}`),
+      },
+      from: sql`from ${corrections}
+        join ${invoices} on ${invoices.id} = ${corrections.invoiceId}
+        join ${customers} on ${customers.id} = ${invoices.customerId}
+        join ${currencies} on ${currencies.code} = ${customers.currency}`,
+      order: sql`${corrections.issuedOn}, ${corrections.id}`,
+    },
+    orders: {
+      columns: {
+        ...customer,
+        number: orders.number,
+        status: orders.status,
+        placedOn: orders.placedOn,
+        code: promotions.code,
+        invoice: invoices.number,
+        total: money(sql`${orders.total}`),
+      },
+      from: sql`${owned(orders, orders.customerId)}
+        left join ${promotions} on ${promotions.id} = ${orders.promotionId}
+        left join ${invoices} on ${invoices.id} = ${orders.invoiceId}`,
+      order: sql`${orders.placedOn}, ${orders.id}`,
+    },
+    quotes: {
+      columns: {
+        number: quotes.number,
+        subject: quotes.subject,
+        customer: reader("name"),
+        email: reader("email"),
+        stage: quotes.stage,
+        writtenOn: day(quotes.createdAt),
+        validUntil: quotes.validUntil,
+        invoice: invoices.number,
+        currency: currencies.code,
+        subtotal: money(sql`(
+          select coalesce(sum(${full} - round(${full} * ${quoteItems.discount} / ${Rate.whole}::numeric)), 0)
+          from ${quoteItems} where ${quoteItems.quoteId} = ${quotes.id}
+        )`),
+      },
+      from: sql`from ${quotes}
+        left join ${customers} on ${customers.id} = ${quotes.customerId}
+        join ${currencies} on ${currencies.code} = coalesce(${customers.currency}, ${quotes.currency})
+        left join ${invoices} on ${invoices.id} = ${quotes.invoiceId}`,
+      order: sql`${quotes.createdAt}, ${quotes.id}`,
+    },
+    billables: {
+      columns: {
+        ...customer,
+        description: billables.description,
+        writtenOn: day(billables.createdAt),
+        hours: sql`(${worth} ->> 'hours')::float8`,
+        taxed: billables.taxable,
+        // What recurs is on one after the other.
+        invoice: sql`(
+          select string_agg(distinct ${invoices.number}, ', ') from ${invoiceItems}
+          join ${invoices} on ${invoices.id} = ${invoiceItems.invoiceId}
+          where ${invoiceItems.billableId} = ${billables.id} and ${invoiceItems.standing} <> 'withdrawn'
+        )`,
+        amount: money(sql`coalesce(
+          (${worth} ->> 'amount')::numeric,
+          round((${worth} ->> 'hours')::numeric * (${worth} ->> 'rate')::numeric)
+        )`),
+      },
+      from: owned(billables, billables.customerId),
+      order: sql`${billables.createdAt}, ${billables.id}`,
+    },
+    commissions: {
+      columns: {
+        ...customer,
+        code: affiliates.code,
+        product: sql`coalesce(${products.name}, ${services.custom} -> 'name')`,
+        invoice: invoices.number,
+        writtenOn: day(commissions.createdAt),
+        maturesOn: commissions.maturesOn,
+        reversed: commissions.reversed,
+        amount: money(sql`${commissions.amount}`),
+      },
+      from: sql`from ${commissions}
+        join ${affiliates} on ${affiliates.id} = ${commissions.affiliateId}
+        join ${customers} on ${customers.id} = ${affiliates.customerId}
+        join ${currencies} on ${currencies.code} = ${customers.currency}
+        join ${invoices} on ${invoices.id} = ${commissions.invoiceId}
+        left join ${referrals} on ${referrals.id} = ${commissions.referralId}
+        left join ${services} on ${services.id} = ${referrals.serviceId}
+        left join ${products} on ${products.id} = ${services.productId}`,
+      order: sql`${commissions.createdAt}, ${commissions.id}`,
     },
     services: {
       columns: {

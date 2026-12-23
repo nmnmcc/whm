@@ -62,6 +62,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "0 至 100%",
   single_line: "仅限一行",
   six_weeks: "最长六周",
+  rising_steps: "第一个阶梯从 0 开始，后面的每个都高于前一个",
   slug: "字母和数字，中间可用连字符",
   some_action: "未选择操作",
   some_language: "至少需要一种语言的文字",

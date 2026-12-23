@@ -4,7 +4,7 @@ import { Array, Effect, Schema, Struct } from "effect";
 import type { AffiliateTerms, Settlement } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
-import type { AffiliateId, InvoiceId } from "#domain/Ids";
+import type { AffiliateId, InvoiceId, ProductId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
 import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
@@ -13,6 +13,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Products from "#server/Products";
 import * as Rewriting from "#server/Rewriting";
 
 import { answerOf } from "../support/desk.ts";
@@ -42,8 +43,10 @@ const balanceOf = (affiliateId: AffiliateId) =>
     paidOut.amount,
   ]);
 
-const agree = (affiliateId: AffiliateId, terms: AffiliateTerms) =>
-  operation(Affiliates.withAffiliate(affiliateId)(Affiliates.edit(terms)));
+const agree = (affiliateId: AffiliateId, terms: AffiliateTerms | null) =>
+  operation(Affiliates.withAffiliate(affiliateId)(Affiliates.agree(terms)));
+
+const share = (rate: number) => ({ _tag: "Share", rate: Rate.Rate.make(rate) }) as const;
 
 /** The payment of an invoice that is still in the books. */
 const paymentOf = Effect.fnUntraced(function* (id: InvoiceId) {
@@ -106,6 +109,65 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       const { invoice: another } = yield* World.order(second.id, { products: [World.cartProduct(plan)] }, code);
       yield* World.pay(another, "payment");
       assert.lengthOf(yield* read.query.commissions.findMany(), 0);
+    }),
+  );
+
+  test.effect("earn with a product what is said of it, unless something was agreed with them", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer, code, seller } = yield* earned;
+      const { read } = yield* Database;
+      const [certificate, server] = [
+        yield* World.addProduct({ prices: { monthly: 1000 } }),
+        yield* World.addProduct({ prices: { monthly: 1000 } }),
+      ];
+      yield* operation(Products.setCommission(certificate, { commission: { _tag: "None" } }));
+      const own = { _tag: "Own", commission: share(20_000), recurring: true } as const;
+      yield* operation(Products.setCommission(server, { commission: own }));
+      assert.deepStrictEqual(yield* inquiry(Products.commission(server)), { commission: own });
+      /** What the affiliate earns with one more order of a product. */
+      const earnedWith = Effect.fnUntraced(function* (product: ProductId) {
+        const before = yield* read.query.commissions.findMany();
+        const { invoice } = yield* World.order(buyer, { products: [World.cartProduct(product)] }, code);
+        yield* World.pay(invoice, `payment ${invoice.id}`);
+        const after = yield* read.query.commissions.findMany({ orderBy: { id: "asc" } });
+        return Array.map(Array.drop(after, before.length), Struct.get("amount"));
+      });
+      assert.deepStrictEqual(yield* earnedWith(certificate), []);
+      assert.deepStrictEqual(yield* earnedWith(server), [200]);
+      const forAffiliate = Effect.map(inquiry(ofAccount(seller)(Affiliates.view)), (view) =>
+        Array.map(view?.exceptions ?? [], Struct.get("commission")),
+      );
+      assert.deepStrictEqual(yield* forAffiliate, [{ _tag: "None" }, own]);
+
+      yield* agree(affiliateId, { commission: share(5000), recurring: false });
+      assert.deepStrictEqual(yield* earnedWith(certificate), [50]);
+      assert.deepStrictEqual(yield* earnedWith(server), [50]);
+      assert.deepStrictEqual(yield* forAffiliate, []);
+      World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { commission: share(5000), isAgreed: true });
+
+      yield* agree(affiliateId, null);
+      yield* World.setRules({ affiliates: true, commission: share(30_000) });
+      World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { commission: share(30_000), isAgreed: false });
+      assert.deepStrictEqual(yield* earnedWith(yield* World.addProduct({ prices: { monthly: 1000 } })), [300]);
+    }),
+  );
+
+  test.effect("earn with renewals of a product that says so, and with no others", () =>
+    Effect.gen(function* () {
+      const { buyer, code } = yield* earned;
+      const { read } = yield* Database;
+      const server = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* operation(
+        Products.setCommission(server, { commission: { _tag: "Own", commission: share(20_000), recurring: true } }),
+      );
+      const { invoice } = yield* World.order(buyer, { products: [World.cartProduct(server)] }, code);
+      yield* World.pay(invoice, "server");
+      yield* World.work;
+      yield* World.liveThrough("2025-02-15");
+      yield* Effect.forEach(yield* World.unpaid(buyer), (due) => World.pay(due, `renewal ${due.id}`));
+      const all = yield* read.query.commissions.findMany({ orderBy: { id: "asc" } });
+      // The other service was renewed as well.
+      assert.deepStrictEqual(Array.map(all, Struct.get("amount")), [100, 200, 200]);
     }),
   );
 

@@ -16,6 +16,7 @@ export const health: StaffTexts["health"] = {
       MailsReturned: "Entrega dos e-mails",
       WorkFailed: "Conclusão dos trabalhos",
       SystemSilent: "Sistemas conectados",
+      UseUnknown: "Uso dos serviços",
       HookFailing: "Notificações",
       KeyEnding: "Chaves de API",
       TestMode: "Provedores de pagamento e registradores",
@@ -64,6 +65,12 @@ export const health: StaffTexts["health"] = {
         one: `${name} não responde; ${calls.text} chamada com falha em um dia`,
         many: `${name} não responde; ${calls.text} chamadas com falha em um dia`,
         other: `${name} não responde; ${calls.text} chamadas com falha em um dia`,
+      }),
+    UseUnknown: (services: Count) =>
+      plural(services, {
+        one: `Uso de ${services.text} serviço desconhecido há dois dias, não faturado até o servidor informar`,
+        many: `Uso de ${services.text} serviços desconhecido há dois dias, não faturado até os servidores informarem`,
+        other: `Uso de ${services.text} serviços desconhecido há dois dias, não faturado até os servidores informarem`,
       }),
     HookFailing: (name: string, moment: string) => `Notificação “${name}” não entregue desde ${moment}`,
     KeyEnding: {

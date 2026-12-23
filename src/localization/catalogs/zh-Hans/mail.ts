@@ -209,6 +209,23 @@ export const mail: Messages["mail"] = {
         "您可以在此管理服务：\n{{link}}",
       ),
     },
+    UsageWarning: {
+      subject: `已使用包含用量的 {{share}}：${service}`,
+      body: letter(
+        `您的服务 ${service} 已使用每月包含用量的 {{share}}。`,
+        "{{metric}}：{{used}}\n已包含：{{included}}",
+        "超出部分按套餐单价计费，并计入月末之后的账单。",
+        "您可以在此查看用量并设置上限：\n{{link}}",
+      ),
+    },
+    UsageLimitReached: {
+      subject: `已达到用量上限：${service}`,
+      body: letter(
+        `您的服务 ${service} 本月的用量费用已达到您设置的上限。`,
+        "目前费用：{{amount}}\n上限：{{limit}}",
+        "服务仍会继续运行，后续用量照常计费。您可以在此修改上限，或设置在达到上限时暂停服务：\n{{link}}",
+      ),
+    },
     CancellationReceived: {
       subject: `已收到您的取消申请：${service}`,
       body: letter(
@@ -316,6 +333,15 @@ export const mail: Messages["mail"] = {
         given("link", "您可以在此查看并接受报价单：\n{{link}}"),
       ),
     },
+    QuoteEnding: {
+      subject: "报价单 {{quote}} 有效期至 {{validUntil}}：{{subject}}",
+      body: letter(
+        "我们的报价单即将到期：{{subject}}",
+        "{{items}}",
+        "合计：{{total}}\n有效期至：{{validUntil}}",
+        given("link", "您可以在此查看并接受报价单：\n{{link}}"),
+      ),
+    },
     QuoteAccepted: {
       subject: "报价单 {{quote}} 已接受：{{subject}}",
       body: letter(
@@ -414,6 +440,14 @@ export const mail: Messages["mail"] = {
         "{{customer}} 申请终止以下服务：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
         "终止时间：{{end}}",
         given("reason", "原因：{{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffQuoteAnswered: {
+      subject: "报价单 {{quote}}（{{event}}）",
+      body: paragraphs(
+        "{{customer}} 已答复以下报价单：{{subject}}",
+        "报价单：{{quote}}\n答复：{{event}}\n合计：{{total}}",
         "{{link}}",
       ),
     },

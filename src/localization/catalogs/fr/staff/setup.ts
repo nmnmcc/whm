@@ -164,6 +164,12 @@ export const setup: StaffTexts["setup"] = {
       hours: (count: Count) => plural(count, { one: `heure`, many: `d’heures`, other: `heures` }),
       silent: (count: Count) =>
         plural(count, { one: `heure sans message`, many: `d’heures sans message`, other: `heures sans message` }),
+      beforeLast: (count: Count) =>
+        plural(count, {
+          one: `jour avant le dernier`,
+          many: `de jours avant le dernier`,
+          other: `jours avant le dernier`,
+        }),
       beforeExpiry: (count: Count) =>
         plural(count, {
           one: `jour avant l’expiration`,
@@ -794,14 +800,17 @@ export const setup: StaffTexts["setup"] = {
       failures: "Échecs",
       fields: "Champs personnalisés",
       greeting: "Formule d’appel",
+      included: "Quantité incluse",
       invoice: "Numéro de facture",
       invoices: "Factures à payer",
       ip: "Adresse IP",
       items: "Lignes",
+      limit: "Limite",
       lines: "Lignes une à une",
       link: "Lien",
       maturing: "Non confirmée",
       message: "Message",
+      metric: "Ce qui est mesuré",
       name: "Nom du destinataire",
       nameservers: "Serveurs de noms",
       network: "Réseau",
@@ -829,6 +838,7 @@ export const setup: StaffTexts["setup"] = {
       server: "Serveur",
       serviceFields: "Champs du service",
       services: "Services",
+      share: "Part consommée",
       signature: "Formule de politesse",
       status: "Statut",
       subject: "Objet",
@@ -840,6 +850,7 @@ export const setup: StaffTexts["setup"] = {
       total: "Total",
       unpaid: "Total impayé",
       until: "Jusqu’à",
+      used: "Consommation",
       username: "Nom d’utilisateur",
       validUntil: "Valable jusqu’au",
     },

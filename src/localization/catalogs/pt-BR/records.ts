@@ -29,6 +29,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renovação de ${domain} por ${years(n)}`,
   change: (from, to) => `Mudança de ${from} para ${to}`,
   changedOptions: (name) => `Alteração das opções de ${name}`,
+  usage: (metric, what) => `${metric}: ${what}`,
+  used: {
+    average: (used, included) => `Média dos dias: ${used}${included === null ? "" : `, incluído: ${included}`}`,
+    sum: (used, included) => `Usado: ${used}${included === null ? "" : `, incluído: ${included}`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × ${part} do mês`} = ${amount}`,
   quote: (number, subject) => `Orçamento ${number}: ${subject}`,
   deposit: (share, what) => `Entrada (${share}): ${what}`,
   rest: (share, what) => `Restante (${share}): ${what}`,
@@ -53,6 +60,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Pagamento em atraso",
   WithParent: () => "Serviço principal suspenso",
+  Limit: () => "Limite de uso deste mês atingido",
   Staff: ({ note }) => (note === "" ? "Decisão da equipe" : note),
 };
 
@@ -186,8 +194,12 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} reembolsado`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} convertido em crédito`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) =>
-    `Falha na cobrança da fatura ${number} via ${gateway}: ${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `Início do pagamento de ${format.money(amount)} da fatura ${number} via ${gateway}`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) =>
+    `Falha no pagamento da fatura ${number} via ${gateway}: ${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `Falha na cobrança de ${format.money(amount)} da fatura ${number} via ${gateway}${method === "" ? "" : ` (${method})`}: ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `Falha no reembolso ${refund} do pagamento ${payment} via ${gateway}: ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
@@ -253,6 +265,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Cancelamento do serviço ${service} ao fim do período solicitado`,
     })[kind],
   CancellationDismissed: ({ service }) => `Cancelamento do serviço ${service} retirado`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `Limite de uso do serviço ${service} removido`
+      : `Uso do serviço ${service} limitado a ${format.money(limit)} por mês`,
+  UsageReported: ({ service }) => `Uso do serviço ${service} informado`,
   DueDayMoved: ({ service, due }) => `Serviço ${service} faturado até o novo vencimento, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Plano do serviço ${service} alterado`,
   ServiceTakenOver: ({ service }) => `Serviço ${service} trazido do servidor`,
@@ -430,6 +447,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
   TextReworded: ({ language, text }) => `Texto de página alterado (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
+  PromotionCodesMade: ({ prefix, count }) =>
+    `Criação de ${plural(format.count(count), { one: `${format.number(count)} código promocional`, many: `${format.number(count)} de códigos promocionais`, other: `${format.number(count)} códigos promocionais` })} com o prefixo ${prefix}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Preços de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} importados de ${registrar}`,
   ExtensionsChanged: ({ extensions }) =>

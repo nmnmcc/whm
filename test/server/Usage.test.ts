@@ -1,11 +1,13 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option } from "effect";
+import { Array, Effect } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import type { Usage as UseOfServer } from "#domain/Services";
 import { Database, Writer } from "#server/database/Database";
 import { services } from "#server/database/schema/index";
 import * as Logs from "#server/Logs";
+import * as Metering from "#server/Metering";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Reports from "#server/Reports";
@@ -20,13 +22,14 @@ const third = CalendarDate.make("2025-03-03");
 layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
   test.effect("is in the log of calls when somebody looks, and not when every service is asked", () =>
     Effect.gen(function* () {
+      yield* World.setDay("2025-03-01");
       const subject = yield* World.runningMachine;
       const looks = Effect.map(inquiry(Logs.calls({})), ({ entries }) =>
         Array.filter(entries, ({ action }) => action === "usage"),
       );
       const { read } = yield* Database;
       const { serverId } = yield* known(read.query.services.findFirst({ where: { id: subject.id } }));
-      yield* Usage.readServer(yield* Effect.fromNullishOr(serverId), first);
+      yield* Usage.readServer(yield* Effect.fromNullishOr(serverId));
       const days = yield* inquiry(Usage.during(subject.id, { from: first, until: first }));
       assert.deepStrictEqual(
         Array.map(days, ({ diskMegabytes }) => diskMegabytes),
@@ -40,48 +43,31 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
 
   test.effect("is kept day by day, the latest answer of a day counting", () =>
     Effect.gen(function* () {
-      const { id } = yield* World.runningMachine;
-      const usage = { diskLimit: 1000, trafficLimit: 5000 };
-      yield* operation(Usage.record(id, first, { ...usage, diskMegabytes: 400.4, trafficMegabytes: null }));
-      yield* operation(Usage.record(id, second, { ...usage, diskMegabytes: 300, trafficMegabytes: 50 }));
-      yield* operation(
-        Usage.record(id, second, { diskMegabytes: 200, diskLimit: 2000, trafficMegabytes: 60, trafficLimit: null }),
-      );
-      const span = { from: first, until: second };
-      assert.deepStrictEqual(yield* Usage.during(id, span), [
-        { day: first, diskMegabytes: 400, diskLimit: 1000, trafficMegabytes: null, trafficLimit: 5000 },
-        { day: second, diskMegabytes: 200, diskLimit: 2000, trafficMegabytes: 60, trafficLimit: null },
-      ]);
-      assert.deepStrictEqual(
-        yield* Usage.highest(id, span),
-        Option.some({ diskMegabytes: 400, diskLimit: 2000, trafficMegabytes: 60, trafficLimit: null }),
-      );
-      assert.deepStrictEqual(
-        yield* Usage.highest(id, { from: second, until: second }),
-        Option.some({
-          diskMegabytes: 200,
-          diskLimit: 2000,
-          trafficMegabytes: 60,
-          trafficLimit: null,
-        }),
-      );
+      const { customerId, id } = yield* World.runningMachine;
+      const tell = (day: string, usage: Partial<UseOfServer>) =>
+        Effect.andThen(
+          World.setDay(day),
+          World.onAccount(
+            customerId,
+            Metering.record(id, {
+              diskMegabytes: null,
+              diskLimit: null,
+              trafficMegabytes: null,
+              trafficLimit: null,
+              ...usage,
+            }),
+          ),
+        );
+      yield* tell("2025-03-01", { diskMegabytes: 400.4, diskLimit: 1000, trafficLimit: 5000 });
+      yield* tell("2025-03-02", { diskMegabytes: 300, diskLimit: 1000, trafficMegabytes: 50, trafficLimit: 5000 });
+      yield* tell("2025-03-02", { diskMegabytes: 200, diskLimit: 2000, trafficMegabytes: 60 });
       // A panel may tell the traffic alone.
-      yield* operation(
-        Usage.record(id, third, { diskMegabytes: null, diskLimit: null, trafficMegabytes: 70, trafficLimit: null }),
-      );
-      assert.deepStrictEqual(
-        yield* Usage.highest(id, { from: first, until: third }),
-        Option.some({ diskMegabytes: 400, diskLimit: null, trafficMegabytes: 70, trafficLimit: null }),
-      );
-      assert.deepStrictEqual(
-        yield* Usage.highest(id, { from: third, until: third }),
-        Option.some({ diskMegabytes: null, diskLimit: null, trafficMegabytes: 70, trafficLimit: null }),
-      );
-      assert.isTrue(
-        Option.isNone(
-          yield* Usage.highest(id, { from: CalendarDate.make("2025-04-01"), until: CalendarDate.make("2025-04-30") }),
-        ),
-      );
+      yield* tell("2025-03-03", { trafficMegabytes: 70 });
+      assert.deepStrictEqual(yield* Usage.during(id, { from: first, until: third }), [
+        { day: first, diskMegabytes: 400, diskLimit: 1000, trafficMegabytes: null, trafficLimit: null },
+        { day: second, diskMegabytes: 200, diskLimit: 2000, trafficMegabytes: 60, trafficLimit: null },
+        { day: third, diskMegabytes: null, diskLimit: null, trafficMegabytes: 70, trafficLimit: null },
+      ]);
     }),
   );
 

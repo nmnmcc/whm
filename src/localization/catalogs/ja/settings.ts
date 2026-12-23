@@ -71,6 +71,7 @@ export const settings: Messages["settings"] = {
     invoiceDaysFor: { label: "支払周期ごとの請求書の発行" },
     onlyOneUnpaid: { label: "未払いの請求書はサービスごとに 1 件" },
     remindDaysBefore: { label: "支払い期限の前にお知らせする" },
+    remindQuotes: { label: "未回答の見積書をお知らせする" },
     billOnRegistrationDay: { label: "登録日に合わせて請求する" },
     renewAhead: { label: "顧客による期日前の更新" },
     renewAheadDays: { label: "支払周期ごとの期日前の更新", help: "0：不可" },

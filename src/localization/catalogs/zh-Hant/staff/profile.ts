@@ -18,7 +18,7 @@ export const profile: StaffTexts["profile"] = {
     notices: "郵件通知",
     notice: {
       tickets: "工單的新訊息",
-      orders: "新訂單",
+      orders: "新訂單和報價單的答覆",
       cancellations: "取消申請",
       todos: "需要人工處理的網域操作",
       summary: "每日工作摘要",

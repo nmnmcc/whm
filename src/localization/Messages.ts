@@ -57,6 +57,7 @@ import type {
   IssueKind,
   IssueStatus,
   MailKind,
+  Metric,
   OptionKind,
   OrderStatus,
   PayType,
@@ -118,6 +119,15 @@ export interface InvoiceWords {
   readonly renewal: (domain: string, years: Count) => string;
   readonly change: (from: string, to: string) => string;
   readonly changedOptions: (name: string) => string;
+  /** Something that is measured, such as traffic, and of what. */
+  readonly usage: (metric: string, what: string) => string;
+  /**
+   * How much was used, and how much of that costs nothing if it is anything: the average of the days of what is there
+   * at a time, and the sum of what goes through.
+   */
+  readonly used: Readonly<Record<"average" | "sum", (used: string, included: string | null) => string>>;
+  /** Units at a price, and what they cost. The part of the month is there if they are not paid for all of it. */
+  readonly charged: (quantity: string, price: string, part: string | null, amount: string) => string;
   readonly quote: (number: string, subject: string) => string;
   /** The part of something that is due before the rest of it. */
   readonly deposit: (share: string, what: string) => string;
@@ -256,6 +266,7 @@ export interface Vocabulary {
   readonly payType: Names<PayType>;
   readonly quantities: Names<Quantities>;
   readonly setup: Names<Setup>;
+  readonly metric: Names<Metric>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
   readonly documentKind: Names<DocumentKind>;

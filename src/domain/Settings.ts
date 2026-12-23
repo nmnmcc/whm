@@ -32,7 +32,7 @@ import { Registrant } from "./Registrant.ts";
 import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
-import { type CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
+import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, MaybeLine, TranslatedNotes } from "./Translated.ts";
 import {
   AfterOrder,
@@ -88,8 +88,13 @@ export const BookAccounts = Schema.Struct({
   receivable: AccountNumber,
   /** What customers have paid in advance, as credit. */
   credit: AccountNumber,
-  /** Revenue that is taxed, by the rate of its tax. */
-  revenue: Schema.Array(Schema.Struct({ rate: Rate.Rate, account: AccountNumber })).check(Schema.isMaxLength(50)),
+  /**
+   * Revenue that is taxed, by the rate of its tax. An account with a country is for buyers there whose tax has that
+   * rate, and comes before one without.
+   */
+  revenue: Schema.Array(
+    Schema.Struct({ rate: Rate.Rate, country: Schema.optionalKey(CountryCode), account: AccountNumber }),
+  ).check(Schema.isMaxLength(200)),
   untaxed: AccountNumber,
   reverseCharge: AccountNumber,
   tax: AccountNumber,
@@ -289,6 +294,8 @@ const usual = {
   /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
   onlyOneUnpaid: setting(Schema.Boolean, false),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
+  /** How many days before a quote ends its reader is reminded of it. */
+  remindQuotes: setting(Schema.NullOr(Days), 3),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
   /** How much credit customers can buy at once, and up to which balance, in the currency of the operator. */
@@ -625,6 +632,7 @@ export const sectionOf: Readonly<
   invoiceDaysFor: "invoices",
   onlyOneUnpaid: "invoices",
   remindDaysBefore: "invoices",
+  remindQuotes: "invoices",
   overdueNoticeDays: "invoices",
   applyCredit: "invoices",
   creditMinimum: "invoices",

@@ -74,6 +74,7 @@ export const settings: Messages["settings"] = {
     invoiceDaysFor: { label: "Faturar com antecedência, por ciclo" },
     onlyOneUnpaid: { label: "Uma fatura não paga por serviço" },
     remindDaysBefore: { label: "Lembrar antes do vencimento" },
+    remindQuotes: { label: "Lembrar de orçamentos em aberto" },
     overdueNoticeDays: { label: "Avisos de atraso", help: "Por exemplo 1, 3, 7" },
     applyCredit: { label: "Pagar com crédito" },
     creditMinimum: { label: "Menor compra de crédito", help: "Vazio: sem limite" },

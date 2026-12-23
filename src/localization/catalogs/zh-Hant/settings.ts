@@ -71,6 +71,7 @@ export const settings: Messages["settings"] = {
     invoiceDaysFor: { label: "依週期提前開立帳單" },
     onlyOneUnpaid: { label: "每項服務僅一張未付帳單" },
     remindDaysBefore: { label: "在到期日前提醒" },
+    remindQuotes: { label: "提醒未答覆的報價單" },
     billOnRegistrationDay: { label: "依註冊日計費" },
     renewAhead: { label: "客戶提前續費" },
     renewAheadDays: { label: "提前續費，依週期", help: "0：不可提前" },

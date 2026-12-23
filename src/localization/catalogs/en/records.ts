@@ -30,6 +30,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renewal of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
   change: (from, to) => `Change from ${from} to ${to}`,
   changedOptions: (name) => `Changed options of ${name}`,
+  usage: (metric, what) => `${metric}: ${what}`,
+  used: {
+    average: (used, included) => `Average of the days: ${used}${included === null ? "" : `, included: ${included}`}`,
+    sum: (used, included) => `Used: ${used}${included === null ? "" : `, included: ${included}`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × ${part} of the month`} = ${amount}`,
   quote: (number, subject) => `Quote ${number}: ${subject}`,
   deposit: (share, what) => `Deposit (${share}): ${what}`,
   rest: (share, what) => `Rest (${share}): ${what}`,
@@ -54,6 +61,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Payment overdue",
   WithParent: () => "Main service suspended",
+  Limit: () => "Limit of use for this month reached",
   Staff: ({ note }) => (note === "" ? "Decision by staff" : note),
 };
 
@@ -117,8 +125,12 @@ export const activity: Messages["activity"] = (format) => ({
     `Refunded ${format.money(amount)} of payment ${reference} for invoice ${number}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `Turned ${format.money(amount)} of payment ${reference} for invoice ${number} into credit`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) =>
-    `Charge of invoice ${number} through ${gateway} failed: ${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `Began to pay ${format.money(amount)} for invoice ${number} through ${gateway}`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) =>
+    `Paying invoice ${number} through ${gateway} failed: ${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `Charge of ${format.money(amount)} for invoice ${number} through ${gateway}${method === "" ? "" : ` (${method})`} failed: ${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `Refund ${refund} of payment ${payment} through ${gateway} failed: ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
@@ -185,6 +197,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Requested the cancellation of service ${service} at the end of its term`,
     })[kind],
   CancellationDismissed: ({ service }) => `Withdrew the cancellation of service ${service}`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `Lifted the limit of use of service ${service}`
+      : `Limited the use of service ${service} to ${format.money(limit)} a month`,
+  UsageReported: ({ service }) => `Reported what service ${service} uses`,
   DueDayMoved: ({ service, due }) => `Invoiced service ${service} up to its new due date, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
   ServiceTakenOver: ({ service }) => `Took over service ${service} from its server`,
@@ -358,6 +375,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `Changed a page text (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
+  PromotionCodesMade: ({ prefix, count }) =>
+    `Made ${plural(format.count(count), { one: `${format.number(count)} promotion code`, other: `${format.number(count)} promotion codes` })} that begin with ${prefix}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Adopted the prices of ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })} from ${registrar}`,
   ExtensionsChanged: ({ extensions }) =>

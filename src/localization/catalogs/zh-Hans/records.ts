@@ -25,6 +25,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `续费域名 ${domain}，${n.text} 年`,
   change: (from, to) => `由 ${from} 变更为 ${to}`,
   changedOptions: (name) => `变更 ${name} 的选项`,
+  usage: (metric, what) => `${metric}：${what}`,
+  used: {
+    average: (used, included) => `每日平均：${used}${included === null ? "" : `，已包含：${included}`}`,
+    sum: (used, included) => `用量：${used}${included === null ? "" : `，已包含：${included}`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × 当月的 ${part}`} = ${amount}`,
   quote: (number, subject) => `报价单 ${number}：${subject}`,
   deposit: (share, what) => `预付款（${share}）：${what}`,
   rest: (share, what) => `余款（${share}）：${what}`,
@@ -49,6 +56,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
   WithParent: () => "所属服务已暂停",
+  Limit: () => "已达到本月用量上限",
   Staff: ({ note }) => (note === "" ? "员工决定" : note),
 };
 
@@ -180,7 +188,11 @@ export const activity: Messages["activity"] = (format) => ({
     `退还账单 ${number} 的付款 ${reference}，金额 ${format.money(amount)}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `将账单 ${number} 的付款 ${reference} 中的 ${format.money(amount)} 转为余额`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) => `通过 ${gateway} 自动扣款账单 ${number} 失败：${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `开始通过 ${gateway} 支付账单 ${number}：${format.money(amount)}`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) => `通过 ${gateway} 支付账单 ${number} 失败：${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `通过 ${gateway}${method === "" ? "" : `（${method}）`} 自动扣款账单 ${number}（${format.money(amount)}）失败：${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `通过 ${gateway} 退还付款 ${payment}（${refund}）失败：${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
@@ -246,6 +258,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `申请在到期时取消服务 ${service}`,
     })[kind],
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `取消服务 ${service} 的用量上限`
+      : `将服务 ${service} 的用量费用上限设为每月 ${format.money(limit)}`,
+  UsageReported: ({ service }) => `上报服务 ${service} 的用量`,
   DueDayMoved: ({ service, due }) => `为服务 ${service} 开具截至新到期日 ${format.day(due)} 的账单`,
   UpgradeApplied: ({ service }) => `变更服务 ${service} 的方案`,
   ServiceTakenOver: ({ service }) => `从服务器接管服务 ${service}`,
@@ -397,6 +414,7 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `修改页面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
+  PromotionCodesMade: ({ prefix, count }) => `批量创建了 ${format.number(count)} 个以 ${prefix} 开头的优惠码`,
   PricesAdopted: ({ registrar, extensions }) => `从 ${registrar} 导入 ${format.number(extensions)} 个后缀的价格`,
   ExtensionsChanged: ({ extensions }) => `批量修改 ${format.number(extensions)} 个域名后缀`,
   UnionRulesAdded: ({ rules }) => `为欧盟添加 ${format.number(rules)} 条税务规则`,

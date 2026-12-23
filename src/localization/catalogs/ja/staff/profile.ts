@@ -18,7 +18,7 @@ export const profile: StaffTexts["profile"] = {
     notices: "メールで受け取る通知",
     notice: {
       tickets: "お問い合わせの新しいメッセージ",
-      orders: "新規注文",
+      orders: "新しい注文と見積書への回答",
       cancellations: "解約申請",
       todos: "手作業が必要なドメインの処理",
       summary: "日次処理の結果",

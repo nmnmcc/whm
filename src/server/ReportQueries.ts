@@ -32,18 +32,19 @@ const {
   domainNotices,
   domains,
   emailLogs,
-  fields,
   fieldValues,
+  fields,
   hostedLooks,
   invoiceItems,
   invoices,
   looks,
+  meters,
   orders,
   payouts,
   products,
-  projects,
   projectStatuses,
   projectTasks,
+  projects,
   promotions,
   referrals,
   servers,
@@ -329,14 +330,16 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         group by 1, 2, 3
       ),
       invoiced as (
-        select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
+        select coalesce(${meters.productId}, ${services.productId})::text as product_id, ${itemName} as name, ${customers.currency} as currency,
           sum(entries.amount) as amount
         from entries
         join ${invoiceItems} on ${invoiceItems.id} = entries.item_id
         left join ${upgrades} on ${upgrades.id} = ${invoiceItems.upgradeId}
-        join ${services} on ${services.id} = coalesce(${invoiceItems.serviceId}, ${upgrades.serviceId})
+        left join ${meters} on ${meters.id} = ${invoiceItems.meterId}
+        join ${services} on ${services.id} =
+          coalesce(${invoiceItems.serviceId}, ${upgrades.serviceId}, ${meters.serviceId})
         join ${customers} on ${customers.id} = ${services.customerId}
-        left join ${products} on ${products.id} = ${services.productId}
+        left join ${products} on ${products.id} = coalesce(${meters.productId}, ${services.productId})
         group by 1, 2, 3
       )`,
     columns: {
@@ -877,9 +880,14 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   /** What each running service used when it was last asked, in the last week, the fullest first. */
   usage: ({ today }) => ({
     given: sql`latest as (
-      select distinct on (${usageDays.serviceId}) *
+      select distinct on (${usageDays.serviceId}) ${usageDays.serviceId}, ${usageDays.day},
+        max(${usageDays.amount}) filter (where ${usageDays.metric} = 'disk') as disk_megabytes,
+        max(${usageDays.quota}) filter (where ${usageDays.metric} = 'disk') as disk_limit,
+        max(${usageDays.counter}) filter (where ${usageDays.metric} = 'traffic') as traffic_megabytes,
+        max(${usageDays.quota}) filter (where ${usageDays.metric} = 'traffic') as traffic_limit
       from ${usageDays}
       where ${usageDays.day} >= ${CalendarDate.addDays(today, -7)}
+      group by ${usageDays.serviceId}, ${usageDays.day}
       order by ${usageDays.serviceId}, ${usageDays.day} desc
     )`,
     columns: {

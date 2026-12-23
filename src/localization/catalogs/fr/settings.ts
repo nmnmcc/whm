@@ -74,6 +74,7 @@ export const settings: Messages["settings"] = {
     invoiceDaysFor: { label: "Facturation à l’avance, par période" },
     onlyOneUnpaid: { label: "Une seule facture impayée par service" },
     remindDaysBefore: { label: "Rappeler avant l’échéance" },
+    remindQuotes: { label: "Rappeler les devis en attente" },
     billOnRegistrationDay: { label: "Facturer au jour de l’inscription" },
     renewAhead: { label: "Renouvellement anticipé par les clients" },
     renewAheadDays: { label: "Renouvellement anticipé, par période", help: "0 : impossible" },

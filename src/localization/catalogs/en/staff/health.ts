@@ -16,6 +16,7 @@ export const health = {
       MailsReturned: "Delivery of mails",
       WorkFailed: "Completion of jobs",
       SystemSilent: "Connected systems",
+      UseUnknown: "Use of services",
       HookFailing: "Notifications",
       KeyEnding: "API keys",
       TestMode: "Payment providers and registrars",
@@ -54,6 +55,11 @@ export const health = {
       plural(calls, {
         one: `${name} without an answer; ${calls.text} failed call within a day`,
         other: `${name} without an answer; ${calls.text} failed calls within a day`,
+      }),
+    UseUnknown: (services: Count) =>
+      plural(services, {
+        one: `Use of ${services.text} service unknown for two days, not invoiced until its server reports it`,
+        other: `Use of ${services.text} services unknown for two days, not invoiced until their servers report it`,
       }),
     HookFailing: (name: string, moment: string) => `Notification “${name}” not delivered since ${moment}`,
     KeyEnding: {

@@ -78,6 +78,8 @@ const outside: Readonly<Record<Task, Outside>> = {
   suspendWithParent: "panel",
   unsuspendWithParent: "panel",
   terminateWithParent: "panel",
+  suspendLimit: "panel",
+  unsuspendLimit: "panel",
   links: "panel",
   register: "registrar",
   transfer: "registrar",

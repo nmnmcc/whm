@@ -221,6 +221,23 @@ export const mail: Messages["mail"] = {
         "Hier können Sie ihn verwalten:\n{{link}}",
       ),
     },
+    UsageWarning: {
+      subject: `{{share}} der enthaltenen Menge verbraucht: ${service}`,
+      body: letter(
+        `Ihr Dienst ${service} hat {{share}} dessen verbraucht, was in einem Monat enthalten ist.`,
+        "{{metric}}: {{used}}\nEnthalten: {{included}}",
+        "Was darüber hinausgeht, wird zu den Preisen des Tarifs berechnet und steht auf der Rechnung nach dem Ende des Monats.",
+        "Den Verbrauch sehen Sie hier, und Sie können eine Grenze festlegen:\n{{link}}",
+      ),
+    },
+    UsageLimitReached: {
+      subject: `Verbrauchsgrenze erreicht: ${service}`,
+      body: letter(
+        `Der Verbrauch Ihres Dienstes ${service} hat in diesem Monat die Grenze erreicht, die Sie festgelegt haben.`,
+        "Bisher: {{amount}}\nGrenze: {{limit}}",
+        "Der Dienst läuft weiter, und sein Verbrauch wird berechnet. Hier können Sie die Grenze ändern oder festlegen, dass der Dienst gesperrt wird, wenn sie erreicht ist:\n{{link}}",
+      ),
+    },
     CancellationReceived: {
       subject: `Ihre Kündigung: ${service}`,
       body: letter(
@@ -336,6 +353,15 @@ export const mail: Messages["mail"] = {
       subject: "Angebot {{quote}}: {{subject}}",
       body: letter(
         "wir haben ein Angebot für Sie erstellt: {{subject}}",
+        "{{items}}",
+        "Gesamtbetrag: {{total}}\nGültig bis: {{validUntil}}",
+        given("link", "Hier können Sie das Angebot ansehen und annehmen:\n{{link}}"),
+      ),
+    },
+    QuoteEnding: {
+      subject: "Angebot {{quote}} gilt bis {{validUntil}}: {{subject}}",
+      body: letter(
+        "unser Angebot läuft bald ab: {{subject}}",
         "{{items}}",
         "Gesamtbetrag: {{total}}\nGültig bis: {{validUntil}}",
         given("link", "Hier können Sie das Angebot ansehen und annehmen:\n{{link}}"),
@@ -458,6 +484,14 @@ export const mail: Messages["mail"] = {
         "{{customer}} möchte diesen Dienst beenden: {{product}}{{#domain}} – {{domain}}{{/domain}}",
         "Wann: {{end}}",
         given("reason", "Grund: {{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffQuoteAnswered: {
+      subject: "Angebot {{quote}} – {{event}}",
+      body: paragraphs(
+        "{{customer}} hat auf dieses Angebot geantwortet: {{subject}}",
+        "Angebot: {{quote}}\nAntwort: {{event}}\nGesamtbetrag: {{total}}",
         "{{link}}",
       ),
     },

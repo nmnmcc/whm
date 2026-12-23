@@ -74,6 +74,7 @@ export const settings: Messages["settings"] = {
     invoiceDaysFor: { label: "Rechnung im Voraus je Zeitraum" },
     onlyOneUnpaid: { label: "Eine unbezahlte Rechnung je Dienst" },
     remindDaysBefore: { label: "Vor der Fälligkeit erinnern" },
+    remindQuotes: { label: "An offene Angebote erinnern" },
     overdueNoticeDays: { label: "Mahnungen", help: "Zum Beispiel 1, 3, 7" },
     applyCredit: { label: "Mit Guthaben bezahlen" },
     creditMinimum: { label: "Guthaben: kleinster Betrag", help: "Leer: keine Grenze" },

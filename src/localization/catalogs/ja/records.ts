@@ -25,6 +25,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `ドメイン更新 ${domain}（${n.text}年）`,
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
+  usage: (metric, what) => `${metric}：${what}`,
+  used: {
+    average: (used, included) => `1 日あたりの平均：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
+    sum: (used, included) => `使用量：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × 月の ${part}`} = ${amount}`,
   quote: (number, subject) => `見積書 ${number}：${subject}`,
   deposit: (share, what) => `${what}（前払い金 ${share}）`,
   rest: (share, what) => `${what}（残金 ${share}）`,
@@ -49,6 +56,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "支払期限超過",
   WithParent: () => "対象のサービスが停止中",
+  Limit: () => "今月の使用料金が上限に到達",
   Staff: ({ note }) => (note === "" ? "スタッフの判断" : note),
 };
 
@@ -182,8 +190,12 @@ export const activity: Messages["activity"] = (format) => ({
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を返金`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を残高に振替`,
-  ChargeFailed: ({ invoice: number, gateway, reason }) =>
-    `${gateway} による請求書 ${number} の自動決済に失敗：${reason}`,
+  PaymentBegun: ({ invoice: number, gateway, amount }) =>
+    `${gateway} で請求書 ${number} の支払い（${format.money(amount)}）を開始`,
+  PaymentFailed: ({ invoice: number, gateway, reason }) =>
+    `${gateway} による請求書 ${number} の支払いに失敗：${reason}`,
+  ChargeFailed: ({ invoice: number, gateway, method, amount, reason }) =>
+    `${gateway}${method === "" ? "" : `（${method}）`} による請求書 ${number}（${format.money(amount)}）の自動決済に失敗：${reason}`,
   RefundFailed: ({ gateway, payment, refund, reason }) =>
     `${gateway} による支払い ${payment} の返金（${refund}）に失敗：${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
@@ -249,6 +261,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `サービス ${service} の期間満了時の解約を申請`,
     })[kind],
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `サービス ${service} の使用料金の上限を解除`
+      : `サービス ${service} の使用料金の上限を月額 ${format.money(limit)} に設定`,
+  UsageReported: ({ service }) => `サービス ${service} の使用量を報告`,
   DueDayMoved: ({ service, due }) => `サービス ${service} を新しい支払期限 ${format.day(due)} まで請求`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
   ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
@@ -405,6 +422,7 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
   TextReworded: ({ language, text }) => `ページの文言を変更（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
+  PromotionCodesMade: ({ prefix, count }) => `${prefix} で始まるプロモーションコードを ${format.number(count)} 件作成`,
   PricesAdopted: ({ registrar, extensions }) =>
     `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
   ExtensionsChanged: ({ extensions }) => `${format.number(extensions)} 件のドメイン拡張子を一括変更`,

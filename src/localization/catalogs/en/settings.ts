@@ -77,6 +77,7 @@ export const settings: Messages["settings"] = {
     invoiceDaysFor: { label: "Invoice in advance, by cycle" },
     onlyOneUnpaid: { label: "One unpaid invoice per service" },
     remindDaysBefore: { label: "Remind before the due date" },
+    remindQuotes: { label: "Remind of open quotes" },
     overdueNoticeDays: { label: "Overdue notices", help: "Such as 1, 3, 7" },
     applyCredit: { label: "Pay with credit" },
     creditMinimum: { label: "Smallest purchase of credit", help: "Empty: no limit" },

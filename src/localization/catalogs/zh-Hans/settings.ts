@@ -71,6 +71,7 @@ export const settings: Messages["settings"] = {
     invoiceDaysFor: { label: "按周期提前出账" },
     onlyOneUnpaid: { label: "每项服务仅一张未付账单" },
     remindDaysBefore: { label: "在到期日前提醒" },
+    remindQuotes: { label: "提醒未答复的报价单" },
     billOnRegistrationDay: { label: "按注册日计费" },
     renewAhead: { label: "客户提前续费" },
     renewAheadDays: { label: "提前续费，按周期", help: "0：不可提前" },

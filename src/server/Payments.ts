@@ -350,6 +350,28 @@ const refundFailed = Effect.fnUntraced(function* (
   );
 });
 
+/**
+ * Writes into the log that somebody could not pay at the provider. A provider
+ * tells the same more than once, which is no news until it is tried again.
+ */
+const noteFailure = Effect.fnUntraced(function* (id: InvoiceId, gateway: GatewayName, reason: string) {
+  const writer = yield* Writer;
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (invoice.status !== "unpaid") return;
+  const latest = yield* writer.query.activities.findFirst({
+    columns: { activity: true },
+    where: {
+      RAW: ({ activity }) =>
+        sql`${Ledger.isAbout(activity, id)}
+          and ${activity}->>'_tag' in ('PaymentBegun', 'PaymentFailed', 'ChargeFailed')`,
+    },
+    orderBy: { id: "desc" },
+  });
+  const told = latest?.activity;
+  if (told !== undefined && "reason" in told && told.reason === reason) return;
+  yield* auditAccount({ _tag: "PaymentFailed", ...Ledger.reference(invoice), gateway, reason });
+});
+
 const bookOther = Effect.fnUntraced(function* (
   gateway: GatewayName,
   event: Exclude<Event, { _tag: "Refunded" }>,
@@ -373,7 +395,8 @@ const bookOther = Effect.fnUntraced(function* (
         }
         const failed = yield* Effect.forEach(ids, (id) => Holds.fail(id, named, event.reason));
         // Nobody who waits for it has read yet that it did not go through.
-        return Array.some(failed, Boolean) ? yield* tellHowItStands("PaymentFailed", payableId) : undefined;
+        if (Array.some(failed, Boolean)) return yield* tellHowItStands("PaymentFailed", payableId);
+        return yield* Effect.forEach(ids, (id) => noteFailure(id, gateway, event.reason), { discard: true });
       }),
     ),
   );
@@ -587,6 +610,23 @@ const beginning = (subject: Subject, gateway: GatewayName) =>
     Effect.flatMap((payable) => quoted(subject, gateway, payable)),
   );
 
+/** Writes into the log that the customer went on to pay at a provider. */
+const noteBegun = ({ customerId, id }: Subject, gateway: GatewayName) =>
+  operation(
+    withAccount(customerId)(
+      Effect.flatMap(
+        Payables.openOf(id),
+        Effect.forEach(
+          Effect.fnUntraced(function* (invoice) {
+            const amount = yield* accountMoney(Ledger.balanceOf(invoice));
+            yield* auditAccount({ _tag: "PaymentBegun", ...Ledger.reference(invoice), gateway, amount });
+          }),
+          { discard: true },
+        ),
+      ),
+    ),
+  );
+
 /**
  * Begins a payment: where the customer goes to pay, a code that they scan,
  * or how they pay by themselves.
@@ -607,11 +647,12 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
   const begun = yield* opened
     .checkout(payable, visitor)
     .pipe(Modules.logged(gateway, "checkout", payable.number, subject.customerId));
+  // Whoever reads where to send money has not begun yet, and nobody would tell what came of it.
+  if (begun._tag === "Instructions") return { ...begun, number: payable.number, amount } satisfies Checkout;
+  yield* noteBegun(subject, gateway);
   switch (begun._tag) {
     case "Posted":
       return (yield* forwarded(begun, payable.customer.language)) satisfies Checkout;
-    case "Instructions":
-      return { ...begun, number: payable.number, amount } satisfies Checkout;
     case "Scan":
       return { ...begun, amount } satisfies Checkout;
     default:
@@ -750,6 +791,43 @@ const turnedAway = (gateway: GatewayName) =>
     yield* Modules.log({ module: gateway, action: "notification", request: "", response: detail, failed: true });
   });
 
+/**
+ * Writes into the log what a processor has told and what was done with it. Some
+ * sign nothing, so that anyone can have them tell the same again, and it is
+ * written at most once in a while.
+ */
+const noteTold = Effect.fnUntraced(function* (gateway: GatewayName, request: string, response: string) {
+  const isNews = yield* Limits.isFirst(["told", gateway, request, response], request === "" ? "1 hour" : "1 minute");
+  if (isNews) yield* Modules.log({ module: gateway, action: "notification", request, response, failed: false });
+});
+
+/** Whether the money of which a processor tells is in the books already. */
+const isInBooks = (gateway: GatewayName, reference: string) =>
+  inquiry(
+    Database.use(({ read }) =>
+      read.query.transactions.findFirst({ columns: { id: true }, where: Ledger.called(gateway, reference) }),
+    ),
+  ).pipe(Effect.map(Predicate.isNotUndefined));
+
+/** Books what a processor tells by itself, and writes down what became of it. */
+const bookTold = Effect.fnUntraced(function* (gateway: GatewayName, event: Event) {
+  const money = event._tag === "Paid" || event._tag === "Refunded" ? event : null;
+  const isKnown = money !== null && (yield* isInBooks(gateway, money.reference));
+  const done = yield* bookOrKeep(gateway, event, unasked);
+  const request = Array.join(
+    [
+      event._tag,
+      referenceOf(event),
+      ...(money === null
+        ? []
+        : [Amount.format(money.amount.amount, money.amount.currency.decimals), money.amount.currency.code]),
+    ],
+    " ",
+  );
+  const made = money === null ? "Noted." : "Booked.";
+  yield* noteTold(gateway, request, Option.isNone(done) ? "Not booked." : isKnown ? "Known already." : made);
+});
+
 /** Takes a notification of a processor. It fails only if the processor shall send it again. */
 export const notified = Effect.fn("Payments.notified")(function* (
   gateway: GatewayName,
@@ -760,7 +838,8 @@ export const notified = Effect.fn("Payments.notified")(function* (
   const opened = yield* Modules.formerGateway(gateway);
   if (opened.notified === undefined) return yield* Ledger.refuse("gateway_disabled");
   const events = yield* opened.notified(notification).pipe(Effect.tapErrorTag("ModuleError", turnedAway(gateway)));
-  return yield* bookAll(gateway, events, unasked);
+  if (Array.isReadonlyArrayEmpty(events)) return yield* noteTold(gateway, "", "Nothing in it is for wsctl.");
+  return yield* Effect.forEach(events, (event) => bookTold(gateway, event), { discard: true });
 });
 
 /** The payment methods of a customer, beginning with the one that is charged by itself. */
@@ -814,7 +893,7 @@ const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, { customerId, id }: Subj
 /** Writes into the log that a charge was declined, and does what follows from it. */
 const declined = <E, R>(
   { customerId, id }: Subject,
-  { gateway }: Method,
+  { gateway, label: method }: Method,
   { detail: reason }: ModuleError,
   then: Effect.Effect<void, E, R>,
 ) =>
@@ -822,8 +901,19 @@ const declined = <E, R>(
     withAccount(customerId)(
       Effect.gen(function* () {
         const invoices = yield* Payables.openOf(id);
-        yield* Effect.forEach(invoices, (invoice) =>
-          auditAccount({ _tag: "ChargeFailed", ...Ledger.reference(invoice), gateway, reason }),
+        yield* Effect.forEach(
+          invoices,
+          Effect.fnUntraced(function* (invoice) {
+            const amount = yield* accountMoney(Ledger.balanceOf(invoice));
+            yield* auditAccount({
+              _tag: "ChargeFailed",
+              ...Ledger.reference(invoice),
+              gateway,
+              method,
+              amount,
+              reason,
+            });
+          }),
         );
         yield* then;
       }),
@@ -871,14 +961,14 @@ export const charge = Effect.fn("Payments.charge")(function* (
 
 /**
  * Whether an invoice pays for a time of something that runs on, which a
- * renewal does, other than the days until a due day that was moved. Others
- * that are charged by themselves were written by staff.
+ * renewal does, other than the days until a due day that was moved, or what was
+ * used. Others that are charged by themselves were written by staff.
  */
 const renews = (invoiceId: InvoiceId) =>
   Database.use(({ read }) =>
     read.query.invoiceItems.findFirst({
       columns: { id: true },
-      where: { invoiceId, periodStart: { isNotNull: true }, moves: false },
+      where: { invoiceId, periodStart: { isNotNull: true }, moves: false, kind: { ne: "usage" } },
     }),
   ).pipe(Effect.map(Predicate.isNotUndefined));
 

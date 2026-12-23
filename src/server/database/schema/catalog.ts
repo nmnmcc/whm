@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Array, Schema } from "effect";
 
+import { ProductCommission } from "#domain/Affiliates";
 import type { Amount } from "#domain/Amount";
 import { Cycle } from "#domain/Cycle";
 import { Discount } from "#domain/Discount";
@@ -39,10 +40,11 @@ import type {
   TemplateId,
   TraitId,
 } from "#domain/Ids";
+import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import { hasSecretKeys, PanelName, type RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature } from "#domain/Products";
-import type { PromotionCode } from "#domain/Promotions";
+import { DomainsInPromotion, type PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
@@ -53,6 +55,7 @@ import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import {
   ExtensionLabel,
   type Hue,
+  Metric,
   OptionKind,
   PayType,
   ProductKind,
@@ -66,6 +69,7 @@ import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { mailTemplates } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
+export const metric = pgEnum("metric", Metric.literals);
 export const optionKind = pgEnum("option_kind", OptionKind.literals);
 export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
@@ -262,6 +266,8 @@ export const products = snakeCase.table(
       .$type<TemplateId>()
       .references(() => mailTemplates.id),
     position: integer().notNull().default(0),
+    /** What affiliates earn with it, if not what they earn with the others. */
+    commission: json(ProductCommission),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -461,6 +467,46 @@ export const prices = snakeCase.table(
   ],
 );
 
+/** What a product costs by how much of something is used: how that is counted. */
+export const usageTerms = snakeCase.table(
+  "usage_terms",
+  {
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    metric: metric().notNull(),
+    included: bigint({ mode: "number" }).$type<Quantity>().notNull(),
+    scheme: text().$type<Scheme>().notNull(),
+    /** The day on which it began to cost something. What runs already is metered from the month after that. */
+    introducedOn: day().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.metric] }), check("usage_terms_included", sql`${t.included} >= 0`)],
+);
+
+/** What a unit costs from a quantity on. */
+export const usagePrices = snakeCase.table(
+  "usage_prices",
+  {
+    productId: uuid().$type<ProductId>().notNull(),
+    metric: metric().notNull(),
+    fromQuantity: bigint({ mode: "number" }).$type<Quantity>().notNull(),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code),
+    price: bigint({ mode: "number" }).$type<UnitPrice>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.metric, t.fromQuantity, t.currency] }),
+    foreignKey({
+      columns: [t.productId, t.metric],
+      foreignColumns: [usageTerms.productId, usageTerms.metric],
+    }).onDelete("cascade"),
+    check("usage_prices_not_negative", sql`${t.fromQuantity} >= 0 and ${t.price} >= 0`),
+  ],
+);
+
 /** What holds for several customers alike, such as a discount. */
 export const customerGroups = snakeCase.table(
   "customer_groups",
@@ -610,11 +656,14 @@ export const promotions = snakeCase.table(
     renewals: integer(),
     /** The cycles it is for; none means all. */
     cycles: json(Schema.Array(Cycle)).notNull(),
+    /** The domains it is for, if it is for those and not for products. */
+    domains: json(DomainsInPromotion),
     startsOn: day(),
     endsOn: day(),
     maxUses: integer(),
     oncePerCustomer: boolean().notNull().default(false),
     newCustomersOnly: boolean().notNull().default(false),
+    presentCustomersOnly: boolean().notNull().default(false),
     notes: text().notNull().default(""),
   },
   (t) => [
@@ -639,6 +688,22 @@ export const promotionProducts = snakeCase.table(
       .references(() => products.id),
   },
   (t) => [primaryKey({ columns: [t.promotionId, t.productId] })],
+);
+
+/** The groups of customers that a promotion is for; none means all. A group is not deleted as long as one is for it. */
+export const promotionGroups = snakeCase.table(
+  "promotion_groups",
+  {
+    promotionId: uuid()
+      .$type<PromotionId>()
+      .notNull()
+      .references(() => promotions.id, { onDelete: "cascade" }),
+    groupId: uuid()
+      .$type<CustomerGroupId>()
+      .notNull()
+      .references(() => customerGroups.id),
+  },
+  (t) => [primaryKey({ columns: [t.promotionId, t.groupId] })],
 );
 
 /** A tax of a region. Without a country or an area it is for any. */
