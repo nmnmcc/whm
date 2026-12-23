@@ -4,6 +4,7 @@ import { Array, DateTime, Effect, Option, Schema, Stream, String } from "effect"
 
 import { type CheckName, checks, type Finding, type Health, type Program, Step, type StepState } from "#domain/Health";
 import { grants } from "#domain/Permission";
+import { keyStateAt } from "#domain/Staff";
 import type { Email } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -30,6 +31,24 @@ const oneStepOnly = Effect.gen(function* () {
     with: { role: { columns: { permissions: true } } },
   });
   return Array.countBy(found, ({ role }) => grants(role.permissions, "all"));
+});
+
+/** The keys that soon do nothing any more, or already do nothing, the first to end before the others. */
+const endingKeys = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const found = yield* read.query.apiKeys.findMany({
+    where: { expiresAt: { isNotNull: true }, admin: { disabled: false } },
+    columns: { description: true, expiresAt: true },
+    with: { admin: { columns: { name: true } } },
+    orderBy: { expiresAt: "asc" },
+  });
+  return Array.flatMap(found, ({ admin, description, expiresAt }) => {
+    const state = keyStateAt(now, expiresAt);
+    return expiresAt === null || state === "valid"
+      ? []
+      : [{ name: description, owner: admin.name, expiresAt, hasEnded: state === "expired" }];
+  });
 });
 
 /** The systems that did not answer the last time. */
@@ -100,6 +119,7 @@ const looked = Effect.gen(function* () {
     columns: { id: true, name: true, failingSince: true },
     orderBy: { name: "asc" },
   });
+  const keys = yield* endingKeys;
   const tests = yield* Modules.inTestMode;
   const admins = yield* oneStepOnly;
   const backups = yield* Backups.state;
@@ -130,6 +150,7 @@ const looked = Effect.gen(function* () {
     HookFailing: Array.flatMap(hooks, ({ failingSince, id, name }) =>
       failingSince === null ? [] : [{ _tag: "HookFailing", id, name, since: failingSince }],
     ),
+    KeyEnding: Array.map(keys, (key) => ({ _tag: "KeyEnding", ...key })),
     ProxyUnknown: footing.isProxyKnown === null ? null : footing.isProxyKnown ? [] : [{ _tag: "ProxyUnknown" }],
     ClocksApart: lead < mostApart ? [] : [{ _tag: "ClocksApart", seconds: lead }],
     TestMode: Array.map(tests, (module) => ({ _tag: "TestMode", module })),

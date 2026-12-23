@@ -189,6 +189,17 @@ export const summary = Effect.fn("DailyHistory.summary")(function* (id: DailyRun
   return { run: runOf(found, counts), counts };
 });
 
+/** The same for the last time that all of the work was begun, if it ever was. */
+export const latest = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const last = yield* read.query.dailyRuns.findFirst({
+    where: { tasks: { isNull: true }, beganAt: { isNotNull: true } },
+    orderBy: { id: "desc" },
+    columns: { id: true },
+  });
+  return last === undefined ? null : yield* summary(last.id);
+}).pipe(Effect.withSpan("DailyHistory.latest"));
+
 /** The day whose work was done one time. */
 export const dayOf = (id: DailyRunId) =>
   Effect.map(

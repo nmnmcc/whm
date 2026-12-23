@@ -1162,6 +1162,10 @@ export const setup: StaffTexts["setup"] = {
     add: "Nouveau rôle",
     edit: "Modifier le rôle",
     permissions: "Autorisations",
+    arrange: "Organiser la synthèse",
+    arrangement: (name) => `Synthèse pour le rôle « ${name} »`,
+    arrangementHint:
+      "Voici la synthèse des personnes qui ont ce rôle et n’ont pas organisé la leur. Ce qui est replié n’affiche que son nom.",
   },
   keys: {
     intro:

@@ -2,6 +2,8 @@
 export const permissions = {
   everything: "Everything, now and in the future",
   nothing: "Nothing yet",
+  presets: "Quick choice",
+  onlyLook: "Read only",
   areas: {
     customers: "Customers",
     orders: "Orders",
@@ -18,6 +20,7 @@ export const permissions = {
   },
   /** What may be done in an area. To look at it is what its own name grants. */
   verbs: {
+    none: "Nothing",
     look: "See",
     change: "Change",
     delete: "Delete",

@@ -164,8 +164,9 @@ at the end of that line keeps the facts about the customer open beside the page,
 Under **Notes** among the pages of a customer, staff write for each other what the next one should know, such as that a
 customer pays only by bank transfer. Each note has who wrote it and when. Customers never see them. A note that is **kept in
 sight** stands on every page of the customer and of everything that belongs to it, such as a service or a ticket, until
-somebody takes the tick away. Whoever is named in a note with an @ gets a mail with it, as in a note in a ticket; who is named
-only once a note is changed gets it then.
+somebody takes the tick away. Whoever is named in a note with an @ gets a mail with it, as in a note in a ticket, and finds it
+in **For you** on their [overview](operating.md#the-first-page) until they tick it off. Who is named only once a note is changed
+gets it then.
 
 ## Files of an account
 

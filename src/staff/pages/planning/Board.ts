@@ -21,14 +21,10 @@ import { commands, queries } from "../../Client.ts";
 import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { ListNotes } from "./List.ts";
 
 const group = "planning";
 
-class ListNotes extends UiHttpApi.QueryService<ListNotes>()("staff/ListNotes", {
-  ...queries,
-  group,
-  endpoint: "board",
-}) {}
 class ListBoardRoles extends UiHttpApi.QueryService<ListBoardRoles>()("staff/ListBoardRoles", {
   ...queries,
   group,
@@ -72,7 +68,7 @@ export const Board = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts },
   queries: {
-    notes: { query: ListNotes, args: () => ({}) },
+    notes: { query: ListNotes, args: () => ({ query: {} }) },
     roles: { query: ListBoardRoles, args: () => ({}) },
   },
 })

@@ -272,6 +272,7 @@ A role is a list of permissions, and each administrator has one role. For each p
 **See** it, and others go further and include that one:
 
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
+- **Read only** chooses **See** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
 - For customers: **Close accounts**, **Decide who can sign in and who gets mails**, which covers contacts, owners, addresses and
   second steps, and **Act as a customer in their account**.
 - For billing: **Refund payments**.
@@ -285,6 +286,9 @@ A role is a list of permissions, and each administrator has one role. For each p
 - Each report has its own, as some have figures that not everyone should know. The income on the overview belongs to the report
   about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
+
+A role also decides [how the overview looks](operating.md#the-first-page) for those who have not arranged their own. That
+shows nobody what they may not see.
 
 **Everything** is also what comes with later versions. Only a role with it changes what would open every other door: the settings
 under **Sign-in and security**, **Search, statistics, scripts** and **Data retention**, the mail accounts through which links to sign in

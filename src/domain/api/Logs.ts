@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { Arranged, OnlineColleague, OnlineCustomers, Step, Trend } from "../Arrangement.ts";
+import { Arranged, ArrangementView, OnlineColleague, OnlineCustomers, Step, Trend } from "../Arrangement.ts";
 import {
   DailyDue,
   DailyEntryFilter,
@@ -11,11 +11,12 @@ import {
   DailyPlan,
   DailyReport,
   DailyRun,
+  DailySummary,
   DailyTask,
 } from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { Health, StepState } from "../Health.ts";
-import { DailyRunId, FailureId } from "../Ids.ts";
+import { DailyRunId, FailureId, MentionId } from "../Ids.ts";
 import {
   ActivityEntry,
   ActivityFilter,
@@ -26,6 +27,7 @@ import {
   ModuleLogEntry,
   ModuleLogFilter,
 } from "../Logs.ts";
+import { MentionHandling, MentionView } from "../Mentions.ts";
 import { Page } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
 import { Found, Search } from "../Search.ts";
@@ -59,6 +61,8 @@ export class LogsApi extends HttpApiGroup.make("logs")
     ),
     /** Each time that the daily work was done or ordered, all of it or some tasks, the latest first. */
     HttpApiEndpoint.get("dailyRuns", "/daily-work", { query: DailyFilter, success: Page(DailyRun), error }),
+    /** All of the daily work as it was begun the last time, with how each task went, or `null` if it never was. */
+    HttpApiEndpoint.get("dailyLatest", "/daily-work/latest", { success: Schema.NullOr(DailySummary), error }),
     /** What the daily work did one time. */
     HttpApiEndpoint.get("dailyRun", "/daily-work/:id", {
       params: { id: DailyRunId },
@@ -95,9 +99,12 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       NeedsOfStaff,
       "settings",
     ),
-    /** How the one who asks has arranged their first page, with the parts that they may see. */
-    HttpApiEndpoint.get("arrangement", "/arrangement", { success: Arranged, error }).annotate(NeedsOfStaff, "any"),
-    /** Puts the parts of the first page in another order, for the administrator who asks. */
+    /** How the first page is arranged for the one who asks, with the parts that they may see. */
+    HttpApiEndpoint.get("arrangement", "/arrangement", { success: ArrangementView, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /** Arranges the first page for the administrator who asks. Without any parts it is again as their role has it. */
     HttpApiEndpoint.put("arrange", "/arrangement", { payload: Arranged, error }).annotate(NeedsOfStaff, "any"),
     /** What came in and what was ordered in the last days, months or years. */
     HttpApiEndpoint.get("trend", "/trend", { query: { step: Step }, success: Trend, error }).annotate(
@@ -114,7 +121,24 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       NeedsOfStaff,
       "any",
     ),
-    /** What was paid today and in this month, less what was paid back. */
+    /**
+     * Where colleagues have named the one who asks with an `@` before their name, the latest first. What they have
+     * dealt with or may not see any more is not in it.
+     */
+    HttpApiEndpoint.get("mentions", "/mentions", { success: Schema.Array(MentionView), error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /** Says whether the one who was named somewhere has dealt with it. */
+    HttpApiEndpoint.put("handleMention", "/mentions/:id", {
+      params: { id: MentionId },
+      payload: MentionHandling,
+      error,
+    }).annotate(NeedsOfStaff, "any"),
+    /**
+     * What was paid today, in this month and in this year, less what was paid back, each with what it was at the same
+     * time of the day, the month or the year before.
+     */
     HttpApiEndpoint.get("income", "/income", { success: Income, error }).annotate(NeedsOfStaff, "reports.income"),
   )
   .middleware(StaffAccess)

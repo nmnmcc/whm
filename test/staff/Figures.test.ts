@@ -6,7 +6,8 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { Currency } from "#domain/Money";
 import type { Cell } from "#domain/Reports";
 import { CurrencyCode } from "#domain/Text";
-import { changeOf, isUpright, mostBars, picturesOf, type Row, sumsOf } from "#staff/pages/reports/Figures";
+import { changeOf } from "#staff/Change";
+import { isUpright, mostBars, picturesOf, type Row, sumsOf } from "#staff/pages/reports/Figures";
 
 const euro: Currency = { code: CurrencyCode.make("EUR"), decimals: 2 };
 const yen: Currency = { code: CurrencyCode.make("JPY"), decimals: 0 };

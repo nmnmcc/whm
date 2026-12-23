@@ -1090,6 +1090,10 @@ export const setup = {
     add: "New role",
     edit: "Edit role",
     permissions: "May do",
+    arrange: "Arrange the overview",
+    arrangement: (name: string) => `Overview for the role “${name}”`,
+    arrangementHint:
+      "This is the overview of everyone who has this role and has not arranged their own. A part that is folded shows its name only.",
   },
   keys: {
     intro:

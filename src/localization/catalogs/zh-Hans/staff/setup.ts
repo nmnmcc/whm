@@ -1041,6 +1041,9 @@ export const setup: StaffTexts["setup"] = {
     add: "新建角色",
     edit: "编辑角色",
     permissions: "可以执行",
+    arrange: "调整概览",
+    arrangement: (name) => `角色“${name}”的概览`,
+    arrangementHint: "拥有此角色且尚未自行调整的员工会看到这样的概览。折叠的部分只显示名称。",
   },
   keys: {
     intro: "程序凭密钥最多只能执行其所有者有权执行的操作。每个人自行创建密钥，所有者的账户停用后密钥也随之失效。",

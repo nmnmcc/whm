@@ -6,7 +6,8 @@ import * as Problem from "#domain/Problem";
 import { ApiKeyInput } from "#domain/Staff";
 
 const read = Schema.decodeResult(ApiKeyInput);
-const keyFrom = (networks: ReadonlyArray<string>) => read({ description: "Shop", permissions: [], networks });
+const keyFrom = (networks: ReadonlyArray<string>) =>
+  read({ description: "Shop", permissions: ["customers"], networks, days: 90 });
 
 describe("Staff", () => {
   it("takes networks and single addresses as the places of a key", () => {

@@ -301,13 +301,18 @@ export const rule: Messages["rule"] = {
 export const denial: Messages["denial"] = {
   missing: "Isto não existe mais.",
   reused: "Esta Idempotency-Key já veio com outra solicitação. Dê a cada solicitação uma chave própria.",
-  unauthorized: "Você não entrou, ou sua sessão terminou. Entre de novo.",
+  unauthorized: {
+    unknown: "Você não entrou, ou sua sessão terminou. Entre de novo.",
+    malformed: "Esta chave está incompleta ou não é daqui. Copie-a de novo por inteiro.",
+    expired: "O prazo desta chave acabou. Crie uma nova.",
+  },
   forbidden: {
     permission: "Você não tem permissão para fazer isto.",
     owner: "Só quem é titular da conta pode fazer isto.",
     in_person: "Só a própria pessoa pode fazer isto, e não um programa nem alguém no lugar dela.",
     second_step: "Primeiro configure uma segunda etapa para entrar. Até lá, você não pode fazer mais nada.",
     network: "Esta chave não funciona na rede de onde vem a chamada.",
+    read_only: "Esta chave só permite consultar, e isto alteraria algo.",
     blocked:
       "Este site não pode ser acessado a partir da sua rede. Se você acha que é um engano, entre em contato conosco.",
     other_site: "Isto veio de outro site. Nada foi feito.",

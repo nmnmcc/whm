@@ -15,6 +15,7 @@ export const health: StaffTexts["health"] = {
       WorkFailed: "断念した処理がない",
       SystemSilent: "外部システムが応答している",
       HookFailing: "通知が届いている",
+      KeyEnding: "まもなく期限が切れる API キーがない",
       TestMode: "決済サービスとレジストラが本番で動いている",
       BackupLate: "バックアップが作成されている",
       DiskFull: "ディスクに空きがある",
@@ -42,6 +43,12 @@ export const health: StaffTexts["health"] = {
         other: `${name} から最後の呼び出しへの応答がありませんでした。1 日以内に ${calls.text} 回ありました。`,
       }),
     HookFailing: (name: string, moment: string) => `通知「${name}」は ${moment} から届いていません。`,
+    KeyEnding: {
+      soon: (name: string, owner: string, moment: string) =>
+        `${owner} さんの API キー「${name}」は ${moment} に期限が切れます。それ以降、このキーを使うプログラムは何もできなくなります。期限までに新しいキーに置き換えてください。`,
+      over: (name: string, owner: string, moment: string) =>
+        `${owner} さんの API キー「${name}」は ${moment} に期限が切れました。このキーを使うプログラムは何もできません。新しいキーに置き換えるか、不要であれば削除してください。`,
+    },
     TestMode: (name: string) => `${name} はテストモードです。ここを通る処理はすべて本物ではありません。`,
     BackupLate: {
       never: "wsctl は毎日バックアップを作成するはずですが、まだ一度も作成していません。",

@@ -31,6 +31,12 @@ export const BoardNoteView = Schema.Struct({
 });
 export type BoardNoteView = typeof BoardNoteView.Type;
 
+export const BoardFilter = Schema.Struct({
+  /** Only what is meant for the role of the one who asks, or for everyone. */
+  whose: Schema.optionalKey(Schema.Literal("mine")),
+});
+export type BoardFilter = typeof BoardFilter.Type;
+
 /** What somebody may do with a note by their role. Whoever wrote it and who may do everything need none. */
 export const allows = ({ editors, readers }: Pick<BoardNoteInput, "editors" | "readers">, role: RoleId) => {
   const mayRead = readers.length === 0 || readers.includes(role) || editors.includes(role);

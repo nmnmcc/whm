@@ -36,7 +36,7 @@ const lee = {
 /** Calls as a program of an administrator does, which has a key of the API. */
 const program = Effect.gen(function* () {
   const { key } = yield* operation(
-    Staff.addKey(yield* addAdmin("Ada"), { description: "Script", permissions: ["all"], networks: [] }),
+    Staff.addKey(yield* addAdmin("Ada"), { description: "Script", permissions: ["all"], networks: [], days: null }),
   );
   return (path: string, idempotencyKey: string, body: Schema.Json, signal: Partial<{ signal: AbortSignal }> = {}) =>
     send(path, {

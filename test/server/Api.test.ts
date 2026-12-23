@@ -208,8 +208,10 @@ describe("The contract", () => {
       const isOpening = need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(need, one));
       return called.method !== "GET" && isOpening && !called.isGuarded;
     });
-    // What takes access away opens nothing, and neither does what tells only whether something heard is right.
+    // What takes access away opens nothing, and neither does how the first page of a role is arranged, nor what tells only
+    // whether something heard is right.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
+      "admins.arrangeRole",
       "customers.removeContact",
       "users.comparePhonePin",
       "backups.makeCopy",
@@ -459,7 +461,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.deepStrictEqual(yield* askedAt(ofCustomers, customer), Array.map(ofCustomers, Struct.get("name")));
 
       // A program has nobody to ask, and whoever made its key was asked then.
-      const input = { description: "Shop", permissions: ["all" as const], networks: [] };
+      const input = { description: "Shop", permissions: ["all" as const], networks: [], days: null };
       const { key } = yield* operation(Staff.addKey(id, input));
       assert.deepStrictEqual(yield* askedAt(ofStaff, { authorization: `Bearer ${Redacted.value(key)}` }), []);
     }),
@@ -472,7 +474,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         send("/api/staff/self/keys", {
           method: "POST",
           headers,
-          body: { description: "Shop", permissions: ["logs"], networks: [] },
+          body: { description: "Shop", permissions: ["logs"], networks: [], days: 30 },
         }),
         ({ status }) => status,
       );
@@ -545,7 +547,9 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     Effect.gen(function* () {
       const id = yield* makeAdmin("admin", ["customers"]);
       const statusOf = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
-        const { key } = yield* operation(Staff.addKey(id, { description: "Shop", permissions, networks: [] }));
+        const { key } = yield* operation(
+          Staff.addKey(id, { description: "Shop", permissions, networks: [], days: null }),
+        );
         return (path: string, sent: Sent = {}) =>
           Effect.map(
             send(path, { ...sent, headers: { authorization: `Bearer ${Redacted.value(key)}` } }),
@@ -806,7 +810,12 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       });
       const keyFor = (networks: ReadonlyArray<string>) =>
         Effect.gen(function* () {
-          const input = Schema.decodeEffect(ApiKeyInput)({ description: "Shop", permissions: ["all"], networks });
+          const input = Schema.decodeEffect(ApiKeyInput)({
+            description: "Shop",
+            permissions: ["all"],
+            networks,
+            days: null,
+          });
           const { key } = yield* operation(Staff.addKey(id, yield* input));
           return { authorization: `Bearer ${Redacted.value(key)}` };
         });

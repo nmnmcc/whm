@@ -20,18 +20,27 @@ Until version 1.0.0, calls may still change without notice.
 
 ## A key
 
-A key belongs to an administrator. Sign in as the one for whom the program works, and make the key in **Your API keys**:
+A key belongs to an administrator. Sign in as the one for whom the program works, open **Your API keys** in the menu of your
+account, and press **New key**:
 
-- **What it may do** takes [the same permissions as a role](security.md#roles). Choose only what the program needs: one that shows
-  your products on a website needs **See** for the catalog, and no more. A key never may more than its owner may at the time.
+- **How long it works** is 30, 90 or 365 days, or until you remove it. A program that is told `expired` needs a new one.
+- **What it may do** takes [the same permissions as a role](security.md#roles), with one line for each part of wsctl: **Nothing**,
+  **See** or **Change**. What goes further, such as **Refund payments**, opens by the name of the part. **Read only** chooses
+  **See** everywhere, and **Whatever I may do** follows your role. Choose only what the program needs: one that shows your products
+  on a website needs **See** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Where it may be used from** takes addresses or networks. Enter them if the program has a fixed place.
-- The key is shown once. wsctl keeps only a digest of it.
+
+The key is shown once, with a call for curl that tries it. wsctl keeps only a digest of it.
+
+A key that may only see changes nothing at all, not even what everybody may do for themselves, such as write a to-do.
 
 The log names the key with everything that a program changes, and the list of keys says when each was last used and leads to what
 it did.
 
-A key has no end date. It is dead as soon as you remove it, or if its owner is marked as **Cannot sign in**. Two things a key
-can never do: change how its owner signs in, and make other keys.
+A key is dead as soon as its time is over, you remove it, or its owner is marked as **Cannot sign in**. A week before the
+time is over, **Reports → Health** says so, and it goes on until the key is removed. A key cannot be changed or extended: make a
+new one, give it to the program, and remove the old one. Two things a key can never do: change how its owner signs in, and make
+other keys.
 
 ```bash
 export WSCTL=https://my.example.com
@@ -41,6 +50,21 @@ curl "$WSCTL/api/staff/self" --header "Authorization: Bearer $KEY"
 ```
 
 The answer says who you are and what you may do.
+
+### What a key looks like
+
+`wsctl_`, then 32 random bytes in Base64 for addresses, which are 43 characters, then six digits of a checksum. So a program
+that looks for secrets in source code and logs knows a key for one:
+
+```text
+wsctl_[A-Za-z0-9_-]{43}[A-Za-z0-9]{6}
+```
+
+The checksum is the CRC-32 of the 43 characters, written in base 62 with the digits `0` to `9`, `A` to `Z` and `a` to `z`, and with
+zeros in front. It tells a key from a text that only looks like one, without asking anybody. The keys in the reference
+have a wrong one. Neither GitHub nor anybody else looks for keys of wsctl by itself yet: enter the pattern where yours takes some of
+your own, such as under **Custom patterns** in the secret scanning of GitHub, or as a rule of Gitleaks. If a key was seen
+where it does not belong, remove it at once.
 
 ## Calls
 
@@ -154,7 +178,7 @@ Everything else is for your program, and is the same in every language.
 | Status | Body                                              | Meaning                                                                                   |
 | ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | 400    | `{"detail": …, "errors": [ … ]}`                  | The request does not fit its schema. `errors` has all that is wrong, each with its `path` |
-| 401    | `{"_tag": "Unauthorized"}`                        | There is no valid key                                                                     |
+| 401    | `{"_tag": "Unauthorized", "why": …}`              | There is no valid key. `why` says [what is wrong with it](#no-valid-key)                  |
 | 403    | `{"_tag": "Forbidden", "why": …, "needs": [ … ]}` | You may not do this. `why` says [what is in the way](#not-allowed)                        |
 | 404    | `{"_tag": "NotFound"}`                            | There is no such record                                                                   |
 | 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                     |
@@ -168,12 +192,21 @@ Everything else is for your program, and is the same in every language.
 
 Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
 
+### No valid key
+
+| `why`       | What is wrong                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `unknown`   | The header `Authorization` is missing, or the key was removed or belongs to another wsctl |
+| `malformed` | It is no key of wsctl, or a part of it is missing or wrong. Copy it again as a whole      |
+| `expired`   | The time of the key is over. Make a new one                                               |
+
 ### Not allowed
 
 | `why`         | What is in the way                                                                                            |
 | ------------- | ------------------------------------------------------------------------------------------------------------- |
 | `permission`  | You do not have a permission. `needs` names it as [the roles](security.md#roles) do, such as `catalog.change` |
 | `network`     | The key works in other networks only                                                                          |
+| `read_only`   | The key may only see, and the call changes something. It takes a key with one permission that goes further    |
 | `blocked`     | [Nobody](security.md#blocked-networks) in your network gets an answer                                         |
 | `in_person`   | Only a person can do this for themselves, never a program                                                     |
 | `owner`       | Only the owner of the account can do this                                                                     |
@@ -326,7 +359,7 @@ browsers send it. They are refused with 403 otherwise.
 What wsctl has a person [confirm first](security.md#before-what-weighs-much), such as a new contact, answers such a session with
 403 and `{"_tag": "Unconfirmed"}`. The calls for staff do the same with the key alone.
 
-The session ends with the key, when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
+The session ends when the key does, when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
 it was.
 
 ## Lead someone in from a portal

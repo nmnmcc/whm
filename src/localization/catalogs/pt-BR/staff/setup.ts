@@ -1147,6 +1147,10 @@ export const setup: StaffTexts["setup"] = {
     add: "Nova função",
     edit: "Editar função",
     permissions: "Pode",
+    arrange: "Organizar a visão geral",
+    arrangement: (name) => `Visão geral da função “${name}”`,
+    arrangementHint:
+      "É assim que todos com esta função veem a visão geral enquanto não organizam a própria. O que está recolhido mostra apenas o nome.",
   },
   keys: {
     intro:

@@ -3,6 +3,8 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const permissions: StaffTexts["permissions"] = {
   everything: "Tudo, agora e no futuro",
   nothing: "Nada ainda",
+  presets: "Escolha rápida",
+  onlyLook: "Somente leitura",
   areas: {
     customers: "Clientes",
     orders: "Pedidos",
@@ -18,6 +20,7 @@ export const permissions: StaffTexts["permissions"] = {
     projects: "Projetos",
   },
   verbs: {
+    none: "Nada",
     look: "Ver",
     change: "Alterar",
     delete: "Excluir",

@@ -3,6 +3,8 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const permissions: StaffTexts["permissions"] = {
   everything: "全部内容，包括将来新增的",
   nothing: "暂无",
+  presets: "快速选择",
+  onlyLook: "只读",
   areas: {
     customers: "客户",
     orders: "订单",
@@ -18,6 +20,7 @@ export const permissions: StaffTexts["permissions"] = {
     projects: "项目",
   },
   verbs: {
+    none: "无",
     look: "查看",
     change: "更改",
     delete: "删除",

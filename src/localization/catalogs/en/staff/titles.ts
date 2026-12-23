@@ -8,6 +8,7 @@ export const titles = {
   Profile: "Your profile",
   Security: "Sign-in and security",
   OwnKeys: "Your API keys",
+  NewKey: "New API key",
   Customers: "Customers",
   NewCustomer: "New customer",
   Customer: "Customer",

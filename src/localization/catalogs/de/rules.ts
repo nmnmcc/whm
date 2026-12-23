@@ -325,7 +325,11 @@ export const denial: Messages["denial"] = {
   missing: "Das gibt es nicht mehr.",
   reused:
     "Dieser Idempotency-Key kam schon mit einer anderen Anfrage. Bitte geben Sie jeder Anfrage einen eigenen Schlüssel.",
-  unauthorized: "Sie sind nicht oder nicht mehr angemeldet. Bitte melden Sie sich an.",
+  unauthorized: {
+    unknown: "Sie sind nicht oder nicht mehr angemeldet. Bitte melden Sie sich an.",
+    malformed: "Dieser Schlüssel ist nicht vollständig oder nicht von hier. Bitte kopieren Sie ihn noch einmal ganz.",
+    expired: "Dieser Schlüssel ist abgelaufen. Bitte erstellen Sie einen neuen.",
+  },
   forbidden: {
     permission: "Dazu haben Sie keine Berechtigung.",
     owner: "Das ist nur der Person möglich, der das Konto gehört.",
@@ -333,6 +337,7 @@ export const denial: Messages["denial"] = {
     second_step:
       "Bitte richten Sie zuerst einen zweiten Schritt für die Anmeldung ein. Bis dahin ist nichts anderes möglich.",
     network: "Dieser Schlüssel gilt nicht in dem Netz, aus dem der Aufruf kommt.",
+    read_only: "Mit diesem Schlüssel lässt sich nur lesen, und dieser Aufruf würde etwas ändern.",
     blocked:
       "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
     other_site: "Das kam von einer anderen Website. Es wurde nichts geändert.",

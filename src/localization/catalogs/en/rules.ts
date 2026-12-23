@@ -290,13 +290,18 @@ export const rule: Messages["rule"] = {
 export const denial: Messages["denial"] = {
   missing: "This does not exist any more.",
   reused: "This Idempotency-Key came with another request before. Please give each request a key of its own.",
-  unauthorized: "You are not signed in, or not any more. Please sign in.",
+  unauthorized: {
+    unknown: "You are not signed in, or not any more. Please sign in.",
+    malformed: "This key is not complete, or it is not one of ours. Please copy it again as a whole.",
+    expired: "The time of this key is over. Please make a new one.",
+  },
   forbidden: {
     permission: "You do not have permission to do this.",
     owner: "Only the owner of the account can do this.",
     in_person: "Only a person can do this for themselves, neither a program nor anyone who acts for them.",
     second_step: "Please set up a second step for signing in first. Until then you cannot do anything else.",
     network: "This key does not work in the network that the call comes from.",
+    read_only: "This key may only look at things, and this would change something.",
     blocked: "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
     other_site: "Another website has sent this, so nothing was done.",
   },

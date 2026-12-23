@@ -355,9 +355,9 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       assert.deepStrictEqual(yield* needs, { customer: true, isInAccount: false, staff: true });
       // Programs have nothing to show.
       const { key } = yield* operation(
-        Staff.addKey(admin.id, { description: "Script", permissions: [], networks: [] }),
+        Staff.addKey(admin.id, { description: "Script", permissions: ["all"], networks: [], days: null }),
       );
-      World.isWith(Option.getOrUndefined(yield* Staff.ofKey(key, "192.0.2.9"))?.session, { needsSecondStep: false });
+      World.isWith((yield* Staff.ofKey(key, "192.0.2.9")).session, { needsSecondStep: false });
 
       yield* withAuthenticator(person);
       const device = Device.make("key");

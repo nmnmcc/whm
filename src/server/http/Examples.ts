@@ -59,7 +59,8 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   invoice: ["INV-1024"],
   invoices: [[id, another]],
   isLast: [true],
-  key: ["tax_office"],
+  // The checksum of this key is wrong, so that nobody takes it for one that has leaked.
+  key: ["tax_office", "wsctl_exampleexampleexampleexampleexampleexamplee000000"],
   label: [{ en: "Stripe" }],
   language: ["en"],
   leitwegId: ["04011000-1234512345-06"],

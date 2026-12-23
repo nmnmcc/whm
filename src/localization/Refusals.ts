@@ -33,7 +33,7 @@ export const denialText = (denial: Denial, { format, messages }: Wording): strin
     Refused: (refused) => refusalText(refused, messages),
     Reused: () => texts.reused,
     NotFound: () => texts.missing,
-    Unauthorized: () => texts.unauthorized,
+    Unauthorized: ({ why }) => texts.unauthorized[why],
     // The browser has solved the puzzle by itself, unless that failed or somebody closed the one of a service.
     Unproven: () => texts.unproven,
     // Somebody closed the dialog that asked for it.

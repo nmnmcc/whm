@@ -27,6 +27,7 @@ const placeOf = Finding.match({
   WorkFailed: () => ({ tag: "Failures" as const, href: StaffRoute.Failures.href() }),
   SystemSilent: () => ({ tag: "ModuleCalls" as const, href: StaffRoute.ModuleCalls.href() }),
   HookFailing: ({ id }) => ({ tag: "Hook" as const, href: StaffRoute.Hook.href({ params: { id } }) }),
+  KeyEnding: () => ({ tag: "ApiKeys" as const, href: StaffRoute.ApiKeys.href() }),
   ProxyUnknown: () => null,
   ClocksApart: () => null,
   TestMode: () => ({ tag: "Gateways" as const, href: StaffRoute.Gateways.href() }),
