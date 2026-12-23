@@ -458,7 +458,7 @@ export const settings: Messages["settings"] = {
     },
     commission: {
       label: "Comissão",
-      help: "Uma porcentagem de cada pagamento ou um valor fixo na moeda padrão. Vale para os clientes que participarem a partir de agora.",
+      help: "Uma porcentagem de cada pagamento ou um valor fixo na moeda padrão. Vale para todos com quem nada diferente foi combinado.",
     },
     commissionMaturesAfter: {
       label: "Prazo de espera",

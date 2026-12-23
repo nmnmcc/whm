@@ -1346,7 +1346,9 @@ the changed quote before they can accept it, so nobody accepts what they have no
 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
 **Commission**: a share of the price without taxes or a fixed amount, for the first payment of each service, or for renewals too
-if you allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
+if you allow it. What you agree with an affiliate on their page holds for all that they bring. For all others, a product can have
+a commission of its own or none, as there is less left of a certificate than of a server. The [API](api.md) sets it, and the
+page has no field for it yet. What the settings say is for the rest, and changes for all of them at once. A commission can be paid out after the **Waiting period**. Staff pay it out, as credit or by
 themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
 each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
 

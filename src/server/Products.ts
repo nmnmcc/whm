@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-o
 import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
+import type { ProductCommissionChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import type { Cycle } from "#domain/Cycle";
 import type { ProductGroupId, ProductId } from "#domain/Ids";
@@ -354,6 +355,24 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
 });
 
 /** Makes a copy of a product, which nobody sees in the store until staff have changed what shall differ. */
+/** What affiliates earn with a product, if it is not what they earn with the others. */
+export const commission = Effect.fn("Products.commission")(function* (id: ProductId) {
+  const { read } = yield* Database;
+  return yield* asked(read.query.products.findFirst({ where: { id }, columns: { commission: true } }));
+});
+
+/** Sets what affiliates earn with a product from now on. */
+export const setCommission = Effect.fn("Products.setCommission")(function* (
+  id: ProductId,
+  choice: ProductCommissionChoice,
+) {
+  const writer = yield* Writer;
+  const { name } = yield* asked(
+    first(writer.update(products).set(choice).where(eq(products.id, id)).returning({ name: products.name })),
+  );
+  yield* logged("RecordSaved", "product", name);
+});
+
 export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductId) {
   const { id: _, place, ...original } = yield* view(id);
   const copy = yield* add({
@@ -363,6 +382,8 @@ export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductI
   });
   const byUse = yield* UsagePrices.view(id);
   if (Array.isReadonlyArrayNonEmpty(byUse)) yield* UsagePrices.save(copy, byUse);
+  const earned = yield* commission(id);
+  if (Predicate.isNotNull(earned.commission)) yield* setCommission(copy, earned);
   return copy;
 });
 

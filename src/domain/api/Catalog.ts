@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { ProductCommissionChoice } from "../Affiliates.ts";
 import { CatalogChoices } from "../Catalog.ts";
 import { PriceAdoption, RegistrarCosts } from "../Costs.ts";
 import { NotFound, Refused } from "../Errors.ts";
@@ -106,6 +107,18 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     HttpApiEndpoint.put("setUsagePrices", "/products/:id/usage-prices", {
       params: product,
       payload: UsagePrices,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** What affiliates earn with a product, if it is not what they earn with the others. */
+    HttpApiEndpoint.get("commission", "/products/:id/commission", {
+      params: product,
+      success: ProductCommissionChoice,
+      error,
+    }),
+    /** Changes that for what is paid from now on. What was agreed with one affiliate comes before it. */
+    HttpApiEndpoint.put("setCommission", "/products/:id/commission", {
+      params: product,
+      payload: ProductCommissionChoice,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
     /** Answers with the copy, which is hidden until someone shows it. */

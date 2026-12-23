@@ -1292,9 +1292,10 @@ export const affiliates = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     code: text().notNull(),
-    commission: json(Charge).notNull(),
-    /** Whether renewals earn commission too. */
-    recurring: boolean().notNull(),
+    /** What was agreed with them, or nothing if they earn what all others do. */
+    commission: json(Charge),
+    /** Whether it was agreed that renewals earn commission too. */
+    recurring: boolean().notNull().default(false),
     visitors: bigint({ mode: "number" }).notNull().default(0),
     /** The last day of the month about which they were told what it brought. */
     toldUntil: day(),
@@ -1302,7 +1303,11 @@ export const affiliates = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique("affiliates_one_per_customer").on(t.customerId), unique().on(t.code)],
+  (t) => [
+    unique("affiliates_one_per_customer").on(t.customerId),
+    unique().on(t.code),
+    check("affiliates_agreed", sql`${t.commission} is not null or not ${t.recurring}`),
+  ],
 );
 
 /** A service bought through an affiliate. */

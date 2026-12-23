@@ -437,7 +437,7 @@ export const settings: Messages["settings"] = {
     },
     commission: {
       label: "Commission",
-      help: "A percentage of each payment, or a fixed amount in the default currency. Applies to customers who join from now on.",
+      help: "A percentage of each payment, or a fixed amount in the default currency. Applies to everyone with whom nothing else was agreed.",
     },
     commissionMaturesAfter: {
       label: "Waiting period",

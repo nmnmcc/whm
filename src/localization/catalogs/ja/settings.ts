@@ -437,7 +437,7 @@ export const settings: Messages["settings"] = {
     },
     commission: {
       label: "報酬",
-      help: "支払いごとの割合、または既定の通貨での定額です。今後参加する顧客に適用されます。",
+      help: "支払いごとの割合、または既定の通貨での定額です。個別の取り決めがないすべての参加者に適用されます。",
     },
     commissionMaturesAfter: {
       label: "確定までの期間",

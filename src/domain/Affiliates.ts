@@ -27,6 +27,18 @@ export const AffiliateTerms = Schema.Struct({
 });
 export type AffiliateTerms = typeof AffiliateTerms.Type;
 
+/** What affiliates earn with a product, whatever they earn with the others. */
+export const ProductCommission = Schema.TaggedUnion({
+  /** Nothing. */
+  None: {},
+  Own: AffiliateTerms.fields,
+});
+export type ProductCommission = typeof ProductCommission.Type;
+
+/** The commission of a product. Without one, affiliates earn with it what they earn with any other. */
+export const ProductCommissionChoice = Schema.Struct({ commission: Schema.NullOr(ProductCommission) });
+export type ProductCommissionChoice = typeof ProductCommissionChoice.Type;
+
 /** An affiliate as they see themselves. */
 export const AffiliateView = Schema.Struct({
   code: Schema.String,
@@ -34,6 +46,8 @@ export const AffiliateView = Schema.Struct({
   link: Schema.URLFromString,
   visitors: Schema.Int,
   ...AffiliateTerms.fields,
+  /** The products of the store with which they earn something else, or nothing. */
+  exceptions: Schema.Array(Schema.Struct({ product: TranslatedLine, commission: ProductCommission })),
   ...balance,
   /** Less is not paid out. */
   minimum: Money,
@@ -92,7 +106,10 @@ export type AffiliateEntry = typeof AffiliateEntry.Type;
 /** An affiliate as staff see them. */
 export const StaffAffiliateView = Schema.Struct({
   ...AffiliateEntry.fields,
+  /** What was agreed with them, or else what affiliates earn in general. */
   ...AffiliateTerms.fields,
+  /** Whether that was agreed with them, and so holds for every product. */
+  isAgreed: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
 });
 export type StaffAffiliateView = typeof StaffAffiliateView.Type;

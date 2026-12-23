@@ -371,7 +371,7 @@ export const settings: Messages["settings"] = {
     affiliates: { label: "推广计划", help: "他人通过客户的链接下单时，客户可获得佣金。" },
     commission: {
       label: "佣金",
-      help: "每笔付款的百分比，或以默认货币计的固定金额。适用于今后加入的客户。",
+      help: "每笔付款的百分比，或以默认货币计的固定金额。适用于所有未另行约定的参与者。",
     },
     commissionMaturesAfter: { label: "等待期", help: "付款有时会被退款，因此佣金在等待期之后才能提取。" },
     minimumPayout: { label: "最低提取金额", help: "佣金达到该金额后，客户才能提取。以默认货币计。" },

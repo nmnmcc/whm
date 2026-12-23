@@ -11,6 +11,7 @@ import type {
   CommissionFilter,
   PayoutEntry,
   PayoutFilter,
+  ProductCommission,
   Settlement,
   StaffAffiliateView,
   StaffCommissionEntry,
@@ -21,6 +22,7 @@ import { restOf } from "#domain/Corrections";
 import type { AffiliateId, CommissionId, CustomerId, ServiceId } from "#domain/Ids";
 import { convert } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
+import type { Settings } from "#domain/Settings";
 import { type Span, usualSpans } from "#domain/Spans";
 import * as Tax from "#domain/Tax";
 
@@ -59,8 +61,6 @@ export const join = Effect.fn("Affiliates.join")(function* () {
   yield* writer.insert(tables.affiliates).values({
     customerId: customer.id,
     code: yield* Tokens.text(10, Tokens.lettersAndDigits),
-    commission: settings.commission,
-    recurring: false,
   });
   return yield* auditAccount({ _tag: "AffiliateJoined" });
 });
@@ -80,10 +80,30 @@ export const refer = Effect.fn("Affiliates.refer")(function* (affiliateId: Affil
   yield* writer.insert(tables.referrals).values(Array.map(ids, (serviceId) => ({ affiliateId, serviceId })));
 });
 
+/** What was agreed with an affiliate, or else what affiliates earn in general, which is nothing for renewals. */
+const termsOf = (
+  { commission, recurring }: Pick<typeof tables.affiliates.$inferSelect, "commission" | "recurring">,
+  settings: Pick<Settings, "commission">,
+): AffiliateTerms => ({ commission: commission ?? settings.commission, recurring });
+
+/**
+ * What an affiliate earns with a product, or nothing. What was agreed with them
+ * comes first, then what is said of the product, and then what holds in general.
+ */
+const termsFor = (
+  affiliate: Parameters<typeof termsOf>[0],
+  product: { readonly commission: ProductCommission | null } | null,
+  settings: Pick<Settings, "commission">,
+): AffiliateTerms | null => {
+  const own = affiliate.commission === null ? (product?.commission ?? null) : null;
+  if (own === null) return termsOf(affiliate, settings);
+  return own._tag === "None" ? null : Struct.pick(own, ["commission", "recurring"]);
+};
+
 /**
  * Gives the affiliate who brought a service the commission on what is left of
  * its lines on a paid invoice without their taxes, in the currency of the
- * affiliate. Renewals earn only if that was agreed.
+ * affiliate. Renewals earn only if that was agreed or the product says so.
  */
 export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invoice, serviceId: ServiceId) {
   const lines = pipe(
@@ -97,24 +117,30 @@ export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invo
   const { settings, today } = yield* Office;
   const referral = yield* writer.query.referrals.findFirst({
     where: { serviceId },
-    with: { affiliate: { with: { customer: { with: { money: true } } } }, commissions: true },
+    with: {
+      affiliate: { with: { customer: { with: { money: true } } } },
+      commissions: true,
+      service: { columns: {}, with: { product: { columns: { commission: true } } } },
+    },
   });
   if (!settings.affiliates || price <= 0 || referral === undefined) return;
-  const { affiliate, commissions } = referral;
+  const { affiliate, commissions, service } = referral;
   // They may have taken over the service, and nobody earns by paying.
   if (affiliate.customer.ownerId === customer.ownerId) return;
+  const terms = termsFor(affiliate, service?.product ?? null, settings);
+  if (terms === null) return;
   // Where the payment was taken back, this one is the first.
   const others = Array.filter(
     commissions,
     ({ invoiceId, maturesOn }) => invoiceId !== invoice.id && maturesOn !== null,
   );
-  if (Array.isReadonlyArrayNonEmpty(others) && !affiliate.recurring) return;
+  if (Array.isReadonlyArrayNonEmpty(others) && !terms.recurring) return;
   const own = affiliate.customer.money;
   const untaxed = Tax.compute(policyOf(invoice), lines).subtotal;
-  const earned = yield* Currencies.charge(affiliate.commission, convert(untaxed, currency, own), own);
+  const earned = yield* Currencies.charge(terms.commission, convert(untaxed, currency, own), own);
   if (earned <= 0) return;
   const maturesOn = CalendarDate.addDays(today, settings.commissionMaturesAfter);
-  const values = { earned, price: affiliate.commission._tag === "Share" ? price : null };
+  const values = { earned, price: terms.commission._tag === "Share" ? price : null };
   yield* (
     writer
       .insert(tables.commissions)
@@ -240,10 +266,13 @@ export const staffList = Effect.fn("Affiliates.staffList")(function* (filter: Af
 
 /** An affiliate as staff see them. */
 export const staffView = Effect.fn("Affiliates.staffView")(function* (id: AffiliateId) {
+  const { settings } = yield* Office;
   const affiliate = yield* asked(first(select({ id })));
   return {
     ...entryOf(affiliate),
-    ...Struct.pick(affiliate, ["commission", "recurring", "createdAt"]),
+    ...termsOf(affiliate, settings),
+    isAgreed: affiliate.commission !== null,
+    createdAt: affiliate.createdAt,
   } satisfies StaffAffiliateView;
 });
 
@@ -254,14 +283,29 @@ const minimumNow = Effect.gen(function* () {
   return yield* Currencies.local(settings.minimumPayout, currency);
 });
 
+/** The products of the store with which affiliates earn something else than with the others. */
+const exceptions = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const found = yield* read.query.products.findMany({
+    where: { commission: { isNotNull: true }, groupId: { isNotNull: true }, hidden: false, retired: false },
+    columns: { name: true, commission: true },
+    orderBy: { position: "asc", id: "asc" },
+  });
+  return Array.flatMap(found, ({ commission, name: product }) =>
+    commission === null ? [] : [{ product, commission }],
+  );
+});
+
 /** The account as an affiliate, or nothing if it is none. */
 export const view = Effect.gen(function* () {
   const { customer } = yield* Account;
+  const { settings } = yield* Office;
   const affiliate = yield* first(select({ customerId: customer.id }));
   if (affiliate === undefined) return null;
   return {
     ...Struct.omit(entryOf(affiliate), ["id", "customer"]),
-    ...Struct.pick(affiliate, ["commission", "recurring"]),
+    ...termsOf(affiliate, settings),
+    exceptions: affiliate.commission === null ? yield* exceptions : [],
     link: yield* affiliateLink(affiliate.code),
     minimum: yield* accountMoney(yield* minimumNow),
   } satisfies AffiliateView;
@@ -395,8 +439,8 @@ export const withEarnerOf =
       return yield* withAffiliate(affiliateId)(effect);
     });
 
-/** Agrees with the affiliate of the account on what they earn from now on. */
-export const edit = Effect.fn("Affiliates.edit")(function* ({ commission, recurring }: AffiliateTerms) {
+/** Agrees with the affiliate of the account on what they earn from now on. Without terms, it is what all others earn. */
+export const agree = Effect.fn("Affiliates.agree")(function* (terms: AffiliateTerms | null) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { affiliates } = tables;
@@ -404,7 +448,7 @@ export const edit = Effect.fn("Affiliates.edit")(function* ({ commission, recurr
     first(
       writer
         .update(affiliates)
-        .set({ commission, recurring })
+        .set(terms ?? { commission: null, recurring: false })
         .where(eq(affiliates.customerId, customer.id))
         .returning({ code: affiliates.code }),
     ),

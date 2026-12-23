@@ -27,8 +27,13 @@ export class StaffAffiliatesApi extends HttpApiGroup.make("staffAffiliates")
     HttpApiEndpoint.get("list", "/affiliates", { query: AffiliateFilter, success: Page(AffiliateEntry), error }),
     /** An affiliate: what they get, and what they have earned. */
     HttpApiEndpoint.get("get", "/affiliates/:id", { params, success: StaffAffiliateView, error }),
-    /** Changes what an affiliate gets. */
+    /** Agrees with an affiliate on what they get, which is the same for every product. */
     HttpApiEndpoint.put("edit", "/affiliates/:id", { params, payload: AffiliateTerms, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /** Ends what was agreed with an affiliate, who gets from then on what all others do. */
+    HttpApiEndpoint.delete("disagree", "/affiliates/:id/terms", { params, error }).annotate(
       NeedsOfStaff,
       "billing.change",
     ),

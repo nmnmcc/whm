@@ -452,7 +452,7 @@ export const settings: Messages["settings"] = {
     },
     commission: {
       label: "Provision",
-      help: "Ein Anteil jeder Zahlung oder ein fester Betrag in der Standardwährung. Gilt für alle, die ab jetzt beitreten.",
+      help: "Ein Anteil jeder Zahlung oder ein fester Betrag in der Standardwährung. Gilt für alle, mit denen nichts anderes vereinbart ist.",
     },
     commissionMaturesAfter: {
       label: "Wartezeit",

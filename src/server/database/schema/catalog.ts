@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Array, Schema } from "effect";
 
+import { ProductCommission } from "#domain/Affiliates";
 import type { Amount } from "#domain/Amount";
 import { Cycle } from "#domain/Cycle";
 import { Discount } from "#domain/Discount";
@@ -265,6 +266,8 @@ export const products = snakeCase.table(
       .$type<TemplateId>()
       .references(() => mailTemplates.id),
     position: integer().notNull().default(0),
+    /** What affiliates earn with it, if not what they earn with the others. */
+    commission: json(ProductCommission),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
