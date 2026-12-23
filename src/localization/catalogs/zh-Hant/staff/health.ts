@@ -8,10 +8,12 @@ export const health: StaffTexts["health"] = {
     well: "wsctl 檢查的所有項目均正常。",
     fine: "正常的項目",
     check: {
+      ServerSilent: "伺服器回應正常",
       DailyWorkLate: "每日工作正常執行",
       JobsWaiting: "工作按時處理",
       MailsOnlyLogged: "已設定郵件伺服器",
       MailsNotSent: "郵件正常寄出",
+      MailsReturned: "郵件能夠送達",
       WorkFailed: "沒有被放棄的工作",
       SystemSilent: "外部系統有回應",
       HookFailing: "通知正常送達",
@@ -25,6 +27,8 @@ export const health: StaffTexts["health"] = {
       ClocksApart: "wsctl 與資料庫的時鐘一致",
       OneStepOnly: "擁有完整存取權限的人使用兩步驟驗證",
     },
+    ServerSilent: (name: string, checks: string, moment: string) =>
+      `伺服器 ${name} 自 ${moment} 起沒有回應：${checks}。`,
     DailyWorkLate: {
       never: "每日工作從未執行過。在此之前，不會開立帳單、傳送提醒或暫停服務。wsctl 是否一直在執行？",
       since: (moment: string) =>
@@ -35,6 +39,10 @@ export const health: StaffTexts["health"] = {
     MailsOnlyLogged:
       "尚未設定郵件伺服器。郵件只會寫入程式的記錄。請新增一個用於寄送的郵件帳戶，或請執行 wsctl 的人設定 WSCTL_SMTP_HOST。",
     MailsNotSent: (mails: Count) => plural(mails, { other: `最近七天有 ${mails.text} 封郵件未能寄出。` }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        other: `最近七天有 ${mails.text} 封郵件被退回。`,
+      }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `有 ${jobs.text} 個工作已被放棄。` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, { other: `${name} 上次沒有回應，一天內共 ${calls.text} 次。` }),

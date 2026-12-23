@@ -71,6 +71,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffEvent: "Aux adresses choisies : événement",
     StaffDispute: "À l’équipe : paiement contesté",
     StaffDelivery: "À l’équipe : facture électronique remise ou en échec",
+    StaffServer: "À l’équipe : serveur indisponible ou de nouveau disponible",
+    StaffMailReturned: "À l’équipe : e-mail retourné",
     StaffVisitorBlocked: "À l’équipe : trop de connexions échouées",
   },
   variable: {

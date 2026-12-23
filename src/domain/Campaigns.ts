@@ -49,6 +49,8 @@ export const ReceiptState = Schema.Literals([
   /** It is handed to the mail server, or will be in a moment. */
   "ordered",
   "sent",
+  /** A mail server has given it back, so that nobody has it. */
+  "returned",
   "failed",
   /** They have closed their account or do not want news any more since it began. */
   "skipped",

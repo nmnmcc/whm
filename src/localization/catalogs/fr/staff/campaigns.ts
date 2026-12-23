@@ -69,6 +69,7 @@ export const campaigns: StaffTexts["campaigns"] = {
     waiting: "En attente",
     ordered: "En cours d’envoi",
     sent: "Envoyé",
+    returned: "Retourné",
     failed: "Échec",
     skipped: "Laissé de côté",
   },

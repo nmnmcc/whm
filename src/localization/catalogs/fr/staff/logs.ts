@@ -38,12 +38,15 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "Aller à la fiche du client",
     states: {
       sent: "Envoyé",
+      returned: "Retourné",
       failed: "Non envoyé",
       withheld: "Retenu",
     },
     search: "Objet ou adresse",
     none: "Choisissez un e-mail pour le lire.",
     advice: {
+      returned:
+        "Il a été envoyé, mais un serveur de messagerie l’a retourné. Voici sa réponse. Personne n’a lu cet e-mail : demandez une autre adresse au client.",
       failed:
         "Le serveur de messagerie ne l’a pas accepté. Si wsctl a abandonné, l’envoi peut être relancé parmi les tâches en échec.",
       withheld: "L’envoi était arrêté à ce moment-là. Il ne sera pas envoyé plus tard.",
@@ -72,6 +75,8 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "Un programme l’a écrit, par exemple une réponse d’absence.",
+      returned:
+        "Un serveur de messagerie signale qu’un de vos e-mails n’a pas pu être remis. La raison figure maintenant auprès de cet e-mail.",
       own: "Il provient de l’une de vos propres adresses.",
       filtered: "Il est indésirable.",
       too_many: "Trop d’e-mails sont arrivés de cette adresse en peu de temps.",
@@ -117,12 +122,15 @@ export const logs: StaffTexts["logs"] = {
         "L’extension n’a pas terminé ce qu’elle fait ensuite. Ce qui s’est passé dans wsctl reste inchangé. Réessayez. Si l’erreur revient, signalez-la à l’équipe qui développe l’extension, avec ce qu’en dit le journal du programme.",
       mailbox:
         "C’est la réponse du serveur de messagerie. Les e-mails y attendent que wsctl puisse les lire. Vérifiez le compte.",
+      file: "Cet e-mail n’a pas pu être pris en charge. Il est toujours dans la boîte aux lettres, et les autres n’attendent pas après lui. Réessayez une fois la cause disparue. Ou répondez-y dans la boîte aux lettres, supprimez-le là-bas et écartez cette entrée.",
       wsctl:
         "Une partie du travail quotidien a échoué. Le journal du programme donne les détails. Rien n’est fait deux fois.",
       store:
         "C’est la réponse du stockage d’objets. Vérifiez le compartiment et ses clés. Les fichiers restent où ils sont jusqu’à ce qu’ils puissent être déplacés.",
       backup:
         "La sauvegarde n’a pas pu être faite ou déposée. Vérifiez où vont les sauvegardes et que pg_dump est installé sur ce serveur. La suivante est faite demain.",
+      prune:
+        "La sauvegarde est faite, mais les anciennes n’ont pas pu être supprimées. C’est la réponse de l’endroit où elles vont. Vérifiez que wsctl peut y supprimer des fichiers. Un nouvel essai suit la prochaine sauvegarde.",
     },
   },
   mistakes: {

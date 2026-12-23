@@ -44,6 +44,7 @@ import * as Jobs from "./Jobs.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
+import * as Returns from "./mail/Returns.ts";
 import { Office, office, operation, withAccount } from "./Operation.ts";
 import * as Support from "./Support.ts";
 
@@ -561,7 +562,15 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
         Option.map((found): Department => ({ ...found, email: origin.address })),
       );
   const arrival = yield* arrivalOf(mail, department);
+  /** Notes that a mail came back. One that nobody here has sent is ignored as whatever else a program writes. */
+  const noteReturned = Effect.fnUntraced(function* (returned: Returns.Returned) {
+    const { verdict } = (yield* Returns.note(returned)) ? ignore("returned") : ignore("automatic");
+    yield* record(arrival, verdict);
+    return verdict;
+  });
   const filing = Effect.gen(function* () {
+    const returned = Returns.returnedIn(mail);
+    if (Option.isSome(returned)) return yield* operation(noteReturned(returned.value));
     if (isAutomatic(mail)) return yield* ignore("automatic");
     if (!isWhole) return yield* refuse("too_large");
     const uploads = uploadsOf(mail, settings);

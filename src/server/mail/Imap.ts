@@ -1,5 +1,5 @@
 /** Opens mailboxes by IMAP. */
-import { Array, Effect, Layer, Order, Predicate, Schema } from "effect";
+import { Array, Effect, Layer, Option, Order, Predicate, Schema } from "effect";
 import { ImapFlow } from "imapflow";
 
 import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
@@ -58,29 +58,40 @@ const open = Effect.fn("Imap.open")(function* (login: Login) {
   );
   const { readOnly, uidValidity } = yield* attempt(() => client.mailboxOpen("INBOX"));
   if (readOnly === true) return yield* refused("Nothing can be deleted from this mailbox.");
-  const found = yield* attempt(() => client.search({ deleted: false }, { uid: true }));
-  if (!Array.isArray(found)) return yield* unreachable("The mails of this mailbox cannot be listed.");
-  const uids = Array.take(Array.sort(found, Order.Number), most);
-  const sizes = Array.isArrayNonEmpty(uids)
-    ? yield* attempt(() =>
-        client.fetchAll(Array.join(Array.map(uids, globalThis.String), ","), { uid: true, size: true }, { uid: true }),
-      )
-    : [];
   return {
     validity: uidValidity,
-    waiting: Array.map(
-      Array.sortWith(sizes, ({ uid }) => uid, Order.Number),
-      ({ size = 0, uid }) => ({ uid, size }),
-    ),
-    isMore: found.length > most,
+    besides: Effect.fnUntraced(function* (known: ReadonlyArray<number>) {
+      const found = yield* attempt(() => client.search({ deleted: false }, { uid: true }));
+      if (!Array.isArray(found)) return yield* unreachable("The mails of this mailbox cannot be listed.");
+      const uids = Array.sort(Array.difference(found, known), Order.Number);
+      const first = Array.take(uids, most);
+      const sizes = Array.isArrayNonEmpty(first)
+        ? yield* attempt(() =>
+            client.fetchAll(
+              Array.join(Array.map(first, globalThis.String), ","),
+              { uid: true, size: true },
+              { uid: true },
+            ),
+          )
+        : [];
+      return {
+        mails: Array.map(
+          Array.sortWith(sizes, ({ uid }) => uid, Order.Number),
+          ({ size = 0, uid }) => ({ uid, size }),
+        ),
+        isMore: uids.length > most,
+        gone: Array.difference(known, found),
+      };
+    }),
     read: (uid: number, bytes: number) =>
-      Effect.flatMap(
+      Effect.map(
         attempt(() => client.fetchOne(`${uid}`, { source: { start: 0, maxLength: bytes } }, { uid: true })),
         (mail) =>
           mail === false || Predicate.isUndefined(mail.source)
-            ? unreachable("A mail has gone from the mailbox.")
-            : Effect.succeed(new Uint8Array(mail.source)),
+            ? Option.none()
+            : Option.some(new Uint8Array(mail.source)),
       ),
+    isOpen: Effect.sync(() => client.usable),
     remove: (uid: number) =>
       Effect.flatMap(
         attempt(() => client.messageDelete(`${uid}`, { uid: true })),

@@ -14,15 +14,20 @@ interface Reads {
   readonly texts: StaffTexts;
 }
 
-const moods: Readonly<Record<MailState, Mood>> = { sent: "good", failed: "bad", withheld: "quiet" };
+const moods: Readonly<Record<MailState, Mood>> = { sent: "good", returned: "bad", failed: "bad", withheld: "quiet" };
 const icons: Readonly<Record<MailState, string>> = {
   sent: "mark_email_read",
+  returned: "undo",
   failed: "error",
   withheld: "pause_circle",
 };
 
 /** Whether a mail has gone out. */
-export const MailBadge = <M>(h: Html.H<M>, { logs }: StaffTexts, mail: Pick<StaffMailEntry, "error" | "sentAt">) => {
+export const MailBadge = <M>(
+  h: Html.H<M>,
+  { logs }: StaffTexts,
+  mail: Pick<StaffMailEntry, "error" | "returned" | "sentAt">,
+) => {
   const state = mailStateOf(mail);
   return Badge(h, moods[state], logs.mails.states[state]);
 };
@@ -36,7 +41,7 @@ export const mailLine = ({ logs }: StaffTexts, mail: StaffMailEntry) => {
     about: [mail.recipient, state === "sent" ? "" : logs.mails.states[state]],
     createdAt: mail.createdAt,
     icon: icons[state],
-    isBad: state === "failed",
+    isBad: moods[state] === "bad",
   };
 };
 
@@ -57,18 +62,20 @@ export const MailContent = <M>(
       [own.state, Badge(h, moods[state], own.states[state])],
     ]),
     state !== "sent" &&
-      h.div.class(state === "failed" ? "notice notice-bad stack" : "notice stack").children(
+      h.div.class(moods[state] === "bad" ? "notice notice-bad stack" : "notice stack").children(
         h.p(own.advice[state]),
         mail.error !== null && h.p(h.code(mail.error)),
-        h.div(
-          state === "failed"
-            ? LinkButton(h, { label: texts.titles.Failures, color: "text", href: StaffRoute.Failures.href() })
-            : LinkButton(h, {
-                label: own.rules,
-                color: "text",
-                href: StaffRoute.Settings.href({ params: { section: "mails" } }),
-              }),
-        ),
+        mail.returned !== null && h.p(h.code(mail.returned)),
+        state !== "returned" &&
+          h.div(
+            state === "failed"
+              ? LinkButton(h, { label: texts.titles.Failures, color: "text", href: StaffRoute.Failures.href() })
+              : LinkButton(h, {
+                  label: own.rules,
+                  color: "text",
+                  href: StaffRoute.Settings.href({ params: { section: "mails" } }),
+                }),
+          ),
       ),
     customer !== undefined && h.p(h.a.attr("href", customer).children(own.toCustomer)),
     h.div.class("card written").attr("lang", mail.language).children(mail.body),

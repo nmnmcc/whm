@@ -392,10 +392,12 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Deliver an e-invoice through Peppol",
     mail: "Send a mail",
     mailbox: "Read a mailbox",
+    file: "Take in a mail",
     usage: "Read what services use",
     daily: "Daily work",
     move: "Move files",
     backup: "Back up",
+    prune: "Remove old backups",
     look: "Look at domains",
   },
   fileKind: {

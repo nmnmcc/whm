@@ -8,10 +8,12 @@ export const health = {
     well: "Everything that wsctl looks at is fine.",
     fine: "What is fine",
     check: {
+      ServerSilent: "Servers are available",
       DailyWorkLate: "The daily work runs",
       JobsWaiting: "Jobs are done in time",
       MailsOnlyLogged: "A mail server is set up",
       MailsNotSent: "Mails leave",
+      MailsReturned: "Mails arrive",
       WorkFailed: "No work was given up",
       SystemSilent: "Other systems answer",
       HookFailing: "Notifications arrive",
@@ -25,6 +27,8 @@ export const health = {
       ClocksApart: "The clocks of wsctl and its database agree",
       OneStepOnly: "Whoever may do everything signs in with two steps",
     },
+    ServerSilent: (name: string, checks: string, moment: string) =>
+      `wsctl has not been able to connect to server ${name} since ${moment}: ${checks}.`,
     DailyWorkLate: {
       never:
         "The daily work has never been done. Nothing is invoiced, reminded of or suspended until it is. Is wsctl running all the time?",
@@ -42,6 +46,11 @@ export const health = {
       plural(mails, {
         one: `${mails.text} mail of the last seven days did not leave.`,
         other: `${mails.text} mails of the last seven days did not leave.`,
+      }),
+    MailsReturned: (mails: Count) =>
+      plural(mails, {
+        one: `${mails.text} mail of the last seven days came back.`,
+        other: `${mails.text} mails of the last seven days came back.`,
       }),
     WorkFailed: (jobs: Count) =>
       plural(jobs, {

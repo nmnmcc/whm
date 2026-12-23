@@ -159,6 +159,10 @@ interface MailboxContent {
   readonly mails: ReadonlyArray<{ readonly uid: number; readonly bytes: Uint8Array }>;
   /** Whether nothing can be deleted there. */
   readonly keeps: boolean;
+  /** The mails that the server neither gives out nor deletes. */
+  readonly held?: ReadonlyArray<number>;
+  /** Whether it hangs up when it is asked for one of them. */
+  readonly hangsUp?: boolean;
 }
 
 /** What is outside of wsctl, as a test sees and changes it. */
@@ -227,13 +231,13 @@ export interface Handed {
 
 type Outer = Outside["Service"];
 
+/** Fails if there is trouble. */
+const answering = ({ trouble }: Outer) =>
+  Effect.flatMap(Ref.get(trouble), (error) => (error === undefined ? Effect.void : Effect.fail(error)));
+
 /** Notes a call, which fails if there is trouble. */
-const called = ({ calls, trouble }: Outer, call: string) =>
-  Effect.gen(function* () {
-    const error = yield* Ref.get(trouble);
-    if (error !== undefined) return yield* error;
-    return yield* Ref.update(calls, Array.append(call));
-  });
+const called = (outside: Outer, call: string) =>
+  Effect.andThen(answering(outside), Ref.update(outside.calls, Array.append(call)));
 
 const putAccount = ({ accounts }: Outer, username: string, account: PanelAccount) =>
   Ref.update(accounts, HashMap.set(username, account));
@@ -283,7 +287,9 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   addMailbox: (account, { name }) => called(outside, `mailbox ${name}@${account.domain}`),
   mailboxes: (account) =>
-    Effect.succeed([{ address: `info@${account.domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }]),
+    Effect.as(answering(outside), [
+      { address: `info@${account.domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false },
+    ]),
 });
 
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
@@ -297,7 +303,12 @@ const machines = (outside: Outer) =>
       return {
         ...played(outside, guest),
         usage: () =>
-          Effect.succeed({ diskMegabytes: 1536.4, diskLimit: 20_480, trafficMegabytes: null, trafficLimit: null }),
+          Effect.as(answering(outside), {
+            diskMegabytes: 1536.4,
+            diskLimit: 20_480,
+            trafficMegabytes: null,
+            trafficLimit: null,
+          }),
         act: {
           start: acting("start"),
           shutdown: acting("shutdown"),
@@ -557,26 +568,43 @@ const mailboxes = (outside: Outer) =>
     open: ({ as, hostname }) =>
       Effect.gen(function* () {
         yield* called(outside, `open ${as?.user} at ${hostname}`);
-        const { mails, validity } = yield* Ref.get(outside.mailbox);
+        const { hangsUp = false, held = [], mails, validity } = yield* Ref.get(outside.mailbox);
+        const isOpen = yield* Ref.make(true);
+        /** Does something with a mail if the server lets that happen. */
+        const doing = <A, E>(uid: number, work: Effect.Effect<A, E>) =>
+          Effect.gen(function* () {
+            if (Array.contains(held, uid) && hangsUp) yield* Ref.set(isOpen, false);
+            return yield* Array.contains(held, uid) || !(yield* Ref.get(isOpen)) ? unreachable : work;
+          });
         return {
           validity,
-          waiting: Array.map(Array.take(mails, 2), ({ bytes, uid }) => ({ uid, size: bytes.length })),
-          isMore: mails.length > 2,
+          besides: (seen) => {
+            const others = Array.filter(mails, ({ uid }) => !Array.contains(seen, uid));
+            return Effect.succeed({
+              mails: Array.map(Array.take(others, 2), ({ bytes, uid }) => ({ uid, size: bytes.length })),
+              isMore: others.length > 2,
+              gone: Array.filter(seen, (each) => !Array.some(mails, ({ uid }) => uid === each)),
+            });
+          },
+          isOpen: Ref.get(isOpen),
           read: (wanted, bytes) =>
             Option.match(
               Array.findFirst(mails, ({ uid }) => uid === wanted),
               {
-                onNone: () => refused("There is no such mail."),
-                onSome: (mail) => Effect.succeed(mail.bytes.slice(0, bytes)),
+                onNone: () => Effect.succeedNone,
+                onSome: (mail) => doing(wanted, Effect.succeedSome(mail.bytes.slice(0, bytes))),
               },
             ),
           remove: (done) =>
             Effect.gen(function* () {
               if ((yield* Ref.get(outside.mailbox)).keeps) return yield* refused("Nothing is deleted here.");
-              return yield* Ref.update(outside.mailbox, (content) => ({
-                ...content,
-                mails: Array.filter(content.mails, ({ uid }) => uid !== done),
-              }));
+              return yield* doing(
+                done,
+                Ref.update(outside.mailbox, (content) => ({
+                  ...content,
+                  mails: Array.filter(content.mails, ({ uid }) => uid !== done),
+                })),
+              );
             }),
         };
       }),

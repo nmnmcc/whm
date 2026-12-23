@@ -3,6 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { ServerCheck } from "#domain/Vocabulary";
 
 import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
@@ -145,6 +146,10 @@ const records: Readonly<Record<RecordKind, string>> = {
 
 const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
   list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
+
+/** Where a server is asked whether it works. */
+const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
+  list(Array.map(checks, (check) => vocabulary.serverCheck[check]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Rechnungsentwurf über ${format.money(total)} angelegt`,
@@ -420,10 +425,13 @@ export const activity: Messages["activity"] = (format) => ({
     isRight ? "Die richtige Telefon-PIN wurde genannt" : "Eine falsche Telefon-PIN wurde genannt",
   EntryLinksAllowed: ({ on }) => (on ? "Links zum Anmelden erlaubt" : "Links zum Anmelden abgelehnt"),
   MailsSwitched: ({ on }) => (on ? "E-Mail-Versand wieder aufgenommen" : "E-Mail-Versand angehalten"),
+  MailReturned: ({ reason, recipient, subject }) => `E-Mail „${subject}“ an ${recipient} zurückgekommen: ${reason}`,
   VisitorBlocked: ({ network }) =>
     `Anmeldung ans Team aus ${network} nach zu vielen Fehlversuchen vorübergehend gesperrt`,
   ActingBegun: () => "Handeln im Namen des Kunden begonnen",
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
+  ServerSilent: ({ checks, name }) => `Server „${name}“ ist nicht mehr erreichbar: ${asked(format, checks)}`,
+  ServerAnswering: ({ checks, name }) => `Server „${name}“ ist wieder erreichbar: ${asked(format, checks)}`,
   ServerEntered: ({ name }) => `Am Panel des Servers „${name}“ angemeldet`,
   CertificateTrusted: ({ fingerprint, name }) =>
     `Zertifikat ${fingerprint} des Servers „${name}“ als vertrauenswürdig bestätigt`,

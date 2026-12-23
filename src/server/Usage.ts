@@ -93,7 +93,7 @@ export const readServer = Effect.fn("Usage.readServer")(function* (serverId: Ser
     services,
     (subject) =>
       pipe(
-        Provisioning.usage(subject),
+        Provisioning.usageUnlogged(subject),
         Effect.flatMap((usage) => operation(record(subject.id, day, usage))),
         Effect.catchTag(["ModuleError", "Refused"], (error) =>
           Effect.logWarning("What a service uses could not be read", { service: subject.id, error }),

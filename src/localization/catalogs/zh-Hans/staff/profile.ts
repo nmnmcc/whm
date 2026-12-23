@@ -26,6 +26,8 @@ export const profile: StaffTexts["profile"] = {
       summary: "每日任务摘要",
       customers: "客户更改资料",
       failures: "失败的任务",
+      mails: "发给客户的邮件被退回",
+      servers: "服务器停止响应或恢复响应",
       security: "员工登录失败次数过多",
       domains: "与注册商的差异",
       disputes: "有争议的付款",

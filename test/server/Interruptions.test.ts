@@ -13,6 +13,7 @@ import { Email, HostName } from "#domain/Text";
 import * as Automation from "#server/Automation";
 import * as Collecting from "#server/Collecting";
 import { Database } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import * as Inbound from "#server/Inbound";
 import { Jobs } from "#server/Jobs";
@@ -71,10 +72,20 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
       yield* World.Outside.use(({ mailbox }) =>
         Ref.update(mailbox, Struct.assign({ mails: Array.map([1, 2], (uid) => ({ uid, bytes })) })),
       );
+      const known = Database.use(({ read }) => read.query.takenMails.findMany({ orderBy: { uid: "asc" } })).pipe(
+        Effect.map(Array.map(Struct.pick(["uid", "isFiled"]))),
+      );
+      const tickets = Database.use(({ read }) => read.$count(tables.tickets));
       yield* withoutMails(Collecting.collect(id));
-      World.isWith(yield* inquiry(MailAccounts.view(id)), {
-        trouble: "2 mails could not be taken in. The log of wsctl says why.",
-      });
+      assert.deepStrictEqual(yield* known, [
+        { uid: 1, isFiled: false },
+        { uid: 2, isFiled: false },
+      ]);
+      assert.lengthOf((yield* World.Outside.use(({ mailbox }) => Ref.get(mailbox))).mails, 2);
+      assert.strictEqual(yield* tickets, 0);
+      World.isWith(yield* inquiry(MailAccounts.view(id)), { trouble: null });
+      yield* World.work;
+      assert.strictEqual(yield* tickets, 2, "each has a job of its own that goes on with it");
     }),
   );
 

@@ -37,12 +37,15 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "Ir para o cliente",
     states: {
       sent: "Enviado",
+      returned: "Devolvido",
       failed: "Não enviado",
       withheld: "Retido",
     },
     search: "Assunto ou endereço",
     none: "Escolha um e-mail para lê-lo.",
     advice: {
+      returned:
+        "Ele foi enviado, mas um servidor de e-mail o devolveu. Esta é a resposta dele. Ninguém leu este e-mail: peça outro endereço ao cliente.",
       failed: "O servidor de e-mail não o aceitou. Se o wsctl desistiu, dá para tentar de novo em Tarefas com falha.",
       withheld: "O envio estava parado na hora. Ele não será enviado depois.",
     },
@@ -70,6 +73,8 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "Foi escrito por um programa, como uma resposta de ausência.",
+      returned:
+        "Um servidor de e-mail avisa que um e-mail seu não pôde ser entregue. O motivo agora está junto daquele e-mail.",
       own: "Veio de um dos seus próprios endereços.",
       filtered: "É um e-mail indesejado.",
       too_many: "O remetente enviou e-mails demais em pouco tempo.",
@@ -114,11 +119,14 @@ export const logs: StaffTexts["logs"] = {
         "O plugin não concluiu o que faz depois disso. O que aconteceu no wsctl continua como está. Tente de novo. Se acontecer outra vez, relate a quem desenvolve o plugin, com o que diz o log do programa.",
       mailbox:
         "É a resposta do servidor de e-mail. Os e-mails esperam lá até o wsctl conseguir lê-los. Verifique a conta.",
+      file: "Este e-mail não pôde ser recebido. Ele continua na caixa de correio, e os outros não esperam por ele. Tente de novo quando a causa estiver resolvida. Ou responda na própria caixa de correio, exclua-o lá e dispense este item.",
       wsctl: "Parte do trabalho diário falhou. O log do programa traz os detalhes. Nada é feito duas vezes.",
       store:
         "Essa é a resposta do armazenamento de objetos. Verifique o bucket e as chaves dele. Os arquivos ficam onde estão até poderem ser movidos.",
       backup:
         "Não foi possível fazer ou guardar o backup. Verifique para onde vão os backups e se o pg_dump está instalado neste servidor. O próximo é feito amanhã.",
+      prune:
+        "O backup foi feito, mas não foi possível remover os antigos. Essa é a resposta do destino dos backups. Verifique se o wsctl pode excluir arquivos lá. Uma nova tentativa é feita depois do próximo backup.",
     },
   },
   mistakes: {

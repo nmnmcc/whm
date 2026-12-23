@@ -38,12 +38,15 @@ export const logs = {
     toCustomer: "Go to the customer",
     states: {
       sent: "Sent",
+      returned: "Came back",
       failed: "Not sent",
       withheld: "Held back",
     },
     search: "Subject or address",
     none: "Choose a mail to read it.",
     advice: {
+      returned:
+        "It was sent, but a mail server has given it back. This is what it said. Nobody has read this mail: ask the customer for another address.",
       failed: "The mail server did not take it. If wsctl has given up, it can be tried again under failed work.",
       withheld: "Mails were stopped when it was due. It is not sent later.",
     },
@@ -71,6 +74,7 @@ export const logs = {
     },
     reasons: {
       automatic: "A program wrote it, such as an out-of-office reply.",
+      returned: "A mail server says that a mail of yours could not be delivered. The reason is now at that mail.",
       own: "It comes from an address of your own.",
       filtered: "It is unwanted mail.",
       too_many: "The sender has written too many mails within a short time.",
@@ -114,12 +118,15 @@ export const logs = {
       plugin:
         "The plugin did not finish what it does after this. What happened in wsctl stays as it is. Try again. If it comes back, report it to the makers of the plugin, with what the log of the program says.",
       mailbox: "That is the answer of the mail server. Mails wait there until wsctl can read them. Check the account.",
+      file: "This one mail could not be taken in. It is still in the mailbox, and the others do not wait for it. Try again once the cause is gone. Or answer it in the mailbox, delete it there, and dismiss this.",
       wsctl:
         "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",
       store:
         "That is the answer of the object store. Check the bucket and its keys. The files stay where they are until they can be moved.",
       backup:
         "The backup could not be made or kept. Check where backups go, and that pg_dump is installed on this server. The next one is made tomorrow.",
+      prune:
+        "The backup was made, but old ones could not be removed. That is the answer of where they go. Check whether wsctl may remove files there. It is tried again after the next backup.",
     },
   },
   mistakes: {

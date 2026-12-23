@@ -117,6 +117,8 @@ export const Job = Schema.TaggedUnion({
   Deliver: { deliveryId: DeliveryId, invoiceId: InvoiceId },
   /** Takes in what has arrived in a mailbox. */
   Mailbox: { accountId: MailAccountId },
+  /** Takes in one mail that could not be taken in together with the others. */
+  File: { accountId: MailAccountId, validity: Schema.BigIntFromString, uid: Schema.Int, size: Schema.Int },
   /** Asks the panel of a server what each of its services uses on a day. */
   Usage: { serverId: ServerId, day: CalendarDate },
   Daily: { runId: DailyRunId },
@@ -124,8 +126,10 @@ export const Job = Schema.TaggedUnion({
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
   /** Moves the files of a kind that do not lie where such files go. */
   Move: { kind: FileKind },
-  /** Makes a copy of everything, and removes those that are old. */
+  /** Makes a copy of everything. */
   Backup: {},
+  /** Removes the copies that are older than they are to be kept. */
+  Prune: {},
 });
 export type Job = typeof Job.Type;
 
@@ -153,11 +157,13 @@ export const Task = Schema.Literals([
   "taxRates",
   "deliver",
   "mailbox",
+  "file",
   "usage",
   "daily",
   "look",
   "move",
   "backup",
+  "prune",
 ]);
 export type Task = typeof Task.Type;
 
@@ -174,11 +180,13 @@ export const taskOf = Job.match({
   TaxRates: (): Task => "taxRates",
   Deliver: (): Task => "deliver",
   Mailbox: (): Task => "mailbox",
+  File: (): Task => "file",
   Usage: (): Task => "usage",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   Move: (): Task => "move",
   Backup: (): Task => "backup",
+  Prune: (): Task => "prune",
 });
 
 /** The record that a job is about, if it is about one. */
@@ -198,10 +206,12 @@ export const matterOf = Job.match({
   TaxRates: () => null,
   Look: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
+  File: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   Usage: () => null,
   Daily: () => null,
   Move: () => null,
   Backup: () => null,
+  Prune: () => null,
 });
 
 /** Why a job was given up. */

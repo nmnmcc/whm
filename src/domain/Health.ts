@@ -1,7 +1,8 @@
 /** Whether wsctl is well, and whether it is ready for customers. */
 import { Array, pipe, Schema, Struct } from "effect";
 
-import { HookId } from "./Ids.ts";
+import { HookId, ServerId } from "./Ids.ts";
+import { ServerCheck } from "./Vocabulary.ts";
 
 /** What a domain has in its DNS by which mail servers tell its own mails from forged ones. */
 export const SenderProof = Schema.Literals(["SPF", "DMARC"]);
@@ -9,6 +10,13 @@ export type SenderProof = typeof SenderProof.Type;
 
 /** Something that the staff should look at. */
 export const Finding = Schema.TaggedUnion({
+  /** A server that does not take connections where wsctl looks at it every minute, and since when. */
+  ServerSilent: {
+    id: ServerId,
+    name: Schema.String,
+    checks: Schema.NonEmptyArray(ServerCheck),
+    since: Schema.DateTimeUtc,
+  },
   /** The daily work has not ended when it should have. */
   DailyWorkLate: { endedAt: Schema.NullOr(Schema.DateTimeUtc) },
   /** Jobs are not begun with, as if nobody were there to do them. */
@@ -23,6 +31,8 @@ export const Finding = Schema.TaggedUnion({
   MailsNotSent: { mails: Schema.Int },
   /** A domain that mails come from, and what other mail servers do not find there. */
   SenderUnproven: { domain: Schema.String, lacks: Schema.Array(SenderProof) },
+  /** Mails of the last days that mail servers have given back. That there are none is not known, so it is never fine. */
+  MailsReturned: { mails: Schema.Int },
   WorkFailed: { jobs: Schema.Int },
   /** A panel, registrar or payment provider that did not answer the last time, and how often it did not on this day. */
   SystemSilent: { module: Schema.String, calls: Schema.Int },

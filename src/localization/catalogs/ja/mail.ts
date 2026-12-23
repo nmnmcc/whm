@@ -510,6 +510,22 @@ export const mail: Messages["mail"] = {
         "請求書はこちらです。\n{{link}}",
       ),
     },
+    StaffServer: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "wsctl は、稼働しているマシンからサーバーへの接続を 1 分ごとに試みています。最新の結果はこちらです。\n{{link}}",
+      ),
+    },
+    StaffMailReturned: {
+      subject: "{{email}} 宛のメールが届きませんでした",
+      body: paragraphs(
+        "メール「{{subject}}」を {{email}} に配信できませんでした。",
+        given("customer", "顧客：{{customer}}"),
+        "メールサーバーからの回答：{{reason}}",
+        "このアドレスに送ったメールは、誰にも読まれていない可能性があります。同じアドレスからほかのメールが返送されても、1 か月間はお知らせしません。メールはこちらです。\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "{{email}} でのログイン失敗が続いています",
       body: paragraphs(
@@ -548,6 +564,8 @@ export const mail: Messages["mail"] = {
     see_project: "プロジェクトを表示",
     see_quote: "見積書を表示",
     see_service: "サービスを表示",
+    see_mail: "メールを表示",
+    see_servers: "サーバーを表示",
     see_statement: "取引明細を表示",
     see_ticket: "お問い合わせを開く",
     see_todo: "タスクを開く",

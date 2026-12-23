@@ -155,8 +155,8 @@ The tabs of **Overview** after the first page are for the staff themselves. Ever
 
 ## Watching it
 
-**Reports → Health** is the page to open first. It says what is not well, with the way to where you see more: the daily
-work did not run, jobs wait, no mail server is set up or mails did not leave, work was given up, a panel, registrar or
+**Reports → Health** is the page to open first. It says what is not well, with the way to where you see more: a server does
+not [answer](content.md#how-the-servers-are), the daily work did not run, jobs wait, no mail server is set up, mails did not leave or [came back](mail.md#mails-that-come-back), work was given up, a panel, registrar or
 payment provider does not answer, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has ended, something
 is in test mode, wsctl has not made a
 [backup](#backups-by-wsctl) for more than 26 hours although you have set where they go, or somebody who may do everything
@@ -175,7 +175,7 @@ The page also has the versions of wsctl and PostgreSQL, how large the database a
 disk is free, when the daily work ended the last time, when wsctl made its last backup, or that it makes none, and when it was last
 [updated](#updates) and from which version. wsctl cannot know of the backups that you make [by hand](#backups-by-hand). Whoever may do everything also sees there when a
 [newer release](#updates) is out. **Copy as JSON** and **Download (JSON)** hand all of it on, for example to somebody who helps you.
-It has the names of your mail server, your domains, your notifications and the API keys that end in it, with those of their owners, but
+It has the names of your servers, your mail server, your domains, your notifications and the API keys that end in it, with those of their owners, but
 no secrets and nothing of your customers. It also
 tells where you are weak, such as how many administrators sign in with a password alone, so do not put it where everybody reads it.
 
@@ -392,7 +392,9 @@ the beginning of the names of the bucket, apart from the files of wsctl. That bu
 there.
 
 A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in **Reports →
-Failed work**.
+Failed work**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server. If the connection breaks off, that
+file can stay there, and the next backup replaces it. The old backups are removed after a new one is made. If that fails, it
+is tried again by itself, without another backup.
 
 ### Backups by hand
 

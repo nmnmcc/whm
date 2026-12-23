@@ -92,6 +92,7 @@ const perform = Job.match({
   TaxRates: () => TaxRules.follow,
   Deliver: ({ deliveryId }) => Peppol.deliver(deliveryId),
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
+  File: Collecting.file,
   Usage: ({ day, serverId }) => Usage.readServer(serverId, day),
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
@@ -100,6 +101,7 @@ const perform = Job.match({
   Look: ({ names }) => Hosted.look(names),
   Move: ({ kind }) => Stores.move(kind),
   Backup: () => Backups.make,
+  Prune: () => Backups.prune,
 });
 
 /** Rules that say there is nothing to do any more. */
@@ -163,6 +165,7 @@ const subjectOf = Job.match({
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
+  File: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Usage: ({ serverId }) =>
     Database.use(({ read }) => read.query.servers.findFirst({ where: { id: serverId } })).pipe(
       asked,
@@ -173,6 +176,7 @@ const subjectOf = Job.match({
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   Move: ({ kind }) => Effect.succeed(kind),
   Backup: () => Effect.succeed(""),
+  Prune: () => Effect.succeed(""),
 });
 
 /** Writes a job down for the staff. Answers with what they know it by. */

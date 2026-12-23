@@ -29,6 +29,7 @@ import {
   DomainExtra,
   PlanState,
   ProjectField,
+  ServerCheck,
   TicketField,
 } from "./Vocabulary.ts";
 
@@ -419,6 +420,8 @@ export const Activity = Schema.TaggedUnion({
   EntryLinksAllowed: { on: Schema.Boolean },
   /** All mails were stopped, or go out again. */
   MailsSwitched: { on: Schema.Boolean },
+  /** A mail that had been sent could not be delivered, as a mail server says. */
+  MailReturned: { recipient: Text, subject: Text, reason: Text },
   /** Nobody signs in as staff from there for a while, as too many have failed. */
   VisitorBlocked: { network: Text },
   /** An administrator began to act for the customer. */
@@ -427,6 +430,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
   RecordSaved: { record: RecordKind, name: Text },
+  /** A server no longer takes connections where wsctl looks at it every minute. */
+  ServerSilent: { name: Text, checks: Schema.NonEmptyArray(ServerCheck) },
+  /** A server takes connections again where it did not. */
+  ServerAnswering: { name: Text, checks: Schema.NonEmptyArray(ServerCheck) },
   /** Staff were signed in to the panel of a server. */
   ServerEntered: { name: Text },
   /** Staff trust a certificate of a server that is not valid, and wsctl takes no other there. */

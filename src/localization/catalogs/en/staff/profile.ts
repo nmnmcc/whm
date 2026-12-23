@@ -25,6 +25,8 @@ export const profile = {
       summary: "A summary of the daily work",
       customers: "Details that customers change",
       failures: "Failed tasks",
+      mails: "Mails to customers that come back",
+      servers: "Servers that are no longer available, or are again",
       disputes: "Disputed payments",
       einvoices: "E-invoices delivered or failed through Peppol",
       security: "Too many failed sign-ins of staff",

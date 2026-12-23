@@ -506,7 +506,9 @@ const details = Effect.fnUntraced(function* (
         order: ofOrder,
         notices: {
           columns: { domainId: false, mailId: false },
-          with: { mails: { columns: { recipient: true, sentAt: true, error: true }, orderBy: { id: "asc" } } },
+          with: {
+            mails: { columns: { recipient: true, sentAt: true, error: true, returned: true }, orderBy: { id: "asc" } },
+          },
           orderBy: { id: "desc" },
         },
       },

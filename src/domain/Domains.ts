@@ -272,12 +272,13 @@ export const DomainNotice = Schema.Struct({
   expiresOn: CalendarDate,
   days: Schema.Int,
   createdAt: Schema.DateTimeUtc,
-  /** Who got it when, or why not. */
+  /** Who got it when, or why not. What a mail server gave back later says so in `returned`. */
   mails: Schema.Array(
     Schema.Struct({
       recipient: Schema.String,
       sentAt: Schema.NullOr(Schema.DateTimeUtc),
       error: Schema.NullOr(Schema.String),
+      returned: Schema.NullOr(Schema.String),
     }),
   ),
 });

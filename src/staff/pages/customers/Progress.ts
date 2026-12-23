@@ -23,6 +23,7 @@ const receiptMoods: Readonly<Record<ReceiptState, Mood>> = {
   waiting: "quiet",
   ordered: "quiet",
   sent: "good",
+  returned: "bad",
   failed: "bad",
   skipped: "quiet",
 };

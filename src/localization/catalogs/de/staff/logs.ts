@@ -37,12 +37,15 @@ export const logs: StaffTexts["logs"] = {
     toCustomer: "Zum Kundenkonto",
     states: {
       sent: "Gesendet",
+      returned: "Zurückgekommen",
       failed: "Nicht gesendet",
       withheld: "Zurückgehalten",
     },
     search: "Betreff oder Adresse",
     none: "Wählen Sie eine E-Mail, um sie zu lesen.",
     advice: {
+      returned:
+        "Sie wurde gesendet, aber ein Mailserver hat sie zurückgegeben. Das ist seine Begründung. Niemand hat diese E-Mail gelesen: Fragen Sie nach einer anderen Adresse.",
       failed:
         "Der Mailserver hat sie nicht angenommen. Hat wsctl aufgegeben, lässt sich der Versand unter den fehlgeschlagenen Aufgaben wiederholen.",
       withheld: "Der Versand war angehalten, als sie anstand. Sie wird nicht nachträglich gesendet.",
@@ -71,6 +74,8 @@ export const logs: StaffTexts["logs"] = {
     },
     reasons: {
       automatic: "Ein Programm hat sie geschrieben, etwa eine Abwesenheitsnotiz.",
+      returned:
+        "Ein Mailserver meldet, dass eine E-Mail von Ihnen nicht zugestellt werden konnte. Der Grund steht jetzt bei jener E-Mail.",
       own: "Sie kommt von einer Ihrer eigenen Adressen.",
       filtered: "Sie ist unerwünscht.",
       too_many: "Von dieser Adresse kamen in kurzer Zeit zu viele E-Mails.",
@@ -116,12 +121,15 @@ export const logs: StaffTexts["logs"] = {
         "Die Erweiterung hat nicht zu Ende gebracht, was sie danach tut. Was in wsctl geschehen ist, bleibt bestehen. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es denen, die die Erweiterung entwickeln, zusammen mit dem, was im Protokoll des Programms steht.",
       mailbox:
         "Das ist die Antwort des Mailservers. Die E-Mails warten dort, bis wsctl sie lesen kann. Prüfen Sie das Konto.",
+      file: "Diese eine E-Mail ließ sich nicht aufnehmen. Sie liegt noch im Postfach, und die anderen warten nicht auf sie. Versuchen Sie es erneut, sobald die Ursache behoben ist. Oder beantworten Sie sie im Postfach, löschen Sie sie dort und verwerfen Sie diesen Eintrag.",
       wsctl:
         "Ein Teil der täglichen Aufgaben ist fehlgeschlagen. Das Protokoll des Programms nennt die Einzelheiten. Erledigtes wird nicht doppelt ausgeführt.",
       store:
         "Das ist die Antwort des Objektspeichers. Prüfen Sie den Bucket und seine Schlüssel. Die Dateien bleiben, wo sie sind, bis sie sich verschieben lassen.",
       backup:
         "Die Sicherung konnte nicht erstellt oder abgelegt werden. Prüfen Sie, wohin Sicherungen gehen und ob pg_dump auf diesem Server installiert ist. Die nächste wird morgen erstellt.",
+      prune:
+        "Die Sicherung wurde erstellt, aber alte ließen sich nicht entfernen. Das ist die Antwort des Ablageorts. Prüfen Sie, ob wsctl dort Dateien löschen darf. Nach der nächsten Sicherung wird es erneut versucht.",
     },
   },
   mistakes: {

@@ -4,14 +4,14 @@
  * and a connection that waits would only break off in between.
  */
 import { NodeStream } from "@effect/platform-node";
-import { Array, DateTime, Effect, Layer, Option, Predicate, Redacted, Result, Schema, Stream, String } from "effect";
+import { Array, DateTime, Deferred, Effect, Layer, Predicate, Redacted, Result, Schema, Stream, String } from "effect";
 import { Base64, Hex } from "effect/encoding";
 // A module of CommonJS, whose `utils` Node does not see among its names.
-import ssh2, { type Client, type FileEntryWithStats, type SFTPWrapper } from "ssh2";
+import ssh2, { type FileEntryWithStats, type SFTPWrapper } from "ssh2";
 
 import type { SftpTarget } from "#domain/Backups";
 
-import { ModuleError, refused } from "../modules/ModuleError.ts";
+import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
 import { Sftp } from "./Sftp.ts";
 import type { Listed, Place } from "./Storage.ts";
 
@@ -20,129 +20,147 @@ const pieceSize = 32 * 1024;
 
 const noSuchFile = 2;
 
-const Failure = Schema.Struct({ code: Schema.optionalKey(Schema.Union([Schema.Finite, Schema.String])) });
+/** How the server says no: an answer of SFTP has a number, and nobody was let in after the last way of signing in. */
+const isRefusal = Schema.is(
+  Schema.Union([
+    Schema.Struct({ code: Schema.Finite }),
+    Schema.Struct({ level: Schema.Literal("client-authentication") }),
+  ]),
+);
 
 /** What went wrong, in the words of ssh2 or of the server, which hold no secret. */
-const failureOf = (error: unknown): ModuleError => {
-  const message = error instanceof Error ? error.message : "The connection failed.";
-  const code = Option.getOrUndefined(
-    Option.flatMapNullishOr(Schema.decodeUnknownOption(Failure)(error), (failure) => failure.code),
-  );
-  // Errors of the network have names such as `ECONNREFUSED`, and those of SFTP have numbers.
-  return new ModuleError({
-    reason: Predicate.isString(code) || /timed out/iu.test(message) ? "Unreachable" : "Refused",
-    detail: message,
+const failureOf = (error: unknown): ModuleError =>
+  new ModuleError({
+    // Whatever else goes wrong, the server has not answered, such as when the connection breaks off.
+    reason: isRefusal(error) ? "Refused" : "Unreachable",
+    detail: error instanceof Error ? error.message : "The connection failed.",
   });
-};
 
 /** Such as `ssh-keygen -l` shows it, from the digest of the key in hexadecimal, which ssh2 makes. */
 export const fingerprintOf = (digest: string): string =>
   `SHA256:${Base64.encodeUnpadded(Result.getOrElse(Hex.decode(digest), () => new Uint8Array()))}`;
 
-const connected = (server: SftpTarget, privateKey: Redacted.Redacted) =>
-  Effect.acquireRelease(
-    Effect.callback<{ readonly client: Client; readonly sftp: SFTPWrapper }, ModuleError>((resume) => {
-      const client = new ssh2.Client();
-      let presented = "";
-      client.once("ready", () =>
-        client.sftp((error, sftp) =>
-          resume(error === undefined ? Effect.succeed({ client, sftp }) : Effect.fail(failureOf(error))),
-        ),
-      );
-      client.once("error", (error) =>
-        resume(
-          presented !== "" && presented !== server.hostKey
-            ? refused(`The server presents the key ${presented}, which is not the one that was given.`)
-            : Effect.fail(failureOf(error)),
-        ),
-      );
-      client.connect({
-        host: server.host,
-        port: server.port,
-        username: server.user,
-        privateKey: Redacted.value(privateKey),
-        hostHash: "sha256",
-        hostVerifier: (digest: string) => {
-          presented = fingerprintOf(digest);
-          return presented === server.hostKey;
-        },
-        readyTimeout: 30_000,
-      });
-      return Effect.sync(() => client.end());
-    }),
-    ({ client }) => Effect.sync(() => client.end()),
-  );
+/** Every request is small, so a server that takes longer to answer one will not do it any more. */
+const patience = "2 minutes";
 
-/** Calls a function of SFTP that tells by a callback whether it worked. */
-const called = <A>(call: (done: (error: Error | undefined | null, value: A) => void) => void) =>
-  Effect.callback<A, ModuleError>((resume) => {
-    call((error, value) => resume(Predicate.isNullish(error) ? Effect.succeed(value) : Effect.fail(failureOf(error))));
+/** Hands over what ssh2 answers, or how it has failed. */
+type Answer<A> = (error: Error | null | undefined, value: A) => void;
+
+/** A connection on which every request is answered, if only with how the connection has ended. */
+const connected = Effect.fnUntraced(function* (server: SftpTarget, privateKey: Redacted.Redacted) {
+  const ended = yield* Deferred.make<never, ModuleError>();
+  const client = yield* Effect.acquireRelease(
+    Effect.sync(() => new ssh2.Client()),
+    (open) => Effect.sync(() => open.end()),
+  );
+  let presented = "";
+  client.on("error", (error) =>
+    Deferred.doneUnsafe(
+      ended,
+      presented !== "" && presented !== server.hostKey
+        ? refused(`The server presents the key ${presented}, which is not the one that was given.`)
+        : Effect.fail(failureOf(error)),
+    ),
+  );
+  client.on("close", () => Deferred.doneUnsafe(ended, unreachable("The connection has ended.")));
+  const ask = <A>(call: (done: Answer<A>) => void) =>
+    Effect.raceFirst(
+      Deferred.await(ended),
+      Effect.callback<A, ModuleError>((resume) => {
+        call((error, value) =>
+          resume(Predicate.isNullish(error) ? Effect.succeed(value) : Effect.fail(failureOf(error))),
+        );
+      }),
+    ).pipe(
+      Effect.timeoutOrElse({
+        duration: patience,
+        orElse: () => unreachable(`The server did not answer for ${patience}.`),
+      }),
+    );
+  yield* ask<undefined>((done) => {
+    client.once("ready", () => done(null, undefined));
+    client.connect({
+      host: server.host,
+      port: server.port,
+      username: server.user,
+      privateKey: Redacted.value(privateKey),
+      hostHash: "sha256",
+      hostVerifier: (digest: string) => {
+        presented = fingerprintOf(digest);
+        return presented === server.hostKey;
+      },
+      readyTimeout: 30_000,
+    });
   });
+  return { ask, ended, sftp: yield* ask<SFTPWrapper>((done) => client.sftp(done)) };
+});
+type Session = Effect.Success<ReturnType<typeof connected>>;
 
 const isMissing = Schema.is(Schema.Struct({ code: Schema.Literal(noSuchFile) }));
+
+/** Removes a file if there is one. */
+const removed = ({ ask, sftp }: Session, path: string) =>
+  ask<undefined>((done) => sftp.unlink(path, (error) => done(isMissing(error) ? null : error, undefined)));
 
 const placeOf = (server: SftpTarget, privateKey: Redacted.Redacted): Place => {
   const pathOf = (name: string) =>
     server.directory === "" ? name : `${String.replace(/\/+$/u, "")(server.directory)}/${name}`;
   const session = connected(server, privateKey);
   return {
-    write: (name, content) =>
+    write: (name, content, draft = `${name}.part`) =>
       Effect.scoped(
         Effect.gen(function* () {
-          const { sftp } = yield* session;
+          const opened = yield* session;
+          const { ask, sftp } = opened;
           const path = pathOf(name);
-          // Another name until the file is whole, so that nobody takes half of it for all.
-          const partial = `${path}.part`;
-          const handle = yield* called<Buffer>((done) => sftp.open(partial, "w", { mode: 0o600 }, done));
-          const size = yield* Stream.runFoldEffect(
-            content,
-            () => 0,
-            (at, bytes) =>
-              Effect.as(
-                Effect.forEach(
-                  Array.range(0, Math.ceil(bytes.length / pieceSize) - 1),
-                  (index) => {
-                    const piece = Buffer.from(bytes.subarray(index * pieceSize, (index + 1) * pieceSize));
-                    return called<undefined>((done) =>
-                      sftp.write(handle, piece, 0, piece.length, at + index * pieceSize, (error) =>
-                        done(error, undefined),
-                      ),
-                    );
-                  },
-                  { discard: true },
-                ),
-                at + bytes.length,
+          const unfinished = pathOf(draft);
+          // What broke off before makes room first. What breaks off now goes with the scope. What is whole has its own
+          // name by then.
+          yield* Effect.acquireRelease(removed(opened, unfinished), () => Effect.ignore(removed(opened, unfinished)));
+          const size = yield* Effect.acquireUseRelease(
+            ask<Buffer>((done) => sftp.open(unfinished, "wx", { mode: 0o600 }, done)),
+            (handle) =>
+              Stream.runFoldEffect(
+                content,
+                () => 0,
+                (at, bytes) =>
+                  Effect.as(
+                    Effect.forEach(
+                      Array.range(0, Math.ceil(bytes.length / pieceSize) - 1),
+                      (index) => {
+                        const piece = Buffer.from(bytes.subarray(index * pieceSize, (index + 1) * pieceSize));
+                        return ask<undefined>((done) =>
+                          sftp.write(handle, piece, 0, piece.length, at + index * pieceSize, (error) =>
+                            done(error, undefined),
+                          ),
+                        );
+                      },
+                      { discard: true },
+                    ),
+                    at + bytes.length,
+                  ),
               ),
+            (handle) => ask<undefined>((done) => sftp.close(handle, (error) => done(error, undefined))),
           );
-          yield* called<undefined>((done) => sftp.close(handle, (error) => done(error, undefined)));
-          yield* Effect.ignore(called<undefined>((done) => sftp.unlink(path, (error) => done(error, undefined))));
-          yield* called<undefined>((done) => sftp.rename(partial, path, (error) => done(error, undefined)));
+          yield* removed(opened, path);
+          yield* ask<undefined>((done) => sftp.rename(unfinished, path, (error) => done(error, undefined)));
           return size;
         }),
       ),
     read: (name) =>
       Stream.unwrap(
-        Effect.map(session, ({ sftp }) =>
+        Effect.map(session, ({ ended, sftp }) =>
           NodeStream.fromReadable<Uint8Array, ModuleError>({
             evaluate: () => sftp.createReadStream(pathOf(name)),
             onError: failureOf,
-          }),
+          }).pipe(Stream.interruptWhen(Deferred.await(ended))),
         ),
       ),
-    remove: (name) =>
-      Effect.scoped(
-        Effect.flatMap(session, ({ sftp }) =>
-          Effect.callback<void, ModuleError>((resume) =>
-            sftp.unlink(pathOf(name), (error) =>
-              resume(Predicate.isNullish(error) || isMissing(error) ? Effect.void : Effect.fail(failureOf(error))),
-            ),
-          ),
-        ),
-      ),
+    remove: (name) => Effect.scoped(Effect.flatMap(session, (opened) => removed(opened, pathOf(name)))),
     list: Stream.unwrap(
-      Effect.map(session, ({ sftp }) =>
+      Effect.map(session, ({ ask, sftp }) =>
         Stream.fromEffect(
-          called<ReadonlyArray<FileEntryWithStats>>((done) =>
+          ask<ReadonlyArray<FileEntryWithStats>>((done) =>
             sftp.readdir(server.directory === "" ? "." : server.directory, done),
           ),
         ).pipe(

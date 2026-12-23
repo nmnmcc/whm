@@ -88,7 +88,7 @@ const ordering = Effect.fnUntraced(function* <A, E, R>(
     operation(Domains.withOwnerOf(subject.id)(Domains.update(subject.id, { orderedFrom })));
   const { name, orderedFrom, registrar } = yield* domainAt(subject);
   if (Predicate.isNull(orderedFrom) || orderedFrom !== registrar) {
-    const isThere = yield* consult(subject, allow(action), (opened) =>
+    const isThere = yield* consult(subject, "find", allow(action), (opened) =>
       opened.find(name).pipe(
         Effect.map(({ status }) => !isGone(status)),
         Effect.catchIf(isRefusal, () => Effect.succeed(false)),
@@ -340,7 +340,7 @@ export const leave = Effect.fnUntraced(function* (subject: Subject, work: HandWo
 
 /** What the registrar knows of a domain at this moment, which whoever has it may always know. */
 export const information = (subject: Subject) =>
-  consult(subject, inState("sync"), (registrar, { name }) => registrar.find(name));
+  consult(subject, "find", inState("sync"), (registrar, { name }) => registrar.find(name));
 
 export interface Availability {
   readonly name: HostName;

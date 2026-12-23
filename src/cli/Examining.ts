@@ -13,6 +13,7 @@ import {
   type Update,
 } from "#domain/Health";
 import { resolve } from "#domain/Translated";
+import { catalogs } from "#localization/Catalogs";
 import { texts } from "#localization/catalogs/en/staff/index";
 import { findingText } from "#localization/Findings";
 import * as Postgres from "#server/database/Postgres";
@@ -52,7 +53,7 @@ const attention = (findings: ReadonlyArray<Finding>) =>
 /** What findings say in English, as everything of the command line. */
 const saying = Effect.gen(function* () {
   const modules = yield* Modules.named;
-  return findingText(texts, yield* format, { modules, translate: (text) => resolve(text, ["en"]) });
+  return findingText(texts, catalogs.en, yield* format, { modules, translate: (text) => resolve(text, ["en"]) });
 });
 
 const checksOf = Effect.fnUntraced(function* ({ findings, fine }: State) {

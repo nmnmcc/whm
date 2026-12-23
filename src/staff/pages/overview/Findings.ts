@@ -17,12 +17,17 @@ export class GetHealth extends UiHttpApi.QueryService<GetHealth>()("staff/GetHea
 
 /** The page with more about a finding. There is none for what only the machine of wsctl can tell. */
 const placeOf = Finding.match({
+  ServerSilent: ({ id }) => ({ tag: "Server" as const, href: StaffRoute.Server.href({ params: { id } }) }),
   DailyWorkLate: () => ({ tag: "DailyWork" as const, href: StaffRoute.DailyWork.href() }),
   JobsWaiting: () => ({ tag: "Failures" as const, href: StaffRoute.Failures.href() }),
   DiskFull: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
   MailsOnlyLogged: () => ({ tag: "Mails" as const, href: StaffRoute.Mails.href() }),
   MailServerClosed: () => null,
   MailsNotSent: () => ({ tag: "Mails" as const, href: StaffRoute.Mails.href() }),
+  MailsReturned: () => ({
+    tag: "Mails" as const,
+    href: StaffRoute.Mails.href({ search: { state: "returned" } }),
+  }),
   SenderUnproven: () => null,
   WorkFailed: () => ({ tag: "Failures" as const, href: StaffRoute.Failures.href() }),
   SystemSilent: () => ({ tag: "ModuleCalls" as const, href: StaffRoute.ModuleCalls.href() }),
@@ -35,7 +40,7 @@ const placeOf = Finding.match({
   OneStepOnly: () => ({ tag: "Admins" as const, href: StaffRoute.Admins.href() }),
 });
 
-export const findingsIn = (texts: StaffTexts, { format, naming }: Wording) => {
-  const textOf = findingText(texts, format, naming);
+export const findingsIn = (texts: StaffTexts, { format, messages, naming }: Wording) => {
+  const textOf = findingText(texts, messages, format, naming);
   return (finding: Finding) => ({ text: textOf(finding), place: placeOf(finding) });
 };

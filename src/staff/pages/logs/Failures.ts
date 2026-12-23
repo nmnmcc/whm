@@ -51,12 +51,14 @@ type Outside =
   | "accessPoint"
   | "authority"
   | "backup"
+  | "file"
   | "hook"
   | "mail"
   | "mailbox"
   | "panel"
   | "plugin"
   | "processor"
+  | "prune"
   | "rates"
   | "registrar"
   | "store"
@@ -95,11 +97,13 @@ const outside: Readonly<Record<Task, Outside>> = {
   taxIds: "authority",
   taxRates: "rates",
   mailbox: "mailbox",
+  file: "file",
   usage: "panel",
   look: "wsctl",
   daily: "wsctl",
   move: "store",
   backup: "backup",
+  prune: "prune",
 };
 
 interface Place {
@@ -129,7 +133,9 @@ const places: Readonly<Record<Outside, Place | null>> = {
   plugin: { tag: "Plugins", href: StaffRoute.Plugins.href() },
   store: { tag: "Files", href: StaffRoute.Files.href() },
   backup: { tag: "Backups", href: StaffRoute.Backups.href() },
+  prune: { tag: "Backups", href: StaffRoute.Backups.href() },
   mailbox: null,
+  file: null,
   rates: null,
   wsctl: null,
 };
@@ -175,7 +181,12 @@ export const Failures = Html.component({
             h.div
               .class("stack stack-s")
               .children(h.pre(detail), h.p.class("faint").children(own.advice[outside[task]])),
-          Fault: () => h.p(own.advice[outside[task] === "plugin" ? "plugin" : "fault"]),
+          Fault: () =>
+            h.div.class("stack stack-s").children(
+              h.p(own.advice[outside[task] === "plugin" ? "plugin" : "fault"]),
+              // Whatever is broken, the mail is still there and can be answered.
+              outside[task] === "file" && h.p.class("faint").children(own.advice.file),
+            ),
         });
 
       const failed = ({ createdAt, id, matter, subject, task, trouble }: FailureEntry) => {

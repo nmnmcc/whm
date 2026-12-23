@@ -29,7 +29,9 @@ What was given up is in **Reports → Failed work**, and the staff get a mail ab
 again**. If you did it by hand, press **Dismiss**.
 
 Each call and its answer is in **Reports → Module calls**, without passwords and keys, for as many days as **Keep the module log for**
-says. wsctl waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
+says. A customer is only told that something did not work, and there you see why. The searches for free names and the daily
+look at what services use are not in there, as they would hide the rest: what goes wrong with them is in the log of wsctl.
+wsctl waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
 is made twice and no domain is ordered twice.
 
 ## Panels

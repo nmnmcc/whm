@@ -382,10 +382,12 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "通过 Peppol 送达电子账单",
     mail: "发送邮件",
     mailbox: "读取邮箱",
+    file: "接收邮件",
     usage: "读取服务用量",
     daily: "每日任务",
     move: "移动文件",
     backup: "创建备份",
+    prune: "删除旧备份",
     look: "检查域名",
   },
   fileKind: {
