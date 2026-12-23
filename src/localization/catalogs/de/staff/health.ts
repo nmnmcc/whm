@@ -56,7 +56,7 @@ export const health: StaffTexts["health"] = {
     HookFailing: (name: string, moment: string) => `Die Benachrichtigung „${name}“ kommt seit ${moment} nicht an.`,
     KeyEnding: {
       soon: (name: string, owner: string, moment: string) =>
-        `Der API-Schlüssel „${name}“ von ${owner} läuft am ${moment} ab. Programme, die ihn benutzen, können ab dann nichts mehr tun. Ersetzen Sie ihn rechtzeitig.`,
+        `Der API-Schlüssel „${name}“ von ${owner} läuft am ${moment} ab. Programme, die ihn benutzen, können danach nichts mehr tun. Ersetzen Sie ihn rechtzeitig.`,
       over: (name: string, owner: string, moment: string) =>
         `Der API-Schlüssel „${name}“ von ${owner} ist am ${moment} abgelaufen. Programme, die ihn benutzen, können nichts tun. Ersetzen Sie ihn, oder entfernen Sie ihn, wenn ihn niemand mehr braucht.`,
     },

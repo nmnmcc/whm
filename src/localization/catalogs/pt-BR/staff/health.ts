@@ -60,7 +60,7 @@ export const health: StaffTexts["health"] = {
     HookFailing: (name: string, moment: string) => `A notificação “${name}” não chega desde ${moment}.`,
     KeyEnding: {
       soon: (name: string, owner: string, moment: string) =>
-        `A chave de API “${name}” de ${owner} vence em ${moment}. A partir daí, os programas que a usam não podem fazer mais nada. Troque-a a tempo.`,
+        `A chave de API “${name}” de ${owner} vence em ${moment}. A partir daí, os programas que a usam não podem fazer mais nada. Troque-a antes disso.`,
       over: (name: string, owner: string, moment: string) =>
         `A chave de API “${name}” de ${owner} venceu em ${moment}. Os programas que a usam não podem fazer nada. Troque-a, ou remova-a se ninguém mais precisar dela.`,
     },

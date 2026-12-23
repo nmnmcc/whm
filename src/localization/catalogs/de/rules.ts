@@ -337,7 +337,7 @@ export const denial: Messages["denial"] = {
     second_step:
       "Bitte richten Sie zuerst einen zweiten Schritt für die Anmeldung ein. Bis dahin ist nichts anderes möglich.",
     network: "Dieser Schlüssel gilt nicht in dem Netz, aus dem der Aufruf kommt.",
-    read_only: "Mit diesem Schlüssel lässt sich nur lesen, und das hier würde etwas ändern.",
+    read_only: "Mit diesem Schlüssel lässt sich nur lesen, und dieser Aufruf würde etwas ändern.",
     blocked:
       "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
     other_site: "Das kam von einer anderen Website. Es wurde nichts geändert.",
