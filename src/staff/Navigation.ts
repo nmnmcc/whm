@@ -130,6 +130,7 @@ const setup: ReadonlyArray<SetupGroup> = [
   {
     group: "money",
     places: [
+      rules("flow", "schedule"),
       rules("invoices", "invoice"),
       place("Numbers", StaffRoute.Numbers, "order"),
       place("Currencies", StaffRoute.Currencies, "currency"),

@@ -27,21 +27,24 @@ layer(World.layer, { buildPerTest: true })("The versions of the rules", (test) =
       yield* save({ suspendAfter: 5, companyName: "Aoi" }).pipe(Desk.asAdmin(ada));
       yield* save({ suspendAfter: 9, companyName: "Aoi", note: "More time" }).pipe(Desk.asAdmin(ada));
       // Nothing is another than before.
-      yield* save({ suspendAfter: 9, note: "Again" }).pipe(Desk.asAdmin(ada));
+      assert.strictEqual(yield* save({ suspendAfter: 9, note: "Again" }).pipe(Desk.asAdmin(ada)), 3);
 
-      const [second, first, ...others] = yield* versions;
-      World.isWith(second, { number: 2, note: "More time", rules: ["suspendAfter"], admin: "Ada" });
-      World.isWith(first, { number: 1, note: "" });
-      assert.sameMembers([...(first?.rules ?? [])], ["suspendAfter", "companyName"]);
+      const [third, second, first, ...others] = yield* versions;
+      World.isWith(third, { number: 3, note: "More time", rules: ["suspendAfter"], admin: "Ada" });
+      World.isWith(second, { number: 2, note: "" });
+      assert.sameMembers([...(second?.rules ?? [])], ["suspendAfter", "companyName"]);
+      World.isWith(first, { number: 1, rules: [], admin: null });
       assert.isEmpty(others);
 
-      const { before, until, values } = yield* version(2);
+      const { before, until, values } = yield* version(3);
       assert.deepStrictEqual(before, { suspendAfter: 5 });
       assert.isNull(until);
       World.isWith(values, { suspendAfter: 9, companyName: "Aoi" });
-      assert.deepStrictEqual((yield* version(1)).until, second?.publishedAt);
-      World.isWith((yield* version(1)).values, { suspendAfter: 5, companyName: "Aoi" });
-      assert.strictEqual(yield* answerOf(version(3)), "NotFound");
+      assert.deepStrictEqual((yield* version(2)).until, third?.publishedAt);
+      World.isWith((yield* version(2)).values, { suspendAfter: 5, companyName: "Aoi" });
+      // What was there before anybody changed it is known as well.
+      World.isWith((yield* version(2)).before, { suspendAfter: 3 });
+      assert.strictEqual(yield* answerOf(version(4)), "NotFound");
     }),
   );
 
@@ -49,9 +52,9 @@ layer(World.layer, { buildPerTest: true })("The versions of the rules", (test) =
     Effect.gen(function* () {
       yield* save({ suspendAfter: 5, companyName: "Aoi" });
       yield* save({ suspendAfter: 9, companyName: "Midori" });
-      yield* save(Struct.pick((yield* version(1)).values, ["suspendAfter"]));
+      yield* save(Struct.pick((yield* version(2)).values, ["suspendAfter"]));
       World.isWith((yield* office).settings, { suspendAfter: 5, companyName: "Midori" });
-      assert.deepStrictEqual(Array.map(yield* versions, Struct.get("number")), [3, 2, 1]);
+      assert.deepStrictEqual(Array.map(yield* versions, Struct.get("number")), [4, 3, 2, 1]);
     }),
   );
 
@@ -64,7 +67,7 @@ layer(World.layer, { buildPerTest: true })("The versions of the rules", (test) =
         "numbers_alike",
       );
       assert.strictEqual(yield* answerOf(save({ untaxedCategory: "E" })), "exemption_unexplained");
-      assert.isEmpty(yield* versions);
+      assert.lengthOf(yield* versions, 1);
     }),
   );
 });
@@ -88,7 +91,7 @@ layer(World.layer, { buildPerTest: true })("The draft of the rules", (test) => {
         ],
       );
       World.isWith((yield* office).settings, { suspendAfter: 3, companyName: "wsctl" });
-      assert.isEmpty(yield* versions);
+      assert.lengthOf(yield* versions, 1);
 
       yield* save({ suspendAfter: 9 }).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(yield* waiting, { companyName: "Midori" });
@@ -128,14 +131,14 @@ layer(World.layer, { buildPerTest: true })("Amounts in the rules", (test) => {
       yield* operation(Currencies.makeStandard(CurrencyCode.make("JPY")));
 
       const { creditMinimum: now } = (yield* office).settings;
-      const { creditMinimum: first } = (yield* version(1)).values;
+      const { creditMinimum: first } = (yield* version(2)).values;
       assert.notStrictEqual(now, twenty);
       assert.notStrictEqual(first, ten);
-      assert.strictEqual((yield* version(2)).values.creditMinimum, now);
-      assert.deepStrictEqual((yield* version(2)).before, { creditMinimum: first });
+      assert.strictEqual((yield* version(3)).values.creditMinimum, now);
+      assert.deepStrictEqual((yield* version(3)).before, { creditMinimum: first });
       assert.deepStrictEqual(yield* waiting, { creditMinimum: first, companyName: "Aoi" });
       // Nobody has changed a rule.
-      assert.lengthOf(yield* versions, 2);
+      assert.lengthOf(yield* versions, 3);
     }),
   );
 });

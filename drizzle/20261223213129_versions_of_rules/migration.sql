@@ -14,6 +14,12 @@ CREATE TABLE "setting_versions" (
 	"published_at" timestamptz NOT NULL
 );
 --> statement-breakpoint
+-- Renewals are invoiced by how much is paid at once and no more by every cycle, each group as many days before as one of it was.
+UPDATE "settings" SET "value" = ("value" - 'invoiceDaysFor') || jsonb_build_object('invoiceDaysBefore', jsonb_build_object(
+		'months', coalesce(nullif("value" #> '{invoiceDaysFor,monthly}', 'null'), "value" -> 'invoiceDaysBefore'),
+		'years', coalesce(nullif("value" #> '{invoiceDaysFor,annually}', 'null'), "value" -> 'invoiceDaysBefore'),
+		'domains', coalesce(nullif("value" #> '{invoiceDaysFor,domains}', 'null'), "value" -> 'invoiceDaysBefore')))
+	WHERE "key" = 'settings' AND jsonb_typeof("value" -> 'invoiceDaysBefore') = 'number';--> statement-breakpoint
 -- The rules that hold are the first version, without what no version keeps.
 INSERT INTO "setting_versions" ("number", "value", "rules", "note", "published_at")
 	SELECT 1, "value" - '{ownWords,sendMails,lookFiles}'::text[], '{}', '', now() FROM "settings" WHERE "key" = 'settings';--> statement-breakpoint

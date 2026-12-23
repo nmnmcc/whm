@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect";
 
 import { SettingsForm } from "#domain/Settings";
 
-import { asked, listenTo, opened } from "./person.ts";
+import { asked, listenTo, opened, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 layer(services, {
@@ -72,6 +72,38 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Errors" }).click());
       yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).click());
       yield* asked(() => box.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("show on a line when an unpaid invoice is pursued, and what the draft would change of it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/settings/flow"), { waitUntil: "networkidle" }));
+      const on = (day: string) => page.getByRole("listitem").filter({ hasText: day });
+      const notices = page.getByLabel("Overdue notice", { exact: true });
+      const before = yield* asked(() => notices.count());
+
+      // The line follows what is typed, before anything is saved.
+      yield* asked(() => page.getByRole("button", { name: "Add overdue notice" }).click());
+      yield* asked(() => notices.last().fill("21"));
+      yield* asked(() => on("+21 days").getByText("Overdue notice").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.getByText("Saved", { exact: true }).waitFor());
+
+      yield* asked(() => page.getByRole("link", { name: "Simulation" }).click());
+      yield* asked(() => page.getByRole("link", { name: "By date" }).click());
+      const rows = page.getByRole("row");
+      const cells = (day: string) => asked(() => rows.filter({ hasText: day }).getByRole("cell").allInnerTexts());
+      // The day has nothing yet by the rules that hold.
+      assert.deepStrictEqual(yield* cells("+21 days"), ["+21 days", "", "Overdue notice"]);
+      yield* asked(() => page.getByLabel("Outcome of charges").selectOption({ label: "Successful" }));
+      yield* asked(() => rows.filter({ hasText: "+21 days" }).waitFor({ state: "detached" }));
+
+      yield* asked(() => page.goto(at("/admin/settings/flow"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => notices.count()), before + 1);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

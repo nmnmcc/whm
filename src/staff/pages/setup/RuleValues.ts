@@ -9,6 +9,7 @@ import type { Wording } from "#components/Words";
 import type { Address } from "#domain/Address";
 import type { Amount } from "#domain/Amount";
 import { Charge } from "#domain/Charge";
+import { Recurring } from "#domain/Cycle";
 import { endonyms, Language } from "#domain/Language";
 import type { Color } from "#domain/Look";
 import type { Currency } from "#domain/Money";
@@ -33,7 +34,6 @@ type Line =
 type Telling = { readonly [Rule in RuleName]: (value: SettingsForm[Rule]) => ReadonlyArray<Line> };
 
 export interface Known {
-  /** The default one, in which the rules say amounts. */
   /** The first one is the default one, in which the rules have their amounts. */
   readonly currencies: ReadonlyArray<Currency>;
   readonly departments: ReadonlyArray<Pick<typeof DepartmentView.Type, "id" | "name">>;
@@ -136,21 +136,15 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     proformaNumbers: series,
     creditNoteNumbers: series,
     debitNoteNumbers: series,
-    invoiceDaysBefore: days,
+    invoiceDaysBefore: (before) =>
+      Array.map(Renewed.literals, (what) => ({
+        about: what === "domains" ? titles.Domains : own.flow.renewed[what],
+        text: format.days(before[what]),
+      })),
     billOnRegistrationDay: onOff,
     renewAhead: onOff,
     renewAheadDays: (ahead) =>
-      Array.map(
-        Array.filter(Renewed.literals, (kind) => kind !== "domains"),
-        (cycle) => ({ about: vocabulary.cycle[cycle], text: format.days(ahead[cycle]) }),
-      ),
-    invoiceDaysFor: (before) =>
-      Array.flatMap(Renewed.literals, (kind) => {
-        const ofKind = before[kind];
-        return ofKind === null
-          ? []
-          : [{ about: kind === "domains" ? titles.Domains : vocabulary.cycle[kind], text: format.days(ofKind) }];
-      }),
+      Array.map(Recurring.literals, (cycle) => ({ about: vocabulary.cycle[cycle], text: format.days(ahead[cycle]) })),
     onlyOneUnpaid: onOff,
     remindDaysBefore: days,
     remindQuotes: days,
@@ -377,12 +371,18 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
 const lacking = (lines: ReadonlyArray<Line>, others: ReadonlyArray<Line>) =>
   Array.filter(lines, (one) => !Array.some(others, (other) => Equal.equals(other, one)));
 
-/** Tells two values of the same rule. Where both have many lines, each has only those that the other lacks. */
-export const comparisonIn = (words: Wording, texts: StaffTexts, known: Known) => {
+/** Tells what a rule is set to. */
+export const valueIn = (words: Wording, texts: StaffTexts, known: Known) => {
   const telling = tellingIn(words, texts, known);
   const tell = <Rule extends RuleName>(rule: Rule, value: SettingsForm[Rule]) => telling[rule](value);
+  return (rule: RuleName, rules: SettingsForm) => tell(rule, rules[rule]);
+};
+
+/** Tells two values of the same rule. Where both have many lines, each has only those that the other lacks. */
+export const comparisonIn = (words: Wording, texts: StaffTexts, known: Known) => {
+  const valueOf = valueIn(words, texts, known);
   return (rule: RuleName, one: SettingsForm, other: SettingsForm) => {
-    const [first, second] = [tell(rule, one[rule]), tell(rule, other[rule])];
+    const [first, second] = [valueOf(rule, one), valueOf(rule, other)];
     const [left, right] = [lacking(first, second), lacking(second, first)];
     // Without a line of its own on either side only their order is another, or something that no line says.
     return Array.isReadonlyArrayEmpty(left) && Array.isReadonlyArrayEmpty(right)

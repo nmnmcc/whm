@@ -312,8 +312,9 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
 layer(World.layer, { buildPerTest: true })("The rules of the operator", (test) => {
   test.effect("are saved as a whole, and the log names what is different", () =>
     Effect.gen(function* () {
-      yield* operation(change({ companyName: "Example", invoiceDaysBefore: 7, taxes: true }));
-      World.isWith((yield* inquiry(Office)).settings, { companyName: "Example", invoiceDaysBefore: 7, taxes: true });
+      const invoiceDaysBefore = { months: 7, years: 14, domains: 14 };
+      yield* operation(change({ companyName: "Example", invoiceDaysBefore, taxes: true }));
+      World.isWith((yield* inquiry(Office)).settings, { companyName: "Example", invoiceDaysBefore, taxes: true });
       assert.deepStrictEqual(yield* lastActivity, {
         _tag: "RecordSaved",
         record: "settings",

@@ -20,7 +20,7 @@ import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import type { DueDayMove, RenewalChoice, RenewalFilter, RenewalOffer, UpcomingRenewals } from "#domain/Renewals";
-import type { Renewed as Kind } from "#domain/Settings";
+import { type Renewed as Kind, renewedAs } from "#domain/Settings";
 import { BilledServiceStatus, isBilledService, isLiveDomain, LiveDomainStatus } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 
@@ -70,13 +70,10 @@ export const periodsUntil = (
  */
 export const horizon = Effect.map(
   Office,
-  ({ settings: { domainsDueBefore, invoiceDaysBefore, invoiceDaysFor }, today }) =>
+  ({ settings: { domainsDueBefore, invoiceDaysBefore }, today }) =>
     (kind: Kind) =>
       // A domain is due some days before it expires, and so invoiced as much earlier.
-      CalendarDate.addDays(
-        today,
-        (invoiceDaysFor[kind] ?? invoiceDaysBefore) + (kind === "domains" ? domainsDueBefore : 0),
-      ),
+      CalendarDate.addDays(today, invoiceDaysBefore[kind] + (kind === "domains" ? domainsDueBefore : 0)),
 );
 
 /** The last day on which a period can begin that is billed, before any of some days on which billing stops. */
@@ -102,7 +99,7 @@ export const repeated = Effect.fnUntraced(function* (service: Services.Service) 
   if (!Cycle.isRecurring(cycle)) return Option.none<Repeated>();
   return Option.some<Repeated>({
     what: { serviceId: id },
-    kind: cycle,
+    kind: renewedAs(cycle),
     start: nextInvoice,
     next: (start) => Cycle.next(cycle, start, anchorDay),
     limits: [completesOn, yield* Services.lastDayOf(service)],

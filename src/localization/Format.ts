@@ -162,6 +162,14 @@ const build = (reader: Reader) => {
     day: (day: CalendarDate.CalendarDate): string => days.format(midnight(day)),
     /** How long some days are, such as "30 days". */
     days: lasting("day"),
+    /** How many days before or after another day something is, such as "−7 days" or "+3 days". */
+    offset: (count: number): string =>
+      new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "day",
+        unitDisplay: "long",
+        signDisplay: "exceptZero",
+      }).format(count),
     hours: lasting("hour"),
     /** How long some months are, in years if they are whole ones, such as "3 months" or "1 year". */
     months: (count: number): string => (count % 12 === 0 ? lasting("year")(count / 12) : lasting("month")(count)),

@@ -141,12 +141,11 @@ export const SetupColumn = Html.component({
                         .attr("href", StaffRoute.SettingsDraft.href())
                         .children(versions.drafts(words.format.number(state.drafts))),
                     ),
-                  state.version !== null &&
-                    h.li.children(
-                      h.a
-                        .attr("href", StaffRoute.SettingsVersions.href())
-                        .children(versions.version(words.format.number(state.version.number))),
-                    ),
+                  h.li.children(
+                    h.a
+                      .attr("href", StaffRoute.SettingsVersions.href())
+                      .children(versions.version(words.format.number(state.version.number))),
+                  ),
                 ),
           ),
       );

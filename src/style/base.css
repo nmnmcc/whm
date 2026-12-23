@@ -236,7 +236,8 @@ dialog,
 }
 
 /* Only heard. */
-.unseen {
+.unseen,
+:is(.cell-field, .cell-fields) .field-label {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;

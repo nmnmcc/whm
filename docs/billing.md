@@ -27,6 +27,19 @@ All of this is done by the [daily work](operating.md#the-daily-work), at 3 in th
 the daily tasks**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
 next daily work does what is left, and a customer who missed several notices gets one mail.
 
+**Settings → Billing flow** has all these days on one page. A line shows each step at its distance from the due date, and
+below it every step has its days, the mail that goes with it and a switch. There can be as many overdue notices as you add, up
+to twenty. What you save waits in the [draft](operating.md#changing-the-settings): on the line a step of the draft is filled,
+and where it is now is hollow. Before you publish it, look at what it would do:
+
+- **Invoices with another suspension date** lists the unpaid invoices whose services would be suspended earlier, later or not
+  at all, each with both days.
+- **Simulation** shows for one unpaid invoice what is done about it on which day if nobody ever pays it, by the rules that hold
+  and by those of the draft. It knows what is agreed with that customer, such as **No late fees**, and whether there is anything
+  to charge. **By date** does the same for any renewal that is due on a day that you choose.
+
+Neither sends a mail, charges anything or suspends a service.
+
 ## What an invoice is
 
 An invoice begins with staff as a **Draft**, which only staff see and can edit, or wsctl issues it at once. When it is
@@ -291,8 +304,8 @@ Every day wsctl looks for what begins within the days of **Invoice renewals**: s
 automatic renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
 
 The payment method that the customer chose when ordering is the first that the invoice offers, if everything on it agrees.
-Below that setting you can give another number of days to each cycle and to domains, for example 30 days for what is paid
-yearly. Cycles without a number use the general one.
+There are three such numbers: for what is paid for one to six months at once, for what is paid for a year or longer, and for
+domains. Who pays for a year may need more time, for example 30 days.
 
 Without **One unpaid invoice per service**, each period is invoiced at its time, also while earlier ones are unpaid. With it, a
 service, an add-on or a domain gets no further invoice while one for it is unpaid. As soon as that is paid, the periods that

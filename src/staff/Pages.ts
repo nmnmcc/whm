@@ -317,6 +317,12 @@ export const pages = {
     import("./pages/setup/OwnTemplate.ts").then((file) => file.OwnTemplate),
   ),
   Admins: Component.lazy("Admins", () => import("./pages/setup/Admins.ts").then((file) => file.Admins)),
+  BillingFlow: Component.lazy("BillingFlow", () =>
+    import("./pages/setup/BillingFlow.ts").then((file) => file.BillingFlow),
+  ),
+  FlowSimulation: Component.lazy("FlowSimulation", () =>
+    import("./pages/setup/FlowSimulation.ts").then((file) => file.FlowSimulation),
+  ),
   SettingsDraft: Component.lazy("SettingsDraft", () =>
     import("./pages/setup/SettingsDraft.ts").then((file) => file.SettingsDraft),
   ),
@@ -482,7 +488,10 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ExtensionCategories: (route) => pages.ExtensionCategories(h, of(route)),
     Extension: (route) => pages.Extension(h, of(route)),
     Setup: (route) => pages.Setup(h, of(route)),
-    Settings: (route) => pages.Settings(h, of(route)),
+    Settings: ({ params: { section } }) =>
+      section === "flow"
+        ? pages.BillingFlow(h, { key, fallback })
+        : pages.Settings(h, { key, fallback, props: { section } }),
     Servers: (route) => pages.Servers(h, of(route)),
     NewServer: (route) => pages.NewServer(h, of(route)),
     Server: (route) => pages.Server(h, of(route)),
@@ -516,6 +525,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewOwnTemplate: (route) => pages.NewOwnTemplate(h, of(route)),
     OwnTemplate: (route) => pages.OwnTemplate(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
+    FlowSimulation: (route) => pages.FlowSimulation(h, of(route)),
     SettingsDraft: (route) => pages.SettingsDraft(h, of(route)),
     SettingsVersions: (route) => pages.SettingsVersions(h, of(route)),
     Roles: (route) => pages.Roles(h, of(route)),

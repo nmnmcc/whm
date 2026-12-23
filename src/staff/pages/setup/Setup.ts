@@ -82,7 +82,6 @@ export const Setup = Html.component({
                     ],
             }),
             state !== null &&
-              state.version !== null &&
               Figures(h, [
                 [
                   versions.current,

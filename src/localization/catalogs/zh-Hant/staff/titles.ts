@@ -152,6 +152,7 @@ export const titles: StaffTexts["titles"] = {
   NewOwnTemplate: "新增範本",
   OwnTemplate: "自訂範本",
   Admins: "管理員",
+  FlowSimulation: "試算",
   SettingsDraft: "草稿",
   SettingsVersions: "版本",
   Roles: "角色",

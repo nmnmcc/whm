@@ -159,7 +159,7 @@ layer(World.layer, { buildPerTest: true })("A registration that the registry fin
 layer(World.layer, { buildPerTest: true })("The renewal of a domain", (test) => {
   test.effect("can be due some days before the domain expires", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ domainsDueBefore: 10, invoiceDaysBefore: 14 });
+      yield* World.setRules({ domainsDueBefore: 10, invoiceDaysBefore: { months: 14, years: 14, domains: 14 } });
       const { customer } = yield* World.holding();
       yield* World.liveThrough("2025-12-21");
       assert.deepStrictEqual(yield* World.unpaid(customer.id), []);

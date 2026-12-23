@@ -120,7 +120,7 @@ export const SettingsDraft = Html.component({
           (rule) => waits(rule) && !isOff(rule),
         );
         const compare = comparisonIn(words, texts, { currencies: visit.site.currencies, departments });
-        const current = state.version?.number ?? 0;
+        const current = state.version.number;
         const publishing = Struct.pick(rules, ready);
         const madeBy = (rule: RuleName) => Array.findFirst(changes, (change) => change.rule === rule);
         const views = Array.filter(

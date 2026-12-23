@@ -151,6 +151,7 @@ export const titles = {
   NewOwnTemplate: "New template",
   OwnTemplate: "Custom template",
   Admins: "Administrators",
+  FlowSimulation: "Simulation",
   SettingsDraft: "Draft",
   SettingsVersions: "Versions",
   Roles: "Roles",

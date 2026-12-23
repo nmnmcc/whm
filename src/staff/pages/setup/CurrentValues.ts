@@ -1,9 +1,9 @@
 /** What is set at each place of the settings now, in as few words as it takes to know whether to go there. */
-import { Array, Number, Predicate, String } from "effect";
+import { Array, Number, Order, Predicate, String } from "effect";
 
 import type { Wording } from "#components/Words";
 import { nameOfStatistics } from "#domain/Others";
-import type { SettingsForm } from "#domain/Settings";
+import { Renewed, type SettingsForm } from "#domain/Settings";
 import type { SetupState } from "#domain/SetupState";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
@@ -12,6 +12,13 @@ import type { Place } from "../../Navigation.ts";
 
 /** What to say of each place, where there is anything to say. */
 export type CurrentValues = Readonly<Partial<Record<Place["name"], string>>>;
+
+/** How many days before a renewal is due the first invoice for one is made. */
+const firstDay = ({ invoiceDaysBefore }: SettingsForm): number =>
+  Array.max(
+    Array.map(Renewed.literals, (what) => invoiceDaysBefore[what]),
+    Order.Number,
+  );
 
 /** Until when something happens because an invoice is not paid. */
 const lastDay = ({
@@ -81,7 +88,8 @@ export const currentValues = (
     ),
     Website: number(rules.websites.length),
 
-    invoices: now.around(number(rules.invoiceDaysBefore), number(lastDay(rules))),
+    flow: now.around(number(firstDay(rules)), number(lastDay(rules))),
+    invoices: rules.invoiceNumbers.format,
     Numbers: list(state.numbers),
     Currencies: list(state.currencies),
     taxes: !rules.taxes ? now.untaxed : rules.taxInclusive ? now.included : now.added,

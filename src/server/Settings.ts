@@ -2,7 +2,7 @@
  * The rules of the operator, which are read as a whole and saved in parts. Each time that some of them become others,
  * there is a new version of all. What is not to hold yet waits in a draft, which all administrators share.
  */
-import { eq, inArray, max, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { Array, Effect, Equal, Option, Record, Schema, Struct } from "effect";
 
 import type { AdminId } from "#domain/Ids";
@@ -163,12 +163,19 @@ const verified = (rules: KeptSettings) =>
 /** The administrator who acts, if one does. */
 const actingAdmin = Effect.map(Actor, (actor) => Option.getOrNull(adminId(actor)));
 
-/** The number of the version that holds, or 0 before there is any. */
+/** The number of the version that holds. The first one is made with the installation. */
 const latest = Effect.gen(function* () {
-  const { newest } = yield* known(
-    first((yield* Writer).select({ newest: max(settingVersions.number) }).from(settingVersions)),
+  const writer = yield* Writer;
+  const { number } = yield* known(
+    first(
+      writer
+        .select({ number: settingVersions.number })
+        .from(settingVersions)
+        .orderBy(desc(settingVersions.number))
+        .limit(1),
+    ),
   );
-  return newest ?? 0;
+  return number;
 });
 
 /** Keeps the rules as they are now as a version, in which those are others than before. */
@@ -178,15 +185,21 @@ export const keep = Effect.fnUntraced(function* (
 ) {
   const writer = yield* Writer;
   const { now: publishedAt } = yield* Office;
-  const number = (yield* latest) + 1;
-  yield* writer.insert(settingVersions).values({
-    number,
-    value: Struct.pick(value, RuleName.literals),
-    rules: [...rules],
-    note,
-    adminId: author,
-    publishedAt,
-  });
+  const { number } = yield* known(
+    first(
+      writer
+        .insert(settingVersions)
+        .values({
+          number: sql`(select coalesce(max(${settingVersions.number}), 0) + 1 from ${settingVersions})`,
+          value: Struct.pick(value, RuleName.literals),
+          rules: [...rules],
+          note,
+          adminId: author,
+          publishedAt,
+        })
+        .returning({ number: settingVersions.number }),
+    ),
+  );
   return number;
 });
 
@@ -300,11 +313,10 @@ export const versions = Effect.fn("Settings.versions")(function* ({ before }: ty
   return pageOf(Array.map(found, versionOf));
 });
 
-/** The version that holds now, once somebody has set wsctl up. */
+/** The version that holds now. */
 export const newest = Effect.gen(function* () {
   const { read } = yield* Database;
-  const row = yield* read.query.settingVersions.findFirst(newestFirst);
-  return row === undefined ? null : versionOf(row);
+  return versionOf(yield* known(read.query.settingVersions.findFirst(newestFirst)));
 });
 
 /** One version with all of its rules. */
