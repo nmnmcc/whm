@@ -1,0 +1,231 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "da5dfc85-a469-4270-a75f-2de557b33275",
+  "prevIds": [
+    "0b255ce5-e3c2-42f7-926d-7ee952ca1bdc",
+    "ff717996-fa7b-4d04-9be7-b7e422f54265",
+    "6e63b86a-a427-4e65-8847-651ba8b478ea"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commissions",
+        "earned"
+      ],
+      "writes": [
+        "s|col|public.commissions.earned",
+        "n|col|public.commissions.earned",
+        "e|col|public.commissions.earned"
+      ],
+      "reads": [
+        "n|tbl|public.commissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commissions",
+        "price"
+      ],
+      "writes": [
+        "s|col|public.commissions.price",
+        "n|col|public.commissions.price",
+        "e|col|public.commissions.price"
+      ],
+      "reads": [
+        "n|tbl|public.commissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commissions",
+        "amount"
+      ],
+      "writes": [
+        "s|colprop|public.commissions.amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.commissions",
+        "n|sch|public",
+        "n|col|public.commissions.amount"
+      ],
+      "sqlHash": "4ca9f1c0b542c777"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commissions",
+        "matures_on"
+      ],
+      "writes": [
+        "s|colprop|public.commissions.matures_on.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.commissions",
+        "n|sch|public",
+        "n|col|public.commissions.matures_on"
+      ],
+      "sqlHash": "ae5abf9ce3e02dc3"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "commissions",
+        "commissions_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.commissions_invoice_id_index",
+        "n|idx|public.commissions_invoice_id_index",
+        "e|idx|public.commissions_invoice_id_index",
+        "n|rel|public.commissions_invoice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.commissions",
+        "n|sch|public",
+        "n|col|public.commissions.invoice_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "commissions"
+      ],
+      "writes": [
+        "s|ck|public.commissions.commissions_price",
+        "n|ck|public.commissions.commissions_price",
+        "e|ck|public.commissions.commissions_price",
+        "n|con|public.commissions.commissions_price"
+      ],
+      "reads": [
+        "n|tbl|public.commissions",
+        "n|sch|public",
+        "n|col|public.commissions.price"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "commissions"
+      ],
+      "writes": [
+        "s|ck|public.commissions.commissions_amount"
+      ],
+      "reads": [
+        "n|tbl|public.commissions",
+        "n|sch|public",
+        "n|col|public.commissions.earned",
+        "n|col|public.commissions.amount",
+        "e|col|public.commissions.amount"
+      ],
+      "sqlHash": "817d174e3155ee9f"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commissions",
+        "name": "earned",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commissions",
+        "name": "price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commissions",
+        "name": "commissions_invoice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commissions",
+        "name": "commissions_price",
+        "value": "\"price\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"commissions\",\"amount\"]",
+      "set": {
+        "default": "0"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"commissions\",\"matures_on\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"commissions\",\"commissions_amount\"]",
+      "set": {
+        "value": "\"earned\" > 0 and \"amount\" between 0 and \"earned\""
+      }
+    }
+  ]
+}

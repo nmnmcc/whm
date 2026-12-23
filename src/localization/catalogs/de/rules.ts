@@ -238,6 +238,7 @@ export const rule: Messages["rule"] = {
   payment_without_reference:
     "Geben Sie die Nummer ein, unter der die Bank oder der Zahlungsanbieter diese Zahlung führt.",
   payment_under_way: "Für diese Rechnung ist bereits eine Zahlung unterwegs.",
+  commission_worthless: "Von der Zahlung, für die es diese Provision gibt, ist nichts übrig.",
   payout_below_minimum: "Das Guthaben hat den Mindestbetrag für eine Auszahlung noch nicht erreicht.",
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",
   note_not_yours: "Sie dürfen diese Notiz lesen, aber nicht ändern.",

@@ -1,6 +1,6 @@
 /** Customers who bring others and earn a share of what those pay. */
 import { and, eq, gt, inArray, isNull, lt, lte, ne, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Effect, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, pipe, Predicate, Struct } from "effect";
 
 import type {
   AffiliateEntry,
@@ -22,9 +22,10 @@ import type { AffiliateId, CommissionId, CustomerId, ServiceId } from "#domain/I
 import { convert } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { type Span, usualSpans } from "#domain/Spans";
+import * as Tax from "#domain/Tax";
 
 import { Actor, columns } from "./Actor.ts";
-import { billedOf } from "./Corrections.ts";
+import { billedOf, policyOf } from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -80,43 +81,63 @@ export const refer = Effect.fn("Affiliates.refer")(function* (affiliateId: Affil
 
 /**
  * Gives the affiliate who brought a service the commission on what is left of
- * its lines on a paid invoice, in the currency of the affiliate. Renewals earn
- * only if that was agreed.
+ * its lines on a paid invoice without their taxes, in the currency of the
+ * affiliate. Renewals earn only if that was agreed.
  */
-export const earn = Effect.fn("Affiliates.earn")(function* (
-  invoice: Pick<Ledger.Invoice, "id" | "items">,
-  serviceId: ServiceId,
-) {
-  const lines = Array.filter(billedOf(invoice), (item) => item.serviceId === serviceId);
-  const price = Amount.sumAll(Array.map(lines, restOf));
+export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invoice, serviceId: ServiceId) {
+  const lines = pipe(
+    billedOf(invoice),
+    Array.filter((item) => item.serviceId === serviceId),
+    Array.map((item) => ({ amount: restOf(item), taxable: item.taxable })),
+  );
+  const price = Amount.sumAll(Array.map(lines, Struct.get("amount")));
   const writer = yield* Writer;
   const { customer, currency } = yield* Account;
   const { settings, today } = yield* Office;
   const referral = yield* writer.query.referrals.findFirst({
     where: { serviceId },
-    with: { affiliate: { with: { customer: { with: { money: true } } } }, commissions: { columns: { id: true } } },
+    with: { affiliate: { with: { customer: { with: { money: true } } } }, commissions: true },
   });
   if (!settings.affiliates || price <= 0 || referral === undefined) return;
   const { affiliate, commissions } = referral;
   // They may have taken over the service, and nobody earns by paying.
   if (affiliate.customer.ownerId === customer.ownerId) return;
-  if (commissions.length > 0 && !affiliate.recurring) return;
+  // Where the payment was taken back, this one is the first.
+  const others = Array.filter(
+    commissions,
+    ({ invoiceId, maturesOn }) => invoiceId !== invoice.id && maturesOn !== null,
+  );
+  if (Array.isReadonlyArrayNonEmpty(others) && !affiliate.recurring) return;
   const own = affiliate.customer.money;
-  const amount = yield* Currencies.charge(affiliate.commission, convert(price, currency, own), own);
-  if (amount <= 0) return;
+  const untaxed = Tax.compute(policyOf(invoice), lines).subtotal;
+  const earned = yield* Currencies.charge(affiliate.commission, convert(untaxed, currency, own), own);
+  if (earned <= 0) return;
+  const maturesOn = CalendarDate.addDays(today, settings.commissionMaturesAfter);
+  const values = { earned, price: affiliate.commission._tag === "Share" ? price : null };
   yield* (
     writer
       .insert(tables.commissions)
-      .values({
-        affiliateId: affiliate.id,
-        referralId: referral.id,
-        invoiceId: invoice.id,
-        amount,
-        maturesOn: CalendarDate.addDays(today, settings.commissionMaturesAfter),
+      .values({ ...values, affiliateId: affiliate.id, referralId: referral.id, invoiceId: invoice.id, maturesOn })
+      // An invoice that is paid for the second time earns nothing more. If the first payment was none, the waiting begins now.
+      .onConflictDoUpdate({
+        target: [tables.commissions.referralId, tables.commissions.invoiceId],
+        set: { ...values, maturesOn: sql`coalesce(${tables.commissions.maturesOn}, ${maturesOn})` },
       })
-      // An invoice that is paid for the second time earns nothing more.
-      .onConflictDoNothing()
   );
+});
+
+/** Takes back what a service has earned with an invoice, as its payment turned out to be none. */
+export const forfeit = Effect.fn("Affiliates.forfeit")(function* (
+  { id }: Pick<Ledger.Invoice, "id">,
+  serviceId: ServiceId,
+) {
+  const writer = yield* Writer;
+  const { commissions, referrals } = tables;
+  const own = writer.select({ id: referrals.id }).from(referrals).where(eq(referrals.serviceId, serviceId));
+  yield* writer
+    .update(commissions)
+    .set({ maturesOn: null })
+    .where(and(eq(commissions.invoiceId, id), inArray(commissions.referralId, own)));
 });
 
 /** The affiliate that another customer is. */
@@ -266,7 +287,9 @@ const selectCommissions = Effect.fnUntraced(function* (
   return Array.map(found, ({ affiliate: { customer }, amount, invoice, referral: { service }, ...commission }) => {
     const named = service === null ? null : serviceName(service);
     const entry: CommissionEntry = {
-      ...Struct.pick(commission, ["id", "maturesOn", "reversed", "createdAt"]),
+      id: commission.id,
+      maturesOn: amount > 0 ? commission.maturesOn : null,
+      ...Struct.pick(commission, ["reversed", "createdAt"]),
       product: named?.product ?? null,
       amount: { amount, currency: customer.money },
     };
@@ -388,21 +411,19 @@ export const edit = Effect.fn("Affiliates.edit")(function* ({ commission, recurr
   yield* auditAccount({ _tag: "RecordSaved", record: "affiliate", name: code });
 });
 
-/** Lets the affiliate have a commission at once, also one that was taken back. */
+/** Lets the affiliate have a commission at once, also one that staff have taken back. */
 export const approve = Effect.fn("Affiliates.approve")(function* (id: CommissionId) {
   const writer = yield* Writer;
   const { today } = yield* Office;
   const { commissions } = tables;
-  const { amount } = yield* asked(
-    first(
-      writer
-        .update(commissions)
-        .set({ maturesOn: sql`least(${commissions.maturesOn}, ${today})`, reversed: false })
-        .where(eq(commissions.id, id))
-        .returning({ amount: commissions.amount }),
-    ),
-  );
-  yield* auditAccount({ _tag: "CommissionApproved", amount: yield* accountMoney(amount) });
+  const commission = yield* asked(writer.query.commissions.findFirst({ where: { id } }));
+  const { amount, maturesOn } = commission;
+  if (amount <= 0 || maturesOn === null) return yield* Ledger.refuse("commission_worthless");
+  yield* writer
+    .update(commissions)
+    .set({ maturesOn: CalendarDate.min(maturesOn, today), reversed: false })
+    .where(eq(commissions.id, id));
+  return yield* auditAccount({ _tag: "CommissionApproved", amount: yield* accountMoney(amount) });
 });
 
 /** Takes a commission back. If it was paid out already, the next ones make up for it. */
@@ -469,7 +490,11 @@ export const untold = Effect.gen(function* () {
     .where(
       and(
         or(isNull(affiliates.toldUntil), lt(affiliates.toldUntil, span.until)),
-        or(has(referrals), has(commissions, eq(commissions.reversed, false)), has(payouts)),
+        or(
+          has(referrals),
+          has(commissions, and(eq(commissions.reversed, false), gt(commissions.amount, Amount.zero))),
+          has(payouts),
+        ),
       ),
     );
 }).pipe(Effect.withSpan("Affiliates.untold"));

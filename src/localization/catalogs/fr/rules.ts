@@ -233,6 +233,7 @@ export const rule: Messages["rule"] = {
   payment_in_future: "La date d’un paiement ne peut pas être dans le futur.",
   payment_without_reference: "Saisissez le numéro que la banque ou le prestataire a attribué à ce paiement.",
   payment_under_way: "Un paiement est déjà en cours pour cette facture.",
+  commission_worthless: "Il ne reste rien du paiement auquel correspond cette commission.",
   payout_below_minimum: "Le solde n’a pas atteint le minimum requis pour un versement.",
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
   note_not_yours: "Vous pouvez lire cette note, mais pas la modifier.",

@@ -45,9 +45,11 @@ export const CommissionEntry = Schema.Struct({
   id: CommissionId,
   /** What was bought, unless it was erased with the account of whoever bought it. */
   product: Schema.NullOr(TranslatedLine),
+  /** The share of what the customer has paid and not got back. */
   amount: Money,
-  /** The day from which it can be paid out. */
-  maturesOn: CalendarDate,
+  /** The day from which it can be paid out, or nothing if nothing is left of the payment. */
+  maturesOn: Schema.NullOr(CalendarDate),
+  /** Whether staff have taken it back. */
   reversed: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
 });

@@ -197,6 +197,7 @@ export const rule: Messages["rule"] = {
   payment_in_future: "付款日期不能晚於今天。",
   payment_without_reference: "請輸入銀行或付款平台給這筆款項的編號。",
   payment_under_way: "該帳單已有一筆付款正在處理中。",
+  commission_worthless: "這筆佣金所對應的付款已無剩餘。",
   payout_below_minimum: "佣金尚未達到最低支付金額。",
   payout_exceeds_commission: "金額超過了可支付的佣金。",
   note_not_yours: "您可以閱讀此便箋，但不能修改。",

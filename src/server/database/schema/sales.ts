@@ -1235,7 +1235,11 @@ export const referrals = snakeCase.table(
   (t) => [unique().on(t.serviceId), index().on(t.affiliateId)],
 );
 
-/** What an affiliate earned with a payment for a referral. */
+/**
+ * What an affiliate earned with an invoice for a referral. The database works
+ * out the amount: the share that is left of what was billed when it was
+ * earned, and nothing while the invoice is not paid.
+ */
 export const commissions = snakeCase.table(
   "commissions",
   {
@@ -1252,9 +1256,14 @@ export const commissions = snakeCase.table(
       .$type<InvoiceId>()
       .notNull()
       .references(() => invoices.id),
-    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    maturesOn: day().notNull(),
-    /** Staff have taken it back, for example because the customer got the money back. */
+    /** What it was at first. */
+    earned: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** What was billed for the service then, in the currency of its customer. One that is fixed depends on none. */
+    price: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    /** The day from which it can be paid out, or none while the payment of the invoice is taken back. */
+    maturesOn: day(),
+    /** Staff have taken it back, whatever was paid. */
     reversed: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
@@ -1263,7 +1272,9 @@ export const commissions = snakeCase.table(
   (t) => [
     unique().on(t.referralId, t.invoiceId),
     index().on(t.affiliateId),
-    check("commissions_amount", sql`${t.amount} > 0`),
+    index().on(t.invoiceId),
+    check("commissions_amount", sql`${t.earned} > 0 and ${t.amount} between 0 and ${t.earned}`),
+    check("commissions_price", sql`${t.price} > 0`),
   ],
 );
 

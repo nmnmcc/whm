@@ -58,7 +58,10 @@ const each = <K extends "domainExtraId" | "domainId" | "serviceId" | "upgradeId"
 /** In the order in which they are brought. They are taken back in the opposite one. */
 const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
   each("serviceId", { bring: Services.paid, takeBack: Services.retract }),
-  each("serviceId", { bring: (id, _, invoice) => Affiliates.earn(invoice, id), takeBack: stays }),
+  each("serviceId", {
+    bring: (id, _, invoice) => Affiliates.earn(invoice, id),
+    takeBack: (id, _, invoice) => Affiliates.forfeit(invoice, id),
+  }),
   each("domainId", { bring: Domains.paid, takeBack: Domains.retract }),
   // How long an extra is paid for depends on its domain.
   each("domainExtraId", { bring: DomainExtras.paid, takeBack: DomainExtras.retract }),

@@ -211,6 +211,7 @@ export const rule: Messages["rule"] = {
   payment_in_future: "入出金日に未来の日付は指定できません。",
   payment_without_reference: "銀行または決済サービスがこの入出金に付けた番号を入力してください。",
   payment_under_way: "この請求書のお支払いはすでに処理中です。",
+  commission_worthless: "この報酬の対象となる支払いは、すでに残っていません。",
   payout_below_minimum: "報酬が最低支払額に達していません。",
   payout_exceeds_commission: "支払い可能な報酬額を超えています。",
   note_not_yours: "このメモは閲覧できますが、変更はできません。",

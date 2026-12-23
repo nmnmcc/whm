@@ -77,7 +77,7 @@ const refer = Effect.fnUntraced(function* (old: ReadonlyArray<Ledger.Invoice>, i
     .selectDistinctOn([commissions.referralId], { id: commissions.id })
     .from(commissions)
     .where(inArray(commissions.invoiceId, ids))
-    .orderBy(commissions.referralId, commissions.id);
+    .orderBy(commissions.referralId, commissions.maturesOn, commissions.id);
   yield* writer.update(commissions).set({ invoiceId: id }).where(inArray(commissions.id, earned));
 });
 

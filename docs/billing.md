@@ -1248,10 +1248,20 @@ Then nobody can accept it, until it is sent again. One that was accepted cannot 
 ## Affiliates
 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
-**Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
-allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
+**Commission**: a share of the price without taxes or a fixed amount, for the first payment of each service, or for renewals too
+if you allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
 themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
 each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
+
+A commission follows its payment:
+
+- If the customer gets a part back, by a refund or a credit note, the same part of a share goes back. A fixed commission stays
+  whole until nothing is left of the price.
+- If the payment turns out to be none, such as after a lost dispute, the commission is gone. If the customer pays after all, or
+  the dispute is won, it is back, and the waiting begins anew.
+- What was paid out already is made up for by the next commissions. Until then the affiliate is in the minus.
+
+Staff can also take a commission back with **Take back**, or end its waiting with **Approve**.
 
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the

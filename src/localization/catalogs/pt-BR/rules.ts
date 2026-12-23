@@ -218,6 +218,7 @@ export const rule: Messages["rule"] = {
   payment_in_future: "A data de um pagamento não pode estar no futuro.",
   payment_without_reference: "Informe o número que o banco ou o provedor de pagamento deu a este pagamento.",
   payment_under_way: "Já há um pagamento em andamento para esta fatura.",
+  commission_worthless: "Não resta nada do pagamento a que esta comissão se refere.",
   payout_below_minimum: "O saldo não atingiu o mínimo para pagamento.",
   payout_exceeds_commission: "O valor é maior que a comissão disponível.",
   note_not_yours: "Você pode ler esta nota, mas não alterá-la.",
