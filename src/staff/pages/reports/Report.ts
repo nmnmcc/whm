@@ -1,7 +1,6 @@
 /** One report: what its figures add up to, a picture where it says more, all of them as a table, and as a file. */
 import { LinkButton } from "@nmnmcc/material/Button";
 import { BarChart } from "@nmnmcc/material/extended/BarChart";
-import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
@@ -18,13 +17,13 @@ import { addressIn } from "#domain/Site";
 import { before, spanOf } from "#domain/Spans";
 import { cellText } from "#localization/Cells";
 
+import { Change } from "../../Change.ts";
 import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import {
   asCell,
-  changeOf,
   type Figure,
   isUpright,
   mostBars,
@@ -97,15 +96,7 @@ export const Report = Html.component({
               Array.findFirst(sumsOf(name, rows, column), (sum) => sum.currency?.code === currency?.code),
               { onNone: () => 0, onSome: (sum) => sum.value },
             );
-            return h.span.class("change faint").children(
-              ...Option.match(changeOf(value, was), {
-                onNone: () => [Icon(h, "trending_flat"), value === was ? own.change.same : own.change.fromNothing],
-                onSome: ({ isMore, share }) => [
-                  Icon(h, isMore ? "trending_up" : "trending_down"),
-                  isMore ? own.change.more(format.rate(share)) : own.change.less(format.rate(share)),
-                ],
-              }),
-            );
+            return Change(h, words, texts, { now: value, before: was });
           },
         });
 

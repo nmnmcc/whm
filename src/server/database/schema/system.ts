@@ -144,6 +144,10 @@ export const roles = snakeCase.table(
     id: id<RoleId>(),
     name: text().notNull(),
     permissions: json(Schema.Array(Permission)).notNull(),
+    /** How the first page is for those who have not arranged their own. What it does not name is there as at first. */
+    overview: json(Arrangement)
+      .notNull()
+      .default(sql`'[]'`),
   },
   (t) => [unique("roles_name_taken").on(t.name)],
 );
@@ -166,7 +170,7 @@ export const admins = snakeCase.table(
     timeZone: text(),
     /** What the administrator wants mails about. */
     notices: json(Schema.Array(StaffNotice)).notNull(),
-    /** How they like their first page. What it does not name is there as it is at first. */
+    /** How they like their first page. What it does not name is there as their role has it. */
     overview: json(Arrangement)
       .notNull()
       .default(sql`'[]'`),

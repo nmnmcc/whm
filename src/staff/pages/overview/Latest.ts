@@ -1,5 +1,5 @@
 /** The newest of what has pages of its own, with the way there. */
-import { Array, Option, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,14 +9,14 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 
 import { outside, queries } from "../../Client.ts";
-import { DomainLink } from "../../Links.ts";
+import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { icons } from "../logs/Activities.ts";
 import { activityText } from "../logs/ActivityText.ts";
 import { Days, LogLine } from "../logs/Log.ts";
-import { ListTodos } from "../planning/List.ts";
+import { ListNotes } from "../planning/List.ts";
 import { findingsIn } from "./Findings.ts";
 
 class ListLatestActivities extends UiHttpApi.QueryService<ListLatestActivities>()("staff/ListLatestActivities", {
@@ -24,10 +24,10 @@ class ListLatestActivities extends UiHttpApi.QueryService<ListLatestActivities>(
   group: "logs",
   endpoint: "activities",
 }) {}
-class ListLatestRuns extends UiHttpApi.QueryService<ListLatestRuns>()("staff/ListLatestRuns", {
+class GetLatestRun extends UiHttpApi.QueryService<GetLatestRun>()("staff/GetLatestRun", {
   ...queries,
   group: "logs",
-  endpoint: "dailyRuns",
+  endpoint: "dailyLatest",
 }) {}
 class ListServerUse extends UiHttpApi.QueryService<ListServerUse>()("staff/ListServerUse", {
   ...queries,
@@ -42,62 +42,67 @@ class GetWellbeing extends UiHttpApi.QueryService<GetWellbeing>()("staff/GetWell
   endpoint: "health",
 }) {}
 
-const few = 6;
+const few = 4;
 
-export const OwnTodos = Html.component({
-  name: "OwnTodos",
+/** What colleagues have left on the board for the role of whoever looks, or for everyone. */
+export const BoardNotes = Html.component({
+  name: "BoardNotes",
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { todos: { query: ListTodos, args: () => ({ query: { whose: "mine" as const } }) } },
+  reads: { words: Words, texts: Texts },
+  queries: { notes: { query: ListNotes, args: () => ({ query: { whose: "mine" as const } }) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
-      const { todos: names } = texts.planning;
-      const own = texts.overview;
-      return Loaded(h, words, h.queries.todos, ({ entries }) =>
-        h.div.class("stack").children(
-          Table(h, words, {
-            rows: Array.take(entries, few),
-            key: ({ id }) => id,
-            empty: own.noTodos,
-            columns: [
-              {
-                name: names.what,
-                cell: ({ domain, id, title }) =>
-                  h.div(
-                    h.a.attr("href", StaffRoute.Todos.href({ search: { edit: id } })).children(title),
-                    domain !== null && h.div.class("small").children(DomainLink(h, words, visit, domain)),
+      const { texts, words } = h.reads;
+      const { customers, overview: own, planning } = texts;
+      return Loaded(h, words, h.queries.notes, (notes) =>
+        h.div
+          .class("stack")
+          .children(
+            Array.isReadonlyArrayEmpty(notes)
+              ? h.p(planning.board.none)
+              : h.ul
+                  .class("brief")
+                  .children(
+                    ...Array.map(Array.take(notes, few), ({ author, changedAt, hue, id, text, title }) =>
+                      h.li
+                        .key(id)
+                        .children(
+                          h.div(
+                            h.div
+                              .class("row")
+                              .children(
+                                h.h3(title),
+                                hue !== null && GroupTag(h, { hue, name: customers.groups.hues[hue] }),
+                              ),
+                            text !== "" && h.p.class("lines").children(text),
+                            h.p
+                              .class("faint small")
+                              .children(
+                                author !== null && [planning.board.by(author), " · "],
+                                Moment(h, words, changedAt),
+                              ),
+                          ),
+                        ),
+                    ),
                   ),
-              },
-              {
-                name: names.dueOn,
-                cell: ({ dueOn }) =>
-                  dueOn !== null &&
-                  h.div(
-                    words.format.day(dueOn),
-                    dueOn < words.today && " ",
-                    dueOn < words.today && Badge(h, "bad", names.late),
-                  ),
-              },
-            ],
-          }),
-          h.p(h.a.attr("href", StaffRoute.Todos.href()).children(own.allTodos)),
-        ),
+            h.p(h.a.attr("href", StaffRoute.Board.href()).children(own.wholeBoard)),
+          ),
       );
     },
   })
-  .pipe(Component.provide(ListTodos.layer));
+  .pipe(Component.provide(ListNotes.layer));
 
+/** The last time that all of the daily work was done, task by task. */
 export const Automation = Html.component({
   name: "Automation",
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
-  queries: { runs: { query: ListLatestRuns, args: () => ({ query: {} }) } },
+  queries: { latest: { query: GetLatestRun, args: () => ({}) } },
 })
   .make({
     init: () => null,
@@ -106,35 +111,43 @@ export const Automation = Html.component({
       const { texts, words } = h.reads;
       const { format } = words;
       const { daily: own } = texts.logs;
-      // A task that somebody had done alone says nothing of the whole.
-      return Loaded(h, words, h.queries.runs, ({ entries }) =>
-        Option.match(
-          Array.findFirst(entries, ({ tasks }) => tasks === null),
-          {
-            onNone: () => h.div(own.none),
-            onSome: ({ day, done, endedAt, failed, id, progress }) =>
-              h.div(
-                Facts(h, [
-                  [
-                    own.day,
-                    h.a.attr("href", StaffRoute.DailyWork.href({ search: { open: id } })).children(format.day(day)),
-                  ],
-                  [
-                    own.ended,
-                    progress === "over"
-                      ? endedAt && Moment(h, words, endedAt)
-                      : Badge(h, "quiet", own.progress[progress]),
-                  ],
-                  [own.done, format.number(done)],
-                  [own.failed, failed > 0 ? Badge(h, "bad", format.number(failed)) : format.number(failed)],
-                ]),
-              ),
-          },
-        ),
-      );
+      return Loaded(h, words, h.queries.latest, (latest) => {
+        if (latest === null) return h.p(own.none);
+        const { day, endedAt, id, progress } = latest.run;
+        const isOver = progress === "over";
+        // What there was nothing to do for is only in the way of the rest.
+        const tasks = Array.filter(latest.counts, ({ done, failed }) => done + failed > 0);
+        return h.div.class("stack").children(
+          Facts(h, [
+            [own.day, h.a.attr("href", StaffRoute.DailyWork.href({ search: { open: id } })).children(format.day(day))],
+            [own.ended, isOver ? endedAt && Moment(h, words, endedAt) : Badge(h, "quiet", own.progress[progress])],
+          ]),
+          Array.isReadonlyArrayEmpty(tasks)
+            ? h.p(isOver ? own.nothing : own.nothingYet)
+            : h.ul
+                .class("brief")
+                .children(
+                  ...Array.map(tasks, ({ done, failed, task }) =>
+                    h.li
+                      .key(task)
+                      .children(
+                        h.a
+                          .attr("href", StaffRoute.DailyWork.href({ search: { open: id, task } }))
+                          .children(words.messages.vocabulary.dailyTask[task]),
+                        h.div
+                          .class("counts")
+                          .children(
+                            done > 0 && h.span(own.doneCount(format.count(done))),
+                            failed > 0 && Badge(h, "bad", own.failedCount(format.count(failed))),
+                          ),
+                      ),
+                  ),
+                ),
+        );
+      });
     },
   })
-  .pipe(Component.provide(ListLatestRuns.layer));
+  .pipe(Component.provide(GetLatestRun.layer));
 
 export const Wellbeing = Html.component({
   name: "Wellbeing",

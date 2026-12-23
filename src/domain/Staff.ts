@@ -1,6 +1,7 @@
 /** The administrators, what they may do, and the keys of the programs that act for them. */
 import { Schema } from "effect";
 
+import { Arrangement } from "./Arrangement.ts";
 import { AdminId, ApiKeyId, DepartmentId, PortraitId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
@@ -11,7 +12,12 @@ import { AfterAnswer, StaffNotice } from "./Vocabulary.ts";
 export const RoleInput = Schema.Struct({ name: Line, permissions: Schema.Array(Permission) });
 export type RoleInput = typeof RoleInput.Type;
 
-export const RoleView = Schema.Struct({ ...RoleInput.fields, id: RoleId });
+export const RoleView = Schema.Struct({
+  ...RoleInput.fields,
+  id: RoleId,
+  /** How the first page is for those who have not arranged their own. */
+  overview: Arrangement,
+});
 
 /** What administrators say about themselves. */
 export const StaffProfile = Schema.Struct({

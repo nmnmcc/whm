@@ -1,14 +1,39 @@
 /** What the staff plan and note down among themselves. */
 import { sql } from "drizzle-orm";
-import { boolean, check, index, pgEnum, primaryKey, snakeCase, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  pgEnum,
+  primaryKey,
+  snakeCase,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { type ClockTime, Repetition } from "#domain/Calendar";
-import type { AdminId, BoardNoteId, CalendarEventId, DomainId, RoleId, TodoId } from "#domain/Ids";
+import type {
+  AdminId,
+  BoardNoteId,
+  CalendarEventId,
+  CustomerNoteId,
+  DomainId,
+  MentionId,
+  ProjectMessageId,
+  RoleId,
+  TicketReplyId,
+  TodoId,
+} from "#domain/Ids";
 import { HandWork, TodoStatus } from "#domain/Todos";
 import type { Hue } from "#domain/Vocabulary";
 
 import { day, id, instant } from "../columns.ts";
+import { customerNotes } from "./customers.ts";
+import { projectMessages } from "./projects.ts";
 import { domains } from "./sales.ts";
+import { ticketReplies } from "./support.ts";
 import { admins, roles } from "./system.ts";
 
 export const repetition = pgEnum("repetition", Repetition.literals);
@@ -102,6 +127,38 @@ export const boardNoteRoles = snakeCase.table(
     mayChange: boolean().notNull(),
   },
   (t) => [primaryKey({ columns: [t.noteId, t.roleId, t.mayChange] })],
+);
+
+/** An administrator whom somebody has named with an @: in a note of a ticket, a message of a project, or a note about a customer. */
+export const mentions = snakeCase.table(
+  "mentions",
+  {
+    id: id<MentionId>(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    replyId: uuid()
+      .$type<TicketReplyId>()
+      .references(() => ticketReplies.id, { onDelete: "cascade" }),
+    messageId: uuid()
+      .$type<ProjectMessageId>()
+      .references(() => projectMessages.id, { onDelete: "cascade" }),
+    noteId: uuid()
+      .$type<CustomerNoteId>()
+      .references(() => customerNotes.id, { onDelete: "cascade" }),
+    /** Whether they have dealt with it. */
+    done: boolean().notNull().default(false),
+  },
+  (t) => [
+    check("mentions_one_place", sql`num_nonnulls(${t.replyId}, ${t.messageId}, ${t.noteId}) = 1`),
+    unique("mentions_once").on(t.replyId, t.messageId, t.noteId, t.adminId).nullsNotDistinct(),
+    index("mentions_open")
+      .on(t.adminId, t.id)
+      .where(sql`not ${t.done}`),
+    index().on(t.messageId),
+    index().on(t.noteId),
+  ],
 );
 
 /** What an administrator notes down for themselves. */

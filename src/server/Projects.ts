@@ -21,7 +21,6 @@ import type {
   TicketId,
   InvoiceId,
 } from "#domain/Ids";
-import { mentionedIn } from "#domain/Mentions";
 import { convert } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { grants, type Permission } from "#domain/Permission";
@@ -51,6 +50,7 @@ import { after, containing, given } from "./database/Search.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
+import * as Mentions from "./Mentions.ts";
 import { Account, asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 
@@ -485,17 +485,12 @@ export const post = Effect.fn("Projects.post")(function* (
         .returning({ id: projectMessages.id }),
     ),
   );
-  const mentioned = Array.map(
-    mentionedIn(
-      message,
-      Array.filter(yield* workers, (each) => each.id !== member.id),
-    ),
-    Struct.get("id"),
+  const mentioned = yield* Mentions.tell(
+    { _tag: "StaffProjectMention", messageId },
+    message,
+    Array.filter(yield* workers, (each) => each.id !== member.id),
   );
   yield* addWatchers(id, mentioned);
-  yield* Effect.forEach(mentioned, (adminId) => mailAdmin(adminId, { _tag: "StaffProjectMention", messageId }), {
-    discard: true,
-  });
   yield* record(project, { _tag: toCustomer ? "ProjectMessaged" : "ProjectNoted", ...named(project) }, mentioned);
   return messageId;
 });

@@ -7,8 +7,10 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import type { Earned } from "#domain/Reports";
 import { moduleName } from "#localization/Cells";
 
+import { Change } from "../../Change.ts";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -171,23 +173,39 @@ export const Income = Html.component({
       const { texts, words } = h.reads;
       const { format } = words;
       const { overview: own, report } = texts;
+      const spans = [
+        { span: "today", label: own.today },
+        { span: "month", label: own.month },
+        { span: "year", label: own.year },
+      ] as const;
       return Loaded(h, words, h.queries.income, ({ currencies, isConverted, total }) =>
         h.div.class("stack").children(
-          h.ul
-            .class("tiles")
-            .children(
-              h.li(Tile(h, { label: own.today, value: format.money(total.today) })),
-              h.li(Tile(h, { label: own.month, value: format.money(total.month) })),
-            ),
+          h.ul.class("tiles").children(
+            ...Array.map(spans, ({ label, span }) => {
+              const { before, now } = total[span];
+              return h.li.key(span).children(
+                Tile(h, {
+                  label,
+                  value: format.money(now),
+                  beside: Change(h, words, texts, { now: now.amount, before: before.amount }),
+                }),
+              );
+            }),
+          ),
+          h.p.class("faint small").children(own.compared),
           isConverted && h.p.class("faint small").children(report.converted),
           isConverted &&
             Table(h, words, {
               rows: currencies,
-              key: ({ month }) => month.currency.code,
+              key: ({ month }) => month.now.currency.code,
               columns: [
-                { name: report.column.currency, cell: ({ month }) => format.currency(month.currency.code) },
-                { name: own.today, cell: ({ today }) => format.money(today), isNumber: true, needsName: true },
-                { name: own.month, cell: ({ month }) => format.money(month), isNumber: true, needsName: true },
+                { name: report.column.currency, cell: ({ month }) => format.currency(month.now.currency.code) },
+                ...Array.map(spans, ({ label, span }) => ({
+                  name: label,
+                  cell: (earned: Earned) => format.money(earned[span].now),
+                  isNumber: true,
+                  needsName: true,
+                })),
               ],
             }),
           h.p(

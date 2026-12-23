@@ -1100,6 +1100,10 @@ export const setup: StaffTexts["setup"] = {
     add: "Neue Rolle",
     edit: "Rolle bearbeiten",
     permissions: "Darf",
+    arrange: "Übersicht anordnen",
+    arrangement: (name) => `Übersicht für die Rolle „${name}“`,
+    arrangementHint:
+      "So sehen alle mit dieser Rolle die Übersicht, solange sie keine eigene Anordnung haben. Was eingeklappt ist, zeigt nur seinen Namen.",
   },
   keys: {
     intro:

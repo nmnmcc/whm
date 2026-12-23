@@ -154,8 +154,6 @@ export type OrderForm = typeof OrderForm.Type;
 export const StaffRoute = Route.union({
   Overview: Route.make("/admin", {
     search: {
-      /** Whether the parts of the page are arranged. */
-      arrange: Schema.optionalKey(Schema.Literal("yes")),
       /** How long the steps of the picture are. */
       step: Schema.optionalKey(Step),
     },
@@ -519,7 +517,13 @@ export const StaffRoute = Route.union({
   NewOwnTemplate: Route.make("/admin/own-mail-templates/new"),
   OwnTemplate: Route.make("/admin/own-mail-templates/:id", { params: { id: TemplateId } }),
   Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
-  Roles: Route.make("/admin/roles", { search: { edit: editing(RoleId) } }),
+  Roles: Route.make("/admin/roles", {
+    search: {
+      edit: editing(RoleId),
+      /** Whose first page is arranged. */
+      arrange: Schema.optionalKey(RoleId),
+    },
+  }),
   ApiKeys: Route.make("/admin/keys"),
 
   Reports: Route.make("/admin/reports"),

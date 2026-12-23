@@ -1,5 +1,5 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
-import { and, between, eq, lt, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, between, eq, lt, lte, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Record, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -8,6 +8,7 @@ import { convert, type Quoted } from "#domain/Money";
 import {
   Cell,
   type CellKind,
+  type Earned,
   type Income,
   mostRows,
   type Overview,
@@ -130,36 +131,60 @@ export const overview = Effect.gen(function* () {
   );
 }).pipe(Effect.withSpan("Reports.overview"));
 
-const earned = ({ code, decimals }: Quoted, today: Amount.Amount, month: Amount.Amount) => {
-  const currency = { code, decimals };
-  return { today: { amount: today, currency }, month: { amount: month, currency } };
+type Sums = Readonly<Record<keyof Earned, { readonly now: Amount.Amount; readonly before: Amount.Amount }>>;
+
+const earned = ({ code, decimals }: Quoted, { month, today, year }: Sums): Earned => {
+  const inCurrency = ({ before, now }: Sums[keyof Sums]) => {
+    const currency = { code, decimals };
+    return { now: { amount: now, currency }, before: { amount: before, currency } };
+  };
+  return { today: inCurrency(today), month: inCurrency(month), year: inCurrency(year) };
 };
 
-/** The money of today and of this month. */
+/** The money of today, of this month and of this year, each beside what it was by the same time before. */
 export const income = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { today } = yield* Office;
+  const { now, settings, today } = yield* Office;
   const { currencies, customers, transactions } = tables;
+  const { amount, createdAt, paidOn } = transactions;
   const own = yield* Currencies.standard;
-  const since = (from: CalendarDate.CalendarDate) => between(transactions.paidOn, from, today);
-  const thisMonth = since(CalendarDate.addMonths(today, 0, 1));
+  const here = DateTime.setZone(now, settings.timeZone);
+  const sumOf = (isIn: SQL | undefined) => sql`coalesce(sum(${amount}) filter (where ${isIn}), 0)`.mapWith(amount);
+  /** On the last day before counts what was there by this time, as today is not over either. */
+  const compared = (
+    then: DateTime.Zoned,
+    beginningOf: (day: CalendarDate.CalendarDate) => CalendarDate.CalendarDate,
+  ) => {
+    const day = CalendarDate.ofInstant(then);
+    return {
+      now: sumOf(between(paidOn, beginningOf(today), today)),
+      before: sumOf(
+        and(between(paidOn, beginningOf(day), day), or(lt(paidOn, day), lte(createdAt, DateTime.toUtc(then)))),
+      ),
+    };
+  };
+  const yearBefore = DateTime.subtract(here, { years: 1 });
   const found = yield* read
     .select({
       currency: { code: currencies.code, decimals: currencies.decimals, rate: currencies.rate },
-      today: sql`coalesce(sum(${transactions.amount}) filter (where ${since(today)}), 0)`.mapWith(transactions.amount),
-      month: sql`sum(${transactions.amount})`.mapWith(transactions.amount),
+      today: compared(DateTime.subtract(here, { days: 1 }), (day) => day),
+      month: compared(DateTime.subtract(here, { months: 1 }), (day) => CalendarDate.addMonths(day, 0, 1)),
+      year: compared(yearBefore, CalendarDate.startOfYear),
     })
     .from(transactions)
     .innerJoin(customers, eq(customers.id, transactions.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .where(thisMonth)
+    .where(between(paidOn, CalendarDate.startOfYear(CalendarDate.ofInstant(yearBefore)), today))
     .groupBy(currencies.code)
     .orderBy(currencies.code);
-  const totalOf = (key: "month" | "today") =>
-    Amount.sumAll(Array.map(found, ({ currency, ...amounts }) => convert(amounts[key], currency, own)));
+  const totalOf = (span: keyof Earned) => {
+    const summed = (time: "before" | "now") =>
+      Amount.sumAll(Array.map(found, ({ currency, ...sums }) => convert(sums[span][time], currency, own)));
+    return { now: summed("now"), before: summed("before") };
+  };
   return {
-    total: earned(own, totalOf("today"), totalOf("month")),
+    total: earned(own, { today: totalOf("today"), month: totalOf("month"), year: totalOf("year") }),
     isConverted: Array.some(found, ({ currency }) => currency.code !== own.code),
-    currencies: Array.map(found, (each) => earned(each.currency, each.today, each.month)),
+    currencies: Array.map(found, ({ currency, ...sums }) => earned(currency, sums)),
   } satisfies Income;
 }).pipe(Effect.withSpan("Reports.income"));

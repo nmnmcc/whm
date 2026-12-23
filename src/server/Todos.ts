@@ -6,7 +6,7 @@ import type { DomainId, TodoId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import type { HostName } from "#domain/Text";
-import type { HandWork, TodoFilter, TodoInput, TodoView } from "#domain/Todos";
+import type { HandWork, TodoFilter, TodoInput, TodoStatus, TodoView } from "#domain/Todos";
 
 import { Actor, adminId } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -97,6 +97,14 @@ export const edit = Effect.fn("Todos.edit")(function* (id: TodoId, input: TodoIn
   yield* writer.update(todos).set(input).where(eq(todos.id, id));
   if (input.assigneeId !== assigneeId && input.status !== "done") yield* hand(id, input.assigneeId);
   yield* saved(input.title);
+});
+
+/** Says how far it is. Whatever else a colleague may have changed about it meanwhile stays. */
+export const move = Effect.fn("Todos.move")(function* (id: TodoId, status: TodoStatus) {
+  const writer = yield* Writer;
+  const { title } = yield* seen(id);
+  yield* writer.update(todos).set({ status }).where(eq(todos.id, id));
+  yield* saved(title);
 });
 
 export const remove = Effect.fn("Todos.remove")(function* (id: TodoId) {

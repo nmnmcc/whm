@@ -1041,6 +1041,9 @@ export const setup: StaffTexts["setup"] = {
     add: "新增角色",
     edit: "編輯角色",
     permissions: "可以執行",
+    arrange: "調整總覽",
+    arrangement: (name) => `角色「${name}」的總覽`,
+    arrangementHint: "擁有此角色且尚未自行調整的員工會看到這樣的總覽。摺疊的部分只顯示名稱。",
   },
   keys: {
     intro: "程式憑金鑰最多只能執行其擁有者有權執行的操作。每個人自行建立金鑰，擁有者的帳戶停用後金鑰也隨之失效。",

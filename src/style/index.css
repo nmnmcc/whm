@@ -375,6 +375,96 @@
   .glance .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /*
+   * The parts of the first page. They are read, and moved, in the order in which they stand, so none comes before another
+   * to fill a hole.
+   */
+  .overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-m);
+  }
+  @media (600px <= width < 1200px) {
+    .overview {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 1200px) {
+    .overview {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .overview-wide {
+      grid-column: span 2;
+    }
+  }
+  .overview-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-m);
+    padding: var(--gap-m);
+  }
+  .overview-folded {
+    align-self: start;
+  }
+  .overview-all {
+    grid-column: 1 / -1;
+  }
+  .overview-part ul {
+    list-style: none;
+  }
+  @media (width >= 600px) {
+    .overview-all .tiles {
+      grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    }
+    /* Beside each other, figure and name leave room for more tiles in a narrow card. */
+    .overview-part:not(.overview-all) .tile {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: baseline;
+      column-gap: var(--gap-m);
+    }
+    .overview-part:not(.overview-all) .tile > .figure + span {
+      text-align: end;
+    }
+    .overview-part .tile > .change {
+      grid-column: 1 / -1;
+    }
+    .overview-part .facts {
+      grid-template-columns: fit-content(50%) minmax(0, 1fr);
+      gap: var(--gap-s) var(--gap-m);
+    }
+  }
+  /* The buttons have room around them already. */
+  .overview-head {
+    display: flex;
+    align-items: center;
+    margin-block: calc(-1 * var(--gap-s));
+    margin-inline-end: calc(-1 * var(--gap-s));
+  }
+  .overview-head > h2 {
+    flex: 1;
+    min-inline-size: 0;
+    padding-block: var(--gap-s);
+  }
+  .overview-part .tile {
+    background: var(--md-sys-color-surface-container-high);
+  }
+  .overview-part a.tile:hover {
+    background: var(--md-sys-color-surface-container-highest);
+  }
+  .overview-part .tile-waiting {
+    background: var(--color-warn-container);
+  }
+  /* What can be ticked off, with its box before the first line of it. There is room around the box already. */
+  .tick {
+    display: flex;
+    align-items: start;
+    margin-block: calc(-1 * var(--gap-s));
+    margin-inline-start: -0.75rem;
+  }
+  .tick > :last-child {
+    min-inline-size: 0;
+    padding-block: calc((3rem - 1lh) / 2);
+  }
   .terms {
     display: grid;
     gap: var(--gap-s);
@@ -2133,7 +2223,7 @@
     min-inline-size: 0;
     overflow-wrap: break-word;
   }
-  .brief > li > :last-child {
+  .brief > li > :last-child:not(:first-child) {
     flex: none;
     text-align: end;
   }
