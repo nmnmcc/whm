@@ -134,5 +134,6 @@ in
     pass_filenames = false;
   };
 
-  enterTest = "pnpm test";
+  # Where the tests are spread over several machines, this names the part of one.
+  enterTest = "pnpm test $WSCTL_TEST_ARGS";
 }
