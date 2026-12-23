@@ -12,8 +12,9 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as DomainExtras from "#server/DomainExtras";
 import * as Domains from "#server/Domains";
-import { summarized } from "#server/http/Elsewhere";
+import { explained, summarized } from "#server/http/Elsewhere";
 import * as Management from "#server/Management";
+import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Registration from "#server/Registration";
 import * as Renewals from "#server/Renewals";
@@ -275,8 +276,11 @@ describe("Domains at their registrar", () => {
           asOwner,
         );
         assert.deepStrictEqual(
-          Array.map(outcomes, ({ name: domain, refused }) => `${domain} ${refused}`),
-          ["one.com null", "two.com domain_not_in_state"],
+          Array.map(outcomes, ({ name: domain, refused }): readonly [string, typeof refused] => [domain, refused]),
+          [
+            ["one.com", null],
+            ["two.com", { rule: "domain_not_in_state" }],
+          ],
         );
         assert.isTrue(yield* heard("unlock one.com"));
         assert.isFalse(yield* heard("unlock two.com"));
@@ -286,6 +290,24 @@ describe("Domains at their registrar", () => {
           Effect.map(World.domainNow(id), ({ autoRenew }) => autoRenew),
         );
         assert.deepStrictEqual(renewing, [false, false]);
+      }),
+    );
+
+    test.effect("tell staff what the registrar said of each that it refused, and customers only that it did", () =>
+      Effect.gen(function* () {
+        const { asOwner, ids } = yield* two;
+        const domains = Array.take(yield* inquiry(Domains.subjectsOf(ids)), 1);
+        const { trouble } = yield* World.Outside;
+        yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "The registry keeps its lock." }));
+        const refusedTo = (said: typeof explained) =>
+          Management.changeMany(domains, { _tag: "Lock", isLocked: false }, said).pipe(
+            asOwner,
+            Effect.map(Array.map(({ refused }) => refused)),
+          );
+        assert.deepStrictEqual(yield* refusedTo(explained), [
+          { rule: "module_refused", detail: "The registry keeps its lock." },
+        ]);
+        assert.deepStrictEqual(yield* refusedTo(summarized), [{ rule: "module_refused" }]);
       }),
     );
 

@@ -342,8 +342,8 @@ export const changeMany = (
     ({ name, ...subject }) =>
       said(changeOne(subject, change)).pipe(
         Effect.as(null),
-        Effect.catchTag("Refused", ({ rule }) => Effect.succeed(rule)),
-        Effect.map((rule): DomainOutcome => ({ id: subject.id, name, refused: rule })),
+        Effect.catchTag("Refused", (refusal) => Effect.succeed(Struct.pick(refusal, ["detail", "rule"]))),
+        Effect.map((refusal): DomainOutcome => ({ id: subject.id, name, refused: refusal })),
       ),
     // A registrar answers a few questions at once, and not a hundred.
     { concurrency: 4 },
