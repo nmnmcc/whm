@@ -8,12 +8,12 @@ import * as Enrolment from "./plugins/Enrolment.ts";
 import * as Installed from "./plugins/Installed.ts";
 import * as Tables from "./plugins/Tables.ts";
 
-/** Brings all of them up to date, as a part of a transaction. */
-export const run = Effect.gen(function* () {
+/** Brings all of them up to date, as a part of a transaction. Answers the drivers that were named and are forgotten. */
+export const run = Effect.fn("Migrations.run")(function* (forgotten: ReadonlyArray<string>) {
   yield* Postgres.migrations;
   const candidates = yield* Installed.all;
   yield* Tables.migrations(candidates, Postgres.migrate);
-  yield* Enrolment.run(candidates);
+  return yield* Enrolment.run(candidates, forgotten);
 });
 
 /** How many migrations the database has, and the names of those that it still lacks and of those of other versions. */

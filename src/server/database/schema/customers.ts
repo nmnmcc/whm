@@ -155,7 +155,7 @@ export const customers = snakeCase.table(
     /** What is proposed first for paying, unless an order has asked for something else. */
     gateway: text()
       .$type<GatewayName>()
-      .references(() => gateways.name, { onDelete: "set null" }),
+      .references(() => gateways.name),
     /** The contact to whom invoices are written, if that is not the customer. */
     payerId: uuid()
       .$type<ContactId>()
@@ -327,7 +327,7 @@ export const payMethods = snakeCase.table(
     gateway: text()
       .$type<GatewayName>()
       .notNull()
-      .references(() => gateways.name, { onDelete: "cascade" }),
+      .references(() => gateways.name),
     /** Sealed for `payment`; the digest alone finds the method without revealing its token. */
     token: bytes().notNull(),
     digest: bytes().notNull(),

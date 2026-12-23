@@ -1,4 +1,4 @@
-/** A panel and a registrar of a plugin do what those do that come with wsctl, and records name none that is not there. */
+/** What a plugin brings does what that does which comes with wsctl, and records name nothing that is not there. */
 import { assert, layer } from "@effect/vitest";
 import { Array, Cause, Context, Effect, Exit, Layer, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
@@ -7,12 +7,14 @@ import { Price } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
 import { HostName } from "#domain/Text";
+import * as AccessPoint from "#plugin/AccessPoint";
 import * as Failure from "#plugin/Failure";
+import * as Gateway from "#plugin/Gateway";
 import * as Panel from "#plugin/Panel";
 import * as Plugin from "#plugin/Plugin";
 import * as Registrar from "#plugin/Registrar";
 import * as Setting from "#plugin/Setting";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
@@ -55,6 +57,8 @@ const acme = (told: Ref.Ref<ReadonlyArray<string>>) => {
         registrars: {
           "acme-names": { label: "Acme Names", about: "The registrar Acme.", settings: { apiKey: { label: "Key" } } },
         },
+        gateways: { "acme-pay": { label: "Acme Pay", about: "Money for Acme.", pay: "Pay at Acme", settings: {} } },
+        accessPoints: { "acme-post": { label: "Acme Post", about: "The post of Acme.", settings: {} } },
       },
     },
     provides: {
@@ -109,6 +113,19 @@ const acme = (told: Ref.Ref<ReadonlyArray<string>>) => {
               setNameservers: (name) => say(`name servers of ${name}`),
               setLock: (name) => say(`lock of ${name}`),
             }),
+        }),
+      },
+      gateways: {
+        "acme-pay": Gateway.make({
+          settings: Schema.Struct({}),
+          means: "online",
+          open: () => Failure.unsupported("Nobody pays here."),
+        }),
+      },
+      accessPoints: {
+        "acme-post": AccessPoint.make({
+          settings: Schema.Struct({}),
+          open: () => Failure.unsupported("Nobody writes here."),
         }),
       },
     },
@@ -185,9 +202,10 @@ const registered = Effect.gen(function* () {
 });
 
 /** Migrates as if the plugin was removed. Says why not, if it is refused. */
-const without = SqlClient.SqlClient.use((sql) => Effect.exit(sql.withTransaction(Enrolment.run(bundled)))).pipe(
-  Effect.map((exit) => (Exit.isFailure(exit) ? Cause.pretty(exit.cause) : "")),
-);
+const without = (...forgotten: ReadonlyArray<string>) =>
+  SqlClient.SqlClient.use((sql) => Effect.exit(sql.withTransaction(Enrolment.run(bundled, forgotten)))).pipe(
+    Effect.map((exit) => (Exit.isFailure(exit) ? Cause.pretty(exit.cause) : "")),
+  );
 
 layer(installed, { buildPerTest: true })("A plugin", (test) => {
   test.effect("brings a panel, on which services are set up", () =>
@@ -250,8 +268,13 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
     Effect.gen(function* () {
       const service = yield* hosted;
       const domain = yield* registered;
-      assert.deepStrictEqual(yield* Enrolment.pending(bundled), ["acme/acme-panel", "acme/acme-names"]);
-      const refusal = yield* without;
+      assert.deepStrictEqual(yield* Enrolment.pending(bundled), [
+        "acme/acme-panel",
+        "acme/acme-names",
+        "acme/acme-pay",
+        "acme/acme-post",
+      ]);
+      const refusal = yield* without();
       assert.include(refusal, "the panel acme-panel of acme (servers that need it: 1, products that need it: 1)");
       assert.include(
         refusal,
@@ -270,9 +293,86 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
         ),
       );
       yield* Modules.saveRegistrar({ name: "acme-names", enabled: false, settings: {} });
-      assert.strictEqual(yield* without, "");
+      assert.include(yield* without(), "the registrar acme-names of acme (domains that it has or had: 1)");
+      World.isWith(yield* World.domainNow(domain.id), { registrar: "acme-names", status: "transferred_away" });
+      assert.strictEqual(yield* without("acme-names"), "");
       assert.deepStrictEqual(yield* Enrolment.pending(bundled), []);
       World.isWith(yield* World.domainNow(domain.id), { registrar: null, status: "transferred_away" });
+    }),
+  );
+
+  test.effect("keeps what customers have at a provider that is gone until somebody has it forgotten", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice } = yield* World.order(customerId, {
+        products: [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))],
+        domains: [World.cartDomain(HostName.make("example.com"), {})],
+      });
+      yield* World.pay(invoice, "before");
+      yield* World.addPayMethod(customerId, "mandate", "acme-pay");
+      yield* operation(
+        Writer.use((writer) =>
+          Effect.all([
+            writer.insert(tables.ways).values({ gateway: "acme-pay", name: { en: "Acme" } }),
+            writer.update(tables.customers).set({ gateway: "acme-pay" }),
+            writer.update(tables.services).set({ gateway: "acme-pay" }),
+            writer.update(tables.domains).set({ gateway: "acme-pay" }),
+            writer.update(tables.invoices).set({ gateway: "acme-pay" }),
+            writer
+              .insert(tables.deliveries)
+              .values({ invoiceId: invoice.id, state: "delivered", accessPoint: "acme-post", reference: "1" }),
+          ]),
+        ),
+      );
+      const kept = Database.use(({ read }) =>
+        Effect.all({
+          payMethods: read.query.payMethods.findMany({ columns: { gateway: true, label: true } }),
+          ways: read.query.ways.findMany({ columns: { gateway: true, name: true } }),
+          customers: read.query.customers.findMany({ columns: { gateway: true } }),
+          services: read.query.services.findMany({ columns: { gateway: true } }),
+          domains: read.query.domains.findMany({ columns: { gateway: true } }),
+          invoices: read.query.invoices.findMany({ columns: { gateway: true } }),
+          deliveries: read.query.deliveries.findMany({ columns: { accessPoint: true, reference: true } }),
+        }),
+      );
+      const before = yield* kept;
+
+      const refusal = yield* without();
+      const atProvider = [
+        "payment methods that customers keep: 1",
+        "settings of how customers see it: 1",
+        "customers who chose it: 1",
+        "services that are paid with it: 1",
+        "domains that are paid with it: 1",
+        "invoices that are paid with it: 1",
+      ];
+      assert.include(refusal, `the payment provider acme-pay of acme (${Array.join(atProvider, ", ")})`);
+      assert.include(refusal, "the access point acme-post of acme (documents that were handed to it: 1)");
+      assert.include(refusal, "wsctl migrate --forget acme-pay --forget acme-post");
+      assert.notInclude(yield* without("acme-pay"), "acme-pay");
+      assert.include(yield* without("acme-pay", "acme-post", "stripe"), "stripe");
+      assert.deepStrictEqual(yield* kept, before);
+
+      assert.strictEqual(yield* without("acme-pay", "acme-post"), "");
+      const nobody = [{ gateway: null }];
+      assert.deepStrictEqual(yield* kept, {
+        payMethods: [],
+        ways: [],
+        customers: nobody,
+        services: nobody,
+        domains: nobody,
+        invoices: nobody,
+        deliveries: [{ accessPoint: null, reference: "1" }],
+      });
+    }),
+  );
+
+  test.effect("lets no driver go that a record names, whoever forgets to look", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.addPayMethod(id, "mandate", "acme-pay");
+      const sql = yield* SqlClient.SqlClient;
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(sql`DELETE FROM gateways WHERE name = 'acme-pay'`)));
     }),
   );
 });

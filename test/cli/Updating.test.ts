@@ -48,7 +48,7 @@ const guestbook = {
     "create schema guestbook;--> statement-breakpoint\ncreate table guestbook.guests (name text not null);",
 };
 
-/** A plugin that brings a registrar. */
+/** A plugin that brings a registrar and a payment provider. */
 const nameShop = {
   "package.json": `{
     "name": "wsctl-name-shop",
@@ -58,17 +58,19 @@ const nameShop = {
     "peerDependencies": { "@nmnmcc/wsctl": "*", "effect": "*" }
   }`,
   "index.js": `
-    import { Failure, Plugin, Registrar } from "@nmnmcc/wsctl/plugin";
+    import { Failure, Gateway, Plugin, Registrar } from "@nmnmcc/wsctl/plugin";
     import { Schema } from "effect";
 
     const settings = Schema.Struct({});
     const open = () => Failure.unsupported("Nobody sells here.");
     const words = { label: "Name Shop", about: "Sells names.", settings: {} };
+    const names = Registrar.make({ settings, abilities: [], fields: {}, open });
+    const till = Gateway.make({ settings, means: "online", open });
 
     export default Plugin.make({
       name: "name-shop",
-      texts: { en: { about: "Sells names.", registrars: { names: words } } },
-      provides: { registrars: { names: Registrar.make({ settings, abilities: [], fields: {}, open }) } },
+      texts: { en: { about: "Sells names.", registrars: { names: words }, gateways: { till: { ...words, pay: "Pay" } } } },
+      provides: { registrars: { names }, gateways: { till } },
     });
   `,
 };
@@ -205,7 +207,7 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
   );
 
   it.effect(
-    "does not let a plugin go whose registrar is still in use",
+    "does not let a plugin go that is still in use, nor what customers have at it",
     () =>
       Effect.gen(function* () {
         const files = yield* FileSystem.FileSystem;
@@ -220,6 +222,12 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
           env,
           (sql) => sql`insert into settings (key, value) values ('registrar:names', '{"enabled":true,"sealed":""}')`,
         );
+        yield* meddle(env, (sql) => sql`insert into ways (gateway) values ('till')`);
+        const ways = meddle(env, (sql) => sql`select gateway from ways`);
+        const lost =
+          "Plugins are gone, and what is kept of their modules would be lost for good:\n" +
+          "  the payment provider till of name-shop (settings of how customers see it: 1)\n" +
+          "Install them again, or have this forgotten: wsctl migrate --forget till\n";
 
         assert.deepStrictEqual(yield* run(["migrate"], without, here), {
           out: "",
@@ -227,13 +235,36 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
             "Plugins are gone whose modules are still needed:\n" +
             "  the registrar names of name-shop (it is switched on)\n" +
             "Install them again. Then move what needs these modules elsewhere and switch them off, before you remove them.\n" +
+            lost +
             "Everything is as it was.\n",
           code: 78,
         });
         assert.include((yield* run(["serve"], without, here)).err, "name-shop/names");
 
         yield* meddle(env, (sql) => sql`delete from settings where key = 'registrar:names'`);
-        assert.strictEqual((yield* run(["migrate"], without, here)).code, 0);
+        assert.deepStrictEqual(yield* run(["migrate"], without, here), {
+          out: "",
+          err: `${lost}Everything is as it was.\n`,
+          code: 78,
+        });
+        assert.deepStrictEqual(yield* run(["migrate", "--forget", "stripe"], without, here), {
+          out: "",
+          err:
+            "Nothing can be forgotten of stripe: only what is kept of modules whose plugins are gone.\n" +
+            lost +
+            "Everything is as it was.\n",
+          code: 78,
+        });
+        assert.deepStrictEqual(yield* ways, [{ gateway: "till" }]);
+        assert.strictEqual((yield* run(["migrate", "--forget", "till"], without, here)).code, 0);
+        assert.deepStrictEqual(yield* ways, []);
+        assert.deepStrictEqual(
+          yield* meddle(
+            env,
+            (sql) => sql`select actor, activity from activities where activity->>'_tag' = 'RecordDeleted'`,
+          ),
+          [{ actor: "system", activity: { _tag: "RecordDeleted", record: "gateway", name: "till" } }],
+        );
         yield* serving(without, here);
       }),
     patience,

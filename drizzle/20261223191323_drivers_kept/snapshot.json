@@ -1,0 +1,230 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5395cf67-b062-4164-afad-3388a2f6eff8",
+  "prevIds": [
+    "6b47c9c5-7768-43dd-8880-187e2893a1c1"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|fk|public.customers.customers_gateway_gateways_name_fkey",
+        "n|fk|public.customers.customers_gateway_gateways_name_fkey",
+        "e|fk|public.customers.customers_gateway_gateways_name_fkey",
+        "n|con|public.customers.customers_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.customers.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ],
+      "sqlHash": "a899d22686950fed"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pay_methods"
+      ],
+      "writes": [
+        "s|fk|public.pay_methods.pay_methods_gateway_gateways_name_fkey",
+        "n|fk|public.pay_methods.pay_methods_gateway_gateways_name_fkey",
+        "e|fk|public.pay_methods.pay_methods_gateway_gateways_name_fkey",
+        "n|con|public.pay_methods.pay_methods_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.pay_methods.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ],
+      "sqlHash": "f9dc77c825dc32af"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deliveries"
+      ],
+      "writes": [
+        "s|fk|public.deliveries.deliveries_access_point_access_points_name_fkey",
+        "n|fk|public.deliveries.deliveries_access_point_access_points_name_fkey",
+        "e|fk|public.deliveries.deliveries_access_point_access_points_name_fkey",
+        "n|con|public.deliveries.deliveries_access_point_access_points_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deliveries",
+        "n|sch|public",
+        "n|tbl|public.access_points",
+        "n|sch|public",
+        "n|col|public.deliveries.access_point",
+        "n|col|public.access_points.name",
+        "e|uniqueness|public.access_points.name"
+      ],
+      "sqlHash": "97c51c722cfdbd07"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|fk|public.domains.domains_gateway_gateways_name_fkey",
+        "n|fk|public.domains.domains_gateway_gateways_name_fkey",
+        "e|fk|public.domains.domains_gateway_gateways_name_fkey",
+        "n|con|public.domains.domains_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.domains.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ],
+      "sqlHash": "e0b384560576f4af"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|fk|public.invoices.invoices_gateway_gateways_name_fkey",
+        "n|fk|public.invoices.invoices_gateway_gateways_name_fkey",
+        "e|fk|public.invoices.invoices_gateway_gateways_name_fkey",
+        "n|con|public.invoices.invoices_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.invoices.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ],
+      "sqlHash": "e9f78592159a5987"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|fk|public.services.services_gateway_gateways_name_fkey",
+        "n|fk|public.services.services_gateway_gateways_name_fkey",
+        "e|fk|public.services.services_gateway_gateways_name_fkey",
+        "n|con|public.services.services_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.services.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ],
+      "sqlHash": "263f80975a9572e3"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ways"
+      ],
+      "writes": [
+        "s|fk|public.ways.ways_gateway_gateways_name_fkey",
+        "n|fk|public.ways.ways_gateway_gateways_name_fkey",
+        "e|fk|public.ways.ways_gateway_gateways_name_fkey",
+        "n|con|public.ways.ways_gateway_gateways_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public",
+        "n|tbl|public.gateways",
+        "n|sch|public",
+        "n|col|public.ways.gateway",
+        "n|col|public.gateways.name",
+        "e|uniqueness|public.gateways.name"
+      ],
+      "sqlHash": "21905dc6c6fc1ba2"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"customers\",\"customers_gateway_gateways_name_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"pay_methods\",\"pay_methods_gateway_gateways_name_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"deliveries\",\"deliveries_access_point_access_points_name_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"domains\",\"domains_gateway_gateways_name_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invoices\",\"invoices_gateway_gateways_name_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"services\",\"services_gateway_gateways_name_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"ways\",\"ways_gateway_gateways_name_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    }
+  ]
+}

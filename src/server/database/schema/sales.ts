@@ -269,7 +269,7 @@ export const invoices = snakeCase.table(
     /** How it is paid, which decides who is charged. Without one, as the customer likes. */
     gateway: text()
       .$type<GatewayName>()
-      .references(() => gateways.name, { onDelete: "set null" }),
+      .references(() => gateways.name),
     notes: text().notNull().default(""),
     /** The one that took its place. */
     replacedById: uuid()
@@ -398,7 +398,7 @@ export const services = snakeCase.table(
     /** How its renewals are paid, which decides who is charged. Without one, as the customer likes. */
     gateway: text()
       .$type<GatewayName>()
-      .references(() => gateways.name, { onDelete: "set null" }),
+      .references(() => gateways.name),
     /** What was chosen for the options of the product. A trigger keeps the values it names from being deleted. */
     choices: json(Choices).notNull(),
     /** What the module keeps. */
@@ -627,7 +627,7 @@ export const domains = snakeCase.table(
     /** How its customer likes to pay for it. Each invoice still leaves the choice. */
     gateway: text()
       .$type<GatewayName>()
-      .references(() => gateways.name, { onDelete: "set null" }),
+      .references(() => gateways.name),
     authCode: bytes(),
     /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
     premium: json(PremiumCosts),
@@ -1040,7 +1040,7 @@ export const ways = snakeCase.table("ways", {
   gateway: text()
     .$type<GatewayName>()
     .primaryKey()
-    .references(() => gateways.name, { onDelete: "cascade" }),
+    .references(() => gateways.name),
   /** The name that customers read instead of the usual one, in each language that has one. */
   name: json(TranslatedNotes).notNull().default({}),
   position: integer().notNull().default(0),

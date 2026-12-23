@@ -84,8 +84,9 @@ do is read from the driver, and its settings from its schema.
 
 The database knows them as well. `wsctl migrate` writes the panels, registrars, payment providers and access points that the
 plugins bring into a table for each kind (`plugins/Enrolment.ts`), and servers, products, extensions, domains and payment
-methods refer to those. So no record that wsctl still has to act upon can name a driver that is not there, and a plugin
-[cannot go](plugins.md#on-off-and-gone) while one does. What is history, such as a payment or a call, keeps the name alone.
+methods refer to those. So no record that wsctl still has to act upon can name a driver that is not there. Nothing goes with
+a driver by itself either: a plugin [cannot go](plugins.md#on-off-and-gone) before somebody has decided what becomes of all that
+names one. What is history, such as a payment or a call, keeps the name alone.
 
 ## Rules in the database
 

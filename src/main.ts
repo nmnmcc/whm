@@ -168,7 +168,7 @@ const install = Command.make(
   },
   ({ email, name, ...company }) =>
     Effect.gen(function* () {
-      yield* Versions.upgrade;
+      yield* Versions.upgrade([]);
       const admin = { name, email, password: yield* newPassword };
       const isNew = Option.isSome(
         yield* Installations.install(Installation.make({ ...company, companyAddress: null, admin })),

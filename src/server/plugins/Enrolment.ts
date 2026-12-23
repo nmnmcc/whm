@@ -2,9 +2,11 @@
  * Has the database know the drivers that the plugins bring, and no others.
  * What wsctl acts upon refers to them, so no record names a driver that is not
  * there. One that is still needed cannot go: whoever removes a plugin moves
- * what it serves elsewhere and switches its modules off before that.
+ * what it serves elsewhere and switches its modules off before that. And as a
+ * plugin can also be gone by mistake, what is kept of its modules, such as the
+ * payment methods of customers, is forgotten only when somebody says so.
  */
-import { Array, Data, Effect, Option, Schema, Struct } from "effect";
+import { Array, Data, Effect, Schema, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { type ModuleKind, ModuleName } from "#domain/Modules";
@@ -61,10 +63,17 @@ const differing = Effect.fnUntraced(function* (plugins: ReadonlyArray<Checked>) 
   return { added: Array.flatMap(each, Struct.get("added")), gone: Array.flatMap(each, Struct.get("gone")) };
 });
 
-/** Drivers that are gone and still needed. Whoever removed their plugins has to put them back first. */
-export class StillNeeded extends Data.TaggedError("StillNeeded")<{ readonly message: string }> {}
+/** The drivers cannot be enrolled before somebody has done or decided what the message says. */
+export class NotEnrolled extends Data.TaggedError("NotEnrolled")<{ readonly message: string }> {}
 
-const Needs = Schema.Array(Schema.Struct({ what: Schema.String, times: Schema.Int }));
+const Counts = Schema.Array(Schema.Struct({ what: Schema.String, times: Schema.Int }));
+
+/** What there is, and how often. */
+const counted = (counts: typeof Counts.Type) =>
+  Array.map(
+    Array.filter(counts, ({ times }) => times > 0),
+    ({ times, what }) => `${what}: ${times}`,
+  );
 
 /** What a driver that is gone would still have to do. */
 const needsOf = Effect.fnUntraced(function* ({ kind, name, plugin }: Driver) {
@@ -72,70 +81,163 @@ const needsOf = Effect.fnUntraced(function* ({ kind, name, plugin }: Driver) {
   const open = sql.in("status", OpenDomainStatus.literals);
   const records = {
     panel: sql`
-      SELECT 'servers' AS what, count(*)::int AS times FROM servers WHERE module = ${name}
-      UNION ALL SELECT 'products', count(*)::int FROM products WHERE module = ${name}`,
+      SELECT 'servers that need it' AS what, count(*)::int AS times FROM servers WHERE module = ${name}
+      UNION ALL SELECT 'products that need it', count(*)::int FROM products WHERE module = ${name}`,
     registrar: sql`
-      SELECT 'extensions' AS what, count(*)::int AS times FROM tlds WHERE registrar = ${name}
-      UNION ALL SELECT 'domains', count(*)::int FROM domains WHERE ${name} IN (registrar, ordered_from) AND ${open}`,
+      SELECT 'extensions that need it' AS what, count(*)::int AS times FROM tlds WHERE registrar = ${name}
+      UNION ALL SELECT 'domains that need it', count(*)::int FROM domains
+      WHERE ${name} IN (registrar, ordered_from) AND ${open}`,
     gateway: sql`SELECT '' AS what, 0 AS times`,
     accessPoint: sql`
-      SELECT 'documents on their way' AS what, count(*)::int AS times FROM deliveries
+      SELECT 'documents on their way that need it' AS what, count(*)::int AS times FROM deliveries
       WHERE access_point = ${name} AND state = 'transit'`,
   } satisfies Record<Kind, unknown>;
-  const found = yield* Effect.flatMap(records[kind], Schema.decodeUnknownEffect(Needs));
+  const found = yield* Effect.flatMap(records[kind], Schema.decodeUnknownEffect(Counts));
   const [on] = yield* sql`
     SELECT FROM settings WHERE key = ${`${kind}:${name}`} AND (value ->> 'enabled')::boolean
       AND NOT EXISTS (SELECT FROM settings WHERE key = ${`plugin:${plugin}`} AND NOT (value ->> 'enabled')::boolean)`;
-  return [
-    ...(on === undefined ? [] : ["it is switched on"]),
-    ...Array.map(
-      Array.filter(found, ({ times }) => times > 0),
-      ({ times, what }) => `${what} that need it: ${times}`,
-    ),
-  ];
+  return [...(on === undefined ? [] : ["it is switched on"]), ...counted(found)];
 });
 
-const complaintAbout = (driver: Driver) =>
-  Effect.map(needsOf(driver), (needs) =>
-    Array.isReadonlyArrayEmpty(needs)
-      ? Option.none()
-      : Option.some(`  the ${called[driver.kind]} ${driver.name} of ${driver.plugin} (${Array.join(needs, ", ")})`),
+/** Where records name a driver that they can do without. */
+interface Mention {
+  readonly table: string;
+  readonly column: string;
+  readonly what: string;
+  /** Whether the record is of no use without the driver, so that it goes as a whole. */
+  readonly isWhole: boolean;
+}
+
+/** Nothing can do without its panel, so there are none of these. */
+const mentions = {
+  registrar: [
+    { table: "domains", column: "registrar", what: "domains that it has or had", isWhole: false },
+    { table: "domains", column: "ordered_from", what: "domains that were ordered there", isWhole: false },
+  ],
+  gateway: [
+    { table: "pay_methods", column: "gateway", what: "payment methods that customers keep", isWhole: true },
+    { table: "ways", column: "gateway", what: "settings of how customers see it", isWhole: true },
+    { table: "customers", column: "gateway", what: "customers who chose it", isWhole: false },
+    { table: "services", column: "gateway", what: "services that are paid with it", isWhole: false },
+    { table: "domains", column: "gateway", what: "domains that are paid with it", isWhole: false },
+    { table: "invoices", column: "gateway", what: "invoices that are paid with it", isWhole: false },
+  ],
+  accessPoint: [
+    { table: "deliveries", column: "access_point", what: "documents that were handed to it", isWhole: false },
+  ],
+} satisfies Partial<Record<Kind, ReadonlyArray<Mention>>>;
+
+/** A driver of which something can be forgotten. */
+interface Forgettable extends Driver {
+  readonly kind: keyof typeof mentions;
+}
+const isForgettable = (driver: Driver): driver is Forgettable => driver.kind !== "panel";
+
+/** What would be lost with a driver. */
+const keptOf = Effect.fnUntraced(function* ({ kind, name }: Forgettable) {
+  const sql = yield* SqlClient.SqlClient;
+  const found = yield* Effect.forEach(mentions[kind], ({ column, table, what }) =>
+    Effect.flatMap(
+      sql`SELECT ${what}::text AS what, count(*)::int AS times FROM ${sql(table)} WHERE ${sql(column)} = ${name}`,
+      Schema.decodeUnknownEffect(Counts),
+    ),
+  );
+  return counted(Array.flatten(found));
+});
+
+/** Has no record name a driver any more. */
+const forget = Effect.fnUntraced(function* ({ kind, name }: Forgettable) {
+  const sql = yield* SqlClient.SqlClient;
+  yield* Effect.forEach(
+    mentions[kind],
+    ({ column, isWhole, table }) => {
+      const those = sql`${sql(column)} = ${name}`;
+      return isWhole
+        ? sql`DELETE FROM ${sql(table)} WHERE ${those}`
+        : sql`UPDATE ${sql(table)} SET ${sql(column)} = NULL WHERE ${those}`;
+    },
+    { discard: true },
+  );
+});
+
+/** Lines about those drivers of which there is something to say. */
+const linesOn = <D extends Driver, E, R>(
+  drivers: ReadonlyArray<D>,
+  said: (driver: D) => Effect.Effect<ReadonlyArray<string>, E, R>,
+) =>
+  Effect.map(
+    Effect.forEach(drivers, (driver) => Effect.map(said(driver), (all) => ({ driver, all }))),
+    (each) =>
+      Array.map(
+        Array.filter(each, ({ all }) => Array.isReadonlyArrayNonEmpty(all)),
+        ({ all, driver }) => ({
+          name: driver.name,
+          line: `  the ${called[driver.kind]} ${driver.name} of ${driver.plugin} (${Array.join(all, ", ")})`,
+        }),
+      ),
   );
 
-/** Refuses to let drivers go that something needs. */
-const unneeded = Effect.fnUntraced(function* (gone: ReadonlyArray<Driver>) {
-  const complaints = Array.getSomes(yield* Effect.forEach(gone, complaintAbout));
-  return Array.isReadonlyArrayEmpty(complaints)
-    ? undefined
-    : yield* new StillNeeded({
-        message: Array.join(
-          [
-            "Plugins are gone whose modules are still needed:",
-            ...complaints,
-            "Install them again. Then move what needs these modules elsewhere and switch them off, before you remove them.",
-          ],
-          "\n",
-        ),
-      });
+/**
+ * Refuses to let drivers go that something needs, and those of which something is kept, unless they are named. Answers
+ * the ones to forget.
+ */
+const dispensable = Effect.fnUntraced(function* (gone: ReadonlyArray<Driver>, named: ReadonlyArray<string>) {
+  const forgettable = Array.filter(gone, isForgettable);
+  const forgotten = Array.filter(forgettable, ({ name }) => Array.contains(named, name));
+  const strange = Array.difference(named, Array.map(forgotten, Struct.get("name")));
+  const needed = yield* linesOn(gone, needsOf);
+  const kept = yield* linesOn(Array.difference(forgettable, forgotten), keptOf);
+  const complaints = [
+    ...(Array.isReadonlyArrayEmpty(strange)
+      ? []
+      : [
+          `Nothing can be forgotten of ${Array.join(strange, ", ")}: only what is kept of modules whose plugins are gone.`,
+        ]),
+    ...(Array.isReadonlyArrayEmpty(needed)
+      ? []
+      : [
+          "Plugins are gone whose modules are still needed:",
+          ...Array.map(needed, Struct.get("line")),
+          "Install them again. Then move what needs these modules elsewhere and switch them off, before you remove them.",
+        ]),
+    ...(Array.isReadonlyArrayEmpty(kept)
+      ? []
+      : [
+          "Plugins are gone, and what is kept of their modules would be lost for good:",
+          ...Array.map(kept, Struct.get("line")),
+          `Install them again, or have this forgotten: wsctl migrate ${Array.join(
+            Array.map(kept, ({ name }) => `--forget ${name}`),
+            " ",
+          )}`,
+        ]),
+  ];
+  if (Array.isReadonlyArrayNonEmpty(complaints)) {
+    return yield* new NotEnrolled({ message: Array.join(complaints, "\n") });
+  }
+  return forgotten;
 });
 
-/** Has the database know just the drivers that there are, as a part of a transaction. */
-export const run = Effect.fn("Enrolment.run")(function* (candidates: ReadonlyArray<Candidate>) {
+/**
+ * Has the database know just the drivers that there are, as a part of a
+ * transaction. It forgets what is kept of those that are gone and named, and
+ * answers which these were.
+ */
+export const run = Effect.fn("Enrolment.run")(function* (
+  candidates: ReadonlyArray<Candidate>,
+  named: ReadonlyArray<string> = [],
+) {
   const sql = yield* SqlClient.SqlClient;
   const { added, gone } = yield* differing(yield* loadable(candidates));
-  yield* unneeded(gone);
+  const forgotten = yield* dispensable(gone, named);
+  yield* Effect.forEach(forgotten, forget, { discard: true });
   for (const { kind, name } of gone) {
-    if (kind === "registrar") {
-      // Domains that have ended stay in the records, and nobody is asked about them any more.
-      yield* sql`UPDATE domains SET registrar = NULLIF(registrar, ${name}), ordered_from = NULLIF(ordered_from, ${name})
-        WHERE ${name} IN (registrar, ordered_from)`;
-    }
     yield* sql`DELETE FROM ${sql(tables[kind])} WHERE name = ${name}`;
   }
   for (const { kind, name, plugin } of added) {
     yield* sql`INSERT INTO ${sql(tables[kind])} (name, plugin) VALUES (${name}, ${plugin})
       ON CONFLICT (name) DO UPDATE SET plugin = excluded.plugin`;
   }
+  return forgotten;
 }, Effect.orDie);
 
 /** The drivers that the tables lack or have too many. They wait for that as tables wait for their migrations. */
