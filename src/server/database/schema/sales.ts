@@ -765,7 +765,6 @@ export const creditedItems = snakeCase.table(
   (t) => [primaryKey({ columns: [t.correctionId, t.itemId] }), index().on(t.itemId)],
 );
 
-/** A line of a bill. Its kind says which of the things it may name it pays for. */
 /** Something that staff want to be paid for and that is no service. */
 export const billables = snakeCase.table(
   "billables",
@@ -790,6 +789,7 @@ export const billables = snakeCase.table(
   ],
 );
 
+/** A line of a bill. Its kind says which of the things it may name it pays for. */
 export const invoiceItems = snakeCase.table(
   "invoice_items",
   {
@@ -898,7 +898,11 @@ export const transactions = snakeCase.table(
     strikeOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
-    /** Whether another one takes it out of the books. A trigger keeps this. */
+    /** The payment that it puts back into the books after it was taken out, as a dispute was won after all. */
+    restoreOf: uuid()
+      .$type<TransactionId>()
+      .references((): AnyPgColumn => transactions.id),
+    /** Whether another one takes it out of the books, or undoes that it takes one out. A trigger keeps this. */
     isStruck: boolean().notNull().default(false),
     note: text().notNull().default(""),
     /** What the processor took or gave back, if it was another currency than the customer's. */
@@ -924,13 +928,18 @@ export const transactions = snakeCase.table(
     // Whoever has noted something wrong can note it again under the same name.
     uniqueIndex("transactions_reference_taken")
       .on(t.gateway, t.reference)
-      .where(sql`${t.strikeOf} is null and (${t.adminId} is null or not ${t.isStruck})`),
+      .where(sql`${t.strikeOf} is null and ${t.restoreOf} is null and (${t.adminId} is null or not ${t.isStruck})`),
     index().on(t.customerId, t.id),
     index().on(t.refundOf),
-    uniqueIndex("transactions_struck_once").on(t.strikeOf),
+    index().on(t.strikeOf),
+    uniqueIndex("transactions_struck_once")
+      .on(t.strikeOf)
+      .where(sql`not ${t.isStruck}`),
+    index().on(t.restoreOf),
     index().on(t.paidOn),
     check("transactions_amount", sql`${t.amount} <> 0 and (${t.refundOf} is null or ${t.amount} < 0)`),
-    check("transactions_kind", sql`${t.refundOf} is null or ${t.strikeOf} is null`),
+    check("transactions_kind", sql`num_nonnulls(${t.refundOf}, ${t.strikeOf}, ${t.restoreOf}) <= 1`),
+    check("transactions_restore", sql`${t.restoreOf} is null or ${t.amount} > 0`),
   ],
 );
 
@@ -1003,6 +1012,10 @@ export const disputes = snakeCase.table(
     reason: text().notNull(),
     state: disputeState().notNull(),
     dueBy: instant(),
+    /** When the provider told the latest of it. What it told before that changes nothing. */
+    toldAt: instant()
+      .notNull()
+      .default(sql`now()`),
     /** What was written for the bank. */
     evidence: json(Evidence),
     submittedAt: instant(),
@@ -1138,6 +1151,8 @@ export const quotes = snakeCase.table(
     number: text().notNull(),
     subject: text().notNull(),
     stage: quoteStage().notNull().default("draft"),
+    /** Goes up with each change of what it says. Whoever accepts the quote has read this one. */
+    version: integer().notNull().default(1),
     validUntil: day().notNull(),
     introduction: text().notNull().default(""),
     notes: text().notNull().default(""),
@@ -1235,7 +1250,11 @@ export const referrals = snakeCase.table(
   (t) => [unique().on(t.serviceId), index().on(t.affiliateId)],
 );
 
-/** What an affiliate earned with a payment for a referral. */
+/**
+ * What an affiliate earned with an invoice for a referral. The database works
+ * out the amount: the share that is left of what was billed when it was
+ * earned, and nothing while the invoice is not paid.
+ */
 export const commissions = snakeCase.table(
   "commissions",
   {
@@ -1252,9 +1271,14 @@ export const commissions = snakeCase.table(
       .$type<InvoiceId>()
       .notNull()
       .references(() => invoices.id),
-    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    maturesOn: day().notNull(),
-    /** Staff have taken it back, for example because the customer got the money back. */
+    /** What it was at first. */
+    earned: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** What was billed for the service then, in the currency of its customer. One that is fixed depends on none. */
+    price: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    /** The day from which it can be paid out, or none while the payment of the invoice is taken back. */
+    maturesOn: day(),
+    /** Staff have taken it back, whatever was paid. */
     reversed: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
@@ -1263,7 +1287,9 @@ export const commissions = snakeCase.table(
   (t) => [
     unique().on(t.referralId, t.invoiceId),
     index().on(t.affiliateId),
-    check("commissions_amount", sql`${t.amount} > 0`),
+    index().on(t.invoiceId),
+    check("commissions_amount", sql`${t.earned} > 0 and ${t.amount} between 0 and ${t.earned}`),
+    check("commissions_price", sql`${t.price} > 0`),
   ],
 );
 

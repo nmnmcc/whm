@@ -441,8 +441,8 @@ told, only the note is yours. The amount is final: **Take out of the books**, an
 same form once more.
 
 A payment in another currency than that of the account is not booked, unless wsctl asked for it [in that
-currency](#payments-in-another-currency). It is written down in **Reports → Module calls** as `booking`, as the money has
-moved all the same.
+currency](#payments-in-another-currency). As the money has moved all the same, it is [kept for the staff to
+decide](integrations.md#payment-providers).
 
 ### What waits for a customer
 
@@ -631,13 +631,16 @@ A service is suspended when
 - neither the customer nor the group is marked as **Never suspended for not paying**, nor the service as **Never suspend it
   for not paying**, or with a day until which it is not suspended.
 
+What has no time of its own counts from the day by which its invoice is due: a service that is paid for once, and a change of
+plan that was made and whose payment [was taken back](#what-comes-back-with-a-payment). The service is suspended for either.
+
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
 lifted by staff. An overdue notice says how many days the invoice is late, which notice it is, and on which day the first
 service on it is suspended, if one will be. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
 **Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due
-date**. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
+date**, or after that day of the invoice. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
 the suspension.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
@@ -815,9 +818,24 @@ What a refund does to the invoice depends on what was paid:
 **A refund ends nothing**: the service goes on until you end it.
 
 A payment that was none, such as one that was entered at the wrong invoice or that the bank has called back, is not a refund.
-**Take out of the books** on the page of the transaction books it out again, and its invoices are unpaid as they were before. The
-time that they were for counts as unpaid, and credit that came of it is taken back. What staff entered by mistake disappears from
-the reports of its day. What a payment provider told counts as gone today.
+**Take out of the books** on the page of the transaction books it out again, and its invoices are unpaid as they were before.
+Credit that came of it is taken back. What staff entered by mistake disappears from the reports of its day. What a payment
+provider told counts as gone today.
+
+### What comes back with a payment
+
+With a payment that is taken out of the books, wsctl takes back what the payment brought:
+
+| What was paid for           | What becomes of it                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| Time of a service or domain | It is due again from the day on which it began. A paid instalment is open again.     |
+| A service that is paid once | It goes on, and is suspended if its invoice stays unpaid.                            |
+| A change of plan or options | It stays as it was made, and the service is suspended if its invoice stays unpaid.   |
+| An extra of a domain        | It is switched off until it is paid.                                                 |
+| What a debit note asked for | It is owed again. What the invoice was for stays, as long as the rest of it is paid. |
+
+If the invoice is paid after all, everything goes on as before, and nothing is given or billed twice. Until a change of plan is
+paid for, the plan cannot be changed again. If you give the change away with a credit note, the service runs again.
 
 ## Disputes and payments taken back
 
@@ -835,13 +853,19 @@ mails about **Disputed payments** hear of each new one.
 When a dispute at Stripe is lost, the money has gone back, and wsctl takes the payment out of the books as described above,
 with the fee that Stripe kept for the dispute. The invoices are owed again from that day, the time that they were for is unpaid,
 and the services follow your rules for unpaid invoices, so they are suspended unless the customer pays again. If part of the
-payment went back before, or the customer took back only a part, wsctl leaves the payment as it is and says so on the
-dispute; staff decide on the page of the payment. When PayPal decides for the customer, it pays them back with a refund,
+payment went back before, the customer took back only a part, or has spent the credit that came of the payment, wsctl leaves
+the payment as it is and says so on the dispute; staff decide on the page of the payment. When PayPal decides for the customer, it pays them back with a refund,
 which wsctl books as any other.
 
 A bank debit that fails days after Stripe or GoCardless said it was paid, or that the customer has their bank call back,
 arrives as a dispute that is lost at once. Banks give no way to answer those. Neither does Mollie for any chargeback: each
-is lost at once, and won if Mollie reverses it. Authorize.net tells nothing of chargebacks, nor of bank payments that come
+is lost at once, and won if Mollie reverses it.
+
+If a dispute is won after it was lost, the payment is back in the books from that day, and with it what it paid for. An invoice
+that was paid otherwise meanwhile leaves the money as credit. The page of the payment shows both, when it was taken out and
+when it came back.
+
+Authorize.net tells nothing of chargebacks, nor of bank payments that come
 back: when your bank takes a payment back, **Take out of the books** on the page of the payment books it out.
 
 Who sees disputes, who answers them and who gives them up are three permissions of their own: **See disputed payments**,
@@ -1230,13 +1254,29 @@ cent from those of the whole. The quote shows both amounts before it is accepted
 Staff can **Put on hold**, **Mark as not accepted** or **Withdraw** a quote that was sent, and the customer can decline it.
 Then nobody can accept it, until it is sent again. One that was accepted cannot change any more.
 
+A quote that was sent can still be changed, and changes for its reader too. If that happens while somebody has it open, they see
+the changed quote before they can accept it, so nobody accepts what they have not read.
+
 ## Affiliates
 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
-**Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
-allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
+**Commission**: a share of the price without taxes or a fixed amount, for the first payment of each service, or for renewals too
+if you allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
 themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
 each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
+
+They earn for the services of an order, and not for add-ons and domains. A link counts for 90 days in the browser in which it
+was opened, for every order in that time. If somebody has followed several, the last one counts.
+
+A commission follows its payment:
+
+- If the customer gets a part back, by a refund or a credit note, the same part of a share goes back. A fixed commission stays
+  whole until nothing is left of the price.
+- If the payment turns out to be none, such as after a lost dispute, the commission is gone. If the customer pays after all, or
+  the dispute is won, it is back, and the waiting begins anew.
+- What was paid out already is made up for by the next commissions. Until then the affiliate is in the minus.
+
+Staff can also take a commission back with **Take back**, or end its waiting with **Approve**.
 
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the

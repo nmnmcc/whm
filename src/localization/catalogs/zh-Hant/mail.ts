@@ -455,6 +455,21 @@ export const mail: Messages["mail"] = {
         "爭議詳情：\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "爭議已有結果：{{customer}} 的 {{amount}}",
+      body: paragraphs(
+        "{{customer}} 對透過 {{provider}} 的付款 {{payment}} 中的 {{amount}} 提出的爭議已有結果。",
+        "{{event}}",
+        "爭議詳情：\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "退款失敗：{{customer}}",
+      body: paragraphs(
+        "{{customer}} 未收到一筆退款：{{event}}",
+        "相關入帳會保留，直到您處理為止。付款詳情：\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "{{customer}} 的電子帳單：{{event}}",
       body: paragraphs(
@@ -511,6 +526,7 @@ export const mail: Messages["mail"] = {
     see_invoice: "查看帳單",
     see_notes: "查看備註",
     see_order: "開啟訂單",
+    see_payment: "開啟付款",
     see_pay_methods: "查看付款方式",
     see_project: "查看專案",
     see_quote: "查看報價單",

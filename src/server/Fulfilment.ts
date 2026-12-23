@@ -1,5 +1,5 @@
-/** What happens when an invoice is paid, and when that turns out not to be so. */
-import { Array, Effect, HashSet, Layer, Predicate, Result } from "effect";
+/** What a paid invoice changes besides the books, and what becomes of that when its payment turns out to be none. */
+import { Array, Effect, Layer, Result } from "effect";
 
 import * as Acceptance from "./Acceptance.ts";
 import * as Affiliates from "./Affiliates.ts";
@@ -14,52 +14,81 @@ import { auditAccount } from "./Operation.ts";
 import * as Services from "./Services.ts";
 import * as Upgrades from "./Upgrades.ts";
 
-/** The records of one kind that lines name, each once. */
-const named = <K extends "domainExtraId" | "domainId" | "serviceId">(items: ReadonlyArray<Item>, key: K) =>
-  HashSet.fromIterable(Array.filterMap(items, (item) => Result.fromNullishOr(item[key], () => undefined)));
+type Step<A extends ReadonlyArray<unknown>> = (
+  ...about: A
+) => ReturnType<(typeof Ledger.Delivery)["Service"]["deliver"]>;
 
-const deliver = Effect.fn("Fulfilment.deliver")(function* (invoice: Ledger.Invoice) {
-  const { read } = yield* Database;
-  const items = Corrections.billedOf(invoice);
-  const services = named(items, "serviceId");
-  yield* Effect.forEach(services, Services.paid, { discard: true });
-  yield* Affiliates.earnFrom(invoice, Array.fromIterable(services));
-  yield* Effect.forEach(named(items, "domainId"), Domains.paid, { discard: true });
-  // How long an extra is paid for depends on its domain.
-  yield* Effect.forEach(named(items, "domainExtraId"), DomainExtras.paid, { discard: true });
-  yield* Effect.forEach(
-    items,
-    ({ upgradeId, periodStart, periodEnd }) =>
-      Predicate.isNull(upgradeId)
-        ? Effect.void
-        : Upgrades.apply(
-            upgradeId,
-            Predicate.isNull(periodStart) || Predicate.isNull(periodEnd)
-              ? undefined
-              : { start: periodStart, end: periodEnd },
+/**
+ * Something that a payment brings. Nothing is brought without a word on how it
+ * is taken back, so that a payment that is taken out of the books and one that
+ * never came leave the same behind.
+ */
+interface Consequence<A extends ReadonlyArray<unknown>> {
+  readonly bring: Step<A>;
+  readonly takeBack: Step<A>;
+}
+
+/** What stays although nobody has paid for it, because it cannot be undone and is owed for as long as its line is. */
+const stays = () => Effect.void;
+
+/** What becomes of each record that the lines of an invoice name in some column, with those lines. */
+const each = <K extends "domainExtraId" | "domainId" | "serviceId" | "upgradeId">(
+  key: K,
+  { bring, takeBack }: Consequence<[id: NonNullable<Item[K]>, lines: ReadonlyArray<Item>, invoice: Ledger.Invoice]>,
+): Consequence<[Ledger.Invoice]> => {
+  const all =
+    (step: typeof bring): Step<[Ledger.Invoice]> =>
+    (invoice) => {
+      const items = Corrections.billedOf(invoice);
+      const ids = Array.dedupe(Array.filterMap(items, (item) => Result.fromNullishOr(item[key], () => undefined)));
+      return Effect.forEach(
+        ids,
+        (id) =>
+          step(
+            id,
+            Array.filter(items, (item) => item[key] === id),
+            invoice,
           ),
-    { discard: true },
-  );
-  const orders = yield* read.query.orders.findMany({ where: { invoiceId: invoice.id }, columns: { id: true } });
-  yield* Effect.forEach(orders, ({ id }) => Acceptance.paid(id), { discard: true });
-  yield* auditAccount({ _tag: "InvoicePaid", ...Ledger.reference(invoice) });
-  if (invoice.payable > 0) yield* mailCustomer(invoice.customerId, { _tag: "InvoicePaid", invoiceId: invoice.id });
-});
+        { discard: true },
+      );
+    };
+  return { bring: all(bring), takeBack: all(takeBack) };
+};
 
-const retract = Effect.fn("Fulfilment.retract")(function* (invoice: Ledger.Invoice) {
-  const items = Array.filter(Corrections.billedOf(invoice), ({ kind }) => kind !== "promo" && kind !== "setup");
-  const linesOf = <K extends "domainId" | "serviceId">(key: K, id: Item[K]) =>
-    Array.filter(items, (item) => item[key] === id);
-  yield* Effect.forEach(
-    named(items, "serviceId"),
-    (id) => Effect.flatMap(Services.serviceFrom(id), (service) => Services.retract(service, linesOf("serviceId", id))),
-    { discard: true },
-  );
-  yield* Effect.forEach(
-    named(items, "domainId"),
-    (id) => Effect.flatMap(Domains.domainFrom(id), (domain) => Domains.retract(domain, linesOf("domainId", id))),
-    { discard: true },
-  );
-});
+/** In the order in which they are brought. They are taken back in the opposite one. */
+const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
+  each("serviceId", { bring: Services.paid, takeBack: Services.retract }),
+  each("serviceId", {
+    bring: (id, _, invoice) => Affiliates.earn(invoice, id),
+    takeBack: (id, _, invoice) => Affiliates.forfeit(invoice, id),
+  }),
+  each("domainId", { bring: Domains.paid, takeBack: Domains.retract }),
+  // How long an extra is paid for depends on its domain.
+  each("domainExtraId", { bring: DomainExtras.paid, takeBack: DomainExtras.retract }),
+  each("upgradeId", { bring: Upgrades.paid, takeBack: stays }),
+  {
+    bring: Effect.fnUntraced(function* ({ id: invoiceId }) {
+      const { read } = yield* Database;
+      const orders = yield* read.query.orders.findMany({ where: { invoiceId }, columns: { id: true } });
+      yield* Effect.forEach(orders, ({ id }) => Acceptance.paid(id), { discard: true });
+    }),
+    takeBack: stays,
+  },
+  {
+    bring: Effect.fnUntraced(function* (invoice) {
+      yield* auditAccount({ _tag: "InvoicePaid", ...Ledger.reference(invoice) });
+      if (invoice.payable > 0) yield* mailCustomer(invoice.customerId, { _tag: "InvoicePaid", invoiceId: invoice.id });
+    }),
+    // The ledger says itself which payment it has lost, and what is owed again is reminded of as before.
+    takeBack: stays,
+  },
+];
 
-export const layer = Layer.succeed(Ledger.Delivery, { deliver, retract });
+export const layer = Layer.succeed(Ledger.Delivery, {
+  deliver: Effect.fn("Fulfilment.deliver")((invoice) =>
+    Effect.forEach(consequences, ({ bring }) => bring(invoice), { discard: true }),
+  ),
+  retract: Effect.fn("Fulfilment.retract")((invoice) =>
+    Effect.forEach(Array.reverse(consequences), ({ takeBack }) => takeBack(invoice), { discard: true }),
+  ),
+});

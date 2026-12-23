@@ -10,7 +10,7 @@
  * Nothing else writes entries.
  */
 import { eq } from "drizzle-orm";
-import { Array, Context, Effect, Option, pipe, Struct } from "effect";
+import { Array, Context, Effect, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type CalendarDate, max } from "#domain/CalendarDate";
@@ -19,6 +19,7 @@ import type { CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
 import type { InvoiceId, TransactionId } from "#domain/Ids";
 import { inDecimals, type Money } from "#domain/Money";
+import * as Tax from "#domain/Tax";
 import type { CountryCode, CurrencyCode } from "#domain/Text";
 
 import { Actor, adminId } from "./Actor.ts";
@@ -83,7 +84,7 @@ export class Delivery extends Context.Service<
   {
     /** Gives a customer what a paid invoice was for. One that is paid for the second time gives nothing twice. */
     readonly deliver: Delivering;
-    /** Makes the time that an invoice was for due again, as its payment turned out to be none. */
+    /** Takes back what a paid invoice has given, as its payment turned out to be none. */
     readonly retract: Delivering;
   }
 >()("wsctl/server/Delivery") {}
@@ -250,11 +251,19 @@ export const reopen = Effect.fn("Ledger.reopen")(function* (invoice: Invoice, du
   return yield* extend(invoice, due);
 });
 
+/** Money that moved by itself, and neither pays back another nor takes it out of the books or puts it back. */
+export const byItself = {
+  refundOf: { isNull: true },
+  strikeOf: { isNull: true },
+  restoreOf: { isNull: true },
+} as const;
+
 /** The entry of a gateway under some name, which is one at most, as the database sees to. */
 export const called = (gateway: string, name: string) => ({
   gateway,
   reference: name,
   strikeOf: { isNull: true as const },
+  restoreOf: { isNull: true as const },
   OR: [{ adminId: { isNull: true as const } }, { isStruck: false }],
 });
 
@@ -373,7 +382,11 @@ const enter = Effect.fn("Ledger.enter")(function* ({
   reference: name,
   taken,
   ...entry
-}: Payment & { readonly refundOf?: TransactionId; readonly strikeOf?: TransactionId }) {
+}: Payment & {
+  readonly refundOf?: TransactionId;
+  readonly strikeOf?: TransactionId;
+  readonly restoreOf?: TransactionId;
+}) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
@@ -429,6 +442,13 @@ export const receive = Effect.fn("Ledger.receive")(function* (invoice: Invoice, 
   return true;
 });
 
+/** Has what no invoice got of some money become credit, or only notes it. */
+const keepRest = Effect.fnUntraced(function* (entered: Transaction, rest: Amount.Amount, asCredit: boolean) {
+  const { gateway, reference: name } = entered;
+  yield* auditAccount({ _tag: "MoneyReceived", amount: yield* accountMoney(rest), gateway, reference: name });
+  if (asCredit) yield* grant(rest, { _tag: "Received", payment: name }, entered.id);
+});
+
 /**
  * Books a payment for several invoices, or for none. Each gets what there is
  * left to pay for it, one after the other, until the money is used up. The
@@ -451,16 +471,7 @@ export const distribute = Effect.fn("Ledger.distribute")(function* (
     yield* give(entered, invoice, part);
     rest = Amount.subtract(rest, part);
   }
-  if (rest > 0) {
-    const { gateway } = entered;
-    yield* auditAccount({
-      _tag: "MoneyReceived",
-      amount: yield* accountMoney(rest),
-      gateway,
-      reference: entered.reference,
-    });
-    if (asCredit) yield* grant(rest, { _tag: "Received", payment: entered.reference }, entered.id);
-  }
+  if (rest > 0) yield* keepRest(entered, rest, asCredit);
   return Option.some(entered.id);
 });
 
@@ -636,6 +647,25 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
 });
 
 /**
+ * What has to be paid of an invoice for what it delivers. What debit notes add
+ * delivers nothing, so what was delivered stays if only that is unpaid.
+ */
+const deliveredFor = (invoice: Invoice): Amount.Amount => {
+  const policy = Corrections.policyOf(invoice);
+  const added = Array.map(invoice.corrections, ({ id }) =>
+    Tax.compute(
+      policy,
+      pipe(
+        Corrections.billedOf(invoice),
+        Array.filter(({ correctionId }) => correctionId === id),
+        Array.map((item) => ({ amount: restOf(item), taxable: item.taxable })),
+      ),
+    ),
+  );
+  return Amount.subtract(invoice.payable, Amount.sumAll(Array.map(added, Struct.get("total"))));
+};
+
+/**
  * Takes from an invoice what it got of a payment that never was one. If it
  * was paid, the customer owes it again.
  */
@@ -660,14 +690,18 @@ const retake = Effect.fnUntraced(function* (
     reference: payment.reference,
   });
   const struck = yield* again(whole);
-  if (struck.status !== "paid" || balanceOf(struck) <= 0) return yield* settle(struck, "Overpaid");
-  yield* writer
-    .update(tables.invoices)
-    .set({ status: "unpaid", paidOn: null })
-    .where(eq(tables.invoices.id, struck.id));
-  const { retract } = yield* Delivery;
-  yield* retract(struck);
-  return yield* reopen(struck, max(struck.dueOn, today));
+  const isDelivered = Predicate.isNotNull(struck.paidOn);
+  if (!isDelivered || balanceOf(struck) <= 0) return yield* settle(struck, "Overpaid");
+  if (heldBy(struck) < deliveredFor(struck)) {
+    yield* writer
+      .update(tables.invoices)
+      .set({ status: "unpaid", paidOn: null })
+      .where(eq(tables.invoices.id, struck.id));
+    const { retract } = yield* Delivery;
+    yield* retract(struck);
+  }
+  const due = max(struck.dueOn, today);
+  return yield* struck.status === "paid" ? reopen(struck, due) : extend(struck, due);
 });
 
 /** Takes back what no invoice got of money that never moved. */
@@ -703,13 +737,36 @@ export const strike = Effect.fn("Ledger.strike")(function* (payment: Booked, fee
   return struck;
 });
 
-/** Money of the account that moved by itself, and neither pays back another nor takes it out of the books. */
+/**
+ * Puts a payment back into the books that was taken out of them, as its money
+ * has come back today. Each invoice gets again what it gave, whatever has
+ * become of it since, and what was credit is credit again.
+ */
+export const restore = Effect.fn("Ledger.restore")(function* (payment: Transaction) {
+  const writer = yield* Writer;
+  const struck = yield* known(
+    writer.query.transactions.findFirst({
+      where: { strikeOf: payment.id, isStruck: false },
+      with: { allocations: { orderBy: { invoiceId: "asc" } }, credit: { columns: { id: true } } },
+    }),
+  );
+  const amount = Amount.negate(struck.amount);
+  const { gateway, id, reference: name } = payment;
+  const back = yield* enter({ gateway, reference: name, amount, taken: takingOf(payment, amount), restoreOf: id });
+  for (const { amount: part, invoiceId } of struck.allocations) {
+    yield* give(back, yield* invoiceOf(invoiceId), Amount.negate(part));
+  }
+  const rest = Amount.sum(amount, Amount.sumAll(Array.map(struck.allocations, Struct.get("amount"))));
+  if (rest > 0) yield* keepRest(back, rest, Array.isReadonlyArrayNonEmpty(struck.credit));
+});
+
+/** Money of the account that moved by itself. */
 export const movementOf = Effect.fn("Ledger.movementOf")(function* (id: TransactionId) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   return yield* asked(
     writer.query.transactions.findFirst({
-      where: { id, customerId: customer.id, refundOf: { isNull: true }, strikeOf: { isNull: true } },
+      where: { id, customerId: customer.id, ...byItself },
       with: withShares,
     }),
   );

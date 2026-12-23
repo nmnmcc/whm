@@ -8,7 +8,22 @@
  * customer whose records cause trouble does not stop the others. What was
  * done, and what could not be, is written down each time.
  */
-import { and, count, eq, exists, inArray, isNotNull, lt, lte, ne, notInArray, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import {
   Array,
@@ -50,6 +65,7 @@ import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Erasure from "./Erasure.ts";
+import * as Failures from "./Failures.ts";
 import * as Findings from "./Findings.ts";
 import * as FollowUps from "./FollowUps.ts";
 import * as Holds from "./Holds.ts";
@@ -331,7 +347,13 @@ const missingPayments = part({
       columns: { id: true, customerId: true, hold: true },
       where: { status: "unpaid", hold: { isNotNull: true } },
     });
-    return Array.filter(waiting, ({ hold }) => hold?._tag === "Payment" && hold.until < today);
+    const late = Array.filter(waiting, ({ hold }) => hold?._tag === "Payment" && hold.until < today);
+    // One that has arrived and is not booked waits until staff have decided.
+    return yield* Effect.filter(late, ({ hold }) =>
+      hold?._tag === "Payment" && hold.gateway !== null && hold.reference !== null
+        ? Effect.map(Failures.isUnbooked(hold.gateway, hold.reference), (isThere) => !isThere)
+        : Effect.succeed(true),
+    );
   }),
   about: ({ id }) => ({ invoiceId: id }),
   act: ({ customerId, id }) => withAccount(customerId)(Holds.lapse(id)),
@@ -569,15 +591,33 @@ const endings = part({
   act: ({ id }) => provision(id, "terminateOnDay"),
 });
 
+/**
+ * What is true of a service that nobody has paid for since so many days, or for
+ * what it has besides its time (see `Services.lateSince`).
+ */
+const unpaidFor = (after: number, today: CalendarDate.CalendarDate) => {
+  const since = { lt: today, lte: CalendarDate.addDays(today, -after) };
+  const isOwed = { standing: "billed", invoice: { status: "unpaid", dueOn: since } } as const;
+  return {
+    OR: [
+      { nextDue: since },
+      { nextDue: { isNull: true }, lines: { kind: "service", ...isOwed } } as const,
+      { upgrades: { applied: true, lines: isOwed } },
+    ],
+  };
+};
+
 const suspensions = part({
   find: onlyIf(
     ({ settings }) => settings.suspendAfter,
     (after, { today }) => {
       const isLate = {
         status: { in: [...BilledServiceStatus.literals] },
-        nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) },
         overdueExempt: false,
-        OR: [{ spareUntil: { isNull: true } } as const, { spareUntil: { lt: today } } as const],
+        AND: [
+          unpaidFor(after, today),
+          { OR: [{ spareUntil: { isNull: true } } as const, { spareUntil: { lt: today } }] },
+        ],
       };
       return Database.use(({ read }) =>
         read.query.services.findMany({
@@ -610,7 +650,7 @@ const terminations = part({
         const { read } = yield* Database;
         const services = yield* read.query.services.findMany({
           columns: { id: true, suspension: true },
-          where: { status: "suspended", nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) } },
+          where: { status: "suspended", ...unpaidFor(after, today) },
         });
         // Staff decide about what staff have suspended.
         return Array.filter(services, ({ suspension }) => suspension?._tag === "Overdue");
@@ -908,7 +948,8 @@ const outdated = Effect.gen(function* () {
   const missed: ReadonlyArray<Rows> = [
     [moduleLogs, lt(moduleLogs.createdAt, old)],
     [hookDeliveries, lt(hookDeliveries.createdAt, old)],
-    [failures, lt(failures.createdAt, old)],
+    // Money that has moved and is not booked waits for a decision, however long that takes.
+    [failures, sql`${lt(failures.createdAt, old)} and ${isNull(failures.moved)}`],
     // What waits in a ticket stays until someone has decided about it.
     [
       incomingMails,

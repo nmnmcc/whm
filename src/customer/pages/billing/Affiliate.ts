@@ -97,7 +97,7 @@ const Earnings = Html.component({
                 {
                   name: own.state,
                   cell: ({ maturesOn, reversed }) =>
-                    reversed
+                    reversed || maturesOn === null
                       ? Badge(h, "quiet", own.reversed)
                       : maturesOn > today
                         ? Badge(h, "warn", own.openUntil(format.day(maturesOn)))

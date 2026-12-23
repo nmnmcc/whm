@@ -95,7 +95,8 @@ answer. If something went wrong in wsctl itself, the cause is in [the log](#watc
   away for a while,
 - or press **Dismiss** if you did it by hand or it is not needed any more.
 
-An entry that is not touched stays for as many days as **Keep the module log for** says.
+An entry that is not touched stays for as many days as **Keep the module log for** says. Money that a payment provider told
+of and that [could not be booked](integrations.md#payment-providers) stays until somebody has decided about it.
 
 ## The first page
 
@@ -287,6 +288,10 @@ spreadsheet. An export has a name, the columns that you choose and up to five fi
 there on the day it is downloaded. The columns keep the order of the page. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
 which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
+
+Drafts and pro forma invoices are no invoices yet, so that a file of invoices leaves them out and no sum contains them. For a
+file of drafts, filter by **Status**, and for one of pro forma invoices by **Pro forma invoice**. **Total** is what an
+invoice was written for, **Credit and debit notes** what changed about that since, and **Balance due** what is still to be paid.
 
 The file is written for the spreadsheet of whoever downloads it: in their language, with their decimal sign, and with a
 semicolon between the fields where the decimal sign is a comma. Days are written as 2026-12-31, which every spreadsheet reads

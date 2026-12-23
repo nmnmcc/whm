@@ -52,11 +52,10 @@ const subjectOf = ({ periodEnd, periodStart, ...item }: Invoices.Item) => ({
  */
 const giveUp = Effect.fnUntraced(function* (invoice: Ledger.Invoice, reason: string) {
   if (invoice.status === "paid") {
-    const { retract } = yield* Ledger.Delivery;
     const correctionId = yield* Corrections.creditAll(invoice, reason, "withdrawn");
     yield* Invoices.announce("CreditNoteIssued", correctionId);
     yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
-    yield* retract(invoice);
+    yield* Billing.dueAgain(Corrections.billedOf(invoice));
   } else {
     yield* Invoices.withdraw(invoice, "withdrawn", reason);
   }
@@ -78,7 +77,7 @@ const refer = Effect.fnUntraced(function* (old: ReadonlyArray<Ledger.Invoice>, i
     .selectDistinctOn([commissions.referralId], { id: commissions.id })
     .from(commissions)
     .where(inArray(commissions.invoiceId, ids))
-    .orderBy(commissions.referralId, commissions.id);
+    .orderBy(commissions.referralId, commissions.maturesOn, commissions.id);
   yield* writer.update(commissions).set({ invoiceId: id }).where(inArray(commissions.id, earned));
 });
 

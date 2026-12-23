@@ -114,7 +114,7 @@ export const Affiliate = Html.component({
                   {
                     name: own.state,
                     cell: ({ maturesOn, reversed }) =>
-                      reversed
+                      reversed || maturesOn === null
                         ? Badge(h, "quiet", own.reversed)
                         : maturesOn > today
                           ? Badge(h, "warn", own.matures(format.day(maturesOn)))
@@ -125,9 +125,11 @@ export const Affiliate = Html.component({
                     name: null,
                     cell: ({ amount, id, maturesOn, reversed }) =>
                       h.div.class("row").children(
-                        (reversed || maturesOn > today) &&
+                        maturesOn !== null &&
+                          (reversed || maturesOn > today) &&
                           ApproveButton(h, { key: id, props: { subject: id, label: own.approve, look: "plain" } }),
-                        !reversed &&
+                        maturesOn !== null &&
+                          !reversed &&
                           ReverseButton(h, {
                             key: id,
                             props: {

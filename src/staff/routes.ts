@@ -233,7 +233,6 @@ export const StaffRoute = Route.union({
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: UserFilter.fields }),
   User: Route.make("/admin/users/:id", { params: { id: UserId } }),
-  /** To one customer, or to those that are chosen there. */
   /** A mail to many, to one customer, or to that of a record which the mail is about. */
   Mailings: Route.make("/admin/mailing", {
     search: {

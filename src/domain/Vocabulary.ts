@@ -100,7 +100,7 @@ export const Counter = Schema.Literals([...DocumentKind.literals, "ticket"]);
 export type Counter = typeof Counter.Type;
 
 /** What moved money, or took a movement out of the books that never was one. */
-export const TransactionKind = Schema.Literals(["payment", "payout", "refund", "strike"]);
+export const TransactionKind = Schema.Literals(["payment", "payout", "refund", "strike", "restore"]);
 export type TransactionKind = typeof TransactionKind.Type;
 
 /** What corrects an invoice that was issued: it takes something back, or adds something. */
@@ -372,7 +372,6 @@ export const StaffNotice = Schema.Literals([
 ]);
 export type StaffNotice = typeof StaffNotice.Type;
 
-/** Who did something, for the audit log. */
 /** What someone is told about how they sign in, in case that somebody else did it. */
 export const SignInChange = Schema.Literals([
   "password",
@@ -389,6 +388,7 @@ export const SignInChange = Schema.Literals([
 ]);
 export type SignInChange = typeof SignInChange.Type;
 
+/** Who did something, for the audit log. */
 export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
 export type ActorKind = typeof ActorKind.Type;
 

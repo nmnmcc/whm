@@ -351,9 +351,6 @@ export const billing: StaffTexts["billing"] = {
     accept: "放棄",
     acceptQuestion: (amount: string) => `要放棄金額為 ${amount} 的爭議嗎？`,
     acceptConsequence: "客戶將保留這筆款項，付款將從帳簿中移除。此操作無法復原。",
-    takenBack: "付款已從帳簿中移除。它所支付的帳單需要重新付款。",
-    notTakenBack:
-      "爭議已敗訴，但由於部分款項先前已退還，或客戶只取回了一部分，付款仍在帳簿中。請在付款頁面決定如何處理。",
     evidenceTitle: "證據",
     evidence: {
       productDescription: { label: "售出的內容", hint: "服務、方案及其交付方式。" },

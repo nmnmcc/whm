@@ -213,8 +213,10 @@ export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
 });
 
 /** Takes back the time that lines were to pay for. */
-export const retract = ({ id, nextDue }: Pick<Domain, "id" | "nextDue">, lines: ReadonlyArray<Invoices.Item>) =>
-  update(id, { nextDue: Invoices.resumeAt(nextDue, lines) });
+export const retract = Effect.fn("Domains.retract")(function* (id: DomainId, lines: ReadonlyArray<Invoices.Item>) {
+  const { nextDue } = yield* domainFrom(id);
+  yield* update(id, { nextDue: Invoices.resumeAt(nextDue, lines) });
+});
 
 /** Has a domain billed again from the first day of the lines that were withdrawn. */
 export const rebill = ({ id, nextInvoice }: Pick<Domain, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>

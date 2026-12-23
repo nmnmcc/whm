@@ -41,6 +41,7 @@ const laneOf = Job.match({
   Provision: (): Lane => "work",
   Registrar: ({ work }): Lane => (work === "sync" ? "upkeep" : "work"),
   Charge: (): Lane => "work",
+  Book: (): Lane => "work",
   Forget: (): Lane => "work",
   Mail: (): Lane => "mail",
   Tell: (): Lane => "news",

@@ -5,6 +5,7 @@
 import { Array, type Redacted, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DisputeOutcome } from "./Disputes.ts";
 import {
   ActivityId,
   AffiliateId,
@@ -34,6 +35,7 @@ import {
   TicketId,
   TicketReplyId,
   TodoId,
+  TransactionId,
 } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { DeliveryState } from "./Peppol.ts";
@@ -196,6 +198,10 @@ export const Message = Schema.TaggedUnion({
   /** Goes to the addresses that a hook leads to. */
   StaffEvent: { deliveryId: HookDeliveryId },
   StaffDispute: { disputeId: DisputeId },
+  /** A dispute is over. It says what that means for the payment. */
+  StaffDisputeDecided: { disputeId: DisputeId, outcome: DisputeOutcome },
+  /** A refund that the provider took has failed after all. */
+  StaffRefundFailed: { transactionId: TransactionId, refund: Schema.String, reason: Schema.String },
   /** An e-invoice, or one of its credit and debit notes, was delivered through Peppol, or could not be. */
   StaffDelivery: { deliveryId: DeliveryId, state: DeliveryState.pick(["delivered", "failed"]) },
   /** A mail to somebody outside of the staff could not be delivered. */
@@ -231,6 +237,8 @@ export const noticeOf = {
   StaffTodo: "todos",
   StaffSummary: "summary",
   StaffDispute: "disputes",
+  StaffDisputeDecided: "disputes",
+  StaffRefundFailed: "failures",
   StaffDelivery: "einvoices",
   StaffMailReturned: "mails",
   StaffServer: "servers",
@@ -315,6 +323,8 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffSummary: "staff",
   StaffEvent: "staff",
   StaffDispute: "staff",
+  StaffDisputeDecided: "staff",
+  StaffRefundFailed: "staff",
   StaffDelivery: "staff",
   StaffMailReturned: "staff",
   StaffServer: "staff",

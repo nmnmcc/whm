@@ -333,12 +333,12 @@ export const offers = Effect.fn("Upgrades.offers")(function* (id: ServiceId) {
   return Array.getSomes(priced);
 });
 
-/** Withdraws the changes of a service that wait for payment. */
+/** Withdraws the changes of a service that wait for payment. One that was made stays, and is owed for. */
 export const withdraw = Effect.fn("Upgrades.withdraw")(function* (id: ServiceId) {
   const lines = yield* Services.unpaidLines(id);
   const { messages } = yield* accountWording;
   yield* Invoices.unbill(
-    Array.filter(lines, ({ kind }) => kind === "upgrade"),
+    Array.filter(lines, (line) => line.kind === "upgrade" && !Services.isMade(line)),
     messages.invoice.changeWithdrawn,
   );
 });
@@ -369,8 +369,8 @@ const limits = Effect.fnUntraced(function* (
   return { completesOn, ...(isFree ? { endsOn } : {}) };
 });
 
-/** Makes a change, once. */
-export const apply = Effect.fn("Upgrades.apply")(function* (id: UpgradeId, period: Cycle.Period | undefined) {
+/** Makes a change, once. Answers whether it was made only now. */
+const apply = Effect.fnUntraced(function* (id: UpgradeId, end: CalendarDate.CalendarDate | null) {
   const writer = yield* Writer;
   const { upgrades } = tables;
   const upgrade = yield* first(
@@ -380,10 +380,9 @@ export const apply = Effect.fn("Upgrades.apply")(function* (id: UpgradeId, perio
       .where(and(eq(upgrades.id, id), eq(upgrades.applied, false)))
       .returning(),
   );
-  if (upgrade === undefined) return;
+  if (upgrade === undefined) return false;
   const { serviceId, productId, cycle, quantity, choices, recurringAmount, anchorDay } = upgrade;
   const service = yield* Services.serviceFrom(serviceId);
-  const end = period?.end ?? null;
   yield* Stock.takeLast([{ productId, quantity: moreOf(service, upgrade) }]);
   yield* Services.update(serviceId, {
     productId,
@@ -398,6 +397,13 @@ export const apply = Effect.fn("Upgrades.apply")(function* (id: UpgradeId, perio
   yield* changePlan(serviceId, id);
   yield* mailCustomer(service.customerId, { _tag: "ServiceChanged", serviceId });
   yield* auditAccount({ _tag: "UpgradeApplied", ...(yield* Services.reference(service)) });
+  return true;
+});
+
+/** Makes a change that is paid for. If that was so before, its service may have been suspended for it since. */
+export const paid = Effect.fn("Upgrades.paid")(function* (id: UpgradeId, lines: ReadonlyArray<Invoices.Item>) {
+  const [line] = lines;
+  if (!(yield* apply(id, line?.periodEnd ?? null))) yield* Services.relieve(lines);
 });
 
 const describe = Effect.fnUntraced(function* (service: Services.Service, old: Pricing.Product, to: Priced) {
@@ -438,7 +444,7 @@ export const order = Effect.fn("Upgrades.order")(function* (serviceId: ServiceId
     ),
   );
   if (owed <= 0) {
-    yield* apply(id, period);
+    yield* apply(id, period?.end ?? null);
     const { service: name } = yield* Services.reference(service);
     yield* Ledger.grant(Amount.negate(owed), { _tag: "Downgraded", service: name });
     return undefined;

@@ -499,6 +499,21 @@ export const mail: Messages["mail"] = {
         "Hier finden Sie den Streitfall:\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "Streitfall entschieden: {{amount}} von {{customer}}",
+      body: paragraphs(
+        "Der Streitfall von {{customer}} über {{amount}} der Zahlung {{payment}} über {{provider}} ist entschieden.",
+        "{{event}}",
+        "Hier finden Sie den Streitfall:\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "Rückzahlung fehlgeschlagen: {{customer}}",
+      body: paragraphs(
+        "{{customer}} hat eine Rückzahlung nicht erhalten: {{event}}",
+        "Was dafür gebucht wurde, bleibt bestehen, bis Sie es klären. Hier finden Sie die Zahlung:\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "E-Rechnung für {{customer}}: {{event}}",
       body: paragraphs(
@@ -558,6 +573,7 @@ export const mail: Messages["mail"] = {
     see_invoice: "Rechnung ansehen",
     see_notes: "Notizen ansehen",
     see_order: "Bestellung öffnen",
+    see_payment: "Zahlung öffnen",
     see_pay_methods: "Zahlungsmittel ansehen",
     see_project: "Projekt ansehen",
     see_quote: "Angebot ansehen",

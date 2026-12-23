@@ -231,13 +231,16 @@ export const relations = defineRelations(schema, (r) => ({
     credit: r.many.creditEntries(),
     refunds: r.many.transactions({ from: r.transactions.id, to: r.transactions.refundOf }),
     refunded: r.one.transactions({ from: r.transactions.refundOf, to: r.transactions.id }),
-    strike: r.one.transactions({ from: r.transactions.id, to: r.transactions.strikeOf }),
+    strikes: r.many.transactions({ from: r.transactions.id, to: r.transactions.strikeOf }),
     struck: r.one.transactions({ from: r.transactions.strikeOf, to: r.transactions.id }),
+    restores: r.many.transactions({ from: r.transactions.id, to: r.transactions.restoreOf }),
+    restored: r.one.transactions({ from: r.transactions.restoreOf, to: r.transactions.id }),
     takenIn: r.one.currencies({ from: r.transactions.takenCurrency, to: r.currencies.code }),
   },
   disputes: {
     customer: r.one.customers({ from: r.disputes.customerId, to: r.customers.id, optional: false }),
     payment: r.one.transactions({ from: r.disputes.transactionId, to: r.transactions.id, optional: false }),
+    strike: r.one.transactions({ from: r.disputes.strikeId, to: r.transactions.id }),
   },
   allocations: {
     transaction: r.one.transactions({
@@ -281,6 +284,7 @@ export const relations = defineRelations(schema, (r) => ({
     cancelRequests: r.many.cancelRequests(),
     referral: r.one.referrals({ from: r.services.id, to: r.referrals.serviceId }),
     upgrades: r.many.upgrades(),
+    lines: r.many.invoiceItems(),
   },
   upgrades: {
     service: r.one.services({ from: r.upgrades.serviceId, to: r.services.id, optional: false }),

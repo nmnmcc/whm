@@ -487,6 +487,21 @@ export const mail: Messages["mail"] = {
         "A disputa está aqui:\n{{link}}",
       ),
     },
+    StaffDisputeDecided: {
+      subject: "Disputa decidida: {{amount}} de {{customer}}",
+      body: paragraphs(
+        "A disputa de {{customer}} sobre {{amount}} do pagamento {{payment}} via {{provider}} foi decidida.",
+        "{{event}}",
+        "A disputa está aqui:\n{{link}}",
+      ),
+    },
+    StaffRefundFailed: {
+      subject: "Reembolso com falha: {{customer}}",
+      body: paragraphs(
+        "{{customer}} não recebeu um reembolso: {{event}}",
+        "O que foi registrado continua como está até você resolver. O pagamento está aqui:\n{{link}}",
+      ),
+    },
     StaffDelivery: {
       subject: "Fatura eletrônica para {{customer}}: {{event}}",
       body: paragraphs(
@@ -546,6 +561,7 @@ export const mail: Messages["mail"] = {
     see_invoice: "Ver fatura",
     see_notes: "Ver notas",
     see_order: "Abrir pedido",
+    see_payment: "Abrir pagamento",
     see_pay_methods: "Ver formas de pagamento",
     see_project: "Ver projeto",
     see_quote: "Ver orçamento",

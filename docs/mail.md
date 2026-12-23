@@ -65,6 +65,8 @@ sent later. The links to reset a password are held back as well. Only the test s
 | To staff: server no longer available, or available again                  | wsctl [looks at the server every minute](content.md#how-the-servers-are)                                                     |
 | To staff: mail came back                                                  | A mail to somebody outside of the staff [could not be delivered](#mails-that-come-back)                                      |
 | To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
+| To staff: decided dispute                                                 | A dispute is won or lost. The mail says what that means for the payment                                                      |
+| To staff: failed refund                                                   | A provider tells that a refund it took has failed, such as one to a closed account                                           |
 | To staff: e-invoice delivered or failed                                   | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not              |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,

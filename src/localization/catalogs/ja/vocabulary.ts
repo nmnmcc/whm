@@ -154,10 +154,17 @@ export const vocabulary: Messages["vocabulary"] = {
     refunded: "返金済み",
   },
   documentKind: { invoice: "請求書", proforma: "仮請求書", credit_note: "返還請求書", debit_note: "追加請求書" },
-  transactionKind: { payment: "入金", payout: "出金", refund: "返金", strike: "取消" },
+  transactionKind: { payment: "入金", payout: "出金", refund: "返金", strike: "取消", restore: "取消の解除" },
   standing: { billed: "請求中", withdrawn: "取下げ", waived: "無償" },
   hold: { Payment: "入金待ち", Collections: "回収委託中" },
   disputeState: { answer: "回答待ち", waits: "審査中", won: "勝訴", lost: "敗訴" },
+  disputeOutcome: {
+    won: "異議申し立てに勝訴しました。代金はそのまま受け取れます。",
+    takenBack:
+      "異議申し立ては敗訴しました。支払いは帳簿から外れ、この支払いで支払われた請求書は再度お支払いが必要です。",
+    refunded: "異議申し立ては敗訴しました。決済サービスが返金し、返金として記帳されます。",
+    left: "異議申し立ては敗訴しましたが、一部が返金済みである、顧客が一部のみを取り戻した、または支払いによる残高が使用済みであるため、支払いは帳簿に残っています。支払いの画面で扱いを決めてください。",
+  },
   restart: { never: "ずっと通し番号", yearly: "毎年 1 から開始", monthly: "毎月 1 から開始" },
   quoteStage: {
     draft: "下書き",
@@ -373,6 +380,7 @@ export const vocabulary: Messages["vocabulary"] = {
     idProtection: "ドメインの登録者情報の非公開を設定",
     forwards: "ドメインのメール転送を終了",
     charge: "自動決済",
+    book: "決済サービスから通知された入出金の記帳",
     forget: "決済サービスでのお支払い方法の削除",
     tell: "通知の送信",
     hear: "プラグインへのイベントの通知",

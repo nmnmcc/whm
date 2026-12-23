@@ -171,6 +171,7 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Das geht nur mit einem Entwurf.",
   invoice_not_final: "Das ist noch keine Rechnung mit endgültiger Nummer. Bearbeiten Sie sie stattdessen.",
   invoice_not_unpaid: "Das ist nur möglich, solange die Rechnung unbezahlt ist.",
+  invoice_unknown: "Die bezahlte Rechnung gibt es hier nicht.",
   handover_addon: "Eine Zusatzleistung wird mit ihrem Dienst übertragen.",
   handover_other_currency: "Beide Kundenkonten müssen dieselbe Währung haben.",
   handover_to_owner: "Dieses Kundenkonto hat das schon.",
@@ -242,6 +243,8 @@ export const rule: Messages["rule"] = {
   payment_without_reference:
     "Geben Sie die Nummer ein, unter der die Bank oder der Zahlungsanbieter diese Zahlung führt.",
   payment_under_way: "Für diese Rechnung ist bereits eine Zahlung unterwegs.",
+  payment_unknown: "Die Zahlung, zu der das gehört, steht nicht in den Büchern.",
+  commission_worthless: "Von der Zahlung, für die es diese Provision gibt, ist nichts übrig.",
   payout_below_minimum: "Das Guthaben hat den Mindestbetrag für eine Auszahlung noch nicht erreicht.",
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",
   note_not_yours: "Sie dürfen diese Notiz lesen, aber nicht ändern.",
@@ -255,6 +258,7 @@ export const rule: Messages["rule"] = {
   renewal_not_offered:
     "Dieser Dienst kann jetzt nicht verlängert werden. Es ist noch zu früh, oder eine Rechnung dafür ist offen.",
   quote_accepted: "Dieses Angebot wurde angenommen und kann nicht mehr geändert werden.",
+  quote_changed: "Das Angebot hat sich inzwischen geändert. Bitte lesen Sie es noch einmal, bevor Sie es annehmen.",
   quote_expired: "Dieses Angebot ist abgelaufen.",
   quote_not_open: "Dieses Angebot ist nicht mehr offen.",
   quote_not_sent: "Dieses Angebot wurde noch nicht versandt.",

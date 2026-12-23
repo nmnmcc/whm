@@ -384,9 +384,6 @@ export const billing: StaffTexts["billing"] = {
     accept: "Desistir",
     acceptQuestion: (amount: string) => `Desistir da disputa de ${amount}?`,
     acceptConsequence: "O cliente fica com o dinheiro e o pagamento sai dos livros. Isso não pode ser desfeito.",
-    takenBack: "O pagamento saiu dos livros. As faturas que ele pagou devem ser pagas novamente.",
-    notTakenBack:
-      "A disputa foi perdida, mas o pagamento continua nos livros, porque uma parte já foi devolvida ou o cliente recuperou só uma parte. Decida no pagamento o que fazer com ele.",
     evidenceTitle: "Provas",
     evidence: {
       productDescription: { label: "O que foi vendido", hint: "O serviço, o plano e como foi entregue." },

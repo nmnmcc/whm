@@ -325,13 +325,13 @@ const registry = Effect.map(Elsewhere, ({ domains }) => ({
   isTaken: (name: HostName) => String.split(".")(name)[0].length <= longestTaken,
 }));
 
-/** What the processor keeps of a payment: one and a half percent. */
 /** What the payment provider of the demo holds in a currency of the sample. */
 const held = (amount: number, code: string): Money => ({
   amount: Amount.make(amount),
   currency: { code: CurrencyCode.make(code), decimals: 2 },
 });
 
+/** What the processor keeps of a payment: one and a half percent. */
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
 
 /** The providers whose plugins have no fake of their channel yet are played here, below their driver. */

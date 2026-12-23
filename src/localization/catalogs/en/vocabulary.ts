@@ -164,10 +164,23 @@ export const vocabulary: Messages["vocabulary"] = {
     credit_note: "Credit note",
     debit_note: "Debit note",
   },
-  transactionKind: { payment: "Payment", payout: "Paid out", refund: "Refund", strike: "Reversal" },
+  transactionKind: {
+    payment: "Payment",
+    payout: "Paid out",
+    refund: "Refund",
+    strike: "Reversal",
+    restore: "Reversal undone",
+  },
   standing: { billed: "Billed", withdrawn: "Withdrawn", waived: "Waived" },
   hold: { Payment: "Payment under way", Collections: "In collection" },
   disputeState: { answer: "To be answered", waits: "Waiting", won: "Won", lost: "Lost" },
+  disputeOutcome: {
+    won: "The dispute is won. The money is yours.",
+    takenBack:
+      "The dispute is lost. The payment has left the books, and the invoices that it paid are to be paid again.",
+    refunded: "The dispute is lost. The payment provider gives the money back, which is booked as a refund.",
+    left: "The dispute is lost, but the payment is still in the books: some of it went back before, the customer took back only a part, or the credit that came of it is spent. Decide on the payment what becomes of it.",
+  },
   restart: { never: "Count on for ever", yearly: "Begin at 1 each year", monthly: "Begin at 1 each month" },
   quoteStage: {
     draft: "Draft",
@@ -383,6 +396,7 @@ export const vocabulary: Messages["vocabulary"] = {
     idProtection: "Set the ID protection of a domain",
     forwards: "End the e-mail forwarding of a domain",
     charge: "Charge an invoice",
+    book: "Book what a payment provider told of",
     forget: "Have the payment provider forget a payment method",
     tell: "Send a notification",
     hear: "Tell a plugin what happened",

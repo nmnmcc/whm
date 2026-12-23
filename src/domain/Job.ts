@@ -21,6 +21,7 @@ import {
 } from "./Ids.ts";
 import { Message } from "./Message.ts";
 import { AuthorityName, GatewayName, ModuleName } from "./Modules.ts";
+import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
 import { FileKind } from "./Stores.ts";
 import { Email, HostName } from "./Text.ts";
@@ -99,6 +100,8 @@ export const Job = Schema.TaggedUnion({
   Registrar: { domainId: DomainId, work: DomainJob },
   /** Pays an invoice with the payment method kept for it. */
   Charge: { invoiceId: InvoiceId },
+  /** Books money that has moved, of which a provider told at a time and which could not be booked then. */
+  Book: { gateway: GatewayName, event: MoneyMoved, toldAt: Schema.DateTimeUtcFromString },
   /** Has a processor forget a payment method that is no longer kept here. */
   Forget: { gateway: GatewayName, token: Schema.Uint8ArrayFromBase64Url },
   /** By its ID a repeated attempt knows who has got the mail already. */
@@ -148,6 +151,7 @@ export const Task = Schema.Literals([
   ...ServiceJob.literals,
   ...DomainJob.literals,
   "charge",
+  "book",
   "forget",
   "mail",
   "tell",
@@ -171,6 +175,7 @@ export const taskOf = Job.match({
   Provision: ({ work }): Task => work,
   Registrar: ({ work }): Task => work,
   Charge: (): Task => "charge",
+  Book: (): Task => "book",
   Forget: (): Task => "forget",
   Mail: (): Task => "mail",
   Tell: (): Task => "tell",
@@ -194,6 +199,8 @@ export const matterOf = Job.match({
   Provision: ({ serviceId: id }): Matter => ({ _tag: "Service", id }),
   Registrar: ({ domainId: id }): Matter => ({ _tag: "Domain", id }),
   Charge: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  // What was paid may be several invoices, or one that is not there.
+  Book: () => null,
   Forget: () => null,
   Deliver: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Mail: ({ recipient }): Matter | null =>

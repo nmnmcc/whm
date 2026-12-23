@@ -165,10 +165,24 @@ export const vocabulary: Messages["vocabulary"] = {
     credit_note: "Avoir",
     debit_note: "Note de débit",
   },
-  transactionKind: { payment: "Paiement", payout: "Versement", refund: "Remboursement", strike: "Annulation" },
+  transactionKind: {
+    payment: "Paiement",
+    payout: "Versement",
+    refund: "Remboursement",
+    strike: "Annulation",
+    restore: "Paiement rétabli",
+  },
   standing: { billed: "Facturé", withdrawn: "Retiré", waived: "Offert" },
   hold: { Payment: "Paiement en cours", Collections: "En recouvrement" },
   disputeState: { answer: "À répondre", waits: "En attente", won: "Gagné", lost: "Perdu" },
+  disputeOutcome: {
+    won: "Le litige est gagné. L’argent vous reste acquis.",
+    takenBack:
+      "Le litige est perdu. Le paiement est sorti des comptes, et les factures qu’il a réglées sont de nouveau à payer.",
+    refunded:
+      "Le litige est perdu. Le prestataire de paiement rend l’argent, ce qui est comptabilisé comme un remboursement.",
+    left: "Le litige est perdu, mais le paiement figure encore dans les comptes : une partie a déjà été rendue, le client n’en a repris qu’une partie, ou le crédit qui en est issu est dépensé. Décidez sur le paiement de ce qu’il en advient.",
+  },
   restart: { never: "Compter sans fin", yearly: "Repartir de 1 chaque année", monthly: "Repartir de 1 chaque mois" },
   quoteStage: {
     draft: "Brouillon",
@@ -384,6 +398,7 @@ export const vocabulary: Messages["vocabulary"] = {
     idProtection: "Régler la protection des données du titulaire d’un domaine",
     forwards: "Arrêter la redirection d’e-mails d’un domaine",
     charge: "Prélever une facture",
+    book: "Comptabiliser ce qu’a signalé un prestataire de paiement",
     forget: "Faire supprimer un moyen de paiement par le prestataire",
     tell: "Envoyer une notification",
     hear: "Informer une extension d’un événement",

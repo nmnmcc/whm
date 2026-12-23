@@ -426,6 +426,8 @@ export const failures = snakeCase.table("failures", {
   names: json(Names).notNull(),
   /** What it was about: the name of a service or domain, or the number of an invoice. */
   subject: text().notNull(),
+  /** The money that has moved and is not booked, by which it is written down once. It stays until staff have decided. */
+  moved: text().unique(),
   trouble: json(Trouble).notNull(),
   createdAt: instant()
     .notNull()

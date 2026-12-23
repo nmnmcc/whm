@@ -508,20 +508,21 @@ export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: 
   });
 
 /**
- * Whether the customer was billed for a time of the service that has begun,
- * has not paid, and is not to be spared. Who has begun to pay is not late.
+ * Whether the customer was billed for something that the service has, has not
+ * paid, and is not to be spared. Of its time that is what has begun. Who has
+ * begun to pay is not late.
  */
-const isOwedFor = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt, spareUntil }: Services.Service) {
+const isOwedFor = Effect.fnUntraced(function* (service: Services.Service) {
   const { today } = yield* Office;
   const { customer } = yield* Account;
-  const isLate = Predicate.isNotNull(nextDue) && CalendarDate.isBefore(nextDue, today);
+  const { id, overdueExempt, spareUntil } = service;
   const isSpared = overdueExempt || (Predicate.isNotNull(spareUntil) && today <= spareUntil);
-  if (!isLate || isSpared || (yield* termsOf(customer)).overdueExempt) return false;
-  return Array.some(
-    yield* Services.unpaidLines(id),
-    ({ hold, kind, periodStart }) =>
-      kind === "service" && Predicate.isNotNull(periodStart) && periodStart < today && !isPaying(hold),
-  );
+  if (isSpared || (yield* termsOf(customer)).overdueExempt) return false;
+  return Array.some(yield* Services.unpaidLines(id), (line) => {
+    const since = Services.lateSince(service, line);
+    const hasBegun = Predicate.isNull(line.periodStart) || line.periodStart < today;
+    return Predicate.isNotNull(since) && since < today && hasBegun && !isPaying(line.hold);
+  });
 });
 
 /** Whether a service is to be suspended: for itself, or for an add-on that it does not run without. */

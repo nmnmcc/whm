@@ -44,15 +44,14 @@ import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
 import type { DailyEntryFilter } from "#domain/DailyWork";
-import { DisputeState } from "#domain/Disputes";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import { type MachineAction, notificationsPath, type PanelPlan } from "#domain/Modules";
-import { Money } from "#domain/Money";
-import { Month } from "#domain/Payments";
+import type { Money } from "#domain/Money";
+import { Kept, MoneyMoved } from "#domain/MoneyMoved";
 import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
@@ -403,40 +402,16 @@ const paidAt = ({ payableId, amount }: Gateway.Payable, reference: string): Gate
 });
 
 /** What a processor says in a notification. */
-const Kept = Schema.Struct({
-  token: Schema.RedactedFromValue(Schema.String),
-  label: Schema.String,
-  expires: Schema.NullOr(Month),
-});
-
 export const Reported = Schema.fromJsonString(
   Schema.Array(
     Schema.Union([
-      Schema.TaggedStruct("Paid", {
-        payableId: PayableId,
-        reference: Schema.String,
-        amount: Money,
-        fee: Schema.NullOr(Money),
-        kept: Schema.Null,
-        cardCountry: Schema.optionalKey(CountryCode),
-      }),
+      MoneyMoved,
       Schema.TaggedStruct("Pending", { payableId: PayableId, reference: Schema.String }),
       Schema.TaggedStruct("Failed", { payableId: PayableId, reference: Schema.String, reason: Schema.String }),
-      Schema.TaggedStruct("Refunded", { payment: Schema.String, reference: Schema.String, amount: Money }),
       Schema.TaggedStruct("RefundFailed", { payment: Schema.String, reference: Schema.String, reason: Schema.String }),
       Schema.TaggedStruct("Kept", { customerId: CustomerId, kept: Kept }),
       Schema.TaggedStruct("Renewed", { kept: Kept }),
       Schema.TaggedStruct("Lapsed", { token: Schema.RedactedFromValue(Schema.String) }),
-      Schema.TaggedStruct("Disputed", {
-        payment: Schema.String,
-        reference: Schema.String,
-        amount: Money,
-        reason: Schema.String,
-        state: DisputeState,
-        dueBy: Schema.NullOr(Schema.DateTimeUtcFromString),
-        fee: Schema.NullOr(Money),
-        takesBack: Schema.Boolean,
-      }),
     ]),
   ),
 );
