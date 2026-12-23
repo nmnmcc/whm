@@ -1,4 +1,4 @@
-import { Schema, SchemaTransformation } from "effect";
+import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,10 +7,10 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { accessPoints, AccessPointInput, AccessPointName, fieldsOf, ModuleSettings } from "#domain/Modules";
+import { ModuleInput } from "#domain/Modules";
 
 import { commands, queries } from "../../Client.ts";
-import { catalogued } from "../../ModuleFields.ts";
+import { brought } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { AccountInputs, Accounts, valuesOf, withoutSecrets } from "./ModuleForm.ts";
@@ -26,21 +26,13 @@ class SaveAccessPoint extends UiHttpApi.CommandService<SaveAccessPoint>()("staff
   endpoint: "saveAccessPoint",
 }) {}
 
-/** The form can hold the settings of any access point. What is wrong with them is said by the one that it is for. */
+/** The form can hold the settings of any access point. What is wrong with them is said by the plugin that brings it. */
 const AccessPointForm = Form.make("AccessPointForm", {
-  input: Schema.Struct({ name: AccessPointName, enabled: Schema.Boolean, settings: ModuleSettings }).pipe(
-    Schema.decodeTo(Schema.toType(AccessPointInput), SchemaTransformation.passthrough({ strict: false })),
-  ),
+  input: ModuleInput,
   command: SaveAccessPoint,
   args: (payload) => ({ payload }),
   forget: withoutSecrets,
 });
-
-const fields = {
-  einvoicebe: fieldsOf(accessPoints.einvoicebe.settings),
-};
-
-const labelOf = ({ name }: { readonly name: AccessPointName }) => accessPoints[name].label;
 
 const { AccessPoints: address } = Router.navigable(StaffRoute);
 
@@ -60,7 +52,6 @@ export const AccessPoints = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const own = texts.setup.accessPoints;
-      const inputsOf = (name: AccessPointName) => catalogued(texts, name, fields[name]);
       return Page(h, {
         props: { title: texts.titles.AccessPoints },
         view: (page) =>
@@ -69,19 +60,19 @@ export const AccessPoints = Html.component({
             Loaded(h, words, h.queries.accessPoints, (accounts) =>
               h.div.class("stack").children(
                 Accounts(h, texts, accounts, {
-                  label: labelOf,
-                  about: ({ name }) => own.about[name],
+                  label: ({ label }) => words.translate(label),
+                  about: ({ about }) => words.translate(about),
                   icon: "send",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.AccessPoints.href({ search: { edit } }),
                   form: (account) =>
                     AccessPointForm(h, {
-                      props: { subject: null, initial: valuesOf(account, inputsOf(account.name)) },
+                      props: { subject: null, initial: valuesOf(account, brought(words, account.fields)) },
                       onEmit: { Sent: () => Message.Saved() },
                       view: (form) =>
                         AccountInputs(h, words, texts, form, {
                           account,
-                          inputs: inputsOf(account.name),
+                          inputs: brought(words, account.fields),
                           enabled: { label: own.use },
                           href: StaffRoute.AccessPoints.href(),
                         }),

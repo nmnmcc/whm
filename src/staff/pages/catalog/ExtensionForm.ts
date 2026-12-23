@@ -10,10 +10,11 @@ import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
 import { ExtensionEdit, ExtensionInput, usualPeriods } from "#domain/Extensions";
-import { canHave, registrars } from "#domain/Modules";
+import { abilitiesIn, canHave } from "#domain/Modules";
 import { Extension } from "#domain/Text";
 import { DomainExtra, ExtensionLabel } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { ExtensionFeeFields, ExtensionPriceFields } from "./PriceFields.ts";
@@ -116,7 +117,9 @@ export const ExtensionInputs = <M, Whole extends Values>(
     value: fees,
     set: (next) => ({ ...whole.value, fees: next }),
   };
-  const extras = Array.filter(DomainExtra.literals, (extra) => canHave(registrar, extra));
+  const extras = Array.filter(DomainExtra.literals, (extra) =>
+    canHave(abilitiesIn(words.naming.modules, registrar), extra),
+  );
   const usual = usualPeriods(extension);
   const { days } = texts.catalog.products;
   const choices = registrar === null ? others.registrars : Array.union(others.registrars, [registrar]);
@@ -131,7 +134,7 @@ export const ExtensionInputs = <M, Whole extends Values>(
               {
                 label: own.registrar,
                 none: own.noRegistrar,
-                options: Array.map(choices, (value) => ({ value, label: registrars[value].label })),
+                options: Array.map(choices, (value) => ({ value, label: moduleName(value, words.naming) })),
               },
             )
           : h.p.class("notice").children(own.noRegistrars),

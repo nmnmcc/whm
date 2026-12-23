@@ -29,7 +29,7 @@ import {
 import { Cycle } from "#domain/Cycle";
 import { Refused } from "#domain/Errors";
 import { ServerId } from "#domain/Ids";
-import { panels } from "#domain/Modules";
+import { moduleName } from "#localization/Cells";
 
 import { commands, outside } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
@@ -429,7 +429,7 @@ export const ServerAccounts = Html.component({
                       visit.sees("Server")
                         ? h.a.attr("href", StaffRoute.Server.href({ params })).children(server.name)
                         : h.span(server.name),
-                      h.span.class("faint").children(panels[server.module].label),
+                      h.span.class("faint").children(moduleName(server.module, words.naming)),
                     ),
                 }),
                 comparison._tag === "Unanswered"

@@ -9,7 +9,6 @@ import { Loaded } from "#components/Loaded";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { OrderId, OrderLabelId } from "#domain/Ids";
-import { RegistrarName } from "#domain/Modules";
 import {
   Acceptance,
   Attribution,
@@ -20,7 +19,7 @@ import {
 } from "#domain/Orders";
 import type { ServicePlaces } from "#domain/Services";
 import { isLiveService } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
+import { registrarChoices } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
@@ -230,10 +229,7 @@ export const OrderForms = Html.component({
                     fields.optionalSelect(Form.at(cell, "registrar"), {
                       label: domains.registrar,
                       none: domain.byHand,
-                      options: Array.map(RegistrarName.literals, (value) => ({
-                        value,
-                        label: moduleName(value, words.naming),
-                      })),
+                      options: registrarChoices(words.naming),
                     }),
                   ),
                 ),

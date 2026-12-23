@@ -10,6 +10,9 @@ const plural = pluralOf("fr");
 const ended = {
   gateway: "Plus de nouveaux paiements par ce moyen",
   authority: "Plus de vérification des numéros de TVA",
+  panel: "Plus de nouveaux serveurs pour ses panneaux ; les comptes existants continuent",
+  registrar: "Plus de nouveaux domaines ni de renouvellements par ce moyen",
+  accessPoint: "Plus de remise de factures électroniques",
   listener: "Plus de réaction aux événements",
 };
 
@@ -344,6 +347,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "Aucun serveur",
     panel: "Panneau",
     panelHint: "Non modifiable ensuite",
+    noPanels: "Aucune extension avec panneau activée",
     group: "Groupe",
     location: "Centre de données",
     monthlyCost: "Coût par mois",
@@ -358,23 +362,6 @@ export const setup: StaffTexts["setup"] = {
     port: "Port",
     usualPort: "Par défaut",
     username: "Nom d’utilisateur",
-    keyInstead: "Vide : clé secrète",
-    secretKey: "Clé secrète",
-    secretKeyHint: "plesk bin secret_key --create",
-    tokenName: "Nom du jeton d’API",
-    tokenNameHint: "Par exemple root@pam!billing",
-    token: "Jeton d’API",
-    apiKey: "Clé d’API",
-    apiPassword: "Mot de passe d’API",
-    apiId: "ID d’API",
-    password: "Mot de passe",
-    email: "Adresse e-mail",
-    apiKeyInstead: "Vide : clé API",
-    interworxKeyHint: "Avec la première et la dernière ligne",
-    accessKey: "Clé d’accès",
-    masterAdministrator: "Compte d’administration principal, par exemple root",
-    organisationId: "ID de l’organisation",
-    enhanceTokenHint: "Rôle SuperAdmin",
     verified: "Vérifier le certificat",
     forCustomers: "Pour les clients",
     ip: "Adresse IP",
@@ -487,11 +474,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "Aucune",
   },
   modules: {
-    about: {
-      namecheap: "Clé API, adresse IP autorisée",
-      namesilo: "Clé API",
-      resellerclub: "Compte de revendeur, clé API",
-    },
     unset: "Non configuré",
     inUse: "Utilisé",
     way: {
@@ -618,7 +600,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `Version ${version}`,
     on: "Activée",
     off: "Désactivée",
-    kind: { plugin: "Extension", gateway: "Prestataire de paiement", authority: "Administration fiscale" },
+    kind: {
+      plugin: "Extension",
+      gateway: "Prestataire de paiement",
+      authority: "Administration fiscale",
+      panel: "Panneau",
+      registrar: "Bureau d’enregistrement",
+      accessPoint: "Point d’accès",
+    },
     hears: (events) => `Événements : ${events}`,
     failed: (time: string) => `Appel en échec le ${time}`,
     switchOff: "Désactiver",
@@ -636,7 +625,6 @@ export const setup: StaffTexts["setup"] = {
   },
   accessPoints: {
     use: "Remettre les factures électroniques",
-    about: { einvoicebe: "Point d’accès en Belgique" },
   },
   registration: {
     open: "Tout le monde",

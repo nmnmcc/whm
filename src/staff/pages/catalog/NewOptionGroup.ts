@@ -10,7 +10,7 @@ import { Words } from "#components/Words";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { AddForm, AddOptionGroup, blank, OptionGroupInputs } from "./OptionGroupForm.ts";
-import { ListCurrencies, ListProductGroups, ListProducts } from "./Parts.ts";
+import { GetCatalogChoices, ListCurrencies, ListProductGroups, ListProducts } from "./Parts.ts";
 
 const { OptionGroups: list } = Router.navigable(StaffRoute);
 
@@ -26,6 +26,7 @@ export const NewOptionGroup = Html.component({
     groups: { query: ListProductGroups, args: () => ({}) },
     products: { query: ListProducts, args: () => ({}) },
     currencies: { query: ListCurrencies, args: () => ({}) },
+    others: { query: GetCatalogChoices, args: () => ({}) },
   },
 })
   .make({
@@ -37,13 +38,13 @@ export const NewOptionGroup = Html.component({
     },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { currencies, groups, products } = h.queries;
+      const { currencies, groups, others, products } = h.queries;
       return Page(h, {
         props: { title: texts.titles.NewOptionGroup },
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            Loaded(h, words, AsyncResult.all({ currencies, groups, products }), (data) =>
+            Loaded(h, words, AsyncResult.all({ currencies, groups, others, products }), (data) =>
               AddForm(h, {
                 props: { subject: null, initial: blank },
                 onEmit: { Sent: () => Message.Added() },
@@ -58,4 +59,12 @@ export const NewOptionGroup = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListProductGroups.layer, ListProducts.layer, ListCurrencies.layer, AddOptionGroup.layer]));
+  .pipe(
+    Component.provide([
+      ListProductGroups.layer,
+      ListProducts.layer,
+      ListCurrencies.layer,
+      GetCatalogChoices.layer,
+      AddOptionGroup.layer,
+    ]),
+  );

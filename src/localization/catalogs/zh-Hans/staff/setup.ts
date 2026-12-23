@@ -10,6 +10,9 @@ const plural = pluralOf("zh-Hans");
 const ended = {
   gateway: "不再接受新付款",
   authority: "不再查询增值税号",
+  panel: "其控制面板不再接受新服务器，已有账户照常运行",
+  registrar: "不再通过它注册和续费域名",
+  accessPoint: "不再送达电子账单",
   listener: "不再响应事件",
 };
 
@@ -300,6 +303,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "没有服务器",
     panel: "控制面板",
     panelHint: "以后无法更改",
+    noPanels: "没有已启用的控制面板插件",
     group: "分组",
     location: "数据中心",
     monthlyCost: "每月成本",
@@ -314,23 +318,6 @@ export const setup: StaffTexts["setup"] = {
     port: "端口",
     usualPort: "默认",
     username: "用户名",
-    keyInstead: "留空：密钥",
-    secretKey: "密钥",
-    secretKeyHint: "plesk bin secret_key --create",
-    tokenName: "API 令牌名称",
-    tokenNameHint: "例如 root@pam!billing",
-    token: "API 令牌",
-    apiKey: "API 密钥",
-    apiPassword: "API 密码",
-    apiId: "API ID",
-    password: "密码",
-    email: "电子邮箱",
-    apiKeyInstead: "留空：API 密钥",
-    interworxKeyHint: "含首行和末行",
-    accessKey: "访问密钥",
-    masterAdministrator: "主管理员，例如 root",
-    organisationId: "组织 ID",
-    enhanceTokenHint: "角色 SuperAdmin",
     verified: "验证证书",
     forCustomers: "提供给客户",
     ip: "IP 地址",
@@ -433,7 +420,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "无",
   },
   modules: {
-    about: { namecheap: "API 密钥、允许的 IP 地址", namesilo: "API 密钥", resellerclub: "经销商账户、API 密钥" },
     unset: "未设置",
     inUse: "使用中",
     way: {
@@ -554,7 +540,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `版本 ${version}`,
     on: "已启用",
     off: "已停用",
-    kind: { plugin: "插件", gateway: "支付平台", authority: "税务机关" },
+    kind: {
+      plugin: "插件",
+      gateway: "支付平台",
+      authority: "税务机关",
+      panel: "控制面板",
+      registrar: "注册商",
+      accessPoint: "接入点",
+    },
     hears: (events) => `事件：${events}`,
     failed: (time: string) => `${time} 调用失败`,
     switchOff: "停用",
@@ -571,7 +564,6 @@ export const setup: StaffTexts["setup"] = {
   },
   accessPoints: {
     use: "送达电子账单",
-    about: { einvoicebe: "比利时的接入点" },
   },
   registration: {
     open: "所有人",

@@ -1,6 +1,6 @@
 /** The world of the demo, before anybody lives in it. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Redacted, Ref, Schema } from "effect";
+import { Effect, Layer, Redacted, Ref, Schema } from "effect";
 import { Cookies, HttpClient } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
@@ -12,7 +12,19 @@ import { SharedSide } from "#domain/api/SharedSide";
 import { SignIn } from "#domain/Credentials";
 import { Unproven } from "#domain/Errors";
 
-layer(Dump.empty, { timeout: "1 minute", excludeTestServices: true })("The world of the demo", (test) => {
+/** A world sets the clock of its thread, which other tests go by as well. */
+const world = Dump.empty.pipe(
+  Layer.provide(
+    Layer.effectDiscard(
+      Effect.acquireRelease(
+        Effect.sync(() => Date.now),
+        (now) => Effect.sync(() => void (Date.now = now)),
+      ),
+    ),
+  ),
+);
+
+layer(world, { timeout: "1 minute", excludeTestServices: true })("The world of the demo", (test) => {
   test.effect("keeps nobody waiting with a puzzle", () =>
     Effect.gen(function* () {
       const { client } = yield* World;

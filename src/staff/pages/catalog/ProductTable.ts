@@ -7,9 +7,9 @@ import type { Nothing } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { ProductId } from "#domain/Ids";
-import { panels } from "#domain/Modules";
 import type { ProductEntry } from "#domain/Products";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -54,7 +54,7 @@ export const ProductTable = <M>(
       },
       { name: common.state, cell: (product) => ProductState(h, texts, product) },
       { name: own.payment, cell: (product) => payType[product.payType] },
-      { name: own.panel, cell: ({ module }) => (module === null ? "" : panels[module].label) },
+      { name: own.panel, cell: ({ module }) => (module === null ? "" : moduleName(module, words.naming)) },
       { name: own.stock, isNumber: true, cell: ({ stock }) => (stock === null ? own.unlimited : number(stock)) },
       {
         name: titles.Services,

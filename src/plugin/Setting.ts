@@ -20,9 +20,17 @@
  *
  * @since 0.1.0
  */
-import { Schema, type SchemaAST } from "effect";
+import { Array, Schema, type SchemaAST, SchemaIssue } from "effect";
 
-import { isMarked, place, Secret as SecretLine, severalLines } from "#domain/Modules";
+import {
+  fieldsOf,
+  isMarked,
+  type Occasion,
+  occasionally,
+  place,
+  Secret as SecretLine,
+  severalLines,
+} from "#domain/Modules";
 import { Line as LineOfText, Notes, OptionalLine as OptionalLineOfText, SecureAddress } from "#domain/Text";
 import { TranslatedBody } from "#domain/Translated";
 
@@ -82,11 +90,20 @@ export const SecretText = Schema.Redacted(Notes.check(Schema.isPattern(/\S/))).a
 export const Flag = Schema.Boolean.annotate(shape);
 
 /**
- * A whole number that may be left empty.
+ * A whole number that must be filled in. What it may be is said with a check,
+ * such as `Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 64 }))`.
  *
  * @since 0.1.0
  */
-export const Number = Schema.NullOr(Schema.Int).annotate(shape);
+export const Number = Schema.Int.annotate(shape);
+
+/**
+ * A number that may be left empty, such as `Setting.optional(Setting.Number)`.
+ * Lines that may be left empty are `OptionalLine`.
+ *
+ * @since 0.1.0
+ */
+export const optional = <S extends typeof Number>(number: S) => Schema.NullOr(number).annotate(shape);
 
 /**
  * Text that the operator writes in the languages of their customers, such as
@@ -104,6 +121,71 @@ export const Translated = TranslatedBody.annotate(shape);
  */
 export const Choice = <const Values extends ReadonlyArray<string>>(values: Values) =>
   Schema.Literals(values).annotate(shape);
+
+/**
+ * A setting that is asked for only where another one, a `Choice`, has some
+ * value, and which may have to be filled in then. Whoever fills in the form
+ * sees it only then. The settings are made with `Struct`, which demands it.
+ *
+ * @since 0.1.0
+ */
+export const when = <S extends Schema.Top>(occasion: Occasion, setting: S) =>
+  setting.annotate({ ...shape, ...occasionally(occasion) });
+
+const isEmpty = (value: unknown): boolean => value === null || value === "";
+
+/** Marks settings that demand what they are asked for on an occasion. */
+const demanding = { "wsctl/demanding": true } as const;
+
+/**
+ * Settings of which some depend on another, as `when` says. All others are a
+ * `Schema.Struct`.
+ *
+ * **Example** (A disk that containers have and virtual machines do not)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Schema } from "effect"
+ * import { Setting } from "@nmnmcc/wsctl/plugin"
+ *
+ * const settings = Setting.Struct({
+ *   guest: Setting.Choice(["container", "machine"]),
+ *   disk: Setting.when(
+ *     { setting: "guest", is: "container", isDemanded: true },
+ *     Setting.optional(Setting.Number)
+ *   )
+ * })
+ * const isRight = Schema.is(settings)
+ *
+ * deepStrictEqual(isRight({ guest: "machine", disk: null }), true)
+ * deepStrictEqual(isRight({ guest: "container", disk: null }), false)
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const Struct = <const F extends Schema.Struct.Fields>(fields: F) => {
+  const demanded = Array.filter(fieldsOf({ fields }), ({ occasion }) => occasion?.isDemanded === true);
+  return Schema.Struct(fields).check(
+    Schema.makeFilter(
+      (settings: Readonly<Record<string, unknown>>) =>
+        Array.flatMap(demanded, ({ name, occasion }) =>
+          occasion !== null && settings[occasion.setting] === occasion.is && isEmpty(settings[name])
+            ? [{ path: [name], issue: new SchemaIssue.MissingKey(undefined) }]
+            : [],
+        ),
+      { expected: "every setting that the others call for", problem: { _tag: "Missing" }, ...demanding },
+    ),
+  );
+};
+
+/**
+ * Whether settings demand what they have to on an occasion, which is what the
+ * loader asks of those that say so.
+ *
+ * @since 0.1.0
+ */
+export const isDemanding = (settings: { readonly ast: SchemaAST.AST }): boolean =>
+  isMarked(settings.ast, "wsctl/demanding");
 
 /**
  * Whether a schema is one of those above, which is what the loader asks of

@@ -10,6 +10,9 @@ const plural = pluralOf("de");
 const ended = {
   gateway: "Keine neuen Zahlungen darüber",
   authority: "Keine Prüfung von USt-IdNrn. mehr",
+  panel: "Keine neuen Server für ihre Panels; vorhandene Konten laufen weiter",
+  registrar: "Keine neuen Domains und keine Verlängerungen darüber",
+  accessPoint: "Keine Zustellung von E-Rechnungen mehr",
   listener: "Keine Reaktion auf Ereignisse mehr",
 };
 
@@ -301,6 +304,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "Keine Server",
     panel: "Panel",
     panelHint: "Später nicht änderbar",
+    noPanels: "Keine Erweiterung mit einem Panel eingeschaltet",
     group: "Gruppe",
     location: "Rechenzentrum",
     monthlyCost: "Kosten pro Monat",
@@ -315,23 +319,6 @@ export const setup: StaffTexts["setup"] = {
     port: "Port",
     usualPort: "Standard",
     username: "Benutzername",
-    keyInstead: "Leer: geheimer Schlüssel",
-    secretKey: "Geheimer Schlüssel",
-    secretKeyHint: "plesk bin secret_key --create",
-    tokenName: "Name des API-Tokens",
-    tokenNameHint: "Zum Beispiel root@pam!billing",
-    token: "API-Token",
-    apiKey: "API-Schlüssel",
-    apiPassword: "API-Passwort",
-    apiId: "API-ID",
-    password: "Passwort",
-    email: "E-Mail-Adresse",
-    apiKeyInstead: "Leer: API-Schlüssel",
-    interworxKeyHint: "Mit erster und letzter Zeile",
-    accessKey: "Zugriffsschlüssel",
-    masterAdministrator: "Master-Administrationskonto, zum Beispiel root",
-    organisationId: "Organisations-ID",
-    enhanceTokenHint: "Rolle SuperAdmin",
     verified: "Zertifikat prüfen",
     forCustomers: "Für die Kundschaft",
     ip: "IP-Adresse",
@@ -435,11 +422,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "Keine",
   },
   modules: {
-    about: {
-      namecheap: "API-Schlüssel, freigegebene IP-Adresse",
-      namesilo: "API-Schlüssel",
-      resellerclub: "Reseller-Konto, API-Schlüssel",
-    },
     unset: "Nicht eingerichtet",
     inUse: "In Gebrauch",
     way: {
@@ -561,7 +543,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `Version ${version}`,
     on: "Ein",
     off: "Aus",
-    kind: { plugin: "Erweiterung", gateway: "Zahlungsanbieter", authority: "Steuerbehörde" },
+    kind: {
+      plugin: "Erweiterung",
+      gateway: "Zahlungsanbieter",
+      authority: "Steuerbehörde",
+      panel: "Panel",
+      registrar: "Registrar",
+      accessPoint: "Zugangspunkt",
+    },
     hears: (events) => `Ereignisse: ${events}`,
     failed: (time: string) => `Aufruf fehlgeschlagen am ${time}`,
     switchOff: "Ausschalten",
@@ -579,7 +568,6 @@ export const setup: StaffTexts["setup"] = {
   },
   accessPoints: {
     use: "E-Rechnungen zustellen",
-    about: { einvoicebe: "Zugangspunkt in Belgien" },
   },
   registration: {
     open: "Alle",

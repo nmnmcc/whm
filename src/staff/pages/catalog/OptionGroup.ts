@@ -14,7 +14,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { EditForm, EditOptionGroup, filled, OptionGroupInputs } from "./OptionGroupForm.ts";
-import { ListCurrencies, ListProductGroups, ListProducts } from "./Parts.ts";
+import { GetCatalogChoices, ListCurrencies, ListProductGroups, ListProducts } from "./Parts.ts";
 
 class GetOptionGroup extends UiHttpApi.QueryService<GetOptionGroup>()("staff/GetOptionGroup", {
   ...queries,
@@ -49,6 +49,7 @@ export const OptionGroup = Html.component({
     groups: { query: ListProductGroups, args: () => ({}) },
     products: { query: ListProducts, args: () => ({}) },
     currencies: { query: ListCurrencies, args: () => ({}) },
+    others: { query: GetCatalogChoices, args: () => ({}) },
   },
 })
   .make({
@@ -62,8 +63,8 @@ export const OptionGroup = Html.component({
     view: (h, { open }) => {
       const { texts, words } = h.reads;
       const { catalog: common } = texts;
-      const { currencies, group: wanted, groups, products } = h.queries;
-      const found = AsyncResult.all({ group: wanted, data: AsyncResult.all({ currencies, groups, products }) });
+      const { currencies, group: wanted, groups, others, products } = h.queries;
+      const found = AsyncResult.all({ group: wanted, data: AsyncResult.all({ currencies, groups, others, products }) });
       return LoadedPage(h, words, found, ({ data, group }) => {
         const name = words.translate(group.name);
         return Page(h, {
@@ -100,6 +101,7 @@ export const OptionGroup = Html.component({
       ListProductGroups.layer,
       ListProducts.layer,
       ListCurrencies.layer,
+      GetCatalogChoices.layer,
       EditOptionGroup.layer,
       RemoveOptionGroup.layer,
     ]),

@@ -10,8 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "Mollie",
-    about:
-      "Customers pay on a page of Mollie, in any way that you switch on there. With kept payment methods, renewals are charged to the card, PayPal account or bank account of the first payment.",
+    about: "Cards and other payment methods, renewals from the saved one",
     pay: "Pay online",
     settings: {
       keepMethods: {
@@ -26,8 +25,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "Mollie",
-    about:
-      "客户在 Mollie 的页面上付款，可以使用您在那里启用的任何方式。保存付款方式后，续费将从首次付款所用的银行卡、PayPal 账户或银行账户扣款。",
+    about: "银行卡及其他付款方式，续费从已保存的付款方式扣款",
     pay: "在线支付",
     settings: {
       keepMethods: {
@@ -42,8 +40,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "Mollie",
-    about:
-      "客戶在 Mollie 的頁面上付款，可以使用您在那裡啟用的任何方式。儲存付款方式後，續約費用將從首次付款所用的信用卡、PayPal 帳戶或銀行帳戶扣款。",
+    about: "銀行卡及其他付款方式，續費從已儲存的付款方式扣款",
     pay: "線上付款",
     settings: {
       keepMethods: {
@@ -58,8 +55,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "Mollie",
-    about:
-      "顧客は Mollie のページで、そこで有効にした方法で支払います。お支払い方法を保存する場合、更新料金は最初の支払いに使ったカード、PayPal アカウント、または銀行口座に請求されます。",
+    about: "カードなどの支払い方法、更新は保存済みの支払い方法から",
     pay: "オンラインで支払う",
     settings: {
       keepMethods: {
@@ -74,8 +70,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Mollie",
-    about:
-      "Ihre Kundschaft bezahlt auf einer Seite von Mollie, auf jede Weise, die Sie dort einschalten. Mit gespeicherten Zahlungsmitteln werden Verlängerungen von der Karte, dem PayPal-Konto oder dem Bankkonto der ersten Zahlung abgebucht.",
+    about: "Karten und weitere Zahlungsarten, Verlängerungen über die gespeicherte Zahlungsart",
     pay: "Online bezahlen",
     settings: {
       keepMethods: {
@@ -90,8 +85,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "Mollie",
-    about:
-      "Les clients paient sur une page de Mollie, de toutes les façons que vous y activez. Avec les moyens de paiement conservés, les renouvellements sont prélevés sur la carte, le compte PayPal ou le compte bancaire du premier paiement.",
+    about: "Cartes et autres moyens de paiement, renouvellements sur le moyen enregistré",
     pay: "Payer en ligne",
     settings: {
       keepMethods: {
@@ -106,8 +100,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "Mollie",
-    about:
-      "Os clientes pagam em uma página do Mollie, de qualquer forma que você ativar lá. Com formas de pagamento guardadas, as renovações são cobradas no cartão, na conta PayPal ou na conta bancária do primeiro pagamento.",
+    about: "Cartões e outras formas de pagamento, renovações na forma salva",
     pay: "Pagar online",
     settings: {
       keepMethods: {

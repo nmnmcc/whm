@@ -10,8 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "Authorize.net",
-    about:
-      "Customers pay by card or bank account on a page of Authorize.net. With kept payment methods, renewals are charged to the card or bank account that the customer saves there.",
+    about: "Cards and bank accounts, renewals from the saved one",
     pay: "Pay by card or bank account",
     settings: {
       apiLoginId: {
@@ -32,8 +31,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "Authorize.net",
-    about:
-      "客户在 Authorize.net 的页面上使用银行卡或银行账户付款。保存付款方式后，续费将从客户在那里保存的银行卡或银行账户扣款。",
+    about: "银行卡和银行账户，续费从已保存的付款方式扣款",
     pay: "使用银行卡或银行账户付款",
     settings: {
       apiLoginId: {
@@ -54,8 +52,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "Authorize.net",
-    about:
-      "客戶在 Authorize.net 的頁面上使用信用卡或銀行帳戶付款。儲存付款方式後，續約費用將從客戶在那裡儲存的信用卡或銀行帳戶扣款。",
+    about: "銀行卡和銀行帳戶，續費從已儲存的付款方式扣款",
     pay: "使用信用卡或銀行帳戶付款",
     settings: {
       apiLoginId: {
@@ -76,8 +73,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "Authorize.net",
-    about:
-      "顧客は Authorize.net のページでカードまたは銀行口座で支払います。お支払い方法を保存する場合、更新料金は顧客がそこで保存したカードまたは銀行口座に請求されます。",
+    about: "カードと銀行口座、更新は保存済みの支払い方法から",
     pay: "カードまたは銀行口座で支払う",
     settings: {
       apiLoginId: {
@@ -98,8 +94,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Authorize.net",
-    about:
-      "Ihre Kundschaft bezahlt per Karte oder Bankkonto auf einer Seite von Authorize.net. Mit gespeicherten Zahlungsmitteln werden Verlängerungen von der Karte oder dem Bankkonto abgebucht, die dort gespeichert sind.",
+    about: "Karten und Bankkonten, Verlängerungen über die gespeicherte Zahlungsart",
     pay: "Per Karte oder Bankkonto bezahlen",
     settings: {
       apiLoginId: {
@@ -120,8 +115,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "Authorize.net",
-    about:
-      "Les clients paient par carte ou compte bancaire sur une page d’Authorize.net. Avec les moyens de paiement conservés, les renouvellements sont prélevés sur la carte ou le compte bancaire que le client y enregistre.",
+    about: "Cartes et comptes bancaires, renouvellements sur le moyen enregistré",
     pay: "Payer par carte ou compte bancaire",
     settings: {
       apiLoginId: {
@@ -145,8 +139,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "Authorize.net",
-    about:
-      "Os clientes pagam com cartão ou conta bancária em uma página do Authorize.net. Com formas de pagamento guardadas, as renovações são cobradas no cartão ou na conta bancária que o cliente salvar lá.",
+    about: "Cartões e contas bancárias, renovações na forma salva",
     pay: "Pagar com cartão ou conta bancária",
     settings: {
       apiLoginId: {

@@ -12,8 +12,7 @@ export const texts = Plugin.texts({
   en: words(
     {
       label: "UnionPay",
-      about:
-        "Customers in mainland China pay in yuan on UnionPay’s page, with a card, online banking or 云闪付, or by scanning a code.",
+      about: "Mainland China, CNY; cards, online banking, 云闪付",
       pay: "Pay with UnionPay",
       settings: {
         merchantNumber: { label: "Merchant number", hint: "The 15 digits that UnionPay gave you as 商户号." },
@@ -40,7 +39,7 @@ export const texts = Plugin.texts({
   "zh-Hans": words(
     {
       label: "银联",
-      about: "中国大陆的客户在银联页面上用银行卡、网银或云闪付以人民币付款，也可以扫码付款。",
+      about: "中国大陆，人民币（CNY）；银行卡、网银、云闪付",
       pay: "使用银联付款",
       settings: {
         merchantNumber: { label: "商户号", hint: "银联分配给您的 15 位商户号。" },
@@ -67,7 +66,7 @@ export const texts = Plugin.texts({
   "zh-Hant": words(
     {
       label: "銀聯",
-      about: "中國大陸的客戶在銀聯頁面上以銀行卡、網銀或雲閃付用人民幣付款，也可以掃碼付款。",
+      about: "中國大陸，人民幣（CNY）；銀行卡、網路銀行、雲閃付",
       pay: "使用銀聯付款",
       settings: {
         merchantNumber: { label: "商戶號", hint: "銀聯分配給您的 15 位數「商户号」。" },
@@ -94,8 +93,7 @@ export const texts = Plugin.texts({
   ja: words(
     {
       label: "銀聯（UnionPay）",
-      about:
-        "中国本土の顧客が銀聯（UnionPay）のページで、カード、オンラインバンキングまたは雲閃付により人民元で支払います。コードを読み取って支払うこともできます。",
+      about: "中国本土、人民元（CNY）。カード、ネットバンキング、云闪付",
       pay: "銀聯（UnionPay）で支払う",
       settings: {
         merchantNumber: {
@@ -125,8 +123,7 @@ export const texts = Plugin.texts({
   de: words(
     {
       label: "UnionPay",
-      about:
-        "Kundschaft in Festlandchina zahlt in Yuan auf der Seite von UnionPay, mit Karte, Onlinebanking oder 云闪付, oder durch das Scannen eines Codes.",
+      about: "Festlandchina, CNY; Karten, Onlinebanking, 云闪付",
       pay: "Mit UnionPay bezahlen",
       settings: {
         merchantNumber: { label: "Händlernummer", hint: "Die 15 Ziffern, die UnionPay Ihnen als 商户号 gegeben hat." },
@@ -153,8 +150,7 @@ export const texts = Plugin.texts({
   fr: words(
     {
       label: "UnionPay",
-      about:
-        "Les clients de Chine continentale paient en yuans sur la page d’UnionPay, par carte, banque en ligne ou 云闪付, ou en scannant un code.",
+      about: "Chine continentale, CNY ; cartes, banque en ligne, 云闪付",
       pay: "Payer avec UnionPay",
       settings: {
         merchantNumber: {
@@ -184,8 +180,7 @@ export const texts = Plugin.texts({
   "pt-BR": words(
     {
       label: "UnionPay",
-      about:
-        "Clientes da China continental pagam em yuan na página da UnionPay, com cartão, internet banking ou 云闪付, ou lendo um código.",
+      about: "China continental, CNY; cartões, internet banking, 云闪付",
       pay: "Pagar com UnionPay",
       settings: {
         merchantNumber: {

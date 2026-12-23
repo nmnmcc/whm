@@ -45,7 +45,8 @@ devenv test                             # what CI runs
 `pnpm fmt` formats everything. After a change in `src/server/database/schema`, `pnpm migration --name <what>` writes the
 migration. Read it before you commit it.
 
-A change of behaviour comes with a test that fails without it.
+A change of behaviour comes with a test that fails without it. Many files of tests share a process, so a test puts
+back what it changes of it, such as the clock or an environment variable. A file that does not fails.
 
 ## Release a version
 
@@ -72,33 +73,31 @@ WSCTL_TEST_IMAGE=wsctl:test pnpm test test/image
 2. Run `pnpm typecheck`. It now lists what is missing: the plural forms, the catalog, the loading of texts in the browser,
    and the names that Stripe, PayPal and Plesk have for the language.
 3. Copy `src/localization/catalogs/en` to a folder with the tag, and translate it. A text that is missing does not compile.
+   The plugins that come with wsctl have their texts in `plugins/*/src/texts.ts`, and a test finds those that are missing.
 4. Add the words of the language to [GLOSSARY.md](https://github.com/nmnmcc/wsctl/blob/main/GLOSSARY.md), so that the
    same thing has the same name everywhere. A test looks for the words that the glossary rules out.
 
 Translate what is meant and not the words, as a technical writer with this mother tongue would say it. Run the tests with the
 browser, which find pages that a long word breaks.
 
-## Add a panel
+## Add a panel, a registrar or a payment provider
 
-1. Add it to `panels` in `src/domain/Modules.ts`, with its label and the settings that a product has for it, and to
-   `PanelName` and `PanelPlan` below.
-2. Give each new setting a label in every catalog. The types ask for them.
-3. Write the driver in `src/server/modules/panels`, with `define` from `src/server/modules/Panel.ts`. The comments there say
-   what each function has to do. `cPanel` is a good one to start from. The important part is what happens if a call is
-   repeated: creating an account that is there already has to succeed, if it is the very account, and so has deleting one
-   that is gone.
-4. Add it to `src/server/modules/Drivers.ts`.
-5. Write a test in `test/server/modules`, with answers as the panel gives them.
+Everything that wsctl speaks to is a plugin, and [Writing a plugin](plugins.md) says how one is made. You can publish it
+yourself. One that is to come with wsctl is a package in `plugins`:
 
-Every request goes through `exchange` in `modules/Http.ts`, which sees to timeouts and keeps secrets out of messages. Fail
-with `refused` if asking again is no use, with `unreachable` if it may be, and with `unsupported` if the panel cannot do it
-at all.
+1. Copy a folder that is like yours: `plugins/cpanel` is a good one to start from for a panel, `plugins/namesilo` for a
+   registrar, and `plugins/mollie` for a payment provider. It may import the plugin API, Effect and Drizzle, and nothing
+   of `src`; the linter sees to that.
+2. Give it its texts in every language. A test asks for them, as the plugins of others need only English.
+3. Write the driver. The important part is what happens if a call is repeated: creating an account that is there already
+   has to succeed, if it is the very account, and so has deleting one that is gone.
+4. Write a test beside it, with answers as the other system gives them.
+5. Add it to `src/server/plugins/Bundled.ts`, to [the table](plugins.md#the-plugins-that-come-with-wsctl), and to
+   [Panels, registrars and payments](integrations.md).
 
-Registrars work the same way, with `Registrar.ts`. A registrar also declares what the registries of its extensions ask,
-as fields with their texts in every language. Pages ask them and the server checks them without any code of their own, and
-the driver gets the values with each registration. Payment providers and tax authorities are plugins, each a package in
-`plugins` with its tests: [Writing a plugin](plugins.md) says how one is made, and `src/server/plugins/Bundled.ts` lists
-those that come with wsctl. Say in your pull request whether you tried the driver with a real account.
+Every request goes through `Http.exchange`, which sees to timeouts and keeps secrets out of messages. Fail with
+`Failure.refused` if asking again is no use, with `Failure.unreachable` if it may be, and with `Failure.unsupported` if the
+other system cannot do it at all. Say in your pull request whether you tried the driver with a real account.
 
 ## Add a page
 

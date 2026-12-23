@@ -350,18 +350,63 @@ importers:
       '@nmnmcc/wsctl-bank-transfer':
         specifier: workspace:*
         version: link:plugins/bank-transfer
+      '@nmnmcc/wsctl-cpanel':
+        specifier: workspace:*
+        version: link:plugins/cpanel
+      '@nmnmcc/wsctl-directadmin':
+        specifier: workspace:*
+        version: link:plugins/directadmin
+      '@nmnmcc/wsctl-einvoicebe':
+        specifier: workspace:*
+        version: link:plugins/einvoicebe
+      '@nmnmcc/wsctl-enhance':
+        specifier: workspace:*
+        version: link:plugins/enhance
       '@nmnmcc/wsctl-gocardless':
         specifier: workspace:*
         version: link:plugins/gocardless
+      '@nmnmcc/wsctl-hestiacp':
+        specifier: workspace:*
+        version: link:plugins/hestiacp
+      '@nmnmcc/wsctl-hetzner':
+        specifier: workspace:*
+        version: link:plugins/hetzner
       '@nmnmcc/wsctl-hmrc':
         specifier: workspace:*
         version: link:plugins/hmrc
+      '@nmnmcc/wsctl-interworx':
+        specifier: workspace:*
+        version: link:plugins/interworx
       '@nmnmcc/wsctl-mollie':
         specifier: workspace:*
         version: link:plugins/mollie
+      '@nmnmcc/wsctl-namecheap':
+        specifier: workspace:*
+        version: link:plugins/namecheap
+      '@nmnmcc/wsctl-namesilo':
+        specifier: workspace:*
+        version: link:plugins/namesilo
       '@nmnmcc/wsctl-paypal':
         specifier: workspace:*
         version: link:plugins/paypal
+      '@nmnmcc/wsctl-plesk':
+        specifier: workspace:*
+        version: link:plugins/plesk
+      '@nmnmcc/wsctl-proxmox':
+        specifier: workspace:*
+        version: link:plugins/proxmox
+      '@nmnmcc/wsctl-pterodactyl':
+        specifier: workspace:*
+        version: link:plugins/pterodactyl
+      '@nmnmcc/wsctl-resellerclub':
+        specifier: workspace:*
+        version: link:plugins/resellerclub
+      '@nmnmcc/wsctl-solusvm1':
+        specifier: workspace:*
+        version: link:plugins/solusvm1
+      '@nmnmcc/wsctl-solusvm2':
+        specifier: workspace:*
+        version: link:plugins/solusvm2
       '@nmnmcc/wsctl-stripe':
         specifier: workspace:*
         version: link:plugins/stripe
@@ -371,6 +416,12 @@ importers:
       '@nmnmcc/wsctl-vies':
         specifier: workspace:*
         version: link:plugins/vies
+      '@nmnmcc/wsctl-virtualizor':
+        specifier: workspace:*
+        version: link:plugins/virtualizor
+      '@nmnmcc/wsctl-virtualmin':
+        specifier: workspace:*
+        version: link:plugins/virtualmin
       '@nmnmcc/wsctl-wechat-pay':
         specifier: workspace:*
         version: link:plugins/wechat-pay
@@ -565,7 +616,79 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
 
+  plugins/cpanel:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/directadmin:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/einvoicebe:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/enhance:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
   plugins/gocardless:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/hestiacp:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/hetzner:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -589,6 +712,18 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
 
+  plugins/interworx:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
   plugins/mollie:
     devDependencies:
       '@effect/vitest':
@@ -601,7 +736,103 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
 
+  plugins/namecheap:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/namesilo:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
   plugins/paypal:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/plesk:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/proxmox:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/pterodactyl:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/resellerclub:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/solusvm1:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/solusvm2:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -667,6 +898,48 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
 
+  plugins/templates/panel:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../../..
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
+  plugins/templates/registrar:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../../..
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
   plugins/unionpay:
     devDependencies:
       '@effect/vitest':
@@ -683,6 +956,30 @@ importers:
         version: 4.2.1
 
   plugins/vies:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/virtualizor:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/virtualmin:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'

@@ -10,6 +10,9 @@ const plural = pluralOf("ja");
 const ended = {
   gateway: "新しい支払いは不可",
   authority: "VAT 番号の照会を終了",
+  panel: "このコントロールパネルの新しいサーバーは不可、既存のアカウントは継続",
+  registrar: "新しいドメインの登録と更新は不可",
+  accessPoint: "電子請求書の配信を終了",
   listener: "イベントへの反応を終了",
 };
 
@@ -300,6 +303,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "サーバーなし",
     panel: "コントロールパネル",
     panelHint: "後から変更不可",
+    noPanels: "有効なコントロールパネルのプラグインはありません",
     group: "グループ",
     location: "データセンター",
     monthlyCost: "月額費用",
@@ -314,23 +318,6 @@ export const setup: StaffTexts["setup"] = {
     port: "ポート",
     usualPort: "標準",
     username: "ユーザー名",
-    keyInstead: "空欄：シークレットキー",
-    secretKey: "シークレットキー",
-    secretKeyHint: "plesk bin secret_key --create",
-    tokenName: "API トークンの名前",
-    tokenNameHint: "例：root@pam!billing",
-    token: "API トークン",
-    apiKey: "API キー",
-    apiPassword: "API パスワード",
-    apiId: "API ID",
-    password: "パスワード",
-    email: "メールアドレス",
-    apiKeyInstead: "空欄：API キー",
-    interworxKeyHint: "最初と最後の行も含める",
-    accessKey: "アクセスキー",
-    masterAdministrator: "マスター管理者（例：root）",
-    organisationId: "組織 ID",
-    enhanceTokenHint: "SuperAdmin ロール",
     verified: "証明書を検証",
     forCustomers: "顧客向けの情報",
     ip: "IP アドレス",
@@ -433,11 +420,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "なし",
   },
   modules: {
-    about: {
-      namecheap: "API キー、許可された IP アドレス",
-      namesilo: "API キー",
-      resellerclub: "リセラーアカウント、API キー",
-    },
     unset: "未設定",
     inUse: "使用中",
     way: {
@@ -558,7 +540,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `バージョン ${version}`,
     on: "有効",
     off: "無効",
-    kind: { plugin: "プラグイン", gateway: "決済サービス", authority: "税務当局" },
+    kind: {
+      plugin: "プラグイン",
+      gateway: "決済サービス",
+      authority: "税務当局",
+      panel: "コントロールパネル",
+      registrar: "レジストラ",
+      accessPoint: "アクセスポイント",
+    },
     hears: (events) => `イベント：${events}`,
     failed: (time: string) => `${time} に呼び出し失敗`,
     switchOff: "無効にする",
@@ -575,7 +564,6 @@ export const setup: StaffTexts["setup"] = {
   },
   accessPoints: {
     use: "電子請求書を配信",
-    about: { einvoicebe: "ベルギーのアクセスポイント" },
   },
   registration: {
     open: "誰でも",

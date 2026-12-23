@@ -4,6 +4,7 @@ import { Array, Effect } from "effect";
 import type { StaffSession } from "#domain/Access";
 import { offeredFormats } from "#domain/Electronic";
 import { limitsOf } from "#domain/Files";
+import type { NamedModules } from "#domain/Modules";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type { SiteView, Surroundings } from "#domain/Site";
 
@@ -25,18 +26,18 @@ const logoOf = ({ lookFiles: { darkLogo, logo } }: Settings, url: URL): SiteView
         dark: darkLogo === null ? null : shown(url, "darkLogo", darkLogo),
       };
 
-export const siteView = (settings: Settings) =>
+/** With the names of modules that whoever reads it may know. */
+export const siteView = (settings: Settings, modules: NamedModules) =>
   Effect.map(
     Effect.all([
       Currencies.list,
       Site,
       Identities.offered,
       CustomFields.askedFields({ _tag: "Customers" }, "first"),
-      Modules.named,
       Payments.keepers,
       Extensions.areSold,
     ]),
-    ([currencies, { source, url: address }, signInWith, signUpFields, modules, keepers, domains]): SiteView => ({
+    ([currencies, { source, url: address }, signInWith, signUpFields, keepers, domains]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
       companyCountry: companyCountry(settings),
@@ -80,5 +81,9 @@ export const forStaff = (session: StaffSession) =>
   Effect.gen(function* () {
     const { settings } = yield* Office;
     const { taxWrittenLines } = settings;
-    return { taxWrittenLines, session, site: yield* siteView(settings) } satisfies typeof Surroundings.Type;
+    return {
+      taxWrittenLines,
+      session,
+      site: yield* siteView(settings, yield* Modules.named),
+    } satisfies typeof Surroundings.Type;
   });

@@ -10,8 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "HMRC",
-    about:
-      "Knows the numbers of the United Kingdom, which begin with GB. You have to register your installation there as an application.",
+    about: "VAT numbers of the United Kingdom (GB)",
     settings: {
       clientId: {
         label: "Client ID",
@@ -26,7 +25,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "HMRC",
-    about: "掌握以 GB 开头的英国税号。您需要在那里将您的系统注册为应用。",
+    about: "英国（GB）的增值税号",
     settings: {
       clientId: {
         label: "客户端 ID",
@@ -38,7 +37,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "HMRC",
-    about: "掌握以 GB 開頭的英國稅號。您需要在那裡將您的系統註冊為應用程式。",
+    about: "英國（GB）的增值稅號",
     settings: {
       clientId: {
         label: "用戶端 ID",
@@ -50,7 +49,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "HMRC",
-    about: "GB で始まる英国の番号を扱います。wsctl をアプリケーションとして登録する必要があります。",
+    about: "英国（GB）の VAT 番号",
     settings: {
       clientId: {
         label: "クライアント ID",
@@ -65,8 +64,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "HMRC",
-    about:
-      "Kennt die Nummern des Vereinigten Königreichs, die mit GB beginnen. Sie müssen Ihre Installation dort als Anwendung registrieren.",
+    about: "USt-IdNrn. des Vereinigten Königreichs (GB)",
     settings: {
       clientId: {
         label: "Client-ID",
@@ -81,8 +79,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "HMRC",
-    about:
-      "Connaît les numéros du Royaume-Uni, qui commencent par GB. Vous devez y déclarer votre installation comme application.",
+    about: "Numéros de TVA du Royaume-Uni (GB)",
     settings: {
       clientId: {
         label: "Identifiant client",
@@ -97,8 +94,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "HMRC",
-    about:
-      "Conhece os números do Reino Unido, que começam com GB. É preciso registrar sua instalação lá como aplicativo.",
+    about: "Números de IVA do Reino Unido (GB)",
     settings: {
       clientId: {
         label: "ID do cliente da API",

@@ -7,13 +7,11 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 
 export const texts = Plugin.texts({
   en: {
-    about:
-      "WeChat Pay, for merchants in mainland China and outside it. Customers scan a code with WeChat, or go on to WeChat from the browser of their telephone.",
+    about: "Merchants in mainland China and outside it",
     gateways: {
       "wechat-pay": {
         label: "WeChat Pay",
-        about:
-          "For merchants in mainland China, in CNY. Customers scan a code with WeChat, or go on to WeChat from their telephone.",
+        about: "Merchants in mainland China, CNY",
         pay: "Pay with WeChat Pay",
         settings: {
           appId: {
@@ -49,8 +47,7 @@ export const texts = Plugin.texts({
       },
       "wechat-pay-global": {
         label: "WeChat Pay outside mainland China",
-        about:
-          "For merchants outside mainland China, directly or through an institution, in the pricing currency of the merchant ID. Customers scan a code with WeChat, or go on to WeChat from their telephone.",
+        about: "Merchants outside mainland China, pricing currency of the merchant ID",
         pay: "Pay with WeChat Pay",
         settings: {
           appId: {
@@ -98,11 +95,11 @@ export const texts = Plugin.texts({
     },
   },
   "zh-Hans": {
-    about: "微信支付，适用于中国内地及境外商户。客户用微信扫码付款，或从手机浏览器跳转到微信付款。",
+    about: "中国内地及境外商户",
     gateways: {
       "wechat-pay": {
         label: "微信支付",
-        about: "适用于中国内地商户，以人民币（CNY）收款。客户用微信扫码付款，或在手机上跳转到微信付款。",
+        about: "中国内地商户，人民币（CNY）",
         pay: "使用微信支付付款",
         settings: {
           appId: { label: "AppID", hint: "在商户平台的“产品中心 › AppID账号管理”中与商户号关联的 AppID。" },
@@ -126,8 +123,7 @@ export const texts = Plugin.texts({
       },
       "wechat-pay-global": {
         label: "微信支付（中国内地以外）",
-        about:
-          "适用于中国内地以外的商户，可直连或通过机构接入，以商户号的标价货币收款。客户用微信扫码付款，或在手机上跳转到微信付款。",
+        about: "中国内地以外的商户，商户号的标价货币",
         pay: "使用微信支付付款",
         settings: {
           appId: { label: "AppID", hint: "与商户号绑定的公众号的 AppID，或机构的 AppID。" },
@@ -164,11 +160,11 @@ export const texts = Plugin.texts({
     },
   },
   "zh-Hant": {
-    about: "微信支付，適用於中國內地及境外商戶。客戶用微信掃碼付款，或從手機瀏覽器跳轉到微信付款。",
+    about: "中國內地及境外商戶",
     gateways: {
       "wechat-pay": {
         label: "微信支付",
-        about: "適用於中國內地商戶，以人民幣（CNY）收款。客戶用微信掃碼付款，或在手機上跳轉到微信付款。",
+        about: "中國內地商戶，人民幣（CNY）",
         pay: "使用微信支付付款",
         settings: {
           appId: { label: "AppID", hint: "在商戶平台「产品中心 › AppID账号管理」中與商戶號關聯的 AppID。" },
@@ -192,8 +188,7 @@ export const texts = Plugin.texts({
       },
       "wechat-pay-global": {
         label: "微信支付（中國內地以外）",
-        about:
-          "適用於中國內地以外的商戶，可直接或透過機構接入，以商戶號的標價貨幣收款。客戶用微信掃碼付款，或在手機上跳轉到微信付款。",
+        about: "中國內地以外的商戶，商戶號的標價貨幣",
         pay: "使用微信支付付款",
         settings: {
           appId: { label: "AppID", hint: "與商戶號綁定的公眾號 AppID，或機構的 AppID。" },
@@ -230,13 +225,11 @@ export const texts = Plugin.texts({
     },
   },
   ja: {
-    about:
-      "中国本土と本土以外の加盟店向けの WeChat Pay（ウィーチャットペイ）です。顧客は WeChat でコードを読み取るか、スマートフォンのブラウザから WeChat に移って支払います。",
+    about: "中国本土と本土以外の加盟店",
     gateways: {
       "wechat-pay": {
         label: "WeChat Pay（ウィーチャットペイ）",
-        about:
-          "中国本土の加盟店向けで、人民元（CNY）で受け取ります。顧客は WeChat でコードを読み取るか、スマートフォンから WeChat に移って支払います。",
+        about: "中国本土の加盟店、人民元（CNY）",
         pay: "WeChat Pay（ウィーチャットペイ）で支払う",
         settings: {
           appId: {
@@ -269,8 +262,7 @@ export const texts = Plugin.texts({
       },
       "wechat-pay-global": {
         label: "WeChat Pay（ウィーチャットペイ）中国本土以外",
-        about:
-          "中国本土以外の加盟店向けで、直接または機関を通じて、加盟店 ID の価格設定通貨で受け取ります。顧客は WeChat でコードを読み取るか、スマートフォンから WeChat に移って支払います。",
+        about: "中国本土以外の加盟店、加盟店 ID の価格設定通貨",
         pay: "WeChat Pay（ウィーチャットペイ）で支払う",
         settings: {
           appId: {
@@ -318,13 +310,11 @@ export const texts = Plugin.texts({
     },
   },
   de: {
-    about:
-      "WeChat Pay für Unternehmen in Festlandchina und außerhalb davon. Ihre Kundschaft scannt einen Code mit WeChat oder wechselt im Browser ihres Telefons zu WeChat.",
+    about: "Unternehmen in Festlandchina und außerhalb",
     gateways: {
       "wechat-pay": {
         label: "WeChat Pay",
-        about:
-          "Für Unternehmen in Festlandchina, in CNY. Ihre Kundschaft scannt einen Code mit WeChat oder wechselt auf dem Telefon zu WeChat.",
+        about: "Unternehmen in Festlandchina, CNY",
         pay: "Mit WeChat Pay bezahlen",
         settings: {
           appId: {
@@ -360,8 +350,7 @@ export const texts = Plugin.texts({
       },
       "wechat-pay-global": {
         label: "WeChat Pay außerhalb Festlandchinas",
-        about:
-          "Für Unternehmen außerhalb Festlandchinas, direkt oder über eine Institution, in der Preiswährung der Merchant ID. Ihre Kundschaft scannt einen Code mit WeChat oder wechselt auf dem Telefon zu WeChat.",
+        about: "Unternehmen außerhalb Festlandchinas, Preiswährung der Händler-ID",
         pay: "Mit WeChat Pay bezahlen",
         settings: {
           appId: {
@@ -409,13 +398,11 @@ export const texts = Plugin.texts({
     },
   },
   fr: {
-    about:
-      "WeChat Pay, pour les marchands en Chine continentale et ailleurs. Vos clients scannent un code avec WeChat, ou passent à WeChat depuis le navigateur de leur téléphone.",
+    about: "Commerçants de Chine continentale et d’ailleurs",
     gateways: {
       "wechat-pay": {
         label: "WeChat Pay",
-        about:
-          "Pour les marchands en Chine continentale, en CNY. Vos clients scannent un code avec WeChat, ou passent à WeChat depuis leur téléphone.",
+        about: "Commerçants de Chine continentale, CNY",
         pay: "Payer avec WeChat Pay",
         settings: {
           appId: {
@@ -448,8 +435,7 @@ export const texts = Plugin.texts({
       },
       "wechat-pay-global": {
         label: "WeChat Pay hors de Chine continentale",
-        about:
-          "Pour les marchands hors de Chine continentale, directement ou par une institution, dans la devise de tarification du Merchant ID. Vos clients scannent un code avec WeChat, ou passent à WeChat depuis leur téléphone.",
+        about: "Commerçants hors de Chine continentale, devise de tarification de l’identifiant marchand",
         pay: "Payer avec WeChat Pay",
         settings: {
           appId: {
@@ -497,13 +483,11 @@ export const texts = Plugin.texts({
     },
   },
   "pt-BR": {
-    about:
-      "WeChat Pay para comerciantes na China continental e fora dela. Seus clientes leem um código com o WeChat ou passam para o WeChat no navegador do celular.",
+    about: "Empresas da China continental e de fora dela",
     gateways: {
       "wechat-pay": {
         label: "WeChat Pay",
-        about:
-          "Para comerciantes na China continental, em CNY. Seus clientes leem um código com o WeChat ou passam para o WeChat no celular.",
+        about: "Empresas da China continental, CNY",
         pay: "Pagar com WeChat Pay",
         settings: {
           appId: {
@@ -536,8 +520,7 @@ export const texts = Plugin.texts({
       },
       "wechat-pay-global": {
         label: "WeChat Pay fora da China continental",
-        about:
-          "Para comerciantes fora da China continental, diretamente ou por meio de uma instituição, na moeda de precificação do Merchant ID. Seus clientes leem um código com o WeChat ou passam para o WeChat no celular.",
+        about: "Empresas fora da China continental, moeda de preços do ID do comerciante",
         pay: "Pagar com WeChat Pay",
         settings: {
           appId: {

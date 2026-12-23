@@ -14,6 +14,9 @@ type Brought = ModuleKind | "listener";
 const ended: Record<Brought, string> = {
   gateway: "No new payments through it",
   authority: "No more checks of VAT numbers",
+  panel: "No new servers for its panels; accounts there go on",
+  registrar: "No new domains and no renewals through it",
+  accessPoint: "No more delivery of e-invoices",
   listener: "No more reactions to events",
 };
 
@@ -308,6 +311,7 @@ export const setup = {
     empty: "No servers",
     panel: "Panel",
     panelHint: "Not changeable later",
+    noPanels: "No plugin with a panel is on",
     group: "Group",
     location: "Data centre",
     monthlyCost: "Cost per month",
@@ -322,23 +326,6 @@ export const setup = {
     port: "Port",
     usualPort: "Default",
     username: "User name",
-    keyInstead: "Empty: secret key",
-    secretKey: "Secret key",
-    secretKeyHint: "plesk bin secret_key --create",
-    tokenName: "Name of the API token",
-    tokenNameHint: "Such as root@pam!billing",
-    token: "API token",
-    apiKey: "API key",
-    apiPassword: "API password",
-    apiId: "API ID",
-    password: "Password",
-    email: "E-mail address",
-    apiKeyInstead: "Empty: API key",
-    interworxKeyHint: "With first and last line",
-    accessKey: "Access key",
-    masterAdministrator: "Master administrator, such as root",
-    organisationId: "Organisation ID",
-    enhanceTokenHint: "Role SuperAdmin",
     verified: "Check certificate",
     forCustomers: "For customers",
     ip: "IP address",
@@ -442,7 +429,6 @@ export const setup = {
     doesNothing: "None",
   },
   modules: {
-    about: { namecheap: "API key, allowed IP address", namesilo: "API key", resellerclub: "Reseller account, API key" },
     unset: "Not set up",
     inUse: "In use",
     way: {
@@ -564,7 +550,14 @@ export const setup = {
     version: (version: string) => `Version ${version}`,
     on: "On",
     off: "Off",
-    kind: { plugin: "Plugin", gateway: "Payment provider", authority: "Tax authority" },
+    kind: {
+      plugin: "Plugin",
+      gateway: "Payment provider",
+      authority: "Tax authority",
+      panel: "Panel",
+      registrar: "Registrar",
+      accessPoint: "Access point",
+    },
     /** What it is told of, by the names that hooks have for it. */
     hears: (events: string): string => `Events: ${events}`,
     failed: (time: string) => `Call failed on ${time}`,
@@ -583,7 +576,6 @@ export const setup = {
   },
   accessPoints: {
     use: "Deliver e-invoices",
-    about: { einvoicebe: "Access point in Belgium" },
   },
   /** Who can make an account. */
   registration: {

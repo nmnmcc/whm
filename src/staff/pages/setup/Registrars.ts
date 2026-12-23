@@ -1,4 +1,4 @@
-import { Schema, SchemaTransformation } from "effect";
+import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,10 +7,10 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { fieldsOf, ModuleSettings, RegistrarInput, RegistrarName, registrars } from "#domain/Modules";
+import { ModuleInput } from "#domain/Modules";
 
 import { commands, queries } from "../../Client.ts";
-import { catalogued } from "../../ModuleFields.ts";
+import { brought } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { AccountInputs, Accounts, valuesOf, withoutSecrets } from "./ModuleForm.ts";
@@ -26,23 +26,13 @@ class SaveRegistrar extends UiHttpApi.CommandService<SaveRegistrar>()("staff/Sav
   endpoint: "saveRegistrar",
 }) {}
 
-/** The form can hold the settings of any registrar. What is wrong with them is said by the one that it is for. */
+/** The form can hold the settings of any registrar. What is wrong with them is said by the plugin that brings it. */
 const RegistrarForm = Form.make("RegistrarForm", {
-  input: Schema.Struct({ name: RegistrarName, enabled: Schema.Boolean, settings: ModuleSettings }).pipe(
-    Schema.decodeTo(Schema.toType(RegistrarInput), SchemaTransformation.passthrough({ strict: false })),
-  ),
+  input: ModuleInput,
   command: SaveRegistrar,
   args: (payload) => ({ payload }),
   forget: withoutSecrets,
 });
-
-const fields = {
-  namecheap: fieldsOf(registrars.namecheap.settings),
-  namesilo: fieldsOf(registrars.namesilo.settings),
-  resellerclub: fieldsOf(registrars.resellerclub.settings),
-};
-
-const labelOf = ({ name }: { readonly name: RegistrarName }) => registrars[name].label;
 
 const { Registrars: address } = Router.navigable(StaffRoute);
 
@@ -62,7 +52,6 @@ export const Registrars = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const own = texts.setup.modules;
-      const inputsOf = (name: RegistrarName) => catalogued(texts, name, fields[name]);
       return Page(h, {
         props: { title: texts.titles.Registrars },
         view: (page) =>
@@ -72,19 +61,19 @@ export const Registrars = Html.component({
               h.div.class("stack").children(
                 h.p(h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
                 Accounts(h, texts, accounts, {
-                  label: labelOf,
-                  about: ({ name }) => own.about[name],
+                  label: ({ label }) => words.translate(label),
+                  about: ({ about }) => words.translate(about),
                   icon: "domain",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Registrars.href({ search: { edit } }),
                   form: (account) =>
                     RegistrarForm(h, {
-                      props: { subject: null, initial: valuesOf(account, inputsOf(account.name)) },
+                      props: { subject: null, initial: valuesOf(account, brought(words, account.fields)) },
                       onEmit: { Sent: () => Message.Saved() },
                       view: (form) =>
                         AccountInputs(h, words, texts, form, {
                           account,
-                          inputs: inputsOf(account.name),
+                          inputs: brought(words, account.fields),
                           enabled: { label: own.use },
                           href: StaffRoute.Registrars.href(),
                         }),

@@ -29,7 +29,7 @@ import * as Cycle from "#domain/Cycle";
 import { agree } from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import type { ProductGroupId, ProductId, ServerId } from "#domain/Ids";
-import { type PanelName, planNamed, planSetting } from "#domain/Modules";
+import { type PanelName, planNamed } from "#domain/Modules";
 import { Email } from "#domain/Text";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 
@@ -42,6 +42,7 @@ import { refuse } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
 import type { Listed } from "./modules/Panel.ts";
 import { Account, asked, auditAccount, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
+import { panelOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as Products from "./Products.ts";
@@ -52,9 +53,9 @@ import * as Services from "./Services.ts";
 const Stored = Schema.Record(Schema.String, Schema.Unknown);
 
 /** The plan that a product names, if its panel has plans. */
-const planOfProduct = (module: PanelName, settings: unknown): string =>
+const planOfProduct = (setting: string | null, settings: unknown): string =>
   pipe(
-    Option.fromNullishOr(planSetting(module)),
+    Option.fromNullishOr(setting),
     Option.flatMap((key) =>
       Option.flatMap(Schema.decodeUnknownOption(Stored)(settings), (stored) => Option.fromNullishOr(stored[key])),
     ),
@@ -87,7 +88,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
     },
     orderBy: { id: "asc" },
   });
-  const key = planSetting(server.module);
+  const { plan: key } = (yield* panelOf(server.module)).nature;
   const chosen = yield* read.query.optionValues.findMany({
     where: { id: { in: Array.flatMap(services, ({ choices }) => Array.map(choices, Struct.get("value"))) } },
     columns: { id: true, moduleValue: true },
@@ -106,7 +107,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
         ({ id: value, option }) => option.moduleKey === key && Array.some(choices, (choice) => choice.value === value),
       ),
       Option.match({
-        onNone: () => (product === null ? "" : planOfProduct(server.module, product.moduleSettings)),
+        onNone: () => (product === null ? "" : planOfProduct(key, product.moduleSettings)),
         onSome: Struct.get("moduleValue"),
       }),
     );
@@ -115,7 +116,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
     services: Array.map(services, (service) => ({ ...service, plan: planOf(service) })),
     products: Array.map(products, (product) => ({
       ...product,
-      plan: planOfProduct(server.module, product.moduleSettings),
+      plan: planOfProduct(key, product.moduleSettings),
     })),
   };
 });
@@ -365,7 +366,8 @@ const productFor = Effect.fnUntraced(function* (
   groupId: ProductGroupId,
 ) {
   const { settings } = yield* Office;
-  const named = planNamed(module, plan);
+  const { fields, name, nature } = yield* panelOf(module);
+  const named = planNamed({ fields, name, plan: nature.plan }, plan);
   return yield* Products.addPlain({
     groupId,
     name: { [settings.language]: plan },

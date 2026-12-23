@@ -9,15 +9,20 @@ import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { gathered } from "#domain/Completed";
 import { ServerId } from "#domain/Ids";
-import { hasSecretKeys, PanelName, panels } from "#domain/Modules";
+import { PanelName, type PanelView } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
-import { hasUser, ServerEdit, ServerInput, type ServerView } from "#domain/Servers";
+import { ServerEdit, ServerInput, type ServerView } from "#domain/Servers";
 import { ServerCheck } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 
+export class ListPanels extends UiHttpApi.QueryService<ListPanels>()("staff/ListPanels", {
+  ...queries,
+  group: "setup",
+  endpoint: "panels",
+}) {}
 export class AddServer extends UiHttpApi.CommandService<AddServer>()("staff/AddServer", {
   ...commands,
   group: "setup",
@@ -30,7 +35,7 @@ export class EditServer extends UiHttpApi.CommandService<EditServer>()("staff/Ed
 }) {}
 
 /** Both forms hold the same. They differ in whether there has to be a secret, and in the panel, which is chosen once. */
-const ServerValues = Schema.Struct({ ...ServerEdit.fields, module: PanelName }).check(hasUser);
+const ServerValues = Schema.Struct({ ...ServerEdit.fields, module: PanelName });
 type Values = typeof ServerValues.Encoded;
 
 export const AddForm = Form.make("AddForm", {
@@ -48,8 +53,9 @@ const encoded = Form.filled(ServerValues);
 export const filled = (server: ServerView): Values =>
   encoded(Struct.omit(server, ["id", "accounts", "fingerprint", "answers", "vitals"]));
 
-export const blank: Values = {
-  module: "cpanel",
+/** A server of which nothing is known but its panel. */
+export const blank = (module: PanelName): Values => ({
+  module,
   name: "",
   hostname: "",
   ip: "",
@@ -65,7 +71,7 @@ export const blank: Values = {
   publicName: "",
   checks: [],
   statusUrl: null,
-};
+});
 
 /** Whether anything new is set up on a server. */
 export const ServerState = <M>(
@@ -86,11 +92,14 @@ export const AnswerBadge = <M>(
   { isAnswering }: ServerView["answers"][number],
 ) => (isAnswering ? Status(h, "good", own.answers) : Status(h, "bad", own.silent));
 
+type Entry = NonNullable<PanelView["access"]["key"]>;
+
 export const ServerInputs = <M>(
   h: Html.H<M>,
   words: Wording,
   { setup }: StaffTexts,
   form: Fields.Parts<Values>,
+  panels: ReadonlyArray<PanelView>,
   isNew: boolean,
   /** That of the operator, in which a server costs. */
   currency: Option.Option<Currency>,
@@ -98,34 +107,18 @@ export const ServerInputs = <M>(
   const fields = Fields.of(h, words, form);
   const own = setup.servers;
   const { module, username } = form.whole.value;
-  /** What each panel lets a program in with. A token alone needs no user name. */
-  const access: { readonly username: Fields.Labelled | null; readonly secret: Fields.Labelled } = {
-    cpanel: { username: { label: own.username }, secret: { label: own.token } },
-    directadmin: { username: { label: own.username }, secret: { label: own.password } },
-    enhance: {
-      username: { label: own.organisationId },
-      secret: { label: own.token, hint: own.enhanceTokenHint },
-    },
-    hestiacp: {
-      username: { label: own.accessKey },
-      secret: { label: own.secretKey },
-    },
-    interworx: {
-      username: { label: own.email, hint: own.apiKeyInstead },
-      secret: username === "" ? { label: own.apiKey, hint: own.interworxKeyHint } : { label: own.password },
-    },
-    plesk: {
-      username: { label: own.username, hint: own.keyInstead },
-      secret: username === "" ? { label: own.secretKey, hint: own.secretKeyHint } : { label: own.password },
-    },
-    proxmox: { username: { label: own.tokenName, hint: own.tokenNameHint }, secret: { label: own.token } },
-    virtualizor: { username: { label: own.apiKey }, secret: { label: own.apiPassword } },
-    solusvm1: { username: { label: own.apiId }, secret: { label: own.apiKey } },
-    solusvm2: { username: null, secret: { label: own.token } },
-    hetzner: { username: null, secret: { label: own.token } },
-    pterodactyl: { username: null, secret: { label: own.apiKey } },
-    virtualmin: { username: { label: own.username, hint: own.masterAdministrator }, secret: { label: own.password } },
-  }[module];
+  const access = Option.getOrNull(
+    Option.map(
+      Array.findFirst(panels, ({ name }) => name === module),
+      Struct.get("access"),
+    ),
+  );
+  const said = ({ hint, label }: Entry) => ({
+    label: words.translate(label),
+    hint: hint === null ? undefined : words.translate(hint),
+  });
+  // A key lets wsctl in by itself, so whoever has one leaves the user name out.
+  const secret = access === null ? null : username === "" ? (access.key ?? access.user?.secret) : access.user?.secret;
 
   return fields.sheet(
     fields.group(
@@ -135,13 +128,16 @@ export const ServerInputs = <M>(
         fields.radios(fields.cell("module"), {
           label: own.panel,
           hint: own.panelHint,
-          options: Array.map(PanelName.literals, (value) => ({ value, label: panels[value].label })),
+          options: Array.map(
+            Array.filter(panels, ({ enabled }) => enabled),
+            ({ label, name }) => ({ value: name, label: words.translate(label) }),
+          ),
         }),
       fields.text(fields.cell("hostname"), { label: own.hostname }),
       fields.optionalInteger(fields.cell("port"), { label: own.port, none: own.usualPort }),
-      access.username !== null &&
-        fields.text(fields.cell("username"), { ...access.username, isDemanded: !hasSecretKeys(module) }),
-      fields.secret(fields.cell("secret"), { ...access.secret, isStored: !isNew }),
+      access?.user &&
+        fields.text(fields.cell("username"), { ...said(access.user.name), isDemanded: access.key === null }),
+      secret && fields.secret(fields.cell("secret"), { ...said(secret), isStored: !isNew }),
       fields.checkbox(fields.cell("verified"), { label: own.verified }),
     ),
     fields.group(

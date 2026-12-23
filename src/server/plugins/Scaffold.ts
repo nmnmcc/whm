@@ -6,7 +6,7 @@ import type { ModuleName } from "#domain/Modules";
 import packageJson from "../../../package.json" with { type: "json" };
 
 /** What a new plugin brings. There is a template for each. */
-export const kinds = ["authority", "gateway"] as const;
+export const kinds = ["authority", "gateway", "panel", "registrar"] as const;
 export type Kind = (typeof kinds)[number];
 
 const Dependencies = Schema.Record(Schema.String, Schema.String);

@@ -14,7 +14,8 @@ import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { type ExtensionCost, PriceAdoption, type RegistrarCosts, type Yearly } from "#domain/Costs";
-import { isAble, RegistrarName, registrars } from "#domain/Modules";
+import { abilitiesIn, RegistrarName } from "#domain/Modules";
+import { moduleName } from "#localization/Cells";
 
 import { commands, outside } from "../../Client.ts";
 import { MarkupFields } from "../../MarkupFields.ts";
@@ -87,7 +88,7 @@ export const ExtensionCosts = Html.component({
         choices: CatalogChoices,
         { currency, extensions, withoutRate }: RegistrarCosts,
       ) => {
-        const { label } = registrars[name];
+        const label = moduleName(name, words.naming);
         const rows = pipe(
           extensions,
           Array.filter((entry) => show === undefined || shows[show](entry)),
@@ -145,7 +146,7 @@ export const ExtensionCosts = Html.component({
                           ? null
                           : offer.registrar === null
                             ? own.noRegistrar
-                            : registrars[offer.registrar].label,
+                            : moduleName(offer.registrar, words.naming),
                     },
                     ...Array.map(kinds, (kind) => ({
                       name: kind === "redemption" ? ask.redemption : own[kind],
@@ -202,7 +203,9 @@ export const ExtensionCosts = Html.component({
             page.title(h.h1),
             h.p(h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
             Loaded(h, words, h.queries.choices, (choices) => {
-              const telling = Array.filter(choices.registrars, (name) => isAble(name, "prices"));
+              const telling = Array.filter(choices.registrars, (name) =>
+                Array.contains(abilitiesIn(words.naming.modules, name) ?? [], "prices"),
+              );
               return Array.isReadonlyArrayEmpty(telling)
                 ? h.p.class("notice").children(ask.none)
                 : h.div.class("stack").children(
@@ -210,7 +213,7 @@ export const ExtensionCosts = Html.component({
                       h,
                       texts.titles.Registrars,
                       Array.map(telling, (name) => ({
-                        label: registrars[name].label,
+                        label: moduleName(name, words.naming),
                         isCurrent: name === registrar,
                         href: StaffRoute.ExtensionCosts.href({ search: { registrar: name } }),
                       })),

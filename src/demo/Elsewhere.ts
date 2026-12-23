@@ -3,8 +3,8 @@
  * registrar, a payment processor, mailboxes, tax authorities, an access point
  * to Peppol, and programs that are told of events. They remember what they
  * were told in the same database, so that a world that was put away comes
- * back as a whole. Payment providers and tax authorities are those of the
- * plugins that come with wsctl, as an installation has them. Alipay and WeChat
+ * back as a whole. They stand in for what the plugins that come with wsctl
+ * speak to, which are there as an installation has them. Alipay and WeChat
  * Pay are the fakes of their plugins, which remember only while the world is
  * open: what waits to be scanned then is gone.
  */
@@ -19,6 +19,7 @@ import {
   HashMap,
   Layer,
   Option,
+  Predicate,
   Record,
   Redacted,
   Schema,
@@ -38,15 +39,14 @@ import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Received } from "#plugin/Testing";
 import { Mailboxes } from "#server/mail/Mailboxes";
-import * as AccessPoint from "#server/modules/AccessPoint";
+import type { AccessPoint } from "#server/modules/AccessPoint";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
-import * as Panel from "#server/modules/Panel";
+import type * as Panel from "#server/modules/Panel";
 import { Probe } from "#server/modules/Probe";
-import * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
 import { bundled } from "#server/plugins/Bundled";
@@ -151,7 +151,7 @@ const known = <A, E, R>(found: Effect.Effect<Option.Option<A>, E, R>): Effect.Ef
     Option.match({ onNone: () => refused("There is no such thing here."), onSome: Effect.succeed }),
   );
 
-const panels = Effect.map(
+const panel = Effect.map(
   Effect.all([Elsewhere, Site, Effect.context<SecureRandom.SecureRandom>()]),
   ([{ accounts }, { url }, random]) => {
     const change = (username: string, values: Partial<typeof PanelAccount.Type>) =>
@@ -181,18 +181,12 @@ const panels = Effect.map(
         }),
       login: ({ username }) => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel(username)))),
     });
-    // Where the panel chooses passwords, it has a new one each time.
-    const choosing = (panel: Panel.Panel) => ({
-      ...Struct.omit(panel, ["setPassword"]),
+    const newPasswords = (taking: Panel.Panel) => ({
+      ...Struct.omit(taking, ["setPassword"]),
       newPassword: (account: Panel.Account) =>
         Effect.andThen(exists(account), Effect.provideContext(panelPassword(16, false), random)),
     });
-    const definition = {
-      usernameLength: 8,
-      reservedPrefixes: ["test"],
-      test: () => Effect.void,
-    };
-    const listing = {
+    const lists = {
       accounts: () =>
         Effect.gen(function* () {
           const usernames = yield* Effect.orDie(accounts.keys);
@@ -214,103 +208,43 @@ const panels = Effect.map(
           );
         }),
     };
-    return Panel.Panels.of({
-      cpanel: Panel.define("cpanel", {
-        ...definition,
-        ...listing,
-        signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("root")))),
-        // Its mailboxes are not kept: each account has one, and the demo shows only that a new one is asked for.
-        open: (_, settings) => ({
-          ...panelOf(settings.package),
-          addMailbox: () => Effect.void,
-          mailboxes: ({ domain, username }) =>
-            Effect.succeed([
-              {
-                address: `info@${domain ?? `${username}.example`}`,
-                usedMegabytes: 40 + (Math.abs(Hash.string(username)) % 400),
-                quotaMegabytes: 1024,
-                suspended: false,
-              },
-            ]),
-        }),
-      }),
-      directadmin: Panel.define("directadmin", {
-        ...definition,
-        ...listing,
-        signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))),
-        open: (_, settings) => panelOf(settings.package),
-      }),
-      enhance: Panel.define("enhance", {
-        ...definition,
-        ...listing,
-        open: (_, settings) => panelOf(settings.plan),
-      }),
-      hestiacp: Panel.define("hestiacp", {
-        ...definition,
-        ...listing,
-        open: (_, settings) => panelOf(settings.package),
-      }),
-      interworx: Panel.define("interworx", {
-        ...definition,
-        ...listing,
-        open: (_, settings) => panelOf(settings.package),
-      }),
-      plesk: Panel.define("plesk", {
-        ...definition,
-        ...listing,
-        signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))),
-        open: (_, settings) => panelOf(settings.plan),
-      }),
-      virtualmin: Panel.define("virtualmin", {
-        ...definition,
-        ...listing,
-        open: (_, settings) => panelOf(settings.plan),
-      }),
-      proxmox: Panel.define("proxmox", {
-        ...definition,
-        open: (_, settings) => ({
-          ...panelOf(settings.guest),
-          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
-        }),
-      }),
-      virtualizor: Panel.define("virtualizor", {
-        ...definition,
-        open: (_, settings) => ({
-          ...panelOf(`${settings.planId}`),
-          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
-        }),
-      }),
-      solusvm1: Panel.define("solusvm1", {
-        ...definition,
-        open: (_, settings) => ({
-          ...panelOf(settings.planName),
-          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
-        }),
-      }),
-      solusvm2: Panel.define("solusvm2", {
-        ...definition,
-        open: (_, settings) => ({
-          ...choosing(panelOf(`${settings.planId}`)),
-          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
-        }),
-      }),
-      hetzner: Panel.define("hetzner", {
-        ...definition,
-        open: (_, settings) => ({
-          ...choosing(panelOf(settings.serverType)),
-          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
-        }),
-      }),
-      pterodactyl: Panel.define("pterodactyl", {
-        ...definition,
-        open: (_, settings) => ({
-          ...panelOf(`${settings.eggId}`),
-          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
-        }),
-      }),
+    const entrance = { signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))) };
+    // Its mailboxes are not kept: each account has one, and the demo shows only that a new one is asked for.
+    const mailing = {
+      addMailbox: () => Effect.void,
+      mailboxes: ({ domain, username }: Panel.Held) =>
+        Effect.succeed([
+          {
+            address: `info@${domain ?? `${username}.example`}`,
+            usedMegabytes: 40 + (Math.abs(Hash.string(username)) % 400),
+            quotaMegabytes: 1024,
+            suspended: false,
+          },
+        ]),
+    };
+    /** Any panel, with as much of it as its plugin says that it can do. */
+    return ({ driver, fields, name, nature }: Panel.PanelModule): Panel.PanelDriver => ({
+      test: () => Effect.void,
+      ...(driver.accounts !== undefined && lists),
+      ...(driver.signIn !== undefined && entrance),
+      open: (_, settings) => {
+        // A panel without plans has what it is told first instead, such as the kind of a machine.
+        const plan = nature.plan ?? fields[0]?.name ?? "";
+        const played = panelOf(Predicate.hasProperty(settings, plan) ? globalThis.String(settings[plan]) : "");
+        return Effect.succeed({
+          ...(Array.contains(choosing, name) ? newPasswords(played) : played),
+          ...(name === "cpanel" && mailing),
+          ...(Array.isReadonlyArrayNonEmpty(nature.actions) && {
+            act: Record.fromEntries(Array.map(nature.actions, (action) => [action, exists] as const)),
+          }),
+        });
+      },
     });
   },
 );
+
+/** The panels that choose passwords themselves, a new one each time. */
+const choosing = ["hetzner", "solusvm2"];
 
 /** For how many days a domain is on its way from another registrar. */
 const journey = 5;
@@ -423,24 +357,25 @@ const authority: Authority.Authority = {
     ),
 };
 
-/** The plugins that come with wsctl, with the systems below some of them played. */
+/** An access point through which every document arrives at once. */
+const accessPoint: AccessPoint = {
+  trial: Effect.void,
+  upload: (ubl) => Effect.succeed(`DEMO-${Hash.string(ubl)}`),
+  send: () => Effect.void,
+  progress: () => Effect.succeed({ state: "delivered" }),
+};
+
+/** The plugins that come with wsctl, with the systems below most of them played. */
 const bundledPlayed = Loader.playing(
   Effect.succeed(bundled),
-  Effect.map(processor, (played) => ({
-    gateways: Record.fromEntries(Array.map(processors, (name) => [name, played])),
-    authorities: { vies: authority, hmrc: authority },
+  Effect.map(Effect.all({ panel, processor, registry }), (played) => ({
+    gateway: Record.fromEntries(Array.map(processors, (name) => [name, played.processor])),
+    authority: { vies: authority, hmrc: authority },
+    panel: played.panel,
+    registrar: registrarsOf(play(played.registry)),
+    accessPoint: { einvoicebe: accessPoint },
   })),
 );
-
-/** An access point through which every document arrives at once. */
-const accessPoints = AccessPoint.AccessPoints.of({
-  einvoicebe: AccessPoint.define("einvoicebe", () => ({
-    trial: Effect.void,
-    upload: (ubl) => Effect.succeed(`DEMO-${Hash.string(ubl)}`),
-    send: () => Effect.void,
-    progress: () => Effect.succeed({ state: "delivered" }),
-  })),
-});
 
 /** The usual rates of the European Union, as if no state ever changed its own. */
 const percentages = {
@@ -581,14 +516,8 @@ export const layer = Layer.mergeAll(
   Layer.succeed(Mailboxes, mailboxes),
   http,
   Reach.layer,
-  Layer.effect(Panel.Panels, panels),
-  Layer.effect(
-    Registrar.Registrars,
-    Effect.map(registry, (played) => registrarsOf(play(played))),
-  ),
   Layer.effect(Registries, Effect.map(registry, registriesOf)),
   Layer.succeed(Probe, probe),
-  Layer.succeed(AccessPoint.AccessPoints, accessPoints),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
   Layer.succeed(ExchangeRates, exchangeRates),
 ).pipe(Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)));

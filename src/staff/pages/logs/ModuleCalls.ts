@@ -14,10 +14,11 @@ import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { ModuleLogEntry } from "#domain/Logs";
-import { type NamedModules, panels, registrars } from "#domain/Modules";
+import type { NamedModules } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { modulePlace, type ModulePlace } from "../../Links.ts";
 import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -30,28 +31,11 @@ class ListCalls extends UiHttpApi.QueryService<ListCalls>()("staff/ListModuleCal
   endpoint: "calls",
 }) {}
 
-interface Place {
-  readonly tag: "Authorities" | "Gateways" | "Registrars" | "Servers" | "TaxRules";
-  readonly href: string;
-}
-
-/** Every module that wsctl has itself, with the page on which it is set up. */
-const builtIn: Readonly<Record<string, Place>> = {
-  ...Record.map(panels, () => ({ tag: "Servers", href: StaffRoute.Servers.href() }) as const),
-  ...Record.map(
-    registrars,
-    (_, edit) => ({ tag: "Registrars", href: StaffRoute.Registrars.href({ search: { edit } }) }) as const,
-  ),
+/** Every system that wsctl asks, with the page on which it is set up. */
+const placesOf = (named: NamedModules): Readonly<Record<string, ModulePlace>> => ({
+  ...Record.map(named, ({ kind }, name) => modulePlace[kind](name)),
   [EuropeanUnion.database]: { tag: "TaxRules", href: StaffRoute.TaxRules.href() },
-};
-
-/** The modules of plugins that were set up, with the page on which they are. */
-const brought = (named: NamedModules): Readonly<Record<string, Place>> =>
-  Record.map(named, ({ kind }, edit) =>
-    kind === "gateway"
-      ? { tag: "Gateways", href: StaffRoute.Gateways.href({ search: { edit } }) }
-      : { tag: "Authorities", href: StaffRoute.Authorities.href({ search: { edit } }) },
-  );
+});
 
 export const ModuleCalls = Html.component({
   name: "ModuleCalls",
@@ -70,7 +54,7 @@ export const ModuleCalls = Html.component({
       const { texts, visit, words } = h.reads;
       const { calls: own } = texts.logs;
       const { before, open, ...filter } = h.props.route.search;
-      const modules = { ...builtIn, ...brought(words.naming.modules) };
+      const modules = placesOf(words.naming.modules);
       const list = { ...filter, ...(before === undefined ? {} : { before }) };
       const stateOf = ({ failed }: ModuleLogEntry) =>
         failed ? Status(h, "bad", own.failed) : Status(h, "good", own.succeeded);

@@ -10,6 +10,9 @@ const plural = pluralOf("zh-Hant");
 const ended = {
   gateway: "不再接受新付款",
   authority: "不再查詢增值稅號",
+  panel: "其控制面板不再接受新伺服器，已有帳戶照常運作",
+  registrar: "不再透過它註冊和續費網域",
+  accessPoint: "不再送達電子帳單",
   listener: "不再回應事件",
 };
 
@@ -300,6 +303,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "沒有伺服器",
     panel: "控制面板",
     panelHint: "之後無法變更",
+    noPanels: "沒有已啟用的控制面板擴充功能",
     group: "群組",
     location: "資料中心",
     monthlyCost: "每月成本",
@@ -314,23 +318,6 @@ export const setup: StaffTexts["setup"] = {
     port: "連接埠",
     usualPort: "預設",
     username: "使用者名稱",
-    keyInstead: "留空：金鑰",
-    secretKey: "金鑰",
-    secretKeyHint: "plesk bin secret_key --create",
-    tokenName: "API 權杖名稱",
-    tokenNameHint: "例如 root@pam!billing",
-    token: "API 權杖",
-    apiKey: "API 金鑰",
-    apiPassword: "API 密碼",
-    apiId: "API ID",
-    password: "密碼",
-    email: "電子郵件地址",
-    apiKeyInstead: "留空：API 金鑰",
-    interworxKeyHint: "含首行和末行",
-    accessKey: "存取金鑰",
-    masterAdministrator: "主管理員，例如 root",
-    organisationId: "組織 ID",
-    enhanceTokenHint: "角色 SuperAdmin",
     verified: "驗證憑證",
     forCustomers: "提供給客戶",
     ip: "IP 位址",
@@ -433,7 +420,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "無",
   },
   modules: {
-    about: { namecheap: "API 金鑰、允許的 IP 位址", namesilo: "API 金鑰", resellerclub: "經銷商帳戶、API 金鑰" },
     unset: "未設定",
     inUse: "使用中",
     way: {
@@ -554,7 +540,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `版本 ${version}`,
     on: "已啟用",
     off: "已停用",
-    kind: { plugin: "擴充功能", gateway: "付款平台", authority: "稅務機關" },
+    kind: {
+      plugin: "擴充功能",
+      gateway: "付款平台",
+      authority: "稅務機關",
+      panel: "控制面板",
+      registrar: "註冊商",
+      accessPoint: "存取點",
+    },
     hears: (events) => `事件：${events}`,
     failed: (time: string) => `${time} 呼叫失敗`,
     switchOff: "停用",
@@ -571,7 +564,6 @@ export const setup: StaffTexts["setup"] = {
   },
   accessPoints: {
     use: "送達電子帳單",
-    about: { einvoicebe: "比利時的存取點" },
   },
   registration: {
     open: "所有人",

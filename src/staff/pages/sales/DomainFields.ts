@@ -9,13 +9,13 @@ import { WayField } from "#components/PayMethods";
 import { RegistrantFields } from "#components/Registrant";
 import type { Wording } from "#components/Words";
 import type { DomainEdit } from "#domain/Domains";
-import { canHave, RegistrarName } from "#domain/Modules";
+import { abilitiesIn, canHave } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { type HostName, isInternational } from "#domain/Text";
 import { DomainExtra, DomainStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { moduleName } from "#localization/Cells";
+import { registrarChoices } from "#localization/Cells";
 
 type Written = Omit<typeof DomainEdit.Encoded, "nextDue"> & { readonly nextDue: string };
 
@@ -40,6 +40,7 @@ export const DomainFields = <M, Whole extends object>(
   const { domain: own, domains, ...sales } = texts.sales;
   const extras = Form.at(record, "agreedExtras");
   const renewal = Form.at(record, "premiumRenewal");
+  const abilities = abilitiesIn(words.naming.modules, record.value.registrar);
   const extraField = (extra: DomainExtra) => {
     const others = Array.filter(extras.value, (held) => held.extra !== extra);
     return fields.optionalAmount(
@@ -75,7 +76,7 @@ export const DomainFields = <M, Whole extends object>(
       fields.optionalSelect(Form.at(record, "registrar"), {
         label: domains.registrar,
         none: own.byHand,
-        options: Array.map(RegistrarName.literals, (value) => ({ value, label: moduleName(value, words.naming) })),
+        options: registrarChoices(words.naming),
       }),
     ],
     money: [
@@ -90,7 +91,7 @@ export const DomainFields = <M, Whole extends object>(
       ...Array.map(
         Array.filter(
           DomainExtra.literals,
-          (extra) => canHave(record.value.registrar, extra) || Array.some(extras.value, (held) => held.extra === extra),
+          (extra) => canHave(abilities, extra) || Array.some(extras.value, (held) => held.extra === extra),
         ),
         extraField,
       ),

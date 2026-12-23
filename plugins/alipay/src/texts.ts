@@ -10,7 +10,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 export const texts = Plugin.texts({
   en: words({
     label: "Alipay",
-    about: "Customers in mainland China pay in yuan on Alipay's page, on a computer or a telephone.",
+    about: "Mainland China, CNY",
     pay: "Pay with Alipay",
     settings: {
       appId: {
@@ -34,7 +34,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hans": words({
     label: "支付宝",
-    about: "中国大陆的客户在支付宝页面上以人民币付款，电脑和手机均可。",
+    about: "中国大陆，人民币（CNY）",
     pay: "使用支付宝付款",
     settings: {
       appId: { label: "应用 ID（APPID）", hint: "支付宝开放平台中应用名称下方的数字串。" },
@@ -52,7 +52,7 @@ export const texts = Plugin.texts({
   }),
   "zh-Hant": words({
     label: "支付寶",
-    about: "中國大陸的客戶在支付寶頁面上以人民幣付款，電腦和手機皆可。",
+    about: "中國大陸，人民幣（CNY）",
     pay: "使用支付寶付款",
     settings: {
       appId: { label: "應用 ID（APPID）", hint: "「支付宝开放平台」中應用名稱下方的數字。" },
@@ -70,7 +70,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     label: "Alipay（アリペイ）",
-    about: "中国本土の顧客が、パソコンまたはスマートフォンで Alipay（アリペイ）のページから人民元で支払います。",
+    about: "中国本土、人民元（CNY）",
     pay: "Alipay（アリペイ）で支払う",
     settings: {
       appId: {
@@ -94,8 +94,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     label: "Alipay",
-    about:
-      "Die Kundschaft in Festlandchina zahlt in Yuan auf der Seite von Alipay, am Computer oder auf dem Smartphone.",
+    about: "Festlandchina, CNY",
     pay: "Mit Alipay bezahlen",
     settings: {
       appId: {
@@ -119,7 +118,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "Alipay",
-    about: "Les clients de Chine continentale paient en yuans sur la page d’Alipay, sur ordinateur ou sur téléphone.",
+    about: "Chine continentale, CNY",
     pay: "Payer avec Alipay",
     settings: {
       appId: {
@@ -146,7 +145,7 @@ export const texts = Plugin.texts({
   }),
   "pt-BR": words({
     label: "Alipay",
-    about: "Os clientes da China continental pagam em yuan na página do Alipay, no computador ou no celular.",
+    about: "China continental, CNY",
     pay: "Pagar com Alipay",
     settings: {
       appId: {

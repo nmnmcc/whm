@@ -10,6 +10,9 @@ const plural = pluralOf("pt-BR");
 const ended = {
   gateway: "Sem novos pagamentos por ele",
   authority: "Sem verificação de números de IVA",
+  panel: "Sem novos servidores para os painéis dele; as contas existentes continuam",
+  registrar: "Sem novos domínios nem renovações por ele",
+  accessPoint: "Sem entrega de faturas eletrônicas",
   listener: "Sem reação a eventos",
 };
 
@@ -340,6 +343,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "Nenhum servidor",
     panel: "Painel",
     panelHint: "Não pode ser alterado depois",
+    noPanels: "Nenhum plugin com painel ativo",
     group: "Grupo",
     location: "Data center",
     monthlyCost: "Custo por mês",
@@ -354,23 +358,6 @@ export const setup: StaffTexts["setup"] = {
     port: "Porta",
     usualPort: "Padrão",
     username: "Nome de usuário",
-    keyInstead: "Vazio: chave secreta",
-    secretKey: "Chave secreta",
-    secretKeyHint: "plesk bin secret_key --create",
-    tokenName: "Nome do token de API",
-    tokenNameHint: "Por exemplo root@pam!billing",
-    token: "Token de API",
-    apiKey: "Chave de API",
-    apiPassword: "Senha da API",
-    apiId: "ID da API",
-    password: "Senha",
-    email: "Endereço de e-mail",
-    apiKeyInstead: "Vazio: chave de API",
-    interworxKeyHint: "Com a primeira e a última linha",
-    accessKey: "Chave de acesso",
-    masterAdministrator: "Conta de administração principal, por exemplo root",
-    organisationId: "ID da organização",
-    enhanceTokenHint: "Função SuperAdmin",
     verified: "Verificar o certificado",
     forCustomers: "Para os clientes",
     ip: "Endereço IP",
@@ -483,11 +470,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "Nenhum",
   },
   modules: {
-    about: {
-      namecheap: "Chave de API, endereço IP liberado",
-      namesilo: "Chave de API",
-      resellerclub: "Conta de revendedor, chave de API",
-    },
     unset: "Não configurado",
     inUse: "Em uso",
     way: {
@@ -614,7 +596,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `Versão ${version}`,
     on: "Ativado",
     off: "Desativado",
-    kind: { plugin: "Plugin", gateway: "Provedor de pagamento", authority: "Autoridade fiscal" },
+    kind: {
+      plugin: "Plugin",
+      gateway: "Provedor de pagamento",
+      authority: "Autoridade fiscal",
+      panel: "Painel",
+      registrar: "Registrador",
+      accessPoint: "Ponto de acesso",
+    },
     hears: (events) => `Eventos: ${events}`,
     failed: (time: string) => `Chamada falhou em ${time}`,
     switchOff: "Desativar",
@@ -632,7 +621,6 @@ export const setup: StaffTexts["setup"] = {
   },
   accessPoints: {
     use: "Entregar faturas eletrônicas",
-    about: { einvoicebe: "Ponto de acesso na Bélgica" },
   },
   registration: {
     open: "Qualquer pessoa",

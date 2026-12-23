@@ -42,21 +42,31 @@ const discreetly = (call: Effect.Effect<unknown, ModuleError>, known: unknown) =
       new ModuleError({ reason, detail: without(known, detail), ...(certificate !== undefined && { certificate }) }),
   );
 
-/** The same driver, whose failures repeat nothing secret: neither of `known` nor of what a function of it is given. */
-export const discreet = <Driver extends object>(driver: Driver, known: unknown = null): Driver =>
+/** The same driver, with each of its calls as `around` makes it, which learns what the call was given. */
+export const surrounded = <Driver extends object>(
+  driver: Driver,
+  around: (
+    call: Effect.Effect<unknown, ModuleError>,
+    given: ReadonlyArray<unknown>,
+  ) => Effect.Effect<unknown, ModuleError>,
+): Driver =>
   new Proxy(driver, {
     get: (target, name) => {
       const member: unknown = Reflect.get(target, name);
-      if (isCall(member)) return discreetly(member, known);
+      if (isCall(member)) return around(member, []);
       if (Predicate.isFunction(member)) {
         return (...given: ReadonlyArray<unknown>) => {
           const result: unknown = Reflect.apply(member, undefined, given);
-          return isCall(result) ? discreetly(result, [known, given]) : result;
+          return isCall(result) ? around(result, given) : result;
         };
       }
-      return isPlain(member) ? discreet(member, known) : member;
+      return isPlain(member) ? surrounded(member, around) : member;
     },
   });
+
+/** The same driver, whose failures repeat nothing secret: neither of `known` nor of what a function of it is given. */
+export const discreet = <Driver extends object>(driver: Driver, known: unknown = null): Driver =>
+  surrounded(driver, (call, given) => discreetly(call, [known, given]));
 
 /** Reads the settings of a driver. An error of a schema names what is wrong, and never repeats a value. */
 export const settingsIn = <S extends Schema.Constraint>(schema: S, settings: Schema.Json) =>

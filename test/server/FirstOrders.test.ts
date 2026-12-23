@@ -10,9 +10,9 @@ import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import * as FirstOrders from "#server/FirstOrders";
 import * as Modules from "#server/Modules";
-import { Authorities } from "#server/modules/Authority";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import { Registry } from "#server/plugins/Registry";
 import * as Sessions from "#server/Sessions";
 import * as Store from "#server/Store";
 import * as TaxIds from "#server/TaxIds";
@@ -259,17 +259,16 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
 
 /** An authority of a plugin with a mistake in it. */
 const broken = Layer.effect(
-  Authorities,
-  Effect.map(
-    Authorities,
-    (all) =>
-      new Map(
-        Array.map([...all], ([name, module]) => [
-          name,
-          { ...module, open: () => Effect.succeed({ check: () => Effect.interrupt }) },
-        ]),
-      ),
-  ),
+  Registry,
+  Effect.map(Registry, (modules) => ({
+    ...modules,
+    authority: new Map(
+      Array.map([...modules.authority], ([name, module]) => [
+        name,
+        { ...module, open: () => Effect.succeed({ check: () => Effect.interrupt }) },
+      ]),
+    ),
+  })),
 );
 
 layer(TaxIds.Vouched.layer.pipe(Layer.provideMerge(broken), Layer.provideMerge(World.layer)))(

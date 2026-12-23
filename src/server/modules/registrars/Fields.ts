@@ -1,7 +1,7 @@
 /**
  * What the registries of some extensions ask beside the contacts, in the
- * values that registrars have for it. `Attributes.ts` says which of it each
- * registrar asks, and how it is told.
+ * values that registrars have for it. Each registrar says which of it it asks,
+ * and `Attributes.ts` how it is told.
  */
 import { Array, Record } from "effect";
 

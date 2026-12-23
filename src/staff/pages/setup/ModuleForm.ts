@@ -13,10 +13,10 @@ import type { IconName } from "#components/Icon";
 import { Lines } from "#components/Lines";
 import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
-import type { ModuleSettings } from "#domain/Modules";
+import { blankSettings, type ModuleSettings } from "#domain/Modules";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { blankSettings, type Inputs, ModuleFields } from "../../ModuleFields.ts";
+import { type Inputs, ModuleFields } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 
 /** An account as it is shown. */

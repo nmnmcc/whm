@@ -12,8 +12,7 @@ export const texts = Plugin.texts({
   en: words(
     {
       label: "Alipay through Antom",
-      about:
-        "Customers pay with Alipay, or with AlipayHK in Hong Kong, through Antom: they scan a code on a computer, or open the app on a telephone.",
+      about: "Alipay and AlipayHK through Antom",
       pay: "Pay with Alipay",
       settings: {
         clientId: {
@@ -53,7 +52,7 @@ export const texts = Plugin.texts({
   "zh-Hans": words(
     {
       label: "支付宝（Antom）",
-      about: "客户通过 Antom 使用支付宝付款，在香港则使用 AlipayHK：在电脑上扫码，或在手机上打开应用。",
+      about: "通过 Antom 使用支付宝和 AlipayHK",
       pay: "使用支付宝付款",
       settings: {
         clientId: {
@@ -82,7 +81,7 @@ export const texts = Plugin.texts({
   "zh-Hant": words(
     {
       label: "支付寶（Antom）",
-      about: "客戶透過 Antom 使用支付寶付款，在香港則使用 AlipayHK：在電腦上掃碼，或在手機上開啟應用程式。",
+      about: "透過 Antom 使用支付寶和 AlipayHK",
       pay: "使用支付寶付款",
       settings: {
         clientId: {
@@ -111,8 +110,7 @@ export const texts = Plugin.texts({
   ja: words(
     {
       label: "Alipay（アリペイ）・Antom 経由",
-      about:
-        "顧客は Antom を通じて Alipay（アリペイ）で、香港では AlipayHK で支払います。パソコンではコードを読み取り、スマートフォンではアプリを開きます。",
+      about: "Antom 経由の Alipay と AlipayHK",
       pay: "Alipay（アリペイ）で支払う",
       settings: {
         clientId: {
@@ -147,8 +145,7 @@ export const texts = Plugin.texts({
   de: words(
     {
       label: "Alipay über Antom",
-      about:
-        "Die Kundschaft zahlt über Antom mit Alipay, in Hongkong mit AlipayHK: am Computer durch Scannen eines Codes, auf dem Smartphone in der App.",
+      about: "Alipay und AlipayHK über Antom",
       pay: "Mit Alipay bezahlen",
       settings: {
         clientId: {
@@ -188,8 +185,7 @@ export const texts = Plugin.texts({
   fr: words(
     {
       label: "Alipay via Antom",
-      about:
-        "Les clients paient avec Alipay, ou avec AlipayHK à Hong Kong, via Antom : ils scannent un code sur ordinateur, ou ouvrent l’application sur téléphone.",
+      about: "Alipay et AlipayHK par Antom",
       pay: "Payer avec Alipay",
       settings: {
         clientId: {
@@ -229,8 +225,7 @@ export const texts = Plugin.texts({
   "pt-BR": words(
     {
       label: "Alipay via Antom",
-      about:
-        "Os clientes pagam com Alipay, ou com AlipayHK em Hong Kong, via Antom: leem um código no computador ou abrem o app no celular.",
+      about: "Alipay e AlipayHK pela Antom",
       pay: "Pagar com Alipay",
       settings: {
         clientId: {

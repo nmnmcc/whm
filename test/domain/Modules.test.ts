@@ -1,17 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Option, pipe, Result, Schema } from "effect";
 
-import { fieldsOf, panels } from "#domain/Modules";
+import { abilitiesIn, blankSettings, canHave, fieldsOf, planNamed, understands } from "#domain/Modules";
 import * as Problem from "#domain/Problem";
 import * as Setting from "#plugin/Setting";
-
-/** What is wrong with settings, by where it is. */
-const problemsOf = <A>(decoded: Result.Result<A, Schema.SchemaError>) =>
-  pipe(
-    decoded,
-    Result.getFailure,
-    Option.map(({ issue }) => Problem.ofIssue(issue)),
-  );
 
 describe("Modules", () => {
   it("tell a form what their settings are", () => {
@@ -23,70 +15,87 @@ describe("Modules", () => {
       privateKey: Setting.SecretText,
       instructions: Setting.Translated,
       mode: Setting.Choice(["live", "test"]),
+      retries: Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 9 })),
+      limit: Setting.optional(Setting.Number),
     });
+    const occasion = null;
     assert.deepStrictEqual(fieldsOf(plugin), [
-      { name: "keepMethods", input: { _tag: "Flag" } },
-      { name: "publishableKey", input: { _tag: "Text", lines: false } },
-      { name: "certificate", input: { _tag: "Text", lines: true } },
-      { name: "secretKey", input: { _tag: "Secret", lines: false } },
-      { name: "privateKey", input: { _tag: "Secret", lines: true } },
-      { name: "instructions", input: { _tag: "Translated" } },
-      { name: "mode", input: { _tag: "Choice", choices: ["live", "test"] } },
+      { name: "keepMethods", input: { _tag: "Flag" }, occasion },
+      { name: "publishableKey", input: { _tag: "Text", lines: false }, occasion },
+      { name: "certificate", input: { _tag: "Text", lines: true }, occasion },
+      { name: "secretKey", input: { _tag: "Secret", lines: false }, occasion },
+      { name: "privateKey", input: { _tag: "Secret", lines: true }, occasion },
+      { name: "instructions", input: { _tag: "Translated" }, occasion },
+      { name: "mode", input: { _tag: "Choice", choices: ["live", "test"] }, occasion },
+      { name: "retries", input: { _tag: "Number" }, occasion },
+      { name: "limit", input: { _tag: "Number" }, occasion },
     ]);
-    const [node, guest, , clone] = fieldsOf(panels.proxmox.settings);
-    assert.deepStrictEqual(
-      [node, guest, clone],
-      [
-        { name: "node", input: { _tag: "Text", lines: false } },
-        { name: "guest", input: { _tag: "Choice", choices: ["lxc", "qemu"] } },
-        { name: "clone", input: { _tag: "Number" } },
-      ],
-    );
   });
 
-  it("need a disk and a bridge for a container, and not for a machine", () => {
-    const settings = {
-      node: "pve1",
-      template: "",
-      clone: null,
-      cores: 2,
-      memoryMegabytes: 2048,
-      diskGigabytes: null,
-      storage: "local",
-      bridge: "",
-      cloudInit: false,
-      start: true,
-    };
+  it("ask for some settings on an occasion only, and demand them then", () => {
+    const ofContainers = { setting: "guest", is: "container", isDemanded: true };
+    const ofMachines = { setting: "guest", is: "machine", isDemanded: false };
+    const settings = Setting.Struct({
+      guest: Setting.Choice(["container", "machine"]),
+      disk: Setting.when(ofContainers, Setting.optional(Setting.Number)),
+      bridge: Setting.when(ofContainers, Setting.OptionalLine),
+      clone: Setting.when(ofMachines, Setting.optional(Setting.Number.check(Schema.isGreaterThan(0)))),
+    });
+    assert.deepStrictEqual(fieldsOf(settings).slice(1), [
+      { name: "disk", input: { _tag: "Number" }, occasion: ofContainers },
+      { name: "bridge", input: { _tag: "Text", lines: false }, occasion: ofContainers },
+      { name: "clone", input: { _tag: "Number" }, occasion: ofMachines },
+    ]);
+    const blank = { disk: null, bridge: "", clone: null };
+    /** What is wrong with settings, by where it is. */
     const problemsFor = (guest: string) =>
-      problemsOf(
-        Schema.decodeUnknownResult(panels.proxmox.settings, { errors: "all", reportInput: true })({
-          ...settings,
-          guest,
-        }),
+      pipe(
+        Schema.decodeUnknownResult(settings, { errors: "all" })({ ...blank, guest }),
+        Result.getFailure,
+        Option.map(({ issue }) => Problem.ofIssue(issue)),
       );
-    assert.deepStrictEqual(problemsFor("qemu"), Option.none());
+    assert.deepStrictEqual(problemsFor("machine"), Option.none());
     assert.deepStrictEqual(
-      problemsFor("lxc"),
+      problemsFor("container"),
       Option.some(
         new Map<string, Problem.Problem>([
+          ["disk", { _tag: "Missing" }],
           ["bridge", { _tag: "Missing" }],
-          ["diskGigabytes", { _tag: "Missing" }],
         ]),
       ),
     );
   });
 
-  it("give no address of the product to a reseller at DirectAdmin and Plesk", () => {
-    const addressed = Option.some(new Map<string, Problem.Problem>([["ip", { _tag: "Unknown" }]]));
-    const directadmin = Schema.decodeResult(panels.directadmin.settings, { errors: "all" });
-    const product = { package: "agency", ip: "192.0.2.20" };
-    assert.deepStrictEqual(problemsOf(directadmin({ ...product, reseller: false })), Option.none());
-    assert.deepStrictEqual(problemsOf(directadmin({ ...product, ip: "", reseller: true })), Option.none());
-    assert.deepStrictEqual(problemsOf(directadmin({ ...product, reseller: true })), addressed);
-    const plesk = Schema.decodeResult(panels.plesk.settings, { errors: "all" });
-    const plan = { plan: "Agency", ip: "192.0.2.20" };
-    assert.deepStrictEqual(problemsOf(plesk({ ...plan, reseller: false })), Option.none());
-    assert.deepStrictEqual(problemsOf(plesk({ ...plan, ip: "", reseller: true })), Option.none());
-    assert.deepStrictEqual(problemsOf(plesk({ ...plan, reseller: true })), addressed);
+  it("begin a product of a panel with the plan that has a name, and nothing else", () => {
+    const field = { label: {}, hint: null, choices: {}, occasion: null };
+    const fields = [
+      { ...field, name: "package", input: { _tag: "Text", lines: false } },
+      { ...field, name: "reseller", input: { _tag: "Flag" } },
+      { ...field, name: "accounts", input: { _tag: "Number" } },
+      { ...field, name: "zone", input: { _tag: "Choice", choices: ["one", "two"] } },
+    ] as const;
+    assert.deepStrictEqual(blankSettings(fields), { package: "", reseller: false, accounts: null, zone: "one" });
+    assert.deepStrictEqual(planNamed({ fields, name: "acme", plan: "package" }, "gold"), {
+      name: "acme",
+      settings: { package: "gold", reseller: false, accounts: null, zone: "one" },
+    });
+    assert.isNull(planNamed({ fields, name: "acme", plan: null }, "gold"));
+  });
+
+  it("say what an option of a product may set at a panel", () => {
+    const options = ["package", "disk", "addon"];
+    assert.isTrue(understands(options, "disk"));
+    assert.isTrue(understands(options, "addon3"));
+    assert.isFalse(understands(options, "traffic"));
+    assert.isFalse(understands(["package"], "addon1"));
+  });
+
+  it("say what a domain can have at its registrar, and by hand only what staff can give it", () => {
+    const named = { acme: { kind: "registrar", label: { en: "Acme" }, abilities: ["release"] } } as const;
+    assert.isTrue(canHave(abilitiesIn(named, null), "idProtection"));
+    assert.isFalse(canHave(abilitiesIn(named, null), "records"));
+    assert.isFalse(canHave(abilitiesIn(named, "acme"), "idProtection"));
+    // The registrar of a domain that has left stays in the books when its plugin is gone.
+    assert.isFalse(canHave(abilitiesIn(named, "gone"), "idProtection"));
   });
 });

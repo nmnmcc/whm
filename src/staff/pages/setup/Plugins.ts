@@ -17,6 +17,7 @@ import type { PluginView } from "#domain/Plugins";
 import { Remains } from "#domain/Plugins";
 
 import { commands, queries } from "../../Client.ts";
+import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
@@ -87,14 +88,7 @@ export const Plugins = Html.component({
               .key(`${kind}:${name}`)
               .class("row")
               .children(
-                h.a
-                  .attr(
-                    "href",
-                    kind === "gateway"
-                      ? StaffRoute.Gateways.href({ search: { edit: name } })
-                      : StaffRoute.Authorities.href({ search: { edit: name } }),
-                  )
-                  .children(words.translate(label)),
+                h.a.attr("href", modulePlace[kind](name).href).children(words.translate(label)),
                 h.span.class("faint").children(own.kind[kind]),
                 failedAt !== null &&
                   h.a
