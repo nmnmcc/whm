@@ -225,6 +225,7 @@ const find = (id: DisputeId) =>
                           service: { columns: { registeredOn: true, terminatedOn: true } },
                           domain: { columns: { registeredOn: true, endedOn: true } },
                         },
+                        orderBy: { id: "asc" },
                       },
                     },
                   },
