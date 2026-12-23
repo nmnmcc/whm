@@ -131,9 +131,10 @@ in
     };
   };
 
+  # Only what takes no time: types and lint take minutes and gigabytes, and CI runs them on every push.
   git-hooks.hooks.check = {
     enable = true;
-    entry = "pnpm check";
+    entry = "pnpm fmt:check";
     pass_filenames = false;
   };
 
