@@ -1,0 +1,1 @@
+CREATE INDEX "activities_invoice" ON "activities" (("activity"->>'invoiceId'),"id") WHERE "activity" ? 'invoiceId';

@@ -8,7 +8,7 @@ import { Cart } from "./Cart.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
 import { Leading } from "./Hosted.ts";
-import { CustomerId, DomainId, OrderId, OrderLabelId, ServerId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, OrderId, OrderLabelId, PromotionId, ServerId, ServiceId } from "./Ids.ts";
 import { FailureEntry } from "./Logs.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -283,6 +283,8 @@ export const StaffOrderFilter = Schema.Struct({
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
   labelId: Schema.optionalKey(OrderLabelId),
+  /** Only those that used this promotion. */
+  promotionId: Schema.optionalKey(PromotionId),
   payment: Schema.optionalKey(PaymentState),
   /** Only what customers have placed from there. */
   network: Schema.optionalKey(Network),

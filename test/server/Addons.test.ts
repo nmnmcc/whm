@@ -67,7 +67,8 @@ const accountOf = Effect.fnUntraced(function* (id: ServiceId) {
   return yield* known(Effect.map(Ref.get(accounts), (all) => Option.getOrUndefined(HashMap.get(all, username))));
 });
 
-const move = (from: ServiceId, parentId: ServiceId) => operation(Services.update(from, { parentId }));
+const move = (id: ServiceId, parentId: ServiceId) =>
+  operation(Services.withOwnerOf(id)(Services.update(id, { parentId })));
 
 const statusesOf = (ids: ReadonlyArray<ServiceId>) =>
   Effect.map(Effect.forEach(ids, World.serviceNow), Array.map(Struct.get("status")));

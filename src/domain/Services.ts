@@ -10,6 +10,8 @@ import { FilledField } from "./CustomFields.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, DomainId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
+import { Trouble } from "./Job.ts";
+import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
@@ -194,6 +196,22 @@ export type Usage = typeof Usage.Type;
 /** What a service used on a day. Traffic is what the panel counts for its current period, usually the month. */
 export const UsageDay = Schema.Struct({ day: CalendarDate, ...Usage.fields });
 export type UsageDay = typeof UsageDay.Type;
+
+/** Why nobody can tell what a service uses. */
+export const Silence = Schema.Struct({
+  /** When its panel was first asked in vain. */
+  since: Schema.DateTimeUtc,
+  trouble: Trouble,
+});
+export type Silence = typeof Silence.Type;
+
+/** What a service uses of what is paid for by how much of it is used, as staff see it. */
+export const StaffServiceUse = Schema.Struct({
+  ...ServiceUse.fields,
+  /** Nothing if the panel answered when it was asked last. */
+  silence: Schema.NullOr(Silence),
+});
+export type StaffServiceUse = typeof StaffServiceUse.Type;
 
 /** A line in the list of a customer's services. */
 export const ServiceEntry = Schema.Struct({

@@ -1,7 +1,6 @@
 /** What wsctl does by itself, later and outside of transactions, and how it fails. */
 import { Schema } from "effect";
 
-import { CalendarDate } from "./CalendarDate.ts";
 import { Rule } from "./Errors.ts";
 import {
   ActivityId,
@@ -45,6 +44,8 @@ export const ServiceJob = Schema.Literals([
   "suspendWithParent",
   "unsuspendWithParent",
   "terminateWithParent",
+  "suspendLimit",
+  "unsuspendLimit",
   "links",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
@@ -122,8 +123,8 @@ export const Job = Schema.TaggedUnion({
   Mailbox: { accountId: MailAccountId },
   /** Takes in one mail that could not be taken in together with the others. */
   File: { accountId: MailAccountId, validity: Schema.BigIntFromString, uid: Schema.Int, size: Schema.Int },
-  /** Asks the panel of a server what each of its services uses on a day. */
-  Usage: { serverId: ServerId, day: CalendarDate },
+  /** Asks the panel of a server what each of its services uses. */
+  Usage: { serverId: ServerId },
   Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },

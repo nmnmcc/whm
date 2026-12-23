@@ -161,6 +161,7 @@ export const Settings = Html.component({
             | "deleteTicketsAfter"
             | "eraseAccountsAfter"
             | "remindDaysBefore"
+            | "remindQuotes"
             | "suspendAfter"
             | "terminateAfter",
           start: number,
@@ -285,6 +286,7 @@ export const Settings = Html.component({
             group(
               "collect",
               possibly("remindDaysBefore", 7, "beforeDue"),
+              possibly("remindQuotes", 3, "days"),
               fields.checkbox(cell("renewAhead"), said("renewAhead")),
               renewAhead &&
                 DaysAheadFields(words, fields, cell("renewAheadDays"), {

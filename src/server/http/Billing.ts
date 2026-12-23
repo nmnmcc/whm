@@ -75,6 +75,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     invoiceTallies: ({ query }) => inquiry(InvoiceList.tallies(query)),
     addInvoice: (request) => change(Billing.write(request.payload))(request),
     invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
+    invoiceLog: ({ params, query }) => inquiry(Billing.log(params.id, query.before)),
     deliveries: ({ params }) => inquiry(Peppol.deliveriesOf(params.id)),
     editInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.edit(params.id, payload))),
     issueInvoice: ({ params, payload }) =>

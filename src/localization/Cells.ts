@@ -101,6 +101,9 @@ export const cellText = (
     ServiceStatus: ({ value }) => messages.vocabulary.serviceStatus[value],
     DomainStatus: ({ value }) => messages.vocabulary.domainStatus[value],
     InvoiceStatus: ({ value }) => messages.vocabulary.invoiceStatus[value],
+    Document: ({ value }) => messages.vocabulary.documentKind[value],
+    OrderStatus: ({ value }) => messages.vocabulary.orderStatus[value],
+    QuoteStage: ({ value }) => messages.vocabulary.quoteStage[value],
     Cycle: ({ value }) => messages.vocabulary.cycle[value],
     Term: ({ value }) =>
       Predicate.isNumber(value) ? messages.report.everyYears(format.count(value)) : messages.vocabulary.cycle[value],

@@ -36,6 +36,11 @@ export const Finding = Schema.TaggedUnion({
   WorkFailed: { jobs: Schema.Int },
   /** A panel, registrar or payment provider that did not answer the last time, and how often it did not on this day. */
   SystemSilent: { module: Schema.String, calls: Schema.Int },
+  /**
+   * Services that cost something by how much of them is used, and of which nobody has told for two days how much that
+   * is. None of it can be invoiced.
+   */
+  UseUnknown: { services: Schema.Int },
   HookFailing: { id: HookId, name: Schema.String, since: Schema.DateTimeUtc },
   /** A key of the API that ends within a week, or that has ended and is still there. */
   KeyEnding: { name: Schema.String, owner: Schema.String, expiresAt: Schema.DateTimeUtc, hasEnded: Schema.Boolean },

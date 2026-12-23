@@ -20,7 +20,7 @@ export const profile: StaffTexts["profile"] = {
     noticesHint: "只通知角色有權查看的內容。工單會通知整個部門；有了負責人後，則只通知負責人。",
     notice: {
       tickets: "工單的新訊息",
-      orders: "新訂單",
+      orders: "新訂單和報價單的答覆",
       cancellations: "客戶的取消申請",
       todos: "需要人工處理的網域操作",
       summary: "每日工作摘要",

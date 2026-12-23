@@ -1,5 +1,5 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Array, Effect, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -22,7 +22,7 @@ import type {
 } from "#domain/Credit";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
-import type { CreditEntryId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
+import type { ActivityId, CreditEntryId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
   InvoiceFilter,
@@ -52,6 +52,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import * as Logs from "./Logs.ts";
 import {
   Account,
   accountMoney,
@@ -203,6 +204,23 @@ const waysFor = Effect.fnUntraced(function* (
   } satisfies WaysToPay;
 });
 
+/** The latest attempt to pay an invoice that failed. */
+const failureOf = Effect.fnUntraced(function* (id: InvoiceId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.activities.findFirst({
+    columns: { activity: true, createdAt: true },
+    where: {
+      RAW: ({ activity }) =>
+        sql`${Ledger.isAbout(activity, id)} and ${activity}->>'_tag' in ('ChargeFailed', 'PaymentFailed')`,
+    },
+    orderBy: { id: "desc" },
+  });
+  if (found === undefined) return null;
+  const { activity, createdAt: at } = found;
+  if (activity._tag === "ChargeFailed") return { at, ...Struct.pick(activity, ["gateway", "method"]) };
+  return activity._tag === "PaymentFailed" ? { at, gateway: activity.gateway, method: "" } : null;
+});
+
 /** The lines that the invoice itself has. Those that a debit note added are on the note. */
 const own = ({ correctionId }: Invoices.Item) => Predicate.isNull(correctionId);
 
@@ -234,9 +252,22 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     })),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice], invoice.customer.money.code) : null,
+    failure: invoice.status === "unpaid" && !isPaying(invoice.hold) ? yield* failureOf(invoice.id) : null,
     together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,
     einvoice: invoice.electronic?.format ?? null,
   } satisfies InvoiceView;
+});
+
+/** What has happened to an invoice, the latest first, with each attempt to pay it. */
+export const log = Effect.fn("Billing.log")(function* (id: InvoiceId, before?: ActivityId) {
+  const { read } = yield* Database;
+  yield* asked(read.query.invoices.findFirst({ where: { id }, columns: { id: true } }));
+  const found = yield* read.query.activities.findMany({
+    ...Logs.entry,
+    where: { id: after(before), RAW: ({ activity }) => Ledger.isAbout(activity, id) },
+    limit: size + 1,
+  });
+  return pageOf(Array.map(found, Logs.entryOf));
 });
 
 /** An invoice of the account as its customer sees it. */
@@ -261,10 +292,10 @@ export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaym
   } satisfies JointPaymentView;
 });
 
-/** Whether a line is for a time of something that is billed regularly. */
+/** Whether a line is for a time that would be billed again if nobody has to pay for it any more. */
 const coversTime = ({ kind, periodStart }: Pick<Invoices.Item, "kind" | "periodStart">) =>
   Predicate.isNotNull(periodStart) &&
-  Array.contains(["service", "domain_register", "domain_transfer", "domain_renew", "domain_extra"], kind);
+  Array.contains(["service", "domain_register", "domain_transfer", "domain_renew", "domain_extra", "usage"], kind);
 const covering = Array.filter<Invoices.Item>(coversTime);
 
 /**
@@ -319,7 +350,10 @@ export const write = Effect.fn("Billing.write")(function* ({ due, lines, notes }
   return draft.id;
 });
 
-/** Has something billed again whose line was withdrawn, beside the others that were. */
+/**
+ * Has something billed again whose line was withdrawn, beside the others that were. What was used is so by itself, as
+ * soon as no line bills it.
+ */
 const rebill = Effect.fnUntraced(function* (line: Invoices.Item, withdrawn: ReadonlyArray<Invoices.Item>) {
   const { domainExtraId, domainId, serviceId } = line;
   if (Predicate.isNotNull(serviceId)) yield* Services.rebill(yield* Services.serviceFrom(serviceId), [line]);
@@ -377,8 +411,8 @@ const fateOf = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Item>,
 const decided = (lines: ReadonlyArray<Invoices.Item>, fate: "waived" | "withdrawn") =>
   Effect.andThen(
     fate === "waived" ? Effect.forEach(covering(lines), give, { discard: true }) : rebillAll(lines),
-    // Nothing is left to be paid of what has no time.
-    Services.relieve(Array.filter(lines, (line) => !coversTime(line))),
+    // Nothing is left to be paid of what has no time to come.
+    Services.relieve(Array.filter(lines, (line) => line.kind === "usage" || !coversTime(line))),
   );
 
 /** Withdraws an invoice that is not paid. */

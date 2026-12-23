@@ -301,12 +301,12 @@ const faultsOf = (text: Uint8Array | string) =>
     },
   );
 
-/** The invoices in a list for others. */
-const exported = (filters: (typeof ExportInput.Encoded)["filters"]) =>
+/** The invoices, or their lines, in a list for others. */
+const exported = (kind: "invoices" | "lines", filters: (typeof ExportInput.Encoded)["filters"]) =>
   Effect.gen(function* () {
     const input = yield* Schema.decodeEffect(ExportInput)({
       name: "All",
-      kind: "invoices",
+      kind,
       columns: ["number", "past"],
       filters,
     });
@@ -805,8 +805,10 @@ layer(world, { buildPerTest: true })("An import", (it) => {
           name,
         );
       }
-      assert.notInclude(yield* exported([]), "A-50");
-      assert.include(yield* exported([{ column: "past", test: "is", value: "true" }]), "A-50");
+      for (const kind of ["invoices", "lines"] as const) {
+        assert.notInclude(yield* exported(kind, []), "A-50");
+        assert.include(yield* exported(kind, [{ column: "past", test: "is", value: "true" }]), "A-50");
+      }
 
       const paid = yield* known(read.query.invoices.findFirst({ where: { number: "A-50" } }));
       const { content } = yield* inquiry(invoicePdf(paid.id));

@@ -16,6 +16,7 @@ export const health: StaffTexts["health"] = {
       MailsReturned: "郵件能夠送達",
       WorkFailed: "沒有被放棄的工作",
       SystemSilent: "外部系統有回應",
+      UseUnknown: "服務的用量可以得知",
       HookFailing: "通知正常送達",
       KeyEnding: "沒有即將過期的 API 金鑰",
       TestMode: "付款平台和註冊商處於正式環境",
@@ -46,6 +47,10 @@ export const health: StaffTexts["health"] = {
     WorkFailed: (jobs: Count) => plural(jobs, { other: `有 ${jobs.text} 個工作已被放棄。` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, { other: `${name} 上次沒有回應，一天內共 ${calls.text} 次。` }),
+    UseUnknown: (services: Count) =>
+      plural(services, {
+        other: `有 ${services.text} 個依用量計費的服務已連續兩天無法得知用量。在其伺服器回報用量之前，這部分費用無法開立帳單。`,
+      }),
     HookFailing: (name: string, moment: string) => `通知「${name}」自 ${moment} 起未能送達。`,
     KeyEnding: {
       soon: (name: string, owner: string, moment: string) =>

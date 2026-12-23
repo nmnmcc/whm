@@ -73,6 +73,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "Saisissez un pourcentage de 0 à 100.",
   single_line: "Une seule ligne est possible ici.",
   six_weeks: "Six semaines au plus peuvent être affichées à la fois.",
+  rising_steps: "Le premier palier commence à 0, et chacun des autres au-delà du précédent.",
   slug: "Utilisez uniquement des lettres et des chiffres, séparés par des traits d’union.",
   some_action: "Veuillez choisir au moins une action.",
   some_language: "Remplissez ce champ dans au moins une langue.",

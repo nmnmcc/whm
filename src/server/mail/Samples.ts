@@ -3,7 +3,9 @@ import { DateTime, Effect, Redacted } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays } from "#domain/CalendarDate";
+import { Quantity } from "#domain/Metering";
 import { write } from "#domain/Numbering";
+import * as Rate from "#domain/Rate";
 import type { common, Variable } from "#domain/Templates";
 
 import { standard } from "../Currencies.ts";
@@ -59,14 +61,17 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     failures: format.number(2),
     // Fields are the operator's own, so made-up ones would not fit any template.
     fields: {},
+    included: format.quantity(Quantity.make(100_000)),
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],
     ip: "192.0.2.10",
+    limit: money(50),
     items: itemsOf(lines, messages),
     lines,
     link,
     maturing: money(15),
     message: sample.message,
+    metric: messages.vocabulary.metric.traffic,
     nameservers: "ns1.example.net\nns2.example.net",
     network: "203.0.113.10/32",
     note: write(settings.creditNoteNumbers ?? settings.invoiceNumbers, 1025, today),
@@ -93,6 +98,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     rule: sample.rule,
     server: "server1.example.net",
     serviceFields: {},
+    share: format.rate(Rate.Rate.make(Rate.whole * 0.8)),
     services: [{ product, domain, link }],
     status: sample.status,
     subject: sample.subject,
@@ -104,6 +110,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     total: money(32),
     unpaid: balance,
     until: format.instantWithZone(now),
+    used: format.quantity(Quantity.make(80_000)),
     username: "example",
     validUntil: format.day(addDays(today, 30)),
   } satisfies FactsFor<Exclude<Variable, (typeof common)[number] | "description">>;

@@ -153,6 +153,9 @@ export type MailId = typeof MailId.Type;
 export const MentionId = id().pipe(Schema.brand("MentionId"));
 export type MentionId = typeof MentionId.Type;
 
+export const MeterId = id().pipe(Schema.brand("MeterId"));
+export type MeterId = typeof MeterId.Type;
+
 export const MistakeId = id().pipe(Schema.brand("MistakeId"));
 export type MistakeId = typeof MistakeId.Type;
 

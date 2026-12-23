@@ -216,6 +216,23 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciá-lo aqui:\n{{link}}",
       ),
     },
+    UsageWarning: {
+      subject: `{{share}} da quantidade incluída usados: ${service}`,
+      body: letter(
+        `O seu serviço ${service} já usou {{share}} do que o mês inclui.`,
+        "{{metric}}: {{used}}\nIncluído: {{included}}",
+        "O que passar disso é cobrado pelos preços do plano, na fatura emitida depois do fim do mês.",
+        "Você pode ver o uso e definir um limite aqui:\n{{link}}",
+      ),
+    },
+    UsageLimitReached: {
+      subject: `Limite de uso atingido: ${service}`,
+      body: letter(
+        `O uso do seu serviço ${service} neste mês chegou ao limite que você definiu.`,
+        "Até agora: {{amount}}\nLimite: {{limit}}",
+        "O serviço continua, e o que ele usa é cobrado. Aqui você pode mudar o limite ou pedir que o serviço seja suspenso quando ele for atingido:\n{{link}}",
+      ),
+    },
     CancellationReceived: {
       subject: `O seu cancelamento: ${service}`,
       body: letter(
@@ -328,6 +345,15 @@ export const mail: Messages["mail"] = {
       subject: "Orçamento {{quote}}: {{subject}}",
       body: letter(
         "Preparamos um orçamento para você: {{subject}}",
+        "{{items}}",
+        "Total: {{total}}\nVálido até: {{validUntil}}",
+        given("link", "Você pode consultá-lo e aceitá-lo aqui:\n{{link}}"),
+      ),
+    },
+    QuoteEnding: {
+      subject: "Orçamento {{quote}} válido até {{validUntil}}: {{subject}}",
+      body: letter(
+        "Nosso orçamento vence em breve: {{subject}}",
         "{{items}}",
         "Total: {{total}}\nVálido até: {{validUntil}}",
         given("link", "Você pode consultá-lo e aceitá-lo aqui:\n{{link}}"),
@@ -446,6 +472,14 @@ export const mail: Messages["mail"] = {
         "{{customer}} quer encerrar este serviço: {{product}}{{#domain}} – {{domain}}{{/domain}}",
         "Quando: {{end}}",
         given("reason", "Motivo: {{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffQuoteAnswered: {
+      subject: "Orçamento {{quote}} – {{event}}",
+      body: paragraphs(
+        "{{customer}} respondeu a este orçamento: {{subject}}",
+        "Orçamento: {{quote}}\nResposta: {{event}}\nTotal: {{total}}",
         "{{link}}",
       ),
     },

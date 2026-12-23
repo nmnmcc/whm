@@ -14,7 +14,16 @@ import { Span } from "./Spans.ts";
 import { Suspension } from "./Suspension.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
-import { CancelKind, CustomerStatus, DomainStatus, InvoiceStatus, ServiceStatus } from "./Vocabulary.ts";
+import {
+  CancelKind,
+  CustomerStatus,
+  DocumentKind,
+  DomainStatus,
+  InvoiceStatus,
+  OrderStatus,
+  QuoteStage,
+  ServiceStatus,
+} from "./Vocabulary.ts";
 
 /** How long an invoice is overdue. */
 export const Age = Schema.Literals(["not_due", "up_to_30", "up_to_60", "up_to_90", "over_90"]);
@@ -58,6 +67,9 @@ export const Cell = Schema.TaggedUnion({
   ServiceStatus: { value: ServiceStatus },
   DomainStatus: { value: DomainStatus },
   InvoiceStatus: { value: InvoiceStatus },
+  Document: { value: DocumentKind },
+  OrderStatus: { value: OrderStatus },
+  QuoteStage: { value: QuoteStage },
   Cycle: { value: Cycle },
   Term: { value: Term },
   Origin: { value: Origin },

@@ -219,6 +219,23 @@ export const mail: Messages["mail"] = {
         "Vous pouvez le gérer ici :\n{{link}}",
       ),
     },
+    UsageWarning: {
+      subject: `{{share}} de la quantité incluse consommés : ${service}`,
+      body: letter(
+        `Votre service ${service} a consommé {{share}} de ce qu’un mois comprend.`,
+        "{{metric}} : {{used}}\nInclus : {{included}}",
+        "Ce qui dépasse est facturé aux prix de l’offre, sur la facture qui suit la fin du mois.",
+        "Vous pouvez voir la consommation et fixer une limite ici :\n{{link}}",
+      ),
+    },
+    UsageLimitReached: {
+      subject: `Limite de consommation atteinte : ${service}`,
+      body: letter(
+        `La consommation de votre service ${service} a atteint ce mois-ci la limite que vous avez fixée.`,
+        "Jusqu’ici : {{amount}}\nLimite : {{limit}}",
+        "Le service continue, et sa consommation est facturée. Vous pouvez ici modifier la limite ou faire suspendre le service lorsqu’elle est atteinte :\n{{link}}",
+      ),
+    },
     CancellationReceived: {
       subject: `Votre résiliation : ${service}`,
       body: letter(
@@ -337,6 +354,15 @@ export const mail: Messages["mail"] = {
         "{{items}}",
         "Total : {{total}}\nValable jusqu’au : {{validUntil}}",
         given("link", "Vous pouvez le consulter et l’accepter ici :\n{{link}}"),
+      ),
+    },
+    QuoteEnding: {
+      subject: "Devis {{quote}} valable jusqu’au {{validUntil}} : {{subject}}",
+      body: letter(
+        "Notre devis expire bientôt : {{subject}}",
+        "{{items}}",
+        "Total : {{total}}\nValable jusqu’au : {{validUntil}}",
+        given("link", "Vous pouvez le consulter et l’accepter ici :\n{{link}}"),
       ),
     },
     QuoteAccepted: {
@@ -460,6 +486,14 @@ export const mail: Messages["mail"] = {
         "{{customer}} souhaite mettre fin à ce service : {{product}}{{#domain}} – {{domain}}{{/domain}}",
         "Échéance : {{end}}",
         given("reason", "Motif : {{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffQuoteAnswered: {
+      subject: "Devis {{quote}} – {{event}}",
+      body: paragraphs(
+        "{{customer}} a répondu à ce devis : {{subject}}",
+        "Devis : {{quote}}\nRéponse : {{event}}\nTotal : {{total}}",
         "{{link}}",
       ),
     },

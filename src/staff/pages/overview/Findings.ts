@@ -31,6 +31,7 @@ const placeOf = Finding.match({
   SenderUnproven: () => null,
   WorkFailed: () => ({ tag: "Failures" as const, href: StaffRoute.Failures.href() }),
   SystemSilent: () => ({ tag: "ModuleCalls" as const, href: StaffRoute.ModuleCalls.href() }),
+  UseUnknown: () => ({ tag: "Servers" as const, href: StaffRoute.Servers.href() }),
   HookFailing: ({ id }) => ({ tag: "Hook" as const, href: StaffRoute.Hook.href({ params: { id } }) }),
   KeyEnding: () => ({ tag: "ApiKeys" as const, href: StaffRoute.ApiKeys.href() }),
   ProxyUnknown: () => null,

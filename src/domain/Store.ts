@@ -21,6 +21,7 @@ import {
   TraitId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { UsageOffer } from "./Metering.ts";
 import { Currency } from "./Money.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
@@ -170,6 +171,8 @@ export const StoreProduct = Schema.Struct({
   sources: Schema.Array(DomainSource),
   options: Schema.Array(StoreOption),
   addons: Schema.Array(StoreAddon),
+  /** What it costs by how much of it is used, on top of its price. It is invoiced after the end of each month. */
+  usage: Schema.Array(UsageOffer),
 });
 export type StoreProduct = typeof StoreProduct.Type;
 

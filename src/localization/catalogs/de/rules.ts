@@ -254,7 +254,16 @@ export const rule: Messages["rule"] = {
   price_change_outdated:
     "Seit der Prüfung hat sich etwas geändert. Prüfen Sie noch einmal, was jetzt einen anderen Preis bekäme.",
   product_not_available: "Dieses Produkt ist nicht verfügbar.",
-  promotion_not_valid: "Diesen Aktionscode gibt es nicht, er ist abgelaufen oder gilt nicht für Ihre Bestellung.",
+  promotion_not_valid: "Diesen Aktionscode gibt es nicht, oder er kann nicht mehr eingelöst werden.",
+  promotion_not_begun: "Dieser Aktionscode gilt noch nicht.",
+  promotion_over: "Dieser Aktionscode ist abgelaufen.",
+  promotion_once: "Sie haben diesen Aktionscode bereits eingelöst.",
+  promotion_new_customers: "Dieser Aktionscode gilt nur für die erste Bestellung.",
+  promotion_present_customers: "Dieser Aktionscode gilt nur, wenn Sie bereits einen aktiven Dienst haben.",
+  promotion_other_customers: "Dieser Aktionscode ist anderen Kundenkonten vorbehalten.",
+  promotion_other_domains: "Dieser Aktionscode gilt für andere Domains.",
+  promotion_other_cycle: "Dieser Aktionscode gilt für einen anderen Abrechnungszeitraum.",
+  promotion_other_products: "Dieser Aktionscode gilt nicht für das, was in Ihrer Bestellung ist.",
   renewal_not_offered:
     "Dieser Dienst kann jetzt nicht verlängert werden. Es ist noch zu früh, oder eine Rechnung dafür ist offen.",
   quote_accepted: "Dieses Angebot wurde angenommen und kann nicht mehr geändert werden.",
@@ -308,6 +317,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "Der Dienst kann so nicht geändert werden.",
   upgrade_paid_ahead:
     "Für den Dienst ist bereits mehr bezahlt, als dieser Tarif kostet. Bitte wechseln Sie zum Ende der laufenden Periode.",
+  usage_price_missing: "Bitte geben Sie den Preis jeder Stufe in Ihrer Standardwährung an.",
   work_not_fitting: "Das trifft darauf nicht zu.",
   upgrade_changes_nothing: "Der Dienst ist bereits so eingerichtet.",
   einvoice_currency: "E-Rechnungen sind nur in Währungen mit höchstens zwei Nachkommastellen möglich.",

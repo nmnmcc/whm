@@ -215,6 +215,23 @@ export const mail: Messages["mail"] = {
         "サービスの管理はこちらから行えます。\n{{link}}",
       ),
     },
+    UsageWarning: {
+      subject: `無料分の {{share}} を使用しました：${service}`,
+      body: letter(
+        `${service} は、1 か月の無料分の {{share}} を使用しました。`,
+        "{{metric}}：{{used}}\n無料分：{{included}}",
+        "無料分を超えた使用量には、プランの単価で料金がかかります。月末の後の請求書でご請求いたします。",
+        "使用量の確認と上限の設定は、こちらから行えます。\n{{link}}",
+      ),
+    },
+    UsageLimitReached: {
+      subject: `使用料金が上限に達しました：${service}`,
+      body: letter(
+        `${service} の今月の使用料金が、設定された上限に達しました。`,
+        "現在の料金：{{amount}}\n上限：{{limit}}",
+        "サービスは継続し、今後の使用量にも料金がかかります。上限の変更や、上限に達したときにサービスを停止する設定は、こちらから行えます。\n{{link}}",
+      ),
+    },
     CancellationReceived: {
       subject: `解約を受け付けました：${service}`,
       body: letter(
@@ -330,6 +347,15 @@ export const mail: Messages["mail"] = {
       subject: "見積書 {{quote}}：{{subject}}",
       body: letter(
         "「{{subject}}」の見積書をご用意しました。",
+        "{{items}}",
+        "合計：{{total}}\n有効期限：{{validUntil}}",
+        given("link", "ご確認とご承諾はこちらからお願いします。\n{{link}}"),
+      ),
+    },
+    QuoteEnding: {
+      subject: "見積書 {{quote}} の有効期限は {{validUntil}} です：{{subject}}",
+      body: letter(
+        "「{{subject}}」の見積書は、まもなく有効期限を迎えます。",
         "{{items}}",
         "合計：{{total}}\n有効期限：{{validUntil}}",
         given("link", "ご確認とご承諾はこちらからお願いします。\n{{link}}"),
@@ -460,6 +486,14 @@ export const mail: Messages["mail"] = {
         "{{customer}} 様から次のサービスの解約申請がありました：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
         "終了時期：{{end}}",
         given("reason", "理由：{{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffQuoteAnswered: {
+      subject: "見積書 {{quote}}（{{event}}）",
+      body: paragraphs(
+        "{{customer}} 様から次の見積書に回答がありました：{{subject}}",
+        "見積書：{{quote}}\n回答：{{event}}\n合計：{{total}}",
         "{{link}}",
       ),
     },

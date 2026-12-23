@@ -17,7 +17,16 @@ import { CreditChange, CreditFilter, CreditPurchase, StaffCreditEntryView } from
 import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
-import { BillableId, CorrectionId, CustomerId, DisputeId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
+import {
+  ActivityId,
+  BillableId,
+  CorrectionId,
+  CustomerId,
+  DisputeId,
+  InvoiceId,
+  PayMethodId,
+  TransactionId,
+} from "../Ids.ts";
 import {
   Deferral,
   DueInvoicing,
@@ -35,6 +44,7 @@ import {
   WayChoice,
   Withdrawal,
 } from "../Invoices.ts";
+import { ActivityEntry } from "../Logs.ts";
 import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import {
@@ -96,6 +106,13 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     }).annotate(NeedsOfStaff, "billing.change"),
     /** An invoice with its lines, its payments, and whether it is held. */
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: StaffInvoiceView, error }),
+    /** What has happened to the invoice, the latest first: attempts to pay it, and what staff and wsctl did with it. */
+    HttpApiEndpoint.get("invoiceLog", "/invoices/:id/log", {
+      params: invoice,
+      query: { before: Schema.optionalKey(ActivityId) },
+      success: Page(ActivityEntry),
+      error,
+    }),
     /** How the invoice and its credit and debit notes went through Peppol. */
     HttpApiEndpoint.get("deliveries", "/invoices/:id/deliveries", {
       params: invoice,

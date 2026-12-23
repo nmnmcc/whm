@@ -49,6 +49,7 @@ import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
+import * as Metering from "./Metering.ts";
 import { logged } from "./Modules.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import * as Panel from "./modules/Panel.ts";
@@ -500,6 +501,7 @@ export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: 
           // The days that it lasts are counted from when the customer can use it.
           endsOn: service.endsOn ?? (product?.termDays ? CalendarDate.addDays(today, product.termDays) : null),
         });
+        yield* Metering.fromZero(service.id);
         if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
         return isWelcomed
           ? yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id })
@@ -553,6 +555,7 @@ const isParent = Effect.fnUntraced(function* (
 const maySuspend = Effect.fnUntraced(function* (service: Services.Service, { _tag: why }: Suspension) {
   if (why === "Overdue") return isRunningService(service.status) && (yield* isOverdue(service));
   if (why === "Staff") return Services.isPossible("suspend", service);
+  if (why === "Limit") return isRunningService(service.status) && (yield* Metering.isStopped(service.id));
   // What changes the account of its service stops with that. What is owed for is suspended for that.
   return (
     isRunningService(service.status) &&
@@ -578,6 +581,10 @@ export const suspend = (subject: Subject, suspension: Suspension) =>
           if (suspension._tag === "Overdue" && !(yield* isOverdue(service))) {
             return yield* provision(service.id, "unsuspendPaid");
           }
+          // The month may be over, or the limit another.
+          if (suspension._tag === "Limit" && !(yield* Metering.isStopped(service.id))) {
+            return yield* provision(service.id, "unsuspendLimit");
+          }
           if (suspension._tag === "WithParent") {
             // So may its service run again.
             return (yield* isParent(service, isRunningService))
@@ -590,14 +597,18 @@ export const suspend = (subject: Subject, suspension: Suspension) =>
     });
   });
 
-const mayUnsuspend = Effect.fnUntraced(function* (service: Services.Service, which: "any" | "paid" | "withParent") {
+/** Which suspensions are lifted: whatever it is for, or only one for a debt, for a limit, or that came with another. */
+type Lifted = "any" | "limit" | "paid" | "withParent";
+
+const mayUnsuspend = Effect.fnUntraced(function* (service: Services.Service, which: Lifted) {
   if (which === "any") return Services.isPossible("unsuspend", service);
+  if (which === "limit") return service.suspension?._tag === "Limit" && !(yield* Metering.isStopped(service.id));
   if (which === "paid") return Services.isSuspendedOverdue(service) && !(yield* isOverdue(service));
   return service.suspension?._tag === "WithParent" && (yield* isParent(service, isRunningService));
 });
 
-/** Lifts a suspension: whatever it was for, only one for a debt that is paid, or only one that came with another. */
-export const unsuspend = (subject: Subject, which: "any" | "paid" | "withParent") =>
+/** Lifts a suspension if what it was for is over. Staff lift any. */
+export const unsuspend = (subject: Subject, which: Lifted) =>
   perform(subject, {
     name: "unsuspend",
     leaves: "on",
@@ -612,6 +623,18 @@ export const unsuspend = (subject: Subject, which: "any" | "paid" | "withParent"
         yield* mailCustomer(service.customerId, { _tag: "ServiceUnsuspended", serviceId: service.id });
       }),
   });
+
+/** A service in one of some states with its panel. */
+const placed = (fits: (status: ServiceStatus) => boolean) =>
+  Effect.fnUntraced(function* ({ customerId, id }: Subject) {
+    const { place, service } = yield* inquiry(ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), panelOf)));
+    if (!fits(service.status)) return yield* refuse("service_not_active");
+    return place === undefined ? yield* refuse("module_unavailable") : { service, ...place };
+  });
+
+/** A running service with its panel, for what only makes sense at one. */
+const running = placed(isRunningService);
+const live = placed(isLiveService);
 
 /** Why the account of a service is deleted. */
 type End = "asked" | "onDay" | "overdue" | "requested" | "withParent" | "withdrawn";
@@ -663,8 +686,33 @@ const clear = (panel: Panel.Panel, account: Panel.Account) =>
     }),
   );
 
-/** Deletes the account of a service with everything in it. */
-export const terminate = (subject: Subject, why: End) =>
+/**
+ * Asks what a service uses and keeps that. As every service is asked, the log
+ * of calls would hide all others under it.
+ */
+export const measure = Effect.fn("Provisioning.measure")(function* (subject: Subject) {
+  const { panel, service } = yield* live(subject);
+  if (panel.usage === undefined) return yield* refuse("module_unavailable");
+  const usage = yield* panel.usage(heldOf(service));
+  return yield* operation(Services.withOwnerOf(subject.id)(Metering.record(subject.id, usage)));
+});
+
+/**
+ * Asks a last time what a service has used that costs something. Its account
+ * may be gone already, but a panel that is not there now is asked again later.
+ */
+const measureLast = (subject: Subject) =>
+  Effect.gen(function* () {
+    if (yield* inquiry(Metering.isCounted(subject.id))) yield* measure(subject);
+  }).pipe(
+    Effect.catchTag(["NotFound", "Refused"], () => Effect.void),
+    Effect.catchIf(
+      ({ reason }) => reason !== "Unreachable",
+      () => Effect.void,
+    ),
+  );
+
+const end = (subject: Subject, why: End) =>
   perform(subject, {
     name: "terminate",
     leaves: "off",
@@ -682,6 +730,9 @@ export const terminate = (subject: Subject, why: End) =>
       }),
   });
 
+/** Deletes the account of a service with everything in it. */
+export const terminate = (subject: Subject, why: End) => Effect.andThen(measureLast(subject), end(subject, why));
+
 /** Gives the account the limits of the plan and the options that the service has now. */
 export const change = (subject: Subject) =>
   perform(subject, {
@@ -691,13 +742,6 @@ export const change = (subject: Subject) =>
     otherwise: undefined,
     record: () => Effect.void,
   });
-
-/** A running service with its panel, for what only makes sense at one. */
-const running = Effect.fnUntraced(function* ({ customerId, id }: Subject) {
-  const { place, service } = yield* inquiry(ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), panelOf)));
-  if (!isRunningService(service.status)) return yield* refuse("service_not_active");
-  return place === undefined ? yield* refuse("module_unavailable") : { service, ...place };
-});
 
 /** Gives the account of a service the password that whoever asks has chosen, and keeps it as the password of the service. */
 export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
@@ -861,22 +905,12 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   return url;
 });
 
-const usageAt = Effect.fnUntraced(function* (subject: Subject) {
-  const { module, panel, service } = yield* running(subject);
-  if (panel.usage === undefined) return yield* refuse("module_unavailable");
-  return { module, service, asked: panel.usage(heldOf(service)) };
-});
-
 /** What a service uses at this moment, for somebody who looks at it. */
 export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
-  const { asked: use, module, service } = yield* usageAt(subject);
-  return yield* use.pipe(logged(module, "usage", service.username, subject.customerId));
+  const { module, panel, service } = yield* running(subject);
+  if (panel.usage === undefined) return yield* refuse("module_unavailable");
+  return yield* panel.usage(heldOf(service)).pipe(logged(module, "usage", service.username, subject.customerId));
 });
-
-/** The same for the daily work, which asks about every service: in the log of calls that would hide all others. */
-export const usageUnlogged = Effect.fn("Provisioning.usageUnlogged")((subject: Subject) =>
-  Effect.flatMap(usageAt(subject), ({ asked: use }) => use),
-);
 
 /** A server with its driver. */
 const reach = Effect.fnUntraced(function* (id: ServerId) {

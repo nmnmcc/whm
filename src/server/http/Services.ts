@@ -10,6 +10,7 @@ import { isRelinked } from "#domain/Services";
 
 import * as Downloads from "../Downloads.ts";
 import * as Holdings from "../Holdings.ts";
+import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
 import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
@@ -41,6 +42,8 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
 
     abilities: ({ params: { id } }) => own((customerId) => Provisioning.abilities({ customerId, id })),
     usage: ({ params: { id } }) => wished((customerId) => Provisioning.usage({ customerId, id })),
+    metering: ({ params }) => readOwn(Metering.overview(params.id)),
+    limitUsage: ({ params, payload }) => changeOwn(Services.limitUsage(params.id, payload)),
     mailboxes: ({ params: { id } }) => wished((customerId) => Provisioning.mailboxes({ customerId, id })),
     addMailbox: ({ params: { id }, payload }) =>
       wished((customerId) => Provisioning.addMailbox({ customerId, id }, payload)),
@@ -97,6 +100,15 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.act(subject, params.action))),
     usage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.usage)),
     usageDays: ({ params }) => inquiry(Usage.lately(params.id)),
+    metering: ({ params: { id } }) =>
+      readOwner(
+        id,
+        Effect.map(Effect.all([Metering.overview(id), Usage.silence(id)]), ([use, silence]) => ({ ...use, silence })),
+      ),
+    readUsage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.measure)),
+    reportUsage: ({ params: { id }, payload }) =>
+      operation(Services.withOwnerOf(id)(Services.reportUsage(id, payload))),
+    limitUsage: ({ params: { id }, payload }) => operation(Services.withOwnerOf(id)(Services.limitUsage(id, payload))),
     signIn: ({ params, query }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.login(subject, query.to ?? null))),
     setPassword: ({ params, payload }) =>

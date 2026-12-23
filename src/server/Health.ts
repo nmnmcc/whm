@@ -18,6 +18,7 @@ import { Jobs } from "./Jobs.ts";
 import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import { first, known, Office } from "./Operation.ts";
+import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
 
 const { attachments, failures, moduleLogs, orders, products, servers, taxRules, tlds } = tables;
@@ -136,6 +137,7 @@ const looked = Effect.gen(function* () {
   const mails = yield* MailSending.failed;
   const returned = yield* MailSending.returned;
   const work = yield* read.$count(failures);
+  const unknown = yield* Usage.untold;
   const hooks = yield* read.query.hooks.findMany({
     where: { enabled: true, failingSince: { isNotNull: true } },
     columns: { id: true, name: true, failingSince: true },
@@ -171,6 +173,7 @@ const looked = Effect.gen(function* () {
         ),
     WorkFailed: work > 0 ? [{ _tag: "WorkFailed", jobs: work }] : [],
     SystemSilent: Array.map(yield* silent, ({ calls, module }) => ({ _tag: "SystemSilent", module, calls })),
+    UseUnknown: unknown === null ? null : unknown > 0 ? [{ _tag: "UseUnknown", services: unknown }] : [],
     HookFailing: Array.flatMap(hooks, ({ failingSince, id, name }) =>
       failingSince === null ? [] : [{ _tag: "HookFailing", id, name, since: failingSince }],
     ),

@@ -13,7 +13,7 @@ import type { InvoiceId } from "#domain/Ids";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Ledger from "./Ledger.ts";
-import { auditAccount, Office } from "./Operation.ts";
+import { accountMoney, auditAccount, Office } from "./Operation.ts";
 
 const set = Effect.fnUntraced(function* ({ id }: Pick<Ledger.Invoice, "id">, hold: Hold | null) {
   const writer = yield* Writer;
@@ -72,7 +72,8 @@ export const fail = Effect.fn("Holds.fail")(function* (id: InvoiceId, { gateway,
   const { hold: held } = invoice;
   if (held?._tag !== "Payment" || held.gateway !== gateway || held.reference !== reference) return false;
   yield* set(invoice, null);
-  yield* auditAccount({ _tag: "ChargeFailed", ...Ledger.reference(invoice), gateway, reason });
+  const amount = yield* accountMoney(Ledger.balanceOf(invoice));
+  yield* auditAccount({ _tag: "ChargeFailed", ...Ledger.reference(invoice), gateway, method: "", amount, reason });
   return true;
 });
 

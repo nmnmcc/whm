@@ -1,0 +1,127 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "993ff27a-5726-4fc6-97da-fec06854aa4a",
+  "prevIds": [
+    "850942ee-2e83-4c70-a22b-1274757a22c2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "commission"
+      ],
+      "writes": [
+        "s|col|public.products.commission",
+        "n|col|public.products.commission",
+        "e|col|public.products.commission"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "commission"
+      ],
+      "writes": [
+        "s|colprop|public.affiliates.commission.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public",
+        "n|col|public.affiliates.commission"
+      ],
+      "sqlHash": "2953a8ae7c370161"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "recurring"
+      ],
+      "writes": [
+        "s|colprop|public.affiliates.recurring.default"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public",
+        "n|col|public.affiliates.recurring"
+      ],
+      "sqlHash": "5afe95b7fccc5bf1"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "affiliates"
+      ],
+      "writes": [
+        "s|ck|public.affiliates.affiliates_agreed",
+        "n|ck|public.affiliates.affiliates_agreed",
+        "e|ck|public.affiliates.affiliates_agreed",
+        "n|con|public.affiliates.affiliates_agreed"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public",
+        "n|col|public.affiliates.commission",
+        "n|col|public.affiliates.recurring"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "commission",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliates",
+        "name": "affiliates_agreed",
+        "value": "\"commission\" is not null or not \"recurring\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"affiliates\",\"commission\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"affiliates\",\"recurring\"]",
+      "set": {
+        "default": "false"
+      }
+    }
+  ]
+}

@@ -79,6 +79,7 @@ export const relations = defineRelations(schema, (r) => ({
       alias: "farewell",
     }),
     prices: r.many.prices(),
+    usageTerms: r.many.usageTerms(),
     traits: r.many.productTraits({ from: r.products.id, to: r.productTraits.productId }),
     upgrades: r.many.products({
       from: r.products.id.through(r.productUpgrades.productId),
@@ -109,6 +110,17 @@ export const relations = defineRelations(schema, (r) => ({
     option: r.one.options({ from: r.optionValues.optionId, to: r.options.id, optional: false }),
     prices: r.many.prices(),
   },
+  usageTerms: {
+    product: r.one.products({ from: r.usageTerms.productId, to: r.products.id, optional: false }),
+    prices: r.many.usagePrices(),
+  },
+  usagePrices: {
+    terms: r.one.usageTerms({
+      from: [r.usagePrices.productId, r.usagePrices.metric],
+      to: [r.usageTerms.productId, r.usageTerms.metric],
+      optional: false,
+    }),
+  },
   prices: {
     product: r.one.products({ from: r.prices.productId, to: r.products.id }),
     value: r.one.optionValues({ from: r.prices.valueId, to: r.optionValues.id }),
@@ -127,6 +139,10 @@ export const relations = defineRelations(schema, (r) => ({
     products: r.many.products({
       from: r.promotions.id.through(r.promotionProducts.promotionId),
       to: r.products.id.through(r.promotionProducts.productId),
+    }),
+    groups: r.many.customerGroups({
+      from: r.promotions.id.through(r.promotionGroups.promotionId),
+      to: r.customerGroups.id.through(r.promotionGroups.groupId),
     }),
   },
   users: {
@@ -219,6 +235,7 @@ export const relations = defineRelations(schema, (r) => ({
   invoiceItems: {
     invoice: r.one.invoices({ from: r.invoiceItems.invoiceId, to: r.invoices.id, optional: false }),
     upgrade: r.one.upgrades({ from: r.invoiceItems.upgradeId, to: r.upgrades.id }),
+    meter: r.one.meters({ from: r.invoiceItems.meterId, to: r.meters.id }),
     service: r.one.services({ from: r.invoiceItems.serviceId, to: r.services.id }),
     domain: r.one.domains({ from: r.invoiceItems.domainId, to: r.domains.id }),
     domainExtra: r.one.domainExtras({ from: r.invoiceItems.domainExtraId, to: r.domainExtras.id }),
@@ -285,7 +302,17 @@ export const relations = defineRelations(schema, (r) => ({
     cancelRequests: r.many.cancelRequests(),
     referral: r.one.referrals({ from: r.services.id, to: r.referrals.serviceId }),
     upgrades: r.many.upgrades(),
+    meters: r.many.meters(),
+    unread: r.one.unreadServices({ from: r.services.id, to: r.unreadServices.serviceId }),
     lines: r.many.invoiceItems(),
+  },
+  meters: {
+    product: r.one.products({ from: r.meters.productId, to: r.products.id, optional: false }),
+    service: r.one.services({ from: r.meters.serviceId, to: r.services.id, optional: false }),
+    lines: r.many.invoiceItems(),
+  },
+  unreadServices: {
+    service: r.one.services({ from: r.unreadServices.serviceId, to: r.services.id, optional: false }),
   },
   upgrades: {
     service: r.one.services({ from: r.upgrades.serviceId, to: r.services.id, optional: false }),

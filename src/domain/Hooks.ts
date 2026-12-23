@@ -102,6 +102,8 @@ export const needsOfEvent = {
   TransactionEdited: "billing",
   InvoicesGathered: "billing",
   ChargeFailed: "billing",
+  PaymentBegun: "billing",
+  PaymentFailed: "billing",
   CreditAdjusted: "billing",
   StatementSent: "billing",
   PayMethodKept: "billing",
@@ -141,6 +143,8 @@ export const needsOfEvent = {
   ServiceFieldPasswordShown: "services",
   CancellationRequested: "services",
   CancellationDismissed: "services",
+  UsageLimitSet: "services",
+  UsageReported: "services",
   DueDayMoved: "services",
   UpgradeApplied: "services",
   DomainActed: "services",
@@ -264,6 +268,7 @@ export const needsOfEvent = {
   DailyWorkDone: "logs",
 
   PricesAdopted: "catalog",
+  PromotionCodesMade: "catalog",
   ExtensionsChanged: "catalog",
 
   UnionRulesAdded: "settings",
