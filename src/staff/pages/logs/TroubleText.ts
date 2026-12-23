@@ -2,7 +2,7 @@
 import type { Html } from "effect/ui/html";
 
 import type { Wording } from "#components/Words";
-import { Trouble } from "#domain/Job";
+import { Trouble } from "#domain/Trouble";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 export const TroubleText = <M>(

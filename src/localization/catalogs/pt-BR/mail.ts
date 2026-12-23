@@ -561,6 +561,14 @@ export const mail: Messages["mail"] = {
         "Provavelmente ninguém lê o que é enviado a este endereço. Você não será avisado de outros que forem devolvidos de lá durante um mês. O e-mail está aqui:\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "Campanha interrompida: {{event}}",
+      body: paragraphs(
+        "A campanha “{{event}}” não está avançando.",
+        "Motivo: {{reason}}",
+        "Depois de resolver isso, você pode iniciá-la ou retomá-la aqui:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Tentativas demais de acesso como {{email}}",
       body: paragraphs(
@@ -601,6 +609,7 @@ export const mail: Messages["mail"] = {
     see_quote: "Ver orçamento",
     see_service: "Ver serviço",
     see_mail: "Ver e-mail",
+    see_campaign: "Abrir campanha",
     see_servers: "Ver servidores",
     see_statement: "Ver extrato",
     see_ticket: "Abrir chamado",
@@ -628,6 +637,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Adotados:", open: "Aguardando sua decisão:", more: "A página mostra mais diferenças." },
   fault: "Algo deu errado no wsctl. O log do programa traz a causa.",
+  undelivered: (failed, of) => `${failed} de ${of} e-mails não chegaram.`,
   renewal: {
     automatic: (price) => `Ele será renovado assim que a renovação for paga. A renovação custa ${price}.`,
     paid: "A renovação está paga e será realizada. Você não precisa fazer nada.",

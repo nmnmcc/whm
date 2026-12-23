@@ -526,6 +526,14 @@ export const mail: Messages["mail"] = {
         "寄往該地址的郵件很可能沒有人閱讀。一個月內，該地址再有郵件退回，將不再通知您。郵件詳情：\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "郵件活動已停止：{{event}}",
+      body: paragraphs(
+        "郵件活動「{{event}}」沒有繼續寄送。",
+        "原因：{{reason}}",
+        "問題解決後，您可以在此開始或繼續寄送：\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "以 {{email}} 登入失敗次數過多",
       body: paragraphs(
@@ -566,6 +574,7 @@ export const mail: Messages["mail"] = {
     see_quote: "查看報價單",
     see_service: "查看服務",
     see_mail: "查看郵件",
+    see_campaign: "開啟郵件活動",
     see_servers: "查看伺服器",
     see_statement: "查看對帳單",
     see_ticket: "開啟工單",
@@ -590,6 +599,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "已採用：", open: "等待您決定：", more: "頁面上還有更多。" },
   fault: "wsctl 內部發生錯誤，原因見程式記錄。",
+  undelivered: (failed, of) => `${of} 封郵件中有 ${failed} 封未送達。`,
   renewal: {
     automatic: (price) => `付款後網域即會續約，費用為 ${price}。`,
     paid: "續約款項已支付，我們會為您辦理續約，您無需任何操作。",

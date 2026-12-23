@@ -11,6 +11,7 @@ import {
   AffiliateId,
   CancelRequestId,
   ContactId,
+  CampaignId,
   CorrectionId,
   CustomerFileId,
   CustomerId,
@@ -44,6 +45,7 @@ import { DeliveryState } from "./Peppol.ts";
 import { Span } from "./Spans.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
+import { Halt } from "./Trouble.ts";
 import {
   LockableField,
   type MailKind,
@@ -217,6 +219,8 @@ export const Message = Schema.TaggedUnion({
   StaffDelivery: { deliveryId: DeliveryId, state: DeliveryState.pick(["delivered", "failed"]) },
   /** A mail to somebody outside of the staff could not be delivered. */
   StaffMailReturned: { logId: EmailLogId },
+  /** A campaign did not begin, or rests, although nobody has stopped it. */
+  StaffCampaignHalted: { campaignId: CampaignId, halt: Halt },
   /** A server no longer takes connections where it is looked at, or does again. */
   StaffServer: { name: Schema.String, checks: Schema.NonEmptyArray(ServerCheck), isAnswering: Schema.Boolean },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
@@ -253,6 +257,7 @@ export const noticeOf = {
   StaffRefundFailed: "failures",
   StaffDelivery: "einvoices",
   StaffMailReturned: "mails",
+  StaffCampaignHalted: "failures",
   StaffServer: "servers",
   StaffVisitorBlocked: "security",
   StaffDomains: "domains",
@@ -343,6 +348,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffRefundFailed: "staff",
   StaffDelivery: "staff",
   StaffMailReturned: "staff",
+  StaffCampaignHalted: "staff",
   StaffServer: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",

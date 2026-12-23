@@ -3,10 +3,10 @@ import { Array, Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { DailyEntryId, DailyRunId, DomainId } from "./Ids.ts";
-import { Trouble } from "./Job.ts";
 import { Page } from "./Page.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { HostName } from "./Text.ts";
+import { Trouble } from "./Trouble.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
 /** Each thing that is done, in this order. What is raised first can be charged on the same day. */

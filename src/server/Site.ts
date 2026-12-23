@@ -8,6 +8,7 @@ import { CustomerSide } from "#domain/api/CustomerSide";
 import type { Event } from "#domain/Hooks";
 import type {
   AnnouncementId,
+  CampaignId,
   CustomerId,
   DailyRunId,
   DisputeId,
@@ -186,6 +187,7 @@ export const staffDisputePage = (id: DisputeId) => link(() => StaffRoute.Dispute
 export const staffTransactionPage = (id: TransactionId) => link(() => StaffRoute.Transaction.href({ params: { id } }));
 export const staffInvoicePage = (id: InvoiceId) => link(() => StaffRoute.Invoice.href({ params: { id } }));
 export const staffMailPage = (id: EmailLogId) => link(() => StaffRoute.Mails.href({ search: { open: id } }));
+export const staffCampaignPage = (id: CampaignId) => link(() => StaffRoute.Campaign.href({ params: { id } }));
 export const staffServersPage = link(() => StaffRoute.Servers.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 

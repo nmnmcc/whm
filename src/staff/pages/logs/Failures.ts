@@ -13,8 +13,9 @@ import { Empty, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { FailureId } from "#domain/Ids";
-import { Matter, type Task, Trouble } from "#domain/Job";
+import { Matter, type Task } from "#domain/Job";
 import { type FailureEntry } from "#domain/Logs";
+import { Trouble } from "#domain/Trouble";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";

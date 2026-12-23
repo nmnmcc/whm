@@ -526,6 +526,14 @@ export const mail: Messages["mail"] = {
         "发往该地址的邮件很可能没有人阅读。一个月内，该地址再有邮件退回，将不再通知您。邮件详情：\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "邮件活动已停止：{{event}}",
+      body: paragraphs(
+        "邮件活动“{{event}}”没有继续发送。",
+        "原因：{{reason}}",
+        "问题解决后，您可以在此开始或继续发送：\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "以 {{email}} 登录失败次数过多",
       body: paragraphs(
@@ -566,6 +574,7 @@ export const mail: Messages["mail"] = {
     see_quote: "查看报价单",
     see_service: "查看服务",
     see_mail: "查看邮件",
+    see_campaign: "打开邮件活动",
     see_servers: "查看服务器",
     see_statement: "查看对账单",
     see_ticket: "打开工单",
@@ -590,6 +599,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "已采用：", open: "等待您决定：", more: "页面上还有更多。" },
   fault: "wsctl 内部出错，原因见程序日志。",
+  undelivered: (failed, of) => `${of} 封邮件中有 ${failed} 封未送达。`,
   renewal: {
     automatic: (price) => `付款后域名即会续费，费用为 ${price}。`,
     paid: "续费款项已支付，我们会为您办理续费，您无需任何操作。",

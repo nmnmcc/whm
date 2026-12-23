@@ -572,6 +572,14 @@ export const mail: Messages["mail"] = {
         "Mails to this address are probably not read by anybody. You are not told of others that come back from there within a month. The mail is here:\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "Campaign stopped: {{event}}",
+      body: paragraphs(
+        "The campaign “{{event}}” is not going on.",
+        "Reason: {{reason}}",
+        "Once that is settled, you can let it begin or go on here:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Too many failed sign-ins as {{email}}",
       body: paragraphs(
@@ -612,6 +620,7 @@ export const mail: Messages["mail"] = {
     see_quote: "View quote",
     see_service: "View service",
     see_mail: "View mail",
+    see_campaign: "Open campaign",
     see_servers: "View servers",
     see_statement: "View statement",
     see_ticket: "Open ticket",
@@ -639,6 +648,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Taken over:", open: "Waiting for your decision:", more: "The page has more of them." },
   fault: "Something in wsctl went wrong. The log of the program says what.",
+  undelivered: (failed, of) => `${failed} of ${of} mails did not arrive.`,
   renewal: {
     automatic: (price) => `It will be renewed as soon as the renewal is paid. The renewal costs ${price}.`,
     paid: "The renewal is paid and will be carried out. You do not need to do anything.",

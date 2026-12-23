@@ -573,6 +573,14 @@ export const mail: Messages["mail"] = {
         "Vermutlich liest niemand, was an diese Adresse geht. Weitere E-Mails, die von dort zurückkommen, werden Ihnen einen Monat lang nicht gemeldet. Hier finden Sie die E-Mail:\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "Kampagne angehalten: {{event}}",
+      body: paragraphs(
+        "Die Kampagne „{{event}}“ läuft nicht weiter.",
+        "Grund: {{reason}}",
+        "Sobald das geklärt ist, können Sie sie hier beginnen oder fortsetzen:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Zu viele Fehlversuche bei der Anmeldung als {{email}}",
       body: paragraphs(
@@ -613,6 +621,7 @@ export const mail: Messages["mail"] = {
     see_quote: "Angebot ansehen",
     see_service: "Dienst ansehen",
     see_mail: "E-Mail ansehen",
+    see_campaign: "Kampagne öffnen",
     see_servers: "Server ansehen",
     see_statement: "Kontoauszug ansehen",
     see_ticket: "Anfrage öffnen",
@@ -642,6 +651,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Übernommen:", open: "Warten auf Ihre Entscheidung:", more: "Auf der Seite stehen weitere." },
   fault: "In wsctl ist etwas schiefgegangen. Was genau, steht im Protokoll des Programms.",
+  undelivered: (failed, of) => `${failed} von ${of} E-Mails sind nicht angekommen.`,
   renewal: {
     automatic: (price) => `Sie wird verlängert, sobald die Verlängerung bezahlt ist. Die Verlängerung kostet ${price}.`,
     paid: "Die Verlängerung ist bezahlt und wird ausgeführt. Sie müssen nichts tun.",

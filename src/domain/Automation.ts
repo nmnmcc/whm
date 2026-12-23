@@ -4,10 +4,10 @@
 import { Array, Option, Schema, Struct } from "effect";
 
 import { AdminId, DepartmentId, FieldId, TicketPlanId, TicketRuleId } from "./Ids.ts";
-import { Trouble } from "./Job.ts";
 import { expects, type Shape } from "./Problem.ts";
 import { Line, Notes } from "./Text.ts";
 import { TicketStatusId } from "./TicketStatus.ts";
+import { Trouble } from "./Trouble.ts";
 import { PlanLimit, PlanState, Priority } from "./Vocabulary.ts";
 
 /**

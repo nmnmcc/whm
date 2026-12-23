@@ -42,7 +42,6 @@ import type {
   TicketReplyId,
   TicketRuleId,
 } from "#domain/Ids";
-import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { PictureType } from "#domain/Pictures";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
@@ -50,6 +49,7 @@ import type { TicketNumber } from "#domain/Support";
 import { Email, Tag } from "#domain/Text";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
+import { Trouble } from "#domain/Trouble";
 import {
   Closers,
   type Hue,

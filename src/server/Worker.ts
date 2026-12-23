@@ -8,8 +8,9 @@ import { Array, Cause, Duration, Effect, Exit, Layer, Option, Schedule, Schema }
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
-import { Job, type ServiceJob, type Trouble } from "#domain/Job";
+import { Job, type ServiceJob } from "#domain/Job";
 import { isHandWork } from "#domain/Todos";
+import type { Trouble } from "#domain/Trouble";
 
 import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";

@@ -47,7 +47,7 @@ import {
 } from "#domain/Vocabulary";
 import { differencesOf, moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
-import { troubleText } from "#localization/Refusals";
+import { haltText, troubleText } from "#localization/Refusals";
 import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
 
@@ -1068,6 +1068,12 @@ const abouts = {
     return {
       facts: () => ({ customer: customer?.name ?? "", email: recipient, subject, reason: returned ?? "", link }),
     };
+  }),
+  StaffCampaignHalted: Effect.fnUntraced(function* ({ campaignId: id, halt }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.campaigns.findFirst({ columns: { name: true }, where: { id } }));
+    const { href: link } = yield* Site.staffCampaignPage(id);
+    return { facts: (wording) => ({ event: name, reason: haltText(halt, wording), link }) };
   }),
   StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name }) {
     const { href: link } = yield* Site.staffServersPage;

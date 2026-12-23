@@ -79,6 +79,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffDelivery: "致员工：电子账单已送达或发送失败",
     StaffServer: "致员工：服务器停止响应或恢复响应",
     StaffMailReturned: "致员工：邮件被退回",
+    StaffCampaignHalted: "致员工：邮件活动已停止",
     StaffVisitorBlocked: "致员工：登录失败次数过多",
   },
   variable: {

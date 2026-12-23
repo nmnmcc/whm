@@ -575,6 +575,14 @@ export const mail: Messages["mail"] = {
         "このアドレスに送ったメールは、誰にも読まれていない可能性があります。同じアドレスからほかのメールが返送されても、1 か月間はお知らせしません。メールはこちらです。\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "キャンペーンの停止：{{event}}",
+      body: paragraphs(
+        "キャンペーン「{{event}}」の配信が止まっています。",
+        "理由：{{reason}}",
+        "問題を解決したら、こちらから開始または再開できます。\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "{{email}} でのログイン失敗が続いています",
       body: paragraphs(
@@ -615,6 +623,7 @@ export const mail: Messages["mail"] = {
     see_quote: "見積書を表示",
     see_service: "サービスを表示",
     see_mail: "メールを表示",
+    see_campaign: "キャンペーンを開く",
     see_servers: "サーバーを表示",
     see_statement: "取引明細を表示",
     see_ticket: "お問い合わせを開く",
@@ -643,6 +652,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
   fault: "wsctl の内部でエラーが発生しました。原因はプログラムのログに記録されています。",
+  undelivered: (failed, of) => `${of} 通のうち ${failed} 通のメールが届きませんでした。`,
   renewal: {
     automatic: (price) => `更新料のお支払いが確認でき次第、更新されます。更新料は ${price} です。`,
     paid: "更新料はお支払い済みで、まもなく更新されます。お手続きは必要ありません。",

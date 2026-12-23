@@ -3,9 +3,10 @@ import { Schema, String } from "effect";
 
 import { Activity } from "./Activity.ts";
 import { ActivityId, AdminId, CustomerId, FailureId, MistakeId, ModuleLogId, UserId } from "./Ids.ts";
-import { Matter, Task, Trouble } from "./Job.ts";
+import { Matter, Task } from "./Job.ts";
 import { CustomerName, UserName } from "./Reference.ts";
 import { Line, OptionalLine } from "./Text.ts";
+import { Trouble } from "./Trouble.ts";
 import { ActorKind } from "./Vocabulary.ts";
 
 export const ActivityEntry = Schema.Struct({

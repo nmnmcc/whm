@@ -1137,6 +1137,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
       isMarketing: false,
       portion: 50,
       minutes: 5,
+      failureLimit: 10,
     }),
   });
 });

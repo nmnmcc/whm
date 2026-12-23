@@ -2,7 +2,7 @@
 import { Cause, Option, Schema } from "effect";
 
 import { Refused } from "#domain/Errors";
-import type { Trouble } from "#domain/Job";
+import type { Trouble } from "#domain/Trouble";
 
 import { ModuleError } from "./modules/ModuleError.ts";
 

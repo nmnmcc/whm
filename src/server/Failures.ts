@@ -2,10 +2,11 @@
 import { eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
-import { matterOf, type Job, taskOf, type Trouble } from "#domain/Job";
+import { matterOf, type Job, taskOf } from "#domain/Job";
 import type { FailureEntry } from "#domain/Logs";
 import type { GatewayName } from "#domain/Modules";
 import { MoneyMoved } from "#domain/MoneyMoved";
+import type { Trouble } from "#domain/Trouble";
 
 import { Database, Writer } from "./database/Database.ts";
 import { failures } from "./database/schema/index.ts";

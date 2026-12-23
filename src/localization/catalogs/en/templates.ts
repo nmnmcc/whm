@@ -79,6 +79,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffDelivery: "To staff: e-invoice delivered or failed",
     StaffServer: "To staff: server no longer available, or available again",
     StaffMailReturned: "To staff: mail came back",
+    StaffCampaignHalted: "To staff: stopped campaign",
     StaffVisitorBlocked: "To staff: too many failed sign-ins",
   },
   variable: {

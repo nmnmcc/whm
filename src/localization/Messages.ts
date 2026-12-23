@@ -359,6 +359,8 @@ export interface MailWords {
   readonly findings: Names<"more" | "open" | "taken">;
   /** Why work failed because of a defect, without its possibly secret cause. */
   readonly fault: string;
+  /** How many of so many mails did not arrive. */
+  readonly undelivered: (failed: string, of: string) => string;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */

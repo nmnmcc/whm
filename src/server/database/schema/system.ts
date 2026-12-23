@@ -37,7 +37,7 @@ import type {
   TemplateId,
   VersionId,
 } from "#domain/Ids";
-import { Matter, Names, Task, Trouble } from "#domain/Job";
+import { Matter, Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
@@ -45,6 +45,7 @@ import type { PictureType } from "#domain/Pictures";
 import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email, HostName } from "#domain/Text";
+import { Trouble } from "#domain/Trouble";
 import { type AfterAnswer, Counter, DocumentKind, StaffNotice } from "#domain/Vocabulary";
 
 import { address, bytes, day, id, instant, json, network } from "../columns.ts";

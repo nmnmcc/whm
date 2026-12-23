@@ -68,6 +68,7 @@ sent later. The links to reset a password are held back as well. Only the test s
 | To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                                                                                 |
 | To staff: server no longer available, or available again                  | wsctl [looks at the server every minute](content.md#how-the-servers-are)                                                     |
 | To staff: mail came back                                                  | A mail to somebody outside of the staff [could not be delivered](#mails-that-come-back)                                      |
+| To staff: stopped campaign                                                | wsctl has [paused a campaign](#campaigns), or could not begin it                                                             |
 | To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
 | To staff: decided dispute                                                 | A dispute is won or lost. The mail says what that means for the payment                                                      |
 | To staff: failed refund                                                   | A provider tells that a refund it took has failed, such as one to a closed account                                           |
@@ -275,6 +276,12 @@ campaign says how many are waiting, on their way, sent, [came back](#mails-that-
 and why it failed. You can **Pause** and **Go on**, or **End early**, after which nobody else gets it. **Send the failed ones
 again** offers the same mail once more to those for whom it did not get away, and nobody gets it twice. **Make a copy** starts a new
 draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.
+
+A campaign pauses by itself if too many of its mails do not arrive, as mail servers think less of a sender whose mails often
+reach nobody. A new campaign does so when ten percent have failed or come back, once ten mails or more are through. The field
+`failureLimit` of the API is that percentage, and `null` lets a campaign go on whatever happens. After **Go on** it counts anew.
+It also pauses if the next mails cannot be prepared, and one that cannot begin at its time is a draft again. The staff who want to
+know of failed tasks get a mail with the reason each time.
 
 ### Follow-ups
 

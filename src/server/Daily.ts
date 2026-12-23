@@ -46,10 +46,10 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import { type DailyOrder, type DailyTask, inOrder } from "#domain/DailyWork";
 import type { DailyRunId } from "#domain/Ids";
-import type { Trouble } from "#domain/Job";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
 import type { Settings } from "#domain/Settings";
+import type { Trouble } from "#domain/Trouble";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
