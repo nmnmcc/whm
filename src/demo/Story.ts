@@ -377,7 +377,7 @@ const transferring = [
 /** Books the transfers for what is due. */
 const bookTransfers = Effect.fnUntraced(function* ({ staff: { staffBilling } }: Browser) {
   const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
-  const query = { status: "unpaid", dueBefore: CalendarDate.addDays(today, 1) } as const;
+  const query = { status: "unpaid", lateBy: 0 } as const;
   const { entries } = yield* staffBilling.invoices({ query });
   yield* Effect.forEach(entries, ({ balance, customer, id, number }) =>
     Array.contains(transferring, customer.name)

@@ -41,6 +41,7 @@ import type { CurrencyCode } from "#domain/Text";
 import { resolve, type Translated } from "#domain/Translated";
 import { shown } from "#localization/Sums";
 
+import * as Ahead from "./Ahead.ts";
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
@@ -126,7 +127,9 @@ const select = Effect.fnUntraced(function* (
 });
 
 /** A line of a list, for staff. Customers get the same without themselves. */
-export const entryOf = (invoice: Effect.Success<ReturnType<typeof select>>[number]): StaffInvoiceEntry => {
+export const entryOf = (
+  invoice: Effect.Success<ReturnType<typeof select>>[number],
+): Omit<StaffInvoiceEntry, keyof Ahead.Ahead> => {
   const { money: currency, ...customer } = invoice.customer;
   return {
     ...Struct.pick(invoice, ["id", "number", "status", "issuedOn", "dueOn"]),
@@ -182,7 +185,7 @@ export const owed = Effect.gen(function* () {
           balance: yield* accountMoney(Ledger.balanceOf(invoice)),
           about: purchasesIn(invoice.items),
           charge: day === null || method === null ? null : { day, method },
-          suspendsOn: yield* Services.suspensionFor(invoice),
+          suspendsOn: yield* Ahead.suspensionOf(invoice),
         };
       }),
     ),

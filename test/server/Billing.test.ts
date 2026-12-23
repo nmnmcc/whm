@@ -174,8 +174,10 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
       const two = yield* invoiceFor(grace.id, 2000);
       yield* note(two, 2000, "cheque-1");
       assert.deepStrictEqual(yield* found({}), [two, one]);
-      assert.deepStrictEqual(yield* found({ status: "unpaid", dueBefore: CalendarDate.make("2025-02-02") }), [one]);
-      assert.deepStrictEqual(yield* found({ status: "unpaid", dueBefore: CalendarDate.make("2025-02-01") }), []);
+      assert.deepStrictEqual(yield* found({ status: "unpaid", lateBy: 0 }), []);
+      yield* World.setDay("2025-02-01");
+      assert.deepStrictEqual(yield* found({ status: "unpaid", lateBy: 0 }), [one]);
+      assert.deepStrictEqual(yield* found({ status: "unpaid", lateBy: 1 }), []);
       assert.deepStrictEqual(yield* found({ customerId: grace.id }), [two]);
       const { entries } = yield* inquiry(InvoiceList.list({ customerId: grace.id }));
       World.isWith(entries[0]?.balance, { amount: 0 });

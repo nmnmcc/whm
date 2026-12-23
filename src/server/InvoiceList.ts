@@ -1,18 +1,18 @@
-/** The invoices of all customers, in the order that staff ask for, and what they come to at a glance. */
-import { and, between, eq, exists, gte, ilike, inArray, lt, lte, or, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Schema, String, Struct } from "effect";
+/** The invoices of all customers, in the order that staff ask for, and what they come to. */
+import { and, eq, exists, gte, ilike, inArray, isNotNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
+import { Array, Effect, HashMap, Number, Option, Result, Schema, String, Struct } from "effect";
 
-import { addDays, addMonths, type CalendarDate } from "#domain/CalendarDate";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import {
-  comingDays,
-  InvoiceFigure,
-  type InvoiceFiguresFilter,
   InvoiceOrder,
-  type InvoiceTally,
+  InvoiceShelf,
+  type InvoiceSums,
+  type InvoiceSumsFilter,
   type StaffInvoiceFilter,
 } from "#domain/Invoices";
 import { size } from "#domain/Page";
 
+import * as Ahead from "./Ahead.ts";
 import { entryOf } from "./Billing.ts";
 import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
@@ -24,20 +24,16 @@ const { allocations, currencies, customerGroups, customers, invoices, transactio
 
 const open = sql`(${invoices.payable} - ${invoices.paid} - ${invoices.credit})`;
 
-/** Which invoices a figure counts, and what it adds up of them. */
-const figures = (
-  today: CalendarDate,
-): Readonly<Record<InvoiceFigure, { readonly where: SQL | undefined; readonly amount: SQL }>> => ({
-  overdue: { where: and(eq(invoices.status, "unpaid"), lt(invoices.dueOn, today)), amount: open },
-  upcoming: {
-    where: and(eq(invoices.status, "unpaid"), between(invoices.dueOn, today, addDays(today, comingDays))),
-    amount: open,
-  },
-  paid_this_month: {
-    where: and(eq(invoices.status, "paid"), gte(invoices.paidOn, addMonths(today, 0, 1))),
-    amount: sql`${invoices.payable}`,
-  },
-});
+/** Which invoices are in each part of the list. */
+const shelves = (today: CalendarDate): Readonly<Record<InvoiceShelf, SQL | undefined>> => {
+  const isUnpaid = eq(invoices.status, "unpaid");
+  return {
+    unpaid: isUnpaid,
+    overdue: and(isUnpaid, lt(invoices.dueOn, today)),
+    held: and(isUnpaid, isNotNull(invoices.hold)),
+    draft: eq(invoices.status, "draft"),
+  };
+};
 
 /** How people write an amount, with one of the usual signs before its decimals. */
 const amount = /^(\d{1,15})(?:[.,](\d{1,3}))?$/;
@@ -49,12 +45,19 @@ const coming = (search: string): SQL | undefined => {
   return text === undefined ? undefined : sql`${units} in (${invoices.total}, ${invoices.payable}, ${open})`;
 };
 
-const isFigure = Schema.is(InvoiceFigure);
+const counted = (condition: SQL | undefined) => sql<number>`(count(*) filter (where ${condition}))::int`;
 
-/** The condition that a filter makes, but for the status and the currency. */
-const meant = Effect.fnUntraced(function* (filter: InvoiceFiguresFilter) {
+const isShelf = Schema.is(InvoiceShelf);
+
+/** The invoices of a status, or of a part of the list. */
+const being = (status: InvoiceSumsFilter["status"], today: CalendarDate): SQL | undefined =>
+  status === undefined ? undefined : isShelf(status) ? shelves(today)[status] : eq(invoices.status, status);
+
+/** The condition that a filter makes, but for the status. */
+const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
   const { read } = yield* Database;
-  const { customerId, dueBefore, gateway, hold, issuedFrom, issuedUntil, search } = filter;
+  const { today } = yield* Office;
+  const { currency, customerId, gateway, issuedFrom, issuedUntil, lateBy, search } = filter;
   const paidWith = (name: string) =>
     exists(
       read
@@ -87,9 +90,9 @@ const meant = Effect.fnUntraced(function* (filter: InvoiceFiguresFilter) {
     customerId === undefined ? undefined : eq(invoices.customerId, customerId),
     issuedFrom === undefined ? undefined : gte(invoices.issuedOn, issuedFrom),
     issuedUntil === undefined ? undefined : lte(invoices.issuedOn, issuedUntil),
-    dueBefore === undefined ? undefined : lt(invoices.dueOn, dueBefore),
+    lateBy === undefined ? undefined : lte(invoices.dueOn, addDays(today, -lateBy)),
     gateway === undefined ? undefined : or(eq(invoices.gateway, gateway), paidWith(gateway)),
-    hold === undefined ? undefined : sql`${invoices.hold} ->> '_tag' = ${hold}`,
+    currency === undefined ? undefined : eq(customers.currency, currency),
     search === undefined || search === "" ? undefined : found(search),
   );
 });
@@ -98,7 +101,6 @@ const meant = Effect.fnUntraced(function* (filter: InvoiceFiguresFilter) {
 export const list = Effect.fn("InvoiceList.list")(function* (filter: StaffInvoiceFilter) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { currency, status } = filter;
   // Amounts of several currencies are compared by what they are worth in the one of the operator.
   const worth = (value: SQL) => sql`${value} / 10 ^ ${currencies.decimals} / ${currencies.rate}`;
   const days = (day: typeof invoices.dueOn) => sql`${day} - date '2000-01-01'`;
@@ -123,47 +125,36 @@ export const list = Effect.fn("InvoiceList.list")(function* (filter: StaffInvoic
     .innerJoin(customers, eq(customers.id, invoices.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
     .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
-    .where(
-      and(
-        order.where,
-        yield* meant(filter),
-        currency === undefined ? undefined : eq(customers.currency, currency),
-        status === undefined
-          ? undefined
-          : isFigure(status)
-            ? figures(today)[status].where
-            : eq(invoices.status, status),
-      ),
-    )
+    .where(and(order.where, yield* meant(filter), being(filter.status, today)))
     .orderBy(...order.orderBy)
     .limit(size + 1);
   const { entries, next } = order.partOf(found);
+  const ahead = yield* Ahead.of(Array.map(entries, Struct.get("id")));
   return {
-    entries: Array.map(entries, ({ customerId, group, money, name, ...invoice }) =>
-      entryOf({ ...invoice, customer: { id: customerId, name, group, money } }),
-    ),
+    entries: Array.map(entries, ({ customerId, group, money, name, ...invoice }) => ({
+      ...entryOf({ ...invoice, customer: { id: customerId, name, group, money } }),
+      ...Option.getOrElse(HashMap.get(ahead, invoice.id), () => ({ way: null, next: null })),
+    })),
     next,
   };
 });
 
-/** What the invoices that match come to, for each currency by itself. What counts none is left out. */
-export const tallies = Effect.fn("InvoiceList.tallies")(function* (filter: InvoiceFiguresFilter) {
+/** How many invoices are in each part of the list, and what is owed for those that match. */
+export const sums = Effect.fn("InvoiceList.sums")(function* (filter: InvoiceSumsFilter) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const counted = figures(today);
-  const tally = (figure: InvoiceFigure) => {
-    const { amount: added, where } = counted[figure];
-    return {
-      count: sql`count(*) filter (where ${where})`.mapWith(Number),
-      sum: sql`coalesce(sum(${added}) filter (where ${where}), 0)`.mapWith(invoices.payable),
-    };
-  };
+  const shelf = shelves(today);
   const found = yield* read
     .select({
       currency: { code: currencies.code, decimals: currencies.decimals },
-      overdue: tally("overdue"),
-      upcoming: tally("upcoming"),
-      paid_this_month: tally("paid_this_month"),
+      all: sql<number>`count(*)::int`,
+      unpaid: counted(shelf.unpaid),
+      overdue: counted(shelf.overdue),
+      held: counted(shelf.held),
+      draft: counted(shelf.draft),
+      owed: sql`coalesce(sum(${open}) filter (where ${and(shelf.unpaid, being(filter.status, today))}), 0)`.mapWith(
+        invoices.payable,
+      ),
     })
     .from(invoices)
     .innerJoin(customers, eq(customers.id, invoices.customerId))
@@ -171,10 +162,17 @@ export const tallies = Effect.fn("InvoiceList.tallies")(function* (filter: Invoi
     .where(yield* meant(filter))
     .groupBy(currencies.code)
     .orderBy(currencies.code);
-  return Array.flatMap(InvoiceFigure.literals, (figure) =>
-    Array.flatMap(found, ({ currency, ...of }) => {
-      const { count, sum } = of[figure];
-      return count === 0 ? [] : [{ figure, count, sum: { amount: sum, currency } } satisfies InvoiceTally];
-    }),
-  );
+  const added = (part: InvoiceShelf | "all") => Number.sumAll(Array.map(found, Struct.get(part)));
+  return {
+    counts: {
+      all: added("all"),
+      unpaid: added("unpaid"),
+      overdue: added("overdue"),
+      held: added("held"),
+      draft: added("draft"),
+    },
+    owed: Array.filterMap(found, ({ currency, owed }) =>
+      owed === 0 ? Result.failVoid : Result.succeed({ amount: owed, currency }),
+    ),
+  } satisfies InvoiceSums;
 });

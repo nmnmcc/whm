@@ -6,7 +6,20 @@
  * notification or both.
  */
 import { and, eq, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Redacted,
+  Result,
+  Schema,
+  Struct,
+} from "effect";
 import { Base64Url } from "effect/encoding";
 
 import { Address } from "#domain/Address";
@@ -863,13 +876,29 @@ export const methodsOf = Effect.fn("Payments.methodsOf")(function* (customerId: 
 /** The payment methods of the account. */
 export const methods = Effect.flatMap(Account, ({ customer }) => methodsOf(customer.id));
 
+type Choosable = Pick<typeof tables.payMethods.$inferSelect, "gateway" | "id" | "isDefault">;
+
+const byChoice = Order.combine(
+  Order.mapInput(Order.flip(Order.Boolean), ({ isDefault }: Choosable) => isDefault),
+  Order.mapInput(Order.flip(Order.String), ({ id }: Choosable) => id),
+);
+
 /**
- * The ways whose kept payment methods can be charged for what is paid in a
- * way. One that was switched off is as if none was chosen, and nothing kept
- * with it can be charged.
+ * Which of the payment methods that a customer has left pays in a way,
+ * beginning with the one that they chose. In no particular way, any of them does.
  */
-const chargedFor = (usable: ReadonlyArray<GatewayName>, gateway: GatewayName | null) =>
-  gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
+export const methodAmong = <A extends Choosable>(
+  kept: ReadonlyArray<A>,
+  gateway: GatewayName | null,
+  usable: ReadonlyArray<GatewayName>,
+): A | undefined => {
+  // A way that was switched off is as if none was chosen, and nothing kept with it can be charged.
+  const ways = gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
+  return Array.sort(
+    Array.filter(kept, (method) => Array.contains(ways, method.gateway)),
+    byChoice,
+  )[0];
+};
 
 /** Tells what is charged by itself for what the account pays in a way, if it is charged and something is kept. */
 export const charged = Effect.gen(function* () {
@@ -877,7 +906,7 @@ export const charged = Effect.gen(function* () {
   const usable = yield* available;
   const kept = customer.chargeExempt ? [] : yield* methods;
   return (gateway: GatewayName | null): KeptMethod | null =>
-    Array.findFirst(kept, (method) => Array.contains(chargedFor(usable, gateway), method.gateway)).pipe(
+    Option.fromNullishOr(methodAmong(kept, gateway, usable)).pipe(
       Option.map(Struct.pick(["id", "label", "name", "expires"])),
       Option.getOrNull,
     );
@@ -941,17 +970,11 @@ const declined = <E, R>(
     ),
   );
 
-/**
- * The kept payment method that pays in a way, beginning with the one that the
- * customer chose. In no particular way, any of them does.
- */
+/** The payment method of a customer that pays in a way. */
 export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
   const { read } = yield* Database;
-  const usable = yield* available;
-  return yield* read.query.payMethods.findFirst({
-    where: { customerId, gateway: { in: [...chargedFor(usable, gateway)] } },
-    orderBy: { isDefault: "desc", id: "desc" },
-  });
+  const kept = yield* read.query.payMethods.findMany({ where: { customerId } });
+  return methodAmong(kept, gateway, yield* available);
 });
 
 /**

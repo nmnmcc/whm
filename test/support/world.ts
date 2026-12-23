@@ -434,13 +434,18 @@ const gateway = (outside: Outer): Gateway.Gateway => ({
     headers["signature"] === "right"
       ? Effect.orDie(Schema.decodeEffect(Reported)(body))
       : refused("The signature is wrong."),
-  // A bank takes some days for what it is asked.
+  // A bank takes some days for what it is asked, and there is nothing on an empty card.
   charge: (payable, token, started) =>
-    Effect.as(called(outside, `charge ${payable.number} as ${started}`), [
-      Redacted.value(token) === "bank"
-        ? { _tag: "Pending", payableId: payable.payableId, reference: `charge-${payable.number}` }
-        : paidAt(payable, `charge-${payable.number}`),
-    ]),
+    Effect.andThen(
+      called(outside, `charge ${payable.number} as ${started}`),
+      Redacted.value(token) === "empty"
+        ? refused("Insufficient funds.")
+        : Effect.succeed<ReadonlyArray<Gateway.Event>>([
+            Redacted.value(token) === "bank"
+              ? { _tag: "Pending", payableId: payable.payableId, reference: `charge-${payable.number}` }
+              : paidAt(payable, `charge-${payable.number}`),
+          ]),
+    ),
   refund: (payment, amount, key) =>
     Effect.as(called(outside, `refund ${payment}`), [{ _tag: "Refunded", payment, reference: `back-${key}`, amount }]),
   forget: (token) => called(outside, `forget ${Redacted.value(token)}`),

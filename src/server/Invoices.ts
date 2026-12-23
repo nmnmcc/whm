@@ -20,6 +20,7 @@ import type {
   UpgradeId,
 } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
+import { chargeDays, following } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
 import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
@@ -435,26 +436,13 @@ export const settled = {
 /** The lines that somebody has to pay. */
 export const unpaid = { standing: "billed" as const, invoice: { status: "unpaid" as const } };
 
-/** The days on which an invoice is charged, counted from when it is due. Processors count declined tries. */
-export const chargeDays = ({
-  chargeAgain,
-  chargeDaysBefore,
-}: Pick<Settings, "chargeAgain" | "chargeDaysBefore">): ReadonlyArray<number> => [
-  -chargeDaysBefore,
-  ...(chargeAgain === null
-    ? []
-    : Array.makeBy(chargeAgain.times, (index) => (index + 1) * chargeAgain.every - chargeDaysBefore)),
-];
-
 /** The day on which an invoice is charged next by itself, if something is kept to charge. */
 export const nextCharge = (
   { chargesTried, dueOn, hold, owed }: Pick<Ledger.Invoice, "chargesTried" | "dueOn" | "hold" | "owed">,
   { settings, today }: Pick<Office["Service"], "settings" | "today">,
 ): CalendarDate.CalendarDate | null => {
-  const offset = chargeDays(settings)[chargesTried];
-  return offset === undefined || !owed || Predicate.isNotNull(hold)
-    ? null
-    : CalendarDate.max(today, CalendarDate.addDays(dueOn, offset));
+  const day = following(chargeDays(dueOn, settings), chargesTried);
+  return day === null || !owed || Predicate.isNotNull(hold) ? null : CalendarDate.max(today, day);
 };
 
 /** What can be renewed. */

@@ -73,7 +73,7 @@ export const GatewaysLive = HttpApiBuilder.group(Api, "gateways", (handlers) =>
 export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handlers) =>
   handlers.handleAll({
     invoices: ({ query }) => inquiry(InvoiceList.list(query)),
-    invoiceTallies: ({ query }) => inquiry(InvoiceList.tallies(query)),
+    invoiceSums: ({ query }) => inquiry(InvoiceList.sums(query)),
     addInvoice: (request) => change(Billing.write(request.payload))(request),
     invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
     invoiceLog: ({ params, query }) => inquiry(Billing.log(params.id, query.before)),
