@@ -181,7 +181,12 @@ export const Failures = Html.component({
             h.div
               .class("stack stack-s")
               .children(h.pre(detail), h.p.class("faint").children(own.advice[outside[task]])),
-          Fault: () => h.p(own.advice[outside[task] === "plugin" ? "plugin" : "fault"]),
+          Fault: () =>
+            h.div.class("stack stack-s").children(
+              h.p(own.advice[outside[task] === "plugin" ? "plugin" : "fault"]),
+              // Whatever is broken, the mail is still there and can be answered.
+              outside[task] === "file" && h.p.class("faint").children(own.advice.file),
+            ),
         });
 
       const failed = ({ createdAt, id, matter, subject, task, trouble }: FailureEntry) => {
