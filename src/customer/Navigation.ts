@@ -26,6 +26,8 @@ interface Entry {
 
 const pages: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   products: [
+    { tag: "Products", icon: "plan", href: CustomerRoute.Products.href, needs: "services" },
+    { tag: "Sites", icon: "globe", href: CustomerRoute.Sites.href, needs: "services" },
     { tag: "Services", icon: "server", href: CustomerRoute.Services.href, needs: "services" },
     { tag: "Domains", icon: "domain", href: CustomerRoute.Domains.href, needs: "domains" },
     { tag: "Orders", icon: "order", href: CustomerRoute.Orders.href, needs: "orders" },
@@ -66,13 +68,15 @@ export const isOpenTo = (page: MenuPage, session: CustomerSession | null, site: 
 
 /** The area of each page that is in one, and the page of the menu to which it belongs. */
 const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
+  Products: { area: "products", of: "Products" },
+  Sites: { area: "products", of: "Sites" },
   Services: { area: "products", of: "Services" },
-  Service: { area: "products", of: "Services" },
-  ServiceUpgrade: { area: "products", of: "Services" },
+  Service: { area: "products", of: "Products" },
+  ServiceUpgrade: { area: "products", of: "Products" },
   Domains: { area: "products", of: "Domains" },
   Domain: { area: "products", of: "Domains" },
   DomainPart: { area: "products", of: "Domains" },
-  Renewals: { area: "products", of: "Services" },
+  Renewals: { area: "products", of: "Products" },
   Orders: { area: "products", of: "Orders" },
   Order: { area: "products", of: "Orders" },
   Projects: { area: "products", of: "Projects" },

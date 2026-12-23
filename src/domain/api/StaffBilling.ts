@@ -12,8 +12,10 @@ import {
   ProductOffer,
   ProductOfferFilter,
 } from "../Billables.ts";
+import { Consequences } from "../Consequences.ts";
 import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
 import { CreditChange, CreditFilter, CreditPurchase, StaffCreditEntryView } from "../Credit.ts";
+import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
 import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
@@ -278,6 +280,19 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       NeedsOfStaff,
       "billing.change",
     ),
+    /** The customers with overdue invoices, those who have been late for longest first. */
+    HttpApiEndpoint.get("debtors", "/debtors", { query: DebtorFilter, success: DebtorOrder.Part(Debtor), error }),
+    /** Reminds the customers of some unpaid invoices. Each gets one mail about all of theirs. */
+    HttpApiEndpoint.post("remind", "/reminders", {
+      payload: Schema.Struct({ invoices, ...Reminder.fields }),
+      ...several,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Sends nothing. It says what such reminders would bring with them. */
+    HttpApiEndpoint.post("foreseeReminders", "/reminders/consequences", {
+      payload: Schema.Struct({ invoices, ...Reminder.fields }),
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Sends the mails of several invoices again, one mail for each. */
     HttpApiEndpoint.post("resendSeveral", "/invoice-mails", {
       payload: Schema.Struct({ invoices }),

@@ -77,7 +77,7 @@ export const DomainSearch = Html.component({
 })
   .make({
     init: () => null,
-    update: { Took: ($, { domains }) => $.send(Basket, changing(Change.Added({ items: [], domains, renewals: [] }))) },
+    update: { Took: ($, { domains }) => $.send(Basket, changing(Change.Added({ items: [], domains }))) },
     view: (h) => {
       const { basket, texts, visit, words } = h.reads;
       const { store } = texts;

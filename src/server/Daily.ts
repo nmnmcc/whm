@@ -45,6 +45,7 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import { type DailyOrder, type DailyTask, inOrder } from "#domain/DailyWork";
+import { waitsUntil } from "#domain/Hold";
 import type { DailyRunId } from "#domain/Ids";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
@@ -360,7 +361,10 @@ const missingPayments = part({
       columns: { id: true, customerId: true, hold: true },
       where: { status: "unpaid", hold: { isNotNull: true } },
     });
-    const late = Array.filter(waiting, ({ hold }) => hold?._tag === "Payment" && hold.until < today);
+    const late = Array.filter(waiting, ({ hold }) => {
+      const until = waitsUntil(hold);
+      return until !== null && until < today;
+    });
     // One that has arrived and is not booked waits until staff have decided.
     return yield* Effect.filter(late, ({ hold }) =>
       hold?._tag === "Payment" && hold.gateway !== null && hold.reference !== null

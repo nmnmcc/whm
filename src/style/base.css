@@ -216,11 +216,6 @@ svg {
   max-inline-size: 100%;
 }
 
-dialog,
-[popover] {
-  color: inherit;
-}
-
 [hidden] {
   display: none !important;
 }

@@ -15,9 +15,11 @@ export const renewals: CustomerTexts["renewals"] = {
   total: "合計",
   form: {
     title: (name: string) => `${name} の更新`,
+    several: (count: string) => `${count} 件の商品を更新`,
     until: "お支払い済み期限",
     otherWay: "ほかの方法で支払う",
     tooEarly: "本日は更新できません",
+    invoiced: "請求書が未払い",
     renewed: (name: string) => `${name} を更新しました`,
     invoice: "請求書",
   },

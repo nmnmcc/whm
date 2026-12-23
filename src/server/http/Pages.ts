@@ -2,7 +2,20 @@
  * The pages. Each is rendered here with what it shows, so that it can be read
  * before any script has run, and the browser goes on from there.
  */
-import { Array, Cause, Context, DateTime, Duration, Effect, Layer, Option, Record, Schema, String } from "effect";
+import {
+  Array,
+  Cause,
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Record,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { KeyValueStore } from "effect/persistence";
@@ -414,8 +427,8 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     admitted: () => Effect.succeed(nobody),
     folder: "staff",
     head: Look.staffTags,
-    render: (seen: { readonly session: StaffSession | null } & Visit, { taxWrittenLines }) => {
-      const visit: StaffVisit = { ...seen, taxWrittenLines };
+    render: (seen: { readonly session: StaffSession | null } & Visit, settings) => {
+      const visit: StaffVisit = { ...seen, ...Struct.pick(settings, ["mailsCarryDocuments", "taxWrittenLines"]) };
       const catalog = catalogs[visit.reading.language];
       return Effect.all({
         rendered: HtmlServer.renderToHtml(

@@ -22,6 +22,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     PaymentFailed: "自動扣款失敗",
     ChargeImpossible: "沒有可扣款的付款方式",
     PayMethodEnding: "卡即將到期",
+    PaymentReminder: "員工傳送的付款提醒",
     PaymentRequested: "多張帳單合併付款",
     PaymentRefunded: "付款已退還",
     PaymentCredited: "付款已轉為餘額",
@@ -87,7 +88,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   },
   variable: {
     amount: "已支付、已退還、已轉為餘額或有爭議的金額",
-    awaitedUntil: "等待處理中的付款入帳的最後日期",
+    awaitedUntil: "等待處理中或已約定的付款入帳的最後日期",
     at: "發生時間",
     balance: "帳單的待付金額",
     change: "登入方式的變更內容",

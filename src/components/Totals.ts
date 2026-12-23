@@ -13,10 +13,11 @@ export const Totals = <M>(
   /** How many columns the list has. */
   columns: number,
   amounts: Array.NonEmptyReadonlyArray<Money>,
+  name: string = document.total,
 ) =>
   h.tfoot(
     h.tr.class("totals").children(
-      h.th.attrs({ scope: "row", colspan: "2" }).children(document.total),
+      h.th.attrs({ scope: "row", colspan: "2" }).children(name),
       h.td
         .class("number")
         .attr("colspan", `${columns - 2}`)

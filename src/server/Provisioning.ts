@@ -26,7 +26,7 @@ import {
 
 import { HandAction, type ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
-import { isPaying } from "#domain/Hold";
+import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
@@ -529,7 +529,7 @@ export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: 
 /**
  * Whether the customer was billed for something that the service has, has not
  * paid, and is not to be spared. Of its time that is what has begun. Who has
- * begun to pay is not late.
+ * begun to pay is not late, nor is who was given time until a day.
  */
 const isOwedFor = Effect.fnUntraced(function* (service: Services.Service) {
   const { today } = yield* Office;
@@ -540,7 +540,7 @@ const isOwedFor = Effect.fnUntraced(function* (service: Services.Service) {
   return Array.some(yield* Services.unpaidLines(id), (line) => {
     const since = Services.lateSince(service, line);
     const hasBegun = Predicate.isNull(line.periodStart) || line.periodStart < today;
-    return Predicate.isNotNull(since) && since < today && hasBegun && !isPaying(line.hold);
+    return Predicate.isNotNull(since) && since < today && hasBegun && Predicate.isNull(waitsUntil(line.hold));
   });
 });
 

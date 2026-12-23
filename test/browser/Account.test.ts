@@ -26,7 +26,7 @@ layer(services, {
       const come = asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
       const leave = asked(() =>
         page
-          .locator(`a[href="${at("/services")}"]`)
+          .locator(`a[href="${at("/products")}"]`)
           .first()
           .click(),
       );
@@ -34,7 +34,7 @@ layer(services, {
       yield* asked(() => text.fill("Half a question"));
       // It is there again afterwards, so nobody is asked.
       yield* leave;
-      yield* asked(() => page.waitForURL("**/services"));
+      yield* asked(() => page.waitForURL("**/products"));
       yield* come;
       assert.strictEqual(yield* asked(() => text.inputValue()), "Half a question");
       yield* asked(() => page.locator("main form").getByRole("radio").first().click());
@@ -44,7 +44,7 @@ layer(services, {
       assert.strictEqual(new URL(page.url()).pathname, at("/tickets/new"));
       yield* leave;
       yield* asked(() => question.getByRole("button", { name: "破棄する" }).click());
-      yield* asked(() => page.waitForURL("**/services"));
+      yield* asked(() => page.waitForURL("**/products"));
 
       yield* asked(() => page.locator(".bar-end .menu-open").click());
       yield* asked(() => Promise.all([page.waitForEvent("load"), page.locator(".bar-end .menu-entry").last().click()]));

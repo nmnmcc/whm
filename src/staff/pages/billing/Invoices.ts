@@ -17,7 +17,7 @@ import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import type { CustomerId } from "#domain/Ids";
 import { InvoiceOrder, type InvoiceShelf, type StaffInvoiceEntry } from "#domain/Invoices";
-import { gatewayChoices, moduleName } from "#localization/Cells";
+import { gatewayChoices } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
@@ -25,8 +25,11 @@ import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { InvoiceState } from "./InvoiceState.ts";
+import { Debtors } from "./Debtors.ts";
+import { InvoiceState, wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
+
+const Route = StaffRoute.subset(["Invoices"]);
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("staff/ListInvoices", {
   ...queries,
@@ -39,23 +42,31 @@ class SumInvoices extends UiHttpApi.QueryService<SumInvoices>()("staff/SumInvoic
   endpoint: "invoiceSums",
 }) {}
 
+type Search = (typeof Route.Type)["search"];
+
+/** Only what is overdue stands below its customers. */
+const isGrouped = ({ group, status }: Pick<Search, "group" | "status">) => group !== undefined && status === "overdue";
+
 /** From how many days on people ask what is late for long. */
 const long = [7, 14, 30, 60, 90];
 
 export const Invoices = Html.component({
   name: "Invoices",
-  props: Schema.Struct({ route: StaffRoute.subset(["Invoices"]) }),
+  props: Schema.Struct({ route: Route }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     invoices: {
       query: ListInvoices,
-      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit", "form"]) }),
+      args: ({ props: { route } }) =>
+        isGrouped(route.search) ? undefined : { query: Struct.omit(route.search, ["edit", "form", "group"]) },
     },
     sums: {
       query: SumInvoices,
-      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "edit", "form", "order"]) }),
+      args: ({ props: { route } }) => ({
+        query: Struct.omit(route.search, ["before", "edit", "form", "group", "order"]),
+      }),
     },
   },
 })
@@ -92,16 +103,14 @@ export const Invoices = Html.component({
         count: Option.getOrUndefined(Option.map(sums, ({ counts }) => format.number(counts[name ?? "all"]))),
         isCurrent: filter.status === name,
         href: StaffRoute.Invoices.href({
-          search: { ...Struct.omit(filter, ["lateBy", "status"]), ...(name === undefined ? {} : { status: name }) },
+          search: {
+            ...Struct.omit(filter, ["group", "lateBy", "status"]),
+            ...(name === undefined ? {} : { status: name }),
+            // Whoever is late is asked for all of it at once.
+            ...(name === "overdue" ? { group: "customer" } : {}),
+          },
         }),
       });
-
-      const wayOf = ({ way }: StaffInvoiceEntry) => {
-        if (way === null) return null;
-        const { gateway, method } = way;
-        if (method === null) return moduleName(gateway, words.naming);
-        return method.isEnded ? own.ended(method.label) : method.label;
-      };
 
       const sorting = InvoiceOrder.sorting(h.props.route.search);
       const nameOf = ({ number }: StaffInvoiceEntry) => number ?? own.draft;
@@ -174,85 +183,102 @@ export const Invoices = Html.component({
                   value: filter.currency,
                   options: Array.map(visit.site.currencies, ({ code }) => ({ value: code, label: code })),
                 }),
-              FilterOrder(sorting, {
-                number: titles.Invoice,
-                issuedOn: document.invoicedOn,
-                dueOn: document.dueOn,
-                total: document.total,
-                balance: document.balance,
-              }),
+              filter.status === "overdue" &&
+                FilterChoice({
+                  label: own.group,
+                  name: "group",
+                  value: filter.group,
+                  none: own.ungrouped,
+                  options: [{ value: "customer", label: titles.Customer }],
+                }),
+              !isGrouped(filter) &&
+                FilterOrder(sorting, {
+                  number: titles.Invoice,
+                  issuedOn: document.invoicedOn,
+                  dueOn: document.dueOn,
+                  total: document.total,
+                  balance: document.balance,
+                }),
             ),
             Selection(h, texts, [filter.customerId], StaffRoute.Invoices.href()),
-            Loaded(h, words, h.queries.invoices, ({ entries, next }) =>
-              h.div.class("stack").children(
-                Several(
-                  h,
-                  words,
-                  {
-                    rows: entries,
-                    name: nameOf,
-                    actions: (chosen) => [
-                      Array.isReadonlyArrayNonEmpty(chosen) &&
-                        InvoicesActions(h, { props: { route: h.props.route, chosen } }),
-                    ],
-                  },
-                  List(h, words, {
-                    label: titles.Invoices,
-                    rows: entries,
-                    name: nameOf,
-                    href: ({ id }) => StaffRoute.Invoice.href({ params: { id } }),
-                    sorting,
-                    empty: Array.isReadonlyArrayEmpty(Struct.keys(Struct.omit(filter, ["order"])))
-                      ? common.nothing
-                      : common.notFound,
-                    first: { name: titles.Invoice, by: "number" },
-                    total: Option.match(sums, { onNone: () => [], onSome: Struct.get("owed") }),
-                    about: (row, { isProforma }) => [
-                      isProforma ? Status(row, "quiet", vocabulary.documentKind.proforma) : null,
-                    ],
-                    columns: [
-                      { name: titles.Customer, cell: (_row, { customer }) => customer.name },
-                      {
-                        name: document.invoicedOn,
-                        by: "issuedOn",
-                        cell: (row, { issuedOn }) => Day(row, words, issuedOn),
-                      },
-                      {
-                        name: document.dueOn,
-                        by: "dueOn",
-                        cell: (row, { dueOn }) => Day(row, words, dueOn),
-                      },
-                      {
-                        name: sales.state,
-                        cell: (row, entry) => InvoiceState(row, words, texts, entry),
-                      },
-                      areOwed && { name: document.method, cell: (_row, entry) => wayOf(entry) },
-                      areOwed && {
-                        name: own.next,
-                        cell: (row, { next: coming }) =>
-                          coming && row.span.children(Day(row, words, coming.on), " ", own.step[coming.step]),
-                      },
-                      !areOwed && {
-                        name: document.total,
-                        by: "total",
-                        isNumber: true,
-                        cell: (_row, { total }) => format.money(total),
-                        isSaid: ({ balance, total }) => balance.amount === total.amount,
-                      },
-                      {
-                        name: document.balance,
-                        by: "balance",
-                        isNumber: true,
-                        cell: (_row, { balance }) => (balance.amount === 0 ? null : format.money(balance)),
-                      },
-                    ],
-                  }),
-                ),
-                Pager(h, words, before, next ?? undefined, (more) =>
-                  StaffRoute.Invoices.href({ search: { ...filter, ...more } }),
+            isGrouped(filter) &&
+              Debtors(h, {
+                props: { route: h.props.route, worth: Option.getOrNull(Option.map(sums, Struct.get("worth"))) },
+              }),
+            !isGrouped(filter) &&
+              Loaded(h, words, h.queries.invoices, ({ entries, next }) =>
+                h.div.class("stack").children(
+                  Several(
+                    h,
+                    words,
+                    {
+                      rows: entries,
+                      name: nameOf,
+                      actions: (chosen) => [
+                        Array.isReadonlyArrayNonEmpty(chosen) &&
+                          InvoicesActions(h, { props: { route: h.props.route, chosen } }),
+                      ],
+                    },
+                    List(h, words, {
+                      label: titles.Invoices,
+                      rows: entries,
+                      name: nameOf,
+                      href: ({ id }) => StaffRoute.Invoice.href({ params: { id } }),
+                      sorting,
+                      empty: Array.isReadonlyArrayEmpty(Struct.keys(Struct.omit(filter, ["order"])))
+                        ? common.nothing
+                        : common.notFound,
+                      first: { name: titles.Invoice, by: "number" },
+                      total: Option.match(sums, { onNone: () => [], onSome: Struct.get("owed") }),
+                      about: (row, { isProforma }) => [
+                        isProforma ? Status(row, "quiet", vocabulary.documentKind.proforma) : null,
+                      ],
+                      columns: [
+                        { name: titles.Customer, cell: (_row, { customer }) => customer.name },
+                        {
+                          name: document.invoicedOn,
+                          by: "issuedOn",
+                          cell: (row, { issuedOn }) => Day(row, words, issuedOn),
+                        },
+                        {
+                          name: document.dueOn,
+                          by: "dueOn",
+                          cell: (row, { dueOn }) => Day(row, words, dueOn),
+                        },
+                        {
+                          name: sales.state,
+                          cell: (row, entry) => InvoiceState(row, words, texts, entry),
+                        },
+                        areOwed && {
+                          name: document.method,
+                          cell: (_row, { way }) => way && wayText(words, texts, way),
+                        },
+                        areOwed && {
+                          name: own.next,
+                          cell: (row, { next: coming }) =>
+                            coming && row.span.children(Day(row, words, coming.on), " ", own.step[coming.step]),
+                        },
+                        !areOwed && {
+                          name: document.total,
+                          by: "total",
+                          isNumber: true,
+                          cell: (_row, { total }) => format.money(total),
+                          isSaid: ({ balance, total }) => balance.amount === total.amount,
+                        },
+                        {
+                          name: document.balance,
+                          by: "balance",
+                          isNumber: true,
+                          cell: (_row, { balance }) => (balance.amount === 0 ? null : format.money(balance)),
+                        },
+                      ],
+                    }),
+                  ),
+                  Pager(h, words, before, next ?? undefined, (more) =>
+                    StaffRoute.Invoices.href({ search: { ...filter, ...more } }),
+                  ),
                 ),
               ),
-            ),
           ),
       });
     },

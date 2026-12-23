@@ -648,34 +648,30 @@ export const ownCorrectionXml = (id: CorrectionId, syntax: Syntax) =>
 /** The document of a quote that the account has received. */
 export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer }) => quotePdf(id, customer.id));
 
+const invoiceFiles = (id: InvoiceId) => Effect.flatMap(invoiceSheet(id), filesOf);
+
 /** Sends a document with the messages about it, unless the operator wants mails without files. */
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
     const services = yield* Effect.context<Database | Printer | Registry | Storage | Vault>();
-    const some = (
-      made: Effect.Effect<
-        ReadonlyArray<Enclosure>,
-        NotFound | Failure,
-        Database | Office | Printer | Registry | Storage | Vault
-      >,
-    ) =>
-      inquiry(
-        Effect.gen(function* () {
-          const { settings } = yield* Office;
-          const files: ReadonlyArray<Enclosure> = settings.mailsCarryDocuments ? yield* made : [];
-          return files;
-        }),
-      ).pipe(
+    type Files = Effect.Effect<
+      ReadonlyArray<Enclosure>,
+      NotFound | Failure,
+      Database | Office | Printer | Registry | Storage | Vault
+    >;
+    const made = (files: Files) =>
+      inquiry(files).pipe(
         Effect.catchTag("NotFound", () => Effect.succeed([])),
         Effect.orDie,
         Effect.provide(services),
       );
+    const some = (files: Files) =>
+      made(Effect.flatMap(Office, ({ settings }) => (settings.mailsCarryDocuments ? files : Effect.succeed([]))));
     const one = (
       pdf: Effect.Effect<Enclosure, NotFound | Failure, Database | Office | Printer | Registry | Storage | Vault>,
     ) => some(Effect.map(pdf, Array.of));
-    const invoiceOf = ({ invoiceId }: { readonly invoiceId: InvoiceId }) =>
-      some(Effect.flatMap(invoiceSheet(invoiceId), filesOf));
+    const invoiceOf = ({ invoiceId }: { readonly invoiceId: InvoiceId }) => some(invoiceFiles(invoiceId));
     const noteOf = ({ correctionId }: { readonly correctionId: CorrectionId | null }) =>
       Predicate.isNull(correctionId)
         ? Effect.succeed([])
@@ -687,6 +683,9 @@ export const enclosures = Layer.effect(
           InvoiceReminder: invoiceOf,
           InvoiceOverdue: invoiceOf,
           InvoicePaid: invoiceOf,
+          // Whoever sends it has said whether it has files.
+          PaymentReminder: ({ invoices, isEnclosed }) =>
+            isEnclosed ? made(Effect.map(Effect.forEach(invoices, invoiceFiles), Array.flatten)) : Effect.succeed([]),
           // What staff write about an invoice takes it along as the mails of wsctl do.
           Custom: ({ about }) => (about._tag === "Invoice" ? invoiceOf({ invoiceId: about.id }) : Effect.succeed([])),
           PaymentRefunded: noteOf,

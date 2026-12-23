@@ -834,6 +834,24 @@ div.empty {
       font-weight: 700;
     }
   }
+  /* What the rows below it belong to. */
+  & .group {
+    background: var(--chosen);
+
+    & th {
+      min-inline-size: 0;
+      font-weight: 700;
+    }
+    & .number {
+      font-weight: 700;
+    }
+  }
+  & .group-fact {
+    margin-inline-start: 1.75rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--dim);
+  }
   & .action {
     vertical-align: middle;
   }
@@ -850,6 +868,22 @@ div.empty {
 }
 .list-fixed :is(th, td) {
   overflow-wrap: break-word;
+}
+/* What comes of something that is about to be done: what it is, and beside it how much, when or for whom. */
+.consequences {
+  padding: 1rem;
+  background: var(--field);
+
+  & > h3 {
+    font: 700 var(--size-16) var(--face);
+  }
+  & li {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
+    padding-block: 0.5rem;
+  }
 }
 .totals-amounts {
   display: flex;
@@ -972,6 +1006,13 @@ div.empty {
     & tbody .cell-beside::before {
       content: none;
     }
+    & .group .cell-beside {
+      font-weight: 700;
+    }
+    & .group-fact {
+      display: block;
+      margin-inline-start: 0;
+    }
     & tfoot {
       & tr {
         padding-block: 0.375rem;
@@ -1085,7 +1126,15 @@ div.empty {
     margin-inline-start: auto;
     background: none;
   }
-  & .button {
+  & .actions {
+    align-items: center;
+    column-gap: 1.25rem;
+  }
+  & .menu > .icon-button {
+    background: none;
+  }
+  /* A form that a button of the bar opens lies in front of the page, and has buttons as everywhere. */
+  & .button:not(:is(dialog, [popover]) *) {
     min-block-size: 1.5rem;
     padding: 0;
     border: 0;
@@ -1124,7 +1173,8 @@ div.empty {
   padding-block-start: var(--gap-s);
 }
 @media (width < 600px) {
-  .front .finish {
+  .front .finish,
+  .front .finish > .action {
     display: grid;
   }
 }

@@ -147,9 +147,9 @@ export const Service = Html.component({
                           subject: id,
                           entries: [
                             canRenew && {
-                              label: texts.domains.list.renew,
+                              label: texts.products.renew,
                               icon: "renew",
-                              href: CustomerRoute.Renewals.href({ search: { service: id } }),
+                              href: CustomerRoute.Renewals.href({ search: { renew: [id] } }),
                             },
                             canCancel && {
                               label: cancel.title,

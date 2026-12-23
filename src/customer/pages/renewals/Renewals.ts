@@ -97,7 +97,7 @@ export const Renewals = Html.component({
       const { common, document } = messages;
       const { frame, renewals: own, titles } = texts;
       const { session, site } = visit;
-      const { domain, service } = h.props.route.search;
+      const { renew = [] } = h.props.route.search;
 
       return Page(h, {
         props: { title: titles.Renewals, isPrivate: true },
@@ -123,10 +123,7 @@ export const Renewals = Html.component({
               const none = Option.map(Array.head(entries), ({ price }) => ({ ...price, amount: Amount.zero }));
               const next = nextCharge(entries);
               const months = inMonths(words, payments);
-              const open = Array.findFirst(
-                entries,
-                ({ isAhead, what }) => isAhead && (what.id === domain || what.id === service),
-              );
+              const open = Array.filter(entries, ({ what }) => Array.contains<string>(renew, what.id));
               return h.div.class("stack stack-l").children(
                 Option.isSome(none) &&
                   Figures(h, [
@@ -203,16 +200,19 @@ export const Renewals = Html.component({
                   ),
                 Front(h, {
                   props: {
-                    title: Option.match(open, {
-                      onNone: () => null,
-                      onSome: ({ what }) => own.form.title(nameOf(words, what)),
+                    title: Array.match(open, {
+                      onEmpty: () => null,
+                      onNonEmpty: ([{ what }, ...others]) =>
+                        Array.isReadonlyArrayEmpty(others)
+                          ? own.form.title(nameOf(words, what))
+                          : own.form.several(format.number(open.length)),
                     }),
-                    name: service === undefined ? "domain" : "service",
+                    name: "renew",
                   },
                   slots: {
-                    form: Option.match(open, {
-                      onNone: () => null,
-                      onSome: (entry) => Renew(h, { key: entry.what.id, props: { entry } }),
+                    form: Array.match(open, {
+                      onEmpty: () => null,
+                      onNonEmpty: (those) => Renew(h, { key: Array.join(renew, " "), props: { entries: those } }),
                     }),
                   },
                 }),

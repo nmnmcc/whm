@@ -95,7 +95,6 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
       })),
     look: ({ params }) => readOwn(Hosted.ofDomain(params.id)),
     renewals: ({ query }) => readOwn(Renewals.renewable(query)),
-    renewMany: ({ payload }) => readOwn(Renewals.shortest(payload.ids)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
     changeMany: ({ payload }) =>
       Effect.gen(function* () {

@@ -47,13 +47,13 @@ const domain = (name: string, years = 1): KeptDomain => ({
   language: null,
 });
 
-const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")], renewals: [] });
+const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")] });
 
 describe("What is in the basket", () => {
   it("is one of each domain, as it was last chosen", () => {
     const { domains } = changed(
       changed(empty, both),
-      Change.cases.Added.make({ items: [], domains: [domain("bob.com"), domain("ada.com", 2)], renewals: [] }),
+      Change.cases.Added.make({ items: [], domains: [domain("bob.com"), domain("ada.com", 2)] }),
     );
     assert.deepStrictEqual(domains, [domain("ada.com", 2), domain("bob.com")]);
   });
@@ -82,7 +82,7 @@ layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPer
   test.effect("never leaves with the browser what a registry was told of someone", () =>
     Effect.gen(function* () {
       const told: CartDomain = { ...domain("ada.us"), answers: { us_nexus: Redacted.make("C11") } };
-      yield* keep(Change.cases.Added.make({ items: [], domains: [told], renewals: [] }));
+      yield* keep(Change.cases.Added.make({ items: [], domains: [told] }));
       assert.deepStrictEqual((yield* keep(null)).domains, [domain("ada.us")]);
       const { get } = yield* KeyValueStore.KeyValueStore;
       assert.notInclude(yield* get("wsctl-cart"), "C11");

@@ -24,6 +24,7 @@
   --between: 1.5rem;
   --sections: 1.5rem;
   background: var(--surface);
+  color: var(--ink);
 }
 
 /* What is set into a surface, such as one of several things to choose. What is filled in there is white. */

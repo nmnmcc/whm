@@ -213,6 +213,8 @@ export const InvoiceSums = Schema.Struct({
   }),
   /** What is still to be paid for those that match, in each currency by itself. */
   owed: Schema.Array(Money),
+  /** What all of that is worth in the currency of the operator. */
+  worth: Money,
 });
 export type InvoiceSums = typeof InvoiceSums.Type;
 

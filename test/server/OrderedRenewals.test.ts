@@ -111,7 +111,7 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
       const { domain } = yield* World.holding();
       const other = yield* World.addCustomer("Bob");
       const namesFor = (customerId: Own["customerId"]) =>
-        Effect.map(World.onAccount(customerId, Renewals.renewable({ id: domain.id })), ({ entries }) =>
+        Effect.map(World.onAccount(customerId, Renewals.renewable({ domains: [domain.id] })), ({ entries }) =>
           Array.map(entries, ({ name }): string => name),
         );
       assert.deepStrictEqual(yield* namesFor(domain.customerId), [domain.name]);

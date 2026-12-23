@@ -16,11 +16,10 @@ import { type Cart as CartOrdered, KeptDomain } from "#domain/Cart";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
-import { Basket, Change, changing, countOf, type Item, type Renewal } from "../../Basket.ts";
+import { Basket, Change, changing, countOf, type Item } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { RenewalTerm } from "../domains/RenewalTerm.ts";
 import { Currencies } from "./Currencies.ts";
 import { DomainForm, TermChoice, TermFields } from "./Domains.ts";
 import { Empty } from "./Empty.ts";
@@ -148,7 +147,7 @@ export const Cart = Html.component({
             // A premium name is only had year by year.
             !isPremium &&
               TermChoice(h, words, store, look, one, (years) =>
-                Message.Changed({ change: Change.Added({ items: [], domains: [{ ...one, years }], renewals: [] }) }),
+                Message.Changed({ change: Change.Added({ items: [], domains: [{ ...one, years }] }) }),
               ),
             Unfold(
               h,
@@ -187,28 +186,6 @@ export const Cart = Html.component({
                 },
               }),
             ),
-          );
-      };
-
-      const renewal = (one: Renewal, index: number) => {
-        const { domainId, name } = one;
-        const host = format.host(name);
-        return h.li
-          .key(`renewal ${domainId}`)
-          .class("card stack")
-          .children(
-            h.div.class("row-apart").children(h.h2(host), removing(Change.RenewalRemoved({ domainId }), host)),
-            refusalAt(`renewals.${index}`),
-            Option.match(
-              Option.flatMap(quoted, ({ currency, renewals }) =>
-                Option.map(Array.get(renewals, index), ({ lines }) => ({ currency, lines })),
-              ),
-              {
-                onNone: () => h.p(texts.domains.renewal.title),
-                onSome: ({ currency, lines }) => Priced(currency, { lines }, null),
-              },
-            ),
-            RenewalTerm(h, { props: { renewal: one } }),
           );
       };
 
@@ -251,13 +228,7 @@ export const Cart = Html.component({
 
       const full = () =>
         h.div.class("form-beside").children(
-          h.ul
-            .class("stack")
-            .children(
-              ...Array.map(contents.items, item),
-              ...Array.map(contents.domains, domain),
-              ...Array.map(contents.renewals, renewal),
-            ),
+          h.ul.class("stack").children(...Array.map(contents.items, item), ...Array.map(contents.domains, domain)),
           h.section
             .class("card sum")
             .attr("aria-label", own.sum)

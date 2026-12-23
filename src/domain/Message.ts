@@ -115,6 +115,12 @@ export const Message = Schema.TaggedUnion({
   ChargeImpossible: { payableId: PayableId },
   /** A kept card ends this month. */
   PayMethodEnding: { payMethodId: PayMethodId },
+  /** Staff remind of what a customer has not paid, in one mail. Without something to pay it with there is no link. */
+  PaymentReminder: {
+    invoices: Schema.NonEmptyArray(InvoiceId),
+    payableId: Schema.NullOr(PayableId),
+    isEnclosed: Schema.Boolean,
+  },
   /** Asks for the payment of several invoices at once. */
   PaymentRequested: { payableId: PayableId },
   /** A payment went back, or became credit, with the credit note if there had to be one. */
@@ -298,6 +304,7 @@ export const kinds: Record<Purpose, MailKind> = {
   PaymentFailed: "invoice",
   ChargeImpossible: "invoice",
   PayMethodEnding: "invoice",
+  PaymentReminder: "invoice",
   PaymentRequested: "invoice",
   PaymentRefunded: "invoice",
   PaymentCredited: "invoice",

@@ -22,6 +22,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     PaymentFailed: "自動決済の失敗",
     ChargeImpossible: "自動決済に使えるお支払い方法なし",
     PayMethodEnding: "カードの有効期限のお知らせ",
+    PaymentReminder: "スタッフが送る支払いのお願い",
     PaymentRequested: "請求書をまとめて支払う案内",
     PaymentRefunded: "返金のお知らせ",
     PaymentCredited: "残高への振替のお知らせ",
@@ -87,7 +88,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   },
   variable: {
     amount: "支払い、返金、残高への振り替え、または異議の対象となった金額",
-    awaitedUntil: "処理中のお支払いについて、ご入金をお待ちする期限",
+    awaitedUntil: "処理中またはお約束いただいたお支払いについて、ご入金をお待ちする期限",
     at: "発生した日時",
     balance: "請求書のお支払い残額",
     change: "ログイン方法の変更内容",

@@ -149,6 +149,19 @@ export const mail: Messages["mail"] = {
         "如果银行已给您寄来新卡，请在此添加新卡或填写新的有效期：\n{{link}}",
       ),
     },
+    PaymentReminder: {
+      subject: "付款提醒：{{invoice}}",
+      body: letter(
+        "以下账单仍有款项未付：{{invoice}}。",
+        details(["待付金额：", "balance"], ["付款期限：", "dueOn"], ["已逾期：", "daysLate"]),
+        given(
+          "awaitedUntil",
+          "按照约定，我们会等待您在 {{awaitedUntil}} 前付款。在此之前不会暂停服务，也不会再发送提醒。",
+        ),
+        given("link", "您可以在此付款：\n{{link}}"),
+        paidMeanwhile,
+      ),
+    },
     PaymentRequested: {
       subject: "合并付款：{{invoice}}",
       body: letter(

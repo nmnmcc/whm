@@ -1,13 +1,13 @@
 /**
  * Unpaid invoices that are left alone for now: a payment for them is under
- * way, or somebody else collects them. An invoice that is paid or withdrawn
- * is on hold no more.
+ * way or promised, or somebody else collects them. An invoice that is paid or
+ * withdrawn is on hold no more.
  */
 import { eq } from "drizzle-orm";
 import { Effect, Predicate } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import { type Hold, type HoldInput, usualWait } from "#domain/Hold";
+import { type Hold, type HoldInput, usualWait, waitsUntil } from "#domain/Hold";
 import type { InvoiceId } from "#domain/Ids";
 
 import { Writer } from "./database/Database.ts";
@@ -35,6 +35,16 @@ export const put = Effect.fn("Holds.put")(function* (id: InvoiceId, input: HoldI
   return yield* hold(invoice, { ...input, gateway: null, reference: null });
 });
 
+/** Leaves an unpaid invoice alone until the day on which its customer wants to pay it. */
+export const promise = Effect.fn("Holds.promise")(function* (
+  invoice: Ledger.Invoice,
+  until: CalendarDate.CalendarDate,
+) {
+  const { today } = yield* Office;
+  if (until < today) return yield* Ledger.refuse("due_too_early");
+  return yield* hold(invoice, { _tag: "Promise", until });
+});
+
 /** Goes on with an invoice as with any other that is unpaid. */
 export const release = Effect.fn("Holds.release")(function* (id: InvoiceId) {
   const invoice = yield* Ledger.invoiceOf(id);
@@ -51,13 +61,14 @@ export interface Named {
 
 /**
  * Waits for a payment of which a processor told that it takes some days.
- * What it told before counts once. Answers whether it is news.
+ * What it told before counts once, and a payment that has begun takes the
+ * place of one that was promised. Answers whether it is news.
  */
 export const wait = Effect.fn("Holds.wait")(function* (id: InvoiceId, { gateway, reference }: Named) {
   const { today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   const isOver = invoice.status !== "unpaid" || (yield* Ledger.isKnown(gateway, reference));
-  if (isOver || Predicate.isNotNull(invoice.hold)) return false;
+  if (isOver || (Predicate.isNotNull(invoice.hold) && invoice.hold._tag !== "Promise")) return false;
   yield* hold(invoice, { _tag: "Payment", gateway, reference, until: CalendarDate.addDays(today, usualWait) });
   return true;
 });
@@ -81,7 +92,8 @@ export const fail = Effect.fn("Holds.fail")(function* (id: InvoiceId, { gateway,
 export const lapse = Effect.fn("Holds.lapse")(function* (id: InvoiceId) {
   const { today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
-  if (invoice.hold?._tag !== "Payment" || invoice.hold.until >= today) return;
+  const until = waitsUntil(invoice.hold);
+  if (Predicate.isNull(until) || until >= today) return;
   yield* set(invoice, null);
   yield* auditAccount({ _tag: "PaymentMissing", ...Ledger.reference(invoice) });
 });

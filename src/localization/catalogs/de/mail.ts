@@ -157,6 +157,19 @@ export const mail: Messages["mail"] = {
         "Wenn Ihre Bank Ihnen eine neue Karte geschickt hat, hinterlegen Sie sie bitte oder tragen Sie hier das neue Ablaufdatum ein:\n{{link}}",
       ),
     },
+    PaymentReminder: {
+      subject: "Zahlungserinnerung: {{invoice}}",
+      body: letter(
+        "zu diesen Rechnungen ist noch etwas offen: {{invoice}}.",
+        details(["Noch zu zahlen: ", "balance"], ["Fällig am: ", "dueOn"], ["Überfällig: ", "daysLate"]),
+        given(
+          "awaitedUntil",
+          "Wie vereinbart erwarten wir Ihre Zahlung bis {{awaitedUntil}}. Bis dahin wird nichts gesperrt, und Sie erhalten keine weiteren Mahnungen.",
+        ),
+        given("link", "Hier können Sie bezahlen:\n{{link}}"),
+        paidMeanwhile,
+      ),
+    },
     PaymentRequested: {
       subject: "Gemeinsam bezahlen: {{invoice}}",
       body: letter(

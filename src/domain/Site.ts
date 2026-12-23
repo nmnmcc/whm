@@ -137,6 +137,8 @@ export type CustomerVisit = typeof CustomerVisit.Type;
 const office = {
   /** Whether a line that they write by hand is taxed at first. */
   taxWrittenLines: Schema.Boolean,
+  /** Whether what they send about invoices has these as files at first. */
+  mailsCarryDocuments: Schema.Boolean,
 };
 
 /** Someone looks at a page for staff. */

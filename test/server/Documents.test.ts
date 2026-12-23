@@ -438,6 +438,23 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
     }),
   );
 
+  test.effect("each of several invoices goes along with a reminder of them, if whoever sends it says so", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const raised = (description: string) =>
+        Effect.map(
+          World.onAccount(id, Invoices.raise({ lines: [line(description, 100)], due: World.begin })),
+          Struct.get("id"),
+        );
+      const invoices = Array.make(yield* raised("Work"), yield* raised("More work"));
+      yield* World.setRules({ mailsCarryDocuments: false });
+      const enclosuresOf = yield* Enclosures;
+      const reminder = { _tag: "PaymentReminder", invoices, payableId: null } as const;
+      assert.lengthOf(yield* enclosuresOf({ ...reminder, isEnclosed: true }), 2);
+      assert.deepStrictEqual(yield* enclosuresOf({ ...reminder, isEnclosed: false }), []);
+    }),
+  );
+
   test.effect("the operator looks as it was set up", () =>
     Effect.gen(function* () {
       yield* World.setRules({

@@ -27,6 +27,8 @@ export const titles = {
   Mails: "Mails",
   Files: "Files",
   Mail: "Mail",
+  Products: "Products",
+  Sites: "Websites",
   Services: "Services",
   Service: "Service",
   ServiceUpgrade: "Change service",

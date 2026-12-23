@@ -68,7 +68,7 @@ export const CurrentIssues = Html.component({
         mayRead(visit.site.networkReaders, visit.session !== null)
           ? `${CustomerRoute.Status.href()}#${id}`
           : Option.match(Array.head(services), {
-              onNone: () => CustomerRoute.Services.href(),
+              onNone: () => CustomerRoute.Products.href(),
               onSome: (service) => CustomerRoute.Service.href({ params: { id: service } }),
             });
 

@@ -22,6 +22,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     PaymentFailed: "Échec du paiement automatique",
     ChargeImpossible: "Aucun moyen de paiement à prélever",
     PayMethodEnding: "Carte qui expire",
+    PaymentReminder: "Rappel envoyé par l’équipe",
     PaymentRequested: "Plusieurs factures à payer ensemble",
     PaymentRefunded: "Paiement remboursé",
     PaymentCredited: "Paiement converti en crédit",
@@ -87,7 +88,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   },
   variable: {
     amount: "Le montant versé, remboursé, converti en crédit ou contesté",
-    awaitedUntil: "Le jour jusqu’auquel un paiement en cours est attendu",
+    awaitedUntil: "Le jour jusqu’auquel un paiement en cours ou promis est attendu",
     at: "Quand cela s’est produit",
     balance: "Ce qui reste à payer de la facture",
     change: "Ce qui a changé dans la connexion",

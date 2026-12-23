@@ -6,9 +6,8 @@ import { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
+import { Close, Front } from "#components/Front";
 import { WayField } from "#components/PayMethods";
-import { PatchAddress } from "#components/Searching";
 import { Chosen, Worked } from "#components/Several";
 import { type Wording, Words } from "#components/Words";
 import { Recurring } from "#domain/Cycle";
@@ -212,7 +211,7 @@ export const HoldingsDeed = Html.component({
     init: () => null,
     update: {
       Sent: ($, { refused }) =>
-        $.run(PatchAddress.make({ patch: { form: undefined }, isStep: false }).pipe(Command.asNoop)).send(
+        $.run(Close.make({ name: "form" }).pipe(Command.asNoop)).send(
           Chosen,
           Worked({ refused: [...refused.services, ...refused.domains] }),
         ),
@@ -241,4 +240,4 @@ export const HoldingsDeed = Html.component({
       );
     },
   })
-  .pipe(Component.provide([WorkOnHoldings.layer, PatchAddress.layer]));
+  .pipe(Component.provide([WorkOnHoldings.layer, Close.layer]));

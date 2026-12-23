@@ -155,7 +155,8 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
       yield* asked(() => link("Products").click());
-      yield* asked(() => link("Domains").click());
+      const kinds = shop.getByRole("navigation", { name: "Type" });
+      yield* asked(() => kinds.getByRole("link", { name: "Domains" }).click());
       yield* asked(() => link("toechter.de").click());
       yield* asked(() => link("DNS records").click());
       const back = { name: "Use name servers of the registrar" };

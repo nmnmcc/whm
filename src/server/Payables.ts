@@ -60,7 +60,7 @@ export const openOf = Effect.fn("Payables.openOf")(function* (id: PayableId) {
   return yield* Ledger.refuse(Array.isReadonlyArrayEmpty(unpaid) ? "invoice_not_unpaid" : "payment_under_way");
 });
 
-export const balanceOf = (invoices: ReadonlyArray<Ledger.Invoice>): Amount.Amount =>
+export const balanceOf = (invoices: ReadonlyArray<Parameters<typeof Ledger.balanceOf>[0]>): Amount.Amount =>
   Amount.sumAll(Array.map(invoices, Ledger.balanceOf));
 
 /** As much as fits into what a bank or a processor keeps with a payment. */

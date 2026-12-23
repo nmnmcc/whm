@@ -14,9 +14,12 @@ export const renewals = {
   total: "Total",
   form: {
     title: (name: string) => `Renew ${name}`,
+    /** The title for more than one of them. */
+    several: (count: string) => `Renew ${count} products`,
     until: "Paid until",
     otherWay: "Another way",
     tooEarly: "Cannot be renewed today",
+    invoiced: "Invoice not paid yet",
     renewed: (name: string) => `Renewed ${name}`,
     invoice: "Invoice",
   },

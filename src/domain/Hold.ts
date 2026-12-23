@@ -3,29 +3,30 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 
-/** A payment takes some days, such as a bank debit. Meanwhile nothing is suspended either. */
-const Payment = Schema.TaggedStruct("Payment", {
-  /** Both are known if a processor told of the payment, and not if staff did. */
-  gateway: Schema.NullOr(Schema.String),
-  reference: Schema.NullOr(Schema.String),
-  /** The last day on which the payment is waited for. */
-  until: CalendarDate,
+export const Hold = Schema.TaggedUnion({
+  /** A payment takes some days, such as a bank debit. Meanwhile nothing is suspended either. */
+  Payment: {
+    /** Both are known if a processor told of the payment, and not if staff did. */
+    gateway: Schema.NullOr(Schema.String),
+    reference: Schema.NullOr(Schema.String),
+    /** The last day on which the payment is waited for. */
+    until: CalendarDate,
+  },
+  /** The customer has named a day on which they pay. Until it has passed nothing is suspended either, and they can pay. */
+  Promise: { until: CalendarDate },
+  /** Somebody else collects the debt. */
+  Collections: {},
 });
-
-/** Somebody else collects the debt. */
-const Collections = Schema.TaggedStruct("Collections", {});
-
-export const Hold = Schema.Union([Payment, Collections]);
 export type Hold = typeof Hold.Type;
 
-export const HoldKind = Schema.Literals(["Payment", "Collections"]);
+export const HoldKind = Schema.Literals(["Payment", "Promise", "Collections"]);
 export type HoldKind = typeof HoldKind.Type;
 
 /** A payment that staff know of, such as a transfer that the customer has announced. */
 export const PaymentAwaited = Schema.TaggedStruct("Payment", { until: CalendarDate });
 
 /** Why staff want an invoice to be left alone. */
-export const HoldInput = Schema.Union([PaymentAwaited, Collections]);
+export const HoldInput = Schema.Union([PaymentAwaited, Hold.cases.Collections]);
 export type HoldInput = typeof HoldInput.Type;
 
 /** For how many days a payment is waited for if nobody says otherwise. Bank debits take less. */
@@ -33,3 +34,7 @@ export const usualWait = 14;
 
 /** Whether a payment for an invoice is under way, so that nobody should pay it again. */
 export const isPaying = (hold: Hold | null): boolean => hold?._tag === "Payment";
+
+/** The last day on which the money is waited for, during which nothing that the invoice is for is suspended. */
+export const waitsUntil = (hold: Hold | null): CalendarDate | null =>
+  hold === null || hold._tag === "Collections" ? null : hold.until;

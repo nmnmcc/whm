@@ -204,6 +204,7 @@ export const hooks: StaffTexts["hooks"] = {
     MoneyReturned: "Dinheiro devolvido",
     MoneyStruck: "Lançamento de dinheiro anulado",
     TransactionEdited: "Pagamento editado",
+    PaymentReminded: "Lembrete enviado pela equipe",
     InvoicesGathered: "Várias faturas reunidas em um pagamento",
     StatementSent: "Extrato da conta enviado",
     DueDayMoved: "Vencimento de um serviço alterado",

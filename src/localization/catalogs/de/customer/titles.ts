@@ -28,6 +28,8 @@ export const titles: CustomerTexts["titles"] = {
   Mails: "E-Mails",
   Files: "Dateien",
   Mail: "E-Mail",
+  Products: "Produkte",
+  Sites: "Websites",
   Services: "Dienste",
   Service: "Dienst",
   ServiceUpgrade: "Dienst ändern",

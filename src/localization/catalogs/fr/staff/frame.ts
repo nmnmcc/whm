@@ -1,6 +1,13 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const frame: StaffTexts["frame"] = {
+  consequences: {
+    title: "Effets",
+    mails: "E-mails",
+    suspension: (service: string) => `Suspension de ${service}`,
+    never: "Pas de suspension",
+    more: (count: string) => `${count} de plus`,
+  },
   related: "Éléments liés",
   areas: {
     overview: "Bureau",
