@@ -23,6 +23,7 @@ import type { InEach } from "#domain/Translated";
 import { Choice, type Offer } from "./Choice.ts";
 import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
+import { RadioColumn } from "./RadioColumn.ts";
 import { Secret } from "./Secret.ts";
 import { Finish, Outcome, type Submission, Submit } from "./Submission.ts";
 import { Unfold } from "./Unfold.ts";
@@ -780,32 +781,43 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       value !== null && h.div.class("switched-needs").children(needs({ path, value, set })),
     );
 
-  /** A choice of one among few, all of which are seen, as the fields below depend on it. */
+  /** A choice of one among few, all of which are seen, as the fields below depend on it. It is demanded if none is made at first. */
   const radios = <A extends string | null>(
     cell: Form.Cell<A, Whole>,
     {
       hint,
       isColumn = false,
+      isDemanded = false,
       label,
       options,
-    }: Offered<A & {}> & {
-      /** They stand below each other, as befits names that are long. */
+    }: Labelled & {
+      /** They stand below each other, as befits names that are long, or that need a line about them. */
       readonly isColumn?: boolean;
+      readonly options: ReadonlyArray<Offered<A & {}>["options"][number] & { readonly about?: string }>;
     },
   ) => {
     const problem = said(form.problem(cell.path));
     return h.div.class("group").children(
-      h.p.class("group-label").attr("aria-hidden", "true").children(label),
-      form.control(h, cell.path, (within, tell) =>
-        RadioGroup(within, {
-          label,
-          orientation: isColumn ? "vertical" : "horizontal",
-          items: options,
-          value: cell.value,
-          error: problem !== undefined,
-          onPick: (picked) => tell(choose(cell, options, picked)),
-        }),
-      ),
+      h.p
+        .class("group-label")
+        .attr("aria-hidden", "true")
+        .children(label, isDemanded && "*"),
+      form.control(h, cell.path, (within, tell) => {
+        const onPick = (picked: string | undefined) => tell(choose(cell, options, picked));
+        const { value } = cell;
+        const hasProblem = problem !== undefined;
+        return isColumn
+          ? RadioColumn(within, { label, options, value, isRequired: isDemanded, hasProblem, onPick })
+          : RadioGroup(within, {
+              label,
+              orientation: "horizontal",
+              items: options,
+              value,
+              required: isDemanded,
+              error: hasProblem,
+              onPick,
+            });
+      }),
       hint !== undefined && h.p.class("group-hint").children(hint),
       problem !== undefined && h.p.class("group-problem").attr("role", "alert").children(problem),
     );

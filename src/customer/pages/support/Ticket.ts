@@ -12,6 +12,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Facts, Moment } from "#components/Show";
 import { OwnTicketBadge } from "#components/Status";
+import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
 import { quotesIn } from "#components/Writing";
 import { mayAccess } from "#domain/Access";
@@ -23,6 +24,7 @@ import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Copies } from "./Copies.ts";
 import { Opinion } from "./Opinion.ts";
 import { either, Reference, shown } from "./Reference.ts";
 import { Stars } from "./Stars.ts";
@@ -80,6 +82,7 @@ const ReplyForm = Form.about("ReplyForm", Reference, {
     args: { params: { number }, input, files: enclosures.files },
   }),
   isOnceOnly: true,
+  keeps: (whole) => [Form.at(whole, "message")],
 });
 const CloseButton = Action.make("CloseButton", Reference, {
   command: either(CloseAsCustomer, CloseAsGuest),
@@ -98,7 +101,7 @@ export const Ticket = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["Ticket"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit, unsent: Unsent },
   queries: {
     own: {
       query: GetTicket,
@@ -115,7 +118,7 @@ export const Ticket = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, unsent, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { question, ticket: own, tickets } = texts.support;
       const { params, search } = h.props.route;
@@ -123,6 +126,11 @@ export const Ticket = Html.component({
       const isGuest = search.key !== undefined;
       const result = isGuest ? h.queries.guest : h.queries.own;
       const { companyName } = visit.site;
+      // Only who is signed in is known to be the same person when they come back.
+      const kept =
+        isGuest || visit.session === null
+          ? null
+          : keptOf(unsent, `${visit.session.id} ${CustomerRoute.Ticket.href({ params })}`);
 
       const voiceOf = ({ author, name }: ReplyView): Voice =>
         author === "staff"
@@ -134,6 +142,7 @@ export const Ticket = Html.component({
         words,
         result,
         ({
+          copies,
           department,
           fields: asked,
           formerNumbers,
@@ -182,6 +191,7 @@ export const Ticket = Html.component({
                         props: {
                           success: own.sent,
                           subject: reference,
+                          kept,
                           initial: { message: "", enclosures: { files: [], limits: visit.site.files.messages } },
                         },
                         view: (form) => {
@@ -191,6 +201,7 @@ export const Ticket = Html.component({
                               label: question.message,
                               rows: 6,
                               isOwn: false,
+                              hint: kept === null ? undefined : common.writing.kept,
                               ready: [quotesIn(words, replies, (reply) => voiceOf(reply).name)],
                               enclosures: fields.cell("enclosures"),
                             }),
@@ -217,8 +228,10 @@ export const Ticket = Html.component({
                                   .children(words.translate(service.product))
                               : words.translate(service.product),
                         ],
+                        [own.copies.title, isGuest ? words.format.list(copies) : null],
                       ]),
                     ),
+                    !isGuest && Copies(h, { props: { number, copies, isEdited: search.edit === "copies" } }),
                     (Array.isReadonlyArrayNonEmpty(asked) || Array.isReadonlyArrayNonEmpty(keptFields)) &&
                       TicketFields(h, { props: { ticket: reference, fields: asked, keptFields } }),
                     isGuest && h.p.class("notice small").children(own.guest),

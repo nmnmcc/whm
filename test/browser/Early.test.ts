@@ -3,7 +3,7 @@
  * they are let through, so that it does not depend on how fast a machine is.
  */
 import { assert, layer } from "@effect/vitest";
-import { Array, Boolean, Effect, Layer, Record, String } from "effect";
+import { Array, Boolean, Effect, Layer, Record, Schedule, String } from "effect";
 import { Digest } from "effect/crypto";
 import type { BrowserContext, BrowserContextOptions, Page } from "playwright-core";
 
@@ -43,6 +43,12 @@ const fill = (page: Page, values: Readonly<Record<string, string>>) =>
   );
 const holds = (page: Page, names: ReadonlyArray<string>) =>
   Effect.forEach(names, (name) => asked(() => page.locator(`main [name="${name}"]`).inputValue()));
+
+/** Waits until the browser has put away what somebody has written and not sent. */
+const isKept = (page: Page, text: string) =>
+  asked(() => page.evaluate(() => localStorage.getItem("wsctl-unsent") ?? "")).pipe(
+    Effect.repeat({ until: String.includes(text), schedule: Schedule.spaced("50 millis") }),
+  );
 
 /** Signs in on a line that is fast. */
 const signedIn = Effect.fnUntraced(function* (context: BrowserContext, address: string, email: string) {
@@ -107,6 +113,9 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
         company: "Analytical Engines",
       };
       yield* fill(page, values);
+      // No label lies over what is filled in.
+      const lifted = page.locator("main .md-text-field[data-filled]");
+      assert.strictEqual(yield* asked(() => lifted.count()), Record.size(values));
       const box = page.locator("main form [role=checkbox]").first();
       const before = yield* asked(() => box.getAttribute("aria-checked"));
       yield* asked(() => box.click());
@@ -149,6 +158,35 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       yield* asked(() => page.locator("main article, main li").getByText(reply).first().waitFor());
       assert.deepStrictEqual(yield* holds(page, ["message"]), [""]);
       assert.deepStrictEqual(visits, [`GET ${address}`]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("shows what was written on an earlier visit and not sent, and keeps what is written on from there", () =>
+    Effect.gen(function* () {
+      const context = yield* coming();
+      const known = yield* signedIn(context, "/login", lena);
+      yield* asked(() => known.goto(`${path}/tickets`));
+      const ticket = known.locator(`main a[href^="${path}/tickets/"]:not([href$="/new"])`).first();
+      const address = (yield* asked(() => ticket.getAttribute("href"))) ?? "";
+
+      // The one is there with the page, and the other is drawn once its query is answered.
+      yield* Effect.forEach([`${path}/tickets/new`, address], (place) =>
+        Effect.gen(function* () {
+          yield* asked(() => known.goto(place, { waitUntil: "networkidle" }));
+          yield* fill(known, { message: "It began" });
+          yield* isKept(known, "It began");
+
+          const { page, release } = yield* openingIn(context, place);
+          yield* asked(() => page.waitForFunction(() => document.readyState !== "loading"));
+          assert.deepStrictEqual(yield* holds(page, ["message"]), ["It began"]);
+          yield* fill(page, { message: "It began on Monday" });
+          release();
+          yield* ready(page);
+          yield* isKept(page, "It began on Monday");
+          assert.deepStrictEqual(yield* holds(page, ["message"]), ["It began on Monday"]);
+          yield* asked(() => context.unroute(scripts));
+        }),
+      );
     }).pipe(Effect.scoped),
   );
 

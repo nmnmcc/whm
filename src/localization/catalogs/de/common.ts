@@ -302,6 +302,7 @@ export const common: Common = {
     quote: "Zitat",
     preview: "Vorschau",
     quoteFrom: "Nachricht zitieren",
+    kept: "Ihr Browser bewahrt diesen Text auf, bis Sie ihn senden.",
   },
   change: {
     cycle: "Abrechnung",

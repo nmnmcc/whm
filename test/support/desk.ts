@@ -20,6 +20,7 @@ import { Actor, type ActorKind } from "#server/Actor";
 import type { Upload } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Filing from "#server/Filing";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import { Storage } from "#server/stores/Storage";
 import * as Support from "#server/Support";
@@ -179,7 +180,6 @@ export const openAsGuest = (departmentId: DepartmentId, values: Partial<GuestTic
       departmentId,
       subject: "Hosting",
       message: "How much is it?",
-      priority: "low",
       answers: {},
       name: "Grace Hopper",
       email: Email.make("grace@example.org"),
@@ -191,6 +191,10 @@ export const openAsGuest = (departmentId: DepartmentId, values: Partial<GuestTic
 
 export const reply = (id: CustomerId, ticket: TicketNumber, message = "Still nothing.") =>
   World.onAccount(id, Support.asCustomer(Support.reply(ticket, { message }, [])));
+
+/** Says who else gets the answers. */
+export const share = (id: CustomerId, ticket: TicketNumber, ...copies: ReadonlyArray<Email>) =>
+  World.onAccount(id, Support.asCustomer(Filing.share(ticket, { copies })));
 
 export const answer = (admin: AdminId, ticket: TicketId, values: Partial<StaffReplyInput> = {}) =>
   operation(Support.answer(ticket, { message: "It works now.", ...values }, [])).pipe(asAdmin(admin));

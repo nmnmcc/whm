@@ -58,6 +58,7 @@ const stranger = (language: Language = "en"): Reader => ({ language, customer: n
 const customer = (id: CustomerId): Reader => ({ language: "en", customer: { id, seesServices: true } });
 
 const titlesOf = Array.map(({ title }: ArticleEntry) => title.text);
+const mostRead = (reader: Reader) => Effect.map(inquiry(Content.mostRead(reader)), titlesOf);
 const found = (filter: HelpFilter, reader = stranger()) =>
   Effect.map(inquiry(Content.search(filter, reader)), ({ articles }) => titlesOf(articles));
 const search = (wanted: string) => found({ search: wanted });
@@ -315,6 +316,37 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       assert.deepStrictEqual(yield* search("100%"), []);
       assert.deepStrictEqual(yield* search(" ?! "), []);
       assert.deepStrictEqual(yield* search("kangaroo"), []);
+    }),
+  );
+
+  test.effect("offers a place to begin once there are many articles, of which a reader sees no other ones", () =>
+    Effect.gen(function* () {
+      const section = yield* addCategory("All");
+      const ids = yield* Effect.forEach(Array.range(1, 9), (number) =>
+        addArticle(section, { en: `Article ${number}` }),
+      );
+      const secret = yield* addArticle(section, { en: "For customers" }, { readers: "customers" });
+      const { id: customerId } = yield* World.addCustomer();
+      yield* Effect.forEach(
+        [...Array.replicate(secret, 9), ...Array.flatMap(ids, (id, by) => Array.replicate(id, by))],
+        (id, by) => Content.countView(id, customer(customerId)).pipe(from(`192.0.2.${by}`)),
+      );
+      assert.deepStrictEqual(yield* mostRead(stranger()), []);
+      assert.deepStrictEqual(yield* mostRead(customer(customerId)), [
+        "For customers",
+        "Article 9",
+        "Article 8",
+        "Article 7",
+        "Article 6",
+      ]);
+      yield* addArticle(section, { en: "One more" });
+      assert.deepStrictEqual(yield* mostRead(stranger()), [
+        "Article 9",
+        "Article 8",
+        "Article 7",
+        "Article 6",
+        "Article 5",
+      ]);
     }),
   );
 

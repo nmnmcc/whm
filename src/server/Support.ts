@@ -29,9 +29,11 @@ import {
   Duration,
   Effect,
   Function,
+  Number,
   Option,
   pipe,
   Predicate,
+  Record,
   type Redacted,
   String,
   Struct,
@@ -75,6 +77,9 @@ import {
   type OpinionInput,
   type OpinionView,
   type OpenedTicket,
+  type OwnTicketCounts,
+  type OwnTicketFilter,
+  type OwnTicketSearch,
   type ReplyInput,
   type Requester as RequesterView,
   type StaffFieldsInput,
@@ -85,14 +90,16 @@ import {
   type TicketEvent,
   type TicketFieldsInput,
   type TicketFilter,
+  type TicketForGuestInput,
   type TicketInput,
   TicketNumber,
+  type TicketTurn,
   type TicketView,
 } from "#domain/Support";
 import type { Email, Tag } from "#domain/Text";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type { Translated } from "#domain/Translated";
-import type { Closers, Notation } from "#domain/Vocabulary";
+import type { Closers, Notation, TicketMeaning } from "#domain/Vocabulary";
 
 import { Actor, columns, contactId as contactOf } from "./Actor.ts";
 import { sending, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
@@ -101,7 +108,7 @@ import { nextOf } from "./database/Counting.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
-import { containing, given, matching, searchable } from "./database/Search.ts";
+import { containing, folded, given, matching, searchable } from "./database/Search.ts";
 import * as GuestKeys from "./GuestKeys.ts";
 import * as Named from "./hooks/Named.ts";
 import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
@@ -121,6 +128,7 @@ const {
   cannedReplies,
   departments,
   incomingMails,
+  ticketAliases,
   ticketOpinions,
   ticketPlans,
   ticketReplies,
@@ -318,9 +326,9 @@ const opensMany = Effect.fnUntraced(function* ({ customerId, guestEmail }: Ticke
 export const withCopies = (copies: ReadonlyArray<Email>, others: ReadonlyArray<Email>) =>
   Array.take(Array.dedupe([...copies, ...others]), maxCopies);
 
-/** What a ticket begins with. A mail cannot answer the custom fields of its department, so it has none. */
-type Question = Pick<TicketInput, "departmentId" | "message" | "priority" | "subject"> &
-  Partial<Pick<TicketInput, "answers" | "serviceId">>;
+/** What a ticket begins with. A mail cannot answer the custom fields of its department, and says nothing of a service. */
+type Question = Pick<TicketInput, "departmentId" | "message" | "subject"> &
+  Partial<Pick<TicketInput, "answers" | "priority" | "serviceId">>;
 
 /** A number as the operator wants them. One that a ticket has or had is passed over, as the pattern may have been another one. */
 const newNumber = Effect.gen(function* () {
@@ -768,16 +776,86 @@ const following = (before: TicketId | undefined) =>
 
 const latest = { orderBy: { lastReplyAt: "desc", id: "desc" }, limit: size + 1 } as const;
 
-/** The tickets of the account, those with the latest messages first. */
-export const list = Effect.fn("Support.list")(function* (before?: TicketId) {
+/** What tickets are put in order by, the first of it first. */
+type Places<Columns> = (ticket: Columns) => ReadonlyArray<SQL>;
+
+const row = (values: ReadonlyArray<SQL>) => sql`(${sql.join([...values], sql`, `)})`;
+
+/** Goes on after a ticket in the order of such places. */
+const behind = <Columns>(places: Places<Columns | typeof tickets>, before: TicketId) => ({
+  RAW: (ticket: Columns) =>
+    sql`${row(places(ticket))} > (select ${sql.join([...places(tickets)], sql`, `)} from ${tickets} where ${eq(tickets.id, before)})`,
+});
+
+/** What the turn of a ticket is seen by. One that staff have put off is with them. */
+const meanings: Readonly<Record<TicketTurn, ReadonlyArray<TicketMeaning>>> = {
+  yours: ["resting"],
+  open: ["waiting", "held"],
+  closed: ["done"],
+};
+
+/** Those that wait for the customer stand first, and then the one in which somebody has written last. */
+const ownPlaces = ({ id, lastReplyAt, status }: Pick<typeof tickets, "id" | "lastReplyAt" | "status">) => [
+  sql`${status} not in (select ${ticketStatuses.id} from ${ticketStatuses} where ${inArray(ticketStatuses.meaning, [...meanings.yours])})`,
+  sql`- extract(epoch from ${lastReplyAt})`,
+  sql`${id}`,
+];
+
+/**
+ * Whether each of the words is in the subject of a ticket, in one of its
+ * numbers or in what was said. Notes of staff and mails that wait for them must
+ * not even be guessed at, so they are not searched.
+ */
+const says = (
+  search: string | undefined,
+  { id, number, subject }: Pick<typeof tickets, "id" | "number" | "subject">,
+) => {
+  const found = matching(search, sql`spoken.words`);
+  if (found === undefined) return undefined;
+  const former = sql`(select string_agg(${ticketAliases.number}, ' ') from ${ticketAliases} where ${eq(ticketAliases.ticketId, id)})`;
+  const messages = sql`(select string_agg(${ticketReplies.message}, ' ') from ${ticketReplies} where ${and(eq(ticketReplies.ticketId, id), isShared)})`;
+  const words = folded(sql`concat_ws(' ', ${number}, ${subject}, ${former}, ${messages})`);
+  return sql`exists (select from (select ${words} as words) as spoken where ${found})`;
+};
+
+/** The tickets of the account, those that wait for the customer first. */
+export const list = Effect.fn("Support.list")(function* ({ before, search, turn }: OwnTicketFilter = {}) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const found = yield* read.query.tickets.findMany({
-    ...latest,
-    where: { customerId: customer.id, ...following(before) },
+    orderBy: ownPlaces,
+    limit: size + 1,
+    where: {
+      AND: [
+        { customerId: customer.id },
+        turn === undefined ? {} : { state: { meaning: { in: [...meanings[turn]] } } },
+        { RAW: (ticket) => given(says(search, ticket)) },
+        before === undefined ? {} : behind(ownPlaces, before),
+      ],
+    },
     with: { state, department: { columns: { name: true } } },
   });
   return pageOf(Array.map(found, entryOf));
+});
+
+/** How many tickets of the account there are of each kind in which something is said. */
+export const ownCounts = Effect.fn("Support.ownCounts")(function* ({ search }: OwnTicketSearch) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read
+    .select({ meaning: ticketStatuses.meaning, tickets: count() })
+    .from(tickets)
+    .innerJoin(ticketStatuses, eq(ticketStatuses.id, tickets.status))
+    .where(and(eq(tickets.customerId, customer.id), says(search, tickets)))
+    .groupBy(ticketStatuses.meaning);
+  return Record.map(meanings, (each) =>
+    pipe(
+      found,
+      Array.filter(({ meaning }) => Array.contains(each, meaning)),
+      Array.map(Struct.get("tickets")),
+      Number.sumAll,
+    ),
+  ) satisfies OwnTicketCounts;
 });
 
 /** The tickets of the account in which the next word is with its customer, those with the latest answers first. */
@@ -964,6 +1042,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
     ...(yield* TicketFields.shown(ticket, "customer")),
     service: serviceIn(ticket),
     formerNumbers: formerNumbers(ticket),
+    copies: ticket.copies,
     replies: Array.map(ticket.replies, replyOf(ticket)),
     isClosable: ticket.state.meaning !== "done" && closersOf(ticket, ticket.department) === "requester",
     opinion: wantedOpinion(ticket),
@@ -1105,7 +1184,7 @@ export const openFor = Effect.fn("Support.openFor")(function* (input: TicketInpu
 
 /** Opens a ticket to ask something of someone without an account. */
 export const openForGuest = Effect.fn("Support.openForGuest")(function* (
-  { email, language, name, ...question }: GuestTicketInput,
+  { email, language, name, ...question }: TicketForGuestInput,
   files: Files,
 ) {
   const { adminId } = yield* colleague;
@@ -1330,8 +1409,6 @@ const placesFor = Effect.fnUntraced(function* (adminId: AdminId, isQueue: boolea
   ];
 });
 
-const row = (values: ReadonlyArray<SQL>) => sql`(${sql.join([...values], sql`, `)})`;
-
 /** The tickets that an administrator works on. Those that are not done yet stand in the order of the work. */
 export const staffList = Effect.fn("Support.staffList")(function* ({
   before,
@@ -1355,12 +1432,7 @@ export const staffList = Effect.fn("Support.staffList")(function* ({
         status === undefined ? {} : having(status),
         search === undefined || search === "" ? {} : searched(search),
         tag === undefined ? {} : { RAW: ({ tags }) => sql`${tags} ? ${tag}` },
-        before !== undefined && isWork
-          ? {
-              RAW: (ticket) =>
-                sql`${row(places(ticket))} > (select ${sql.join(places(tickets), sql`, `)} from ${tickets} where ${eq(tickets.id, before)})`,
-            }
-          : following(before),
+        before !== undefined && isWork ? behind(places, before) : following(before),
       ],
     },
     with: {

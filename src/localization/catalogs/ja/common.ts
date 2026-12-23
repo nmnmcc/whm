@@ -286,6 +286,7 @@ export const common: Common = {
     quote: "引用",
     preview: "プレビュー",
     quoteFrom: "メッセージを引用",
+    kept: "この文章は、送信するまでブラウザーに保存されます。",
   },
   change: {
     cycle: "お支払い周期",

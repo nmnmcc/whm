@@ -1,5 +1,5 @@
 /** Where customers and visitors write to the operator. Visitors say who they are, and get the answer by mail. */
-import { Array, Function, Option, pipe, Redacted, Schema, String } from "effect";
+import { Array, Function, Option, Redacted, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,11 +9,12 @@ import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
-import { Loaded } from "#components/Loaded";
+import { Arriving, Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { serviceChoices } from "#components/ServiceChoices";
+import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
+import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
-import { mayAccess } from "#domain/Access";
+import { type CustomerSession, mayAccess } from "#domain/Access";
 import { questionOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { askedBy, GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
@@ -22,6 +23,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetService } from "../services/GetService.ts";
 import { Suggestions } from "./Suggestions.ts";
 
 class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("customer/ListDepartments", {
@@ -68,11 +70,19 @@ const Open: Form.Sender<typeof Question.Type, OpenedTicket, OpenTicket | OpenTic
     const input = withAnswers(question);
     return guest === null
       ? OpenTicket.make({ input, files })
-      : OpenTicketAsGuest.make({ input: { ...input, ...guest }, files });
+      : OpenTicketAsGuest.make({ input: { ...Struct.omit(input, ["priority"]), ...guest }, files });
   },
 };
 
-const QuestionForm = Form.make("QuestionForm", { input: Question, command: Open, args: Function.identity });
+const QuestionForm = Form.make("QuestionForm", {
+  input: Question,
+  command: Open,
+  args: Function.identity,
+  keeps: (whole) => [Form.at(whole, "subject"), Form.at(whole, "message")],
+});
+
+/** Whether whoever writes sees the services of the account, and can say which one they mean. */
+const seesServices = (session: CustomerSession | null) => session !== null && mayAccess(session, "services");
 
 const Message = UiSchema.TaggedEnum({ Opened: { ticket: OpenedTicket } });
 
@@ -83,13 +93,20 @@ export const NewTicket = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["NewTicket"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit, unsent: Unsent },
   queries: {
     departments: { query: ListDepartments, args: () => ({}) },
     services: {
       query: ListOwnServices,
-      args: ({ reads: { visit } }) =>
-        visit.session !== null && mayAccess(visit.session, "services") ? { query: {} } : undefined,
+      args: ({ reads: { visit } }) => (seesServices(visit.session) ? { query: {} } : undefined),
+    },
+    /** The one that led here. It may have ended, or not be among the first ones. */
+    about: {
+      query: GetService,
+      args: ({ props: { route }, reads: { visit } }) => {
+        const { service } = route.search;
+        return service !== undefined && seesServices(visit.session) ? { params: { id: service } } : undefined;
+      },
     },
   },
 })
@@ -108,15 +125,25 @@ export const NewTicket = Html.component({
         ),
     },
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, unsent, visit, words } = h.reads;
+      const { search } = h.props.route;
       const { messages } = words;
       const { common, vocabulary } = messages;
       const { question: own } = texts.support;
       const { session, site } = visit;
-      const services = Option.match(AsyncResult.value(h.queries.services), {
-        onNone: () => [],
-        onSome: ({ entries }) => serviceChoices(words, entries),
-      });
+      const about = Option.map(AsyncResult.value(h.queries.about), (service) => serviceChoice(words, service));
+      const isAsking = search.service !== undefined && seesServices(session) && AsyncResult.isInitial(h.queries.about);
+      const services = [
+        ...Option.toArray(about),
+        ...Option.match(AsyncResult.value(h.queries.services), {
+          onNone: () => [],
+          onSome: ({ entries }) =>
+            Array.filter(serviceChoices(words, entries), ({ value }) => value !== search.service),
+        }),
+      ];
+      // Only who is signed in is known to be the same person when they come back.
+      const kept =
+        session === null ? null : keptOf(unsent, `${session.id} ${CustomerRoute.NewTicket.href({ search })}`);
 
       return Page(h, {
         props: { title: texts.titles.NewTicket },
@@ -130,114 +157,131 @@ export const NewTicket = Html.component({
                   own.visitor,
                   " ",
                   h.a
-                    .attr("href", CustomerRoute.SignIn.href({ search: { next: CustomerRoute.NewTicket.href() } }))
+                    .attr(
+                      "href",
+                      CustomerRoute.SignIn.href({ search: { next: CustomerRoute.NewTicket.href({ search }) } }),
+                    )
                     .children(common.signIn),
                 ),
             // Not everyone whom a customer lets in may speak for them.
             session !== null && !mayAccess(session, "support")
               ? h.p.class("notice").children(words.messages.denial.forbidden.permission)
-              : Loaded(h, words, h.queries.departments, (departments) =>
-                  Option.match(Array.head(departments), {
-                    onNone: () => h.p.class("notice").children(own.nobody),
-                    onSome: (first) => {
-                      const only = departments.length === 1 ? first.id : "";
-                      const questionsIn = (id: string) =>
-                        Array.map(askedBy(departments, id), (field) => questionOf(field));
-                      return QuestionForm(h, {
-                        props: {
-                          success: null,
-                          subject: null,
-                          initial: {
-                            departmentId: only,
-                            questions: questionsIn(only),
-                            subject: "",
-                            message: "",
-                            priority: "medium",
-                            serviceId: null,
-                            enclosures: { files: [], limits: site.files.messages },
-                            guest: session === null ? { name: "", email: "", language: words.language } : null,
+              : isAsking
+                ? Arriving(h, words)
+                : Loaded(h, words, h.queries.departments, (departments) =>
+                    Option.match(Array.head(departments), {
+                      onNone: () => h.p.class("notice").children(own.nobody),
+                      onSome: (first) => {
+                        const isOnly = departments.length === 1;
+                        const only = isOnly ? first.id : "";
+                        const questionsIn = (id: string) =>
+                          Array.map(askedBy(departments, id), (field) => questionOf(field));
+                        return QuestionForm(h, {
+                          props: {
+                            success: null,
+                            subject: null,
+                            kept,
+                            initial: {
+                              departmentId: only,
+                              questions: questionsIn(only),
+                              subject: search.subject ?? "",
+                              message: "",
+                              priority: "medium",
+                              serviceId: Option.getOrNull(Option.map(about, ({ value }) => value)),
+                              enclosures: { files: [], limits: site.files.messages },
+                              guest: session === null ? { name: "", email: "", language: words.language } : null,
+                            },
                           },
-                        },
-                        onEmit: { Sent: ({ result }) => Message.Opened({ ticket: result }) },
-                        view: (form) => {
-                          const fields = Fields.of(h, words, form);
-                          const department = fields.cell("departmentId");
-                          const guest = fields.cell("guest");
-                          const sender = guest.value === null ? null : { ...guest, value: guest.value };
-                          return fields.form(
-                            sender !== null &&
-                              fields.text(Form.at(sender, "name"), {
-                                label: texts.account.profile.name,
-                                autocomplete: "name",
-                              }),
-                            sender !== null &&
-                              fields.text(Form.at(sender, "email"), {
-                                label: messages.entrance.signIn.email,
-                                hint: own.emailHint,
-                                type: "email",
-                                autocomplete: "email",
-                              }),
-                            fields.select(
-                              {
-                                ...department,
-                                // Another department asks other questions.
-                                set: (id) => ({
-                                  ...form.whole.value,
-                                  departmentId: id,
-                                  questions: questionsIn(id),
+                          onEmit: { Sent: ({ result }) => Message.Opened({ ticket: result }) },
+                          view: (form) => {
+                            const fields = Fields.of(h, words, form);
+                            const department = fields.cell("departmentId");
+                            const guest = fields.cell("guest");
+                            const sender = guest.value === null ? null : { ...guest, value: guest.value };
+                            return fields.form(
+                              sender !== null &&
+                                fields.text(Form.at(sender, "name"), {
+                                  label: texts.account.profile.name,
+                                  autocomplete: "name",
                                 }),
-                              },
-                              {
-                                label: own.department,
-                                options: Array.map(departments, ({ id, name: called }) => ({
-                                  value: id,
-                                  label: words.translate(called),
-                                })),
-                                hint: pipe(
-                                  Array.findFirst(departments, ({ id }) => id === department.value),
-                                  Option.map(({ description }) => words.translate(description)),
-                                  Option.filter(String.isNonEmpty),
-                                  Option.getOrUndefined,
-                                ),
-                              },
-                            ),
-                            Array.isReadonlyArrayNonEmpty(services) &&
-                              fields.optionalSelect(fields.cell("serviceId"), {
-                                label: own.service,
-                                none: own.noService,
-                                options: services,
+                              sender !== null &&
+                                fields.text(Form.at(sender, "email"), {
+                                  label: messages.entrance.signIn.email,
+                                  hint: own.emailHint,
+                                  type: "email",
+                                  autocomplete: "email",
+                                }),
+                              isOnly
+                                ? h.p.children(words.translate(first.description))
+                                : fields.radios(
+                                    {
+                                      ...department,
+                                      // Another department asks other questions.
+                                      set: (id) => ({
+                                        ...form.whole.value,
+                                        departmentId: id,
+                                        questions: questionsIn(id),
+                                      }),
+                                    },
+                                    {
+                                      label: own.department,
+                                      isDemanded: true,
+                                      isColumn: true,
+                                      options: Array.map(departments, ({ description, id, name: called }) => ({
+                                        value: id,
+                                        label: words.translate(called),
+                                        about: words.translate(description),
+                                      })),
+                                    },
+                                  ),
+                              Array.isReadonlyArrayNonEmpty(services) &&
+                                fields.optionalSelect(fields.cell("serviceId"), {
+                                  label: own.service,
+                                  none: own.noService,
+                                  options: services,
+                                }),
+                              fields.text(fields.cell("subject"), { label: own.subject }),
+                              Suggestions(h, { props: { subject: fields.cell("subject").value } }),
+                              fields.writing(fields.cell("message"), {
+                                label: own.message,
+                                rows: 8,
+                                isOwn: false,
+                                hint: kept === null ? undefined : common.writing.kept,
+                                enclosures: fields.cell("enclosures"),
                               }),
-                            fields.text(fields.cell("subject"), { label: own.subject }),
-                            Suggestions(h, { props: { subject: fields.cell("subject").value } }),
-                            fields.writing(fields.cell("message"), {
-                              label: own.message,
-                              rows: 8,
-                              isOwn: false,
-                              enclosures: fields.cell("enclosures"),
-                            }),
-                            ...QuestionFields(
-                              h,
-                              words,
-                              fields,
-                              fields.cell("questions"),
-                              askedBy(departments, department.value),
-                            ),
-                            fields.select(fields.cell("priority"), {
-                              label: own.priority,
-                              options: Array.map(Priority.literals, (value) => ({
-                                value,
-                                label: vocabulary.priority[value],
-                              })),
-                            }),
-                            fields.submit(own.send),
-                          );
-                        },
-                      });
-                    },
-                  }),
-                ),
+                              ...QuestionFields(
+                                h,
+                                words,
+                                fields,
+                                fields.cell("questions"),
+                                askedBy(departments, department.value),
+                              ),
+                              // How urgent it is, only a customer says.
+                              session !== null &&
+                                fields.select(fields.cell("priority"), {
+                                  label: own.priority,
+                                  options: Array.map(Priority.literals, (value) => ({
+                                    value,
+                                    label: vocabulary.priority[value],
+                                  })),
+                                }),
+                              fields.submit(own.send),
+                            );
+                          },
+                        });
+                      },
+                    }),
+                  ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListDepartments.layer, ListOwnServices.layer, OpenTicket.layer, OpenTicketAsGuest.layer]));
+  .pipe(
+    Component.provide([
+      ListDepartments.layer,
+      ListOwnServices.layer,
+      GetService.layer,
+      OpenTicket.layer,
+      OpenTicketAsGuest.layer,
+    ]),
+  );

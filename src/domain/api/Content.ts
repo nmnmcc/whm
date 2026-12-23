@@ -6,6 +6,7 @@ import {
   AnnouncementFilter,
   AnnouncementMonth,
   AnnouncementView,
+  ArticleEntry,
   ArticleTag,
   ArticleView,
   Findings,
@@ -74,6 +75,8 @@ export class ContentApi extends HttpApiGroup.make("content")
     }),
     /** The tags of the articles, with how many each has. */
     HttpApiEndpoint.get("tags", "/article-tags", { success: Schema.Array(ArticleTag), error }),
+    /** The five articles that are read the most, the first of them first. There are none if the reader sees fewer than ten. */
+    HttpApiEndpoint.get("mostRead", "/most-read-articles", { query, success: Schema.Array(ArticleEntry), error }),
     /** An article of the knowledge base. */
     HttpApiEndpoint.get("article", "/articles/:id", { params: article, query, success: ArticleView, error: guarded }),
     /** Counts that somebody has read an article. */

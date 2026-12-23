@@ -1,7 +1,7 @@
 /** One service: what it is, how it stands, and what its customer can do with it. */
 import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { keptFacts } from "#components/CustomFields";
@@ -20,24 +20,19 @@ import type { ServiceView } from "#domain/Services";
 import { isLiveService, isRunningService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
-import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Ask } from "../support/Ask.ts";
 import { Access } from "./Access.ts";
 import { Addons } from "./Addons.ts";
 import { CancelForm } from "./CancelForm.ts";
+import { GetService } from "./GetService.ts";
 import { Panel } from "./Panel.ts";
 import { RenewalOffers } from "./RenewalOffers.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
 import { ServiceLook } from "./ServiceLook.ts";
-
-export class GetService extends UiHttpApi.QueryService<GetService>()("customer/GetService", {
-  ...queries,
-  group: "services",
-  endpoint: "get",
-}) {}
 
 /** What is not needed every day. It only leads to forms, and does nothing by itself. */
 const ServiceMenu = More.make<ServiceId, string, Record<string, never>>("ServiceMenu", ServiceId, {});
@@ -69,7 +64,7 @@ export const Service = Html.component({
       };
 
       /** What its customer should know first. */
-      const state = ({ cancellation, nextDue, order, status, suspension }: ServiceView) => [
+      const state = ({ cancellation, id, nextDue, order, status, suspension }: ServiceView) => [
         status === "pending" &&
           h.div
             .key("pending")
@@ -106,7 +101,7 @@ export const Service = Html.component({
               h.p(cancellation === "immediate" || nextDue === null ? own.endsNow : own.endsOn(format.day(nextDue))),
               cancellation === "end_of_period" &&
                 may("support") &&
-                h.a.attr("href", CustomerRoute.NewTicket.href()).children(own.keep),
+                h.a.attr("href", CustomerRoute.NewTicket.href({ search: { service: id } })).children(own.keep),
             ),
       ];
 
@@ -247,6 +242,7 @@ export const Service = Html.component({
                   }),
                 },
               }),
+              Ask(h, { props: { about: { service: id } } }),
             ),
         });
       });

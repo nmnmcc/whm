@@ -145,6 +145,7 @@ describe("The contract", () => {
       "content.section",
       "content.search",
       "content.tags",
+      "content.mostRead",
       "content.article",
       "content.countView",
       "content.vote",

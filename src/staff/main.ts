@@ -7,7 +7,7 @@ import { Confirmer } from "#components/Confirming";
 import { PictureRoute } from "#components/Pictures";
 import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
-import { baseOf, container, embedded, http, logging, orStuck, takeOver } from "#components/Start";
+import { baseOf, container, embedded, http, logging, orStuck, storage, takeOver } from "#components/Start";
 import { CustomerRoute } from "#customer/routes";
 import { StaffVisit } from "#domain/Site";
 
@@ -39,7 +39,9 @@ const page = Effect.gen(function* () {
     Layer.provide(http(base, catalog.shared.common)),
     Layer.provideMerge(Confirmer.layer),
   );
-  return Layer.effectDiscard(taken).pipe(Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients]));
+  return Layer.effectDiscard(taken).pipe(
+    Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients, storage]),
+  );
 });
 
 Layer.unwrap(page).pipe(Layer.provide(logging), Layer.launch, orStuck, Effect.runFork);
