@@ -4,6 +4,7 @@ import type { Html } from "effect/ui/html";
 import { Status } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
+import { daysUntil } from "#domain/CalendarDate";
 import type { StaffInvoiceEntry } from "#domain/Invoices";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -14,7 +15,6 @@ export const InvoiceState = <M>(
   { dueOn, hold, status }: Pick<StaffInvoiceEntry, "dueOn" | "hold" | "status">,
 ) => {
   if (hold !== null) return HoldBadge(h, words, hold);
-  return status === "unpaid" && dueOn < words.today
-    ? Status(h, "bad", billing.overdue)
-    : InvoiceBadge(h, words, status);
+  if (status !== "unpaid" || dueOn >= words.today) return InvoiceBadge(h, words, status);
+  return Status(h, "bad", billing.invoices.late(words.format.count(daysUntil(dueOn, words.today))));
 };

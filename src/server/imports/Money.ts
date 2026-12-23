@@ -10,11 +10,11 @@ import * as Cycle from "#domain/Cycle";
 import { type DomainId, InvoiceId, type ServiceId, TransactionId } from "#domain/Ids";
 import type { ImportRemark, RowOf } from "#domain/Imports";
 import type { Money } from "#domain/Money";
+import { pursuedUntil } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
 import { isOpenService, OpenDomainStatus } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 
-import * as Daily from "../Daily.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Issuing from "../Issuing.ts";
 import { balanceOf } from "../Ledger.ts";
@@ -418,7 +418,7 @@ export const money = Effect.fn("Money.money")(function* (
         reverseCharge: false,
         gateway: gateway.value,
         notes: record.notes ?? "",
-        ...(isUnpaid ? Daily.reminded(settings, dueOn, today) : {}),
+        ...(isUnpaid ? pursuedUntil(today, dueOn, settings) : {}),
         past: isUnpaid ? "open" : "settled",
         createdAt: noonOf(issuedOn),
       } satisfies NewInvoice;

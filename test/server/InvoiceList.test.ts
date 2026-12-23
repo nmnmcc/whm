@@ -4,7 +4,7 @@ import { Array, Effect, Option, Schema, Stream } from "effect";
 import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
-import { InvoiceFiguresFilter, StaffInvoiceFilter } from "#domain/Invoices";
+import { InvoiceSumsFilter, StaffInvoiceFilter } from "#domain/Invoices";
 import { size } from "#domain/Page";
 import { CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
@@ -35,11 +35,11 @@ const all = (address: Address) =>
 
 const found = (address: Address) => Effect.map(all(address), Array.flatten);
 
-/** The figures as `figure currency count sum`. */
-const told = (address: typeof InvoiceFiguresFilter.Encoded = {}) =>
+/** How many are in each part of the list, and what is owed for those that match. */
+const told = (address: typeof InvoiceSumsFilter.Encoded = {}) =>
   Effect.gen(function* () {
-    const tallies = yield* inquiry(InvoiceList.tallies(yield* Schema.decodeEffect(InvoiceFiguresFilter)(address)));
-    return Array.map(tallies, ({ count, figure, sum }) => `${figure} ${sum.currency.code} ${count} ${sum.amount}`);
+    const { counts, owed } = yield* inquiry(InvoiceList.sums(yield* Schema.decodeEffect(InvoiceSumsFilter)(address)));
+    return { ...counts, owed: Array.map(owed, ({ amount, currency }) => `${currency.code} ${amount}`) };
   });
 
 const invoiceFor = (customerId: CustomerId, amount: number, due = "2025-02-01") =>
@@ -151,18 +151,16 @@ layer(World.layer, { buildPerTest: true })("The list of invoices", (test) => {
   );
 });
 
-layer(World.layer, { buildPerTest: true })("The figures of the invoices", (test) => {
-  test.effect("count exactly what the list shows, and never add two currencies", () =>
+layer(World.layer, { buildPerTest: true })("What the list of invoices comes to", (test) => {
+  test.effect("is what it shows, and never adds two currencies", () =>
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
       const kiku = yield* World.addCustomer("Kikunae Ikeda", yen);
       const late = yield* invoiceFor(ada.id, 1000, "2025-01-16");
       const partly = yield* invoiceFor(ada.id, 2000, "2025-01-15");
       yield* invoiceFor(kiku.id, 5000, "2025-01-16");
-      // Whoever pays today is in time, and two weeks from now is still soon.
+      // Whoever pays today is in time.
       yield* invoiceFor(ada.id, 100, "2025-01-17");
-      yield* invoiceFor(ada.id, 200, "2025-01-31");
-      yield* invoiceFor(ada.id, 400, "2025-02-01");
       yield* pay(partly, 500);
       yield* pay(yield* invoiceFor(ada.id, 800), 800);
       yield* World.onAccount(
@@ -174,27 +172,25 @@ layer(World.layer, { buildPerTest: true })("The figures of the invoices", (test)
         }),
       );
       yield* World.setDay("2025-01-17");
+      yield* operation(Billing.withOwnerOf(late)(Holds.put(late, { _tag: "Collections" })));
 
-      assert.deepStrictEqual(yield* told(), [
-        "overdue JPY 1 5000",
-        "overdue USD 2 2500",
-        "upcoming USD 2 300",
-        "paid_this_month USD 1 800",
-      ]);
-      for (const { count, figure, sum } of yield* inquiry(InvoiceList.tallies({}))) {
-        const rows = yield* found({ status: figure, currency: sum.currency.code });
-        assert.lengthOf(rows, count, `${figure} ${sum.currency.code}`);
+      const counts = { all: 6, unpaid: 4, overdue: 3, held: 1, draft: 1 };
+      assert.deepStrictEqual(yield* told(), { ...counts, owed: ["JPY 5000", "USD 2600"] });
+      // Whichever part is asked for, the others say how many are in them.
+      assert.deepStrictEqual(yield* told({ status: "overdue" }), { ...counts, owed: ["JPY 5000", "USD 2500"] });
+      assert.deepStrictEqual(yield* told({ status: "held" }), { ...counts, owed: ["USD 1000"] });
+      assert.deepStrictEqual(yield* told({ status: "paid" }), { ...counts, owed: [] });
+      for (const status of ["unpaid", "overdue", "held", "draft"] as const) {
+        assert.lengthOf(yield* found({ status }), counts[status], status);
       }
 
       // They are those of what is asked for besides.
-      assert.deepStrictEqual(yield* told({ customerId: kiku.id }), ["overdue JPY 1 5000"]);
-      yield* operation(Billing.withOwnerOf(late)(Holds.put(late, { _tag: "Collections" })));
-      assert.deepStrictEqual(yield* told({ hold: "Collections" }), ["overdue USD 1 1000"]);
-      assert.deepStrictEqual(yield* told({ search: "nobody" }), []);
-
-      // Another month begins with nothing paid.
-      yield* World.setDay("2025-02-02");
-      assert.deepStrictEqual(yield* told({ customerId: ada.id }), ["overdue USD 5 3200"]);
+      const none = { all: 0, unpaid: 0, overdue: 0, held: 0, draft: 0, owed: [] };
+      const one = { ...none, all: 1, unpaid: 1, overdue: 1, owed: ["JPY 5000"] };
+      assert.deepStrictEqual(yield* told({ customerId: kiku.id }), one);
+      assert.deepStrictEqual(yield* told({ currency: "JPY" }), one);
+      assert.deepStrictEqual(yield* told({ search: "nobody" }), none);
+      assert.deepStrictEqual(yield* found({ status: "overdue", lateBy: 2 }), [partly]);
     }),
   );
 });

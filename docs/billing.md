@@ -588,10 +588,16 @@ is there.
 
 ### What is owed at a glance
 
-**Billing → Invoices** begins with what is overdue, what is due within the next 14 days and what was paid this month, for each
-currency by itself. Press one of them to see just these invoices, and once more to see all again. The filters and the search below
-narrow the figures down as well, such as to the invoices of last month. A search for an amount, such as `39.08`, finds the
-invoices over it and those of which just that is open.
+**Billing → Invoices** has its parts below the title: **All**, **Unpaid**, **Overdue**, **On hold** and **Drafts**, each with how
+many are in it. The search and the filters narrow these numbers down as well, such as to the invoices of last month. A search for
+an amount, such as `39.08`, finds the invoices over it and those of which just that is open. The last row says what all invoices of
+the part come to, for each currency by itself, however many pages there are.
+
+Unpaid invoices say how they are to be paid and what is **Scheduled**: what wsctl does next if nobody pays, and on which day. That
+is a reminder, a charge, an overdue notice, a late fee, the suspension or termination of a service, or the cancellation of the
+invoice, or the day on which a domain ends that the invoice would renew. It follows from your rules, from the terms of the customer
+and from what was done before, so it changes as soon as one of them does. A card that has expired is said to be, as it cannot be
+charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
@@ -611,7 +617,7 @@ An action is offered only if it fits all that you chose. What is refused stays t
 
 **Hand over to collection** takes an invoice out of the automatic work: it is not reminded of, not charged and gets no late
 fee. Services that it is for are still suspended and deleted. The customer sees that it is in collection and can still pay
-it, and staff find all such invoices with the filter **On hold**.
+it, and staff find all such invoices under **On hold**.
 
 ### Late fee
 

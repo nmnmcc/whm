@@ -11,7 +11,9 @@ import { BareCheck } from "#components/Control";
 import { Icon } from "#components/Icon";
 import { PatchAddress } from "#components/Searching";
 import { Empty } from "#components/Show";
+import { Totals } from "#components/Totals";
 import type { Wording } from "#components/Words";
+import type { Money } from "#domain/Money";
 import type { Sorting } from "#domain/Page";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -149,7 +151,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
   { sales: { several } }: StaffTexts,
   {
     about,
-    columns,
+    columns: possible,
     empty,
     first,
     href,
@@ -158,6 +160,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     open,
     rows,
     sorting,
+    total = [],
   }: {
     /** What the list is of, for screen readers. */
     readonly label: string;
@@ -171,7 +174,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     /** What stands beside or below the name. */
     readonly about?: (h: H, row: A) => ReadonlyArray<Shown>;
     /** The last of them, an amount or a state, stands beside the name of its row on a narrow screen. */
-    readonly columns: ReadonlyArray<Column<A, By>>;
+    readonly columns: ReadonlyArray<Column<A, By> | false>;
     /** What is said when there are no rows. */
     readonly empty?: string;
     /** For a list that people can put in order. */
@@ -181,10 +184,13 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
      * opens as the rows are gone through, and the page stays as it is.
      */
     readonly open?: string | null | undefined;
+    /** What the amounts in the last column come to in the whole list, of which these rows are a part. */
+    readonly total?: ReadonlyArray<Money>;
   },
 ) => {
   if (Array.isReadonlyArrayEmpty(rows)) return Empty(h, { text: empty ?? words.messages.common.nothing });
   const ids = Array.map(rows, Struct.get("id"));
+  const columns = Array.filter(possible, (column) => column !== false);
   const draw: Draw = (within, chosen) =>
     within.table
       .class("list")
@@ -248,6 +254,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
               );
           }),
         ),
+        Array.isReadonlyArrayNonEmpty(total) &&
+          Totals(within, words, columns.length + (chosen === null ? 1 : 2), total),
       );
   // Several lists may stand on a page, each with a name of its own.
   return Rows(h, { key: label, props: { ids, draw, ...(open === undefined ? {} : { open }) } });

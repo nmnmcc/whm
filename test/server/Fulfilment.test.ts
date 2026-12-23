@@ -4,13 +4,13 @@ import { Array, Effect } from "effect";
 import * as Amount from "#domain/Amount";
 import type { CreditNoteInput } from "#domain/Corrections";
 import type { CustomerId, InvoiceId, ProductId, ServiceId } from "#domain/Ids";
+import * as Ahead from "#server/Ahead";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as DomainExtras from "#server/DomainExtras";
 import * as Holdings from "#server/Holdings";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
 
 import { answerOf } from "../support/desk.ts";
@@ -83,7 +83,7 @@ layer(World.layer, { buildPerTest: true })("When its payment turns out to be non
     Effect.gen(function* () {
       const { big, customerId, id, invoice, small } = yield* struckChange;
       const open = yield* World.invoiceNow(invoice.id);
-      assert.strictEqual(yield* inquiry(Services.suspensionFor(open)), "2025-01-23");
+      assert.strictEqual(yield* inquiry(Ahead.suspensionOf(open)), "2025-01-23");
       World.isWith(yield* World.serviceNow(id), { status: "active", productId: big, nextDue: "2025-02-15" });
       // Nobody gets another plan before the one that they have is paid for, nor rid of that debt by asking.
       assert.strictEqual(yield* answerOf(changed(customerId, id, small)), "invoice_renewal_exists");

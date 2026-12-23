@@ -6,7 +6,20 @@
  * notification or both.
  */
 import { and, eq, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Redacted,
+  Result,
+  Schema,
+  Struct,
+} from "effect";
 import { Base64Url } from "effect/encoding";
 
 import { Address } from "#domain/Address";
@@ -947,19 +960,35 @@ const declined = <E, R>(
     ),
   );
 
+type Choosable = Pick<typeof tables.payMethods.$inferSelect, "gateway" | "id" | "isDefault">;
+
+const byChoice = Order.combine(
+  Order.mapInput(Order.flip(Order.Boolean), ({ isDefault }: Choosable) => isDefault),
+  Order.mapInput(Order.flip(Order.String), ({ id }: Choosable) => id),
+);
+
 /**
- * The kept payment method that pays in a way, beginning with the one that the
- * customer chose. In no particular way, any of them does.
+ * Which of the payment methods that a customer has left pays in a way,
+ * beginning with the one that they chose. In no particular way, any of them does.
  */
-export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
-  const { read } = yield* Database;
-  const usable = yield* available;
+export const methodAmong = <A extends Choosable>(
+  kept: ReadonlyArray<A>,
+  gateway: GatewayName | null,
+  usable: ReadonlyArray<GatewayName>,
+): A | undefined => {
   // A way that was switched off is as if none was chosen, and nothing kept with it can be charged.
   const ways = gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
-  return yield* read.query.payMethods.findFirst({
-    where: { customerId, gateway: { in: [...ways] } },
-    orderBy: { isDefault: "desc", id: "desc" },
-  });
+  return Array.sort(
+    Array.filter(kept, (method) => Array.contains(ways, method.gateway)),
+    byChoice,
+  )[0];
+};
+
+/** The payment method of a customer that pays in a way. */
+export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
+  const { read } = yield* Database;
+  const kept = yield* read.query.payMethods.findMany({ where: { customerId } });
+  return methodAmong(kept, gateway, yield* available);
 });
 
 /**
