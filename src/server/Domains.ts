@@ -14,7 +14,7 @@ import {
   TogetherAction,
 } from "#domain/Domains";
 import { LateStage, type LateTerm } from "#domain/Extensions";
-import type { CustomerId, DomainId, OrderId } from "#domain/Ids";
+import type { CustomerId, DomainId } from "#domain/Ids";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
@@ -188,22 +188,6 @@ export const expiring = (
   nextInvoice === nextDue && yearsOwed(expiresOn, nextDue) === 0
     ? { expiresOn, nextDue: expiresOn, nextInvoice: expiresOn }
     : { expiresOn };
-
-/** The domains of an order that are paid for, and are ordered at their registrars only now that staff accept it. */
-export const accepted = Effect.fn("Domains.accepted")(function* (orderId: OrderId) {
-  const { read } = yield* Database;
-  const waiting = yield* read.query.domains.findMany({
-    columns: { id: true, kind: true },
-    where: {
-      orderId,
-      status: "pending",
-      tld: { acceptanceRequired: true },
-      lines: Invoices.settled,
-    },
-    orderBy: { id: "asc" },
-  });
-  yield* Effect.forEach(waiting, ({ id, kind }) => registrar(id, kind), { discard: true });
-});
 
 /** Whether a new domain has to wait for staff to accept its order. */
 const awaitsStaff = Effect.fnUntraced(function* (id: DomainId) {
