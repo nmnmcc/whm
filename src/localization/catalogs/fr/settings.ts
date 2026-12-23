@@ -194,6 +194,10 @@ export const settings: Messages["settings"] = {
       help: "Un service n’est pas facturé de nouveau tant qu’une facture antérieure reste impayée. Les périodes manquées suivent ensuite, une par jour. Sinon, chaque période est facturée à son échéance.",
     },
     remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
+    remindQuotes: {
+      label: "Rappeler les devis en attente",
+      help: "Un e-mail rappelle un devis resté sans réponse, ce nombre de jours avant son dernier jour.",
+    },
     billOnRegistrationDay: {
       label: "Facturer au jour de l’inscription",
       help: "Chaque client paie ses services le jour du mois où il s’est inscrit. Ce réglage prime sur le jour de facturation d’un produit et ne concerne ni les domaines ni les options supplémentaires.",

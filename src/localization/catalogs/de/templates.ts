@@ -48,6 +48,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     TicketOpinion: "Frage, wie gut die Hilfe war",
     MailRefused: "Nicht angenommene Nachricht",
     QuoteDelivered: "Angebot",
+    QuoteEnding: "Angebot läuft bald ab",
     QuoteAccepted: "Angebot angenommen",
     CommissionPaid: "Provision ausgezahlt",
     AffiliateMonthly: "Monatszahlen des Partnerprogramms",

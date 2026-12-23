@@ -1229,6 +1229,8 @@ export const quotes = snakeCase.table(
     /** Goes up with each change of what it says. Whoever accepts the quote has read this one. */
     version: integer().notNull().default(1),
     validUntil: day().notNull(),
+    /** The last day of which its reader was reminded. If it moves, they are reminded again. */
+    remindedOf: day(),
     introduction: text().notNull().default(""),
     notes: text().notNull().default(""),
     staffNotes: text().notNull().default(""),

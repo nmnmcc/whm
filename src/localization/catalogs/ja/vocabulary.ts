@@ -335,6 +335,7 @@ export const vocabulary: Messages["vocabulary"] = {
     warn_card: "カードの有効期限が近い顧客への通知",
     forget_card: "有効期限切れのカードの削除",
     remind: "お支払いのお知らせと督促の送信",
+    remind_quote: "未回答の見積書のお知らせの送信",
     late_fee: "遅延損害金の追加",
     give_up: "長期未払いの請求書のキャンセル",
     end: "解約されたサービスの終了",

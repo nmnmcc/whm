@@ -48,6 +48,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     TicketOpinion: "対応についての評価のお願い",
     MailRefused: "受け付けられなかったメール",
     QuoteDelivered: "見積書",
+    QuoteEnding: "有効期限が近い見積書",
     QuoteAccepted: "見積書の承諾",
     CommissionPaid: "報酬の支払い",
     AffiliateMonthly: "アフィリエイト月次報告",

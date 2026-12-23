@@ -352,6 +352,15 @@ export const mail: Messages["mail"] = {
         given("link", "ご確認とご承諾はこちらからお願いします。\n{{link}}"),
       ),
     },
+    QuoteEnding: {
+      subject: "見積書 {{quote}} の有効期限は {{validUntil}} です：{{subject}}",
+      body: letter(
+        "「{{subject}}」の見積書は、まもなく有効期限を迎えます。",
+        "{{items}}",
+        "合計：{{total}}\n有効期限：{{validUntil}}",
+        given("link", "ご確認とご承諾はこちらからお願いします。\n{{link}}"),
+      ),
+    },
     QuoteAccepted: {
       subject: "見積書 {{quote}} のご承諾：{{subject}}",
       body: letter(

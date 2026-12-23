@@ -151,6 +151,8 @@ export const Message = Schema.TaggedUnion({
   /** Nobody has got what someone wrote to a department. */
   MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
+  /** It can be accepted for a few more days. */
+  QuoteEnding: { quoteId: QuoteId },
   /** Says what was agreed on, and when which part of it is to be paid. */
   QuoteAccepted: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
@@ -308,6 +310,7 @@ export const kinds: Record<Purpose, MailKind> = {
   TicketOpinion: "support",
   MailRefused: "support",
   QuoteDelivered: "invoice",
+  QuoteEnding: "invoice",
   QuoteAccepted: "invoice",
   CommissionPaid: "affiliate",
   AffiliateMonthly: "affiliate",

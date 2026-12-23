@@ -48,6 +48,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     TicketOpinion: "徵求對協助的評價",
     MailRefused: "未被接收的郵件",
     QuoteDelivered: "報價單",
+    QuoteEnding: "報價單即將到期",
     QuoteAccepted: "報價單已接受",
     CommissionPaid: "佣金已發放",
     AffiliateMonthly: "推廣月報",

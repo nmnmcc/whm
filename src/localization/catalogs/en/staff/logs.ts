@@ -152,6 +152,7 @@ export const logs = {
       warn_card: "Tell customers that their card ends",
       forget_card: "Remove cards that have ended",
       remind: "Send reminders and overdue notices",
+      remind_quote: "Send reminders of open quotes",
       late_fee: "Add late fees",
       give_up: "Cancel long unpaid invoices",
       end: "End cancelled services",

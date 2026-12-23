@@ -217,6 +217,33 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
     }),
   );
 
+  test.effect("remind of themselves once before they end, and again if they end later", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* delivered(customerId);
+      yield* operation(
+        Effect.flatMap(Quotes.create(input({ _tag: "Prospect", prospect, currency: World.usd })), Quotes.send),
+      );
+      const declined = yield* delivered(customerId);
+      yield* World.onAccount(customerId, Quotes.decline(declined));
+      // Whoever gets it with three days left has just read when it ends.
+      yield* World.liveThrough("2025-02-10");
+      assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 0);
+      yield* World.liveThrough("2025-02-11");
+      assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 2);
+      yield* delivered(customerId);
+      yield* World.liveThrough("2025-02-13");
+      assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 2);
+
+      const later = { validUntil: CalendarDate.make("2025-02-20") };
+      yield* operation(Quotes.edit(id, input(toCustomer(customerId), later)));
+      yield* World.liveThrough("2025-02-16");
+      assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 2);
+      yield* World.liveThrough("2025-02-18");
+      assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 3);
+    }),
+  );
+
   test.effect("that were declined can be changed and offered again", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();

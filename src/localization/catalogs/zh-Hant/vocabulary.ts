@@ -334,6 +334,7 @@ export const vocabulary: Messages["vocabulary"] = {
     warn_card: "通知客戶其信用卡即將到期",
     forget_card: "移除到期的信用卡",
     remind: "傳送付款提醒與逾期通知",
+    remind_quote: "傳送報價單到期提醒",
     late_fee: "加收逾期費用",
     give_up: "取消長期未付款的帳單",
     end: "終止已取消的服務",

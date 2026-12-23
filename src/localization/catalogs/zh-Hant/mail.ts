@@ -333,6 +333,15 @@ export const mail: Messages["mail"] = {
         given("link", "您可以在此查看並接受報價單：\n{{link}}"),
       ),
     },
+    QuoteEnding: {
+      subject: "報價單 {{quote}} 有效期限至 {{validUntil}}：{{subject}}",
+      body: letter(
+        "我們的報價單即將到期：{{subject}}",
+        "{{items}}",
+        "合計：{{total}}\n有效期限至：{{validUntil}}",
+        given("link", "您可以在此查看並接受報價單：\n{{link}}"),
+      ),
+    },
     QuoteAccepted: {
       subject: "報價單 {{quote}} 已接受：{{subject}}",
       body: letter(

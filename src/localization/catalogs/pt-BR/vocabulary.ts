@@ -351,6 +351,7 @@ export const vocabulary: Messages["vocabulary"] = {
     warn_card: "Clientes avisados de que o cartão vai vencer",
     forget_card: "Cartões vencidos removidos",
     remind: "Lembretes e avisos de atraso enviados",
+    remind_quote: "Lembretes de orçamentos em aberto enviados",
     late_fee: "Multas por atraso adicionadas",
     give_up: "Faturas não pagas há muito tempo canceladas",
     end: "Serviços cancelados encerrados",

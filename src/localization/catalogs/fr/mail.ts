@@ -356,6 +356,15 @@ export const mail: Messages["mail"] = {
         given("link", "Vous pouvez le consulter et l’accepter ici :\n{{link}}"),
       ),
     },
+    QuoteEnding: {
+      subject: "Devis {{quote}} valable jusqu’au {{validUntil}} : {{subject}}",
+      body: letter(
+        "Notre devis expire bientôt : {{subject}}",
+        "{{items}}",
+        "Total : {{total}}\nValable jusqu’au : {{validUntil}}",
+        given("link", "Vous pouvez le consulter et l’accepter ici :\n{{link}}"),
+      ),
+    },
     QuoteAccepted: {
       subject: "Devis {{quote}} accepté : {{subject}}",
       body: letter(

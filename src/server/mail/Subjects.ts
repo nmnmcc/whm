@@ -14,12 +14,13 @@ import type {
   CancelRequestId,
   CorrectionId,
   CustomerId,
-  DomainId,
   DisputeId,
+  DomainId,
   InvoiceId,
   OrderId,
   PayableId,
   ProjectId,
+  QuoteId,
   ServiceId,
   TicketId,
   TicketReplyId,
@@ -168,6 +169,21 @@ const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
       }),
     };
   });
+
+/** A quote that its reader can accept. */
+const aboutOpenQuote = Effect.fnUntraced(function* ({ quoteId: id }: { readonly quoteId: QuoteId }) {
+  const { own: quote } = yield* Quotes.find(id);
+  if (quote.stage !== "delivered") return yield* new NotFound();
+  const { href } = yield* Site.quotePage(id);
+  return {
+    facts: (wording: Wording, { customerId }: Reader) => ({
+      ...termsOf(quote, wording),
+      validUntil: wording.format.day(quote.validUntil),
+      // Only who has an account can open the page.
+      link: customerId === null ? "" : href,
+    }),
+  };
+});
 
 const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly payableId: PayableId }) {
   const invoices = Array.filter(
@@ -679,19 +695,8 @@ const abouts = {
     Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({ ticket, facts: (_, reader) => factsOf(reader) })),
   MailRefused: ({ reason, subject }) =>
     Effect.succeed({ facts: ({ messages }) => ({ subject, reason: messages.mail.refusal[reason] }) }),
-  QuoteDelivered: Effect.fnUntraced(function* ({ quoteId: id }) {
-    const { own: quote } = yield* Quotes.find(id);
-    if (quote.stage !== "delivered") return yield* new NotFound();
-    const { href } = yield* Site.quotePage(id);
-    return {
-      facts: (wording, { customerId }) => ({
-        ...termsOf(quote, wording),
-        validUntil: wording.format.day(quote.validUntil),
-        // Only who has an account can open the page.
-        link: customerId === null ? "" : href,
-      }),
-    };
-  }),
+  QuoteDelivered: aboutOpenQuote,
+  QuoteEnding: aboutOpenQuote,
   QuoteAccepted: Effect.fnUntraced(function* ({ quoteId: id }) {
     const { read } = yield* Database;
     const { own: quote } = yield* Quotes.find(id);

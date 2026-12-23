@@ -363,6 +363,7 @@ export const vocabulary: Messages["vocabulary"] = {
     warn_card: "Kundschaft über das Ablaufen ihrer Karte informiert",
     forget_card: "Abgelaufene Karten entfernt",
     remind: "Erinnerungen und Mahnungen gesendet",
+    remind_quote: "Erinnerungen an offene Angebote gesendet",
     late_fee: "Verzugsgebühren berechnet",
     give_up: "Lange unbezahlte Rechnungen storniert",
     end: "Gekündigte Dienste beendet",

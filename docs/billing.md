@@ -1327,7 +1327,8 @@ Some reports look ahead or compare:
 Staff write a quote for a customer or for somebody without an account, and send it with a day until which it can be accepted.
 Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
 a product** fills in a line with the name, the description and the price of a product. **Notes for the staff** are seen by
-nobody else. The quote goes out as a mail with the PDF.
+nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
+**Remind of open quotes** in **Setup → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
 When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the recipient
 needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless staff accept the quote

@@ -156,6 +156,7 @@ export const logs: StaffTexts["logs"] = {
       warn_card: "Prévenir les clients de l’expiration de leur carte",
       forget_card: "Supprimer les cartes expirées",
       remind: "Envoyer les rappels et les relances",
+      remind_quote: "Envoyer les rappels de devis en attente",
       late_fee: "Ajouter les pénalités de retard",
       give_up: "Annuler les factures impayées depuis longtemps",
       end: "Arrêter les services résiliés",

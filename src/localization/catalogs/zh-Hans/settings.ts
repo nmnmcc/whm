@@ -167,6 +167,10 @@ export const settings: Messages["settings"] = {
       help: "服务仍有未付账单时，不再为其开具新账单。漏开的周期随后每天补开一个。关闭后，每个周期都会按时开具账单。",
     },
     remindDaysBefore: { label: "在到期日前提醒", help: "用邮件提醒尚未支付的账单。" },
+    remindQuotes: {
+      label: "提醒未答复的报价单",
+      help: "在有效期最后一天之前的指定天数，用邮件提醒尚未答复的报价单。",
+    },
     billOnRegistrationDay: {
       label: "按注册日计费",
       help: "每位客户在其注册日对应的每月日期为服务付款。此设置优先于产品的计费日，不适用于域名和附加服务。",

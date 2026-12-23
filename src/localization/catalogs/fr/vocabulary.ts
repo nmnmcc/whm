@@ -353,6 +353,7 @@ export const vocabulary: Messages["vocabulary"] = {
     warn_card: "Clients prévenus de l’expiration de leur carte",
     forget_card: "Cartes expirées supprimées",
     remind: "Rappels et relances envoyés",
+    remind_quote: "Rappels de devis en attente envoyés",
     late_fee: "Pénalités de retard ajoutées",
     give_up: "Factures impayées depuis longtemps annulées",
     end: "Services résiliés arrêtés",

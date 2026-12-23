@@ -289,6 +289,8 @@ const usual = {
   /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
   onlyOneUnpaid: setting(Schema.Boolean, false),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
+  /** How many days before a quote ends its reader is reminded of it. */
+  remindQuotes: setting(Schema.NullOr(Days), 3),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
   /** How much credit customers can buy at once, and up to which balance, in the currency of the operator. */
@@ -625,6 +627,7 @@ export const sectionOf: Readonly<
   invoiceDaysFor: "invoices",
   onlyOneUnpaid: "invoices",
   remindDaysBefore: "invoices",
+  remindQuotes: "invoices",
   overdueNoticeDays: "invoices",
   applyCredit: "invoices",
   creditMinimum: "invoices",

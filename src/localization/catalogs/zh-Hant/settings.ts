@@ -167,6 +167,10 @@ export const settings: Messages["settings"] = {
       help: "服務仍有未付帳單時，不再為其開立新帳單。漏開的週期隨後每天補開一個。關閉後，每個週期都會按時開立帳單。",
     },
     remindDaysBefore: { label: "在到期日前提醒", help: "以電子郵件提醒尚未支付的帳單。" },
+    remindQuotes: {
+      label: "提醒未答覆的報價單",
+      help: "在有效期限最後一天之前的指定天數，以電子郵件提醒尚未答覆的報價單。",
+    },
     billOnRegistrationDay: {
       label: "依註冊日計費",
       help: "每位客戶在其註冊日對應的每月日期為服務付款。此設定優先於產品的計費日，不適用於網域和附加服務。",

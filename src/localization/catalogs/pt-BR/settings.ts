@@ -203,6 +203,10 @@ export const settings: Messages["settings"] = {
       label: "Lembrar antes do vencimento",
       help: "Um e-mail lembra de uma fatura que ainda não foi paga.",
     },
+    remindQuotes: {
+      label: "Lembrar de orçamentos em aberto",
+      help: "Um e-mail lembra de um orçamento sem resposta esse número de dias antes do último dia.",
+    },
     overdueNoticeDays: {
       label: "Avisos de atraso",
       help: "Em cada um desses dias, por exemplo 1, 3 e 7, um aviso é enviado. Sem nenhum dia, nada é enviado.",

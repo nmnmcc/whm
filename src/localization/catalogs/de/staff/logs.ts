@@ -155,6 +155,7 @@ export const logs: StaffTexts["logs"] = {
       warn_card: "Kundschaft über das Ablaufen ihrer Karte informieren",
       forget_card: "Abgelaufene Karten entfernen",
       remind: "Erinnerungen und Mahnungen senden",
+      remind_quote: "Erinnerungen an offene Angebote senden",
       late_fee: "Verzugsgebühren berechnen",
       give_up: "Lange unbezahlte Rechnungen stornieren",
       end: "Gekündigte Dienste beenden",

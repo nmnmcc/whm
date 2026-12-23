@@ -152,6 +152,7 @@ export const logs: StaffTexts["logs"] = {
       warn_card: "Avisar os clientes de que o cartão vai vencer",
       forget_card: "Remover cartões vencidos",
       remind: "Enviar lembretes e avisos de atraso",
+      remind_quote: "Enviar lembretes de orçamentos em aberto",
       late_fee: "Adicionar multas por atraso",
       give_up: "Cancelar faturas não pagas há muito tempo",
       end: "Encerrar serviços cancelados",

@@ -52,6 +52,7 @@ sent later. The links to reset a password are held back as well. Only the test s
 | Question how good the help was                                            | A ticket was closed, if [its department asks](support.md#opinions)                                                           |
 | Message that was not accepted                                             | A mail [from a mailbox](#from-a-mailbox) was refused                                                                         |
 | Quote                                                                     | Staff sent it                                                                                                                |
+| Quote that ends soon                                                      | It can be accepted for so many more days as **Remind of open quotes** says. Once for each last day                           |
 | Quote accepted                                                            | The customer accepted it, or staff did so and chose to tell them. It says what is due when                                   |
 | Commission paid out                                                       | A commission became credit                                                                                                   |
 | Affiliate’s figures of the month                                          | [Something came through their link](billing.md#affiliates) in the last month                                                 |

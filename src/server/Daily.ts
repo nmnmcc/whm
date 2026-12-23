@@ -89,6 +89,7 @@ import * as Modules from "./Modules.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
+import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
@@ -894,6 +895,16 @@ const followUps = part({
   act: FollowUps.send,
 });
 
+/** Quotes that end soon. They are for customers and for others, so that they are only counted. */
+const quoteReminders = atOnce({
+  due: Effect.map(Quotes.unreminded, ({ length }) => onlyCounted(length)),
+  act: Effect.gen(function* () {
+    const found = yield* inquiry(Quotes.unreminded);
+    yield* Effect.forEach(found, ({ id }) => operation(Quotes.remind(id)), { discard: true });
+    return found.length;
+  }),
+});
+
 /** Affiliates learn once a month what the last one brought, if it brought anything. */
 const affiliateMonths = part({
   find: Affiliates.untold,
@@ -1038,6 +1049,7 @@ const parts = {
   warn_card: endingMethods,
   forget_card: endedMethods,
   remind: reminders,
+  remind_quote: quoteReminders,
   late_fee: lateFees,
   give_up: unpaidInvoices,
   end: cancellations,
