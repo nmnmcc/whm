@@ -10,13 +10,25 @@ import { hanako, lena } from "#demo/Sample";
 import { Registration } from "#domain/Accounts";
 
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, cutOff, isInSight, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  cutOff,
+  entryIn,
+  isInSight,
+  listenTo,
+  obstacles,
+  opened,
+  signIn,
+  visitor,
+  wide,
+} from "./person.ts";
 
 const at = (page: string) => `${path}${page}`;
 const phone = { width: 390, height: 844 };
 
 /** The buttons of a page that stand out, without those of a form in front of it. */
-const outstanding = "main .md-button--filled:visible";
+const outstanding = "main .button-main:visible";
 
 /** Somebody at the first page, signed in if they are named. */
 const arriving = Effect.fn("arriving")(function* (email: string | null, options: BrowserContextOptions = {}) {
@@ -78,7 +90,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
   it.effect("make a mailbox and end a service in front of its page", () =>
     Effect.gen(function* () {
       const { page, problems } = yield* arriving(lena);
-      const inFront = page.getByRole("alertdialog");
+      const inFront = page.getByRole("dialog");
       yield* go(page, "/services");
       yield* asked(() => page.getByRole("link", { name: "Starter" }).click());
       yield* follow(page, "Make a mailbox");
@@ -89,7 +101,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => inFront.waitFor({ state: "detached" }));
 
       yield* press(page, "More actions");
-      yield* asked(() => page.getByRole("menuitem", { name: "Cancel this service" }).click());
+      yield* asked(() => entryIn(page, "Cancel this service").click());
       yield* asked(() => inFront.getByRole("button", { name: "Cancel service" }).click());
       yield* asked(() => page.getByText("This service ends on").waitFor());
       yield* asked(() => inFront.waitFor({ state: "detached" }));
@@ -102,13 +114,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const { page, problems } = yield* arriving(lena);
       yield* go(page, "/domains");
       yield* follow(page, "schmidt-und-toechter.org");
-      yield* asked(() => page.getByText("We do not know which ones it has.").waitFor());
+      yield* asked(() => page.getByText("We do not know which ones it has").waitFor());
       assert.strictEqual(yield* asked(() => page.locator("main form:visible").count()), 0);
       yield* follow(page, "Change name servers");
       yield* press(page, "Enter our name servers");
       yield* press(page, "Save");
       yield* asked(() => page.locator("main").getByText("ns1.example.net").waitFor());
-      yield* asked(() => page.getByText("We do not know which ones it has.").waitFor({ state: "detached" }));
+      yield* asked(() => page.getByText("We do not know which ones it has").waitFor({ state: "detached" }));
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );
@@ -118,10 +130,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const { page, problems } = yield* arriving(lena, { viewport: phone });
       yield* go(page, "/domains");
       yield* follow(page, "schmidt-und-toechter.org");
-      yield* press(page, "Renew now");
+      yield* press(page, "Renew");
       yield* asked(() => page.waitForURL("**/cart"));
-      yield* asked(() => page.getByRole("combobox", { name: "For how long" }).click());
-      yield* asked(() => page.getByRole("option", { name: "for 2 years" }).click());
+      yield* asked(() => page.getByRole("combobox", { name: "For how long" }).selectOption({ label: "for 2 years" }));
       yield* asked(() => page.getByRole("combobox", { name: "For how long" }).getByText("for 2 years").waitFor());
       yield* follow(page, "Go to checkout");
       yield* press(page, "Order and pay");

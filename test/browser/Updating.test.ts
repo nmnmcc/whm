@@ -39,7 +39,7 @@ const servingNew = Effect.fnUntraced(function* (env: Environment, directory: str
 const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number) {
   const pressed = yield* Ref.make(0);
   const filled = yield* Ref.make(0);
-  const front = page.locator(".md-dialog");
+  const front = page.locator("dialog[open]");
   const press = (role: "button" | "combobox" | "link" | "option", name: string) =>
     Effect.andThen(
       asked(() => page.getByRole(role, { name }).click()),
@@ -59,8 +59,8 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
     yield* asked(() => page.setViewportSize(wide));
   });
 
-  yield* press("link", "The company");
-  yield* comes("The company");
+  yield* press("link", "Company");
+  yield* comes("Company");
   yield* fill("companyEmail", "office@example.com");
   yield* press("button", "Save");
   yield* comes("Mails");
@@ -71,9 +71,9 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   yield* fill("service.smtp.port", `${mailPort}`);
   yield* fill("secret", "secret");
   yield* press("button", "Save");
-  yield* comes("A way to pay");
+  yield* comes("Payment methods");
   yield* press("link", "Bank transfer");
-  yield* comes("A way to pay");
+  yield* comes("Payment methods");
   yield* fill("settings.instructions.en", "DE89 3704 0044 0532 0130 00");
   yield* press("button", "Save");
   yield* comes("New product");
@@ -81,7 +81,7 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   yield* fill("group.name.en", "Web hosting");
   yield* fill("price", "9.90");
   yield* press("button", "Put it on sale");
-  yield* asked(() => page.getByText("Customers can come.").waitFor());
+  yield* asked(() => page.getByText("No required steps open.").waitFor());
   assert.strictEqual(new URL(page.url()).pathname, "/admin/first-steps");
   return { pressed: yield* Ref.get(pressed), filled: yield* Ref.get(filled) };
 });
@@ -134,7 +134,7 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         // Nobody can do that twice.
         const late = yield* opened(yield* visitor(browser, { viewport: wide, locale: "en" }));
         yield* asked(() => late.goto(link));
-        yield* asked(() => late.getByText("This link has expired or was already used.").waitFor());
+        yield* asked(() => late.getByText("Link expired or already used").waitFor());
 
         // Nothing leads to the first steps by force.
         yield* Effect.forEach(["/admin/customers", "/admin/settings/company", "/admin/invoices"], (address) =>
@@ -175,7 +175,7 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         yield* asked(() => page.getByRole("link", { name: "Customers", exact: true }).first().click());
         yield* asked(() => page.getByRole("heading", { level: 1, name: "Customers" }).waitFor());
         // It learns from the first answer of the API that there is a new version, so the list has to be there.
-        yield* asked(() => page.locator("main").getByText("There is nothing here yet.").waitFor());
+        yield* asked(() => page.locator("main").getByText("There is nothing here yet").waitFor());
         assert.includeMembers(got, yield* scriptsOf(old));
         assert.strictEqual(yield* version, first);
 

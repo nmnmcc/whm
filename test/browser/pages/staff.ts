@@ -1,0 +1,107 @@
+/** The pages for staff, in parts of which each has an installation of its own, so that they can be looked at beside each other. */
+import { assert } from "@effect/vitest";
+import { Array, Effect, pipe, Record, Redacted, String } from "effect";
+
+import { given, open, password, signIn as enter } from "#demo/Browser";
+import { staffEmail } from "#demo/Sample";
+import { PasswordReset } from "#domain/Credentials";
+import { looking } from "#domain/Permission";
+import { AdminInput, RoleInput } from "#domain/Staff";
+import { needs, StaffRoute } from "#staff/routes";
+
+import { Installation } from "../installation.ts";
+import { browsers, signIn, visitor } from "../person.ts";
+import { at, firstOf, walk } from "../walk.ts";
+
+/** What somebody needs to see a page says what the page is about. */
+const parts = {
+  customers: ["customers", "services", "orders"],
+  money: ["billing", "catalog", "reports"],
+  work: ["any", "self", "support", "projects", "content", "logs"],
+  setup: ["settings", "admins", "all"],
+} as const;
+
+/** The pages of a part, by their names. */
+const pagesOf = (part: keyof typeof parts): ReadonlyArray<string> =>
+  Record.keys(
+    Record.filter(needs, (needed) => {
+      const [first = ""] = Array.ensure<string>(needed);
+      return Array.contains<string>(parts[part], Array.headNonEmpty(String.split(first, ".")));
+    }),
+  );
+
+/** Only the server tells where it is set up, and `Updating.test.ts` goes there. */
+const unlinked = ["Installation", "NotFound"];
+
+/** What an administrator finds wrong with the pages of a part, and that a link leads to each of them. */
+export const everything = Effect.fn("everything")(function* (part: keyof typeof parts) {
+  const { url } = yield* Installation;
+  const browser = yield* browsers;
+  const wanted = pagesOf(part);
+  const isWanted = (tag: string) => Array.contains(wanted, tag);
+  const strangers = yield* walk(
+    yield* visitor(browser, { baseURL: url, locale: "en" }),
+    StaffRoute,
+    [at("/admin/login")],
+    isWanted,
+  );
+  const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+  yield* signIn(context, url, "staff", staffEmail);
+  // What can be done with a service depends on whether it runs.
+  const { id } = yield* firstOf(context, "services?status=active");
+  const staff = yield* walk(
+    context,
+    StaffRoute,
+    [at(`/admin/services/${id}`), at("/admin"), at("/admin/search?q=lena")],
+    isWanted,
+  );
+  assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
+  assert.deepStrictEqual(Array.difference(Array.intersection(strangers.unseen, staff.unseen), unlinked), []);
+});
+
+/**
+ * These are about whoever looks, and the planning of their own work, which every colleague does. Whoever sees what
+ * payment providers hold also has them asked anew, which changes nothing there.
+ */
+const own = ["Balances", "Board", "Calendar", "NewKey", "Notebook", "Profile", "Security", "Todos"];
+
+/** A colleague who may see everything, and change nothing. */
+export const auditor = Effect.fn("auditor")(function* () {
+  const { recover, url } = yield* Installation;
+  const office = yield* open(url);
+  yield* enter(office, "staff", staffEmail);
+  const { admins } = office.staff;
+  const roleId = yield* admins.addRole({
+    payload: yield* given(RoleInput, { name: "Auditors", permissions: looking }),
+  });
+  const email = "nia@example.com";
+  yield* admins.add({
+    payload: yield* given(AdminInput, {
+      name: "Nia",
+      email,
+      language: "en",
+      timeZone: null,
+      notices: [],
+      roleId,
+      departments: [],
+      disabled: false,
+    }),
+  });
+  const token = pipe(yield* recover(email), String.trim, String.split("/"), Array.lastNonEmpty);
+  yield* office.shared.entrance.resetPassword({
+    payload: yield* given(PasswordReset, { token: Redacted.make(token), password: Redacted.make(password) }),
+  });
+  const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+  yield* signIn(context, url, "staff", email);
+  return context;
+});
+
+/** What somebody finds wrong with the pages of a part who may change nothing, and that nothing else is offered to them. */
+export const nothingToChange = Effect.fn("nothingToChange")(function* (part: keyof typeof parts) {
+  const wanted = pagesOf(part);
+  const { offering, problems } = yield* walk(yield* auditor(), StaffRoute, [at("/admin")], (tag) =>
+    Array.contains(wanted, tag),
+  );
+  assert.deepStrictEqual(problems, []);
+  assert.deepStrictEqual(offering, Array.intersection(own, wanted));
+});
