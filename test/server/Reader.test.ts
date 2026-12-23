@@ -4,7 +4,8 @@ import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { NetworkIssueId } from "#domain/Ids";
 import { cookieNames, cookieOf, type Preference } from "#domain/Preferences";
-import { closedIssuesOf, remembering } from "#server/http/Reader";
+import { CountryCode } from "#domain/Text";
+import { closedIssuesOf, firstWeekdayOf, remembering } from "#server/http/Reader";
 
 /** What the server learns from a browser that keeps this. */
 const closed = (value: string) => {
@@ -13,6 +14,19 @@ const closed = (value: string) => {
 };
 
 const attributes = ["Max-Age=31536000", "Path=/", "Secure", "SameSite=Lax"];
+
+const firstWeekdayIn = (region: string) => firstWeekdayOf({ language: "en", region: CountryCode.make(region) });
+
+describe("The week of a reader", () => {
+  it("begins with the day that is usual where they are", () => {
+    assert.deepStrictEqual(Array.map(["US", "IS", "AE", "GB", "MV", "EG"], firstWeekdayIn), [0, 0, 1, 1, 5, 6]);
+  });
+
+  it("begins as international conventions have it for English from nowhere, and else where the language is at home", () => {
+    assert.strictEqual(firstWeekdayOf({ language: "en", region: null }), 1);
+    assert.strictEqual(firstWeekdayOf({ language: "ja", region: null }), 0);
+  });
+});
 
 describe("What a browser keeps of a reader", () => {
   it("is sent over encrypted connections only, whether the server or a page writes it", () => {

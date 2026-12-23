@@ -11,7 +11,17 @@ import { cookieNames, cookieOf, type Preference } from "#domain/Preferences";
 import type { Settings } from "#domain/Settings";
 import { Mode, type Reading } from "#domain/Site";
 import { type CountryCode, CurrencyCode } from "#domain/Text";
+import { localeOf } from "#localization/Format";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
+
+declare global {
+  namespace Intl {
+    interface Locale {
+      /** Only the server asks for it: browsers have not all known it for long. Monday is 1, and Sunday is 7. */
+      readonly getWeekInfo: () => { readonly firstDay: number };
+    }
+  }
+}
 
 /** What someone has in their account. */
 export interface Preferences {
@@ -46,6 +56,10 @@ export const languageOf = (request: HttpServerRequest.HttpServerRequest, otherwi
     Option.getOrElse(() => languageFor(accepted(request.headers["accept-language"]), otherwise)),
   );
 
+/** The day with which the week of a reader begins, as `Date` counts them: Sunday is 0. */
+export const firstWeekdayOf = (reader: Pick<Reading, "language" | "region">): number =>
+  new Intl.Locale(localeOf(reader)).getWeekInfo().firstDay % 7;
+
 export const readingOf = (
   request: HttpServerRequest.HttpServerRequest,
   settings: Settings,
@@ -58,9 +72,11 @@ export const readingOf = (
     Array.findFirst(isZone),
   );
   const language = account?.language ?? languageOf(request, settings.language);
+  const region = account?.region ?? regionFor(tags, language);
   return {
     language,
-    region: account?.region ?? regionFor(tags, language),
+    region,
+    firstWeekday: firstWeekdayOf({ language, region }),
     timeZone: Option.getOrElse(ownTime, () => DateTime.zoneToString(settings.timeZone)),
     isOwnTime: Option.isSome(ownTime),
     currency: pipe(

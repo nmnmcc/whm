@@ -31,6 +31,12 @@ describe("CalendarDate", () => {
     assert.strictEqual(CalendarDate.addMonths(on("2025-03-31"), -1, 31), "2025-02-28");
   });
 
+  it("begins a week with the day with which it begins somewhere", () => {
+    // It is a Wednesday.
+    const starts = Array.map([0, 1, 3, 4, 6], (first) => CalendarDate.startOfWeek(on("2026-12-23"), first));
+    assert.deepStrictEqual(starts, ["2026-12-20", "2026-12-21", "2026-12-23", "2026-12-17", "2026-12-19"]);
+  });
+
   it.effect.prop("counts the days it adds", [Offset, between(-5000, 5000)], ([offset, days]) =>
     Effect.sync(() => {
       const start = CalendarDate.addDays(epoch, offset);

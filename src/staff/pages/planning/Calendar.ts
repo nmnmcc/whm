@@ -14,7 +14,7 @@ import * as Form from "#components/Form";
 import { Tabs } from "#components/Frame";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { type Wording, Words } from "#components/Words";
+import { Words } from "#components/Words";
 import {
   CalendarEntry,
   CalendarEventInput,
@@ -23,8 +23,9 @@ import {
   needsOfEntry,
   Repetition,
 } from "#domain/Calendar";
-import { addDays, addMonths, type CalendarDate, dayOfMonth, daysUntil } from "#domain/CalendarDate";
+import { addDays, addMonths, type CalendarDate, dayOfMonth, daysUntil, startOfWeek } from "#domain/CalendarDate";
 import { CalendarEventId } from "#domain/Ids";
+import type { Reading } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink, DomainLink, ServiceLink } from "../../Links.ts";
@@ -76,14 +77,14 @@ const RemoveButton = Action.make("RemoveButton", CalendarEventId, {
 const named: Readonly<Record<CalendarView, number>> = { month: 3, week: 8, day: 200 };
 
 /** The first and the last day that a view has. A month has whole weeks. */
-const spanOf = ({ format }: Wording, view: CalendarView, day: CalendarDate) => {
+const spanOf = ({ firstWeekday }: Reading, view: CalendarView, day: CalendarDate) => {
   if (view === "day") return { from: day, to: day };
   if (view === "week") {
-    const from = format.startOfWeek(day);
+    const from = startOfWeek(day, firstWeekday);
     return { from, to: addDays(from, 6) };
   }
   const last = addDays(addMonths(day, 1, 1), -1);
-  return { from: format.startOfWeek(addMonths(day, 0, 1)), to: addDays(format.startOfWeek(last), 6) };
+  return { from: startOfWeek(addMonths(day, 0, 1), firstWeekday), to: addDays(startOfWeek(last, firstWeekday), 6) };
 };
 
 /** The same day some months, weeks or days later. */
@@ -102,10 +103,10 @@ export const Calendar = Html.component({
   queries: {
     days: {
       query: ListDays,
-      args: ({ props: { route }, reads: { words } }) => {
+      args: ({ props: { route }, reads: { visit, words } }) => {
         const { day = words.today, kind, view = "month" } = route.search;
         return {
-          query: { ...spanOf(words, view, day), each: named[view], ...(kind !== undefined && { kind }) },
+          query: { ...spanOf(visit.reading, view, day), each: named[view], ...(kind !== undefined && { kind }) },
         };
       },
     },
@@ -130,7 +131,7 @@ export const Calendar = Html.component({
       const { calendar: own } = texts.planning;
       const { edit, ...shown } = h.props.route.search;
       const { day = today, kind, view = "month" } = shown;
-      const { from, to } = spanOf(words, view, day);
+      const { from, to } = spanOf(visit.reading, view, day);
       const linkTo = (search: Partial<typeof h.props.route.search>) =>
         StaffRoute.Calendar.href({ search: { ...shown, ...search } });
 

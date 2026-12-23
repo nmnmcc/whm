@@ -27,6 +27,8 @@ export type Mode = typeof Mode.Type;
 export const Reading = Schema.Struct({
   language: Language,
   region: Schema.NullOr(CountryCode),
+  /** The day with which their week begins, from 0 for Sunday to 6 for Saturday. The server says it, as not every browser knows. */
+  firstWeekday: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 6 })),
   timeZone: Schema.String,
   /** Whether that is the reader's own time, chosen in their account or told by their browser, and not the operator's. */
   isOwnTime: Schema.Boolean,
