@@ -303,7 +303,7 @@ export const settings: Messages["settings"] = {
     },
     checkNewCustomers: {
       label: "Check orders of new customers",
-      help: "Orders of customers without a running service wait until staff accept them, even if they are paid. Nothing is set up or registered before.",
+      help: "Orders of people without a running service or a registered domain, in any of their accounts, wait until staff accept them, even if they are paid. Nothing is set up or registered before.",
     },
     afterOrder: {
       label: "After ordering, show",

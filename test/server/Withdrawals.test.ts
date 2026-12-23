@@ -179,6 +179,26 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
     }),
   );
 
+  test.effect("go by themselves for whoever has a domain, or something in another account", () =>
+    Effect.gen(function* () {
+      const { customer } = yield* World.holding();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: ownerId } = yield* World.ownerOf(customer.id);
+      const company = yield* World.addCustomer("Ada Ltd", { ownerId });
+      const stranger = yield* World.addCustomer("Bo");
+      yield* World.setRules({ checkNewCustomers: true });
+      const states = yield* Effect.forEach([customer, company, stranger], ({ id }) =>
+        Effect.gen(function* () {
+          const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+          yield* World.pay(invoice, `order-${order.number}`);
+          yield* World.work;
+          return yield* statesOf(order.id);
+        }),
+      );
+      assert.deepStrictEqual(states, [["active"], ["active"], ["pending"]]);
+    }),
+  );
+
   test.effect("are to be paid when the operator wants it, and their invoice is mailed only if that is wanted", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

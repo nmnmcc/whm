@@ -98,9 +98,9 @@ them: an order with such a domain is then not accepted by its payment but always
 want to look at every order before something happens, do this for all extensions with **Change several extensions**, choose **When
 the order is accepted** for your products, and switch the automatic acceptance off.
 
-**Check orders of new customers** holds back more: as long as a customer has no service that runs, nothing of their orders is
-set up, registered or transferred until staff accept the order, whatever is paid. From their first running service on,
-everything goes by itself.
+**Check orders of new customers** holds back more: as long as a person has neither a service that runs nor a registered
+domain, nothing of their orders is set up, registered or transferred until staff accept the order, whatever is paid. From
+the first one on, everything goes by itself, in all accounts of that person.
 
 After ordering, customers see the invoice. With **After ordering, show** it can be the order instead, or at once the page of
 the payment provider that they chose. **Mail the first invoice** says whether the invoice of an order also comes by mail.

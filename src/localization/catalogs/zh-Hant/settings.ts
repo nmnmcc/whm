@@ -255,7 +255,7 @@ export const settings: Messages["settings"] = {
     },
     checkNewCustomers: {
       label: "審核新客戶的訂單",
-      help: "沒有執行中服務的客戶，其訂單即使已付款也要等員工接受，在此之前不會開通或註冊任何內容。",
+      help: "如果客戶的所有帳戶中都沒有執行中的服務或已註冊的網域，其訂單即使已付款也要等員工接受，在此之前不會開通或註冊任何內容。",
     },
     afterOrder: {
       label: "下單後顯示",
