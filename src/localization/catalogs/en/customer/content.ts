@@ -8,6 +8,7 @@ export const content = {
   },
   help: {
     search: "What are you looking for?",
+    mostRead: "Most read",
     empty: "There are no articles yet.",
     found: (search: string): string => `Results for “${search}”`,
     nothing: "Nothing was found. Perhaps other words lead further.",

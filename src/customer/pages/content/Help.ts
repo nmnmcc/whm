@@ -28,6 +28,12 @@ class ListTags extends UiHttpApi.QueryService<ListTags>()("customer/ListTags", {
   endpoint: "tags",
 }) {}
 
+class ReadMost extends UiHttpApi.QueryService<ReadMost>()("customer/ReadMost", {
+  ...queries,
+  group: "content",
+  endpoint: "mostRead",
+}) {}
+
 /** What the address asks for. Words of their own go before a tag. */
 const wantedOf = ({
   search = "",
@@ -54,6 +60,11 @@ export const Help = Html.component({
       },
     },
     tags: { query: ListTags, args: () => ({}) },
+    mostRead: {
+      query: ReadMost,
+      args: ({ props: { route }, reads: { words } }) =>
+        wantedOf(route.search) === undefined ? { query: { language: words.language } } : undefined,
+    },
   },
 })
   .make({
@@ -64,6 +75,7 @@ export const Help = Html.component({
       const { help: own } = texts.content;
       const wanted = wantedOf(h.props.route.search);
       const tags = Option.getOrElse(AsyncResult.value(h.queries.tags), Array.empty);
+      const mostRead = Option.getOrElse(AsyncResult.value(h.queries.mostRead), Array.empty);
 
       return Page(h, {
         props: { title: texts.titles.Help, isPrivate: wanted?.search !== undefined },
@@ -75,6 +87,11 @@ export const Help = Html.component({
               label: own.search,
               sought: wanted?.search ?? "",
             }),
+            wanted === undefined &&
+              Array.isReadonlyArrayNonEmpty(mostRead) &&
+              h.section
+                .class("stack")
+                .children(h.h2(own.mostRead), h.ul.class("tree").children(...ArticleEntries(h, words, mostRead))),
             wanted === undefined
               ? Loaded(h, words, h.queries.sections, (sections) =>
                   Array.isReadonlyArrayEmpty(sections)
@@ -134,4 +151,4 @@ export const Help = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ReadSections.layer, FindArticles.layer, ListTags.layer]));
+  .pipe(Component.provide([ReadSections.layer, FindArticles.layer, ListTags.layer, ReadMost.layer]));

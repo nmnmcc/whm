@@ -117,15 +117,19 @@ export const TicketInput = Schema.Struct({
 });
 export type TicketInput = typeof TicketInput.Type;
 
-/** A question of someone without an account, or one that staff ask them. */
+/** A question of someone without an account. They are not asked how urgent it is, as staff decide that. */
 export const GuestTicketInput = Schema.Struct({
-  ...subject,
+  ...Struct.omit(subject, ["priority"]),
   name: Line,
   email: Email,
   /** The language they read wsctl in. */
   language: Language,
 });
 export type GuestTicketInput = typeof GuestTicketInput.Type;
+
+/** A question that staff ask someone without an account. */
+export const TicketForGuestInput = Schema.Struct({ ...GuestTicketInput.fields, priority: Priority });
+export type TicketForGuestInput = typeof TicketForGuestInput.Type;
 
 /** Where staff find a new ticket. The key of a guest is not theirs, as whoever has it writes as the guest. */
 export const MadeTicket = Schema.Struct({ id: TicketId, number: TicketNumber });
@@ -166,6 +170,16 @@ export type StaffReplyInput = typeof StaffReplyInput.Type;
 /** How many people can get copies of a ticket. */
 export const maxCopies = 20;
 
+/** Who gets a copy of each answer and may answer by mail. */
+const Copies = Schema.Array(Email).check(
+  Schema.isMaxLength(maxCopies),
+  Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
+);
+
+/** Who else gets the answers in a ticket. It replaces those who got them so far. */
+export const CopiesInput = Schema.Struct({ copies: Copies });
+export type CopiesInput = typeof CopiesInput.Type;
+
 /** How a ticket is filed. */
 export const TicketFiling = Schema.Struct({
   subject: Line,
@@ -181,11 +195,7 @@ export const TicketFiling = Schema.Struct({
   tags: Tags,
   /** Who may close it, unless it is as the department says. */
   closedBy: Schema.NullOr(Closers),
-  /** Who gets a copy of each answer and may answer by mail. */
-  copies: Schema.Array(Email).check(
-    Schema.isMaxLength(maxCopies),
-    Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
-  ),
+  copies: Copies,
 });
 export type TicketFiling = typeof TicketFiling.Type;
 
@@ -283,6 +293,35 @@ export const TicketEntry = Schema.Struct({
 });
 export type TicketEntry = typeof TicketEntry.Type;
 
+/**
+ * What a ticket is to whoever asked: the next word is `yours`, it is with
+ * staff as long as the ticket is `open`, and nobody has to say any more once it
+ * is `closed`.
+ */
+export const TicketTurn = Schema.Literals(["yours", "open", "closed"]);
+export type TicketTurn = typeof TicketTurn.Type;
+
+const ownSearch = {
+  /** Words from a subject or from the messages, or a number. */
+  search: Schema.optionalKey(OptionalLine),
+};
+
+/** Which of their tickets customers look at. */
+export const OwnTicketFilter = Schema.Struct({
+  ...ownSearch,
+  turn: Schema.optionalKey(TicketTurn),
+  before: Schema.optionalKey(TicketId),
+});
+export type OwnTicketFilter = typeof OwnTicketFilter.Type;
+
+/** What the tickets have in common that are counted. */
+export const OwnTicketSearch = Schema.Struct(ownSearch);
+export type OwnTicketSearch = typeof OwnTicketSearch.Type;
+
+/** How many tickets of a customer there are of each kind. */
+export const OwnTicketCounts = Schema.Struct({ yours: Schema.Int, open: Schema.Int, closed: Schema.Int });
+export type OwnTicketCounts = typeof OwnTicketCounts.Type;
+
 export const AttachmentView = Schema.Struct({ id: AttachmentId, name: Schema.String, size: Schema.Int });
 
 /** A message as the other side sees it. Of staff it tells the name and nothing else. */
@@ -328,6 +367,8 @@ export const TicketView = Schema.Struct({
   service: Schema.NullOr(ServiceName),
   /** The numbers of the tickets that have become a part of this one. They lead to it. */
   formerNumbers: Schema.Array(TicketNumber),
+  /** Who else gets a copy of each answer and may answer by mail. */
+  copies: Schema.Array(Email),
   replies: Schema.Array(ReplyView),
   /** Whether whoever reads this can close it. */
   isClosable: Schema.Boolean,

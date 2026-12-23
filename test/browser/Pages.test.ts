@@ -680,38 +680,49 @@ layer(services, {
       const ticket = yield* opened(customer);
       const others = listenTo(ticket);
       yield* asked(() => ticket.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
-      yield* asked(() => ticket.locator("main form").getByRole("combobox").first().click());
-      yield* asked(() => ticket.getByRole("option").first().click());
+      yield* asked(() => ticket.locator("main form").getByRole("radio").first().click());
       yield* send(ticket, { subject: "A question", message: "Where do I begin?" }, /\/tickets\/[A-Z\d]+$/u);
       assert.deepStrictEqual(others, []);
     }).pipe(Effect.scoped),
   );
 
-  it.effect("ask customers before they lose what they have entered", () =>
+  it.effect("keep what customers have written until they sign out, and ask before the rest is lost", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
       yield* signIn(context, url, "customer", hanako);
       const page = yield* opened(context);
-      yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main form textarea").first().fill("Half a question"));
-      yield* asked(() =>
+      const text = page.locator("main form textarea").first();
+      const come = asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      const leave = asked(() =>
         page
           .locator(`a[href="${at("/services")}"]`)
           .first()
           .click(),
       );
+      yield* come;
+      yield* asked(() => text.fill("Half a question"));
+      // It is there again afterwards, so nobody is asked.
+      yield* leave;
+      yield* asked(() => page.waitForURL("**/services"));
+      yield* come;
+      assert.strictEqual(yield* asked(() => text.inputValue()), "Half a question");
+      yield* asked(() => page.locator("main form").getByRole("radio").first().click());
+      yield* leave;
       const question = page.getByRole("alertdialog");
       yield* asked(() => question.getByRole("button").first().click());
       assert.strictEqual(new URL(page.url()).pathname, at("/tickets/new"));
-      yield* asked(() =>
-        page
-          .locator(`a[href="${at("/services")}"]`)
-          .first()
-          .click(),
-      );
+      yield* leave;
       yield* asked(() => question.getByRole("button").last().click());
       yield* asked(() => page.waitForURL("**/services"));
+
+      yield* asked(() => page.locator(".account-menu button[aria-haspopup]").click());
+      yield* asked(() =>
+        Promise.all([page.waitForEvent("load"), page.locator(".account-menu [role=menuitem]").last().click()]),
+      );
+      yield* signIn(context, url, "customer", hanako);
+      yield* come;
+      assert.strictEqual(yield* asked(() => text.inputValue()), "");
     }).pipe(Effect.scoped),
   );
 
@@ -732,6 +743,32 @@ layer(services, {
       yield* Effect.forEach(invoices, (number) =>
         asked(() => page.getByRole("checkbox", { name: `${number}:`, checked: true }).waitFor()),
       );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("find the tickets of a customer by what was said in them, at an address that says so", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const rows = page.locator("main .list tbody tr");
+      yield* asked(() => page.goto(at("/tickets"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("searchbox").fill("no ticket says this"));
+      yield* asked(() => page.waitForURL("**/tickets?search=*"));
+      yield* asked(() => page.locator("main .empty").waitFor());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => rows.count()), 0);
+      yield* asked(() => page.getByRole("searchbox").fill(""));
+      yield* asked(() => page.waitForURL("**/tickets"));
+      yield* asked(() => rows.first().waitFor());
+      const chip = page.locator("main .md-chip").last();
+      yield* asked(() => chip.click());
+      yield* asked(() => page.waitForURL("**/tickets?turn=closed"));
+      yield* asked(() => chip.click());
+      yield* asked(() => page.waitForURL("**/tickets"));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

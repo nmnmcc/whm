@@ -839,6 +839,9 @@
   :is(.md-checkbox-field__label, .md-radio-field__label, .md-switch-field__label) {
     overflow-wrap: anywhere;
   }
+  .md-radio-field__label > .group-hint {
+    display: block;
+  }
   .check > p,
   .switched-needs {
     padding-inline-start: 3rem;
@@ -1404,6 +1407,10 @@
     flex: 1 1 18rem;
     max-inline-size: 30rem;
   }
+  /* What is looked for is what the page is for. */
+  .filter-wide > .md-text-field {
+    max-inline-size: none;
+  }
   .search {
     display: flex;
     align-items: center;
@@ -1661,6 +1668,10 @@
   .list tbody th {
     min-inline-size: 8rem;
     font-weight: 500;
+  }
+  /* Where a name stands out, such as that of a ticket that waits for its reader, the others step back. */
+  .list:has(tbody th > strong) tbody th {
+    font-weight: 400;
   }
   .list tbody :is(a, button, label, .action) {
     position: relative;
@@ -2943,7 +2954,7 @@
   .foot a {
     color: inherit;
   }
-  .choices {
+  .others-choice {
     display: contents;
   }
   /* The question about scripts of other makers. The sheet leaves the space at its sides to what it holds. */

@@ -19,7 +19,9 @@ import { Page } from "#components/Page";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
 import { SignOut } from "#components/SignOut";
+import * as Unsent from "#components/Unsent";
 import { catalog, Words } from "#components/Words";
+import { actorIn } from "#domain/Access";
 import { CustomerVisit, Mode } from "#domain/Site";
 import type { Found } from "#domain/Translated";
 import { Confirm } from "#entrance/Confirm";
@@ -350,6 +352,11 @@ export const App = Component.provide(Frame, [
   Rights,
   Basket.Basket,
   Basket.layer,
+  {
+    provider: Unsent.Unsent,
+    props: ({ visit: { session } }) => ({ owner: session === null ? null : actorIn(session) }),
+  },
+  Unsent.layer,
   Address.layer,
   TellPaid.layer,
 ]);

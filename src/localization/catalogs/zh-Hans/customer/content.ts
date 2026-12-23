@@ -10,6 +10,7 @@ export const content: CustomerTexts["content"] = {
   },
   help: {
     search: "您在找什么？",
+    mostRead: "最多人阅读",
     empty: "暂无文章。",
     found: (search) => `“${search}”的搜索结果`,
     nothing: "未找到任何内容，换个关键词试试吧。",

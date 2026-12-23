@@ -38,6 +38,8 @@ At the end, readers say whether the article helped them. Staff see how often it 
 it helped. A reader counts once a day. These numbers can be changed under **Numbers**, for example for an article that came from
 elsewhere. While somebody writes the subject of a new ticket, wsctl shows the articles that may already have the answer.
 
+Once somebody can read at least ten articles, their help begins with the five that are read most, below the search.
+
 ## Pictures
 
 A text can show pictures that you have added under **Pictures**, or beside the article that you write. Put the cursor where the

@@ -6,8 +6,10 @@
  * It holds the page up, as every script does that is no module, so it is small and imports nothing, Effect included. All
  * of it is in a function, as its names would otherwise be those of the scripts of other makers too.
  */
-/* oxlint-disable effecttsgo/prefer-effect-array, effecttsgo/prefer-effect-string, unicorn/consistent-function-scoping -- It imports nothing, and has no names outside of its function. */
+/* oxlint-disable effecttsgo/global-date, effecttsgo/global-json, effecttsgo/prefer-effect-array, effecttsgo/prefer-effect-record, effecttsgo/prefer-effect-string, unicorn/consistent-function-scoping -- It imports nothing, and has no names outside of its function. */
 import type { cookieNames } from "#domain/Preferences";
+
+import type { InBrowser } from "./Unsent.ts";
 
 /** What the other scripts tell: that they begin to take the page over, that they have, or that they never will. */
 export type Signal = "wsctl:taking" | "wsctl:ready" | "wsctl:stuck";
@@ -21,6 +23,10 @@ export interface Marks {
 }
 export type Told = "held" | "stuck";
 
+/** Where the browser keeps what was written and not sent, and the attribute with which a form says what of it is its own. */
+export type UnsentKey = "wsctl-unsent";
+export type UnsentMark = "data-unsent";
+
 (() => {
   const cookie: (typeof cookieNames)["timeZone"] = "wsctl_time_zone";
   const zoneMark: Marks["timeZone"] = "wsctl-time-zone";
@@ -28,6 +34,8 @@ export type Told = "held" | "stuck";
   const taking: Signal = "wsctl:taking";
   const ready: Signal = "wsctl:ready";
   const stuck: Signal = "wsctl:stuck";
+  const unsentKey: UnsentKey = "wsctl-unsent";
+  const unsentMark: UnsentMark = "data-unsent";
 
   // Tells the server what time it is here, for whoever has not chosen a time zone.
   const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
@@ -83,6 +91,35 @@ export type Told = "held" | "stuck";
   };
   // The page may still be on its way when something is pressed, and what is told stands at its end.
   document.addEventListener("readystatechange", show, { once: true });
+
+  type Field = HTMLInputElement | HTMLTextAreaElement;
+  const isField = (value: unknown): value is Field =>
+    value instanceof HTMLInputElement || value instanceof HTMLTextAreaElement;
+  /** Lifts the label of a field in which something stands, as the library does it. Otherwise it lies over the text. */
+  const lift = (field: Field) => field.closest(".md-text-field")?.toggleAttribute("data-filled", field.value !== "");
+
+  /** Shows what was written on an earlier visit and not sent, so that nobody writes something else in its place unknowingly. */
+  const comeBack = () => {
+    const marked = [...document.querySelectorAll<HTMLFormElement>(`form[${unsentMark}]`)];
+    if (marked.length === 0) return;
+    try {
+      const drawer: InBrowser | null = JSON.parse(window.localStorage.getItem(unsentKey) ?? "null");
+      for (const { name, texts, until } of drawer?.forms ?? []) {
+        const form = marked.find((one) => one.getAttribute(unsentMark) === name);
+        if (form === undefined || until <= Date.now()) continue;
+        for (const [path, text] of Object.entries(texts)) {
+          const field = form.elements.namedItem(path);
+          if (!isField(field) || field.value !== field.defaultValue) continue;
+          field.value = text;
+          lift(field);
+        }
+      }
+    } catch {
+      // The browser keeps nothing for this site, or nothing that can be read.
+    }
+  };
+  document.addEventListener("readystatechange", comeBack, { once: true });
+
   const hold = (next: ReadonlyArray<Deed>) => {
     for (const { to } of held) to.removeAttribute("aria-busy");
     for (const { to } of next) to.setAttribute("aria-busy", "true");
@@ -109,7 +146,7 @@ export type Told = "held" | "stuck";
   };
 
   /** Fills a field in as somebody would. */
-  const refill = (field: HTMLInputElement | HTMLTextAreaElement): Deed => {
+  const refill = (field: Field): Deed => {
     const { value } = field;
     const files = field instanceof HTMLInputElement ? field.files : null;
     return deed(field, (there) => {
@@ -118,8 +155,7 @@ export type Told = "held" | "stuck";
         if (there === field || !(there instanceof HTMLInputElement)) return;
         there.files = files;
       } else {
-        if (!(there instanceof HTMLInputElement || there instanceof HTMLTextAreaElement) || there.value === value)
-          return;
+        if (!isField(there) || there.value === value) return;
         there.value = value;
       }
       for (const type of ["input", "change"]) there.dispatchEvent(new Event(type, { bubbles: true }));
@@ -129,7 +165,7 @@ export type Told = "held" | "stuck";
   /** What is unfolded, filled in or has the focus, which is all that a page can lose when it is taken over. */
   const noted = (): ReadonlyArray<Deed> => {
     const unfolded = document.querySelectorAll<HTMLElement>("#app details[open]");
-    const fields = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("#app :is(input, textarea)");
+    const fields = document.querySelectorAll<Field>("#app :is(input, textarea)");
     const focused = document.activeElement?.closest<HTMLElement>("#app *") ?? null;
     return [
       ...[...unfolded].map((part) => deed(part, (there) => there.setAttribute("open", ""))),
@@ -204,6 +240,7 @@ export type Told = "held" | "stuck";
     ({ isTrusted, target }) => {
       // The scripts repeat what was filled in when they take a field over, and then nobody has typed.
       if (!isTrusted) return;
+      if (isField(target)) lift(target);
       isBegun ||= target instanceof Element && target.closest("form:not([method=get])") !== null;
       hold(standing());
       // What is typed while the page is taken over is newer than what was noted.

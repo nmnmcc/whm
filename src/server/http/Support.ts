@@ -17,7 +17,8 @@ import { download, keeping, uploadsOf } from "./Files.ts";
 
 export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => readOwn(Support.list(query.before)),
+    list: ({ query }) => readOwn(Support.list(query)),
+    counts: ({ query }) => readOwn(Support.ownCounts(query)),
     open: ({ payload }) => keeping(payload, (input, files) => changeOwn(Support.open(input, files)), "attachments"),
     get: ({ params }) => readOwn(Support.asCustomer(Support.view(params.number))),
     reply: ({ params, payload }) =>
@@ -29,6 +30,7 @@ export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
     rate: ({ params, payload }) =>
       changeOwn(Support.asCustomer(Support.rate(params.number, params.replyId, payload.rating))),
     fill: ({ params, payload }) => changeOwn(Support.asCustomer(Support.fill(params.number, payload))),
+    share: ({ params, payload }) => changeOwn(Support.asCustomer(Filing.share(params.number, payload))),
     close: ({ params }) => changeOwn(Support.asCustomer(Support.close(params.number))),
     judge: ({ params, payload }) => changeOwn(Support.asCustomer(Support.judge(params.number, payload))),
     download: ({ params }) =>

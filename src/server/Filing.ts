@@ -9,10 +9,12 @@ import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { AdminId, TicketId, TicketReplyId } from "#domain/Ids";
 import type {
+  CopiesInput,
   TicketRemoval,
   TicketEditInput,
   TicketMerger,
   TicketOwner,
+  TicketNumber,
   TicketsHandling,
   TicketSplit,
 } from "#domain/Support";
@@ -36,6 +38,7 @@ import {
   ownerOf,
   record,
   referenceOf,
+  Requester,
   seenBy,
   settle,
   state as stateShown,
@@ -145,6 +148,13 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ..
     }),
     seen,
   );
+});
+
+/** Says who else gets the answers in one's own ticket. They hear nothing before staff have written. */
+export const share = Effect.fn("Filing.share")(function* (number: TicketNumber, { copies }: CopiesInput) {
+  const { find } = yield* Requester;
+  const ticket = yield* find(number);
+  yield* changing(ticket, update(ticket.id, { copies }));
 });
 
 /**

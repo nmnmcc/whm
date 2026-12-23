@@ -131,10 +131,14 @@ export const Waiting = Html.component({
         line(
           "mark_chat_unread",
           own.tickets(format.count(tickets.count)),
-          named(tickets, CustomerRoute.Tickets.href(), ({ lastReplyAt, number, subject }) => [
-            link(subject, CustomerRoute.Ticket.href({ params: { number } })),
-            aside(format.instant(lastReplyAt)),
-          ]),
+          named(
+            tickets,
+            CustomerRoute.Tickets.href({ search: { turn: "yours" } }),
+            ({ lastReplyAt, number, subject }) => [
+              link(subject, CustomerRoute.Ticket.href({ params: { number } })),
+              aside(format.instant(lastReplyAt)),
+            ],
+          ),
           Option.match(onlyOf(tickets), {
             onNone: () => ({ label: home.allTickets, href: CustomerRoute.Tickets.href() }),
             onSome: ({ number }) => ({ label: own.read, href: CustomerRoute.Ticket.href({ params: { number } }) }),

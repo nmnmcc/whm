@@ -278,6 +278,7 @@ export const common: Common = {
     quote: "引用",
     preview: "預覽",
     quoteFrom: "引用訊息",
+    kept: "在您傳送之前，瀏覽器會保留這段文字。",
   },
   change: {
     cycle: "付款週期",

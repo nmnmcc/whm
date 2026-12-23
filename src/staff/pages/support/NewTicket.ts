@@ -15,7 +15,7 @@ import { Words } from "#components/Words";
 import { questionOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
-import { askedBy, GuestTicketInput, MadeTicket, TicketInput } from "#domain/Support";
+import { askedBy, MadeTicket, TicketForGuestInput, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
@@ -28,7 +28,7 @@ import { cannedIn, ListCannedReplies, ListDepartments, ListPlaceholders, placeho
 import { ServicesOf } from "./ServicesOf.ts";
 
 const packForCustomer = packing(TicketInput);
-const packForGuest = packing(GuestTicketInput);
+const packForGuest = packing(TicketForGuestInput);
 
 class OpenTicketFor extends UiHttpApi.CommandService<OpenTicketFor>()("staff/OpenTicketFor", {
   ...commands,
@@ -41,11 +41,11 @@ class OpenTicketForGuest extends UiHttpApi.CommandService<OpenTicketForGuest>()(
   ...commands,
   group: "staffTickets",
   endpoint: "openForGuest",
-  args: { input: GuestTicketInput, files: Files },
+  args: { input: TicketForGuestInput, files: Files },
   request: ({ files, input }) => ({ payload: packForGuest(input, files) }),
 }) {}
 
-const { email, language, name } = GuestTicketInput.fields;
+const { email, language, name } = TicketForGuestInput.fields;
 const { serviceId, ...question } = TicketInput.fields;
 
 const Opening = withQuestions({

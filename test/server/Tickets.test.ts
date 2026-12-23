@@ -56,7 +56,6 @@ const guest = (departmentId: DepartmentId) => ({
   departmentId,
   subject: "Hosting",
   message: "How much is it?",
-  priority: "low",
   name: "Grace Hopper",
   email: "grace@example.org",
   language: "en",

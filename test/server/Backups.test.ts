@@ -125,7 +125,6 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
           subject: "Hosting",
           message: "How much is it?",
           answers: {},
-          priority: "low",
         },
         [upload("a.txt", "kept on the machine")],
       );

@@ -330,6 +330,10 @@ const entryOf = (language: Language) =>
       ({ id, title }: Pick<typeof articles.$inferSelect, "id" | "title">): ArticleEntry => ({ id, title: read(title) }),
   );
 
+/** Whether an article is in one of these sections and for a reader. */
+const isFor = (reader: Reader, sections: ReadonlyArray<CategoryId>) =>
+  and(inArray(articles.readers, audiences(reader)), inArray(articles.categoryId, [...sections]));
+
 /** What has the words that a reader looks for, in any language, the best first, or the articles that have a tag. */
 export const search = Effect.fn("Content.search")(function* ({ search: wanted = "", tag }: HelpFilter, reader: Reader) {
   const { read } = yield* Database;
@@ -341,8 +345,7 @@ export const search = Effect.fn("Content.search")(function* ({ search: wanted = 
     .from(articles)
     .where(
       and(
-        inArray(articles.readers, audiences(reader)),
-        inArray(articles.categoryId, sections),
+        isFor(reader, sections),
         tag === undefined ? undefined : sql`${articles.tags} ? ${tag}`,
         Option.getOrUndefined(Option.map(match, Struct.get("where"))),
       ),
@@ -369,10 +372,35 @@ export const tags = Effect.fn("Content.tags")(function* (reader: Reader) {
     .select({ tag, articles: count() })
     .from(articles)
     .crossJoin(sql`lateral jsonb_array_elements_text(${articles.tags}) as tag`)
-    .where(and(inArray(articles.readers, audiences(reader)), inArray(articles.categoryId, sections)))
+    .where(isFor(reader, sections))
     .groupBy(tag)
     .orderBy(desc(count()), tag)
     .limit(mostTags);
+});
+
+/** Fewer articles than these are all seen at a glance. */
+const many = 10;
+const few = 5;
+
+/** The articles that are read the most, if a reader sees so many that they need a place to begin. */
+export const mostRead = Effect.fn("Content.mostRead")(function* (reader: Reader) {
+  const { read } = yield* Database;
+  const sections = Array.map(yield* shownSections(reader), Struct.get("id"));
+  const found = yield* read
+    .select({
+      id: articles.id,
+      title: articles.title,
+      views: articles.views,
+      isAmongMany: sql<boolean>`count(*) over () >= ${many}`,
+    })
+    .from(articles)
+    .where(isFor(reader, sections))
+    .orderBy(desc(articles.views), articles.id)
+    .limit(few);
+  return Array.map(
+    Array.filter(found, ({ isAmongMany, views }) => isAmongMany && views > 0),
+    yield* entryOf(reader.language),
+  );
 });
 
 const mostRelated = 5;
@@ -389,14 +417,7 @@ const relatedTo = Effect.fnUntraced(function* (
   const found = yield* read
     .select({ id: articles.id, title: articles.title })
     .from(articles)
-    .where(
-      and(
-        ne(articles.id, id),
-        sql`${shared} > 0`,
-        inArray(articles.readers, audiences(reader)),
-        inArray(articles.categoryId, sections),
-      ),
-    )
+    .where(and(ne(articles.id, id), sql`${shared} > 0`, isFor(reader, sections)))
     .orderBy(desc(shared), desc(articles.views), articles.id)
     .limit(mostRelated);
   return Array.map(found, yield* entryOf(reader.language));

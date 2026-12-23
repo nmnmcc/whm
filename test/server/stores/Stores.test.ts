@@ -63,7 +63,6 @@ const asking = Effect.map(
         departmentId,
         subject: "Help",
         message: "Please",
-        priority: "low",
         answers: {},
       },
       [upload("a.txt", text)],

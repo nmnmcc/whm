@@ -39,7 +39,7 @@ export const Find = <M>(
   { address, label, sought }: { readonly address: string; readonly label: string; readonly sought: string },
 ) =>
   h.form
-    .class("filter")
+    .class("filter filter-wide")
     .attrs({ method: "get", action: address, role: "search" })
     .children(
       SearchField(h, { key: sought, props: { label, asked: sought } }),

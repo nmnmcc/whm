@@ -19,8 +19,8 @@ import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetService } from "./GetService.ts";
 import { ChangeService, OptionsForm } from "./OptionsForm.ts";
-import { GetService } from "./Service.ts";
 
 class ListChanges extends UiHttpApi.QueryService<ListChanges>()("customer/ListChanges", {
   ...queries,
