@@ -6,7 +6,7 @@ import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
-import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PatchAddress } from "#components/Searching";
@@ -93,6 +93,7 @@ export const Orders = Html.component({
       const isQueue = search.status === "pending";
       const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filter, ["before", "order", "status"])));
 
+      const sorting = OrderSequence.sorting(filter);
       const filters = Loaded(h, words, h.queries.labels, (labels) =>
         Filter(
           h,
@@ -116,6 +117,7 @@ export const Orders = Html.component({
               value: search.labelId,
               options: Array.map(labels, ({ id, name }) => ({ value: id, label: name })),
             }),
+          FilterOrder(sorting, { customer: titles.Customer, placed: own.orderedOn, total: document.total }),
         ),
       );
 
@@ -161,7 +163,7 @@ export const Orders = Html.component({
       const shared = {
         label: titles.Orders,
         name: ({ number }: StaffOrderEntry) => number,
-        sorting: OrderSequence.sorting(filter),
+        sorting,
         first: { name: titles.Order },
         empty: isQueue && !isNarrowed ? own.orders.allDone : common.notFound,
       };

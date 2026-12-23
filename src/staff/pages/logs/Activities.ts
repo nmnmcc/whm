@@ -7,6 +7,7 @@ import { Filter, FilterChoice } from "#components/Filter";
 import type { IconName } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
@@ -86,7 +87,7 @@ export const Activities = Html.component({
         props: { title: texts.titles.Activities },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            page.title(h.h1),
+            Head(h, { title: page.title(h.h1) }),
             h.div.class("stack").children(
               visit.sees("Admins") ? Loaded(h, words, h.queries.admins, by) : by([]),
               part !== undefined && h.p(part, " ", h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll)),

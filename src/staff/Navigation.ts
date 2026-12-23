@@ -2,8 +2,8 @@
 import { Array, Option, pipe, Schema, String } from "effect";
 
 import type { IconName } from "#components/Icon";
-import { above, type WaysOn, wordsIn } from "#components/Missing";
-import type * as Placing from "#components/Place";
+import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing";
+import type { Shared, Step } from "#components/Place";
 import { CustomerRoute } from "#customer/routes";
 import type { StaffSession } from "#domain/Access";
 import { grants } from "#domain/Permission";
@@ -497,39 +497,44 @@ export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Her
   );
 };
 
-/** What stands above and beside a page. */
-export const placeOf = (texts: StaffTexts, here: Here | null, route: StaffRoute): Placing.Place => {
-  if (here === null) return { above: [], beside: [], name: "" };
+/** Whether a page has a link in the menu, or beside one that has. */
+const isListed = ({ page: one }: Here, path: string) => Array.some([one, ...one.beside], ({ href }) => href() === path);
+
+/** The pages above one that is not in the menu itself. */
+export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): ReadonlyArray<Step> => {
   const path = StaffRoute.printPath(route);
+  if (here === null || isListed(here, path)) return [];
   const { area, page: one } = here;
-  const isListed = Array.some([one, ...one.beside], ({ href }) => href() === path);
   const near = Option.getOrElse(
     Array.findFirst(one.beside, (each) => currentFor(each, path) !== undefined),
     () => one,
   );
   const group = area === "setup" ? setupOf(route, path) : Option.none();
-  const parents = isListed
-    ? []
-    : [
-        ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
-        { label: texts.titles[near.tag], href: near.href() },
-        ...Array.map(Option.toArray(group), ({ group: name }) => ({
-          label: texts.setup.hub.groups[name],
-          href: `${StaffRoute.Setup.href()}#${name}`,
-        })),
-      ];
-  return {
-    // An area is often called like its first page.
-    above: Array.dedupeWith(parents, (first, second) => first.label === second.label),
-    beside: isListed
-      ? Array.map(one.beside, ({ href, tag }) => ({
+  const parents = [
+    ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
+    { label: texts.titles[near.tag], href: near.href() },
+    ...Array.map(Option.toArray(group), ({ group: name }) => ({
+      label: texts.setup.hub.groups[name],
+      href: `${StaffRoute.Setup.href()}#${name}`,
+    })),
+  ];
+  // An area is often called like its first page.
+  return Array.dedupeWith(parents, (first, second) => first.label === second.label);
+};
+
+/** The place of the menu that a page shares with others. */
+export const sharedBy = (texts: StaffTexts, here: Here | null, route: StaffRoute): Shared | null => {
+  const path = StaffRoute.printPath(route);
+  return here === null || here.page.beside.length < 2 || !isListed(here, path)
+    ? null
+    : {
+        name: pageName(texts, here.page),
+        pages: Array.map(here.page.beside, ({ href, tag }) => ({
           label: texts.titles[tag],
           href: href(),
           isCurrent: href() === path,
-        }))
-      : [],
-    name: pageName(texts, one),
-  };
+        })),
+      };
 };
 
 /** Where to go on from a page that is missing: to the list in which it would be, and to what finds everything. */
@@ -549,7 +554,7 @@ export const waysOn = (
     };
   }
   const path = StaffRoute.printPath(route);
-  const near = above(
+  const near = nearestAbove(
     [
       ...Array.flatMap(sectionsFor(session, site), ({ icon, pages: open }) =>
         Array.flatMap(open, (one) => Array.map([one, ...one.beside], (each) => ({ ...each, icon }))),

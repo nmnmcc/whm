@@ -10,6 +10,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Outcome, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { Addressee as Someone } from "#domain/Job";
@@ -449,7 +450,7 @@ export const Mailings = Html.component({
         props: { title: texts.titles.Mailings },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            page.title(h.h1),
+            Head(h, { title: page.title(h.h1) }),
             h.div.attr("role", "status").children(
               sent !== null &&
                 h.div.class("notice notice-good stack").children(

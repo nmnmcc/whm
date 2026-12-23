@@ -6,6 +6,7 @@ import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { TestHost } from "effect/ui/testing";
 
 import { Heading } from "#components/Editing";
+import { Around } from "#components/Place";
 import { Rights } from "#components/Rights";
 import { Empty } from "#components/Show";
 
@@ -19,7 +20,7 @@ const EmptyPage = Component.provide(
     update: ($) => $.model,
     view: (h) => h.main(Heading(h, h.h1("Labels"), add), Empty(h, { text: "There is none.", add })),
   }),
-  [Rights],
+  [Rights, Around],
 );
 
 layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })("A list without entries", (test) => {

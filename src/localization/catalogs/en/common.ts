@@ -148,6 +148,12 @@ export const common = {
   clear: "Clear",
   clearAll: "Clear filters",
   filter: "Filters",
+  /** By what a list is in order, where its columns have no heads to press. */
+  order: {
+    label: "Sort by",
+    ascending: (name: string) => `${name}, ascending`,
+    descending: (name: string) => `${name}, descending`,
+  },
   otherLanguages: "Other languages",
   pages: "Pages of this list",
   newest: "Newest",

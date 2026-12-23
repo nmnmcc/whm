@@ -1,8 +1,8 @@
 /** What was asked for, or why it is not there. */
 import { Option, Schema, type Scope } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { type Component, Router, type View } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { type Component, Head, Router, type View } from "effect/ui";
+import { Html, HtmlHead } from "effect/ui/html";
 
 import { Forbidden, NotFound } from "#domain/Errors";
 import type { SharedMessages } from "#localization/Messages";
@@ -71,22 +71,27 @@ const StandIn = Html.component({
   init: () => null,
   update: ($) => $.model,
   subscriptions: ({ props: { hasFailed } }) => [!hasFailed && Router.unsettled],
+  head: ({
+    props: {
+      hasFailed,
+      messages: { common },
+    },
+  }) => [
+    Head.title(hasFailed ? common.failure.title : common.loading),
+    HtmlHead.meta({ name: "robots", content: "noindex" }),
+  ],
   view: (h) => {
     const { address, hasFailed, messages } = h.props;
-    const { failure, loading, retry } = messages.common;
-    return Page(h, {
-      props: { title: hasFailed ? failure.title : loading, isPrivate: true },
-      view: (page) =>
-        hasFailed
-          ? h.section
-              .class("stack")
-              .children(
-                page.title(h.h1),
-                h.p(failure.broken),
-                h.div(LinkButton(h, { label: retry, icon: "renew", href: address }).attr("rel", "external")),
-              )
-          : Arriving(h, h.props),
-    });
+    const { failure, retry } = messages.common;
+    return hasFailed
+      ? h.section
+          .class("stack")
+          .children(
+            h.h1(failure.title),
+            h.p(failure.broken),
+            h.div(LinkButton(h, { label: retry, icon: "renew", href: address }).attr("rel", "external")),
+          )
+      : Arriving(h, h.props);
   },
 });
 

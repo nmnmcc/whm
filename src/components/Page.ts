@@ -1,7 +1,13 @@
-/** One page, with its title in the window and above the content. */
+/**
+ * One page, with its title in the window and above the content. Those that
+ * share a place in the menu are called together above the content, and one by
+ * one in the window and in the row of names below that.
+ */
 import { Schema } from "effect";
 import { Head } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
+
+import { Around } from "./Place.ts";
 
 export const Page = Html.component({
   name: "Page",
@@ -17,6 +23,7 @@ export const Page = Html.component({
   }),
   model: Schema.Null,
   message: Schema.Never,
+  reads: { shared: Around },
 }).make({
   init: () => null,
   update: ($) => $.model,
@@ -26,5 +33,5 @@ export const Page = Html.component({
     ...(isPrivate === true ? [HtmlHead.meta({ name: "robots", content: "noindex" })] : []),
     ...(about === undefined ? [] : [HtmlHead.jsonLd({ "@context": "https://schema.org", ...about })]),
   ],
-  parts: (p) => ({ title: p.part("h1", (b) => b.children(p.props.title)) }),
+  parts: (p) => ({ title: p.part("h1", (b) => b.children(p.reads.shared?.name ?? p.props.title)) }),
 });

@@ -137,6 +137,11 @@ export const common: Common = {
   clear: "消去",
   clearAll: "絞り込みを解除",
   filter: "絞り込み",
+  order: {
+    label: "並べ替え",
+    ascending: (name) => `${name}（昇順）`,
+    descending: (name) => `${name}（降順）`,
+  },
   otherLanguages: "ほかの言語",
   pages: "一覧のページ",
   newest: "最新",

@@ -176,7 +176,7 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
   and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
   with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
   shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
-- **To-do** is what has to be done, until when and by whom. Whoever is given something gets a mail. wsctl adds what it
+- **To-do list** is what has to be done, until when and by whom. Whoever is given something gets a mail. wsctl adds what it
   cannot do about a domain, and takes it off the list once the domain says that it is done. A program can add one about any
   record, such as a customer, a service or a ticket, and divide it into steps. Whoever may not see such records finds it only
   if it was given to them.
