@@ -1,4 +1,6 @@
+import { Array, Record } from "effect";
 import { configDefaults, defineConfig } from "vitest/config";
+import { BaseSequencer, type TestSpecification } from "vitest/node";
 
 const shared = {
   sequence: { concurrent: false },
@@ -7,8 +9,20 @@ const shared = {
   hookTimeout: 60_000,
 };
 
+/**
+ * How CI spreads the files over its machines: those of each project by themselves. A file with a browser takes minutes and
+ * the others take seconds, so one machine would get several of them by chance and all others would wait for it.
+ */
+class Spread extends BaseSequencer {
+  override shard(files: TestSpecification[]) {
+    const projects = Record.values(Array.groupBy(files, ({ project }) => project.name));
+    return Promise.all(Array.map(projects, (ofProject) => super.shard(ofProject))).then(Array.flatten);
+  }
+}
+
 export default defineConfig({
   test: {
+    sequence: { sequencer: Spread },
     // Once, before the first test of any project.
     globalSetup: ["test/support/template.ts"],
     projects: [
