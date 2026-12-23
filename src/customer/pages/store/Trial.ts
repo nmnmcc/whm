@@ -13,13 +13,13 @@ import { Refused } from "#domain/Errors";
 import { Look } from "#domain/Store";
 import { extensionOf } from "#domain/Text";
 
-import { Change, renewedOf } from "../../Basket.ts";
+import { Change } from "../../Basket.ts";
 import { CustomerClient } from "../../Client.ts";
 
-const { domains, items, renewals } = Change.cases.Added.fields;
+const { domains, items } = Change.cases.Added.fields;
 
 /** What is to be put into the cart. */
-export const Wanted = Schema.Struct({ items, domains, renewals });
+export const Wanted = Schema.Struct({ items, domains });
 export type Wanted = typeof Wanted.Type;
 
 export class Trial extends Command.Service<Trial>()("customer/Trial", {
@@ -52,7 +52,7 @@ export class Trial extends Command.Service<Trial>()("customer/Trial", {
             payload: {
               products,
               domains: wanted.domains,
-              renewals: renewedOf(wanted.renewals),
+              renewals: [],
               renewedServices: [],
               promotion: null,
             },

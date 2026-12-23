@@ -15,9 +15,11 @@ export const renewals: CustomerTexts["renewals"] = {
   total: "Total",
   form: {
     title: (name: string) => `Renovar ${name}`,
+    several: (count: string) => `Renovar ${count} produtos`,
     until: "Pago até",
     otherWay: "Pagar de outra forma",
     tooEarly: "Não renovável hoje",
+    invoiced: "Fatura ainda não paga",
     renewed: (name: string) => `${name} renovado`,
     invoice: "Fatura",
   },

@@ -8,8 +8,7 @@ import { KeyValueStore } from "effect/persistence";
 import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import { CartProduct, CartRenewal, KeptDomain, saidLast } from "#domain/Cart";
-import { DomainId } from "#domain/Ids";
+import { CartProduct, KeptDomain, saidLast } from "#domain/Cart";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
 import { FoundText } from "#domain/Translated";
@@ -28,10 +27,6 @@ export const Item = Schema.Struct({
   name: FoundText,
 });
 export type Item = typeof Item.Type;
-
-/** A domain of the customer that is renewed. The cart can name it also when nobody is signed in. */
-export const Renewal = Schema.Struct({ ...CartRenewal.fields, name: HostName });
-export type Renewal = typeof Renewal.Type;
 
 /** Who brought the customer. After a while it does not count any more. */
 const Referral = Schema.Struct({ code: Line, until: Schema.DateTimeUtc });
@@ -56,7 +51,6 @@ const fitting = <A, I>(entry: Schema.Codec<A, I>) =>
 export const Contents = Schema.Struct({
   items: fitting(Item),
   domains: fitting(KeptDomain),
-  renewals: fitting(Renewal),
   promotion: fittingOrNone(PromotionCode),
   referral: fittingOrNone(Referral),
 });
@@ -65,17 +59,15 @@ export type Contents = typeof Contents.Type;
 export const empty: Contents = {
   items: [],
   domains: [],
-  renewals: [],
   promotion: null,
   referral: null,
 };
 
 export const Change = UiSchema.TaggedEnum({
   /** Something was put in, or a domain that is in already was changed. */
-  Added: { items: Schema.Array(Item), domains: Schema.Array(KeptDomain), renewals: Schema.Array(Renewal) },
+  Added: { items: Schema.Array(Item), domains: Schema.Array(KeptDomain) },
   ItemRemoved: { item: Item },
   DomainRemoved: { name: HostName },
-  RenewalRemoved: { domainId: DomainId },
   PromotionChosen: { promotion: Schema.NullOr(PromotionCode) },
   Referred: { referral: Referral },
   Ordered: {},
@@ -94,11 +86,10 @@ const withDomain = <A extends { readonly name: HostName }>(domains: ReadonlyArra
 
 export const changed = (contents: Contents, change: Change): Contents =>
   Change.match(change, {
-    Added: ({ domains, items, renewals }) => ({
+    Added: ({ domains, items }) => ({
       ...contents,
       items: [...contents.items, ...items],
       domains: Array.reduce(domains, contents.domains, withDomain),
-      renewals: Array.reduce(renewals, contents.renewals, withDomain),
     }),
     // Of several that are the same, only one goes.
     ItemRemoved: ({ item }) => ({
@@ -111,10 +102,6 @@ export const changed = (contents: Contents, change: Change): Contents =>
     DomainRemoved: ({ name }) => ({
       ...contents,
       domains: Array.filter(contents.domains, (domain) => domain.name !== name),
-    }),
-    RenewalRemoved: ({ domainId }) => ({
-      ...contents,
-      renewals: Array.filter(contents.renewals, (renewal) => renewal.domainId !== domainId),
     }),
     PromotionChosen: ({ promotion }) => ({ ...contents, promotion }),
     Referred: ({ referral }) => ({ ...contents, referral }),
@@ -185,9 +172,4 @@ export const layer = Keep.layer;
 /** The message with which a page changes the basket: `$.send(Basket, changing(…))`. */
 export const changing = (change: Change) => Message.Changed({ change });
 
-/** The renewals as they are ordered. */
-export const renewedOf = (renewals: ReadonlyArray<Renewal>): ReadonlyArray<CartRenewal> =>
-  Array.map(renewals, Struct.omit(["name"]));
-
-export const countOf = ({ domains, items, renewals }: Contents): number =>
-  items.length + domains.length + renewals.length;
+export const countOf = ({ domains, items }: Contents): number => items.length + domains.length;

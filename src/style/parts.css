@@ -1084,7 +1084,8 @@ div.empty {
   padding-block-start: var(--gap-s);
 }
 @media (width < 600px) {
-  .front .finish {
+  .front .finish,
+  .front .finish > .action {
     display: grid;
   }
 }

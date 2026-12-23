@@ -3,19 +3,9 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const domains: CustomerTexts["domains"] = {
   list: {
-    domain: "網域",
     status: "狀態",
     expires: "註冊至",
-    renewal: "續費",
-    automatic: "自動",
-    ends: "不續費",
-    price: "價格",
     find: "尋找網域",
-    empty: "沒有網域",
-    all: "全部勾選",
-    renew: "續費",
-    renewed: "已加入購物車",
-    unrenewable: (names: string) => `今天無法續費：${names}`,
   },
   years: (n: Count) => `${n.text} 年`,
   domain: {

@@ -3,19 +3,9 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const domains: CustomerTexts["domains"] = {
   list: {
-    domain: "ドメイン",
     status: "状態",
     expires: "登録期限",
-    renewal: "更新",
-    automatic: "自動",
-    ends: "更新しない",
-    price: "料金",
     find: "ドメインを検索",
-    empty: "ドメインはありません",
-    all: "すべてチェック",
-    renew: "更新",
-    renewed: "カートに追加しました",
-    unrenewable: (names: string) => `本日更新できません：${names}`,
   },
   years: (n: Count) => `${n.text} 年`,
   domain: {

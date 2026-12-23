@@ -399,18 +399,16 @@ const endingBefore = (day: CalendarDate.CalendarDate) => ({
   ],
 });
 
-const select = Effect.fnUntraced(function* ({
-  before,
-  customerId,
-  endsBefore,
-  orderId,
-  search,
-  status,
-}: StaffDomainFilter) {
+interface Wanted extends StaffDomainFilter {
+  /** Only these, whichever part of the list they are in. */
+  readonly ids?: ReadonlyArray<DomainId>;
+}
+
+const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, ids, orderId, search, status }: Wanted) {
   const { read } = yield* Database;
   return yield* read.query.domains.findMany({
     where: {
-      id: after(before),
+      id: ids === undefined ? after(before) : { in: [...ids] },
       customerId: given(customerId),
       orderId: given(orderId),
       status: given(status),
@@ -462,12 +460,19 @@ export const staffList = Effect.fn("Domains.staffList")(function* (filter: Staff
   return pageOf(yield* entriesOf(yield* select(filter), DomainAction.literals));
 });
 
-/** The domains of the account, the newest first. */
-export const list = Effect.fn("Domains.list")(function* (filter: DomainFilter) {
+const ownEntries = Effect.fnUntraced(function* (wanted: Wanted) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  const entries = yield* entriesOf(yield* select({ ...filter, customerId: customer.id }), forCustomers(settings));
-  return pageOf(Array.map(entries, Struct.omit(["customer", "registrar"])));
+  const entries = yield* entriesOf(yield* select({ ...wanted, customerId: customer.id }), forCustomers(settings));
+  return Array.map(entries, Struct.omit(["customer", "registrar", "gateway"]));
+});
+
+/** The domains of the account, the newest first. */
+export const list = (filter: DomainFilter) => Effect.map(ownEntries(filter), pageOf);
+
+/** Some domains of the account, not more than fit into a part of a list. */
+export const those = Effect.fn("Domains.those")(function* (ids: ReadonlyArray<DomainId>) {
+  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* ownEntries({ ids });
 });
 
 const details = Effect.fnUntraced(function* (

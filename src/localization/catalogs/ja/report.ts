@@ -120,6 +120,7 @@ export const report: Messages["report"] = {
     customers: "顧客数",
     live: "継続中",
     ended: "終了",
+    endedOn: "終了日",
     averageMonths: "平均月数",
     medianMonths: "月数の中央値",
     services: "有効なサービス数",

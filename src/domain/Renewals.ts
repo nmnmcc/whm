@@ -7,6 +7,7 @@ import { BillableId, DomainId, ServiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { KeptMethod } from "./Payments.ts";
 import { DomainName, InvoiceName, ServiceName } from "./Reference.ts";
+import { some } from "./Several.ts";
 import { HostName } from "./Text.ts";
 
 const next = {
@@ -105,6 +106,6 @@ export const OutlookFilter = Schema.Struct({
 });
 export type OutlookFilter = typeof OutlookFilter.Type;
 
-/** Asks about one service with its add-ons, or about all. */
-export const RenewalFilter = Schema.Struct({ service: Schema.optionalKey(ServiceId) });
+/** Asks about some services with their add-ons, or about all. */
+export const RenewalFilter = Schema.Struct({ services: Schema.optionalKey(some(ServiceId)) });
 export type RenewalFilter = typeof RenewalFilter.Type;

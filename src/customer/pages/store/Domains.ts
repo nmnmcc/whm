@@ -364,7 +364,7 @@ export const TermFields = <M, Whole extends object>(
 export const DomainForm = Form.about("DomainForm", Look, {
   input: KeptDomain,
   command: Trial,
-  args: (domain, look) => ({ wanted: { items: [], domains: [domain], renewals: [] }, look }),
+  args: (domain, look) => ({ wanted: { items: [], domains: [domain] }, look }),
   isFleeting: true,
 });
 

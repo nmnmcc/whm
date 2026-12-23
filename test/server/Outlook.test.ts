@@ -2,12 +2,10 @@ import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 
-import type { CustomerSession } from "#domain/Access";
 import { CalendarDate } from "#domain/CalendarDate";
-import { ContactId, type CustomerId, type DomainId, type ServiceId, UserId } from "#domain/Ids";
+import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { Outlook as OutlookView, type OutlookFilter } from "#domain/Renewals";
-import { CurrencyCode, Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
@@ -22,31 +20,12 @@ import * as World from "../support/world.ts";
 /** Refuses what has more in it than its schema tells. */
 const exact = { onExcessProperty: "error" } as const;
 
-/** Someone in an account who may do only this. */
-const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPermission>): CustomerSession => ({
-  id,
-  name: "Ada Lovelace",
-  email: Email.make("ada@example.com"),
-  as: {
-    _tag: "Contact",
-    id: ContactId.make("0199a0b2-0000-7000-8000-000000000001"),
-    userId: UserId.make("0199a0b2-0000-7000-8000-000000000002"),
-    name: "Grace",
-  },
-  permissions,
-  currency: CurrencyCode.make("USD"),
-  language: "en",
-  region: null,
-  timeZone: null,
-  gateway: null,
-});
-
 const outlookOf = (
   id: CustomerId,
   permissions: ReadonlyArray<ContactPermission> = ContactPermission.literals,
   filter: OutlookFilter = {},
 ) =>
-  inquiry(ofAccount(id)(Outlook.view(contactOf(id, permissions), filter))).pipe(
+  inquiry(ofAccount(id)(Outlook.view(World.contactOf(id, permissions), filter))).pipe(
     Effect.tap(Schema.decodeEffect(Schema.toType(OutlookView), exact)),
   );
 
@@ -227,7 +206,9 @@ layer(World.layer, { buildPerTest: true })("What is paid for again and again", (
   test.effect("is a file for a spreadsheet as well, with a row for each", () =>
     Effect.gen(function* () {
       const { id } = yield* start;
-      const { content, name } = yield* inquiry(ofAccount(id)(Outlook.file(contactOf(id, ContactPermission.literals))));
+      const { content, name } = yield* inquiry(
+        ofAccount(id)(Outlook.file(World.contactOf(id, ContactPermission.literals))),
+      );
       assert.strictEqual(name, "renewals-2025-01-15.csv");
       const written = yield* Stream.mkString(Stream.decodeText(content));
       const [titles, row, ...rest] = Array.filter(String.split(/\r?\n/)(written), String.isNonEmpty);

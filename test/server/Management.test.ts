@@ -320,7 +320,7 @@ describe("Domains at their registrar", () => {
       }),
     );
 
-    test.effect("go into the cart with the shortest renewal of each that can be renewed today", () =>
+    test.effect("are asked about together, of which those that can be renewed are told", () =>
       Effect.gen(function* () {
         const { customer, ids } = yield* two;
         yield* operation(
@@ -331,10 +331,10 @@ describe("Domains at their registrar", () => {
               .where(eq(tables.domains.name, HostName.make("two.com"))),
           ),
         );
-        const choices = yield* inquiry(ofAccount(customer.id)(Renewals.shortest(ids)));
+        const { entries } = yield* World.onAccount(customer.id, Renewals.renewable({ domains: ids }));
         assert.deepStrictEqual(
-          Array.map(choices, ({ name: domain, years }) => `${domain} ${years}`),
-          ["one.com 1", "two.com null"],
+          Array.map(entries, ({ name: domain, offers }) => `${domain} ${offers[0]?.years}`),
+          ["one.com 1"],
         );
       }),
     );

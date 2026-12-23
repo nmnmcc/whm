@@ -588,7 +588,7 @@ type Listed = Pick<Service, keyof typeof ofEntry.columns> &
   Parameters<typeof itemTaxable>[0];
 
 /** The first day that is not paid for, if it will ever be due. */
-const nextPayment = (service: Dates & Pick<Service, "status">) => {
+export const nextPayment = (service: Dates & Pick<Service, "status">) => {
   const { endsOn, nextDue, status } = service;
   const isOver = Predicate.isNotNull(nextDue) && Predicate.isNotNull(endsOn) && nextDue >= endsOn;
   return isBilledService(status) && !isPaidInFull(service) && !isOver ? nextDue : null;

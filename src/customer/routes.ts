@@ -1,5 +1,5 @@
 /** The pages for customers and visitors. Every link is printed from here, so that none leads to nowhere. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
 import { AnnouncementFilter } from "#domain/Content";
@@ -7,7 +7,7 @@ import { CorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { Given } from "#domain/CustomFields";
-import { DomainFilter, DomainPart } from "#domain/Domains";
+import { DomainPart } from "#domain/Domains";
 import {
   AnnouncementId,
   ArticleId,
@@ -28,9 +28,9 @@ import {
 import { InvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
 import { OrderFilter } from "#domain/Orders";
+import { OwnProductFilter } from "#domain/OwnProducts";
 import { PayMethodsSearch, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
-import { ServiceFilter } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
 import { OwnTicketFilter, TicketNumber } from "#domain/Support";
@@ -66,6 +66,12 @@ export type SecurityPart = typeof SecurityPart.Type;
 /** The forms of a service, which stand in front of its page. */
 const ServiceForm = Schema.Literals(["password", "mailbox", "cancel"]);
 export type ServiceForm = typeof ServiceForm.Type;
+
+/** What a list of products shows of its part, and the form for those that are ticked, which stands in front of it. */
+const productSearch = {
+  ...Struct.omit(OwnProductFilter.fields, ["part"]),
+  form: Schema.optionalKey(Schema.Literal("domains")),
+};
 
 export const CustomerRoute = Route.union({
   Home: Route.make("/"),
@@ -137,17 +143,22 @@ export const CustomerRoute = Route.union({
     search: { commissions: Schema.optionalKey(CommissionId), payouts: Schema.optionalKey(PayoutId) },
   }),
 
-  Services: Route.make("/services", { search: ServiceFilter.fields }),
+  /** All that someone has and had. Each part of it that goes on has a page of its own. */
+  Products: Route.make("/products", {
+    search: { part: Schema.optionalKey(Schema.Literal("ended")), ...productSearch },
+  }),
+  Sites: Route.make("/sites", { search: productSearch }),
+  Services: Route.make("/services", { search: productSearch }),
   Service: Route.make("/services/:id", {
     params: { id: ServiceId },
     search: { form: Schema.optionalKey(ServiceForm) },
   }),
-  /** All that is paid for again and again. The form for one of them is open if the address names it. */
+  /** All that is paid for again and again. The form is open for those that the address names. */
   Renewals: Route.make("/renewals", {
-    search: { service: Schema.optionalKey(ServiceId), domain: Schema.optionalKey(DomainId) },
+    search: { renew: Schema.optionalKey(Schema.Array(Schema.Union([ServiceId, DomainId]))) },
   }),
   ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
-  Domains: Route.make("/domains", { search: DomainFilter.fields }),
+  Domains: Route.make("/domains", { search: productSearch }),
   Domain: Route.make("/domains/:id", {
     params: { id: DomainId },
     search: { edit: Schema.optionalKey(Schema.Literal("nameservers")) },

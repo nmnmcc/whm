@@ -4,11 +4,9 @@ export const services = {
   list: {
     service: "Service",
     status: "Status",
-    search: "Domain or user name",
     nextPayment: "Next payment",
     price: "Price",
     order: "Order",
-    empty: "No services",
   },
   service: {
     pending: "Setup outstanding",

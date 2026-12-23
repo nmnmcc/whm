@@ -247,6 +247,8 @@ export const OwnServiceEntry = Schema.Struct({
   addons: Schema.Array(TranslatedLine),
   /** What it costs with its add-ons again and again, for each cycle in which some of that is billed. */
   prices: Schema.Array(Schema.Struct({ cycle: Recurring, price: Money })),
+  /** What it cost, if it is paid for only once. */
+  paidOnce: Schema.NullOr(Money),
   /** Nothing if its panel does not tell. */
   space: Schema.NullOr(Space),
   /** The certificate that its website showed last. Nothing before the first look. */
