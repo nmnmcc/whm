@@ -13,10 +13,10 @@ import {
   type StaffDomainView,
   TogetherAction,
 } from "#domain/Domains";
-import { LateStage, type LateTerm } from "#domain/Extensions";
+import { LateStage } from "#domain/Extensions";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import type { ExpiryMessage } from "#domain/Message";
-import { Ability, isAble, type RegistrarName } from "#domain/Modules";
+import { Ability, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
@@ -34,6 +34,7 @@ import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { linesOf, verifyRegistrant } from "./Places.ts";
+import { abilitiesOf } from "./plugins/Registry.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
@@ -173,8 +174,15 @@ const recorded: ReadonlyArray<DomainAction> = ["nameservers", "contacts"];
 export const isPaidFor = (action: DomainAction, domain: Parameters<typeof has>[0]): boolean =>
   !(action === "records" || action === "forwards") || has(domain, action);
 
-const isOffered = (action: DomainAction, at: RegistrarName | null): boolean =>
-  at === null ? Array.contains(recorded, action) : !Schema.is(Ability)(action) || isAble(at, action);
+const offeredAt = (at: RegistrarName | null) =>
+  Effect.map(
+    abilitiesOf(at),
+    (abilities) =>
+      (action: DomainAction): boolean =>
+        abilities === null
+          ? Array.contains(recorded, action)
+          : !Schema.is(Ability)(action) || Array.contains(abilities, action),
+  );
 
 /**
  * The days of a domain whose registrar says when it expires. That day counts
@@ -262,8 +270,10 @@ export const unbill = Effect.fnUntraced(function* (domain: Domain, origin: Origi
 export const lateTerms = (
   { registrar: at }: Pick<Domain, "registrar">,
   { late }: Pick<Pricing.OfferedExtension, "late">,
-): ReadonlyArray<LateTerm> =>
-  Array.filter(late, ({ stage }) => stage === "grace" || Predicate.isNull(at) || isAble(at, "restore"));
+) =>
+  Effect.map(abilitiesOf(at), (abilities) =>
+    Array.filter(late, ({ stage }) => stage === "grace" || abilities === null || Array.contains(abilities, "restore")),
+  );
 
 /** Adds an extra to a domain, which waits for its payment unless it is given away. */
 export const addExtra = Effect.fnUntraced(function* (
@@ -435,17 +445,16 @@ const taxed = Effect.map(Office, ({ settings }) => ({ taxable: settings.taxDomai
 const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>, allowed: ReadonlyArray<DomainAction>) {
   const taxation = yield* Taxes.now;
   const what = yield* taxed;
-  return Array.map(found, ({ recurringAmount, customer: payer, kind, ...domain }): StaffDomainEntry => {
-    const { customer, due } = payerFrom(payer, taxation);
-    const together = Array.filter(
-      TogetherAction.literals,
-      (action) =>
-        Array.contains(allowed, action) &&
-        isOffered(action, domain.registrar) &&
-        isInState(action, { ...domain, kind }),
-    );
-    return { ...domain, recurring: due(recurringAmount, what), customer, together };
-  });
+  return yield* Effect.forEach(found, ({ recurringAmount, customer: payer, kind, ...domain }) =>
+    Effect.map(offeredAt(domain.registrar), (isOffered): StaffDomainEntry => {
+      const { customer, due } = payerFrom(payer, taxation);
+      const together = Array.filter(
+        TogetherAction.literals,
+        (action) => Array.contains(allowed, action) && isOffered(action) && isInState(action, { ...domain, kind }),
+      );
+      return { ...domain, recurring: due(recurringAmount, what), customer, together };
+    }),
+  );
 });
 
 /**
@@ -514,6 +523,7 @@ const details = Effect.fnUntraced(function* (
     orderBy: { id: "desc" },
   });
   const { settings } = yield* Office;
+  const isOffered = yield* offeredAt(domain.registrar);
   const own: DomainView = {
     ...Struct.pick(domain, [
       "id",
@@ -545,7 +555,7 @@ const details = Effect.fnUntraced(function* (
     recurring: due(domain.recurringAmount, what),
     actions: Array.filter(
       actions,
-      (action) => isOffered(action, domain.registrar) && isInState(action, domain) && isPaidFor(action, domain),
+      (action) => isOffered(action) && isInState(action, domain) && isPaidFor(action, domain),
     ),
   };
   return { own, domain, customer, first: money(domain.firstAmount) };

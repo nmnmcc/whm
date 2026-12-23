@@ -1,10 +1,9 @@
 /** What wsctl asks of a tax authority, which a plugin brings. */
-import { Context, type Effect } from "effect";
+import type { Effect } from "effect";
 
-import type { ModuleName } from "#domain/Modules";
 import type { TaxIdCheck, VatNumber } from "#domain/TaxId";
 
-import type { Module } from "../plugins/Module.ts";
+import type { AccountModule } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
 export type Finding = Pick<TaxIdCheck, "address" | "isValid" | "name" | "reference">;
@@ -31,9 +30,4 @@ export interface Nature {
 }
 
 /** A tax authority of a plugin. */
-export type AuthorityModule = Module<Nature, Authority>;
-
-/** The tax authorities of the plugins that are loaded, by their names. */
-export class Authorities extends Context.Service<Authorities, ReadonlyMap<ModuleName, AuthorityModule>>()(
-  "wsctl/server/modules/Authorities",
-) {}
+export type AuthorityModule = AccountModule<Nature, Authority>;

@@ -2,7 +2,7 @@
 import { Schema, String } from "effect";
 
 import { EventName } from "./Hooks.ts";
-import { ModuleKind, ModuleName, Words } from "./Modules.ts";
+import { AccountKind, ModuleKind, ModuleName, Words } from "./Modules.ts";
 
 /**
  * The schema of the tables of a plugin, named after it. A hyphen becomes an
@@ -41,7 +41,7 @@ export type PluginView = typeof PluginView.Type;
 
 /** What a plugin that is no longer installed left: its settings and tables, or the settings of one of its modules. */
 export const Remains = Schema.Struct({
-  kind: Schema.Literals(["plugin", "gateway", "authority"]),
+  kind: Schema.Literals(["plugin", ...AccountKind.literals]),
   name: ModuleName,
 });
 export type Remains = typeof Remains.Type;

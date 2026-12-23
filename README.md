@@ -27,12 +27,14 @@ The demo is no video and no shared server: it is all of wsctl, with PostgreSQL i
   many currencies as you like, orders that are accepted by rule or by hand.
 - **Billing.** Invoices without gaps in their numbers, recurring and prorated, with taxes that are added or included;
   credit, late fees, refunds, quotes, upgrades and downgrades, documents as PDF in every script.
-- **Payments.** Stripe, PayPal, Mollie, Authorize.Net, GoCardless, Alipay, WeChat Pay, UnionPay and bank transfer, as
-  plugins beside which others can be installed. Kept payment methods, such as cards and mandates for direct debit, are
+- **Payments.** Stripe, PayPal, Mollie, Authorize.Net, GoCardless, Alipay, WeChat Pay, UnionPay and bank transfer. Kept
+  payment methods, such as cards and mandates for direct debit, are
   charged when an invoice is due.
 - **Automation.** Hosting accounts at cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin;
   machines at Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers at Pterodactyl; domains at
   Namecheap, NameSilo and ResellerClub; suspension, reactivation and termination by your rules.
+- **Plugins.** Every panel, registrar and payment provider is a plugin, and others can be installed beside them, with tables
+  of their own.
 - **Support.** Tickets on the web and by mail, with attachments, departments, internal notes and canned replies; help
   articles, files to download, news and network status.
 - **People.** Customers and the contacts that they let in, affiliates, staff with roles, two-step sign-in, API keys, and a log

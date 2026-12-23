@@ -13,9 +13,16 @@ const placeOf = Effect.fnUntraced(function* (backup: string) {
   return path.join(yield* Variables.dataDirectory.config, "backups", backup);
 });
 
-export const migrate = Command.make("migrate", {}, () =>
+const forgotten = Flag.String("forget").pipe(
+  Flag.withDescription(
+    "A module whose plugin is gone for good. What is kept of it is forgotten, such as the payment methods of customers. Can be given several times",
+  ),
+  Flag.atLeast(0),
+);
+
+export const migrate = Command.make("migrate", { forgotten }, ({ forgotten: named }) =>
   Effect.flatMap(
-    Versions.upgrade,
+    Versions.upgrade(named),
     Option.match({
       onNone: () => Effect.void,
       onSome: ({ backup, from, to }) =>

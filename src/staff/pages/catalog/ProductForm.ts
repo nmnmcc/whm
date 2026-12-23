@@ -1,5 +1,5 @@
 /** The form for everything about a product that is there, or about a new add-on. */
-import { Array, Match, Option, pipe, Record, Result, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, Match, Option, pipe, Record, Result, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -11,15 +11,15 @@ import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
 import { ProductId, type TraitId } from "#domain/Ids";
-import { fieldsOf, ModuleSettings, PanelName, PanelPlan, panels } from "#domain/Modules";
+import { blankSettings, type PanelPlan, type PanelView } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
-import { Delivery, type Payment, type ProductEntry, ProductInput, type ProductView } from "#domain/Products";
+import { type Payment, type ProductEntry, ProductInput, type ProductView } from "#domain/Products";
 import { type DaysAhead, earliest } from "#domain/Renewals";
 import { ProductKind, Quantities, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
-import { blankSettings, catalogued, ModuleFields } from "../../ModuleFields.ts";
+import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { searchFields } from "../../SearchFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
@@ -75,33 +75,23 @@ interface Choices extends Shelves {
 type Found<A> = AsyncResult.AsyncResult<A, Failure>;
 type ChoicesFound = { readonly [Key in keyof Choices]: Found<Choices[Key]> };
 
-/** The form can hold the settings of any panel. What is wrong with them is said by the one that is chosen. */
-export const Plan = Schema.Struct({ name: PanelName, settings: ModuleSettings }).pipe(
-  Schema.decodeTo(PanelPlan, SchemaTransformation.passthrough({ strict: false })),
-);
-const { Account, Feature } = Delivery.cases;
-const InputDelivery = Schema.TaggedUnion({
-  Staff: {},
-  Account: { plan: Plan, serverGroup: Account.fields.serverGroup },
-  Feature: { feature: Feature.fields.feature },
-});
-const Input = ProductInput.mapFields(Struct.assign({ delivery: InputDelivery }));
-type Values = typeof Input.Encoded;
+/** The form can hold the settings of any panel. What is wrong with them is said by the plugin that brings it. */
+type Values = typeof ProductInput.Encoded;
 
 export const AddForm = Form.make("AddForm", {
-  input: Input,
+  input: ProductInput,
   command: AddProduct,
   args: (payload) => ({ payload }),
 });
 export const EditForm = Form.about("EditForm", ProductId, {
-  input: Input,
+  input: ProductInput,
   command: EditProduct,
   args: (payload, id) => ({ params: { id }, payload }),
   // The stock goes on changing with the orders, and only what someone types now replaces it.
   forget: Struct.omit(["stock"]),
 });
 
-const filled = Form.filled(Input);
+const filled = Form.filled(ProductInput);
 export const filledWith = (product: ProductView): Values => filled(Struct.omit(product, ["stock"]));
 
 const blankPayments = {
@@ -135,21 +125,8 @@ export const blankAddon: Values = {
   optionGroups: [],
 };
 
-export const fieldsIn = {
-  cpanel: fieldsOf(panels.cpanel.settings),
-  directadmin: fieldsOf(panels.directadmin.settings),
-  enhance: fieldsOf(panels.enhance.settings),
-  hestiacp: fieldsOf(panels.hestiacp.settings),
-  interworx: fieldsOf(panels.interworx.settings),
-  plesk: fieldsOf(panels.plesk.settings),
-  proxmox: fieldsOf(panels.proxmox.settings),
-  virtualizor: fieldsOf(panels.virtualizor.settings),
-  solusvm1: fieldsOf(panels.solusvm1.settings),
-  solusvm2: fieldsOf(panels.solusvm2.settings),
-  hetzner: fieldsOf(panels.hetzner.settings),
-  pterodactyl: fieldsOf(panels.pterodactyl.settings),
-  virtualmin: fieldsOf(panels.virtualmin.settings),
-};
+/** What a product says to a panel before anyone has filled in anything. */
+export const blankPlan = ({ fields, name }: PanelView): PanelPlan => ({ name, settings: blankSettings(fields) });
 
 const named = <A extends string>(names: Readonly<Record<A, string>>, values: ReadonlyArray<A>) =>
   Array.map(values, (value) => ({ value, label: names[value] }));
@@ -241,7 +218,11 @@ export const ProductInputs = <M>(
           value: plan.settings,
           set: (settings) => set({ plan: { ...plan, settings } }),
         },
-        { inputs: catalogued(texts, plan.name, fieldsIn[plan.name]) },
+        {
+          inputs: Array.flatMap(others.panels, (panel) =>
+            panel.name === plan.name ? brought(words, panel.fields) : [],
+          ),
+        },
       ),
       serverGroups.length > 0 &&
         fields.optionalSelect(
@@ -324,10 +305,17 @@ export const ProductInputs = <M>(
     Staff: { _tag: "Staff" },
     Feature: { _tag: "Feature", feature: { key: "", value: "" } },
   } as const;
-  const ways: ReadonlyArray<{ readonly value: PanelName | keyof typeof deliveries; readonly label: string }> = [
+  const accounts = Record.fromEntries(Array.map(others.panels, (panel) => [panel.name, blankPlan(panel)]));
+  const ways: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
     { value: "Staff", label: own.noPanel },
     ...(place === null ? [{ value: "Feature" as const, label: own.feature }] : []),
-    ...Array.map(PanelName.literals, (value) => ({ value, label: panels[value].label })),
+    ...Array.map(
+      Array.filter(
+        others.panels,
+        ({ enabled, name }) => enabled || (delivery._tag === "Account" && delivery.plan.name === name),
+      ),
+      ({ label, name }) => ({ value: name, label: words.translate(label) }),
+    ),
   ];
 
   return fields.sections(
@@ -456,13 +444,16 @@ export const ProductInputs = <M>(
         {
           path: "delivery",
           value: delivery._tag === "Account" ? delivery.plan.name : delivery._tag,
-          set: (way): Values => ({
-            ...whole.value,
-            delivery:
-              way === "Staff" || way === "Feature"
-                ? deliveries[way]
-                : { _tag: "Account", plan: { name: way, settings: blankSettings(fieldsIn[way]) }, serverGroup: "" },
-          }),
+          set: (way): Values => {
+            const plan = accounts[way];
+            return {
+              ...whole.value,
+              delivery:
+                plan !== undefined
+                  ? { _tag: "Account", plan, serverGroup: "" }
+                  : deliveries[way === "Feature" ? way : "Staff"],
+            };
+          },
         },
         { label: own.panel, hint: own.panelHint, options: ways },
       ),

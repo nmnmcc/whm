@@ -98,19 +98,19 @@ export const shownPrice = (price: typeof tables.prices.$inferSelect) =>
 export const choices = Effect.gen(function* () {
   const { read } = yield* Database;
   const { servers } = tables;
-  const registrars = yield* Modules.registrarList;
   return {
     serverGroups: yield* read
       .selectDistinct({ name: servers.groupName, module: servers.module })
       .from(servers)
       .where(ne(servers.groupName, ""))
       .orderBy(asc(servers.groupName), asc(servers.module)),
-    panels: Array.map(
+    panels: yield* Modules.panelList,
+    served: Array.map(
       yield* read.selectDistinct({ module: servers.module }).from(servers).orderBy(asc(servers.module)),
       Struct.get("module"),
     ),
     welcomeTemplates: Array.map(yield* Templates.own("Service"), Struct.pick(["id", "name"])),
-    registrars: pipe(registrars, Array.filter(Struct.get("enabled")), Array.map(Struct.get("name"))),
+    registrars: yield* Modules.registrarsInUse,
     customerGroups: yield* read.query.customerGroups.findMany({
       columns: { id: true, name: true },
       orderBy: { name: "asc" },

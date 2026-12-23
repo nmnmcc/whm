@@ -28,8 +28,8 @@ import { type Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Issuing from "./Issuing.ts";
 import type { Jobs } from "./Jobs.ts";
-import { Gateways } from "./modules/Gateway.ts";
 import { Account, accountMoney, asked, auditAccount, first, known, type Newsdesk, Office } from "./Operation.ts";
+import { Registry } from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
@@ -74,7 +74,7 @@ type Delivering = (
 ) => Effect.Effect<
   void,
   Failure | Refused,
-  Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery | Gateways
+  Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery | Registry
 >;
 
 /** What a payment changes besides the books. */
@@ -372,7 +372,7 @@ export const checkReference = Effect.fnUntraced(function* ({
   gateway,
   reference: name,
 }: Pick<Payment, "gateway" | "reference">) {
-  const providers = yield* Gateways;
+  const { gateway: providers } = yield* Registry;
   return name === "" && providers.has(gateway) ? yield* refuse("payment_without_reference") : undefined;
 });
 

@@ -13,7 +13,7 @@ import type { InEach } from "#domain/Translated";
 
 import type { Listens } from "./Activity.ts";
 import type { Holds } from "./Customers.ts";
-import type { Provides, Settings } from "./Kinds.ts";
+import type { Provides, Settings, Way } from "./Kinds.ts";
 
 type Fn = (...values: never) => unknown;
 
@@ -66,17 +66,52 @@ export interface GatewayWords<Fields> extends ModuleWords<Fields> {
   readonly pay: string;
 }
 
-type GatewaysWords<Kinds> = {
-  readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
-    ? GatewayWords<S["fields"]>
-    : never;
-};
+/**
+ * The words of what a panel asks of whoever adds a server: what it is, and
+ * what helps to fill it in.
+ *
+ * @since 0.1.0
+ */
+export type EntryWords = Pick<SettingWords, "hint" | "label">;
 
-type AuthoritiesWords<Kinds> = {
+/**
+ * The words of a panel, with what a server is asked for: the name and the
+ * secret of a user, a key, or both where the panel takes either.
+ *
+ * @since 0.1.0
+ */
+export interface PanelWords<Fields, Access extends Way> extends ModuleWords<Fields> {
+  readonly access: {
+    readonly [W in Access]: W extends "user" ? { readonly name: EntryWords; readonly secret: EntryWords } : EntryWords;
+  };
+}
+
+/** The words of the modules of a kind that needs none of its own. */
+type UsualWords<Kinds> = {
   readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
     ? ModuleWords<S["fields"]>
     : never;
 };
+
+/** The words of the modules of each kind. */
+interface WordsOf<Kinds> {
+  readonly gateways: {
+    readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
+      ? GatewayWords<S["fields"]>
+      : never;
+  };
+  readonly authorities: UsualWords<Kinds>;
+  readonly panels: {
+    readonly [Name in keyof Kinds]: Kinds[Name] extends {
+      readonly settings: infer S extends Settings;
+      readonly access: ReadonlyArray<infer Access extends Way>;
+    }
+      ? PanelWords<S["fields"], Access>
+      : never;
+  };
+  readonly registrars: UsualWords<Kinds>;
+  readonly accessPoints: UsualWords<Kinds>;
+}
 
 /**
  * The words that a plugin must have in English for what it brings: one line
@@ -85,14 +120,9 @@ type AuthoritiesWords<Kinds> = {
  *
  * @since 0.1.0
  */
-export type Needed<P extends Provides> = { readonly about: string } & (P extends {
-  readonly gateways: infer Gateways;
-}
-  ? { readonly gateways: GatewaysWords<Gateways> }
-  : unknown) &
-  (P extends { readonly authorities: infer Authorities }
-    ? { readonly authorities: AuthoritiesWords<Authorities> }
-    : unknown);
+export type Needed<P extends Provides> = { readonly about: string } & {
+  readonly [Kind in keyof P & keyof Provides]: WordsOf<P[Kind]>[Kind];
+};
 
 /**
  * Words in English, and in other languages with the shape of the English

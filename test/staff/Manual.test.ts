@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Number, Option, pipe, String } from "effect";
+import { Array, Effect, FileSystem, Number, Option, pipe, Result, String } from "effect";
 
 import { limitsOf } from "#domain/Files";
 import { texts } from "#localization/catalogs/en/staff/index";
@@ -34,7 +34,9 @@ describe("The manual", () => {
         const [, listed = ""] = /\*\*It comes with these ways to pay:\*\*([^.]*(?:\.net[^.]*)*)\./.exec(index) ?? [];
         assert.sameMembers(
           Array.map(String.split(String.replace(/\s+/g, " ")(listed), /, | and /), String.trim),
-          Array.map(brought(bundled).gateways, ({ label, name }) => labelOf(label, name, "en")),
+          Array.filterMap(brought(bundled), ({ kind, label, name }) =>
+            kind === "gateway" ? Result.succeed(labelOf(label, name, "en")) : Result.failVoid,
+          ),
         );
       }),
     );

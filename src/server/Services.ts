@@ -9,7 +9,7 @@ import type { Answers, FieldKey } from "#domain/CustomFields";
 import * as Cycle from "#domain/Cycle";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 import type { UsageLimit } from "#domain/Metering";
-import { actionsOf, MachineAction } from "#domain/Modules";
+import { MachineAction } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import {
   Billing,
@@ -62,6 +62,7 @@ import {
   officeWording,
   withAccount,
 } from "./Operation.ts";
+import { panelOf } from "./plugins/Registry.ts";
 import {
   itemName,
   itemTaxable,
@@ -771,6 +772,7 @@ export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
 /** A service as staff see it. */
 export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceId) {
   const { own, rest, customer, first: firstPeriod, panel } = yield* details(id);
+  const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
   const { read } = yield* Database;
   const move = yield* read.query.invoiceItems.findFirst({
     where: { serviceId: id, moves: true, ...Invoices.unpaid },
@@ -804,9 +806,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
       ServiceAction.literals,
       (action) =>
         isPossible(action, rest) &&
-        (Predicate.isNull(panel)
-          ? isOfState(action)
-          : !isMachineAction(action) || Array.contains(actionsOf(panel), action)),
+        (Predicate.isNull(panel) ? isOfState(action) : !isMachineAction(action) || Array.contains(machine, action)),
     ),
   } satisfies StaffServiceView;
 });

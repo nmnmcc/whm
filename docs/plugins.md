@@ -1,13 +1,14 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a payment provider or a tax authority to wsctl or acts on what happens there, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority or an access point to wsctl or acts on what happens there, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
-A plugin is a package that brings payment providers and tax authorities to wsctl, or [acts on what
-happens](#hearing-of-what-happens) there. Every payment provider and every tax authority of wsctl is one, so that there
-is one way for all of them: those that come with wsctl are plugins of its source, and others are installed beside them by
-whoever runs the server. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
+A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
+providers](#a-payment-provider), [tax authorities](#a-tax-authority) and [access points](#an-access-point) to wsctl, or
+[acts on what happens](#hearing-of-what-happens) there. Every one of them that wsctl has is a plugin, so that there is
+one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
+runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
 beside those of wsctl and through the same database, it takes part when a customer is
 [forgotten](#what-it-keeps-of-customers), and what it does fails as what wsctl does.
 
@@ -30,9 +31,26 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-unionpay`      | UnionPay, for merchants in mainland China     |
 | `@nmnmcc/wsctl-vies`          | VIES, for VAT numbers of the European Union   |
 | `@nmnmcc/wsctl-hmrc`          | HMRC, for VAT numbers of the United Kingdom   |
+| `@nmnmcc/wsctl-cpanel`        | cPanel & WHM                                  |
+| `@nmnmcc/wsctl-directadmin`   | DirectAdmin                                   |
+| `@nmnmcc/wsctl-enhance`       | Enhance                                       |
+| `@nmnmcc/wsctl-hestiacp`      | HestiaCP                                      |
+| `@nmnmcc/wsctl-interworx`     | InterWorx                                     |
+| `@nmnmcc/wsctl-plesk`         | Plesk                                         |
+| `@nmnmcc/wsctl-virtualmin`    | Virtualmin                                    |
+| `@nmnmcc/wsctl-proxmox`       | Proxmox VE                                    |
+| `@nmnmcc/wsctl-virtualizor`   | Virtualizor                                   |
+| `@nmnmcc/wsctl-solusvm1`      | SolusVM 1                                     |
+| `@nmnmcc/wsctl-solusvm2`      | SolusVM 2                                     |
+| `@nmnmcc/wsctl-hetzner`       | Hetzner Cloud                                 |
+| `@nmnmcc/wsctl-pterodactyl`   | Pterodactyl                                   |
+| `@nmnmcc/wsctl-namecheap`     | Namecheap                                     |
+| `@nmnmcc/wsctl-namesilo`      | NameSilo                                      |
+| `@nmnmcc/wsctl-resellerclub`  | ResellerClub                                  |
+| `@nmnmcc/wsctl-einvoicebe`    | e-invoice.be, an access point of Peppol       |
 
 They are in the folder `plugins` of the source, each with its tests, and they load before any other. What each needs on
-the side of its provider is in [Panels, registrars and payments](integrations.md#payment-providers).
+the other side is in [Panels, registrars and payments](integrations.md).
 
 ## Installing one
 
@@ -46,7 +64,7 @@ WSCTL_PLUGINS=@acme/wsctl-pay@1.4.0,/srv/wsctl/plugins/our-bank
 `wsctl plugins install` installs the npm packages that it names into `plugins` in `WSCTL_DATA_DIR`, with a lockfile and
 without running any script of theirs, and then says of each plugin whether it would load, and why not. `wsctl plugins`
 says the same without installing anything. `wsctl migrate` brings the [tables](#tables) of the plugins up to date after
-those of wsctl. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
+those of wsctl, and has the database know what the plugins bring. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
 removing a plugin is what an [update](operating.md#updates) of wsctl is: install, migrate, restart.
 
 With [Docker](installation.md#with-docker), `WSCTL_PLUGINS` stands in `.env`, and these are the three steps:
@@ -70,15 +88,43 @@ each one that cannot be loaded, with the reasons, and so does [`doctor`](install
 **Reports → Module calls**.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
-  providers, and its authorities are not asked. What began with it goes on: a payment under way is booked when its
-  notification arrives, and a payment can be refunded. It no longer hears of what happens. Its
-  settings and tables stay.
+  providers, its authorities are not asked, its registrars are not reached, and its panels take no new server. What began
+  with it goes on: a payment under way is booked when its notification arrives, a payment can be refunded, and an account
+  that a panel has is suspended, changed and deleted as before. It no longer hears of what happens. Its settings and
+  tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Left by
   plugins that are gone**, with **Forget**, which deletes them. What wsctl has booked stays as it is: a payment keeps the
   name of its provider for ever.
 
-Each payment provider and tax authority of a plugin is set up and switched on by itself, in **Setup → Payment
-providers** and **Setup → Tax authorities**.
+A plugin cannot go while something needs it, as a server without its panel or a domain without its registrar could only
+fail. `wsctl migrate` then changes nothing, names what is in the way, and `wsctl serve` does not start: servers and
+products of a panel, extensions and domains of a registrar, invoices on their way through an access point, and whatever is
+still switched on. Install the plugin again, move them elsewhere or let them end, switch it off, and remove it after
+that.
+
+Other records can do without the plugin, but would lose what they say of it:
+
+- the payment methods that customers keep at a provider, and how customers see it, as you have set it up,
+- that a provider was chosen for a customer, a service, a domain or an invoice,
+- at which registrar a domain was that has ended,
+- to which access point a document was handed.
+
+A plugin can also be gone by mistake, as when its name got lost from `WSCTL_PLUGINS`. So `wsctl migrate` changes nothing
+here either, and says how many there are of each. If the plugin is to go for good, name each of its modules that the
+message names:
+
+```bash
+wsctl migrate --forget our-bank
+```
+
+With Docker, that is `docker compose run --rm migrate migrate --forget our-bank`. The payment methods, and how
+customers see the provider, are then deleted, and the other records name no module any more. Only [going
+back](operating.md#go-back) to the moment before undoes that. The provider does not hear of it, as nobody can speak to it any
+more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
+installed.
+
+Each module of a plugin is set up and switched on by itself, under **Setup**: payment providers, tax authorities,
+registrars and access points each have their page, and a panel is chosen with a new server.
 
 ## Beginning a plugin
 
@@ -90,9 +136,9 @@ cd our-bank
 pnpm test
 ```
 
-`--gateway` gives one that brings a payment provider, and `--authority` one that brings a tax authority. Each speaks to
-an API that is made up, and its test plays that API. Change both to those of your provider. `pnpm check` checks the
-types. Then name the folder in `WSCTL_PLUGINS`, and `wsctl plugins` says whether it loads.
+`--gateway` gives one that brings a payment provider, `--authority` a tax authority, `--panel` a panel or a hypervisor,
+and `--registrar` a registrar. Each speaks to an API that is made up, and its test plays that API. Change both to those
+of the other system. `pnpm check` checks the types. Then name the folder in `WSCTL_PLUGINS`, and `wsctl plugins` says whether it loads.
 
 The folder links to the checkout of wsctl that wrote it, and to the packages in there, so nothing is downloaded. The
 checkout needs what wsctl is [developed](contributing.md) with. The peers in its `package.json` name the versions that it
@@ -141,15 +187,16 @@ export default Plugin.make({ name: "counter", texts, provides: { gateways: { cou
 ```
 
 The name of a plugin, and the name of each module that it brings, are of lower-case letters, digits and hyphens, begin
-with a letter, and are taken by nothing that loaded before. The name of a payment provider is part of its addresses, and
-it is what a payment keeps, so it never changes.
+with a letter, and are taken by nothing that loaded before, of whatever kind. The name of a payment provider is part of
+its addresses, and names are what payments, servers and domains keep, so they never change.
 
 ## Texts
 
 A plugin says everything in English, and in each other language of wsctl as much as it has. Whatever a language lacks is
 said in English, so a language that wsctl adds stops no plugin. English gives the shape: `Plugin.texts` does not compile
 when another language has a text that English does not, or one of another kind. Each module has a `label`, one line
-`about` it, the words of each setting, and for a payment provider the button `pay` with which customers pay through it.
+`about` it, and the words of each setting. A payment provider has besides the button `pay` with which customers pay
+through it, and a panel the words of its `access`, with which staff let wsctl in.
 Translate what is meant, as a native technical writer would, with the [words that wsctl
 uses](https://github.com/nmnmcc/wsctl/blob/main/GLOSSARY.md).
 
@@ -178,6 +225,19 @@ Settings are a struct of shapes from `Setting`, which the forms of **Setup** kno
 `Text`, `Address`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be narrowed with a
 check of its own, such as a pattern. When what staff entered does not fit, the settings are not saved, and wsctl names
 the settings that are wrong.
+
+Some settings are of use only with a certain value of another one, such as the bridge of a container, which a virtual
+machine has from its template. `Setting.when` names that occasion, and the form shows the setting only then. If it has to
+be filled in then, the occasion says so with `isDemanded`, and `Setting.Struct` sees to it:
+
+```ts
+import { Setting } from "@nmnmcc/wsctl/plugin";
+
+export const settings = Setting.Struct({
+  guest: Setting.Choice(["qemu", "lxc"]),
+  bridge: Setting.when({ setting: "guest", is: "lxc", isDemanded: true }, Setting.OptionalLine),
+});
+```
 
 Secrets are sealed before they are stored and are never shown again; a form that leaves one empty keeps it. Whatever a
 module says of a failure, wsctl takes them out of it before anyone reads it. If staff can choose the server that a module
@@ -276,6 +336,67 @@ plugin is switched off. A plugin that must not let an account go fails with `Fai
 and staff read which plugin it was and what it says. What it keeps in another system has to wait, as a transaction must
 not wait for others: the plugin hears of `CustomerErased` and `CustomersMerged` [afterwards](#hearing-of-what-happens).
 
+## A panel
+
+`Panel.make` says what can be known of a panel before it is asked anything: the `settings` that a product has for it, with
+which `access` it lets wsctl in (the name and secret of a `user`, a `key`, or either), how long the name of an account may
+be, which of the settings names the `plan`, and what `options` of a product may set besides. The `driver` does the rest:
+
+| Function                                           | What it does                                                                                                                                                                                                 |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `test`                                             | says whether the server is there and lets wsctl in                                                                                                                                                           |
+| `accounts`                                         | lists the accounts of a server, if the panel can: staff then compare them with the services, and take over those that nobody has                                                                             |
+| `signIn`                                           | signs staff in to the panel itself, if it can                                                                                                                                                                |
+| `open`                                             | gives, for a server and the settings of a product, what the rest of this table does with an account                                                                                                          |
+| `create`, `earlier`                                | makes an account, or finds the one that an attempt made whose answer got lost                                                                                                                                |
+| `suspend`, `unsuspend`                             | stops it, and lets it run again                                                                                                                                                                              |
+| `terminate`                                        | deletes it. One that is gone already is deleted                                                                                                                                                              |
+| `change`                                           | gives it what the product and the options say now                                                                                                                                                            |
+| `setPassword` or `newPassword`                     | gives it a password, or has the panel choose one                                                                                                                                                             |
+| `usage`                                            | tells how much disk space and traffic it uses, if the panel can. Products [can have a price for that](billing.md#paying-by-use), so traffic is what a counter shows, and never what came since the last call |
+| `login`, `mailboxes`, `addMailbox`, `links`, `act` | what only some panels can: wsctl offers it where the panel has it                                                                                                                                            |
+
+The [reference](#reference) says more of each. wsctl calls them again when an answer did not come, so what is done
+already is no failure. Creating needs the most care: an account of the same name may be that of an earlier attempt, or somebody else's.
+`create` returns what the panel calls the account, and wsctl keeps it and gives it back with every later call. `Panel.once`,
+`Panel.limitsOf` and `Panel.personFor` do what most panels need for that.
+
+## A registrar
+
+`Registrar.make` takes the settings, the `abilities` that the registrar has beyond what all have, what its registries ask
+(`fields`), and `open`. Every registrar can `check`, `register`, `transfer`, `renew` and `find` a domain, and change its
+name servers and its lock. An ability is a function of the same name besides these: the types ask for just those that
+`abilities` names, and wsctl offers customers and staff nothing else.
+
+What the registry of an extension wants to know besides the contacts is data, not code:
+
+```ts
+import { Registrar } from "@nmnmcc/wsctl/plugin";
+
+export const membership = {
+  key: Registrar.FieldKey.make("membership"),
+  name: { en: "Membership number" },
+  description: { en: "Only members of the cooperative can have a domain that ends in .coop." },
+  shape: { _tag: "Line", most: 20, pattern: String.raw`\d+` },
+  required: "always",
+  isChangeable: false,
+} as const satisfies Registrar.RegistryField;
+```
+
+With `fields: { ".coop": [membership] }`, wsctl asks for it in every form in which such a domain is ordered, checks what
+is answered, keeps it with the domain, and gives it to `register` and `transfer`. A field can be a line of text, a choice,
+a box to tick or a country, can be required only if another has a certain value, and says whether the registry takes a
+change of it later. `Registrar.Fields` has the fields of the registries that wsctl knows, in all of its languages.
+
+A second order costs its price again, so `Registrar.orderOnce` looks first whether the account has the domain already,
+and `Registrar.isRenewed` whether it has its years.
+
+## An access point
+
+`AccessPoint.make` takes the settings and `open`, which gives what takes e-invoices to their recipients over Peppol:
+`trial` tries the settings, `upload` hands in a document, `send` has it sent from one participant to another, and
+`progress` tells later what became of it.
+
 ## A payment provider
 
 `Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`,
@@ -364,8 +485,9 @@ A module is given what its `open` asks for, and a plugin that hears of something
   `pinned` takes only the one whose fingerprint staff trust, for a server whose certificate is not valid, such as one
   that it signed itself. Each goes only where wsctl lets addresses go that someone typed in: to the internet, with
   encryption, and to the networks that whoever runs wsctl opens with
-  [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). A plugin runs with the rights of wsctl, and
-  what it may reach is for wsctl to decide.
+  [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). A panel is besides let go to the very server that
+  staff have set up, wherever it is, during the calls about it. A plugin runs with the rights of wsctl, and what it may
+  reach is for wsctl to decide.
 - `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
 
@@ -405,6 +527,10 @@ layer(database(new URL("../drizzle", import.meta.url)))("Counter", (it) => {
   );
 });
 ```
+
+`Panels` and `Registrars` play those: each has a server with an account, or a domain with its owner, and `play`, which
+opens a driver whose system answers as the test says, and tells what it was asked. A test of a panel makes an account
+twice, as an answer can get lost, and one of a registrar orders and renews twice.
 
 `problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does, and `hear` tells a plugin of an
 activity as wsctl does.

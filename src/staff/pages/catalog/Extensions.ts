@@ -10,8 +10,8 @@ import { Badge } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
-import { registrars } from "#domain/Modules";
 import { Extension } from "#domain/Text";
+import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -92,7 +92,8 @@ export const Extensions = Html.component({
                     },
                     {
                       name: own.registrar,
-                      cell: ({ registrar }) => (registrar === null ? own.noRegistrar : registrars[registrar].label),
+                      cell: ({ registrar }) =>
+                        registrar === null ? own.noRegistrar : moduleName(registrar, words.naming),
                     },
                     { name: own.register, isNumber: true, cell: ({ register }) => price(register) },
                     { name: own.transfer, isNumber: true, cell: ({ transfer }) => price(transfer) },

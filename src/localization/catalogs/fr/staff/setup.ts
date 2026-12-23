@@ -11,6 +11,11 @@ const ended = {
   gateway:
     "Les clients ne peuvent plus payer par son intermédiaire. Les paiements en cours arrivent encore et peuvent être remboursés.",
   authority: "Elle n’est plus interrogée sur les numéros de TVA.",
+  panel:
+    "Rien de nouveau n’est mis en place sur les serveurs de ses panneaux. Ce qui s’y trouve déjà continue comme avant.",
+  registrar:
+    "Aucun nouveau domaine n’est enregistré par son intermédiaire. wsctl n’atteint plus non plus les domaines existants et ne les renouvelle donc pas.",
+  accessPoint: "Les factures électroniques ne sont plus remises par son intermédiaire.",
   listener: "Elle ne réagit plus à ce qui se passe dans wsctl.",
 };
 
@@ -435,6 +440,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "Il n’y a pas encore de serveur. Sans serveur, votre équipe met en place chaque service elle-même.",
     panel: "Panneau",
     panelHint: "Il ne pourra plus être changé.",
+    noPanels: "Aucune extension apportant un panneau n’est activée. Activez-en une dans Configuration → Extensions.",
     group: "Groupe",
     groupHint:
       "Un produit peut être mis en place sur n’importe quel serveur d’un groupe. La manière dont le groupe se remplit est indiquée sous la liste des serveurs.",
@@ -455,30 +461,6 @@ export const setup: StaffTexts["setup"] = {
     port: "Port",
     usualPort: "Le port habituel",
     username: "Nom d’utilisateur",
-    keyInstead: "Laissez ce champ vide pour utiliser une clé secrète.",
-    secretKey: "Clé secrète",
-    secretKeyHint: "Créée sur le serveur avec « plesk bin secret_key --create ».",
-    tokenName: "Nom du jeton d’API",
-    tokenNameHint: "Précédé de l’utilisateur, par exemple root@pam!billing.",
-    token: "Jeton d’API",
-    apiKey: "Clé d’API",
-    apiKeyHint: "Dans Virtualizor, sous API Credentials > List API Pairs.",
-    apiPassword: "Mot de passe d’API",
-    apiId: "ID d’API",
-    apiIdHint: "Dans SolusVM, sous Configuration > API Access, ajouté pour l’adresse IP de ce serveur.",
-    password: "Mot de passe",
-    passwordHint: "De préférence une clé de connexion plutôt que le mot de passe du compte.",
-    email: "Adresse e-mail",
-    apiKeyInstead: "Laissez ce champ vide pour utiliser une clé API.",
-    interworxKeyHint: "Créée dans NodeWorx sous NodeWorx › API Key, avec sa première et sa dernière ligne.",
-    accessKey: "Clé d’accès",
-    hestiaKeyHint: "Créée avec le premier compte d’administration sous « Access Keys », pour toutes les commandes.",
-    masterAdministrator:
-      "Le compte d’administration principal, par exemple root. Virtualmin ne permet à aucun autre compte d’utiliser son API distante.",
-    organisationId: "ID de l’organisation",
-    organisationIdHint:
-      "L’identifiant de votre propre organisation dans Enhance, à laquelle appartiennent les clients.",
-    enhanceTokenHint: "Un jeton d’accès avec le rôle SuperAdmin, créé dans le panneau de contrôle d’Enhance.",
     verified: "Vérifier son certificat",
     verifiedHint:
       "Ne désactivez cela que si le serveur a créé lui-même son certificat. wsctl vous demande alors si vous faites confiance à celui qu’il présente.",
@@ -629,11 +611,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "Rien pour l’instant",
   },
   modules: {
-    about: {
-      namecheap: "Il vous faut une clé API, et l’accès doit y être autorisé pour ce serveur.",
-      namesilo: "Il vous faut une clé API.",
-      resellerclub: "Il vous faut un compte de revendeur et une clé API.",
-    },
     unset: "Pas encore configuré",
     inUse: "Utilisé",
     way: {
@@ -797,7 +774,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `Version ${version}`,
     on: "Activée",
     off: "Désactivée",
-    kind: { plugin: "Extension", gateway: "Prestataire de paiement", authority: "Administration fiscale" },
+    kind: {
+      plugin: "Extension",
+      gateway: "Prestataire de paiement",
+      authority: "Administration fiscale",
+      panel: "Panneau",
+      registrar: "Bureau d’enregistrement",
+      accessPoint: "Point d’accès",
+    },
     hears: (events) => `Réagit à : ${events}`,
     failed: (time: string) => `Un appel a échoué le ${time}`,
     switchOff: "Désactiver",
@@ -825,10 +809,6 @@ export const setup: StaffTexts["setup"] = {
     use: "Remettre les factures électroniques par celui-ci",
     useHint:
       "Chaque document est transmis dès son émission. On demande ensuite s’il est arrivé, jusqu’à ce qu’il le soit. Celui qui n’a pas pu être remis figure dans Tâches en échec, d’où il peut être renvoyé.",
-    about: {
-      einvoicebe:
-        "Un point d’accès en Belgique dont l’API est documentée. Une entreprise sandbox y envoie chaque document à sa propre adresse e-mail au lieu de passer par Peppol.",
-    },
   },
   registration: {
     open: "Tout le monde",

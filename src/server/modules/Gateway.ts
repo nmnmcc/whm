@@ -7,7 +7,7 @@
  * signature or by asking the processor. Each event has the processor's name
  * for the payment, which makes a repeated one harmless.
  */
-import { Context, type DateTime, type Effect, type Redacted } from "effect";
+import type { DateTime, Effect, Redacted } from "effect";
 import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
@@ -15,7 +15,7 @@ import type { Balance } from "#domain/Balances";
 import type { Evidence } from "#domain/Disputes";
 import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { Means, ModuleName, Told, Words } from "#domain/Modules";
+import type { Means, Told, Words } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import type { Kept, MoneyMoved } from "#domain/MoneyMoved";
 import type { Element, Month } from "#domain/Payments";
@@ -23,7 +23,7 @@ import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
 import type { Placed } from "../Places.ts";
-import type { Module } from "../plugins/Module.ts";
+import type { AccountModule } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
 export type { Kept };
@@ -286,9 +286,4 @@ export interface Nature {
 }
 
 /** A payment provider of a plugin. */
-export type GatewayModule = Module<Nature, Gateway>;
-
-/** The payment providers of the plugins that are loaded, by their names. */
-export class Gateways extends Context.Service<Gateways, ReadonlyMap<ModuleName, GatewayModule>>()(
-  "wsctl/server/modules/Gateways",
-) {}
+export type GatewayModule = AccountModule<Nature, Gateway>;

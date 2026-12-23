@@ -104,6 +104,7 @@ import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, cycle, metric, products, promotions, servers, tlds } from "./catalog.ts";
 import { customers, users } from "./customers.ts";
+import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind } from "./system.ts";
 
 export const cancelKind = pgEnum("cancel_kind", CancelKind.literals);
@@ -264,7 +265,9 @@ export const invoices = snakeCase.table(
     /** What came from the customer's credit less what went there. */
     credit: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** How it is paid, which decides who is charged. Without one, as the customer likes. */
-    gateway: text().$type<GatewayName>(),
+    gateway: text()
+      .$type<GatewayName>()
+      .references(() => gateways.name),
     notes: text().notNull().default(""),
     /** The one that took its place. */
     replacedById: uuid()
@@ -389,7 +392,9 @@ export const services = snakeCase.table(
     /** The number of a subscription at a payment provider, by which staff find it there. */
     subscription: text().notNull().default(""),
     /** How its renewals are paid, which decides who is charged. Without one, as the customer likes. */
-    gateway: text().$type<GatewayName>(),
+    gateway: text()
+      .$type<GatewayName>()
+      .references(() => gateways.name),
     /** What was chosen for the options of the product. A trigger keeps the values it names from being deleted. */
     choices: json(Choices).notNull(),
     /** What the module keeps. */
@@ -594,9 +599,13 @@ export const domains = snakeCase.table(
       .notNull()
       .generatedAlwaysAs(sql`substring(name from position('.' in name))`)
       .references(() => tlds.tld),
-    registrar: text().$type<RegistrarName>(),
+    registrar: text()
+      .$type<RegistrarName>()
+      .references(() => registrars.name),
     /** The registrar that was told to get the domain and has not answered yet. */
-    orderedFrom: text().$type<RegistrarName>(),
+    orderedFrom: text()
+      .$type<RegistrarName>()
+      .references(() => registrars.name),
     kind: domainKind().notNull(),
     status: domainStatus().notNull().default("pending"),
     years: integer().notNull(),
@@ -612,7 +621,9 @@ export const domains = snakeCase.table(
     nextInvoice: day().notNull(),
     autoRenew: boolean().notNull().default(true),
     /** How its customer likes to pay for it. Each invoice still leaves the choice. */
-    gateway: text().$type<GatewayName>(),
+    gateway: text()
+      .$type<GatewayName>()
+      .references(() => gateways.name),
     authCode: bytes(),
     /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
     premium: json(PremiumCosts),
@@ -1020,7 +1031,10 @@ export const transactions = snakeCase.table(
 
 /** How customers see a way to pay, and in which currency it takes what they owe in another one. */
 export const ways = snakeCase.table("ways", {
-  gateway: text().$type<GatewayName>().primaryKey(),
+  gateway: text()
+    .$type<GatewayName>()
+    .primaryKey()
+    .references(() => gateways.name),
   /** The name that customers read instead of the usual one, in each language that has one. */
   name: json(TranslatedNotes).notNull().default({}),
   position: integer().notNull().default(0),

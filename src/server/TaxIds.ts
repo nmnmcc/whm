@@ -20,9 +20,10 @@ import { askAuthority, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
-import { Authorities, type Finding } from "./modules/Authority.ts";
+import type { Finding } from "./modules/Authority.ts";
 import { isRefusal } from "./modules/ModuleError.ts";
 import { Account, asked, auditAccount, first, inquiry, known, office, operation, withAccount } from "./Operation.ts";
+import { Registry } from "./plugins/Registry.ts";
 import * as Taxes from "./Taxes.ts";
 
 const { customers, taxIdChecks } = tables;
@@ -155,7 +156,7 @@ export const checkNow = Effect.fn("TaxIds.checkNow")(function* (id: CustomerId) 
 /** The customers with open accounts for whom there is no answer of an authority, or only an old one. */
 export const waiting = Effect.fnUntraced(function* (name: AuthorityName) {
   const { read } = yield* Database;
-  const prefixes = Option.match(Option.fromNullishOr((yield* Authorities).get(name)), {
+  const prefixes = Option.match(Option.fromNullishOr((yield* Registry).authority.get(name)), {
     onNone: () => [],
     onSome: ({ nature }) => nature.prefixes,
   });

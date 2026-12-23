@@ -66,6 +66,7 @@ import type { Placed } from "../../Places.ts";
 import { bytes, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
+import { gateways } from "./drivers.ts";
 import { admins, apiKeys, storeOf } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
@@ -152,7 +153,9 @@ export const customers = snakeCase.table(
     /** Never marked as inactive by itself. */
     staysActive: boolean().notNull().default(false),
     /** What is proposed first for paying, unless an order has asked for something else. */
-    gateway: text().$type<GatewayName>(),
+    gateway: text()
+      .$type<GatewayName>()
+      .references(() => gateways.name),
     /** The contact to whom invoices are written, if that is not the customer. */
     payerId: uuid()
       .$type<ContactId>()
@@ -321,7 +324,10 @@ export const payMethods = snakeCase.table(
       .$type<CustomerId>()
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
-    gateway: text().$type<GatewayName>().notNull(),
+    gateway: text()
+      .$type<GatewayName>()
+      .notNull()
+      .references(() => gateways.name),
     /** Sealed for `payment`; the digest alone finds the method without revealing its token. */
     token: bytes().notNull(),
     digest: bytes().notNull(),

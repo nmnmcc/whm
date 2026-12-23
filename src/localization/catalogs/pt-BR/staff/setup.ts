@@ -11,6 +11,10 @@ const ended = {
   gateway:
     "Os clientes não podem mais pagar por meio dele. Pagamentos em andamento ainda chegam e podem ser reembolsados.",
   authority: "Ele deixa de ser consultado sobre números de IVA.",
+  panel: "Nada de novo é configurado nos servidores dos painéis dele. O que já está lá continua como antes.",
+  registrar:
+    "Nenhum domínio novo é registrado por meio dele. O wsctl também deixa de alcançar os domínios existentes e, por isso, não os renova.",
+  accessPoint: "As faturas eletrônicas não são mais entregues por meio dele.",
   listener: "Ele não reage mais ao que acontece no wsctl.",
 };
 
@@ -429,6 +433,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "Ainda não há servidor. Sem um, a sua equipe configura cada serviço por conta própria.",
     panel: "Painel",
     panelHint: "Não pode ser alterado depois.",
+    noPanels: "Nenhum plugin que traga um painel está ativo. Ative um em Configuração → Plugins.",
     group: "Grupo",
     groupHint:
       "Um produto pode ser configurado em qualquer servidor de um grupo. Como o grupo é preenchido aparece abaixo da lista de servidores.",
@@ -448,29 +453,6 @@ export const setup: StaffTexts["setup"] = {
     port: "Porta",
     usualPort: "A de costume",
     username: "Nome de usuário",
-    keyInstead: "Deixe em branco para usar uma chave secreta.",
-    secretKey: "Chave secreta",
-    secretKeyHint: "Criada no servidor com “plesk bin secret_key --create”.",
-    tokenName: "Nome do token de API",
-    tokenNameHint: "Com o usuário antes, por exemplo root@pam!billing.",
-    token: "Token de API",
-    apiKey: "Chave de API",
-    apiKeyHint: "No Virtualizor, em API Credentials > List API Pairs.",
-    apiPassword: "Senha da API",
-    apiId: "ID da API",
-    apiIdHint: "No SolusVM, em Configuration > API Access, adicionado para o endereço IP deste servidor.",
-    password: "Senha",
-    passwordHint: "De preferência uma chave de login em vez da senha da conta.",
-    email: "Endereço de e-mail",
-    apiKeyInstead: "Deixe em branco para usar uma chave de API.",
-    interworxKeyHint: "Criada no NodeWorx em NodeWorx › API Key, com a primeira e a última linha.",
-    accessKey: "Chave de acesso",
-    hestiaKeyHint: "Criada pelo primeiro administrador em “Access Keys”, para todos os comandos.",
-    masterAdministrator:
-      "A conta de administração principal, como root. O Virtualmin não deixa nenhuma outra conta usar a API remota.",
-    organisationId: "ID da organização",
-    organisationIdHint: "O ID da sua própria organização no Enhance, à qual os clientes pertencem.",
-    enhanceTokenHint: "Um token de acesso com a função SuperAdmin, criado no painel de controle do Enhance.",
     verified: "Verificar o certificado",
     verifiedHint:
       "Desative somente se o próprio servidor criou o certificado. Então o wsctl pergunta se você confia no certificado que ele apresenta.",
@@ -618,11 +600,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "Nada ainda",
   },
   modules: {
-    about: {
-      namecheap: "Você precisa de uma chave de API e de liberar o acesso deste servidor lá.",
-      namesilo: "Você precisa de uma chave de API.",
-      resellerclub: "Você precisa de uma conta de revendedor e de uma chave de API.",
-    },
     unset: "Ainda não configurado",
     inUse: "Em uso",
     way: {
@@ -787,7 +764,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `Versão ${version}`,
     on: "Ativado",
     off: "Desativado",
-    kind: { plugin: "Plugin", gateway: "Provedor de pagamento", authority: "Autoridade fiscal" },
+    kind: {
+      plugin: "Plugin",
+      gateway: "Provedor de pagamento",
+      authority: "Autoridade fiscal",
+      panel: "Painel",
+      registrar: "Registrador",
+      accessPoint: "Ponto de acesso",
+    },
     hears: (events) => `Reage a: ${events}`,
     failed: (time: string) => `Uma chamada falhou em ${time}`,
     switchOff: "Desativar",
@@ -815,10 +799,6 @@ export const setup: StaffTexts["setup"] = {
     use: "Entregar faturas eletrônicas por ele",
     useHint:
       "Cada documento é repassado assim que é emitido. Depois se pergunta se ele chegou, até que tenha chegado. O que não pôde ser entregue fica em Tarefas com falha, de onde pode ser enviado de novo.",
-    about: {
-      einvoicebe:
-        "Um ponto de acesso na Bélgica com API documentada. Uma empresa sandbox de lá envia cada documento ao próprio endereço de e-mail em vez de pelo Peppol.",
-    },
   },
   registration: {
     open: "Qualquer pessoa",

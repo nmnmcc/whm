@@ -100,10 +100,11 @@ const send = Effect.fnUntraced(function* (delivery: Found, description: Descript
     customerId: delivery.invoice.customerId,
     matters: [{ _tag: "Invoice", id: delivery.invoiceId }],
   };
+  // What an access point has that is gone nobody can send any more.
+  const kept = delivery.accessPoint === null ? null : delivery.reference;
   const reference =
-    delivery.reference ??
-    (yield* accessPoint.upload(ubl(description)).pipe(Modules.logged(name, "upload", number, concern)));
-  if (delivery.reference === null) {
+    kept ?? (yield* accessPoint.upload(ubl(description)).pipe(Modules.logged(name, "upload", number, concern)));
+  if (kept === null) {
     yield* operation(
       Writer.use((writer) =>
         writer.update(deliveries).set({ accessPoint: name, reference }).where(eq(deliveries.id, delivery.id)),

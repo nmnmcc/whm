@@ -1,0 +1,23 @@
+{
+  "name": "@nmnmcc/wsctl-namesilo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Domains at NameSilo for wsctl.",
+  "keywords": [
+    "wsctl-plugin"
+  ],
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@nmnmcc/wsctl": "workspace:^",
+    "effect": "catalog:"
+  },
+  "peerDependencies": {
+    "@nmnmcc/wsctl": "workspace:^",
+    "effect": "catalog:"
+  }
+}

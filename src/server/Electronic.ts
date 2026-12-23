@@ -34,9 +34,9 @@ import { ubl } from "./documents/Ubl.ts";
 import type { Payer } from "./Issuing.ts";
 import { deliver } from "./Jobs.ts";
 import type { Invoice } from "./Ledger.ts";
-import { Gateways } from "./modules/Gateway.ts";
 import { Account, first, known, Office } from "./Operation.ts";
 import { placeOf } from "./Places.ts";
+import { Registry } from "./plugins/Registry.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** What an account receives of its documents: what it chose, or else what the operator sends everyone. */
@@ -109,7 +109,7 @@ const described = Effect.fnUntraced(function* (
   );
   const gateway = invoice.gateway ?? customer.gateway;
   // A way whose plugin is gone is named by nothing that the standard knows.
-  const means = gateway === null ? null : ((yield* Gateways).get(gateway)?.nature.means ?? null);
+  const means = gateway === null ? null : ((yield* Registry).gateway.get(gateway)?.nature.means ?? null);
   const source: Source = {
     ...document,
     format,

@@ -61,6 +61,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   fields: [["Domain", "Operating system"]],
   from: ["Lena Brandt", null],
   gateway: ["Stripe"],
+  matter: [{ _tag: "Service", id }],
   method: ["Visa •••• 4242", ""],
   group: ["Agencies", null],
   hold: HoldKind.literals,

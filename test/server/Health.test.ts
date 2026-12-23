@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, type Context, DateTime, Duration, Effect, Layer, Redacted, Struct } from "effect";
+import { Array, type Context, DateTime, Duration, Effect, Layer, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -49,16 +49,9 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         { _tag: "OneStepOnly", admins: 1 },
       ]);
 
-      // Payment providers say themselves whether they are for tests, as their plugins test.
-      yield* operation(
-        Modules.saveRegistrar({
-          name: "namesilo",
-          enabled: true,
-          settings: { apiKey: Redacted.make("key"), sandbox: true },
-        }),
-      );
       yield* operation(Failures.record({ _tag: "Daily", runId }, "", { _tag: "Elsewhere", detail: "" }));
-      assert.deepStrictEqual(Array.map(yield* findings, Struct.get("_tag")), [
+      const played = findings.pipe(World.stripeWith({ isTest: true }));
+      assert.deepStrictEqual(Array.map(yield* played, Struct.get("_tag")), [
         "WorkFailed",
         "SystemSilent",
         "TestMode",

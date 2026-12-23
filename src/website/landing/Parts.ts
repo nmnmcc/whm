@@ -3,10 +3,10 @@
  * the most room.
  */
 import { Icon } from "@nmnmcc/material/Icon";
-import { Array, Record } from "effect";
+import { Array, Result } from "effect";
 
 import { Language } from "#domain/Language";
-import { panels, registrars, type Words } from "#domain/Modules";
+import type { ModuleKind } from "#domain/Modules";
 import { catalogs } from "#localization/Catalogs";
 import { labelOf } from "#server/Modules";
 import { bundled } from "#server/plugins/Bundled";
@@ -26,14 +26,14 @@ const Card = (h: Markup, place: string, icon: string, { about, name }: Named, ..
 const Names = (h: Markup, names: ReadonlyArray<string>) =>
   h.ul.class("names").children(Array.map(names, (name) => h.li(name)));
 
-const labels = (modules: Readonly<Record<string, { readonly label: string }>>) =>
-  Array.map(Record.values(modules), ({ label }) => label);
-
 /** What comes with wsctl. Others install more. */
-const { authorities, gateways } = brought(bundled);
+const modules = brought(bundled);
 
-const translated = (modules: ReadonlyArray<{ readonly label: Words; readonly name: string }>, language: Language) =>
-  Array.map(modules, ({ label, name }) => labelOf(label, name, language));
+/** The modules of a kind, as they are called in a language. */
+const called = (wanted: ModuleKind, language: Language) =>
+  Array.filterMap(modules, ({ kind, label, name }) =>
+    kind === wanted ? Result.succeed(labelOf(label, name, language)) : Result.failVoid,
+  );
 
 /** What stands on an invoice when the customer owes the tax, as it does there in each language. */
 const Law = (h: Markup) =>
@@ -67,10 +67,10 @@ export const Parts: Section = (h, to, { language, words: { parts } }) =>
             parts.billing,
             Picture(h, to, { language, place: "invoice", sizes: "20rem" }),
           ),
-          Card(h, "taxes", "account_balance", parts.taxes, Names(h, translated(authorities, language)), Law(h)),
-          Card(h, "servers", "dns", parts.servers, Names(h, labels(panels))),
-          Card(h, "domains", "globe", parts.domains, Names(h, labels(registrars))),
-          Card(h, "payments", "credit_card", parts.payments, Names(h, translated(gateways, language))),
+          Card(h, "taxes", "account_balance", parts.taxes, Names(h, called("authority", language)), Law(h)),
+          Card(h, "servers", "dns", parts.servers, Names(h, called("panel", language))),
+          Card(h, "domains", "globe", parts.domains, Names(h, called("registrar", language))),
+          Card(h, "payments", "credit_card", parts.payments, Names(h, called("gateway", language))),
           Card(h, "staff", "badge", parts.staff, Picture(h, to, { language, place: "report", sizes: "20rem" })),
           Card(
             h,
