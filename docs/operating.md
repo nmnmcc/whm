@@ -336,7 +336,8 @@ Two files can be had:
   consultant and client numbers and the first month of your fiscal year from **Setup → Books**. Its revenue accounts take
   the tax out by themselves, so they get revenue with its tax, and no tax account. It has the days of one fiscal year,
   only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
-  taxes, which one account cannot take out. Its texts are German, and its signs those of Windows-1252, which DATEV reads
+  taxes, which one account cannot take out. The [API](api.md) names all that it lacks, with the reason, and says what the
+  documents in it come to together. Book the rest by hand. Its texts are German, and its signs those of Windows-1252, which DATEV reads
   by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
 
 No other format is written.

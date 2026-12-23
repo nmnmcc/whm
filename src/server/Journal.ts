@@ -11,13 +11,14 @@
  * (Buchungsstapel). Its revenue accounts take the tax out by themselves, so
  * they get what a document charges with its tax, and a document with two taxes
  * cannot be told to them. Its file has only what is booked in euros, as an
- * exchange rate of today is none of the day of a payment.
+ * exchange rate of today is none of the day of a payment. Whoever takes the file
+ * can read what it lacks, and why.
  */
 import { sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Number, Option, pipe, Schema, Stream, String } from "effect";
+import { Array, DateTime, Effect, Number, Option, pipe, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { type BooksView, journalColumns } from "#domain/Books";
+import { Batch, type BooksView, journalColumns, mostOmissions, Omission } from "#domain/Books";
 import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
 import { Refused } from "#domain/Errors";
@@ -86,23 +87,22 @@ const Booked = Schema.Struct({
   day: CalendarDate,
   what: What,
   currency: Schema.Struct({ code: CurrencyCode, decimals: Schema.Int }),
+  /** Why DATEV cannot be told of it, or nothing. */
+  omission: Schema.NullOr(Omission.fields.reason),
 });
 type Booked = typeof Booked.Type;
 
 const decodeBooked = Schema.decodeUnknownEffect(Schema.Struct({ entry: Booked }));
 
-/** Everything that was booked on the days of a span, in the order in which it was written. */
-const bookedIn = Effect.fnUntraced(function* ({ from, until }: Span) {
-  const { stream } = yield* Database;
+/** Everything that was booked on the days of a span. */
+const bookings = Effect.fnUntraced(function* ({ from, until }: Span) {
   const { settings } = yield* Office;
   const zone = DateTime.zoneToString(settings.timeZone);
-  const rows = yield* Stream.runCollect(
-    stream(sql`with ${documents(null)}, ${movements(null)}
-      select jsonb_build_object(
-        'day', booked.day::text,
-        'what', booked.what,
-        'currency', jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals})
-      ) as entry
+  return sql`${documents(null)}, ${movements(null)}, bookings as (
+      select booked.day, booked.id, booked.what,
+        jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals}) as currency,
+        case when ${currencies.code} <> 'EUR' then 'currency'
+          when (booked.what ->> 'twoTaxes')::boolean then 'two_taxes' end as omission
       from (
         select documents.day, documents.id, documents.customer_id, jsonb_strip_nulls(jsonb_build_object(
           '_tag', documents.kind, 'invoiceId', documents.invoice_id, 'invoice', documents.invoice,
@@ -133,7 +133,16 @@ const bookedIn = Effect.fnUntraced(function* ({ from, until }: Span) {
       join ${customers} on ${customers.id} = booked.customer_id
       join ${currencies} on ${currencies.code} = ${customers.currency}
       where booked.day between ${from}::date and ${until}::date
-      order by booked.day, booked.id`),
+    )`;
+});
+
+/** What was booked on the days of a span, in the order in which it was written. */
+const bookedIn = Effect.fnUntraced(function* (span: Span) {
+  const { stream } = yield* Database;
+  const rows = yield* Stream.runCollect(
+    stream(sql`with ${yield* bookings(span)}
+      select jsonb_build_object('day', day::text, 'what', what, 'currency', currency, 'omission', omission) as entry
+      from bookings order by day, id`),
   );
   return yield* Effect.forEach(rows, (row) => Effect.map(Effect.orDie(decodeBooked(row)), ({ entry }) => entry));
 });
@@ -221,12 +230,9 @@ const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, messages
   return ({ currency, day, what }: Booked): Effect.Effect<ReadonlyArray<Posting>, Refused> => {
     const about = (document: string, text: string) => ({ day, document, text, currency });
     const charged = (document: Document, number: string, text: string) =>
-      // Revenue accounts that take one tax out by themselves cannot take two.
-      isGross && document.twoTaxes
-        ? Effect.succeed([])
-        : Effect.map(partsOf(accounts, document, isGross, format), (parts) =>
-            Array.map(parts, ([account, part]) => posting(about(number, text), accounts.receivable, account, part)),
-          );
+      Effect.map(partsOf(accounts, document, isGross, format), (parts) =>
+        Array.map(parts, ([account, part]) => posting(about(number, text), accounts.receivable, account, part)),
+      );
     const moved = (money: Money, text: string) => {
       const { allocated, amount, credited, fee, reference } = money;
       const at = moneyAccount(accounts, money.gateway);
@@ -276,11 +282,12 @@ const accountsOf = Effect.flatMap(Office, ({ settings }) =>
   Effect.fromNullishOr(settings.bookAccounts).pipe(Effect.mapError(() => new Refused({ rule: "books_not_set_up" }))),
 );
 
-/** The postings of some days, for programs that do or do not take the tax out of revenue by themselves. */
-const postingsIn = Effect.fnUntraced(function* (span: Span, isGross: boolean, words: Words) {
+/** The postings of some days: those that DATEV takes, whose accounts take the tax out by themselves, or all. */
+const postingsIn = Effect.fnUntraced(function* (span: Span, isForDatev: boolean, words: Words) {
   const accounts = yield* accountsOf;
   const booked = yield* bookedIn(span);
-  return Array.flatten(yield* Effect.forEach(booked, postingsOf(accounts, isGross, words)));
+  const told = isForDatev ? Array.filter(booked, ({ omission }) => omission === null) : booked;
+  return Array.flatten(yield* Effect.forEach(told, postingsOf(accounts, isForDatev, words)));
 });
 
 /** The journal of some days as a table, one posting in each row, in the language of whoever asks. */
@@ -328,14 +335,47 @@ const yearOf = (day: CalendarDate, begins: number) => {
 const datevFor = (datev: Datev | null, { from, until }: Span): BooksView["datev"] =>
   datev === null ? "not_set_up" : until < yearOf(from, datev.yearBegins).next ? "ready" : "two_years";
 
-/** Whether the files can be made for some days. */
+const decodeBatch = Schema.decodeUnknownEffect(Schema.Struct({ batch: Batch }));
+
+/** What the file for DATEV has of some days, and what it lacks. */
+const batchOf = Effect.fnUntraced(function* (span: Span) {
+  const { stream } = yield* Database;
+  const rows = yield* Stream.runCollect(
+    stream(sql`with ${yield* bookings(span)},
+      told as (
+        select (what ->> 'total')::numeric as total from bookings
+        where omission is null and what ->> '_tag' in ('Invoiced', 'Debited', 'Credited')
+      ),
+      named as (select * from bookings where omission is not null order by day, id limit ${mostOmissions})
+      select jsonb_build_object(
+        'documents', (select count(*) from told),
+        'total', (select coalesce(sum(total), 0) from told),
+        'omissions', (select count(*) from bookings where omission is not null),
+        'omitted', (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'day', day::text, 'kind', what ->> '_tag', 'reason', omission,
+            'document', coalesce(what ->> 'note', what ->> 'invoice', what ->> 'reference', ''),
+            'amount', jsonb_build_object('amount', coalesce(what -> 'total', what -> 'amount'), 'currency', currency)
+          ) order by day, id), '[]'::jsonb)
+          from named
+        )
+      ) as batch`),
+  );
+  return yield* Effect.orDie(
+    Effect.map(Effect.flatMap(Effect.fromOption(Array.head(rows)), decodeBatch), Struct.get("batch")),
+  );
+});
+
+/** Whether the files can be made for some days, and what that for DATEV would lack. */
 export const view = Effect.fn("Journal.view")(function* (filter: SpanFilter) {
   const { settings, today } = yield* Office;
   const span = spanOf(filter, today);
+  const datev = datevFor(settings.datev, span);
   return {
     span,
     isSetUp: settings.bookAccounts !== null,
-    datev: datevFor(settings.datev, span),
+    datev,
+    batch: datev === "ready" ? yield* batchOf(span) : null,
   } satisfies BooksView;
 });
 
@@ -437,7 +477,7 @@ export const datev = Effect.fn("Journal.datev")(function* (filter: SpanFilter) {
   if (datevFor(numbers, span) === "two_years") return yield* new Refused({ rule: "datev_span_in_two_years" });
   const accounts = yield* accountsOf;
   const wording = wordingFor({ language: "de", timeZone: null, region: CountryCode.make("DE") }, settings);
-  const postings = Array.filter(yield* postingsIn(span, true, wording), ({ currency }) => currency.code === "EUR");
+  const postings = yield* postingsIn(span, true, wording);
   const created = DateTime.toParts(DateTime.setZone(now, settings.timeZone));
   const header = [
     quoted("EXTF"),
