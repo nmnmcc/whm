@@ -157,7 +157,7 @@ export const registry: RegistryWords = {
   /** What was seen of the domain of a hosting service. */
   hosted: {
     title: "域名",
-    notYet: "尚未检查",
+    notYet: "未检查",
     leads: "指向",
     addresses: "地址",
     certificate: "证书",

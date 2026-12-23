@@ -40,10 +40,15 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   const pressed = yield* Ref.make(0);
   const filled = yield* Ref.make(0);
   const front = page.locator("dialog[open]");
-  const press = (role: "button" | "combobox" | "link" | "option", name: string) =>
+  const press = (role: "button" | "link", name: string) =>
     Effect.andThen(
       asked(() => page.getByRole(role, { name }).click()),
       Ref.update(pressed, Number.increment),
+    );
+  const choose = (name: string, choice: string) =>
+    Effect.andThen(
+      asked(() => page.getByRole("combobox", { name }).selectOption(choice)),
+      Ref.update(filled, Number.increment),
     );
   const fill = (name: string, value: string) =>
     Effect.andThen(
@@ -54,7 +59,7 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   const comes = Effect.fnUntraced(function* (title: string) {
     yield* asked(() => front.getByRole("heading", { name: title, exact: true }).waitFor());
     // What was saved is said below the page for a while, where the buttons are on a small screen.
-    yield* asked(() => page.getByText("Saved.").waitFor({ state: "hidden" }));
+    yield* asked(() => page.getByText("Saved", { exact: true }).waitFor({ state: "hidden" }));
     assert.deepStrictEqual(yield* obstacles(page), []);
     yield* asked(() => page.setViewportSize(wide));
   });
@@ -66,8 +71,7 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   yield* comes("Mails");
   yield* fill("address", "billing@example.com");
   yield* fill("service.smtp.hostname", "127.0.0.1");
-  yield* press("combobox", "Encryption");
-  yield* press("option", "None");
+  yield* choose("Encryption", "None");
   yield* fill("service.smtp.port", `${mailPort}`);
   yield* fill("secret", "secret");
   yield* press("button", "Save");
@@ -80,7 +84,7 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   yield* fill("name.en", "Starter");
   yield* fill("group.name.en", "Web hosting");
   yield* fill("price", "9.90");
-  yield* press("button", "Put it on sale");
+  yield* press("button", "Put on sale");
   yield* asked(() => page.getByText("No required steps open.").waitFor());
   assert.strictEqual(new URL(page.url()).pathname, "/admin/first-steps");
   return { pressed: yield* Ref.get(pressed), filled: yield* Ref.get(filled) };
@@ -120,8 +124,7 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         yield* asked(() => page.goto(link));
         const fill = (name: string, value: string) => asked(() => page.locator(`main [name="${name}"]`).fill(value));
         yield* fill("companyName", "Example Hosting");
-        yield* asked(() => page.getByRole("combobox", { name: "Country or region" }).click());
-        yield* asked(() => page.getByRole("option", { name: "Germany" }).click());
+        yield* asked(() => page.getByRole("combobox", { name: "Country or region" }).selectOption("Germany"));
         yield* fill("companyAddress.lines", "Unter den Linden 1");
         yield* fill("companyAddress.postcode", "10117");
         yield* fill("companyAddress.locality", "Berlin");

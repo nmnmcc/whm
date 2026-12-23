@@ -145,7 +145,6 @@ export const Profile = Html.component({
                     visit.may("support") &&
                       fields.writing(signature, {
                         label: own.signature,
-                        hint: own.signatureHint,
                         rows: 3,
                         isOwn: true,
                         ready: [

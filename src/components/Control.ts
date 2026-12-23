@@ -46,11 +46,13 @@ export const Note = <M>(h: Html.H<M>, { hint, id, problem }: Pick<About, "hint" 
     : hint !== undefined && h.p.class("field-hint").id(noteOf(id)).children(hint);
 
 /** What a field is called, and whether it can be left out. */
-const nameOf = <M>(
+export const nameOf = <M>(
   h: Html.H<M>,
   { messages: { common } }: Texts,
   { isRequired, label }: Pick<About, "isRequired" | "label">,
-) => [label, !isRequired && h.span.class("field-optional").children(common.optional)] as const;
+) =>
+  // Whoever listens hears of the others that they are required.
+  [label, !isRequired && h.span.class("field-optional").attr("aria-hidden", "true").children(common.optional)] as const;
 
 /** A control with its name above it and its note below it. */
 export const Field = <M, C extends View.Children<M>[number]>(h: Html.H<M>, words: Texts, about: About, control: C) =>

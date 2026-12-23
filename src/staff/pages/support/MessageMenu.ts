@@ -64,7 +64,7 @@ export const MessageMenu = Html.component({
             },
             mayChange &&
               !isOnly && {
-                label: own.splitHere,
+                label: texts.titles.SplitTicket,
                 icon: "copy",
                 href: StaffRoute.SplitTicket.href({ params, search: { reply: reply.id } }),
               },

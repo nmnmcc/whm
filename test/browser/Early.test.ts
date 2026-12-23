@@ -113,16 +113,13 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
         company: "Analytical Engines",
       };
       yield* fill(page, values);
-      // No label lies over what is filled in.
-      const lifted = page.locator("main .md-text-field[data-filled]");
-      assert.strictEqual(yield* asked(() => lifted.count()), Record.size(values));
-      const box = page.locator("main form [role=checkbox]").first();
-      const before = yield* asked(() => box.getAttribute("aria-checked"));
+      const box = page.locator("main form").getByRole("checkbox").first();
+      const before = yield* asked(() => box.isChecked());
       yield* asked(() => box.click());
       release();
       yield* ready(page);
       assert.deepStrictEqual(yield* holds(page, Record.keys(values)), Record.values(values));
-      assert.notStrictEqual(yield* asked(() => box.getAttribute("aria-checked")), before);
+      assert.notStrictEqual(yield* asked(() => box.isChecked()), before);
     }).pipe(Effect.scoped),
   );
 

@@ -119,7 +119,7 @@ export const NewDomain = Html.component({
               ),
               shared.registrant,
               shared.notes,
-              fields.submit(own.submit),
+              fields.submit(words.messages.common.save),
             );
           },
         });

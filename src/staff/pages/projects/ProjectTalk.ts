@@ -60,7 +60,6 @@ export const ProjectTalk = Html.component({
             return fields.form(
               fields.writing(fields.cell("message"), {
                 label: toCustomer.value ? own.message : own.note,
-                hint: toCustomer.value ? own.messageHint : own.noteHint,
                 rows: 4,
                 isOwn: true,
                 ready: [

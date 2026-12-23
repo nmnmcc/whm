@@ -7,7 +7,6 @@ export const billing: CustomerTexts["billing"] = {
     pay: "付款",
     empty: "没有账单",
     together: "合并付款",
-    none: "没有账单",
   },
   invoice: {
     title: (number: string) => `账单 ${number}`,

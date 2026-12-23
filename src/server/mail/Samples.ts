@@ -38,7 +38,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     balance,
     closing: money(-8),
     actor: sample.customer,
-    change: messages.vocabulary.signInChange.password,
+    change: messages.mail.signInChange.password,
     changes: messages.mail.changed(messages.vocabulary.profileField.company, "–", sample.customer),
     customer: sample.customer,
     cycle: messages.vocabulary.cycle.monthly,

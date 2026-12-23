@@ -51,36 +51,33 @@ export const HeldMail = Html.component({
     view: (h) => {
       const { block, held } = h.reads.texts.support.ticket;
       const { mail, sender } = h.props;
-      return h.div.class("stack").children(
-        h.p.class("small").children(held.about),
-        h.div.class("row").children(
-          AdmitButton(h, {
-            key: "admit",
-            props: { subject: { mail, admission: { copies: false } }, label: held.admit },
-          }),
-          AdmitButton(h, {
-            key: "copies",
-            props: { subject: { mail, admission: { copies: true } }, label: held.admitWithCopies },
-          }),
-          DismissButton(h, {
+      return h.div.class("row").children(
+        AdmitButton(h, {
+          key: "admit",
+          props: { subject: { mail, admission: { copies: false } }, label: held.admit },
+        }),
+        AdmitButton(h, {
+          key: "copies",
+          props: { subject: { mail, admission: { copies: true } }, label: held.admitWithCopies },
+        }),
+        DismissButton(h, {
+          props: {
+            subject: mail,
+            label: held.dismiss,
+            look: "text",
+            doubt: { question: held.question, consequence: held.consequence },
+          },
+        }),
+        sender !== null &&
+          BlockButton(h, {
             props: {
-              subject: mail,
-              label: held.dismiss,
+              subject: sender,
+              label: block.label,
               look: "text",
-              doubt: { question: held.question, consequence: held.consequence },
+              doubt: { question: block.question(sender), consequence: block.consequence },
+              success: block.blocked,
             },
           }),
-          sender !== null &&
-            BlockButton(h, {
-              props: {
-                subject: sender,
-                label: block.label,
-                look: "text",
-                doubt: { question: block.question(sender), consequence: block.consequence },
-                success: block.blocked,
-              },
-            }),
-        ),
       );
     },
   })

@@ -11,14 +11,23 @@ import { Head } from "./Record.ts";
 export const Heading = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
   title: C,
-  add: { readonly label: string; readonly href: string },
+  add: {
+    readonly label: string;
+    readonly href: string;
+    /** Another button of the page is what matters most there, such as one for the entry that is open beside a list. */
+    readonly isSide?: boolean;
+  },
   about?: string,
 ) =>
   Head(h, {
     title,
     about,
     // Who may not add anything does not see the button.
-    actions: [Opening(h, { props: { ...add, look: "main", icon: "add" } })],
+    actions: [
+      Opening(h, {
+        props: { label: add.label, href: add.href, look: add.isSide === true ? "side" : "main", icon: "add" },
+      }),
+    ],
   });
 
 export const Editing = <

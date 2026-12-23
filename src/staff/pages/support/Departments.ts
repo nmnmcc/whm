@@ -79,23 +79,18 @@ export const Departments = Html.component({
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof DepartmentInput.Encoded>) =>
         fields.form(
           fields.translated(fields.cell("name"), { label: own.name }),
-          fields.translated(fields.cell("description"), {
-            label: own.description,
-            hint: own.descriptionHint,
-            rows: 2,
-          }),
-          fields.optionalText(fields.cell("email"), { label: own.email, hint: own.emailHint, type: "email" }),
-          fields.checkbox(fields.cell("opensByMail"), { label: own.opensByMail, hint: own.opensByMailHint }),
-          fields.checkbox(fields.cell("customersOnly"), { label: own.customersOnly, hint: own.customersOnlyHint }),
-          fields.checkbox(fields.cell("hidden"), { label: own.hidden, hint: own.hiddenHint }),
-          fields.checkbox(fields.cell("confirms"), { label: own.confirms, hint: own.confirmsHint }),
+          fields.translated(fields.cell("description"), { label: own.description, rows: 2 }),
+          fields.optionalText(fields.cell("email"), { label: own.email, type: "email" }),
+          fields.checkbox(fields.cell("opensByMail"), { label: own.opensByMail }),
+          fields.checkbox(fields.cell("customersOnly"), { label: own.customersOnly }),
+          fields.checkbox(fields.cell("hidden"), { label: own.hidden }),
+          fields.checkbox(fields.cell("confirms"), { label: own.confirms }),
           fields.select(fields.cell("closedBy"), {
-            label: own.closedBy,
-            hint: own.closedByHint,
+            label: vocabulary.ticketField.closedBy,
             options: Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
           }),
-          fields.checkbox(fields.cell("asksOpinion"), { label: own.asksOpinion, hint: own.asksOpinionHint }),
-          fields.integer(fields.cell("position"), { label: own.position, hint: own.positionHint }),
+          fields.checkbox(fields.cell("asksOpinion"), { label: own.asksOpinion }),
+          fields.integer(fields.cell("position"), { label: own.position }),
           fields.finish(common.save, StaffRoute.Departments.href()),
         );
 
@@ -161,7 +156,6 @@ export const Departments = Html.component({
                                 words,
                                 Array.filter(departments, (other) => other.id !== id),
                               ),
-                              hint: texts.support.succession.successorHint,
                               back: StaffRoute.Departments.href(),
                             }),
                         }),

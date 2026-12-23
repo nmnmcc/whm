@@ -22,9 +22,9 @@
   gap: 0.5rem;
   min-block-size: var(--control);
   padding: 0.4375rem 0.9375rem;
-  border: 1px solid var(--rule);
+  border: 1px solid transparent;
   border-radius: var(--corner);
-  background: none;
+  background: var(--key);
   color: var(--ink);
   font: 700 var(--size-16) var(--face);
   text-align: center;
@@ -37,43 +37,37 @@
     block-size: 1.125rem;
   }
   &:hover {
-    background: var(--fill);
+    background: var(--key-hover);
   }
   &:active {
-    background: var(--press);
+    background: var(--key-press);
   }
 }
 .button-main {
-  border-color: var(--main);
   background: var(--main);
   color: var(--on-main);
 
   &:hover {
-    border-color: var(--main-hover);
     background: var(--main-hover);
   }
   &:active {
-    border-color: var(--main-press);
     background: var(--main-press);
   }
 }
 .button-bad {
-  border-color: var(--red);
   background: var(--red);
   color: #fff;
 
   &:hover {
-    border-color: var(--red-hover);
     background: var(--red-hover);
   }
   &:active {
-    border-color: var(--red-press);
     background: var(--red-press);
   }
 }
 .button-text {
   padding-inline: 0;
-  border-color: transparent;
+  background: none;
 
   &:is(:hover, :active) {
     background: none;
@@ -81,14 +75,12 @@
   }
 }
 .button[aria-disabled]:not([aria-busy]) {
-  border-color: var(--fill);
-  background: var(--fill);
+  background: var(--head);
   color: var(--off);
   text-decoration: none;
   cursor: default;
 }
 .button-text[aria-disabled]:not([aria-busy]) {
-  border-color: transparent;
   background: none;
 }
 [aria-busy="true"] {
@@ -102,28 +94,27 @@
   inline-size: var(--control);
   block-size: var(--control);
   padding: 0;
-  border: 1px solid var(--rule);
+  border: 1px solid transparent;
   border-radius: var(--corner);
-  background: none;
+  background: var(--key);
   color: inherit;
   cursor: pointer;
   transition: background-color var(--quick);
 
   &:hover {
-    background: var(--fill);
+    background: var(--key-hover);
   }
   &:active {
-    background: var(--press);
+    background: var(--key-press);
   }
   &[aria-disabled] {
-    border-color: var(--line);
-    background: none;
+    background: var(--head);
     color: var(--off);
     cursor: default;
   }
 }
-.icon-button-bare {
-  border-color: transparent;
+.icon-button-bare:not(:hover) {
+  background: none;
 }
 
 /* Two buttons that are one: what is usual, and beside it the ways to do it otherwise. */
@@ -136,7 +127,6 @@
   }
   & > .menu > .icon-button {
     margin-inline-start: 1px;
-    border-color: var(--main);
     border-start-start-radius: 0;
     border-end-start-radius: 0;
     background: var(--main);
@@ -148,20 +138,36 @@
   }
 }
 
-/* Fields: the name above, the control in a frame, and the note below. */
+/* Fields: the name above, the control on a ground of its own with a line below it, and the note. */
 
 .field {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
 }
+/* Several of them that belong together, with their name above. */
+fieldset.field:has(> .field),
+.form-sheet > fieldset.field {
+  gap: var(--gap-l);
+
+  & > legend {
+    margin: 0;
+    font-size: var(--size-16);
+  }
+}
 .field-label {
   margin-block-end: 0.375rem;
   font: 700 var(--size-14) var(--face);
 }
 .field-optional {
+  margin-inline-start: 0.25em;
   color: var(--dim);
   font-weight: 400;
+
+  /* Its brackets are as wide as a character there. */
+  &:is(:lang(ja), :lang(zh)) {
+    margin: 0;
+  }
 }
 .field-hint {
   display: block;
@@ -179,9 +185,10 @@
 
 .box,
 textarea {
-  border: 1px solid var(--rule);
-  border-radius: var(--corner);
-  background: var(--paper);
+  border: 0;
+  border-block-end: 1px solid var(--control-line);
+  border-radius: var(--corner) var(--corner) 0 0;
+  background: var(--next);
 }
 .box {
   position: relative;
@@ -189,7 +196,7 @@ textarea {
   align-items: center;
   gap: 0.5rem;
   block-size: 3rem;
-  padding-inline: 0.6875rem;
+  padding-inline: 0.75rem;
   cursor: text;
 
   & > :is(input, select) {
@@ -208,7 +215,7 @@ textarea {
     pointer-events: none;
   }
   & > .icon-button {
-    margin-inline-end: -0.6875rem;
+    margin-inline-end: -0.75rem;
   }
 }
 .box-unit {
@@ -223,16 +230,16 @@ textarea {
   cursor: pointer;
 
   & > select {
-    padding-inline: 0.6875rem 2.25rem;
+    padding-inline: 0.75rem 2.5rem;
     appearance: none;
     cursor: pointer;
   }
   & > .icon {
     position: absolute;
-    inset-inline-end: 0.6875rem;
+    inset-inline-end: 0.75rem;
   }
   & option {
-    background: var(--paper);
+    background: var(--surface);
     color: var(--ink);
   }
 }
@@ -241,7 +248,7 @@ textarea {
   display: block;
   inline-size: 100%;
   min-block-size: calc(var(--rows) * 1.5rem + 1.5rem);
-  padding: 0.6875rem;
+  padding: 0.75rem;
   resize: vertical;
   field-sizing: content;
 
@@ -277,8 +284,7 @@ textarea {
   outline-offset: -2px;
 }
 :is(.box:has(> :disabled), textarea:disabled) {
-  border-color: var(--line);
-  background: var(--fill);
+  border-color: transparent;
   color: var(--off);
 }
 ::-webkit-search-cancel-button {
@@ -303,8 +309,8 @@ textarea {
     inline-size: 1.25rem;
     block-size: 1.25rem;
     margin: 0.125rem 0;
-    border: 1px solid var(--rule);
-    background: var(--paper);
+    border: 1px solid var(--control-line);
+    background: var(--surface);
     appearance: none;
     cursor: inherit;
 
@@ -350,7 +356,7 @@ textarea {
   }
   & > :disabled {
     border-color: var(--off);
-    background: var(--fill);
+    background: var(--head);
   }
   & > [aria-invalid] {
     border-color: transparent;
@@ -401,23 +407,21 @@ textarea {
 
 .segments {
   display: inline-flex;
-  border: 1px solid var(--rule);
   border-radius: var(--corner);
+  background: var(--key);
+  overflow: clip;
 
   & > label {
     position: relative;
     display: grid;
     place-items: center;
-    min-inline-size: calc(var(--control) - 2px);
-    min-block-size: calc(var(--control) - 2px);
+    min-inline-size: var(--control);
+    min-block-size: var(--control);
     padding-inline: 0.75rem;
     cursor: pointer;
   }
-  & > label + label {
-    border-inline-start: 1px solid var(--rule);
-  }
   & > label:hover {
-    background: var(--fill);
+    background: var(--key-hover);
   }
   & > label:has(:checked) {
     background: var(--inverse);
@@ -426,7 +430,7 @@ textarea {
   }
   & > label:has(:focus-visible) {
     outline: 3px solid var(--focus);
-    outline-offset: 2px;
+    outline-offset: -3px;
   }
   & input {
     position: absolute;
@@ -446,11 +450,11 @@ progress {
   inline-size: 100%;
   block-size: 0.75rem;
   border: 0;
-  background: var(--fill);
+  background: var(--head);
   appearance: none;
 
   &::-webkit-progress-bar {
-    background: var(--fill);
+    background: var(--head);
   }
   &::-webkit-progress-value {
     background: var(--ink);
@@ -471,7 +475,6 @@ progress {
 dialog,
 [popover] {
   border: 0;
-  background: var(--paper);
 }
 dialog::backdrop {
   background: var(--scrim);
@@ -551,7 +554,7 @@ dialog::backdrop {
     inline-size: 100%;
     block-size: auto;
     max-block-size: calc(100dvb - 3.5rem);
-    padding: 1.25rem;
+    padding: 1.25rem 1rem;
 
     &[open] {
       animation-name: from-below;
@@ -569,7 +572,7 @@ dialog::backdrop {
     }
   }
   .panel {
-    padding: 1.25rem;
+    padding: 1.25rem 1rem;
   }
 }
 
@@ -605,7 +608,7 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 0.5rem 0.5rem 1.25rem;
+  padding: 1rem 0.5rem 0.5rem 1rem;
   font: 700 var(--size-24) var(--face);
 }
 .menu-part {
@@ -637,7 +640,7 @@ dialog::backdrop {
 
   &:hover,
   &[data-highlighted] {
-    background: var(--fill);
+    background: var(--field);
   }
   &:focus-visible {
     outline-offset: -3px;
@@ -661,9 +664,6 @@ dialog::backdrop {
   font: 400 var(--size-14) var(--face);
 }
 @media (width < 600px) {
-  .menu-entry {
-    padding-inline: 1.25rem;
-  }
   /* What can be done with the thing of the page opens where the button is, as wide as the page. */
   @supports (position-area: block-end) {
     .head-actions .menu-body {
@@ -671,7 +671,7 @@ dialog::backdrop {
       inline-size: calc(100vi - 2 * var(--margin));
       margin-block: 0.625rem;
       padding: 0;
-      border: 1px solid var(--rule);
+      border: 1px solid var(--edge);
       position-area: block-end span-all;
       position-try-fallbacks: flip-block;
 
@@ -697,7 +697,7 @@ dialog::backdrop {
       max-block-size: calc(100dvb - 6rem);
       margin-block: 0.5rem;
       padding: 0;
-      border: 1px solid var(--rule);
+      border: 1px solid var(--edge);
       position-area: block-end span-inline-start;
       position-try-fallbacks:
         flip-inline,
@@ -730,8 +730,7 @@ dialog::backdrop {
   inline-size: max(var(--anchor-width, 0px), 15rem);
   max-block-size: 20rem;
   overflow-y: auto;
-  border: 1px solid var(--rule);
-  background: var(--paper);
+  border: 1px solid var(--edge);
 
   & > .field-hint:not(:empty) {
     padding: 0.6875rem 1rem;

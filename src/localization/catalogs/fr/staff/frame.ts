@@ -49,5 +49,5 @@ export const frame: StaffTexts["frame"] = {
     address: "Adresse",
   },
   waiting: (count) => `En attente : ${count}`,
-  closed: "Les pages des clients sont fermées",
+  closed: "Pages des clients fermées",
 };

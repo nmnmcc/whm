@@ -57,7 +57,7 @@ export const BoardNotes = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { customers, overview: own, planning } = texts;
+      const { customers, planning } = texts;
       return Loaded(h, words, h.queries.notes, (notes) =>
         h.div
           .class("stack")
@@ -89,7 +89,7 @@ export const BoardNotes = Html.component({
                         ),
                     ),
                   ),
-            h.p(h.a.attr("href", StaffRoute.Board.href()).children(own.wholeBoard)),
+            h.p(h.a.attr("href", StaffRoute.Board.href()).children(texts.titles.Board)),
           ),
       );
     },
@@ -220,7 +220,7 @@ export const Activity = Html.component({
                 }),
               ),
           }),
-          h.p(h.a.attr("href", StaffRoute.Activities.href()).children(texts.overview.allActivity)),
+          h.p(h.a.attr("href", StaffRoute.Activities.href()).children(texts.titles.Activities)),
         ),
       );
     },

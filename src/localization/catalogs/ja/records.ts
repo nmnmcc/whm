@@ -47,9 +47,9 @@ export const invoice: Messages["invoice"] = {
 };
 
 export const suspension: Messages["suspension"] = {
-  Overdue: () => "お支払い期限を過ぎているため",
-  WithParent: () => "対象のサービスとともに停止",
-  Staff: ({ note }) => (note === "" ? "当社スタッフの判断によるため" : note),
+  Overdue: () => "支払期限超過",
+  WithParent: () => "対象のサービスが停止中",
+  Staff: ({ note }) => (note === "" ? "スタッフの判断" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -108,7 +108,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   field: "カスタム項目",
   download: "ダウンロード",
   export: "エクスポート",
-  gateway: "お支払い方法",
+  gateway: "決済サービス",
   hook: "通知",
   mailAccount: "メールアカウント",
   mailFilter: "メールフィルター",
@@ -158,17 +158,17 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceReduced: ({ invoice: number }) => `請求書 ${number} から明細を削除`,
   InvoiceCancelled: ({ invoice: number }) => `請求書 ${number} を取消`,
   InvoicePaid: ({ invoice: number }) => `請求書 ${number} の支払いが完了`,
-  LateFeeAdded: ({ invoice: number, fee }) => `請求書 ${number} に遅延手数料 ${format.money(fee)} を追加`,
+  LateFeeAdded: ({ invoice: number, fee }) => `請求書 ${number} に延滞料 ${format.money(fee)} を追加`,
   InvoiceDeferred: ({ invoice: number, due }) => `請求書 ${number} の支払期限を ${format.day(due)} まで延長`,
   InvoiceResent: ({ invoice: number }) => `請求書 ${number} を再送信`,
   InvoiceWayChosen: ({ invoice: number, gateway }) =>
     gateway === ""
-      ? `請求書 ${number} をどの方法でも支払えるように変更`
-      : `請求書 ${number} の支払いを ${gateway} に指定`,
+      ? `請求書 ${number} の決済サービスの指定を解除`
+      : `請求書 ${number} の決済サービスを ${gateway} に指定`,
   InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
   InvoiceHeld: ({ invoice: number, hold }) => `請求書 ${number} を保留：${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `請求書 ${number} の保留を解除`,
-  InvoiceReopened: ({ invoice: number }) => `請求書 ${number} が再び未払いに`,
+  InvoiceReopened: ({ invoice: number }) => `請求書 ${number} を未払いに戻す`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `請求書 ${number} に対する返還請求書 ${note}（${format.money(total)}）を発行`,
   DebitNoteIssued: ({ invoice: number, note, total }) =>
@@ -193,19 +193,19 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `入金 ${reference} のうち請求書のない ${format.money(amount)} を返金`,
   MoneyStruck: ({ amount, reference }) => `入出金 ${reference} の ${format.money(amount)} の記録を取消`,
   TransactionEdited: ({ reference }) => `入出金 ${reference} を編集`,
-  InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いにまとめました`,
-  PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに確認できませんでした`,
+  InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いに統合`,
+  PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに未着`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
   StatementSent: ({ span }) => `${format.span(span)} の取引明細書を送信`,
   CustomerDataExported: ({ parts }) =>
-    `アカウントのデータをファイルに書き出し：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+    `アカウントのデータを書き出し：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
   PayMethodPreferred: ({ label }) => `自動決済に使うお支払い方法を ${label} に変更`,
   PayMethodRemoved: ({ label }) => `お支払い方法 ${label} を削除`,
   PayMethodChanged: ({ label }) => `お支払い方法 ${label} を変更`,
-  PayMethodLapsed: ({ label }) => `お支払い方法 ${label} は決済できなくなったため削除`,
+  PayMethodLapsed: ({ label }) => `決済できなくなったお支払い方法 ${label} を削除`,
   DisputeOpened: ({ reference, payment, amount }) =>
-    `顧客が支払い ${payment} のうち ${format.money(amount)} に異議を申し立て（${reference}）`,
+    `顧客が支払い ${payment} のうち ${format.money(amount)} に異議申し立て（${reference}）`,
   DisputeChanged: ({ reference, state }) => `異議申し立て ${reference}：${vocabulary.disputeState[state]}`,
   DeliveryChanged: ({ correction, invoice: number, state }) =>
     correction === null
@@ -233,7 +233,7 @@ export const activity: Messages["activity"] = (format) => ({
     ({
       create: `サービス ${service} を開設`,
       suspend: `サービス ${service} を停止`,
-      unsuspend: `サービス ${service} の停止を解除`,
+      unsuspend: `サービス ${service} を再開`,
       terminate: `サービス ${service} を削除`,
       change: `コントロールパネルでサービス ${service} のプランを変更`,
       password: `サービス ${service} のパスワードを変更`,
@@ -249,7 +249,7 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `サービス ${service} の期間満了時の解約を申請`,
     })[kind],
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
-  DueDayMoved: ({ service, due }) => `サービス ${service} の新しい支払期限 ${format.day(due)} までの日数を請求`,
+  DueDayMoved: ({ service, due }) => `サービス ${service} を新しい支払期限 ${format.day(due)} まで請求`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
   ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
   ServiceLost: ({ service }) => `サーバーにアカウントがなくなったサービス ${service} を終了`,
@@ -327,8 +327,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketOpened: ({ ticket }) => `お問い合わせ ${ticket} を作成`,
   TicketReplied: ({ ticket }) => `お問い合わせ ${ticket} に返信`,
   TicketNoted: ({ ticket }) => `お問い合わせ ${ticket} に内部メモを追加`,
-  TicketMailAdmitted: ({ sender, ticket }) => `${sender} からのメールをお問い合わせ ${ticket} に追加`,
-  TicketMailDismissed: ({ sender, ticket }) => `お問い合わせ ${ticket} に届いた ${sender} からのメールを破棄`,
+  TicketMailAdmitted: ({ sender, ticket }) => `お問い合わせ ${ticket} に届いた ${sender} からのメールを受け入れ`,
+  TicketMailDismissed: ({ sender, ticket }) => `お問い合わせ ${ticket} に届いた ${sender} からのメールを拒否`,
   TicketEdited: ({ ticket, changes }) =>
     `お問い合わせ ${ticket} を編集：${Array.join(Array.map(changes, changed), "、")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
@@ -353,7 +353,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountClosed: () => "アカウントを閉鎖",
   CustomerErased: () => "顧客情報を消去（会計記録は保持）",
   CustomersMerged: ({ from }) => `アカウント ${from} をこのアカウントに統合`,
-  AccountMarked: ({ status }) => ({ active: "顧客を有効に戻しました", inactive: "顧客を未利用にしました" })[status],
+  AccountMarked: ({ status }) => ({ active: "顧客を有効に変更", inactive: "顧客を未利用に変更" })[status],
   AccountEntered: () => "このアカウントに切り替え",
   AccountJoined: () => "アカウントへの招待を承諾",
   AccountLeft: () => "アカウントから退出",
@@ -361,12 +361,11 @@ export const activity: Messages["activity"] = (format) => ({
   ProfileChanged: () => "アカウント情報を変更",
   TermChanged: ({ on, term }) =>
     on ? `取引条件を設定：${vocabulary.term[term]}` : `取引条件を解除：${vocabulary.term[term]}`,
-  GroupChanged: ({ group }) => (group === null ? "グループから削除" : `グループ「${group}」に追加`),
+  GroupChanged: ({ group }) => (group === null ? "顧客グループから除外" : `顧客グループ「${group}」に追加`),
   FieldPasswordShown: ({ field }) => `「${field}」のパスワードを表示`,
-  PayerChanged: ({ payer }) =>
-    payer === null ? "請求書の宛名を顧客に戻しました" : `請求書の宛名を ${payer} に変更しました`,
-  MailsChosen: () => "受け取るメールを選びました",
-  ReceivingChosen: () => "請求書の受け取り方法を選びました",
+  PayerChanged: ({ payer }) => (payer === null ? "請求書の宛名を顧客に戻す" : `請求書の宛名を ${payer} に変更`),
+  MailsChosen: () => "受け取るメールを変更",
+  ReceivingChosen: () => "請求書の受け取り方法を変更",
   ConsentGiven: ({ words }) => (words === null ? "お知らせとご案内を希望" : `お知らせとご案内を希望：「${words}」`),
   ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,
@@ -374,7 +373,7 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `税務当局が番号 ${taxId} を有効と確認`,
   TaxIdUnknown: ({ taxId }) => `番号 ${taxId} は税務当局に登録なし`,
   PasswordChanged: () => "パスワードを変更",
-  PersonConfirmed: () => "本人であることを再確認",
+  PersonConfirmed: () => "本人確認を再実施",
   PasswordResetRequested: () => "パスワードの再設定を申請",
   TotpEnabled: () => "認証アプリを設定",
   TotpDisabled: () => "認証アプリを解除",
@@ -385,28 +384,26 @@ export const activity: Messages["activity"] = (format) => ({
   SecondStepsRemoved: () => "2 段階認証を解除",
   SignedIn: () => "ログイン",
   SignInFailed: () => "ログインに失敗",
-  EntryLinkMade: ({ name }) => `${name} を自動でログインさせるリンクを作成しました`,
-  PhonePinMade: () => "電話用 PIN を作成しました",
-  IdentityConnected: ({ name }) => `${name} のアカウントを連携しました`,
-  IdentityDisconnected: ({ name }) => `${name} のアカウントの連携を解除しました`,
-  ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可しました`,
-  ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消しました`,
-  ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行しました`,
-  PhonePinCompared: ({ isRight }) =>
-    isRight ? "正しい電話用 PIN が伝えられました" : "誤った電話用 PIN が伝えられました",
-  EntryLinksAllowed: ({ on }) =>
-    on ? "自動でログインするリンクを許可しました" : "自動でログインするリンクを拒否しました",
-  MailsSwitched: ({ on }) => (on ? "メールの送信を再開しました" : "すべてのメールの送信を停止しました"),
+  EntryLinkMade: ({ name }) => `${name} のログインリンクを作成`,
+  PhonePinMade: () => "電話用 PIN を作成",
+  IdentityConnected: ({ name }) => `${name} のアカウントを連携`,
+  IdentityDisconnected: ({ name }) => `${name} のアカウントの連携を解除`,
+  ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可`,
+  ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消し`,
+  ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行`,
+  PhonePinCompared: ({ isRight }) => (isRight ? "電話用 PIN が一致" : "電話用 PIN が不一致"),
+  EntryLinksAllowed: ({ on }) => (on ? "ログインリンクを許可" : "ログインリンクの許可を取り消し"),
+  MailsSwitched: ({ on }) => (on ? "メールの送信を再開" : "メールの送信を停止"),
   MailReturned: ({ reason, recipient, subject }) => `${recipient} 宛のメール「${subject}」が不達：${reason}`,
-  VisitorBlocked: ({ network }) => `ログイン失敗が続いたため、${network} からのスタッフのログインを一時的に停止`,
+  VisitorBlocked: ({ network }) => `${network} からのスタッフのログインを一時的に停止：失敗が多すぎるため`,
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
-  ServerSilent: ({ checks, name }) => `サーバー「${name}」が応答しなくなりました：${asked(format, checks)}`,
-  ServerAnswering: ({ checks, name }) => `サーバー「${name}」が再び応答するようになりました：${asked(format, checks)}`,
+  ServerSilent: ({ checks, name }) => `サーバー「${name}」が応答なし：${asked(format, checks)}`,
+  ServerAnswering: ({ checks, name }) => `サーバー「${name}」が応答を再開：${asked(format, checks)}`,
   ServerEntered: ({ name }) => `サーバー「${name}」のコントロールパネルにログイン`,
   CertificateTrusted: ({ fingerprint, name }) => `サーバー「${name}」の証明書 ${fingerprint} を信頼済みに設定`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
-  TextReworded: ({ language, text }) => `ページの文言を変更しました（${endonyms[language]}）：${text}`,
+  TextReworded: ({ language, text }) => `ページの文言を変更（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
@@ -414,8 +411,8 @@ export const activity: Messages["activity"] = (format) => ({
   UnionRulesAdded: ({ rules }) => `EU 向けの税率ルールを ${format.number(rules)} 件追加`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `欧州中央銀行の ${format.day(day)} の為替レートを取り込み、価格を追従させました`
-      : `欧州中央銀行の ${format.day(day)} の為替レートを取り込みました`,
+      ? `欧州中央銀行の ${format.day(day)} の為替レートを取り込み、価格を調整`
+      : `欧州中央銀行の ${format.day(day)} の為替レートを取り込み`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
@@ -436,17 +433,19 @@ export const activity: Messages["activity"] = (format) => ({
   FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null
-      ? "毎日のバックアップをオフにしました"
+      ? "毎日のバックアップを無効化"
       : `毎日のバックアップの保存先：${where}（保管期間 ${format.number(keepDays)} 日）`,
-  BackupKeyMade: () => "バックアップサーバーへのサインイン用に新しい鍵を作成",
-  BackupMade: ({ name, size }) => `バックアップを作成：${name}（${format.fileSize(size)}）`,
-  BackupTaken: ({ name }) => `バックアップをダウンロード：${name}`,
+  BackupKeyMade: () => "バックアップサーバー用の新しい鍵を作成",
+  BackupMade: ({ name, size }) => `バックアップ ${name} を作成（${format.fileSize(size)}）`,
+  BackupTaken: ({ name }) => `バックアップ ${name} をダウンロード`,
   VersionChanged: ({ backup, from, to }) =>
-    `${from === null ? `wsctl ${to} のプラグインを更新` : `wsctl を ${from} から ${to} に更新`}（直前のバックアップ：${backup}）`,
+    from === null
+      ? `wsctl ${to} のプラグインを更新（直前のバックアップ：${backup}）`
+      : `wsctl を ${from} から ${to} に更新（直前のバックアップ：${backup}）`,
   NoteAdded: ({ sticky }) => (sticky ? "ピン留めしたメモを追加" : "メモを追加"),
   NoteEdited: ({ sticky }) => (sticky ? "ピン留めしたメモを変更" : "メモを変更"),
   NoteRemoved: () => "メモを削除",
-  AccountFileAdded: ({ shared, title }) => (shared ? `ファイル「${title}」を顧客と共有` : `ファイル「${title}」を保管`),
+  AccountFileAdded: ({ shared, title }) => (shared ? `ファイル「${title}」を顧客と共有` : `ファイル「${title}」を追加`),
   AccountFileChanged: ({ shared, title }) =>
     shared ? `顧客に表示されるファイル「${title}」を変更` : `スタッフだけに表示されるファイル「${title}」を変更`,
   AccountFileRemoved: ({ title }) => `ファイル「${title}」を削除`,
@@ -457,7 +456,7 @@ export const activity: Messages["activity"] = (format) => ({
 export const serverFields: Messages["serverFields"] = {
   firstPrefix: "1 番目のネームサーバーのプレフィックス",
   secondPrefix: "2 番目のネームサーバーのプレフィックス",
-  prefixHint: "例えば ns1 とすると、ホスト名が server1.example.com の場合は ns1.example.com になります。",
+  prefixHint: "ns1 → ns1.example.com",
 };
 
 export const installation: Messages["installation"] = {
@@ -466,8 +465,7 @@ export const installation: Messages["installation"] = {
   billing: "お支払い",
   onHold: "保留",
   inProgress: "対応中",
-  notSetUp:
-    "wsctl は動作していますが、まだ初期設定が済んでいません。設定用のリンクはサーバーの出力に表示されています。",
+  notSetUp: "wsctl は未設定です。設定用のリンクはサーバーの出力にあります",
 };
 
 export const event: Messages["event"] = {
@@ -491,5 +489,5 @@ export const handWork: Messages["handWork"] = {
       terminate: `要削除：${service}`,
       change: `要変更：${service}`,
     })[action],
-  note: "このサービスにはコントロールパネルがないため、wsctl はサーバー上でこの作業を行っていません。サービスのページの内容に従って手作業で行い、その後お客様に返信するか、チケットをクローズしてください。",
+  note: "コントロールパネルなし、サーバーは変更されていません",
 };

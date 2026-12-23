@@ -10,7 +10,7 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
 2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Take the exchange rates
-   of the European Central Bank every day** in **Setup → Automation** is on,
+   of the European Central Bank every day** in **Settings → Automation** is on,
 3. brings the prices of premium names of domains up to date,
 4. issues the invoices for renewals,
 5. stops waiting for payments that were promised and did not come,
@@ -27,12 +27,12 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 16. sends the notices about domains that expire or have expired,
 17. orders renewals of domains again that were paid and did not happen,
 18. tells staff where registrars knew something else of domains,
-19. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
-    certificates their websites show, unless **Check domains every day** in **Setup → Automation** is off,
+19. has the domains looked at, those of hosting services and those that are registered: where their names lead, and
+    which certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
 20. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
 21. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
 22. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
-    **Setup → Automation** is on,
+    **Settings → Automation** is on,
 23. sends the [follow-ups](mail.md#follow-ups) that are due,
 24. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
 25. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
@@ -47,22 +47,23 @@ only once. In the same way it orders the questions to registrars about domains w
 was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the first
 daily work does what is left.
 
-The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Daily work** has the button
-**Run all tasks**. The trouble of one customer does not stop the others. What has failed is tried again then, and only
-what is missing is done.
+The records decide and not the calendar. So it does no harm to have it done twice: **Operations → Automatic tasks →
+Daily work** has the button **Run all tasks**. The trouble of one customer does not stop the others. What has failed is
+tried again then, and only what is missing is done.
 
-**Reports → Daily work** also keeps what was done each time. It opens beside the list: which invoices were issued and
-reminded of, which cards were charged, which services were suspended or deleted, and what could not be done and why, with
-links to all of them. What was done stays for as long as **Keep the module log for** says. Who chooses **A summary of the
-daily work** in their profile gets the numbers by mail every day, once the work that began at its hour has ended.
+**Operations → Automatic tasks → Daily work** also keeps what was done each time. It opens beside the list: which
+invoices were issued and reminded of, which cards were charged, which services were suspended or deleted, and what could
+not be done and why, with links to all of them. What was done stays for as long as **Keep the module log for** says. Who
+chooses **Summary of the daily work** in their profile gets the numbers by mail every day, once the work that began at
+its hour has ended.
 
 ### One task at a time
 
-**Tasks** on the same page has every task of the daily work with when it was done the last time, for how much, how much of
-it failed, and how long it took. A task that is opened tells what it would do now, and for whom: whose invoices are due, who
-would be reminded, which services would be suspended. Nothing is done by looking. **Run task** does this task alone, as
-after a mistake in a setting was put right, and shows what comes of it. The list of what was done says which task it was and
-who wanted it.
+**Tasks of the daily work** beside it has each of them with when it was done the last time, for how much, how much of it
+failed, and how long it took. A task that is opened tells what it would do now, and for whom: whose invoices are due,
+who would be reminded, which services would be suspended. Nothing is done by looking. **Run task** does this task alone,
+as after a mistake in a setting was put right, and shows what comes of it. The list of what was done says which task it
+was and who wanted it.
 
 Only one daily work is under way at a time, so nobody is reminded or charged twice. What is ordered meanwhile waits for its
 turn. If wsctl is stopped in the middle, the page says **Interrupted**, and the work goes on once wsctl runs again, unless it
@@ -85,12 +86,13 @@ tickets](support.md#tickets-left-waiting), does what [was planned](support.md#pl
 ## Work in the background
 
 Mails, calls to panels and registrars, charges, and what [plugins](plugins.md#hearing-of-what-happens) do about what
-happens are jobs in the database. Each process of wsctl does them beside the requests. A job that fails is tried 8 times within about three hours. Then it is in **Reports → Failed work**, and the first
-page of the staff shows how many there are.
+happens are jobs in the database. Each process of wsctl does them beside the requests. A job that fails is tried 8 times
+within about three hours. Then it is in **Operations → Status → Failed work**, and the first page of the staff shows how
+many there are.
 
-Each entry says why it failed and what to look at, and leads there. **Reports → Module calls** has the question and the
-answer. If something went wrong in wsctl itself, the cause is in [the log](#watching-it), in a line with
-`message="A job was given up"` and the ID of the entry as `failure`. Then
+Each entry says why it failed and what to look at, and leads there. **Operations → Records → Module calls** has the
+question and the answer. If something went wrong in wsctl itself, the cause is in [the log](#watching-it), in a line
+with `message="A job was given up"` and the ID of the entry as `failure`. Then
 
 - press **Try again** once the cause is gone, such as a full server or a wrong password, or **Try all again** after a system was
   away for a while,
@@ -103,8 +105,8 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 
 **Overview** has a card for each thing that the staff want to know when they come:
 
-- **Waiting for someone** counts what somebody has to look at, such as orders and tickets.
-- **For you** is about whoever looks: the tickets that are assigned to them and wait for an answer, their to-dos and those of
+- **Waiting** counts what somebody has to look at, such as orders and tickets.
+- **Personal** is about whoever looks: the tickets that are assigned to them and wait for an answer, their to-dos and those of
   nobody, and the notes and messages in which a colleague has named them with an `@` before their name. A tick takes a to-do or
   a mention off the list, and **Undo** in the message below puts it back. Colleagues do not see that you have read what they wrote.
 - **Orders and income** draws both by days, months or years.
@@ -118,14 +120,14 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 Everyone sees only the cards that their role allows. The menu at the name of a card folds it, moves it one place, or hides it,
 and the menu beside the title of the page brings back what is hidden. All that holds for you alone, and is kept.
 
-Until you arrange the page yourself, it is as your role has it. Whoever may change administrators decides that in **Setup →
-Roles** with **Arrange the overview**, so that a new colleague in support begins with what support needs. **As my role has it** in
-the menu beside the title goes back to that.
+Until you arrange the page yourself, it is as your role has it. Whoever may change administrators decides that in
+**Settings → Roles** with **Arrange overview**, so that a new colleague in support begins with what support needs.
+**Reset to role** in the menu beside the title goes back to that.
 
 Someone is online if they asked for a page in the last 15 minutes. wsctl writes down when a session was last used, to
 about five minutes, and nothing about what they looked at. Income in several currencies is added up at the exchange
-rates of now. What the payment providers hold is what they told within the last quarter of an hour, as on
-[**Billing → Balances**](integrations.md#what-the-providers-hold).
+rates of now. What the payment providers hold is what they told within the last quarter of an hour, as on [**Billing →
+Credit and corrections → Balances**](integrations.md#what-the-providers-hold).
 
 ## Finding things
 
@@ -144,7 +146,7 @@ only of their departments. If you press Enter before something is chosen, or hav
 
 ## What the staff plan
 
-The tabs of **Overview** after the first page are for the staff themselves. Everyone who can sign in as staff has them:
+The other pages of **Workbench** are for the staff themselves. Everyone who can sign in as staff has them:
 
 - **Calendar** shows a month, a week or a day: the events that you write down, the to-dos with a day, and the services, add-ons
   and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
@@ -152,17 +154,19 @@ The tabs of **Overview** after the first page are for the staff themselves. Ever
   shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
 - **To-do** is what has to be done, until when and by whom. Whoever is given something gets a mail. wsctl adds what it
   cannot do about a domain, and takes it off the list once the domain says that it is done.
-- **Board** has notes for everyone, or for the roles that you choose.
-- **Notebook** belongs to one person. Those who may do everything can read it too, in **Setup → Administrators**.
+- **Board** has notes for everyone, or for the roles that you choose. Whoever wrote a note, and whoever may do everything,
+  can always change it.
+- **Notebook** belongs to one person. Those who may do everything can read it too, in **Settings → Administrators**.
 
 ## Watching it
 
-**Reports → Health** is the page to open first. It says what is not well, with the way to where you see more: a server does
-not [answer](content.md#how-the-servers-are), the daily work did not run, jobs wait, no mail server is set up, mails did not leave or [came back](mail.md#mails-that-come-back), work was given up, a panel, registrar or
-payment provider does not answer, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has ended, something
-is in test mode, wsctl has not made a
-[backup](#backups-by-wsctl) for more than 26 hours although you have set where they go, or somebody who may do everything
-signs in with a password alone. It also looks at what wsctl stands on:
+**Operations → Status → Health** is the page to open first. It says what is not well, with the way to where you see
+more: a server does not [answer](content.md#how-the-servers-are), the daily work did not run, jobs wait, no mail server
+is set up, mails did not leave or [came back](mail.md#mails-that-come-back), work was given up, a panel, registrar or
+payment provider does not answer, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has
+ended, something is in test mode, wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours although you
+have set where they go, or somebody who may do everything signs in with a password alone. It also looks at what wsctl
+stands on:
 
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
 - the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
@@ -194,8 +198,8 @@ timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP resp
 
 Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
 
-**The pages** under **Reports** say what people and wsctl did (**Activity log**), what other systems were asked
-(**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
+**The pages** under **Operations → Records** say what people and wsctl did (**Activity log**), what other systems were
+asked (**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
 (**Received mails**).
 
 **A code** such as `4f2a1b3c` is what people see when wsctl itself fails. Enter it in the search at the top of the pages: it
@@ -225,8 +229,8 @@ An alarm is worth having for three things: `/healthz`, jobs that were given up, 
 
 ### How it is
 
-`status` tells which version runs and from which commit, the version of PostgreSQL, whether the tables are up to date, when
-the daily work ended the last time, how many jobs wait, and what **Reports → Health** finds:
+`status` tells which version runs and from which commit, the version of PostgreSQL, whether the tables are up to date,
+when the daily work ended the last time, how many jobs wait, and what **Operations → Status → Health** finds:
 
 ```bash
 sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts status'
@@ -258,9 +262,9 @@ remind: Send reminders and overdue notices (2)
 
 With [Docker](installation.md#with-docker), that is `docker compose exec wsctl wsctl work remind --dry-run`.
 
-`work --help` has the names of all tasks. While wsctl does the daily work by itself, the command is refused with the code 65.
-Mails, and calls to panels and registrars, are only ordered by it as they are by the page, so wsctl has to run for them to
-happen. What the command has done is in **Reports → Daily work** as well.
+`work --help` has the names of all tasks. While wsctl does the daily work by itself, the command is refused with the
+code 65. Mails, and calls to panels and registrars, are only ordered by it as they are by the page, so wsctl has to run
+for them to happen. What the command has done is in **Operations → Automatic tasks → Daily work** as well.
 
 With `--json` it answers in JSON on the standard output. `work --json` has `run`, with how much was `done` and how much has
 `failed`, and `counts` with the same for each task and with how many milliseconds it `took`. `work --dry-run --json` has
@@ -306,12 +310,12 @@ that part, and the books belong to billing too.
 
 ## Books for your accountant
 
-**Reports → Books** writes the postings of the days that you choose as files that accountants import. **Setup → Books**
-says first which account of your chart of accounts each kind of money goes to: what customers owe and what they have paid
-in advance, credit that you give away, revenue for each tax rate, revenue without tax and under reverse charge, the tax,
-where the money of each payment provider arrives, money that staff entered under another name or only noted, and the fees
-that providers keep. All accounts have the same number of digits. An invoice whose tax rate has no account cannot be
-booked, and the file says so instead of guessing.
+**Reports → Books** writes the postings of the days that you choose as files that accountants import. **Settings →
+Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
+have paid in advance, credit that you give away, revenue for each tax rate, revenue without tax and under reverse
+charge, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
+noted, and the fees that providers keep. All accounts have the same number of digits. An invoice whose tax rate has no
+account cannot be booked, and the file says so instead of guessing.
 
 The postings come from the same entries as the statements of account, so the two agree:
 
@@ -327,36 +331,39 @@ Two files can be had:
 
 - **Journal**, a CSV file as the exports are written: day, document, description, debit account, credit account, amount and
   currency, one posting in each row and in every currency. Programs for accounting import it with a mapping of the columns.
-- **DATEV**, a batch of postings (_Buchungsstapel_) in the format that DATEV publishes for its import of CSV files, with the
-  consultant and client numbers and the first month of your fiscal year from **Setup → Books**. Its revenue accounts take
-  the tax out by themselves, so they get revenue with its tax, and no tax account. It has the days of one fiscal year,
-  only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
-  taxes, which one account cannot take out. Its texts are German, and its signs those of Windows-1252, which DATEV reads
-  by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
+- **DATEV**, a batch of postings (_Buchungsstapel_) in the format that DATEV publishes for its import of CSV files, with
+  the consultant and client numbers and the first month of your fiscal year from **Settings → Books**. Its revenue
+  accounts take the tax out by themselves, so they get revenue with its tax, and no tax account. It has the days of one
+  fiscal year, only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no
+  document with two taxes, which one account cannot take out. Its texts are German, and its signs those of Windows-1252,
+  which DATEV reads by default. All customers share the account of what they owe, as wsctl does not number them as
+  debtors.
 
 No other format is written.
 
 ## Where files are kept
 
 Files of tickets and of projects, attachments of mails, files to download, pictures, files of accounts, pictures of
-staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
-Amazon S3 will do: S3 itself, MinIO, Ceph, Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS
-describes it for Signature Version 4, and sends files larger than 8 MiB in parts.
+staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on
+**Settings → File storage**. Any object store that speaks the API of Amazon S3 will do: S3 itself, MinIO, Ceph,
+Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS describes it for Signature Version 4,
+and sends files larger than 8 MiB in parts.
 
-A bucket needs the address of the service, its region, the name of the bucket, and keys that may write, read, list and
-delete there. Most services other than AWS want **Bucket in the path**. With a **Beginning of the names** such as `wsctl/`,
-the bucket can hold other things too. The bucket and that beginning stay as they are once saved, since the files are there.
-Before wsctl saves a bucket, it writes a file there, reads it back, lists the bucket and removes the file. The secret key is
-[sealed with your key](configuration.md#the-secret-key). All of this needs a role with **Everything**.
+A bucket needs the address of the service, its region (most services without regions take `us-east-1`), the name of the
+bucket, and keys that may write, read, list and delete there. Most services other than AWS want **Bucket in the path**.
+With a **Name prefix** such as `wsctl/`, the bucket can hold other things too. The bucket and the prefix stay as they
+are once saved, since the files are there. Before wsctl saves a bucket, it writes a file there, reads it back, lists the
+bucket and removes the file. The secret key is [sealed with your key](configuration.md#the-secret-key). All of this
+needs a role with **Everything**.
 
-Each kind of file has one home: this server or a bucket. New files go there at once. Those that lie elsewhere follow in the
-background, twenty at a time. Each is copied first, then its record says where it is, and only then is the old copy
-removed, so a move that breaks off loses nothing. The page counts for each kind what is still to move. A file that cannot be
-moved is tried again like all [work in the background](#work-in-the-background), and is then in **Reports → Failed work**.
-**Move again** on the page, or the next daily work, goes on from where it stopped.
+Each kind of file has one home: this server or a bucket. New files go there at once. Those that lie elsewhere follow in
+the background, twenty at a time. Each is copied first, then its record says where it is, and only then is the old copy
+removed, so a move that breaks off loses nothing. The page counts for each kind what is still to move. A file that
+cannot be moved is tried again like all [work in the background](#work-in-the-background), and is then in **Operations →
+Status → Failed work**. **Move again** on the page, or the next daily work, goes on from where it stopped.
 
-Let wsctl have the bucket, or at least its beginning of the names, to itself. The daily work removes what nobody refers to
-there after a day, among the names that wsctl gives, which look like `0190a9b8-6c1e-7f3a-9d2b-4e5f60718293`. Other names it
+Let wsctl have the bucket, or at least its name prefix, to itself. The daily work removes what nobody refers to there
+after a day, among the names that wsctl gives, which look like `0190a9b8-6c1e-7f3a-9d2b-4e5f60718293`. Other names it
 leaves alone. A bucket can only be removed when no file lies in it and no kind goes into it.
 
 With every kind in a bucket, processes on [several machines](#several-processes) need no directory that they share.
@@ -374,11 +381,11 @@ Three things belong together:
 
 ### Backups by wsctl
 
-On **Setup → Backups**, wsctl makes a backup of the first two once a day, after the daily work, and sends it to a server by
-SFTP or into a bucket of the [file storage](#where-files-are-kept). Before it saves where they go, it writes a file there,
-reads it, lists it and removes it again. It keeps each backup for as many days as you choose, and the newest in any case.
-**Back up now** makes one at once. Only administrators who may do everything see the page. Each backup there has a button
-to download it, and each download is in the activity log.
+On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work, and sends
+it to a server by SFTP or into a bucket of the [file storage](#where-files-are-kept). Before it saves where they go, it
+writes a file there, reads it, lists it and removes it again. It keeps each backup for as many days as you choose, and
+the newest in any case. **Back up now** makes one at once. Only administrators who may do everything see the page. Each
+backup there has a button to download it, and each download is in the activity log.
 
 A backup is one tar archive, named after the moment at which it was made, such as `wsctl-20261221T030000Z.tar`:
 
@@ -392,16 +399,16 @@ anybody can read them. So keep the key elsewhere, and guard the backups as you g
 
 wsctl has [`pg_dump`](installation.md#what-you-need) make the dump. It gets the password of the database in its environment, where other users of the machine cannot see it.
 
-For SFTP, wsctl signs in with a key of its own. **Make a key** shows the line that goes into `~/.ssh/authorized_keys` of the
-user on that server. Enter the fingerprint of the server as `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` shows it
-there, so that the backups reach no other server. The folder has to exist. In a bucket, backups lie under `backups/` after
-the beginning of the names of the bucket, apart from the files of wsctl. That bucket cannot be removed while backups go
+For SFTP, wsctl signs in with a key of its own. **Create key** shows the line that goes into `~/.ssh/authorized_keys` of
+the user on that server. Enter the fingerprint of the server as `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` shows
+it there, so that the backups reach no other server. The folder has to exist. In a bucket, backups lie under `backups/`
+after the name prefix of the bucket, apart from the files of wsctl. That bucket cannot be removed while backups go
 there.
 
-A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in **Reports →
-Failed work**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server. If the connection breaks off, that
-file can stay there, and the next backup replaces it. The old backups are removed after a new one is made. If that fails, it
-is tried again by itself, without another backup.
+A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in
+**Operations → Status → Failed work**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server. If the
+connection breaks off, that file can stay there, and the next backup replaces it. The old backups are removed after a
+new one is made. If that fails, it is tried again by itself, without another backup.
 
 ### Backups by hand
 
@@ -464,8 +471,8 @@ recovery to a point in time.
 3. Put the secret key into `/etc/wsctl/wsctl.env` as it was when the backup was made. With Docker, that is `.env`, unless it is
    the one in `secret-key` already.
 4. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
-   - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on **Setup →
-     Numbers of documents** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
+   - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on
+     **Settings → Numbers of documents** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
    - Payments that the payment providers took since then are missing. Enter them by hand, with the same provider and its
      reference: if the provider tells wsctl as well, the payment is booked only once.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in wsctl.
@@ -525,9 +532,9 @@ wsctl. It does nothing if they are, so to add or update a plugin is an update to
 Pages that are open meanwhile stay as they are, with what was entered there, and the next page that somebody goes to is of
 the new version. For that, wsctl keeps the scripts and styles of its last four builds in `WSCTL_DATA_DIR/builds`.
 
-`serve` changes no tables by itself: as long as a migration is missing, it names it and does not start. **Reports → Health** and
-`status` say when the last update was, from which version it came, and the name of the backup. It is in the
-[activity log](#watching-it) as well.
+`serve` changes no tables by itself: as long as a migration is missing, it names it and does not start. **Operations →
+Status → Health** and `status` say when the last update was, from which version it came, and the name of the backup. It
+is in the [activity log](#watching-it) as well.
 
 ### By itself
 
@@ -594,11 +601,11 @@ The database has to belong to the user of wsctl, as [installed](installation.md#
 
 ### New releases
 
-The **Overview** and **Reports → Health** tell those who may do everything when a release is newer than the version that
-runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of `nmnmcc/wsctl`
-when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the installation. What it
-answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Ask GitHub about new releases**
-in **Setup → Automation**: from the next question on, no request is made at all.
+The **Overview** and **Operations → Status → Health** tell those who may do everything when a release is newer than the
+version that runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of
+`nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the
+installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Ask
+GitHub about new releases** in **Settings → Automation**: from the next question on, no request is made at all.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well.
@@ -629,19 +636,19 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 ```
 
 This removes two-step sign-in from the administrator with that address and prints a link to choose a new password, which
-works for an hour. Other administrators can be helped on the pages, in **Setup → Administrators**.
+works for an hour. Other administrators can be helped on the pages, in **Settings → Administrators**.
 
 ## When something is wrong
 
-| What you see                                          | Where to look                                                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                    |
-| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                      |
-| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)          |
-| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?               |
-| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                            |
-| No mail arrives                                       | **Setup → Mails**: is **Send mails** on, and does the test arrive? Then **Reports → Sent mails**              |
-| Messages to the support address make no tickets       | **Setup → Mail accounts** says whether the mailbox can be read. **Reports → Received mails** has what came in |
-| A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                               |
-| A payment is at the provider and not in wsctl         | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)           |
-| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?    |
+| What you see                                          | Where to look                                                                                                                 |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                                    |
+| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                                      |
+| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)                          |
+| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                               |
+| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                            |
+| No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**              |
+| Messages to the support address make no tickets       | **Settings → Mail accounts** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
+| A paid service is not set up                          | **Operations → Status → Failed work**. Is the product set up **When paid**?                                                   |
+| A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)              |
+| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?                    |

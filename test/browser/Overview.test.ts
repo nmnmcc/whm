@@ -16,8 +16,8 @@ const bottomOf = (what: Locator) =>
   );
 
 /** How often the ticket that the sample gives to Ada stands in what the first page has for its reader. */
-const timesForYou = (page: Page) =>
-  asked(() => page.getByRole("region", { name: "For you", exact: true }).getByText("Umlaute im Domainnamen").count());
+const timesPersonal = (page: Page) =>
+  asked(() => page.getByRole("region", { name: "Personal", exact: true }).getByText("Umlaute im Domainnamen").count());
 
 layer(services, {
   timeout: "2 minutes",
@@ -32,9 +32,9 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
       yield* settled(page);
       const needed = [
-        card("Waiting for someone"),
-        card("For you").getByRole("link", { name: "Umlaute im Domainnamen" }).first(),
-        card("For you").getByRole("checkbox", { name: "“Order two disks for the storage server” is done" }),
+        card("Waiting"),
+        card("Personal").getByRole("link", { name: "Umlaute im Domainnamen" }).first(),
+        card("Personal").getByRole("checkbox", { name: "“Order two disks for the storage server” is done" }),
         ...(yield* asked(() => card("Orders and income").locator(".chart").all())),
       ];
       assert.isAtLeast(needed.length, 5);
@@ -47,7 +47,7 @@ layer(services, {
       // Of the income somebody who hears the page learns the same as somebody who sees the arrow.
       yield* asked(() =>
         card("Income")
-          .getByText(/than before|as before|nothing before/iu)
+          .getByText(/ (?:more|less)$|^(?:Unchanged|None before)$/iu)
           .first()
           .waitFor(),
       );
@@ -73,13 +73,13 @@ layer(services, {
       const board = page.getByRole("region", { name: "Board", exact: true });
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
       const before = yield* names;
-      assert.deepStrictEqual(Array.take(before, 2), ["Waiting for someone", "For you"]);
+      assert.deepStrictEqual(Array.take(before, 2), ["Waiting", "Personal"]);
 
-      yield* pick("Arrange “For you”", "Move earlier");
-      yield* asked(() => page.getByText("For you is now at place 1 of").waitFor());
-      yield* asked(() => page.locator(".overview > section:first-child", { hasText: "For you" }).waitFor());
+      yield* pick("Arrange “Personal”", "Move earlier");
+      yield* asked(() => page.getByText("Personal: place 1 of").waitFor());
+      yield* asked(() => page.locator(".overview > section:first-child", { hasText: "Personal" }).waitFor());
       const focused = asked(() => page.evaluate(() => document.activeElement?.getAttribute("aria-label")));
-      assert.strictEqual(yield* focused, "Arrange “For you”");
+      assert.strictEqual(yield* focused, "Arrange “Personal”");
       yield* pick("Arrange “Board”", "Fold");
       yield* asked(() => board.getByRole("link").waitFor({ state: "detached" }));
       yield* pick("Arrange “Servers”", "Hide");
@@ -89,17 +89,17 @@ layer(services, {
       assert.strictEqual(new URL(page.url()).pathname, at("/admin"));
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       const after = yield* names;
-      assert.deepStrictEqual(Array.take(after, 2), ["For you", "Waiting for someone"]);
+      assert.deepStrictEqual(Array.take(after, 2), ["Personal", "Waiting"]);
       assert.notInclude(after, "Servers");
       assert.strictEqual(yield* asked(() => board.getByRole("link").count()), 0);
       yield* asked(() => page.getByRole("button", { name: "Unfold “Board”" }).click());
       yield* asked(() => board.getByRole("link").first().waitFor());
-      yield* pick("Arrange this page", "Show “Servers”");
+      yield* pick("Arrange page", "Show “Servers”");
       yield* asked(() => page.getByRole("region", { name: "Servers", exact: true }).waitFor());
 
-      yield* pick("Arrange this page", "As my role has it");
-      yield* asked(() => page.getByText("This page is as your role has it").waitFor());
-      yield* asked(() => page.locator(".overview > section:first-child", { hasText: "Waiting for someone" }).waitFor());
+      yield* pick("Arrange page", "Reset to role");
+      yield* asked(() => page.getByText("Page reset").waitFor());
+      yield* asked(() => page.locator(".overview > section:first-child", { hasText: "Waiting" }).waitFor());
       assert.deepStrictEqual(yield* names, before);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -117,7 +117,7 @@ layer(services, {
       });
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
       yield* asked(() => box.click());
-      yield* asked(() => page.getByText("Done.", { exact: true }).waitFor());
+      yield* asked(() => page.getByText("Done", { exact: true }).waitFor());
       yield* asked(() => box.waitFor({ state: "detached" }));
       assert.isFalse(yield* isPending);
       yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
@@ -145,19 +145,19 @@ layer(services, {
       const theirs = yield* opened(context);
       yield* asked(() => theirs.goto(at("/admin"), { waitUntil: "networkidle" }));
       assert.deepStrictEqual(yield* asked(() => theirs.locator(".overview > section > header h2").allInnerTexts()), [
-        "For you",
+        "Personal",
         "Board",
-        "Waiting for someone",
+        "Waiting",
         "Customers online",
         "Staff online",
       ]);
       yield* asked(() => theirs.getByRole("heading", { name: "Phone rota" }).waitFor());
       // It is assigned to a colleague, and it was the colleague who was named in it.
-      assert.strictEqual(yield* timesForYou(theirs), 0);
+      assert.strictEqual(yield* timesPersonal(theirs), 0);
 
       const page = yield* opened(office);
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
-      assert.strictEqual(yield* timesForYou(page), 2);
+      assert.strictEqual(yield* timesPersonal(page), 2);
       assert.strictEqual(yield* asked(() => page.getByRole("heading", { name: "Phone rota" }).count()), 0);
       yield* asked(() => page.getByRole("heading", { name: "Telephone" }).waitFor());
     }).pipe(Effect.scoped),
@@ -169,7 +169,7 @@ layer(services, {
       const forProspect = asked(() => page.getByRole("combobox").first().click()).pipe(
         Effect.andThen(asked(() => page.getByRole("option").last().click())),
       );
-      const taxed = page.getByLabel("Taxed", { exact: true });
+      const taxed = page.getByLabel("Taxable", { exact: true });
       yield* asked(() => page.goto(at("/admin/quotes/new")));
       yield* forProspect;
       assert.isTrue(yield* asked(() => taxed.isChecked()));
@@ -193,7 +193,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/profile/keys")));
       yield* asked(() => page.getByRole("link", { name: "New key" }).click());
       yield* asked(() => page.waitForURL("**/keys/new"));
-      yield* asked(() => page.getByLabel("What is it for?").fill("Website"));
+      yield* asked(() => page.getByLabel("Purpose").fill("Website"));
       // All of it is in view as long as nobody opens what goes beyond.
       assert.strictEqual(yield* asked(() => page.evaluate(() => document.documentElement.scrollHeight)), wide.height);
       const readOnly = page.getByRole("radio", { name: "Read only" });
@@ -210,7 +210,7 @@ layer(services, {
       assert.isFalse(yield* asked(() => readOnly.isChecked()));
       yield* asked(() => level("See").click());
       assert.isTrue(yield* asked(() => readOnly.isChecked()));
-      yield* asked(() => page.getByRole("button", { name: "Create the key" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Create key" }).click());
 
       const command = page.locator("code", { hasText: "curl" }).locator(".copyable > span").first();
       const [, authorization = "", address = ""] =
@@ -220,11 +220,11 @@ layer(services, {
       const { href } = new URL(at("/api/staff/todos"), address);
       assert.strictEqual((yield* client.post(href, { headers: { authorization } })).status, 403);
 
-      yield* asked(() => page.getByRole("link", { name: "I have copied it" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Done" }).click());
       yield* asked(() => page.getByRole("rowheader", { name: "Website", exact: true }).waitFor());
       // Whoever goes back does not find it any more.
       yield* asked(() => page.goBack());
-      yield* asked(() => page.getByLabel("What is it for?").waitFor());
+      yield* asked(() => page.getByLabel("Purpose").waitFor());
       assert.notInclude(yield* asked(() => page.content()), String.takeRight(20)(authorization));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

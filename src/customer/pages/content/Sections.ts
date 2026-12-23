@@ -3,6 +3,7 @@ import { Array } from "effect";
 import { UiHttpApi, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Path } from "#components/Place";
 import { foreign } from "#components/Prose";
 import type { Wording } from "#components/Words";
 import type { ArticleEntry, ArticleView, Section } from "#domain/Content";
@@ -23,17 +24,15 @@ export class ReadSections extends UiHttpApi.QueryService<ReadSections>()("custom
 type Step = (typeof ArticleView.Type)["path"][number];
 
 /** Where the reader is, as links to whatever is around it. */
-export const Path = <M>(h: Html.H<M>, words: Wording, { content, titles }: CustomerTexts, path: ReadonlyArray<Step>) =>
-  h.nav
-    .attr("aria-label", content.help.path)
-    .children(
-      h.ol
-        .class("path")
-        .children(
-          h.li.key("help").children(h.a.attr("href", CustomerRoute.Help.href()).children(titles.Help)),
-          ...Array.map(path, (step) => h.li.key(step.id).children(SectionLink(h, words, step))),
-        ),
-    );
+export const SectionPath = <M>(h: Html.H<M>, words: Wording, { titles }: CustomerTexts, path: ReadonlyArray<Step>) =>
+  Path(h, words, [
+    { label: titles.Help, href: CustomerRoute.Help.href() },
+    ...Array.map(path, ({ id, name }) => ({
+      label: name.text,
+      href: CustomerRoute.HelpCategory.href({ params: { id } }),
+      lang: foreign(words, name),
+    })),
+  ]);
 
 export const ArticleLink = <M>(h: Html.H<M>, words: Wording, { id, title }: ArticleEntry) =>
   h.a.attrs({ href: CustomerRoute.Article.href({ params: { id } }), lang: foreign(words, title) }).children(title.text);

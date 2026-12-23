@@ -4,7 +4,7 @@
 .overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--sections) var(--gap-xl);
+  gap: var(--sections) var(--between);
 }
 @media (600px <= width < 1200px) {
   .overview {
@@ -57,8 +57,6 @@
 .step {
   display: grid;
   gap: var(--gap-m);
-  padding-block-start: 0.8125rem;
-  border-block-start: 1px solid var(--rule);
 }
 .step-number {
   color: var(--dim);
@@ -138,11 +136,12 @@
   padding-inline-start: 2rem;
 }
 
-/* The sheet of a mail: its subject and its text in one frame, with what can be put in. */
+/* The sheet of a mail: its subject and its text on one ground, with what can be put in. */
 .letter {
   position: relative;
   display: grid;
-  border: 1px solid var(--rule);
+  border-block-end: 1px solid var(--control-line);
+  background: var(--next);
 
   &:focus-within {
     outline: 3px solid var(--focus);
@@ -179,8 +178,8 @@
   inset-block-start: calc(100% + 0.25rem);
   inset-inline: 0;
   z-index: 2;
-  border: 1px solid var(--rule);
-  background: var(--paper);
+  border: 1px solid var(--edge);
+  background: var(--surface);
 
   & > li {
     display: flex;
@@ -191,7 +190,7 @@
     cursor: pointer;
   }
   & > :is([aria-selected="true"], :hover) {
-    background: var(--fill);
+    background: var(--field);
   }
 }
 .offers-above {
@@ -202,11 +201,10 @@
 }
 .arrived {
   display: grid;
-  border: 1px solid var(--rule);
+  background: var(--next);
 
   & > p {
     padding: var(--gap-m);
-    border-block-end: 1px solid var(--line);
   }
   & > iframe {
     inline-size: 100%;
@@ -218,12 +216,13 @@
 .mail-sample {
   inline-size: 100%;
   block-size: 32rem;
-  border: 1px solid var(--line);
+  border: 1rem solid var(--next);
   background: #fff;
 }
 
 /* The prices of a product: a row for each currency, and a column for each term. */
 .prices {
+  margin-inline: 0.75rem;
   border-collapse: collapse;
 
   & :is(th, td) {
@@ -256,8 +255,9 @@
     min-inline-size: 5.75rem;
     block-size: 2.5rem;
     padding-inline: 0.6875rem;
-    border: 1px solid var(--rule);
-    background: none;
+    border: 0;
+    border-block-end: 1px solid var(--control-line);
+    background: var(--next);
     text-align: end;
 
     &:focus {
@@ -323,14 +323,12 @@
 
 /* The days of a month. In a small window only those with something are there. */
 .calendar {
-  inline-size: 100%;
-  border-block-start: 1px solid var(--rule);
+  inline-size: calc(100% + 2rem);
   border-collapse: collapse;
   table-layout: fixed;
 
   & th {
     padding: 0.5rem;
-    border-block-end: 1px solid var(--rule);
     font-weight: 700;
     text-align: start;
   }
@@ -347,6 +345,9 @@
   }
   & td:last-child {
     border-inline-end: 0;
+  }
+  & :is(th, td):first-child {
+    padding-inline-start: 1rem;
   }
   & td[data-beyond] {
     color: var(--dim);
@@ -406,7 +407,7 @@
  * answer is always there below it. It is one line until somebody writes.
  */
 .composer {
-  border: 1px solid var(--rule);
+  padding: 0;
 
   & .form {
     display: grid;
@@ -433,7 +434,7 @@
     outline: none;
   }
 }
-/* The frame shows where one writes. */
+/* All of it shows where one writes. */
 .composer:has(textarea:focus-visible) {
   outline: 3px solid var(--focus);
 }
@@ -472,7 +473,7 @@
   inline-size: 3rem;
   block-size: 3rem;
   padding: 0.25rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control-line);
   background: none;
   cursor: pointer;
 }
@@ -485,8 +486,7 @@
   display: grid;
   gap: var(--gap-m);
   padding: 1.25rem;
-  border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--base);
   color: var(--ink);
 }
 .look-sample-title {
@@ -496,8 +496,8 @@
   display: grid;
   gap: var(--gap-xs);
   padding: var(--gap-m);
-  border: 1px solid var(--rule);
   border-radius: var(--corner);
+  background: var(--surface);
 }
 .look-files {
   display: grid;
@@ -520,7 +520,6 @@
   inline-size: 5rem;
   block-size: 5rem;
   padding: var(--gap-s);
-  border: 1px solid var(--line);
   background: #fff;
   color: #444;
 
@@ -549,7 +548,7 @@
   inline-size: 4rem;
   block-size: 4rem;
   object-fit: cover;
-  background: var(--soft);
+  background: var(--next);
   color: var(--dim);
 }
 .qr {
@@ -564,7 +563,7 @@
 .parts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(max(24rem, 40%), 1fr));
-  gap: 2.5rem;
+  gap: var(--sections) var(--between);
   align-items: start;
 }
 .part:has(> .wide) {
@@ -576,7 +575,6 @@
 @media (width < 600px) {
   .parts {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
   }
 }
 
@@ -584,7 +582,7 @@
 .plans {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--gap-xl) var(--gap-l);
+  gap: var(--sections) var(--between);
   max-inline-size: calc(var(--plans) * 26rem);
 }
 .plan {
@@ -592,8 +590,6 @@
   grid-row: span calc(4 + var(--traits));
   grid-template-rows: subgrid;
   row-gap: var(--gap-m);
-  padding-block-start: 1.1875rem;
-  border-block-start: 1px solid var(--rule);
 
   & h2,
   & h3 {
@@ -611,7 +607,7 @@
   }
 }
 .plan-recommended {
-  border-block-start-width: 4px;
+  box-shadow: inset 0 4px var(--main);
 }
 .plan-price {
   font: 700 var(--size-24) var(--face);
@@ -636,8 +632,11 @@
 .form-beside {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--sections) var(--gap-xl);
+  gap: var(--sections) var(--between);
   align-items: start;
+}
+.form-beside .form {
+  max-inline-size: none;
 }
 .sum,
 .sum-bar {
@@ -677,8 +676,8 @@
     align-items: center;
     margin-inline: calc(-1 * var(--margin));
     padding: 0.75rem var(--margin);
-    border-block-start: 1px solid var(--rule);
-    background: var(--paper);
+    border-block-start: 1px solid var(--edge);
+    background: var(--surface);
 
     & > .notice {
       grid-column: 1 / -1;
@@ -706,5 +705,34 @@
   .talk {
     display: block;
     overflow: visible;
+  }
+}
+
+/* Customers: a domain is looked for in the largest field that there is, and the button is a part of it. */
+.finding-line {
+  display: flex;
+  margin-inline: calc(-1 * var(--bleed));
+
+  & > .box {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 4.5rem;
+    padding-inline: 1rem;
+    font-size: var(--size-20);
+  }
+  & > .button {
+    block-size: auto;
+    min-inline-size: 6rem;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  @media (width < 600px) {
+    & > .box {
+      block-size: 3.5rem;
+      font-size: var(--size-16);
+    }
+    & > .button {
+      min-inline-size: 0;
+    }
   }
 }

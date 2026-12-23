@@ -17,7 +17,7 @@
   .start,
   .stage {
     color-scheme: dark;
-    background: var(--paper);
+    background: var(--surface);
     color: var(--ink);
   }
 
@@ -76,13 +76,13 @@
     align-content: start;
     justify-items: start;
     padding: var(--gap-m);
-    border: 1px solid var(--rule);
+    border: 1px solid var(--ink);
     background: none;
     text-align: start;
     cursor: pointer;
   }
   .door:hover {
-    background: var(--fill);
+    background: var(--head);
   }
   .door[aria-pressed="true"] {
     background: var(--inverse);
@@ -127,7 +127,7 @@
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     overflow: hidden;
     color-scheme: light dark;
-    background: var(--paper);
+    background: var(--surface);
     color: var(--ink);
   }
   /* Lies on the edge, so that nothing moves when it comes and goes. */
@@ -184,8 +184,8 @@
     max-inline-size: min(32rem, 100vw - 2rem);
     margin: 0;
     padding: var(--gap-l);
-    border: 1px solid var(--rule);
-    background: var(--paper);
+    border: 1px solid var(--ink);
+    background: var(--surface);
     color: var(--ink);
   }
   /* Below its button, where a browser can do that. */
@@ -230,7 +230,7 @@
   .mails-list {
     overflow-y: auto;
     padding-inline: var(--gap-m);
-    border-block-end: 1px solid var(--rule);
+    border-block-end: 1px solid var(--ink);
   }
   .mail {
     display: flex;
@@ -258,7 +258,7 @@
     min-block-size: 20rem;
     border: 1px solid var(--line);
     color-scheme: light;
-    background: var(--paper);
+    background: var(--surface);
   }
   @media (width >= 840px) {
     .mails {
@@ -266,7 +266,7 @@
     }
     .mails-list {
       border-block-end: 0;
-      border-inline-end: 1px solid var(--rule);
+      border-inline-end: 1px solid var(--ink);
     }
     .mail {
       padding: var(--gap-l);

@@ -243,8 +243,6 @@ export interface Vocabulary {
   readonly customerStatus: Names<CustomerStatus>;
   readonly term: Names<Term>;
   readonly contactState: Names<ContactState>;
-  /** Whole sentences, as they stand in a mail. */
-  readonly signInChange: Names<SignInChange>;
   readonly providerKind: Names<ProviderKind>;
   readonly captchaKind: Names<CaptchaKind>;
   readonly captchaPlace: Names<CaptchaPlace>;
@@ -265,8 +263,6 @@ export interface Vocabulary {
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
   readonly disputeState: Names<DisputeState>;
-  /** What a dispute that is over means for the payment, in whole sentences. */
-  readonly disputeOutcome: Names<DisputeOutcome>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;
@@ -350,6 +346,9 @@ export interface MailWords {
   readonly fault: string;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
+  readonly signInChange: Names<SignInChange>;
+  /** What a dispute that is over means for the payment. */
+  readonly disputeOutcome: Names<DisputeOutcome>;
   /** Made-up words for a look at a template. */
   readonly sample: Names<
     "customer" | "event" | "message" | "name" | "product" | "project" | "reason" | "rule" | "status" | "subject"

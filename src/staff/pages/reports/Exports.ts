@@ -7,7 +7,6 @@ import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { columnsOf, kindsFor } from "#domain/Exports";
@@ -47,9 +46,7 @@ export const Exports = Html.component({
         props: { title: titles.Exports },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            mayAdd
-              ? Heading(h, page.title(h.h1), add, own.about)
-              : Head(h, { title: page.title(h.h1), about: own.about }),
+            mayAdd ? Heading(h, page.title(h.h1), add) : page.title(h.h1),
             Loaded(h, words, h.queries.exports, (exports) =>
               Table(h, words, {
                 rows: exports,

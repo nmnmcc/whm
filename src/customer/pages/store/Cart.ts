@@ -8,6 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Page } from "#components/Page";
 import { foreign } from "#components/Prose";
+import { Head } from "#components/Record";
 import { Wrong } from "#components/Submission";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
@@ -70,7 +71,7 @@ export const Cart = Html.component({
         );
       const removing = (change: Change, name: string) =>
         Button(h, {
-          label: common.remove,
+          label: common.takeOut,
           look: "text",
           onPress: Message.Changed({ change }),
         }).attr("aria-label", own.remove(name));
@@ -295,18 +296,17 @@ export const Cart = Html.component({
       return Page(h, {
         props: { title: titles.Cart, isPrivate: true },
         view: (page) =>
-          h.section
-            .class("stack stack-l")
-            .children(
-              h.div
-                .class("row-apart")
-                .children(page.title(h.h1), Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))),
-              isRead
-                ? countOf(contents) === 0
-                  ? Empty(h, store)
-                  : full()
-                : h.p.class("loading").attr("role", "status").children(common.loading),
-            ),
+          h.section.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))],
+            }),
+            isRead
+              ? countOf(contents) === 0
+                ? Empty(h, store)
+                : full()
+              : h.p.class("loading").attr("role", "status").children(common.loading),
+          ),
       });
     },
   })

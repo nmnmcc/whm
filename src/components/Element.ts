@@ -45,7 +45,7 @@ const appearanceOf = (node: HTMLElement): Appearance => {
   const isDark = drawn(`light-dark(rgb(0, 0, 0), ${white})`) === white;
   const variables = {
     colorPrimary: drawn("var(--main)"),
-    colorBackground: drawn("var(--paper)"),
+    colorBackground: drawn("var(--field)"),
     colorText: drawn("var(--ink)"),
     colorDanger: drawn("var(--bad-strong)"),
     fontFamily: getComputedStyle(node).fontFamily,

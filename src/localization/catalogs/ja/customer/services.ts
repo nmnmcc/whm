@@ -113,7 +113,6 @@ export const services: CustomerTexts["services"] = {
     order: "ご注文",
     invoice: "請求書",
     empty: "ご注文はありません",
-    none: "ご注文はありません",
     title: (number: string) => `ご注文 ${number}`,
     unpaid: "お支払い待ち",
     toInvoice: "請求書",

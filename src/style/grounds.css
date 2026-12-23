@@ -1,0 +1,117 @@
+/*
+ * What stands on what is told by the ground: the page is grey, what stands on
+ * it is white, and what is set into that is grey again. In the dark each is a
+ * step lighter than what it stands on. Nothing has a frame or a shadow, and
+ * lines are only between the rows of one surface.
+ *
+ * A surface reaches as far beyond the text of the page as its own text is
+ * inside of it, so that all text begins at one line. Only the outermost
+ * counts: a list in a section is a part of that section.
+ */
+
+:root {
+  /* The ground of what is set into this one. */
+  --next: var(--surface);
+  /* How far a notice reaches beyond the text, and how far two things are apart. */
+  --bleed: 1rem;
+  --between: 3rem;
+  --sections: 1rem;
+}
+:where(dialog, [popover], .entrance-page) {
+  --next: var(--field);
+  --bleed: 0rem;
+  --between: 1.5rem;
+  --sections: 1.5rem;
+  background: var(--surface);
+}
+
+/* What is set into a surface, such as one of several things to choose. What is filled in there is white. */
+:where(.card, .empty, .message) {
+  padding: 1.25rem;
+  border-radius: var(--corner);
+  background: var(--next);
+
+  & > * {
+    --next: var(--surface);
+  }
+}
+
+/*
+ * What stands on the page itself. A section with the title of the page is no
+ * part of the page, but all of it. A form of nothing but parts has a surface
+ * for each of them, and any other form has one for everything.
+ */
+:where(
+  section:not(:has(h1)),
+  fieldset.stack,
+  .card,
+  .empty,
+  .figures,
+  .facts,
+  .timeline,
+  .filter,
+  .scroll,
+  .records,
+  .log,
+  .lines,
+  .brief,
+  .tiles,
+  .chart,
+  .signals,
+  .message,
+  .composer,
+  .calendar,
+  :is(.form, form.stack):has(> :not(section, fieldset, .unsaved, .finish, .notice, * + .stack)),
+  :is(.form, form.stack):not(:has(section, fieldset)),
+  :is(.form, form.stack) > fieldset
+):not(
+  :where(
+      section:not(:has(h1)),
+      fieldset.stack,
+      .card,
+      .empty,
+      .figures,
+      .facts,
+      .timeline,
+      .filter,
+      .scroll,
+      .records,
+      .log,
+      .lines,
+      .brief,
+      .tiles,
+      .chart,
+      .signals,
+      .message,
+      .composer,
+      .calendar,
+      :is(.form, form.stack):has(> :not(section, fieldset, .unsaved, .finish, .notice, * + .stack)),
+      :is(.form, form.stack):not(:has(section, fieldset)),
+      :is(.form, form.stack) > fieldset,
+      dialog,
+      [popover],
+      .entrance-page
+    )
+    *
+) {
+  margin-inline: -1rem;
+  padding: 1rem;
+  border-radius: var(--corner);
+  background: var(--surface);
+
+  /* There it is as wide as the window. */
+  @media (width < 600px) {
+    border-radius: 0;
+  }
+  & > * {
+    --next: var(--field);
+    --bleed: 0rem;
+    --between: 1.5rem;
+    --sections: 1.5rem;
+    --end: -1rem;
+
+    & > * {
+      --end: 0rem;
+    }
+  }
+}

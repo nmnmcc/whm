@@ -855,7 +855,7 @@ export const Settings = Html.component({
                               ),
                           h.div
                             .class(aside === null ? "" : "beside")
-                            .children(aside, fields.sheet(...parts, fields.save())),
+                            .children(fields.sheet(...parts, fields.save()), aside),
                         );
                       },
                       ...(section === "look" ? { onEmit: { Sent: () => Message.ChangedLook() } } : {}),

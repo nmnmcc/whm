@@ -121,7 +121,7 @@ export const tableOf = (kind: TableKind, rows: ReadonlyArray<Row>, { light, radi
         `<td class="line" align="right" valign="top" style="padding: 8px 0; ${line}; text-align: end; white-space: nowrap${weight}">${lines(value)}</td></tr>`;
   const all = Array.join(Array.map(rows, row), "\n");
   return kind === "access"
-    ? `<div class="box" style="margin: 1em 0; padding: 12px 16px; background: ${light.soft}; border-radius: ${radius}px">\n${table("", all)}\n</div>`
+    ? `<div class="box" style="margin: 1em 0; padding: 12px 16px; background: ${light.field}; border-radius: ${radius}px">\n${table("", all)}\n</div>`
     : table("width: 100%; margin: 1em 0; border-collapse: collapse", all);
 };
 
@@ -137,11 +137,11 @@ const previewed = (preview: string): string =>
 const atNight = (dark: Scheme): string =>
   `:root { color-scheme: light dark; supported-color-schemes: light dark }
 @media (prefers-color-scheme: dark) {
-  .page { background: ${dark.paper} !important; color: ${dark.ink} !important }
-  .sheet { background: ${dark.soft} !important; border-color: ${dark.main} !important }
+  .page { background: ${dark.base} !important; color: ${dark.ink} !important }
+  .sheet { background: ${dark.surface} !important; border-color: ${dark.main} !important }
   .faint { color: ${dark.dim} !important; border-color: ${dark.line} !important }
   .line { border-color: ${dark.line} !important }
-  .box { background: ${dark.fill} !important }
+  .box { background: ${dark.field} !important }
   a { color: ${dark.main} !important }
   .button { background: ${dark.main} !important; color: ${dark.onMain} !important }
   .day { display: none !important }
@@ -181,7 +181,7 @@ export const framed = (
 ${atNight(dark)}
 </style>
 </head>
-<body class="page" style="margin: 0; padding: 24px 12px; background: ${light.soft}; color: ${light.ink}; font-family: sans-serif; font-size: 16px; line-height: 1.5">
+<body class="page" style="margin: 0; padding: 24px 12px; background: ${light.base}; color: ${light.ink}; font-family: sans-serif; font-size: 16px; line-height: 1.5">
 ${previewed(preview)}<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid ${light.main}; overflow-wrap: anywhere">
 ${body}
 </div>

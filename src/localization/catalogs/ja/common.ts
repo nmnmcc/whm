@@ -94,8 +94,10 @@ export const common: Common = {
   new: "新規作成",
   skip: "本文へ移動",
   menu: "メニュー",
+  path: "現在の場所",
   language: "言語",
   account: "アカウント",
+  accountOf: (name) => `アカウント：${name}`,
   /** In place of the name of a customer whose account was erased, and what was bought in it. */
   erased: "消去済み",
   more: "その他の操作",
@@ -113,7 +115,6 @@ export const common: Common = {
   unsaved: (changes: Count): string => `${changes.text} 件の変更`,
   discarding: {
     question: "変更を破棄",
-    consequence: "保存も送信もされていません",
     label: "破棄する",
   },
   cancel: "キャンセル",
@@ -123,6 +124,7 @@ export const common: Common = {
   add: "追加",
   edit: "編集",
   remove: "削除",
+  takeOut: "外す",
   moveUp: "上へ",
   moveDown: "下へ",
   copy: "コピー",
@@ -291,7 +293,7 @@ export const common: Common = {
   },
   files: {
     add: "ファイルを添付",
-    remove: (name) => `${name}を削除`,
+    remove: (name) => `${name}を外す`,
     hint: (most, size, types) => `最大 ${most} ファイル、各 ${size} まで：${types}`,
     choose: "ファイルを選択",
     one: (size) => `${size}まで`,

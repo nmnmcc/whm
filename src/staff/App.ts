@@ -336,7 +336,7 @@ const Frame = Html.component({
                 props: waysOn,
                 view: () =>
                   main.children(
-                    Whereabouts(h, Navigation.placeOf(texts, here, route)),
+                    Whereabouts(h, words, Navigation.placeOf(texts, here, route)),
                     isOpenToThem
                       ? show(h, words, route)
                       : Page(h, {

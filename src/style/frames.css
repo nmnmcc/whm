@@ -42,8 +42,7 @@
   gap: 1.25rem;
   block-size: var(--bar);
   padding-inline: var(--margin);
-  border-block-end: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--surface);
 }
 .brand {
   display: flex;
@@ -157,7 +156,7 @@
     font-weight: 700;
 
     & > .modes-picture {
-      outline: 3px solid var(--rule);
+      outline: 3px solid var(--ink);
       outline-offset: -3px;
     }
   }
@@ -169,7 +168,7 @@
 /* A small page with its side, its title and a line of text. */
 .modes-picture {
   block-size: 3.5rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--edge);
   background:
     linear-gradient(currentColor 0 0) 2.25rem 1rem / 40% 4px no-repeat,
     linear-gradient(currentColor 0 0) 2.25rem 1.75rem / 30% 2px no-repeat,
@@ -194,13 +193,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1.5rem;
-  padding: 1.5rem var(--margin);
+  padding: 1rem var(--margin);
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
 
   & .button {
     min-block-size: 1.5rem;
     padding: 0;
+    background: none;
     color: inherit;
     font: inherit;
     text-decoration: underline 1px;
@@ -215,6 +215,11 @@
 .languages a[aria-current] {
   color: var(--ink);
   text-decoration: none;
+}
+/* What there is to know on every page is as wide as the window. */
+:is(.shop, .office-page, .entrance-page, .notices) > .notice {
+  margin: 0;
+  padding-inline: calc(var(--margin) - 6px) var(--margin);
 }
 /* What the operator has above or below every page. */
 .around {
@@ -241,7 +246,7 @@
   inline-size: min(100% - 2rem, 30rem);
   margin: 0;
   padding: 1.5rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--edge);
   color: var(--ink);
   font: 400 var(--size-16) var(--face);
 
@@ -253,6 +258,7 @@
     flex: 1;
     min-block-size: var(--control);
     padding: 0.4375rem 0.9375rem;
+    background: var(--key);
     color: var(--ink);
     font: 700 var(--size-16) var(--face);
     text-decoration: none;
@@ -281,10 +287,6 @@
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-
-  & > .notice {
-    padding-inline: calc(var(--margin) - 6px) var(--margin);
-  }
 }
 .sidebar {
   --passive: #acacac;
@@ -400,15 +402,17 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  inline-size: fit-content;
-  min-inline-size: min(100%, 20rem);
+  inline-size: min(100%, 30rem);
   min-block-size: var(--control);
+  padding-inline: 0.75rem;
+  background: var(--field);
   color: var(--dim);
   text-decoration: none;
   cursor: text;
 
   & > kbd {
     display: none;
+    margin-inline-start: auto;
   }
   &:is(:hover, :focus-visible) > kbd {
     display: inline-block;
@@ -518,7 +522,6 @@
   .office .bar {
     gap: 0;
     padding-inline: 0.25rem;
-    border: 0;
     background: var(--side);
     color: #fff;
 
@@ -529,7 +532,7 @@
       inline-size: 1.5rem;
       block-size: 1.5rem;
     }
-    & :is(.icon-button, .button):hover {
+    & :is(.icon-button, .button) {
       background: none;
     }
   }
@@ -551,8 +554,9 @@
     display: grid;
     place-items: center;
     inline-size: 2.75rem;
-    min-inline-size: 0;
     block-size: 3rem;
+    padding: 0;
+    background: none;
     color: #fff;
 
     & > span {
@@ -569,7 +573,6 @@
   .office .create .button {
     inline-size: 2.75rem;
     padding: 0;
-    border: 0;
     color: #fff;
 
     & > .menu-label {
@@ -660,14 +663,14 @@
   inline-size: min(100% - 2rem, 45rem);
   margin-block-start: min(12dvb, 8rem);
   padding: 0;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--edge);
 }
 .palette-head {
   display: flex;
   align-items: center;
   gap: 1rem;
   padding: 1.25rem;
-  border-block-end: 1px solid var(--rule);
+  border-block-end: 1px solid var(--edge);
 
   & > .icon {
     inline-size: 1.5rem;
@@ -684,7 +687,6 @@
     appearance: none;
   }
   & > .tag {
-    color: var(--dim);
     cursor: pointer;
   }
 }
@@ -733,16 +735,13 @@
   inline-size: 100%;
   padding: 0.6875rem 1.25rem;
   border: 0;
-  border-block-start: 1px solid var(--rule);
+  border-block-start: 1px solid var(--line);
   background: none;
   text-align: start;
   cursor: pointer;
 
   &:hover {
-    background: var(--fill);
-  }
-  & > kbd {
-    border: 0;
+    background: var(--field);
   }
 }
 
@@ -770,7 +769,6 @@
     margin: 0;
     padding: 1.5rem;
     overflow-y: auto;
-    border-inline-start: 1px solid var(--rule);
   }
   .office:has(.side:popover-open) .content {
     padding-inline-end: calc(22.5rem + var(--margin));
@@ -781,7 +779,7 @@
 .panes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--gap-xl);
+  gap: var(--sections) var(--between);
   align-items: start;
 }
 .pane-none {
@@ -831,13 +829,13 @@
 /* The pages of customers: everything is in the bar, and what belongs to the area below it. */
 .shop {
   --margin: 3rem;
+  --bar: 4.5rem;
   display: flex;
   flex-direction: column;
   min-block-size: 100dvb;
 
   & > .bar {
     gap: 2rem;
-    border-color: var(--rule);
 
     & > .brand {
       flex: none;
@@ -848,15 +846,9 @@
   }
   & > .content {
     flex: 1;
-    gap: 2.5rem;
     max-inline-size: 90rem;
     margin-inline: auto;
-  }
-  & > .foot {
-    border-block-start: 1px solid var(--rule);
-  }
-  & > .notice {
-    padding-inline: calc(var(--margin) - 6px) var(--margin);
+    padding-block: 2.5rem 1rem;
   }
   & > .around {
     padding: 1rem var(--margin);
@@ -870,7 +862,7 @@
 }
 .bar-beside {
   padding-inline: var(--margin);
-  border-block-end: 1px solid var(--line);
+  background: var(--surface);
 
   & > .views {
     border: 0;
@@ -952,14 +944,14 @@
       }
     }
     & > .content {
-      gap: 1.5rem;
+      padding-block: 1.25rem 1rem;
     }
   }
   .bar-end {
     gap: 0.5rem;
 
     & .icon-button {
-      border-color: transparent;
+      background: none;
     }
     & .account {
       justify-content: center;
@@ -985,7 +977,7 @@
     max-block-size: none;
     margin: 0;
     overflow-y: auto;
-    background: var(--paper);
+    background: var(--surface);
 
     &:popover-open {
       animation: from-end var(--slow) var(--pace);
@@ -1050,7 +1042,7 @@
 
   & > a {
     min-inline-size: 0;
-    font: 700 clamp(3rem, 8.9vi, 8rem) / 1.06 var(--face);
+    font: 700 var(--size-128) / 1.06 var(--face);
     letter-spacing: -0.03em;
     overflow-wrap: anywhere;
     text-decoration: none;
@@ -1073,9 +1065,15 @@
     padding-inline: 6rem;
   }
 }
+.entrance-long > a {
+  font-size: var(--size-64);
+}
 @media (width < 1200px) {
   .entrance-page > :is(.content, .foot) {
     padding-inline: 3rem;
+  }
+  .entrance-customer > a {
+    font-size: var(--size-64);
   }
 }
 @media (width < 840px) {

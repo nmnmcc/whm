@@ -78,7 +78,7 @@ const TraitLines = <M>(
 
 /** What there is to know of a product before one configures it. */
 export const Described = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: StoreProduct) =>
-  h.div.class("stack").children(
+  h.section.class("stack").children(
     product.description.text !== "" &&
       h.div.attr("lang", foreign(words, product.description)).children(Prose(h, product.description.text)),
     ...Limits(h, words, texts, product),

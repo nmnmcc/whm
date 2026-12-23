@@ -9,6 +9,7 @@
 import { Array, Match, Option, pipe, Schema, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { nameOf } from "#components/Control";
 import { amountsOf, type Parts } from "#components/Fields";
 import type * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
@@ -99,7 +100,7 @@ const PriceTable = <M, Whole extends object, Price extends Priced>(
   const idOf = (name: string): string => form.id(`${cell.path}.${name}`);
 
   return h.fieldset.class("field").children(
-    h.legend(label),
+    h.legend.class("field-label").children(...nameOf(h, words, { label, isRequired: false })),
     h.p.class("field-hint").children(hint),
     h.div
       .class("scroll")

@@ -4,10 +4,9 @@ import { type Count, pluralOf } from "../../../Plural.ts";
 const plural = pluralOf("en");
 
 export const store = {
-  about: (company: string): string => `Everything that ${company} offers, with prices`,
+  about: (company: string) => `Products and prices of ${company}`,
   nothing: "No products",
   soldOut: "Sold out",
-  soldOutNow: "Sold out",
   choose: (name: string): string => `Choose ${name}`,
   recommended: "Recommended",
   included: "Included",
@@ -32,11 +31,10 @@ export const store = {
   atLeast: (least: string): string => `At least ${least}`,
   payments: (n: Count): string =>
     plural(n, {
-      one: `${n.text} payment, then it is paid in full`,
-      other: `${n.text} payments, then it is paid in full`,
+      one: `${n.text} payment, then paid in full`,
+      other: `${n.text} payments, then paid in full`,
     }),
-  endsAfter: (n: Count): string =>
-    plural(n, { one: `Ends by itself after ${n.text} day`, other: `Ends by itself after ${n.text} days` }),
+  endsAfter: (n: Count): string => plural(n, { one: `Ends after ${n.text} day`, other: `Ends after ${n.text} days` }),
   between: (least: string, most: string): string => `From ${least} to ${most}`,
   addons: "Add-ons",
   put: "Add to cart",
@@ -45,14 +43,14 @@ export const store = {
   later: (price: string): string => `After that: ${price}`,
   laterUntaxed: (price: string): string => `After that: ${price}, plus taxes`,
   domain: {
-    about: (company: string): string => `Find out whether a domain name is still free, and get it from ${company}`,
+    about: (company: string) => `Domain search, registration and transfer at ${company}`,
     title: "Domain",
     fromCart: "From the cart",
     source: "Domain",
     sources: {
-      register: "Register a new one",
+      register: "New registration",
       transfer: "Transfer",
-      own: "Existing one",
+      own: "Existing domain",
     },
     name: "Domain name",
     nameHint: "Such as example.com",
@@ -103,11 +101,6 @@ export const store = {
     language: "Language of the name",
     noLanguage: "Not given",
     years: "Term",
-    extraHints: {
-      idProtection: "Name and address stay out of the public directory",
-      records: "DNS records for website, mail and more",
-      forwards: "Mail goes on to another mailbox",
-    },
     transferTo: (name: string, company: string): string => `Transfer ${name} to ${company}`,
     transferHint: "Unlocked, with its transfer code",
     nameservers: "Name servers",
@@ -121,7 +114,7 @@ export const store = {
     toDomains: "Find domain",
     inside: "In the cart",
     added: "Added to the cart",
-    remove: (name: string): string => `Remove ${name}`,
+    remove: (name: string) => `Remove ${name}`,
     more: "More options",
     sum: "Summary",
     refused: "Not everything can be ordered",

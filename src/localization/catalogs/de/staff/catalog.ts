@@ -263,7 +263,7 @@ export const catalog: StaffTexts["catalog"] = {
       edit: "Kategorie bearbeiten",
       name: "Name",
       position: "Position",
-      consequence: "Ihre Endungen bleiben im Verkauf",
+      consequence: "Die Endungen darin bleiben im Verkauf",
     },
   },
 };

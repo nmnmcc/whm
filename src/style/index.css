@@ -1,15 +1,16 @@
 /*
- * The look of wsctl: black on white, one red, square corners, and lines
- * instead of boxes and shadows. The colours come from a style sheet that the
+ * The look of wsctl: black on white, one red, square corners, and grounds
+ * instead of frames and shadows. The colours come from a style sheet that the
  * server makes, as those of an operator take their place on the pages for
  * customers (`Colors.ts`).
  *
  * Distances and borders are logical, so that a page can run in any direction.
  */
-@layer base, controls, parts, frames, pages;
+@layer base, grounds, controls, parts, frames, pages;
 
 @import "@fontsource-variable/inter/opsz.css";
 @import "./base.css" layer(base);
+@import "./grounds.css" layer(grounds);
 @import "./controls.css" layer(controls);
 @import "./parts.css" layer(parts);
 @import "./frames.css" layer(frames);

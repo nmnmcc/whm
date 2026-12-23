@@ -68,8 +68,8 @@ export const entrance: Entrance = {
       key: "Chave",
       confirm: "Código do aplicativo",
       turnOn: "Ativar",
-      turnOff: "Remover",
-      question: "Remover o aplicativo autenticador",
+      turnOff: "Excluir",
+      question: "Excluir o aplicativo autenticador",
       consequence: "Os códigos dele deixam de valer",
     },
     passkeys: {
@@ -83,8 +83,8 @@ export const entrance: Entrance = {
       nameHint: "Como “Notebook do trabalho”",
       add: "Nova chave de acesso",
       added: "Chave de acesso adicionada",
-      remove: "Remover",
-      question: (name) => `Remover a chave de acesso ${name}`,
+      remove: "Excluir",
+      question: (name) => `Excluir a chave de acesso ${name}`,
       consequence: "Sem acesso com ela",
     },
     codes: {

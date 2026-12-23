@@ -14,9 +14,7 @@
 .stack-l {
   gap: var(--sections);
 }
-/* A legend is no part of the grid. */
 .stack > legend {
-  margin-block-end: var(--gap-m);
   font: 700 var(--size-16) var(--face);
 }
 .stack > :is(.action, .button) {
@@ -53,13 +51,12 @@
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--gap-l);
+  gap: var(--sections) var(--between);
   align-items: start;
 }
 /* The same for what needs more room, such as lists. */
 .columns-l {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: var(--sections) var(--gap-xl);
 }
 .narrow {
   max-inline-size: var(--measure);
@@ -93,24 +90,15 @@
     display: none;
   }
 }
-
-/* A section begins with a line, its name, and what leads on from it. */
-section:not(.card) > :is(h2, .row-apart:has(> h2)):first-child,
-fieldset.stack:has(> legend) {
-  padding-block-start: 0.8125rem;
-  border-block-start: 1px solid var(--rule);
-}
-fieldset.stack > legend {
-  float: inline-start;
-  inline-size: 100%;
-
-  & + * {
-    clear: both;
+@media (width < 840px) {
+  .only-wide {
+    display: none;
   }
 }
-:is(.card, .front, .empty) section > :is(h2, .row-apart:has(> h2)):first-child {
-  padding-block-start: 0;
-  border: 0;
+
+/* A section begins with its name, and what leads on from it. */
+section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
+  margin-block-end: -0.25rem;
 }
 
 /* The head of a page: what it shows, its state, a line about it, and what can be done. */
@@ -130,6 +118,9 @@ fieldset.stack > legend {
   }
   & a:not(:hover) {
     text-decoration: none;
+  }
+  .stack > & {
+    margin-block-end: -0.5rem;
   }
 }
 .head {
@@ -158,6 +149,10 @@ fieldset.stack > legend {
   flex-wrap: wrap;
   align-items: start;
   gap: var(--gap-s);
+
+  &:empty {
+    display: none;
+  }
 }
 .action {
   display: inline-grid;
@@ -170,9 +165,6 @@ fieldset.stack > legend {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: 0.75rem 1rem;
-  padding-block: 0.75rem;
-  border-block: 1px solid var(--rule);
-  border-block-end-color: var(--line);
 
   & dt {
     color: var(--dim);
@@ -194,7 +186,7 @@ fieldset.stack > legend {
   display: flex;
   gap: 1.75rem;
   overflow-x: auto;
-  border-block-end: 1px solid var(--rule);
+  border-block-end: 1px solid var(--edge);
   scrollbar-width: none;
 
   & > :is(a, button) {
@@ -211,7 +203,7 @@ fieldset.stack > legend {
     cursor: pointer;
   }
   & > :hover {
-    box-shadow: inset 0 -1px var(--rule);
+    box-shadow: inset 0 -1px var(--ink);
   }
   & > :is([aria-current], [aria-pressed="true"]) {
     box-shadow: inset 0 -4px var(--main);
@@ -254,7 +246,7 @@ fieldset.stack > legend {
 .beside {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--sections) var(--gap-xl);
+  gap: var(--sections) var(--between);
   align-items: start;
 }
 @media (width >= 1200px) {
@@ -301,14 +293,15 @@ fieldset.stack > legend {
   align-items: center;
   gap: 0.375rem;
   block-size: 1.375rem;
-  padding: 0 0.3125rem;
-  border: 1px solid currentColor;
-  background: none;
+  padding: 0 0.375rem;
+  background: var(--key);
+  color: var(--ink);
   font: 700 var(--size-12) var(--face);
   white-space: nowrap;
 }
 .badge-warn {
-  color: var(--warn-strong);
+  background: var(--warn-strong);
+  color: var(--surface);
 }
 .tags {
   display: inline-flex;
@@ -366,6 +359,7 @@ fieldset.stack > legend {
   align-items: start;
   gap: 0.5rem 0.75rem;
   padding: 0.875rem 1.25rem 0.875rem 0.875rem;
+  margin-inline: calc(-1 * var(--bleed));
   border-inline-start: 6px solid var(--mood);
   background: var(--ground);
 
@@ -410,15 +404,10 @@ fieldset.stack > legend {
   --ground: var(--bad-soft);
   --strong: var(--bad-strong);
 }
-.notices {
-  display: grid;
-  gap: var(--gap-s);
-}
 
 /* What stands where there is nothing. */
 .empty {
-  padding: 2rem;
-  background: var(--soft);
+  padding-block: 1.75rem;
 }
 .empty > p,
 p.empty {
@@ -432,9 +421,6 @@ div.empty {
   justify-items: start;
 }
 @media (width < 600px) {
-  .empty {
-    padding: 1.25rem;
-  }
   .empty > p,
   p.empty {
     font: 700 var(--size-24) var(--face);
@@ -449,16 +435,11 @@ div.empty {
   animation: appear var(--slow) 300ms backwards;
 }
 
-/* A part of a page that has no section around it. */
-.card {
-  padding-block-start: 0.8125rem;
-  border-block-start: 1px solid var(--rule);
-}
 .card-title {
   font: 700 var(--size-24) var(--face);
 }
 
-/* Names with what they stand for, with a line above each. */
+/* Names with what they stand for, with a line between them. */
 .facts {
   display: grid;
   grid-template-columns: 10rem minmax(0, 1fr);
@@ -484,9 +465,20 @@ div.empty {
     grid-template-columns: 7rem minmax(0, 1fr);
   }
 }
-/* The section has a line already. */
-:is(h2, .row-apart:has(> h2)) + .facts > :is(dt, dd):nth-of-type(1) {
-  border-block-start-color: var(--line);
+.facts > :is(dt, dd):nth-of-type(1),
+:is(.lines, .brief, .log) > li:first-child {
+  border-block-start: 0;
+}
+/* The rows have room above and below already. */
+:is(.facts, .lines, .brief, .log) {
+  padding-block: 0.375rem;
+
+  :is(h2, .row-apart:has(> h2)) + & {
+    margin-block-start: -0.75rem;
+  }
+  section > &:last-child {
+    margin-block-end: -0.75rem;
+  }
 }
 
 /* Things below each other with a line between them. */
@@ -558,12 +550,12 @@ div.empty {
 /* A few links or files in one place. */
 .directory {
   columns: 22rem auto;
-  column-gap: var(--gap-xl);
+  column-gap: var(--between);
   margin-block-end: calc(-1 * var(--sections));
 
   & > section {
     break-inside: avoid;
-    padding-block-end: var(--sections);
+    margin-block-end: var(--sections);
   }
 }
 
@@ -583,15 +575,12 @@ div.empty {
   gap: 0.25rem;
   min-inline-size: 0;
   block-size: 100%;
-  padding-block-start: 0.6875rem;
-  border-block-start: 1px solid var(--rule);
   text-decoration: none;
 
-  &:is(a):hover {
-    box-shadow: inset 0 3px var(--rule);
-  }
-  &[aria-current] {
-    box-shadow: inset 0 3px var(--main);
+  &:is(a):hover > :first-child,
+  &[aria-current] > :first-child {
+    text-decoration: underline 1px;
+    text-underline-offset: 0.25em;
   }
 }
 .tiles > li {
@@ -630,20 +619,36 @@ div.empty {
   }
 }
 
+/* A box to tick, and beside it what is done by that. */
+div.tick {
+  display: flex;
+  gap: 0.75rem;
+  align-items: start;
+}
+
 /* Lists. A row leads to what it is about, wherever it is pressed. */
 .scroll,
 .records {
   container: list / inline-size;
+  margin-inline: -1rem;
+  padding: 0;
+
+  /* A table ends where its surface does. */
+  &:last-child {
+    margin-block-end: var(--end, 0rem);
+  }
 }
 .scroll {
   overflow-x: auto;
+}
+.records {
+  overflow: clip;
 }
 .records tbody {
   isolation: isolate;
 }
 .list {
   inline-size: 100%;
-  border-block-start: 1px solid var(--rule);
   border-collapse: collapse;
 
   & :is(th, td) {
@@ -654,8 +659,8 @@ div.empty {
     vertical-align: baseline;
     overflow-wrap: anywhere;
   }
-  & :is(th, td):last-child {
-    padding-inline-end: 0;
+  & :is(th, td):first-child {
+    padding-inline-start: 1rem;
   }
   & .number {
     overflow-wrap: normal;
@@ -666,7 +671,7 @@ div.empty {
     padding-inline-end: 2.5rem;
   }
   & thead :is(th, td) {
-    border-block-end: 1px solid var(--rule);
+    background: var(--head);
     font-weight: 700;
     overflow-wrap: break-word;
     vertical-align: bottom;
@@ -678,10 +683,10 @@ div.empty {
     border-block-start: 1px solid var(--line);
   }
   & tbody tr:has(> th a[href]):hover {
-    background: var(--soft);
+    background: var(--field);
   }
   & tbody tr:is(.row-chosen, .row-open) {
-    background: var(--fill);
+    background: var(--chosen);
   }
   & tbody th {
     min-inline-size: 8rem;
@@ -711,26 +716,34 @@ div.empty {
     }
   }
   & tfoot {
-    border-block-start: 1px solid var(--rule);
-
-    & tr:not(:first-child) :is(th, td) {
-      padding-block-start: 0;
+    & tr:not(.total) :is(th, td) {
+      padding-block: 0.375rem;
     }
     & .total :is(th, td) {
+      padding-block-end: 1rem;
       font-weight: 700;
+    }
+    & .total > .number {
+      font: 700 var(--size-32) var(--face);
+      letter-spacing: -0.015em;
+    }
+    /* The line above the total keeps to the text. */
+    & .total {
+      background: linear-gradient(var(--edge) 0 0) 1rem 0.375rem / calc(100% - 2rem) 1px no-repeat;
     }
   }
   & .action {
     vertical-align: middle;
   }
   & .tick {
-    inline-size: 2.5rem;
+    vertical-align: top;
+    inline-size: 3.25rem;
     padding-inline-end: 0;
 
     & > .check > input {
       inline-size: 1.125rem;
       block-size: 1.125rem;
-      margin: 0;
+      margin: 0.1875rem 0;
     }
   }
 }
@@ -780,9 +793,6 @@ div.empty {
     position: sticky;
     inset-block-start: var(--bar);
     z-index: 2;
-    background: var(--paper);
-    /* The line of a cell stays behind when it sticks. */
-    box-shadow: inset 0 -1px var(--rule);
   }
 }
 /* Where there is no room for columns, each row is a block: its name, what is at its end, and the rest below. */
@@ -798,7 +808,9 @@ div.empty {
       & tr {
         display: flex;
         gap: 1rem;
+        padding-inline: 1rem;
         overflow-x: auto;
+        background: var(--head);
       }
       & :is(th, td) {
         position: static;
@@ -806,14 +818,9 @@ div.empty {
         inline-size: auto;
         padding-block: 0.5rem;
         padding-inline: 0;
-        border: 0;
-        box-shadow: none;
       }
       & :is(th, td):not(:has(button, input)) {
         display: none;
-      }
-      &:has(button, input) {
-        border-block-end: 1px solid var(--rule);
       }
       /* It stands alone there, so it says what it is for. */
       &:not(:has(button)) .check::after {
@@ -824,7 +831,7 @@ div.empty {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 0 1rem;
-      padding-block: 0.875rem;
+      padding: 0.875rem 1rem;
     }
     & tbody tr:has(> .tick) {
       grid-template-columns: 1.125rem minmax(0, 1fr) auto;
@@ -880,10 +887,11 @@ div.empty {
     }
     & tfoot {
       & tr {
-        padding-block: 0.5rem;
+        padding-block: 0.375rem;
       }
-      & tr:not(:first-child) {
-        padding-block-start: 0;
+      & .total {
+        align-items: baseline;
+        padding-block-start: 0.875rem;
       }
       & :is(th, td) {
         display: block;
@@ -905,12 +913,16 @@ div.empty {
 /* What narrows a list down. */
 .filter {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: 0.75rem;
   align-items: end;
 
   & > .filter-text {
     grid-column: span 2;
+  }
+  & > .button {
+    justify-self: start;
+    block-size: 3rem;
   }
 }
 .filter-more {
@@ -956,8 +968,9 @@ div.empty {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1.75rem;
-  margin-block-start: var(--gap-m);
-  padding: 0.75rem 1.25rem;
+  margin-block-start: var(--sections);
+  margin-inline: calc(-1 * var(--bleed));
+  padding: 0.75rem 1rem;
   background: var(--inverse);
   color: var(--on-inverse);
 
@@ -974,7 +987,7 @@ div.empty {
   }
   & > .icon-button {
     margin-inline-start: auto;
-    border-color: transparent;
+    background: none;
   }
   & .button {
     min-block-size: 1.5rem;
@@ -1013,9 +1026,9 @@ div.empty {
   position: sticky;
   inset-block-end: 0;
   z-index: 2;
-  padding-block: 0.75rem;
-  border-block-start: 1px solid var(--rule);
-  background: var(--paper);
+  margin-inline: calc(-1 * var(--bleed));
+  padding: 0.75rem var(--bleed);
+  background: var(--surface);
 }
 .group-hint,
 .group-problem {
@@ -1041,7 +1054,7 @@ div.empty {
   cursor: pointer;
 
   &:hover {
-    background: var(--fill);
+    background: var(--head);
   }
 }
 .choices {
@@ -1056,6 +1069,10 @@ div.empty {
   align-items: start;
   padding-block: var(--gap-m);
   border-block-start: 1px solid var(--line);
+
+  &:first-of-type {
+    border: 0;
+  }
 }
 .entry-fields {
   display: grid;
@@ -1126,11 +1143,11 @@ summary {
     max-inline-size: 100%;
     min-block-size: 2.5rem;
     padding-inline: 0.75rem;
-    border: 1px solid var(--line);
+    background: var(--next);
     overflow-wrap: anywhere;
   }
   & > [data-wrong] {
-    border-color: var(--bad);
+    outline: 2px solid var(--bad);
 
     & > .faint {
       color: var(--bad-strong);
@@ -1165,13 +1182,13 @@ summary {
   }
   & blockquote {
     padding-inline-start: var(--gap-m);
-    border-inline-start: 1px solid var(--rule);
+    border-inline-start: 1px solid var(--edge);
     color: var(--dim);
   }
   & pre {
     padding: var(--gap-m);
     overflow-x: auto;
-    background: var(--fill);
+    background: var(--head);
   }
   & img {
     block-size: auto;
@@ -1203,6 +1220,7 @@ summary {
   & > .icon-button {
     inline-size: 1.5rem;
     block-size: 1.5rem;
+    background: none;
 
     & > .icon {
       inline-size: 1rem;
@@ -1227,17 +1245,6 @@ summary {
     margin-block-start: var(--gap-s);
     padding-inline-start: var(--gap-m);
     border-inline-start: 1px solid var(--line);
-  }
-}
-.path {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--gap-s);
-
-  & > li + li::before {
-    content: "/" / "";
-    margin-inline-end: var(--gap-s);
-    color: var(--dim);
   }
 }
 /* When what happens: what was is black, today is red, and what is ahead is empty. */
@@ -1284,14 +1291,14 @@ summary {
 }
 .timeline > :is(.timeline-now, .timeline-next)::after {
   border-color: var(--dim);
-  border-style: dotted;
+  border-inline-start-style: dotted;
 }
 .timeline > .timeline-next {
   color: var(--dim);
 
   &::before {
-    border: 1px solid var(--rule);
-    background: var(--paper);
+    border: 1px solid var(--ink);
+    background: var(--surface);
   }
 }
 .timeline-day {
@@ -1441,7 +1448,7 @@ summary {
   }
   & .chart-plot {
     grid-row: 1;
-    background: linear-gradient(var(--rule) 0 0) 0 calc((1 - var(--zero)) * 100%) / 100% 1px no-repeat;
+    background: linear-gradient(var(--edge) 0 0) 0 calc((1 - var(--zero)) * 100%) / 100% 1px no-repeat;
   }
   & .chart-bar {
     inset-inline: 0;
@@ -1496,7 +1503,7 @@ summary {
   }
   & .chart-plot {
     block-size: 1.25rem;
-    background: linear-gradient(var(--rule) 0 0) calc(var(--zero) * 100%) 0 / 1px 100% no-repeat;
+    background: linear-gradient(var(--edge) 0 0) calc(var(--zero) * 100%) 0 / 1px 100% no-repeat;
   }
   & .chart-bar {
     inset-block: 0;
@@ -1530,21 +1537,18 @@ summary {
 .conversation {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--gap-m);
+  gap: var(--sections);
 }
 .message {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-s);
-  padding: 1.1875rem;
-  border: 1px solid var(--line);
+  padding: 1rem;
 }
 .message-own {
-  border-color: var(--soft);
-  background: var(--soft);
+  background: var(--head);
 }
 .message-note {
-  border-color: var(--warn-soft);
   background: var(--warn-soft);
 }
 .message-end {
@@ -1555,7 +1559,10 @@ summary {
   & .icon-button {
     margin-block: -0.5rem;
     margin-inline-end: -0.5rem;
-    border-color: transparent;
+
+    &:not(:hover) {
+      background: none;
+    }
   }
 }
 

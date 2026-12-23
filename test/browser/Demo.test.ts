@@ -118,10 +118,8 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const listed = asked(() => names.allInnerTexts()).pipe(
         Effect.map(Array.map((text) => Array.headNonEmpty(String.split(text, "\n")))),
       );
-      const choose = Effect.fnUntraced(function* (chip: string, choice: string) {
-        yield* asked(() => shop.getByRole("button", { name: chip }).click());
-        yield* asked(() => shop.getByRole("menuitemradio", { name: choice, exact: true }).click());
-      });
+      const choose = (name: string, choice: string) =>
+        asked(() => shop.getByRole("combobox", { name }).selectOption(choice));
 
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
@@ -164,8 +162,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.getByRole("alertdialog").getByRole("button", back).click());
       yield* asked(() => shop.getByText("This domain uses other name servers").waitFor({ state: "detached" }));
       yield* asked(() => shop.getByRole("button", { name: "Add a record" }).click());
-      yield* asked(() => shop.getByRole("combobox", { name: "Type" }).click());
-      yield* asked(() => shop.getByRole("option", { name: "CNAME" }).click());
+      yield* asked(() => shop.getByRole("combobox", { name: "Type" }).selectOption("CNAME"));
       yield* asked(() => shop.getByRole("textbox", { name: "Name", exact: true }).fill("www"));
       yield* asked(() => shop.getByRole("textbox", { name: "Real name" }).fill("host.example.org"));
       yield* asked(() => shop.getByRole("button", { name: "Save" }).click());

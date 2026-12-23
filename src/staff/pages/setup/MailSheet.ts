@@ -7,7 +7,9 @@ import { UiSchema } from "effect/ui";
 import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html";
 
 import { Button } from "#components/Button";
+import { nameOf } from "#components/Control";
 import { inserted, type Selection } from "#components/Insertion";
+import { Words } from "#components/Words";
 import { Language } from "#domain/Language";
 import { Draft } from "#domain/Message";
 import { lists, Variable } from "#domain/Templates";
@@ -126,6 +128,7 @@ export const MailSheet = Html.component({
   model: Model,
   message: Message,
   events: Events,
+  reads: { words: Words },
 }).make({
   init: () => ({ part: "body", selection: null, marked: 0, isClosed: false }),
   update: ($, message) => {
@@ -191,8 +194,7 @@ export const MailSheet = Html.component({
       "aria-controls": isOpen && model.part === part ? listId : undefined,
       "aria-activedescendant": isOpen && model.part === part ? `${listId}-${model.marked}` : undefined,
     });
-    const starred = (label: string, part: Part) => (says[part].isRequired ? `${label}*` : label);
-    const text = starred(own.text, "body");
+    const named = (label: string, part: Part) => nameOf(h, h.reads.words, { label, isRequired: says[part].isRequired });
     const keys = HtmlKeyboard.shortcuts(
       isOpen
         ? [
@@ -237,7 +239,7 @@ export const MailSheet = Html.component({
           ),
       h.div.class("letter").children(
         h.label.class("letter-subject").children(
-          h.span(starred(own.subject, "subject")),
+          h.span(...named(own.subject, "subject")),
           h.input
             .ref(Subject)
             .attrs({ ...common("subject"), type: "text" })
@@ -246,13 +248,16 @@ export const MailSheet = Html.component({
             .on("selectionchange", selected("subject"))
             .on("keydown", keys, { preventDefault: true }),
         ),
-        h.textarea
-          .ref(Body)
-          .attrs({ ...common("body"), "aria-label": text, placeholder: text, rows: "14" })
-          .value(draft.body)
-          .on("input", typed("body"))
-          .on("selectionchange", selected("body"))
-          .on("keydown", keys, { preventDefault: true }),
+        h.label.children(
+          h.span.class("unseen").children(...named(own.text, "body")),
+          h.textarea
+            .ref(Body)
+            .attrs({ ...common("body"), placeholder: own.text, rows: "14" })
+            .value(draft.body)
+            .on("input", typed("body"))
+            .on("selectionchange", selected("body"))
+            .on("keydown", keys, { preventDefault: true }),
+        ),
         isOpen &&
           h.ul
             .class("offers", model.part === "subject" && "offers-above")

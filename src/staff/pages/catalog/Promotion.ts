@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { PromotionId } from "#domain/Ids";
 
@@ -61,21 +62,23 @@ export const Promotion = Html.component({
           props: { title: promotion.code },
           view: (page) =>
             h.section.class("stack").children(
-              h.div.class("row-apart").children(
-                page.title(h.h1),
-                RemoveButton(h, {
-                  props: {
-                    subject: promotion.id,
-                    label: words.messages.common.remove,
-                    look: "bad",
-                    doubt: {
-                      question: texts.catalog.question(promotion.code),
-                      consequence: texts.catalog.consequence,
+              Head(h, {
+                title: page.title(h.h1),
+                actions: [
+                  RemoveButton(h, {
+                    props: {
+                      subject: promotion.id,
+                      label: words.messages.common.remove,
+                      look: "bad",
+                      doubt: {
+                        question: texts.catalog.question(promotion.code),
+                        consequence: texts.catalog.consequence,
+                      },
                     },
-                  },
-                  onEmit: { Done: () => Message.Removed() },
-                }),
-              ),
+                    onEmit: { Done: () => Message.Removed() },
+                  }),
+                ],
+              }),
               EditForm(h, {
                 props: { subject: promotion.id, initial: filled(promotion) },
                 view: (form) => PromotionInputs(h, words, texts, form, shelves, visit.site.currencies),

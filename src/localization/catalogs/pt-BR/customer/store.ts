@@ -4,10 +4,9 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 const plural = pluralOf("pt-BR");
 
 export const store: CustomerTexts["store"] = {
-  about: (company: string): string => `Tudo o que ${company} oferece, com preços`,
+  about: (company: string) => `Produtos e preços da ${company}`,
   nothing: "Nenhum produto",
   soldOut: "Esgotado",
-  soldOutNow: "Esgotado",
   choose: (name) => `Escolher ${name}`,
   recommended: "Recomendado",
   included: "Incluído",
@@ -32,15 +31,15 @@ export const store: CustomerTexts["store"] = {
   atLeast: (least: string): string => `No mínimo ${least}`,
   payments: (n: Count): string =>
     plural(n, {
-      one: `${n.text} pagamento, depois está quitado`,
-      many: `${n.text} pagamentos, depois está quitado`,
-      other: `${n.text} pagamentos, depois está quitado`,
+      one: `${n.text} pagamento, depois quitado`,
+      many: `${n.text} pagamentos, depois quitado`,
+      other: `${n.text} pagamentos, depois quitado`,
     }),
   endsAfter: (n: Count): string =>
     plural(n, {
-      one: `Termina sozinho após ${n.text} dia`,
-      many: `Termina sozinho após ${n.text} dias`,
-      other: `Termina sozinho após ${n.text} dias`,
+      one: `Termina após ${n.text} dia`,
+      many: `Termina após ${n.text} dias`,
+      other: `Termina após ${n.text} dias`,
     }),
   between: (least: string, most: string): string => `De ${least} a ${most}`,
   addons: "Adicionais",
@@ -50,14 +49,14 @@ export const store: CustomerTexts["store"] = {
   later: (price: string): string => `Depois: ${price}`,
   laterUntaxed: (price: string): string => `Depois: ${price}, mais impostos`,
   domain: {
-    about: (company: string): string => `Descubra se um domínio ainda está livre e garanta-o na ${company}`,
+    about: (company: string) => `Busca, registro e transferência de domínios na ${company}`,
     title: "Domínio",
     fromCart: "Do carrinho",
     source: "Domínio",
     sources: {
-      register: "Registrar novo",
-      transfer: "Transferir",
-      own: "Existente",
+      register: "Novo registro",
+      transfer: "Transferência",
+      own: "Domínio existente",
     },
     name: "Nome do domínio",
     nameHint: "Como example.com",
@@ -112,11 +111,6 @@ export const store: CustomerTexts["store"] = {
     language: "Idioma do nome",
     noLanguage: "Não informado",
     years: "Prazo",
-    extraHints: {
-      idProtection: "Nome e endereço fora do diretório público",
-      records: "Registros DNS para site, e-mail e outros",
-      forwards: "E-mails vão para outra caixa",
-    },
     transferTo: (name: string, company: string): string => `Transferir ${name} para ${company}`,
     transferHint: "Desbloqueado, com o código de transferência",
     nameservers: "Servidores de nomes",
@@ -135,7 +129,7 @@ export const store: CustomerTexts["store"] = {
     toDomains: "Buscar domínio",
     inside: "No carrinho",
     added: "Adicionado ao carrinho",
-    remove: (name: string): string => `Remover ${name}`,
+    remove: (name: string) => `Remover ${name}`,
     more: "Mais opções",
     sum: "Resumo",
     refused: "Nem tudo pode ser pedido",

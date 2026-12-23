@@ -1,5 +1,5 @@
-import { Array } from "effect";
 /** Pages about one thing: what it is and what state it is in, what can be done with it, and all there is to know about it. */
+import { Array } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 

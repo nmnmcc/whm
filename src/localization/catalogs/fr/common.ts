@@ -96,8 +96,10 @@ export const common: Common = {
   new: "Créer",
   skip: "Aller au contenu",
   menu: "Menu",
+  path: "Chemin",
   language: "Langue",
   account: "Compte",
+  accountOf: (name) => `Compte : ${name}`,
   /** In place of the name of a customer whose account was erased, and what was bought in it. */
   erased: "Effacé",
   more: "Autres actions",
@@ -120,7 +122,6 @@ export const common: Common = {
     }),
   discarding: {
     question: "Abandonner les modifications",
-    consequence: "Ni enregistrées ni envoyées",
     label: "Abandonner",
   },
   cancel: "Annuler",
@@ -129,7 +130,8 @@ export const common: Common = {
   confirmPerson: "Confirmer la présence d’une personne",
   add: "Ajouter",
   edit: "Modifier",
-  remove: "Retirer",
+  remove: "Supprimer",
+  takeOut: "Retirer",
   moveUp: "Monter",
   moveDown: "Descendre",
   copy: "Copier",

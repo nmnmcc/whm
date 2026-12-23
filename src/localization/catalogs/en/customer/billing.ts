@@ -6,7 +6,6 @@ export const billing = {
     pay: "Pay",
     empty: "No invoices",
     together: "Pay several",
-    none: "No invoices",
   },
   invoice: {
     title: (number: string) => `Invoice ${number}`,
@@ -88,7 +87,7 @@ export const billing = {
     fixedEachTime: (commission: string) => `${commission} for every payment`,
     visitors: "Visits",
     payable: "Payable",
-    maturing: "Not confirmed yet",
+    maturing: "Not confirmed",
     paidOut: "Paid out",
     payOut: "Turn into credit",
     payOutHint: (minimum: string) => `From ${minimum}`,

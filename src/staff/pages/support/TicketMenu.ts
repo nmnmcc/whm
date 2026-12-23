@@ -71,7 +71,7 @@ export const TicketMenu = Html.component({
           entries: [
             isWatched
               ? { name: "unwatch", label: own.unwatch, icon: "bell" }
-              : { name: "watch", label: own.watch, icon: "bell", success: own.watchHint },
+              : { name: "watch", label: own.watch, icon: "bell" },
             visit.may("support.change") && {
               label: own.describe,
               icon: "edit",
@@ -84,7 +84,7 @@ export const TicketMenu = Html.component({
             },
             requester._tag === "Customer" &&
               visit.may("billing.change") && {
-                label: own.bill,
+                label: texts.titles.NewBillable,
                 icon: "file",
                 href: StaffRoute.Ticket.href({ params: { id }, search: { form: "bill" } }),
               },
@@ -100,7 +100,7 @@ export const TicketMenu = Html.component({
               label: own.remove,
               icon: "delete",
               isBad: true,
-              doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
+              doubt: { question: own.remove, consequence: own.removeConsequence },
             },
           ],
         },

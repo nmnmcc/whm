@@ -95,8 +95,8 @@ export const settings: Messages["settings"] = {
     cancelInvoicesAfter: { label: "Cancel unpaid invoices" },
 
     suspendAfter: { label: "Suspend unpaid services" },
-    unsuspendWhenPaid: { label: "Reactivate after payment" },
-    terminateAfter: { label: "Delete unpaid services", help: "With all their data" },
+    unsuspendWhenPaid: { label: "Resume after payment" },
+    terminateAfter: { label: "Terminate unpaid services", help: "With all their data" },
     cancelOrdersAfter: { label: "Cancel unpaid orders" },
     restAfter: { label: "Mark customers as inactive", help: "Days after the last sign-in" },
     creditDowngrades: { label: "Credit for downgrades" },

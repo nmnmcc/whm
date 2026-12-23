@@ -81,7 +81,6 @@ export const ProjectStatuses = Html.component({
             h.reads,
             { title: page.title(h.h1), statuses: h.queries.statuses, edit, remove },
             {
-              about: texts.projects.statuses,
               nameOf: (status) => projectStatusName(words, status),
               badge: (status) => ProjectBadge(h, words, status),
               meanings: {

@@ -51,7 +51,7 @@ export const Setup = Html.component({
                   title: hub.groups[group],
                   places: Array.map(places, ({ href, icon, name, tag }) => ({
                     title: Navigation.placeName(texts, { name, tag }),
-                    about: "",
+
                     icon,
                     href: href(),
                     contents: [

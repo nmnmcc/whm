@@ -7,7 +7,6 @@ export const support: CustomerTexts["support"] = {
     state: "状态",
     lastReply: "最新消息时间",
     empty: "没有工单",
-    none: "没有工单",
     search: "主题或编号",
     turns: { yours: "已回复", open: "处理中", closed: "已关闭" },
   },

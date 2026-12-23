@@ -151,7 +151,7 @@ export const Calendar = Html.component({
               none: own.once,
               options: Array.map(Repetition.literals, (value) => ({ value, label: own.repetitions[value] })),
             }),
-            fields.optionalDay(fields.cell("until"), { label: own.until, hint: own.untilHint }),
+            fields.optionalDay(fields.cell("until"), { label: own.until }),
           ),
           fields.area(fields.cell("text"), { label: own.text, rows: 4 }),
           fields.finish(common.save, linkTo({})),
@@ -269,7 +269,6 @@ export const Calendar = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), { label: texts.titles.NewEvent, href: linkTo({ edit: "new" }) }),
-            h.p(own.intro),
             Views(
               h,
               own.shows,

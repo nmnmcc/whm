@@ -12,7 +12,7 @@ export const billing: StaffTexts["billing"] = {
   lines: {
     title: "Itens",
     add: "Adicionar item",
-    taxable: "Com imposto",
+    taxable: "Tributável",
     cost: (amount: string) => `Valor: ${amount}`,
     sum: (amount: string) => `Soma: ${amount}`,
   },

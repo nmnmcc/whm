@@ -319,17 +319,14 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
     }),
   );
 
-  effect("has a star where nothing may be left blank, and nowhere else", () =>
+  effect("says what may be left blank, and nothing about the rest", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(OrderPage, {});
       const form = play.expect(Locator.tag("form"));
-      const starred = (label: string) => form.toHaveText(new RegExp(`${label}\\*`));
-      const plain = (label: string) => form.toHaveText(new RegExp(`${label}(?!\\*)`));
-      yield* Effect.forEach(
-        ["Größe", "Tage", "Beginn", "Einverstanden", "Firma", "Titel", "Text", "Schlüssel"],
-        starred,
-      );
-      yield* Effect.forEach(["Region", "Extras", "Ende", "Eilig", "Passwort"], plain);
+      const optional = (label: string) => form.toHaveText(new RegExp(`${label}\\(optional\\)`));
+      const plain = (label: string) => form.toHaveText(new RegExp(`${label}(?!\\(optional\\))`));
+      yield* Effect.forEach(["Größe", "Tage", "Beginn", "Einverstanden", "Firma", "Titel", "Text", "Schlüssel"], plain);
+      yield* Effect.forEach(["Region", "Extras", "Ende"], optional);
     }),
   );
 

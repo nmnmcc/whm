@@ -31,7 +31,7 @@ export const account: CustomerTexts["account"] = {
   email: {
     title: "電子郵件地址",
     isConfirmed: "已驗證",
-    isUnconfirmed: "尚未驗證",
+    isUnconfirmed: "未驗證",
     next: "新的電子郵件地址",
     hint: "用於登入；透過連結驗證",
     save: "儲存",
@@ -108,7 +108,6 @@ export const account: CustomerTexts["account"] = {
     removeTitle: "刪除登入資訊",
     isRemovable: "可刪除",
     removeHint: "姓名、地址與密碼；僅限沒有帳戶時",
-    removeQuestion: "刪除登入資訊",
     removeConsequence: "無法復原",
     remove: "刪除",
   },
@@ -145,7 +144,7 @@ export const account: CustomerTexts["account"] = {
     lastLogin: "上次登入",
     never: "從未",
     none: "沒有聯絡人",
-    question: (name: string) => `移除 ${name}`,
+    question: (name: string) => `刪除聯絡人 ${name}`,
     consequence: "無法再登入，也不再收到郵件",
   },
   mails: {

@@ -94,7 +94,7 @@ export const customers: StaffTexts["customers"] = {
     byline: (author: string | null, when: string) => `${author ?? "员工"} · ${when}`,
     edited: (when: string) => `修改于 ${when}`,
     empty: "没有备注",
-    question: "移除备注",
+    question: "删除备注",
     consequence: "无法撤销",
   },
   files: {
@@ -109,7 +109,7 @@ export const customers: StaffTexts["customers"] = {
     onlyStaff: "仅员工",
     addedBy: "添加时间",
     empty: "没有文件",
-    question: (title: string) => `移除“${title}”`,
+    question: (title: string) => `删除“${title}”`,
     consequence: "客户也不再可见；无法撤销",
   },
   customer: {
@@ -244,7 +244,7 @@ export const customers: StaffTexts["customers"] = {
     permissions: "可以使用",
     inDetail: "具体权限",
     copies: "接收以下邮件的副本",
-    question: (name: string) => `移除 ${name}`,
+    question: (name: string) => `删除联系人 ${name}`,
     consequence: "不能再登录，也不再收到邮件",
     state: "登录",
     twoStep: "两步验证",
@@ -333,7 +333,7 @@ export const customers: StaffTexts["customers"] = {
       pink: "粉色",
     },
     customers: "查看客户",
-    question: (name: string) => `移除客户组“${name}”`,
+    question: (name: string) => `删除客户组“${name}”`,
     consequence: "组内客户失去该组的折扣和条款",
   },
   mailing: {

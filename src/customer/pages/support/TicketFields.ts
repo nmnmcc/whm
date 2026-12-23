@@ -59,7 +59,10 @@ export const TicketFields = Html.component({
             props: { subject: ticket, initial: { questions: questionsOf(asked) } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
-              return fields.form(...QuestionFields(h, words, fields, fields.cell("questions"), asked), fields.save());
+              return fields.form(
+                ...QuestionFields(h, words, fields, fields.cell("questions"), asked),
+                fields.save("side"),
+              );
             },
           }),
         Array.isReadonlyArrayNonEmpty(keptFields) &&

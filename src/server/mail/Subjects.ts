@@ -531,7 +531,7 @@ const abouts = {
   }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   SignInChanged: ({ change }) =>
-    Effect.succeed({ facts: ({ messages }) => ({ change: messages.vocabulary.signInChange[change] }) }),
+    Effect.succeed({ facts: ({ messages }) => ({ change: messages.mail.signInChange[change] }) }),
   AddressChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   OwnerChanged: Effect.fnUntraced(function* ({ customerId: id }) {
     const { read } = yield* Database;
@@ -801,7 +801,7 @@ const abouts = {
   StaffDisputeDecided: Effect.fnUntraced(function* ({ disputeId, outcome }) {
     const { about } = yield* aboutDispute(disputeId);
     return {
-      facts: (wording) => ({ ...about(wording), event: wording.messages.vocabulary.disputeOutcome[outcome] }),
+      facts: (wording) => ({ ...about(wording), event: wording.messages.mail.disputeOutcome[outcome] }),
     };
   }),
   StaffRefundFailed: Effect.fnUntraced(function* ({ reason, refund, transactionId: id }) {

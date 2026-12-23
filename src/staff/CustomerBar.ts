@@ -85,7 +85,7 @@ export const CustomerBeside = Html.component({
               .class("front-body stack")
               .children(
                 CustomerLink(h, words, visit, customer),
-                Ways(h, words, found),
+                Ways(h, words, found, "side"),
                 AboutCustomer(h, { props: { customer: found } }),
               ),
           ),

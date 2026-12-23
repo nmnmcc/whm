@@ -21,7 +21,7 @@ export const domains: CustomerTexts["domains"] = {
   },
   years: (n: Count) => plural(n, { one: `${n.text} an`, many: `${n.text} ans`, other: `${n.text} ans` }),
   domain: {
-    pending: "Pas encore enregistré, en attente de paiement et de vérification",
+    pending: "En attente de paiement et de vérification",
     pendingRegistration: "Enregistrement en cours, jusqu’à plusieurs jours",
     pendingTransfer: "Transfert en cours, jusqu’à plusieurs jours",
     grace: "Expiré, encore renouvelable",

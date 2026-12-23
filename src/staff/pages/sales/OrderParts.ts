@@ -11,6 +11,7 @@ import { type Billed, type NameInOrder, Signal, type StaffOrderView } from "#dom
 import type { DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
+import { counted } from "#localization/Counted";
 
 import { CustomerLink, OrderLink, type Reader, serviceTitle } from "../../Links.ts";
 import { List } from "../../List.ts";
@@ -33,7 +34,6 @@ interface Item {
     | { readonly of: "domain"; readonly status: DomainStatus }
     | { readonly of: "service"; readonly status: ServiceStatus }
     | null;
-  readonly quantity: number;
   readonly billed: Billed | null;
 }
 
@@ -63,7 +63,7 @@ const itemsOf = (
   return [
     ...Array.map(order.services, (service) => ({
       id: service.id,
-      name: serviceTitle(words, texts, service),
+      name: counted(words, serviceTitle(words, texts, service), service.quantity),
       href: serviceAt(service.id),
       about: [
         vocabulary.cycle[service.cycle],
@@ -72,7 +72,6 @@ const itemsOf = (
         ...(service.domain === null || service.parentId !== null ? [] : saidOf(service.domain)),
       ],
       state: { of: "service" as const, status: service.status },
-      quantity: service.quantity,
       billed: service.billed,
     })),
     ...Array.map(order.domains, (domain) => ({
@@ -81,7 +80,6 @@ const itemsOf = (
       href: domainAt(domain.id),
       about: [vocabulary.domainKind[domain.kind], own.years(format.count(domain.years)), ...saidOf(domain.name)],
       state: { of: "domain" as const, status: domain.status },
-      quantity: 1,
       billed: domain.billed,
     })),
     ...Array.map(order.renewedServices, (service) => ({
@@ -90,7 +88,6 @@ const itemsOf = (
       href: serviceAt(service.id),
       about: [own.renewal, format.period(service.period)],
       state: null,
-      quantity: 1,
       billed: service.billed,
     })),
     ...Array.map(order.renewals, (domain) => ({
@@ -99,7 +96,6 @@ const itemsOf = (
       href: domainAt(domain.id),
       about: [own.renewal, own.until(format.day(domain.until))],
       state: null,
-      quantity: 1,
       billed: domain.billed,
     })),
   ];
@@ -111,11 +107,19 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
   const { document } = words.messages;
   const { order: own, price, state } = texts.sales;
   const items = itemsOf(reads, order, names);
-  const figure = (name: string, of: (billed: Billed) => Money) => ({
+  interface Figure {
+    readonly name: string;
+    readonly isNumber: true;
+    readonly cell: (row: unknown, item: Item) => string | null;
+  }
+  const figure = (name: string, of: (billed: Billed) => Money): Figure => ({
     name,
     isNumber: true,
-    cell: (_: unknown, { billed }: Item) => (billed === null ? null : words.format.money(of(billed))),
+    cell: (_, { billed }) => (billed === null ? null : words.format.money(of(billed))),
   });
+  /** A column that is only there if one of the items has something for it. */
+  const some = (has: (item: Item) => boolean, column: Figure): ReadonlyArray<Figure> =>
+    Array.some(items, has) ? [column] : [];
   return Part(
     h,
     { title: own.items },
@@ -134,19 +138,15 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
           row.div.class("faint small").children(...Array.map(about, (line) => row.div.key(line).children(line))),
         ],
         columns: [
-          {
-            name: document.quantity,
-            isNumber: true,
-            cell: (_, { quantity }) => words.format.number(quantity),
-          },
           figure(price, (billed) => billed.price),
-          {
-            ...figure(document.discount, (billed) => billed.discount),
-            // Most things have none, and a zero in each line would only be in the way.
-            cell: (_, { billed }) =>
-              billed === null || billed.discount.amount === 0 ? null : words.format.money(billed.discount),
-          },
-          figure(own.tax, (billed) => billed.tax),
+          ...some(
+            ({ billed }) => billed !== null && billed.discount.amount !== 0,
+            figure(document.discount, (billed) => billed.discount),
+          ),
+          ...some(
+            ({ billed }) => billed !== null && billed.tax.amount !== 0,
+            figure(own.tax, (billed) => billed.tax),
+          ),
           {
             name: state,
             cell: (row, item) =>

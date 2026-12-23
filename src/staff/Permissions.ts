@@ -163,20 +163,20 @@ export const permissionFields = <M, Whole extends object>(
     readonly label: string;
     readonly may: (permission: Permission) => boolean;
     /** What it is called to grant everything, if whoever chooses can do that. */
-    readonly everything: { readonly label: string; readonly hint?: string } | null;
+    readonly everything: string | null;
   },
 ) => {
   const { onlyLook, presets } = texts.permissions;
   const offered = Array.filter(Permission.literals, may);
   const ready: ReadonlyArray<{ readonly label: string; readonly grants: Permissions }> = [
-    ...(everything === null ? [] : [{ label: everything.label, grants: ["all" as const] }]),
+    ...(everything === null ? [] : [{ label: everything, grants: ["all" as const] }]),
     { label: onlyLook, grants: looksIn(offered) },
   ];
   // Whoever may do everything needs nothing else.
   const hasAll = Array.contains(cell.value, "all");
   return fields.composed(
     cell,
-    { label, hint: hasAll ? everything?.hint : undefined },
+    { label },
     fields.drawn({ ...cell, path: `${cell.path}.presets` }, (inside, tell) =>
       inside.div
         .class("segments")

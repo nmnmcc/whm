@@ -349,7 +349,6 @@ export const TermFields = <M, Whole extends object>(
                             onNone: () => words.messages.vocabulary.domainExtra[extra],
                             onSome: ({ price }) => extraText(words, texts, currency, extra, price),
                           }),
-                          hint: domain.extraHints[extra],
                         },
                       ),
                     ),

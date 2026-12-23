@@ -63,7 +63,7 @@ export const ProjectMenu = Html.component({
           entries: [
             isWatched
               ? { name: "unwatch", label: own.unwatch, icon: "bell" }
-              : { name: "watch", label: own.watch, icon: "bell", success: own.watchHint },
+              : { name: "watch", label: own.watch, icon: "bell" },
             visit.may("projects.change") && {
               label: own.takeList,
               icon: "add",

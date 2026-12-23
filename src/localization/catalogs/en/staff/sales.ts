@@ -83,11 +83,9 @@ export const sales = {
       money: "Payment",
       dates: "Dates",
     },
-    addon: "Enter add-on",
     registeredOn: "Registered on",
     isInvoiced: "Invoice first payment now",
     isInvoicedHint: "Otherwise paid until the next due date",
-    submit: "Enter",
   },
   orders: {
     search: "Number, customer or domain",
@@ -121,7 +119,7 @@ export const sales = {
     status: "Counts as",
     position: "Position",
     orders: "Show orders",
-    question: (name: string) => `Remove status ${name}`,
+    question: (name: string) => `Delete status ${name}`,
     consequence: "Its orders keep the usual status",
   },
   order: {

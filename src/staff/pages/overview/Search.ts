@@ -45,7 +45,7 @@ export const Search = Html.component({
           page.title(h.h1),
           Filter(h, FilterText({ label: own.label, name: "q", value: q })),
           String.trim(q) === ""
-            ? h.p.class("faint").children(own.what)
+            ? null
             : !isEnough(q)
               ? h.p(own.tooShort)
               : Loaded(h, words, h.queries.found, (groups) =>

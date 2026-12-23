@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const permissions: StaffTexts["permissions"] = {
   everything: "全部內容，包括將來新增的",
-  nothing: "暫無",
+  nothing: "無",
   presets: "快速選擇",
   onlyLook: "唯讀",
   areas: {
@@ -34,8 +34,8 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes.answer": "提交證據答覆爭議",
     "billing.disputes.close": "放棄爭議",
     "billing.balances": "檢視付款平台的餘額",
-    "services.passwords": "檢視和設定密碼與移轉碼，登入控制台",
-    "services.commands": "向控制台和註冊商下達操作",
+    "services.passwords": "檢視和設定密碼與移轉碼，登入控制面板",
+    "services.commands": "在控制面板和註冊商處執行操作",
     "projects.all": "所有專案，而不僅是自己的",
     "projects.create": "建立專案",
     "projects.edit": "編輯專案、其關聯及他人的工時",

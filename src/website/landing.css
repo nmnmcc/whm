@@ -17,7 +17,7 @@
     padding: var(--between) max(var(--margin), (100% - 80rem) / 2);
   }
   .landing > section + section {
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
   }
 
   .landing .poster {
@@ -74,12 +74,12 @@
   .picture > img {
     inline-size: 100%;
     block-size: auto;
-    border: 1px solid var(--rule);
+    border: 1px solid var(--ink);
   }
 
   .terminal {
-    border: 1px solid var(--rule);
-    background: var(--soft);
+    border: 1px solid var(--ink);
+    background: var(--field);
   }
   .terminal pre {
     padding: clamp(1rem, 2.5vw, 2rem);
@@ -146,7 +146,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--gap-xl);
-    background: var(--paper);
+    background: var(--surface);
     color: var(--ink);
   }
   .night-title,
@@ -202,7 +202,7 @@
     justify-content: space-between;
     gap: var(--gap-l);
     padding-block-start: var(--gap-l);
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
     font: 700 var(--size-24) var(--face);
   }
   .by-hand > strong {
@@ -232,7 +232,7 @@
     flex-direction: column;
     gap: var(--gap-l);
     padding-block-start: var(--gap-m);
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
   }
   .feature-words {
     display: grid;
@@ -434,7 +434,7 @@
     gap: var(--gap-s);
     align-content: start;
     padding-block-start: var(--gap-m);
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
   }
 
   /* The end. */

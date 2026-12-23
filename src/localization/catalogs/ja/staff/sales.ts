@@ -83,11 +83,9 @@ export const sales: StaffTexts["sales"] = {
       money: "支払い",
       dates: "日付",
     },
-    addon: "追加オプションを登録",
     registeredOn: "登録日",
     isInvoiced: "初回の料金を今すぐ請求する",
     isInvoicedHint: "請求しない場合は次回の期限まで支払い済み扱い",
-    submit: "登録する",
   },
   orders: {
     search: "番号、顧客、ドメイン",

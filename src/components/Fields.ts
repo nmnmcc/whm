@@ -499,7 +499,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
                   changesBeside("up", common.moveUp, Form.moved(cell, index, -1), index > 0),
                   changesBeside("down", common.moveDown, Form.moved(cell, index, 1), index < cell.value.length - 1),
                 ],
-                changesBeside("delete", common.remove, Form.removed(cell, index)),
+                changesBeside("delete", common.takeOut, Form.removed(cell, index)),
               ),
           ),
       ),
@@ -872,7 +872,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     submit: (label: string, look?: Look) =>
       h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission, look)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
-    save: () => {
+    save: (look?: Look) => {
       const { known, submission, unsaved } = form;
       const isBehind = form.isRecord && unsaved > 0;
       return h.div
@@ -884,7 +884,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
             .children(
               isBehind && h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
               isBehind && form.changes(Button(h, { label: common.undo, look: "text" }), known),
-              Submit(h, common.save, submission),
+              Submit(h, common.save, submission, look),
             ),
         );
     },

@@ -13,7 +13,7 @@ export const billing = {
   lines: {
     title: "Lines",
     add: "Add line",
-    taxable: "Taxed",
+    taxable: "Taxable",
     cost: (amount: string) => `Amount: ${amount}`,
     sum: (amount: string) => `Sum: ${amount}`,
   },

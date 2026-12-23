@@ -114,7 +114,6 @@ export const Todos = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p(own.intro),
             Filter(
               h,
               FilterChoice({

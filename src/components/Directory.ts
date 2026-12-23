@@ -14,7 +14,6 @@ const Group = Schema.Struct({
   places: Schema.Array(
     Schema.Struct({
       title: Schema.String,
-      about: Schema.String,
       icon: IconName,
       href: Schema.String,
       /** What is there. It is only shown to whoever looks for it. */
@@ -41,8 +40,8 @@ const found = (groups: ReadonlyArray<Group>, text: string): ReadonlyArray<Group>
         places,
         Array.map((place) => ({
           ...place,
-          contents: isIn(`${title} ${place.title} ${place.about}`) ? [] : Array.filter(place.contents, isIn),
-          isShown: isIn(`${title} ${place.title} ${place.about} ${Array.join(place.contents, " ")}`),
+          contents: isIn(`${title} ${place.title}`) ? [] : Array.filter(place.contents, isIn),
+          isShown: isIn(`${title} ${place.title} ${Array.join(place.contents, " ")}`),
         })),
         Array.filter(({ isShown }) => isShown),
       ),
@@ -79,12 +78,12 @@ export const Directory = Html.component({
                 Lines(
                   h,
                   title,
-                  Array.map(places, ({ about, contents, href, icon, title: name }) => ({
+                  Array.map(places, ({ contents, href, icon, title: name }) => ({
                     key: href,
                     name,
                     icon,
                     href,
-                    about: Array.isReadonlyArrayNonEmpty(contents) ? h.reads.words.format.list(contents) : about,
+                    about: Array.isReadonlyArrayNonEmpty(contents) ? h.reads.words.format.list(contents) : undefined,
                   })),
                 ),
               ).key(title),

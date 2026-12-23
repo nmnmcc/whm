@@ -220,16 +220,15 @@ export const untrueFields = Effect.fn("untrueFields")(function* (page: Page) {
           field instanceof HTMLInputElement ||
           field instanceof HTMLTextAreaElement ||
           field instanceof HTMLSelectElement;
-        // What stands in a group may be called by its heading alone.
+        // What stands in a table of a group is called by the heading of the group.
         const heading = field.closest("fieldset")?.querySelector(":scope > legend") ?? null;
-        const labels = [(isField ? field.labels?.[0] : undefined) ?? null, heading];
+        const label = (isField ? field.labels?.[0] : undefined) ?? heading;
         return {
           isSeen: field.checkVisibility(),
           isRefused: field.getAttribute("aria-invalid") === "true",
           content: isField ? field.value : "",
-          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
-          isOptional: labels.some((label) => (label?.querySelector(".field-optional") ?? null) !== null),
-          label: labels[0]?.textContent ?? field.ariaLabel ?? heading?.textContent ?? "",
+          isOptional: (label?.querySelector(".field-optional") ?? null) !== null,
+          label: field.ariaLabel ?? label?.textContent ?? "",
         };
       }),
     ),
@@ -314,10 +313,10 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
 
 /**
  * What can be pressed but does something else, as something else lies over its middle. What is disabled or inert is not
- * meant to do anything, and neither is what lies behind a dialog.
+ * meant to do anything, and neither is what lies behind a dialog. A dialog moves in anew when the screen gets small.
  */
 const covered = (page: Page) =>
-  asked(() =>
+  inStillness(page, () =>
     page.locator("main :is(a[href], button:enabled):not([aria-disabled=true], [inert] *)").evaluateAll((all) => {
       const dialog = document.querySelector("dialog:modal");
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.

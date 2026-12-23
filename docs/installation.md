@@ -210,9 +210,10 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 wsctl does not run like this. Once it is right, run this again: there is more to look at then.
 ```
 
-That there are no tables is right at this point: the next step makes them. Run `doctor` once more after that. Then it also
-looks at what wsctl can do without but you should not: whether the mail server lets wsctl in, whether the domain of your
-mails has records for SPF and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, and whatever else **Reports → Health** shows.
+That there are no tables is right at this point: the next step makes them. Run `doctor` once more after that. Then it
+also looks at what wsctl can do without but you should not: whether the mail server lets wsctl in, whether the domain of
+your mails has records for SPF and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, and whatever else **Operations → Status
+→ Health** shows.
 
 `install`, `migrate` and `serve` look at the same things before they begin, and stop with the same lines. With `--json`,
 `doctor` answers in [JSON](operating.md#on-the-command-line).

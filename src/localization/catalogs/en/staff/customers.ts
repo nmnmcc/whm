@@ -94,7 +94,7 @@ export const customers = {
     byline: (author: string | null, when: string) => `${author ?? "Staff"} · ${when}`,
     edited: (when: string) => `changed ${when}`,
     empty: "No notes",
-    question: "Remove note",
+    question: "Delete note",
     consequence: "This cannot be undone",
   },
   files: {
@@ -109,7 +109,7 @@ export const customers = {
     onlyStaff: "Only staff",
     addedBy: "Added",
     empty: "No files",
-    question: (title: string) => `Remove “${title}”`,
+    question: (title: string) => `Delete “${title}”`,
     consequence: "Also gone for the customer; cannot be undone",
   },
   customer: {
@@ -246,7 +246,7 @@ export const customers = {
     permissions: "May use",
     inDetail: "In detail",
     copies: "Gets copies of mails about",
-    question: (name: string) => `Remove ${name}`,
+    question: (name: string) => `Delete contact ${name}`,
     consequence: "No more sign-in and no more mails",
     state: "Sign-in",
     twoStep: "Two-step sign-in",
@@ -335,7 +335,7 @@ export const customers = {
       pink: "Pink",
     },
     customers: "Show customers",
-    question: (name: string) => `Remove group ${name}`,
+    question: (name: string) => `Delete group ${name}`,
     consequence: "Its customers lose its discount and terms",
   },
   mailing: {

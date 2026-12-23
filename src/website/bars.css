@@ -7,7 +7,7 @@
   }
   .bars {
     inline-size: 100%;
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
     border-collapse: collapse;
   }
   .bars caption {

@@ -67,7 +67,7 @@ export const Promotion = Html.component({
         h.div.class("row").children(
           h.span(own.codeUsed(cart.promotion)),
           Button(h, {
-            label: words.messages.common.remove,
+            label: words.messages.common.takeOut,
             look: "text",
             onPress: Message.Chosen({ promotion: null }),
           }).attr("aria-label", own.remove(own.codeUsed(cart.promotion))),

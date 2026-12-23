@@ -32,20 +32,30 @@ export const red: Color = "#e3141a";
 
 /** What every page is drawn with, whoever runs the installation. */
 type Neutral = {
-  readonly paper: Color;
+  /** The ground of the page. */
+  readonly base: Color;
+  /** What stands on the page: a section, a list, a form. */
+  readonly surface: Color;
+  /** What is set into a surface: a field, or one of several things to choose. */
+  readonly field: Color;
+  /** The names of columns, a total, and what cannot be pressed now. */
+  readonly head: Color;
+  /** A row that is chosen. */
+  readonly chosen: Color;
+  /** A button that is not the main one. */
+  readonly key: Color;
+  readonly keyHover: Color;
+  readonly keyPress: Color;
+  /** Between two rows. */
+  readonly line: Color;
+  /** Around what opens in front of the page, and above a total. */
+  readonly edge: Color;
+  /** Below a field, and around what is ticked. */
+  readonly controlLine: Color;
   readonly ink: Color;
   /** Names of fields, notes and what is in the past. */
   readonly dim: Color;
-  /** Between two rows. */
-  readonly line: Color;
-  /** Above a section, and around what can be filled in or pressed. */
-  readonly rule: Color;
-  /** The ground of something that stands apart. */
-  readonly soft: Color;
-  /** The ground of what is chosen, and of what the pointer is on. */
-  readonly fill: Color;
-  readonly press: Color;
-  /** What cannot be done now, on the ground of `fill`. */
+  /** What cannot be done now. */
   readonly off: Color;
   /** What tells something above the page, and what stands at its side. */
   readonly inverse: Color;
@@ -76,14 +86,20 @@ const moods = {
 export type Scheme = Neutral & Main;
 
 const light: Neutral = {
-  paper: white,
+  base: "#f1f1f1",
+  surface: white,
+  field: "#f1f1f1",
+  head: grey[20],
+  chosen: "#d9d9d9",
+  key: "#d3d3d3",
+  keyHover: grey[30],
+  keyPress: grey[40],
+  line: "#ececec",
+  edge: grey[30],
+  controlLine: grey[60],
   ink: black,
-  dim: grey[60],
-  line: grey[20],
-  rule: black,
-  soft: grey[10],
-  fill: grey[20],
-  press: grey[30],
+  // A step darker than what is dim on white alone, as it has to be read on every ground.
+  dim: grey[70],
   off: grey[50],
   inverse: black,
   onInverse: white,
@@ -95,15 +111,20 @@ const light: Neutral = {
 };
 
 const dark: Neutral = {
-  paper: black,
+  base: black,
+  surface: grey[100],
+  field: grey[90],
+  head: "#363636",
+  chosen: grey[80],
+  key: grey[80],
+  keyHover: grey[70],
+  keyPress: grey[60],
+  line: grey[90],
+  edge: grey[70],
+  controlLine: grey[50],
   ink: white,
-  dim: grey[40],
-  line: grey[80],
-  rule: white,
-  soft: grey[100],
-  fill: grey[90],
-  press: grey[80],
-  off: grey[60],
+  dim: "#b5b5b5",
+  off: grey[50],
   inverse: white,
   onInverse: black,
   side: grey[100],
@@ -115,8 +136,8 @@ const dark: Neutral = {
 
 /** For whoever wants more contrast, nothing is fainter than a text has to be. */
 const plainer = {
-  light: { dim: grey[80], line: grey[60], off: grey[70] },
-  dark: { dim: grey[20], line: grey[40], off: grey[40] },
+  light: { dim: grey[80], line: grey[60], edge: grey[70], controlLine: black, off: grey[70] },
+  dark: { dim: grey[20], line: grey[40], edge: grey[30], controlLine: white, off: grey[40] },
 } as const satisfies Readonly<Record<"light" | "dark", Partial<Neutral>>>;
 
 /** How strong the colour of the operator is drawn. */
@@ -136,12 +157,12 @@ const byNight = (shade: Shade): Shade => ({
 const mainOf = (color: Color, palette: Palette, isDark: boolean, contrast: number): Main => {
   const given = shadeOf(color);
   const shade = { ...given, chroma: strengths[palette](given.chroma) };
-  const { paper } = isDark ? dark : light;
-  const main = readableOn(isDark ? byNight(shade) : shade, paper, contrast);
+  const { surface } = isDark ? dark : light;
+  const main = readableOn(isDark ? byNight(shade) : shade, surface, contrast);
   // What is under the pointer comes nearer to the page, as long as the words on it can still be read.
-  const nearer = (share: number) => readableOn(toward(shadeOf(main), paper, share), paper, contrast);
+  const nearer = (share: number) => readableOn(toward(shadeOf(main), surface, share), surface, contrast);
   const [hover, press] = isDark ? [0.1, 0.18] : [0.28, 0.48];
-  return { main, onMain: paper, mainHover: nearer(hover), mainPress: nearer(press) };
+  return { main, onMain: surface, mainHover: nearer(hover), mainPress: nearer(press) };
 };
 
 /** As much as a text needs, and as much as one needs for whoever asks for more. */

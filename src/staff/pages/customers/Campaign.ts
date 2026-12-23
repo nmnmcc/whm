@@ -11,6 +11,7 @@ import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Facts, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -236,7 +237,7 @@ export const Campaign = Html.component({
                 .class("stack-l stack")
                 .children(
                   h.div.class("stack").children(
-                    h.div.class("row").children(page.title(h.h1), CampaignBadge(h, words, status)),
+                    Head(h, { title: page.title(h.h1), state: CampaignBadge(h, words, status), actions: [actions] }),
                     Facts(h, [
                       [own.starts, campaign.startsAt === null ? null : Moment(h, words, campaign.startsAt)],
                       [own.ends, campaign.endedAt === null ? null : Moment(h, words, campaign.endedAt)],
@@ -247,7 +248,6 @@ export const Campaign = Html.component({
                       [own.portion, format.number(campaign.portion)],
                       [own.minutes, format.number(campaign.minutes)],
                     ]),
-                    actions,
                   ),
                   status === "draft" && starting,
                   status !== "draft" && status !== "scheduled" && receipts,

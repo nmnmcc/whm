@@ -110,7 +110,7 @@ export const logs = {
       end: "End cancelled services",
       last_day: "End services on their last day",
       suspend: "Suspend overdue services",
-      terminate: "Delete overdue services",
+      terminate: "Terminate overdue services",
       withdraw: "Cancel unpaid orders",
       expire: "Have domains expire or go into grace",
       extra_end: "End extras of domains",

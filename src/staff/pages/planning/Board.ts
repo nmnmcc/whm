@@ -105,7 +105,6 @@ export const Board = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.Board.href({ search: { edit: "new" } }) }),
-            h.p(own.intro),
             Loaded(h, words, AsyncResult.all({ notes: h.queries.notes, roles: h.queries.roles }), ({ notes, roles }) =>
               h.div.class("stack").children(
                 Editing(

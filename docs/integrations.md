@@ -25,32 +25,31 @@ What happens then depends on the answer:
 | cannot be reached, or answers with nonsense     | tries again after 10 seconds, 30 seconds, 90 seconds and so on, 8 times in all within about three hours |
 | refuses, such as for a package it does not know | gives up at once, as asking again would not help                                                        |
 
-What was given up is in **Reports → Failed work**, and the staff get a mail about it. Once the cause is gone, press **Try
-again**. If you did it by hand, press **Dismiss**.
+What was given up is in **Operations → Status → Failed work**, and the staff get a mail about it. Once the cause is
+gone, press **Try again**. If you did it by hand, press **Dismiss**.
 
-Each call and its answer is in **Reports → Module calls**, without passwords and keys, for as many days as **Keep the module log for**
-says. A customer is only told that something did not work, and there you see why. The searches for free names and the daily
-look at what services use are not in there, as they would hide the rest: what goes wrong with them is in the log of wsctl.
-wsctl waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
-is made twice and no domain is ordered twice.
+Each call and its answer is in **Operations → Records → Module calls**, without passwords and keys, for as many days as
+**Keep the module log for** says. A customer is only told that something did not work, and there you see why. The
+searches for free names and the daily look at what services use are not in there, as they would hide the rest: what goes
+wrong with them is in the log of wsctl. wsctl waits a minute for an answer. If one got lost, it finds out whether the
+thing was done, so that no account is made twice and no domain is ordered twice.
 
 ## Panels
 
-A server is added in **Setup → Servers**. The product says what the panel is told, and which group of servers it can be set
-up on. Disabled servers and those that are full take nothing new. Of the others, each group takes, as **Setup → Servers**
-says below the list of servers:
+A server is added in **Operations → Servers**. The product says what the panel is told, and which group of servers it
+can be set up on. Disabled servers and those that are full take nothing new. Of the others, each group takes, as
+**Operations → Servers** says below the list of servers:
 
-- **The emptiest first**: the server with the smallest share of its limit if all servers of the group have a limit, and
-  else the one with the fewest services. Groups fill so unless they are told otherwise, and so do products without a group.
-- **One after the other**: each server in turn, in the order in which they were added, after the one that took the
-  latest service.
+- **Emptiest first**: the server with the smallest share of its limit if all servers of the group have a limit, and else
+  the one with the fewest services. Groups fill so unless they are told otherwise, and so do products without a group.
+- **In turn**: each server in turn, in the order in which they were added, after the one that took the latest service.
 
 If none has room, the work fails with a message that says so.
 
 wsctl chooses the user name, from the domain and four random characters, and a password of 20 characters with signs such
-as `!` or `%`. Both are in the welcome mail. In **Setup → Orders and services**, under **New accounts at panels**, names
-can be eight random characters instead, and passwords longer, or without signs for panels and programs that handle them
-badly. A suspension that staff give no reason for says that it is a decision of the staff.
+as `!` or `%`. Both are in the welcome mail. In **Settings → Orders and services**, under **New accounts at panels**,
+names can be eight random characters instead, and passwords longer, or without signs for panels and programs that handle
+them badly. A suspension that staff give no reason for says that it is a decision of the staff.
 
 Each panel sets up, suspends, reactivates and deletes accounts, changes their plan and their password. Beyond that:
 
@@ -79,34 +78,35 @@ the password of the service, and the customer who asked sees it once.
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
-service shows what it uses now and the most of the last 30 days. The report **Fullest accounts** in **Reports** has every service that
-answered in the last week, those nearest to their limits first. A server that does not answer is written in the log of
-wsctl, and asked again the next day. Without **Check servers every minute** in **Setup → Automation**, servers are not
-asked for this either.
+service shows what it uses now and the most of the last 30 days. The report **Fullest accounts** in **Reports** has
+every service that answered in the last week, those nearest to their limits first. A server that does not answer is
+written in the log of wsctl, and asked again the next day. Without **Check servers every minute** in **Settings →
+Automation**, servers are not asked for this either.
 
-If a server has a certificate that it made itself, switch off **Check its certificate** for it. wsctl then speaks to it
-only through the one certificate that you trust. Until there is one, the page of the server shows the SHA-256 fingerprint
-of the certificate that the server shows, and **Trust this certificate** takes it. Compare it first with what the server
-itself says, at the port of its panel:
+If a server has a certificate that it made itself, switch off **Check certificate** for it. wsctl then speaks to it only
+through the one certificate that you trust. Until there is one, the page of the server shows the SHA-256 fingerprint of
+the certificate that the server shows, and **Trust certificate** takes it. Compare it first with what the server itself
+says, at the port of its panel:
 
 ```bash
 openssl s_client -connect localhost:2087 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
 ```
 
-A server that later shows another certificate, such as a new one of its own, is not reached until you trust that one.
-The page of the server asks for it again, and the log keeps who trusted which. Its status address is read in the same way,
-so it has to show the same certificate. A real certificate spares you all of that.
+A server that later shows another certificate is not reached until you trust that one: it has a new one of its own, or
+somebody stands between wsctl and the server. The page of the server asks for it again, and the log keeps who trusted
+which. Its status address is read in the same way, so it has to show the same certificate. A real certificate spares you
+all of that.
 
-The page of a service begins with how its customer gets in: **Open the control panel** signs them in, with links to parts of
-the panel beside it, such as webmail and files. Below are the user name, the server, its address and the name servers,
-each with a button that copies it, and the way to another password. If the panel does not answer, the page says so and
-shows the rest.
+The page of a service begins with how its customer gets in: **Control panel** signs them in, with links to parts of the
+panel beside it, such as webmail and files. Below are the user name, the server, its address and the name servers, each
+with a button that copies it, and the way to another password. If the panel does not answer, the page says so and shows
+the rest.
 
-**A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer, and the
-rest is done by hand. When wsctl itself sets up, suspends, reactivates, deletes or changes such a service, after a payment,
-a debt or a wish of the customer, it opens a ticket in the **Department for work by hand** of **Setup → Orders and
-services**, if one is chosen. The ticket belongs to the customer and names the service. Its message is a note for staff,
-so the customer hears of it only when staff answer.
+**A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer,
+and the rest is done by hand. When wsctl itself sets up, suspends, reactivates, deletes or changes such a service, after
+a payment, a debt or a wish of the customer, it opens a ticket in the **Department for work by hand** of **Settings →
+Orders and services**, if one is chosen. The ticket belongs to the customer and names the service. Its message is a note
+for staff, so the customer hears of it only when staff answer.
 
 ### cPanel & WHM
 
@@ -296,7 +296,7 @@ those to make, change, start, stop and delete guests, on the storage as well.
   virtual machine is deleted and cloned again. What was on its disks is lost.
 
 Staff start, shut down, restart and reinstall a guest on the page of its service. Customers can do on theirs what
-**Machine actions for customers** in **Setup → Orders and services** allows. Each of these is in the log.
+**Machine actions for customers** in **Settings → Orders and services** allows. Each of these is in the log.
 
 ### Virtualizor
 
@@ -438,8 +438,8 @@ whose user it takes for a new service:
 - If the customer has [shown that their address is theirs](security.md#whose-an-address-is), it is the user with this address,
   also one that wsctl did not make.
 - Otherwise it is the user of another service that the customer has at this server, or a new one. If somebody has the
-  address there already, the service waits in **Reports → Failed work** and is tried again, until the customer has opened the
-  link in the mail with which wsctl asked them to confirm the address.
+  address there already, the service waits in **Operations → Status → Failed work** and is tried again, until the
+  customer has opened the link in the mail with which wsctl asked them to confirm the address.
 - A service that is [given to another customer](billing.md#another-customer-takes-over) stays with the user of the one who
   had it, as does one of an account whose address changes. Whoever shall not get in any more has to be removed there.
 
@@ -481,9 +481,10 @@ the cores, the memory and, for containers, the disk can change with it. Proxmox 
 
 ### Add-ons that change an account
 
-An add-on with **It changes the account of its service** does what an option does, with the same names: a **Setting at the
-panel**, and what it is **Set to** as long as the customer has the add-on. So what used to be in a plan can be sold apart
-from it. Left empty, the panel is told the quantity, and the sum if the customer has several add-ons for one name.
+An add-on with **Change to the account of the service** does what an option does, with the same names: a **Setting at
+the panel**, and the **Value** that it has as long as the customer has the add-on. So what used to be in a plan can be
+sold apart from it. Left empty, the panel is told the quantity, and the sum if the customer has several add-ons for one
+name.
 
 For backups at cPanel, for example, take them off the feature list of the package, and add an add-on with the
 setting `feature.backup`, set to `1`.
@@ -531,17 +532,17 @@ name of its server. A domain that leads elsewhere or nowhere does not reach the 
 the kinds A and AAAA are wrong, or its websites are somewhere else on purpose. wsctl also reads the certificate that the
 website shows at the first of the addresses, and tells whether browsers trust it and until when it is valid.
 
-The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads astray,
-its customer reads there which name servers to enter, and where. A domain whose website is not here only shows what was
-seen, as nothing is wrong with that. **Sales → Hosted domains** has those of all services, or those that lead astray or
-whose certificates need care, and **Look at all again** has them looked at within minutes, at most once an hour. The report
-**Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on port 443, and nothing is
-changed anywhere: the certificates themselves come from the panels. **Check domains every day** in **Setup → Automation**
-switches the daily looks off, and the pages of services and domains then say nothing of it.
+The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads
+astray, its customer reads there which name servers to enter, and where. A domain whose website is not here only shows
+what was seen, as nothing is wrong with that. **Sales → Domains → Hosted domains** has those of all services, or those
+that lead astray or whose certificates need care, and **Check all again** has them looked at within minutes, at most
+once an hour. The report **Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on
+port 443, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
+in **Settings → Automation** switches the daily looks off, and the pages of services and domains then say nothing of it.
 
 ## Registrars
 
-A registrar is entered in **Setup → Registrars**, and chosen for each extension in **Catalog → Domain extensions**.
+A registrar is entered in **Settings → Registrars**, and chosen for each extension in **Products → Domain extensions**.
 
 | What wsctl does there                                                          | Namecheap                                     | NameSilo                            | ResellerClub                                      |
 | ------------------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
@@ -576,9 +577,9 @@ whitelist under API Access, at the key in NameSilo's API Manager, and in Reselle
 enter it in wsctl as well. At ResellerClub, all domains are registered under the customer that **Customer ID** names, and
 the **Reseller ID** stands in your profile there.
 
-- A domain that your account at the registrar has already is not ordered: it may be one of your own, or that of a customer who
-  left. The order of it is in **Reports → Failed work**. If the domain does belong to this customer, set its **Status** to
-  **Active** on its page.
+- A domain that your account at the registrar has already is not ordered: it may be one of your own, or that of a
+  customer who left. The order of it is in **Operations → Status → Failed work**. If the domain does belong to this
+  customer, set its **Status** to **Active** on its page.
 - You pay the registrar from your balance there. wsctl does not look at it. Switch off automatic renewal there for
   domains that wsctl renews, as wsctl orders each renewal itself when it is paid. At NameSilo, wsctl registers domains
   without it.
@@ -595,19 +596,19 @@ take hours or days with a registration too; customers get their mail when the do
 and did not happen is ordered again with each daily work.
 
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
-wsctl, or else those that [the daily look](#where-domains-lead) found. **Change name servers** opens the form with them,
-and **Enter our name servers** fills in those of the server where the domain has its hosting, or else the **Default name
-servers** of **Setup → Domains**.
+wsctl, or else those that [the daily look](#where-domains-lead) found. **Edit name servers** opens the form with them,
+and **Use the standard ones** fills in those of the server where the domain has its hosting, or else the **Default name
+servers** of **Settings → Domains**.
 
 If a registrar knows another expiry date, state or other name servers than wsctl, because somebody renewed the domain
 elsewhere or moved it away, the record follows, with **Take over data from registrars**. Without it the differences wait
-for staff in **Sales → Differences at registrars**, and **Take over** there brings the record in line. Either way the
-list keeps what was found, and staff who want **Differences at registrars** in their profile get a summary once a day. A
-year that was added elsewhere has not been paid for here: the domain is billed for it as usual.
+for staff in **Sales → Domains → Differences at registrars**, and **Take over** there brings the record in line. Either
+way the list keeps what was found, and staff who want **Differences at registrars** in their profile get a summary once
+a day. A year that was added elsewhere has not been paid for here: the domain is billed for it as usual.
 
-If a registration or a transfer comes to nothing, **Reports → Failed work** has an entry with the reason that the registrar gives,
-and the customer of a transfer gets a mail with it. Remove the cause, such as a lock at the previous registrar, and choose **Try
-again** there.
+If a registration or a transfer comes to nothing, **Operations → Status → Failed work** has an entry with the reason
+that the registrar gives, and the customer of a transfer gets a mail with it. Remove the cause, such as a lock at the
+previous registrar, and choose **Try again** there.
 
 ### Contacts
 
@@ -615,9 +616,9 @@ A registry keeps four contacts of a domain: the registrant, and those who look a
 bills. The registrant is whoever has the account, unless somebody else is entered at the checkout. Customers change all
 four at the domain later. What they see there is what the registry has at that moment.
 
-If you would rather look after the domains yourself, enter **Setup → Domains → Contact for all domains**. Then you
-are the other three contacts of every domain that is registered or transferred from then on, and customers only see and change
-the registrant. Staff can still enter someone else for a single domain.
+If you would rather look after the domains yourself, enter **Settings → Domains → Contact for all domains**. Then you
+are the other three contacts of every domain that is registered or transferred from then on, and customers only see and
+change the registrant. Staff can still enter someone else for a single domain.
 
 Registries of generic domains want registrants to confirm their e-mail address, and take a domain out of service if they do
 not within 15 days. The page of a domain says so as long as it is open, and can have the mail sent once more.
@@ -653,12 +654,13 @@ domains by customers** allows it to customers as well.
 Registrars, and whoever sells for them, have to tell people before a domain of theirs expires and after it has. For
 generic domains ICANN demands a notice about a month before, one about a week before, and one within 5 days after the
 expiry, also if the domain is renewed automatically. So wsctl sends one 30 and one 7 days before and one 3 days after.
-**Setup → Domains** has other days. When nobody can renew a domain any more, wsctl says that as well.
+**Settings → Domains** has other days. When nobody can renew a domain any more, wsctl says that as well.
 
-The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody else.
-Each is written down with who got it and when: at the domain, and for all domains in the report **Notices of expiry** in **Reports**, which
-you can download as a file if a registry asks for proof. There is no exception for domains that cost nothing, as the duty has
-none. If you switch off one of the messages in **Setup → Mail templates**, it is not sent and not written down.
+The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody
+else. Each is written down with who got it and when: at the domain, and for all domains in the report **Notices of
+expiry** in **Reports**, which you can download as a file if a registry asks for proof. There is no exception for
+domains that cost nothing, as the duty has none. If you switch off one of the messages in **Settings → Mail templates**,
+it is not sent and not written down.
 
 ### DNS records and e-mail forwarding
 
@@ -678,20 +680,19 @@ It keeps no copy: what somebody changes at the registrar itself is on the page t
 ### Domains without a registrar
 
 If an extension has no registrar, or wsctl cannot do what it takes, staff do it. Whether a name is free is then asked of
-the registry itself: at the RDAP server that IANA lists for the extension, or at the server that you enter for it in
-**Where names are looked up**. That is an RDAP server, or a WHOIS server together with what its answers say about a free
-name, such as `No match for`. If the registry does not answer, or answers neither that the name is free nor with a
-record of it, the name is shown as one that staff check, and the order is taken all the same.
+the registry itself: at the RDAP server that IANA lists for the extension, or at the server that you enter for it as
+**Lookup server**. That is an RDAP server, or a WHOIS server together with what its answers say about a free name, such
+as `No match for`. If the registry does not answer, or answers neither that the name is free nor with a record of it,
+the name is shown as one that staff check, and the order is taken all the same.
 
 Other names are proposed for such an extension too, as long as its registry tells which ones are free.
 
 wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked, nor
 an address that a server redirects to there.
 
-When such a domain is paid, wsctl writes what is to be done into **Overview → To-do**, and who chooses **Work on domains
-that wsctl leaves to you** in their profile gets a mail. Register the domain, then choose **Edit the domain** and enter
-the status and the day when it expires. The to-do is done then. For a renewal that was paid, it comes back every day
-until the new day is entered.
+When such a domain is paid, wsctl writes what is to be done into **Workbench → To do → To-do**, and who chooses **Domain work to do by hand** in their profile gets a mail. Register the domain, then choose **Edit domain** and
+enter the status and the day when it expires. The to-do is done then. For a renewal that was paid, it comes back every
+day until the new day is entered.
 
 What a registrar has refused is in the same list, as somebody has to look after it in any case.
 
@@ -700,8 +701,8 @@ entry that staff get is for them to have it done.
 
 ## Payment providers
 
-They are in **Setup → Payment providers**. Switching one off ends new payments only. What was paid before still arrives, and
-can be paid back.
+They are in **Settings → Payment providers**. Switching one off ends new payments only. What was paid before still
+arrives, and can be paid back.
 
 | What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer        |
 | --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | -------------------- |
@@ -712,10 +713,10 @@ can be paid back.
 | Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                      |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
-notification, or because wsctl asked. What cannot be booked although the money has
-moved, for example because it is in another currency, is in **Reports → Failed work**, and the staff get a mail. It stays
-there until somebody has decided: **Try again** books it once the cause is gone, and **Dismiss** leaves it out of the books.
-The invoice that was paid waits meanwhile. Nobody is reminded of it, or charged for it again.
+notification, or because wsctl asked. What cannot be booked although the money has moved, for example because it is in
+another currency, is in **Operations → Status → Failed work**, and the staff get a mail. It stays there until somebody
+has decided: **Try again** books it once the cause is gone, and **Dismiss** leaves it out of the books. The invoice that
+was paid waits meanwhile. Nobody is reminded of it, or charged for it again.
 
 A provider that takes only some currencies says which in its form once it is set up, and can be switched on only once one
 of them is among yours. Customers see it for an invoice in another currency only if its way of payment converts to one that it takes.
@@ -751,7 +752,7 @@ the staff get a mail. What was booked for the refund stays, and staff settle it.
    ```
 
 3. Enter its **Webhook signing secret**, which begins with `whsec_`.
-4. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
+4. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
 
 Customers can pay by whatever you have switched on in Stripe and Stripe offers for the amount and their country, not only by
 card. With a publishable key, they pay in a form of Stripe on the page of the invoice, and keep a card or bank account there
@@ -787,7 +788,7 @@ payment methods, here and at Stripe.
    `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and
    `CUSTOMER.DISPUTE.RESOLVED`.
    Enter its **Webhook ID**.
-3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
+3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
 
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
 
@@ -811,7 +812,7 @@ units only.
 
 1. In the Mollie Dashboard under Developers › API keys, copy the key and enter it as **API key**. One of the test mode,
    which begins with `test_`, makes payments that are only tried. Mollie tests in euros only.
-2. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
+2. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
 
 There is no webhook to create: with each payment, wsctl tells Mollie to report to
 `https://my.example.com/api/gateways/mollie/notifications`, with your own `WSCTL_URL` in front. Mollie has to reach that
@@ -834,8 +835,8 @@ is removed.
 
 A refund is booked when Mollie has paid it, some hours after it was asked for. A chargeback cannot be answered through
 Mollie: it takes the payment back as a lost [dispute](billing.md#disputes-and-payments-taken-back), which is **Won** if
-Mollie reverses it, and then the payment is back. Mollie tells balances only to an access token of an organization, not to an API key, so **Billing →
-Balances** does not show them.
+Mollie reverses it, and then the payment is back. Mollie tells balances only to an access token of an organization, not
+to an API key, so **Billing → Credit and corrections → Balances** does not show them.
 
 The card numbers are typed into the page of Mollie alone. Mollie does not name a self-assessment of the card industry for its
 page. One to which customers are sent, as here, is what the shortest one, SAQ A, is made for; which one you fill in is still
@@ -882,11 +883,11 @@ you without a schedule, and an invoice that the customer pays with it on its pag
 can also add a card or a bank account on a page of their profile without paying. A kept payment method is deleted from
 the profile when it is removed in wsctl, and removed from wsctl when it is deleted at Authorize.net.
 
-A card payment is paid back from wsctl once Authorize.net has settled it, which it does once a day. Until then it can only
-be paid back as a whole, which voids it. A payment from a bank account is paid back in the Merchant Interface, and booked
-when Authorize.net tells. Its API tells nothing of chargebacks, nor of bank payments that come back: book those out with
-**Take out of the books** on the page of the payment, as described under
-[refunds](billing.md#refunds). It tells no balances either, so **Billing → Balances** does not show them.
+A card payment is paid back from wsctl once Authorize.net has settled it, which it does once a day. Until then it can
+only be paid back as a whole, which voids it. A payment from a bank account is paid back in the Merchant Interface, and
+booked when Authorize.net tells. Its API tells nothing of chargebacks, nor of bank payments that come back: book those
+out with **Take out of the books** on the page of the payment, as described under [refunds](billing.md#refunds). It
+tells no balances either, so **Billing → Credit and corrections → Balances** does not show them.
 
 The numbers of cards and bank accounts are typed into the pages of Authorize.net alone. Authorize.net documents both, the
 one for paying (Accept Hosted) and the one for saving payment methods (Accept Customer), as keeping you at the shortest
@@ -992,29 +993,29 @@ that the money went back.
 
 ### Bank transfer
 
-Write the instructions in every language that your customers read: bank, account holder, account number. The customer sees
-them with the amount and the number of the invoice, which they give with the transfer. When the money is there, staff open
-the invoice and choose **Enter a payment**. If one transfer is for several invoices, note it with **Note a payment** in
-**Billing → Transactions**. wsctl does not read statements of accounts.
+Write the instructions in every language that your customers read: bank, account holder, account number. The customer
+sees them with the amount and the number of the invoice, which they give with the transfer. When the money is there,
+staff open the invoice and choose **Record payment**. If one transfer is for several invoices, record it in **Billing → Payments**. wsctl does not read statements of accounts.
 
 ### What the providers hold
 
-**Billing → Balances** shows what Stripe and PayPal hold for you in each currency: in all, and what can be paid out now. It
-needs the permission **See the balances at payment providers**. Each provider is asked at most once a quarter of an hour, so
-what is shown can be that old; **Ask again** asks at once. Stripe counts what is still on its way to you in the total. PayPal
-says that a balance can take up to three hours to appear, tells it only to an app that may use its Transaction Search API,
-and does not always tell what is available. What a provider answers instead is shown in its words.
+**Billing → Credit and corrections → Balances** shows what Stripe and PayPal hold for you in each currency: in all, and
+what can be paid out now. It needs the permission **See the balances at payment providers**. Each provider is asked at
+most once a quarter of an hour, so what is shown can be that old; **Refresh** asks at once. Stripe counts what is still
+on its way to you in the total. PayPal says that a balance can take up to three hours to appear, tells it only to an app
+that may use its Transaction Search API, and does not always tell what is available. What a provider answers instead is
+shown in its words.
 
 ### If notifications do not arrive
 
-A notification that wsctl turns away, mostly because a secret is wrong, is written into **Reports → Module calls** as
-`notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of
-deliveries, and whether your web server lets the address through without a sign-in of its own.
+A notification that wsctl turns away, mostly because a secret is wrong, is written into **Operations → Records → Module
+calls** as `notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at
+its own list of deliveries, and whether your web server lets the address through without a sign-in of its own.
 
 ## Tax authorities
 
 They say whether the VAT number of a customer is valid. [Billing](billing.md#reverse-charge) says what wsctl makes of
-the answer. Switch them on in **Setup → Tax authorities**.
+the answer. Switch them on in **Settings → Tax authorities**.
 
 |                      | VIES                                                               | HMRC                                  |
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------- |
@@ -1036,13 +1037,13 @@ invented numbers.
 
 ## Peppol access points
 
-They deliver the [e-invoices](billing.md#delivery-through-peppol) of the accounts that receive through Peppol. Set one up
-in **Setup → Peppol access points**. There is one so far: [e-invoice.be](https://e-invoice.be), in Belgium, whose API is
-documented in public.
+They deliver the [e-invoices](billing.md#delivery-through-peppol) of the accounts that receive through Peppol. Set one
+up in **Settings → Peppol access points**. There is one so far: [e-invoice.be](https://e-invoice.be), in Belgium, whose
+API is documented in public.
 
 At e-invoice.be, sign in to its app, open the company, and copy the key from **API settings**. Its Peppol IDs have to
-include the **Peppol ID** in **Setup → E-invoices**, or it refuses each document. A sandbox company there has a key of
-its own and sends each document by mail to its own address instead of through Peppol: try that first.
+include the **Peppol ID** in **Settings → E-invoices**, or it refuses each document. A sandbox company there has a key
+of its own and sends each document by mail to its own address instead of through Peppol: try that first.
 
 wsctl keeps the name that e-invoice.be gives a document before it sends it, so that it is never sent twice. If the
 answer to handing it over gets lost, wsctl hands it over again, and an unsent copy stays at e-invoice.be. e-invoice.be

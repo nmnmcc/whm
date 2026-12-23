@@ -10,6 +10,8 @@ import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { KeptDomain } from "#domain/Cart";
 import { WantedDomain, wholeName } from "#domain/DomainIdeas";
@@ -142,9 +144,10 @@ export const DomainSearch = Html.component({
         props: { title: texts.titles.DomainSearch, description: domain.about(visit.site.companyName) },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            h.div
-              .class("row-apart")
-              .children(page.title(h.h1), Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))],
+            }),
             SearchForm(h, words, texts, { name, narrowing, problem }),
             transfer !== undefined &&
               h.section.class("card stack").children(
@@ -169,7 +172,7 @@ export const DomainSearch = Html.component({
                         extras: fields.cell("extras"),
                         language: fields.cell("language"),
                       }),
-                      fields.submit(store.put),
+                      fields.submit(store.put, "side"),
                     );
                   },
                 }),
@@ -220,31 +223,27 @@ export const DomainSearch = Html.component({
               Loaded(h, words, h.queries.extensions, ({ categories, currency, extensions }) =>
                 h.div.class("stack").children(
                   categories.length > 0 &&
-                    h.nav
-                      .class("tabs")
-                      .attr("aria-label", domain.category)
-                      .children(
-                        ...Array.map(
-                          [
-                            { id: undefined, text: common.any },
-                            ...Array.map(categories, (one) => ({ id: one.id, text: one.name.text })),
-                          ],
-                          ({ id, text }) =>
-                            h.a
-                              .key(text)
-                              .attrs({
-                                href: CustomerRoute.DomainSearch.href({
-                                  search: {
-                                    name,
-                                    ...Struct.pick(narrowing, ["longest"]),
-                                    ...(id === undefined ? {} : { category: id }),
-                                  },
-                                }),
-                                "aria-current": id === category ? "page" : undefined,
-                              })
-                              .children(text),
-                        ),
+                    Views(
+                      h,
+                      domain.category,
+                      Array.map(
+                        [
+                          { id: undefined, text: common.any },
+                          ...Array.map(categories, (one) => ({ id: one.id, text: one.name.text })),
+                        ],
+                        ({ id, text }) => ({
+                          label: text,
+                          href: CustomerRoute.DomainSearch.href({
+                            search: {
+                              name,
+                              ...Struct.pick(narrowing, ["longest"]),
+                              ...(id === undefined ? {} : { category: id }),
+                            },
+                          }),
+                          isCurrent: id === category,
+                        }),
                       ),
+                    ),
                   PriceList(h, words, store, {
                     currency,
                     extensions: Array.filter(extensions, isListed),

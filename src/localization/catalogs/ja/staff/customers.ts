@@ -246,7 +246,7 @@ export const customers: StaffTexts["customers"] = {
     permissions: "利用できる項目",
     inDetail: "個別の権限",
     copies: "控えを受け取るメール",
-    question: (name: string) => `${name} 様を削除する`,
+    question: (name: string) => `担当者 ${name} を削除する`,
     consequence: "ログイン不可、メールも停止",
     state: "ログイン",
     twoStep: "2 段階認証",

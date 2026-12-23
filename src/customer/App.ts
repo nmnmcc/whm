@@ -240,13 +240,7 @@ const Frame = Html.component({
         ),
       ),
     ];
-    const beside = Option.getOrElse(
-      Option.map(
-        Array.findFirst(links, ({ isCurrent, pages }) => isCurrent && pages.length > 1),
-        ({ pages }) => pages,
-      ),
-      () => [],
-    );
+    const area = Option.getOrNull(Array.findFirst(links, ({ isCurrent, pages }) => isCurrent && pages.length > 1));
     const ownLinks =
       session === null
         ? [
@@ -303,6 +297,11 @@ const Frame = Html.component({
                       ),
                   ),
                 ),
+                person === null &&
+                  h.li
+                    .key("signIn")
+                    .class("only-narrow")
+                    .children(h.a.attr("href", CustomerRoute.SignIn.href()).children(common.signIn)),
               ),
             ),
           h.div.class("bar-end").children(
@@ -316,7 +315,9 @@ const Frame = Html.component({
               ),
             CartLink(h, { props: { isCurrent: route._tag === "Cart" } }),
             person === null
-              ? LinkButton(h, { label: common.signIn, look: "text", href: CustomerRoute.SignIn.href() })
+              ? h.span
+                  .class("only-wide")
+                  .children(LinkButton(h, { label: common.signIn, look: "text", href: CustomerRoute.SignIn.href() }))
               : AccountMenu(h, {
                   props: {
                     realm: "customer",
@@ -340,7 +341,7 @@ const Frame = Html.component({
             }),
           ),
         ),
-        beside.length > 0 && h.div.class("bar-beside").children(Views(h, common.menu, beside)),
+        area !== null && h.div.class("bar-beside").children(Views(h, area.label, area.pages)),
         session !== null &&
           session.as._tag === "Staff" &&
           h.div.class("notice notice-warn").children(
@@ -355,7 +356,11 @@ const Frame = Html.component({
         Ways(h, {
           props: waysOn,
           view: () =>
-            main.children(Whereabouts(h, Navigation.placeOf(texts, places, route)), unconfirmed, show(h, words, route)),
+            main.children(
+              Whereabouts(h, words, Navigation.placeOf(texts, places, route)),
+              unconfirmed,
+              show(h, words, route),
+            ),
         }),
         foot,
         Confirm(h, { props: { realm: "customer" } }),

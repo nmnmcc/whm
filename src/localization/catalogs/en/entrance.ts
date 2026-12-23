@@ -69,8 +69,8 @@ export const entrance = {
       key: "Key",
       confirm: "Code from the app",
       turnOn: "Turn on",
-      turnOff: "Remove",
-      question: "Remove authenticator",
+      turnOff: "Delete",
+      question: "Delete authenticator",
       consequence: "Its codes stop working",
     },
     passkeys: {
@@ -82,8 +82,8 @@ export const entrance = {
       nameHint: "Such as “Work laptop”",
       add: "New passkey",
       added: "Passkey added",
-      remove: "Remove",
-      question: (name: string) => `Remove passkey ${name}`,
+      remove: "Delete",
+      question: (name: string) => `Delete passkey ${name}`,
       consequence: "No more sign-in with it",
     },
     codes: {

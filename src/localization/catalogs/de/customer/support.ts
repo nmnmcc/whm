@@ -7,7 +7,6 @@ export const support: CustomerTexts["support"] = {
     state: "Status",
     lastReply: "Letzte Nachricht",
     empty: "Keine Anfragen",
-    none: "Keine Anfragen",
     search: "Betreff oder Nummer",
     turns: { yours: "Beantwortet", open: "Offen", closed: "Geschlossen" },
   },

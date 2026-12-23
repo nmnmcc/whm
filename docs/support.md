@@ -20,14 +20,14 @@ see the ticket.
 
 ## In which order they stand
 
-Under **Support → Tickets**, the tickets that wait for staff begin with those that are pinned. Then come your own, and then all
-others, with whoever has waited longest at the top. Somebody who writes again does not lose their place: what counts is the
-first message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
-**Setup → Support**. Open tickets that do not wait for staff stand in the same order, but with the latest message
-first. The list renews itself while it is open.
+Under **Support → Tickets**, the tickets that wait for staff begin with those that are pinned. Then come your own, and
+then all others, with whoever has waited longest at the top. Somebody who writes again does not lose their place: what
+counts is the first message that nobody has answered. If the last message shall count, turn off **Keep the place in the
+queue** under **Settings → Support**. Open tickets that do not wait for staff stand in the same order, but with the
+latest message first. The list renews itself while it is open.
 
-Tick some tickets to close them, pin them, make one of them or delete them, all at once. **Block senders and delete** is for
-unwanted mail: wsctl ignores mail from those who asked there from now on, as **Setup → Unwanted mail** shows.
+Tick some tickets to close, pin, merge or delete them, all at once. **Block senders and delete** is
+for unwanted mail: wsctl ignores mail from those who asked there from now on, as **Settings → Unwanted mail** shows.
 
 Whoever answers a ticket that nobody looks after yet looks after it from then on, whether the answer comes from the page, by
 mail or from a program. The page says so below the field. A note changes nothing about that, and neither does an automatic
@@ -55,11 +55,11 @@ In their list, the tickets that wait for the customer come first. Customers can 
 ones, and search for a number or for words from the subjects and the messages. What only staff see is not searched, such as
 notes and [mails from others](#mails-from-others).
 
-Under **Who else gets the answers**, beside the conversation, customers name contacts of their account or anybody else, up to 20
-people. Each gets a copy of the next answers by mail and can reply to it, but gets into neither the account nor the page of the
-ticket. Nobody hears anything before staff have written. Those whom [a mail named in Cc](mail.md#tickets-by-mail) or whom your
-staff added stand there too, and customers can remove them. Visitors cannot name anybody, as nobody knows whether the address
-under which they write is theirs.
+Under **Copies to**, beside the conversation, customers name contacts of their account or anybody else, up to 20 people.
+Each gets a copy of the next answers by mail and can reply to it, but gets into neither the account nor the page of the
+ticket. Nobody hears anything before staff have written. Those whom [a mail named in Cc](mail.md#tickets-by-mail) or
+whom your staff added stand there too, and customers can remove them. Visitors cannot name anybody, as nobody knows
+whether the address under which they write is theirs.
 
 What a customer has written and not sent is still there when they come back to the page:
 [their browser keeps it](security.md#texts-that-were-not-sent). Files have to be chosen again.
@@ -71,10 +71,10 @@ answer.
 
 ## What a department asks
 
-A department can ask for more than a subject and a message, such as the name of a server or the version of a program: its
-[custom fields](fields.md), under **Setup → Custom fields**. They are asked when a ticket is opened there, by a customer, by a
-visitor, by your staff and through [the API](api.md), and checked in the same way everywhere. Visitors are asked what customers
-are asked, and see as little of what is **Only for staff**.
+A department can ask for more than a subject and a message, such as the name of a server or the version of a program:
+its [custom fields](fields.md), under **Settings → Custom fields**. They are asked when a ticket is opened there, by a
+customer, by a visitor, by your staff and through [the API](api.md), and checked in the same way everywhere. Visitors
+are asked what customers are asked, and see as little of what is marked **Staff only**.
 
 A mail cannot answer them, and is not turned away for it: a ticket that is opened by mail begins with empty fields, also the
 required ones, until somebody fills them in.
@@ -115,7 +115,7 @@ be **once they have answered a ticket**: still there, back at the list, or at th
 The field for an answer is always in view below the conversation, which scrolls on its own. It takes one line until you write
 in it. Whoever is about to leave a page on which something would be lost that is typed and not sent is asked first.
 
-Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Setup → Support**.
+Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Settings → Support**.
 
 ## The customer beside the ticket
 
@@ -133,24 +133,25 @@ Programs that use the [API](api.md) can have the same: they send the last entry 
 
 ## Mails from others
 
-A mail from somebody who has no part in a ticket stands in it, but only staff see it. Below it you let it in or dismiss it, and
-the link **Whole mail** shows what came. [Mail](mail.md#mails-from-others) says when this happens.
+A mail from somebody who has no part in a ticket stands in it, but only staff see it. Below it you **Accept** or **Decline** it, and
+the link **Whole mail** shows what came. The files of a mail that is declined are deleted, and its text stays among the
+[received mails](mail.md#what-became-of-a-mail). [Mail](mail.md#mails-from-others) says when this happens.
 
 ## Billing from a ticket
 
-**Bill the customer**, in the menu of a ticket of a customer, is there for whoever may change billing. It takes what the work was,
+**New billable item**, in the menu of a ticket of a customer, is there for whoever may change billing. It takes what the work was,
 the amount in the currency of the customer, and when it is invoiced: at once on an invoice of its own, with the next invoice of
 the customer, or when staff decide. It becomes a [billable item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for),
-which can be changed in **Billing → Billable items** until it is invoiced, and the ticket shows under **What has happened** who
+which can be changed in **Billing → Billable items** until it is invoiced, and the **Log** of the ticket shows who
 billed what.
 
 ## A customer at a glance
 
-The page of a customer answers what one needs to know while they are on the telephone. Its head has their state, what they
-owe, their address and their number, which write a mail and call them where a program does that. Below are who they are and
-when they last signed in, what they have, and what is open: invoices that wait for money, tickets and orders. What there is
-nothing of is in one line below, with the ways to the first of it. **New order** and **Act for this customer** are at the
-top, and the menu beside them has everything else that can be done.
+The page of a customer answers what one needs to know while they are on the telephone. Its head has their state, their
+address and their number, which write a mail and call them where a program does that. Below are what they owe, their
+credit and when they last signed in, then what they have and what is open: services, domains, invoices, tickets and
+orders. What there is nothing of has only its name and the way to the first of it. **New order** and **Act for this
+customer** are at the top, and the menu beside them has everything else that can be done.
 
 The **Customer details** are in parts, such as **Contact** and **Billing**, and each is changed by itself. If two of you
 change different parts at the same time, both changes stay.
@@ -165,16 +166,16 @@ Under **Notes** among the pages of a customer, staff write for each other what t
 customer pays only by bank transfer. Each note has who wrote it and when. Customers never see them. A note that is **kept in
 sight** stands on every page of the customer and of everything that belongs to it, such as a service or a ticket, until
 somebody takes the tick away. Whoever is named in a note with an @ gets a mail with it, as in a note in a ticket, and finds it
-in **For you** on their [overview](operating.md#the-first-page) until they tick it off. Who is named only once a note is changed
+in **Personal** on their [overview](operating.md#the-first-page) until they tick it off. Who is named only once a note is changed
 gets it then.
 
 ## Files of an account
 
 Under **Files** among the pages of a customer, staff keep files with the account, such as a signed contract, each with a
-title. Only staff see a file, unless **The customer sees it too** is ticked. Then it is also in the account of the customer,
-under **Files**, for the owner and for contacts who may change the details of the account. Any type of file is taken, up to
-the **Maximum size of files to download** in the settings. Files of accounts lie where the other files of wsctl lie, and can have
-[a bucket of their own](operating.md#where-files-are-kept).
+title. Only staff see a file, unless **Visible to the customer** is ticked. Then it is also in the account of the
+customer, under **Files**, for the owner and for contacts who may change the details of the account. Any type of file is
+taken, up to the **Maximum size of files to download** in the settings. Files of accounts lie where the other files of
+wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kept).
 
 ## Changing what is there
 
@@ -182,39 +183,39 @@ the **Maximum size of files to download** in the settings. Files of accounts lie
   the conversation. A change holds as soon as you have made it. For a few seconds **Undo** takes it back. If a ticket goes to a
   department and to a person that are not yours, you see it no more, so wsctl asks before.
 - **Subject and copies** are in the menu of the ticket.
-- **Give to someone else**, in the menu of the ticket, is for mail from an address that wsctl does not
+- **Change requester**, in the menu of the ticket, is for mail from an address that wsctl does not
   know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it
   instead of their name.
 - **A message can be edited**, in the menu at it, for example because there is a password in it. It is replaced in the ticket, and in the log of
   the mails that went out with it. Customers see that it was edited, and when. Mails that were sent already are sent.
-- **A message or a whole ticket can be deleted**, with its files. This needs the permission **Delete tickets and messages**, and
+- **A message or a whole ticket can be deleted**, with its files. This needs the permission to **Delete** in **Support**, and
   cannot be undone. Closed tickets stay for as long as you like, so closing is usually enough.
 
-What was changed, by whom and when is beside the ticket under **What has happened**, and in the **Activity log**.
+What was changed, by whom and when is beside the ticket under **Log**, and in the **Activity log**.
 
 ## Statuses
 
 wsctl sets four statuses by itself: **Open** for a new ticket, **Customer-Reply** once its requester has written again,
 **Answered** once staff have, and **Closed**. They can have another name and colour, but cannot be removed. Under
-**Setup → Statuses of tickets** you add your own, such as the two that are there from the beginning, **On hold** and
+**Settings → Statuses of tickets** you add your own, such as the two that are there from the beginning, **On hold** and
 **In progress**. wsctl does not need to know what you call a status, only what it means:
 
-| Meaning                                      | What wsctl does with such a ticket                                                 |
-| -------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Waits for staff                              | It is among the waiting ones, and counts on the first page                         |
-| Open, with nothing to do for now             | It is among the open ones                                                          |
-| Waits for the customer, and closes by itself | It is among the open ones until it [has been silent for too long](#silent-tickets) |
-| Counts as closed                             | It is in no list but that of its status                                            |
+| Meaning              | What wsctl does with such a ticket                                                 |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| Needs reply          | It is among the waiting ones, and counts on the first page                         |
+| In progress          | It is among the open ones                                                          |
+| Waiting for customer | It is among the open ones until it [has been silent for too long](#silent-tickets) |
+| Closed               | It is in no list but that of its status                                            |
 
 If you remove a status, you choose the one that takes its place: at tickets, in rules, in what is planned and in the conditions
 of [notifications](notifications.md#conditions). The same goes for a department.
 
 ## Tickets left waiting
 
-Under **Setup → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule can look at the
-department, the status and the priority. It can change all of these, give the ticket to somebody, pin it to the top of the
-list, set a [custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom
-you choose, the whole department, or both.
+Under **Settings → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule
+can look at the department, the status and the priority. It can change all of these, give the ticket to somebody, pin it
+to the top of the list, set a [custom field](#what-a-department-asks), leave a note, answer the requester, and tell
+people by mail: those whom you choose, the whole department, or both.
 
 A rule or a plan can set a field of the department that the ticket is in by then, but no password. For a rule, that is one
 department: the one that it moves the tickets to, or the only one that it is about. The value has to fit the field when the rule
@@ -230,8 +231,8 @@ change the rule or the plan first. If a field is removed, rules and plans do the
 ## Planning something
 
 Beside each ticket, staff can plan the same things for a later time: after some hours, or at a certain moment. “Close this in
-three days, unless the customer writes” is one. You choose whether it happens in any case, only if the customer has not written
-before, or only if nothing at all has happened to the ticket. What wsctl itself does in the meantime does not count.
+three days, unless the customer writes” is one. Its **Condition** is **Always**, **Unless the customer replies first** or
+**Unless the ticket changes first**. What wsctl itself does in the meantime does not count.
 
 What is planned for the same moment happens in the order in which it was planned. If something does not work, wsctl
 tries it again for an hour before it gives up, and what comes after it waits. The ticket shows what is planned, what was
@@ -239,20 +240,20 @@ done, what was dropped, and what has failed and why.
 
 ## Silent tickets
 
-A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
-that says so, with the way back: any answer opens it again. **Close silent tickets** under **Setup → Support** says after how
-many hours. Without it, nothing closes by itself.
+A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough.
+They get a mail that says so, with the way back: any answer opens it again. **Close silent tickets** under **Settings →
+Support** says after how many hours. Without it, nothing closes by itself.
 
 ## Numbers
 
-Each ticket has a number by which people name it, also in the subjects of mails. At first it is a code that nobody can guess. Under
-**Setup → Support** you write a pattern of your own, such as `HELP-{{year}}-{{number}}`. It can have capital letters,
-digits, hyphens, the year, the month and the day, and needs `{{number}}`, which counts up, or `{{code}}`. Whoever knows a number
-cannot read the ticket with it. Visitors need the whole link, and customers sign in.
+Each ticket has a number by which people name it, also in the subjects of mails. At first it is a code that nobody can
+guess. Under **Settings → Support** you write a pattern of your own, such as `HELP-{{year}}-{{number}}`. It can have
+capital letters, digits, hyphens, the year, the month and the day, and needs `{{number}}`, which counts up, or
+`{{code}}`. Whoever knows a number cannot read the ticket with it. Visitors need the whole link, and customers sign in.
 
 ## Departments
 
-Under **Setup → Departments** you say for each of them:
+Under **Settings → Departments** you say for each of them:
 
 - whether a mail that answers no ticket opens a new one (**New tickets by mail**). Without it, mail only answers tickets, and
   whoever writes a new one by mail is told to use your website,
@@ -282,6 +283,6 @@ mails that answer it, lead to the ticket that is left, and the page shows it und
 If the two had different requesters, only the requester of the older one can see the ticket. The other one's messages have
 their address on them.
 
-**Move to a new ticket**, below a message, is for a customer who asks about something else in the middle of it. You choose
+**Split ticket**, in the menu at a message, is for a customer who asks about something else in the middle of it. You choose
 which other messages move along, and the new ticket gets its own number, subject, department and priority. It is up to you
 whether the requester is told.

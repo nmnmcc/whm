@@ -74,7 +74,6 @@ export const TaskLists = Html.component({
           fields.text(fields.cell("name"), { label: own.name }),
           fields.entries(fields.cell("tasks"), {
             label: own.tasks,
-            hint: own.tasksHint,
             add: own.addTask,
             blank: { title: "", days: null },
             isOrdered: true,
@@ -83,7 +82,7 @@ export const TaskLists = Html.component({
                 .class("columns")
                 .children(
                   fields.text(Form.at(task, "title"), { label: words.messages.common.project.task }),
-                  fields.optionalInteger(Form.at(task, "days"), { label: own.days, hint: own.daysHint }),
+                  fields.optionalInteger(Form.at(task, "days"), { label: own.days }),
                 ),
           }),
           fields.finish(common.save, back),
@@ -99,7 +98,6 @@ export const TaskLists = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            h.p(own.intro),
             Loaded(h, words, h.queries.lists, (lists) =>
               h.div.class("stack").children(
                 Editing(h, edit, lists, {

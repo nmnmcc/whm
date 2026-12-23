@@ -7,7 +7,6 @@ export const billing: CustomerTexts["billing"] = {
     pay: "Bezahlen",
     empty: "Keine Rechnungen",
     together: "Mehrere bezahlen",
-    none: "Keine Rechnungen",
   },
   invoice: {
     title: (number: string) => `Rechnung ${number}`,
@@ -89,7 +88,7 @@ export const billing: CustomerTexts["billing"] = {
     fixedEachTime: (commission: string) => `${commission} für jede Zahlung`,
     visitors: "Besuche",
     payable: "Auszahlbar",
-    maturing: "Noch nicht bestätigt",
+    maturing: "Nicht bestätigt",
     paidOut: "Ausgezahlt",
     payOut: "In Guthaben umwandeln",
     payOutHint: (minimum: string) => `Ab ${minimum}`,

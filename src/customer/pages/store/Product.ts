@@ -6,7 +6,9 @@ import { Html } from "effect/ui/html";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Path } from "#components/Place";
 import { beginningOf, foreign } from "#components/Prose";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 
 import * as About from "../../About.ts";
@@ -71,21 +73,20 @@ export const Product = Html.component({
           },
           view: (page) =>
             h.section.class("stack stack-l").children(
-              h.div
-                .class("stack")
-                .children(
-                  h.p(h.a.attrs({ href: section, lang: foreign(words, group.name) }).children(group.name.text)),
-                  h.div
-                    .class("row-apart")
-                    .children(
-                      page.title(h.h1.attr("lang", foreign(words, name))),
-                      Currencies(h, words, store, visit, CustomerRoute.print(h.props.route)),
-                    ),
-                ),
+              h.div.class("stack").children(
+                Path(h, words, [
+                  { label: texts.titles.Store, href: CustomerRoute.Store.href() },
+                  { label: group.name.text, href: section, lang: foreign(words, group.name) },
+                ]),
+                Head(h, {
+                  title: page.title(h.h1.attr("lang", foreign(words, name))),
+                  actions: [Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))],
+                }),
+              ),
               isSoldOut
                 ? h.div
                     .class("stack narrow")
-                    .children(h.p.class("notice").children(store.soldOutNow), Described(h, words, store, product))
+                    .children(h.p.class("notice").children(store.soldOut), Described(h, words, store, product))
                 : ConfigurationForm(h, {
                     key: id,
                     props: {

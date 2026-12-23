@@ -629,7 +629,7 @@ export const setup: StaffTexts["setup"] = {
     networkHint: "例：203.0.113.10、203.0.113.0/24",
     reason: "理由",
     until: "終了日時",
-    untilHint: "空欄：解除するまで",
+    untilHint: "空欄：無期限",
     always: "無期限",
     automatic: "ログイン失敗の多発（スタッフのログインのみ）",
     remove: "解除",

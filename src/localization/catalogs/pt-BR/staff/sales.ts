@@ -88,11 +88,9 @@ export const sales: StaffTexts["sales"] = {
       money: "Pagamento",
       dates: "Datas",
     },
-    addon: "Cadastrar adicional",
     registeredOn: "Registrado em",
     isInvoiced: "Faturar primeiro pagamento agora",
     isInvoicedHint: "Caso contrário, pago até o próximo vencimento",
-    submit: "Cadastrar",
   },
   orders: {
     search: "Número, cliente ou domínio",
@@ -125,7 +123,7 @@ export const sales: StaffTexts["sales"] = {
     status: "Conta como",
     position: "Posição",
     orders: "Ver pedidos",
-    question: (name: string) => `Remover status “${name}”`,
+    question: (name: string) => `Excluir status “${name}”`,
     consequence: "Os pedidos mantêm o status habitual",
   },
   order: {

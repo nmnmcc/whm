@@ -172,6 +172,7 @@ export const Orders = Html.component({
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), {
               label: titles.NewOrder,
+              isSide: isQueue,
               href:
                 search.customerId === undefined
                   ? StaffRoute.Orders.href({ search: { ...search, edit: "new" } })

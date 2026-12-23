@@ -22,7 +22,7 @@
   /* The pages. */
   .drawer-ways + .pages {
     margin-block-start: var(--gap-s);
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
   }
   .pages .drawer-link {
     min-block-size: 2.5rem;
@@ -67,7 +67,7 @@
     display: none;
   }
   .site-manual summary:hover {
-    background: var(--soft);
+    background: var(--field);
   }
   .site-manual summary > .icon:last-child {
     margin-inline-start: auto;
@@ -120,7 +120,7 @@
   .writing > * + h2 {
     margin-block-start: 3.5rem;
     padding-block-start: var(--gap-m);
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
   }
   .writing h2 {
     font: 700 var(--size-24) var(--face);
@@ -164,7 +164,7 @@
   }
   .writing :not(pre) > code {
     padding-inline: 0.25rem;
-    background: var(--soft);
+    background: var(--field);
   }
   /* A name goes to the next line as a whole, and is torn apart only if it is longer than that. */
   .writing :is(p, li) > code {
@@ -186,7 +186,7 @@
     padding: var(--gap-m);
     overflow-x: auto;
     border: 1px solid var(--line);
-    background: var(--soft);
+    background: var(--field);
     white-space: pre;
     overflow-wrap: normal;
   }
@@ -203,7 +203,7 @@
     block-size: 3rem;
     padding: 0;
     border: 0;
-    background: var(--soft);
+    background: var(--field);
     cursor: pointer;
   }
   .copy > .icon {
@@ -214,7 +214,7 @@
     visibility: hidden;
   }
   .copy:hover {
-    background: var(--fill);
+    background: var(--head);
   }
   .code :is(.comment, .punctuation) {
     color: var(--dim);
@@ -234,7 +234,7 @@
   }
   .writing .table > table {
     inline-size: 100%;
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
     border-collapse: collapse;
   }
   .writing .table :is(th, td) {
@@ -244,7 +244,7 @@
     vertical-align: top;
   }
   .writing .table th {
-    border-block-end: 1px solid var(--rule);
+    border-block-end: 1px solid var(--ink);
   }
   .writing .table tbody tr {
     border-block-end: 1px solid var(--line);
@@ -263,7 +263,7 @@
     gap: var(--gap-m) var(--gap-l);
     margin-block-start: 4rem;
     padding-block-start: var(--gap-m);
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
   }
   .neighbours > a {
     display: flex;
@@ -382,7 +382,7 @@
 
   /* The calls of the API. */
   .calls {
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
   }
   .call {
     display: flex;
@@ -397,7 +397,7 @@
     text-decoration: none;
   }
   .calls > .call:hover {
-    background: var(--soft);
+    background: var(--field);
   }
   .call-label {
     margin-inline-start: auto;
@@ -439,7 +439,7 @@
   }
   .writing > .call {
     padding: var(--gap-m);
-    background: var(--soft);
+    background: var(--field);
   }
   .access {
     display: flex;
@@ -503,7 +503,7 @@
     inline-size: 100%;
   }
   .pf-trigger-btn {
-    border-color: var(--rule) !important;
+    border-color: var(--ink) !important;
   }
   .pf-trigger-icon {
     inline-size: 1.125rem !important;
@@ -525,13 +525,13 @@
   --pf-text: var(--ink);
   --pf-text-secondary: var(--dim);
   --pf-text-muted: var(--dim);
-  --pf-background: var(--paper);
+  --pf-background: var(--surface);
   --pf-border: var(--line);
   --pf-border-focus: var(--focus);
-  --pf-hover: var(--soft);
+  --pf-hover: var(--field);
   --pf-mark: var(--red);
-  --pf-skeleton: var(--fill);
-  --pf-skeleton-shine: var(--soft);
+  --pf-skeleton: var(--head);
+  --pf-skeleton-shine: var(--field);
   --pf-outline-focus: var(--focus);
   --pf-font: var(--face);
   --pf-border-radius: 0;

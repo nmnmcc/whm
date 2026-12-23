@@ -38,10 +38,9 @@ export const ProjectFields = <M, Whole extends object>(
   const fields = Fields.of(h, words, form);
   return [
     fields.text(Form.at(about, "title"), { label: own.title }),
-    CustomerField(h, reads, form, Form.at(about, "customerId"), { label: own.customer, hint: own.customerHint }),
+    CustomerField(h, reads, form, Form.at(about, "customerId"), { label: own.customer }),
     fields.optionalSelect(Form.at(about, "assigneeId"), {
       label: own.assignee,
-      hint: own.assigneeHint,
       none: own.nobody,
       options: workersIn(workers, reads.session),
     }),

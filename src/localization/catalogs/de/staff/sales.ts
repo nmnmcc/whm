@@ -86,11 +86,9 @@ export const sales: StaffTexts["sales"] = {
       money: "Zahlung",
       dates: "Termine",
     },
-    addon: "Zusatzleistung eintragen",
     registeredOn: "Registriert am",
     isInvoiced: "Erste Zahlung jetzt berechnen",
     isInvoicedHint: "Sonst bis zur nächsten Fälligkeit bezahlt",
-    submit: "Eintragen",
   },
   orders: {
     search: "Nummer, Kunde oder Domain",
@@ -123,7 +121,7 @@ export const sales: StaffTexts["sales"] = {
     status: "Zählt als",
     position: "Position",
     orders: "Bestellungen anzeigen",
-    question: (name: string) => `Status „${name}“ entfernen`,
+    question: (name: string) => `Status „${name}“ löschen`,
     consequence: "Die Bestellungen behalten den üblichen Status",
   },
   order: {

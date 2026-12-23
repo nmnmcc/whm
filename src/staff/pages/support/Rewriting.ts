@@ -41,7 +41,6 @@ export const Rewriting = Html.component({
     update: { Sent: ($) => $.emit(Events.Rewritten()) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { ticket: own } = texts.support;
       const { reply, ticketId } = h.props;
       return ReplyForm(h, {
         props: { subject: { id: ticketId, replyId: reply.id }, initial: { message: reply.message } },
@@ -50,8 +49,7 @@ export const Rewriting = Html.component({
           const fields = Fields.of(h, words, form);
           return fields.form(
             fields.writing(fields.cell("message"), {
-              label: own.rewrite,
-              hint: own.rewriteHint,
+              label: texts.support.newTicket.message,
               rows: 8,
               isOwn: reply.author === "staff",
             }),

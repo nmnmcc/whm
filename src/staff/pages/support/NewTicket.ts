@@ -140,8 +140,8 @@ export const NewTicket = Html.component({
                       {
                         label: own.whom,
                         options: [
-                          { value: "Customer", label: own.customer },
-                          { value: "Guest", label: own.guest },
+                          { value: "Customer", label: ticket.customer },
+                          { value: "Guest", label: ticket.guest },
                         ],
                       },
                     ),
@@ -154,7 +154,7 @@ export const NewTicket = Html.component({
                             Array.isReadonlyArrayNonEmpty(services) &&
                               fields.optionalSelect(Form.at(customer, "serviceId"), {
                                 label: own.service,
-                                none: own.noService,
+                                none: words.messages.common.none,
                                 options: serviceChoices(words, services),
                               }),
                           ),
@@ -164,7 +164,6 @@ export const NewTicket = Html.component({
                     guest !== null &&
                       fields.select(Form.at(guest, "language"), {
                         label: own.language,
-                        hint: own.languageHint,
                         options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
                       }),
                     fields.select(

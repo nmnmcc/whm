@@ -83,11 +83,9 @@ export const sales: StaffTexts["sales"] = {
       money: "付款",
       dates: "日期",
     },
-    addon: "登錄附加服務",
     registeredOn: "註冊日期",
     isInvoiced: "立即為首期費用出帳",
     isInvoicedHint: "否則在下次付款期限前視為已付",
-    submit: "登錄",
   },
   orders: {
     search: "訂單編號、客戶或網域",
@@ -120,7 +118,7 @@ export const sales: StaffTexts["sales"] = {
     status: "算作",
     position: "排序",
     orders: "檢視訂單",
-    question: (name: string) => `移除狀態「${name}」`,
+    question: (name: string) => `刪除狀態「${name}」`,
     consequence: "訂單保留一般狀態",
   },
   order: {

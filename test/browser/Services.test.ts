@@ -96,7 +96,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* follow(page, "Make a mailbox");
       yield* asked(() => inFront.getByRole("textbox", { name: "Name before @toechter.example" }).fill("orders"));
       yield* asked(() => inFront.getByRole("textbox", { name: /^Password/u }).fill(password));
-      yield* asked(() => inFront.getByRole("button", { name: "Make mailbox" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Create mailbox" }).click());
       yield* asked(() => page.getByText("orders@toechter.example").waitFor());
       yield* asked(() => inFront.waitFor({ state: "detached" }));
 

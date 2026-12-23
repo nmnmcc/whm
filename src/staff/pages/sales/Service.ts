@@ -130,7 +130,7 @@ export const Service = Html.component({
           mayChange &&
             isOpenService(status) &&
             parent === null && {
-              label: sales.enter.addon,
+              label: titles.NewAddon,
               icon: "add",
               href: StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),
             },

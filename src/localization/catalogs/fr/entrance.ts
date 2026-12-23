@@ -83,7 +83,7 @@ export const entrance: Entrance = {
       nameHint: "Par exemple « Ordinateur du bureau »",
       add: "Nouvelle clé d’accès",
       added: "Clé d’accès ajoutée",
-      remove: "Retirer",
+      remove: "Supprimer",
       question: (name) => `Supprimer la clé d’accès ${name}`,
       consequence: "Plus de connexion avec elle",
     },

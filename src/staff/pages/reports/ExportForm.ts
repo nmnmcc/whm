@@ -188,7 +188,7 @@ export const ExportInputs = <M>(
         },
       ),
     ),
-    fields.checks(fields.cell("columns"), { label: own.columns, hint: own.columnsHint, options: columnChoices }),
+    fields.checks(fields.cell("columns"), { label: own.columns, options: columnChoices }),
     Option.map(Array.head(columns), ([first, firstKind]) =>
       fields.entries(fields.cell("filters"), {
         label: own.filters,

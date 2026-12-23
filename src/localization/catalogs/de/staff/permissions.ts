@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const permissions: StaffTexts["permissions"] = {
   everything: "Alles, jetzt und in Zukunft",
-  nothing: "Noch nichts",
+  nothing: "Keine",
   presets: "Schnelle Auswahl",
   onlyLook: "Nur lesen",
   areas: {
@@ -35,7 +35,7 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes.close": "Streitfälle aufgeben",
     "billing.balances": "Guthaben bei Zahlungsanbietern einsehen",
     "services.passwords": "Passwörter und Transfercodes sehen und setzen, sich in Panels anmelden",
-    "services.commands": "Panels und Registrare etwas ausführen lassen",
+    "services.commands": "Aktionen bei Panels und Registraren ausführen",
     "projects.all": "Alle Projekte, nicht nur die eigenen",
     "projects.create": "Projekte anlegen",
     "projects.edit": "Projekte, ihre Verknüpfungen und die Zeit anderer bearbeiten",

@@ -134,15 +134,10 @@ export const ActionFields = <M, Whole extends object>(
         ],
       },
     ),
-    Array.isReadonlyArrayNonEmpty(settable)
-      ? SettingFields(h, told, fields, Form.at(cell, "field"), settable)
-      : h.p
-          .class("small faint")
-          .children((cell.value.departmentId ?? before) === null ? own.fieldsOfOne : own.noFields),
+    Array.isReadonlyArrayNonEmpty(settable) && SettingFields(h, told, fields, Form.at(cell, "field"), settable),
     fields.writing(note, { label: own.note, rows: 2, isOwn: true }),
     fields.writing(answer, {
       label: own.answer,
-      hint: own.answerHint,
       rows: 4,
       isOwn: true,
       ready: [placeholdersIn(words, texts, placeholders)],

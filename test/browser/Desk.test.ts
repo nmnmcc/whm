@@ -50,7 +50,7 @@ layer(services, {
         yield* asked(() => field.focus());
         yield* asked(() => page.getByRole("radio", { name: "Internal note" }).click());
         yield* asked(() => field.fill(message));
-        yield* asked(() => page.getByRole("button", { name: "Save note" }).click());
+        yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
         yield* asked(() => page.getByRole("log").getByText(String.takeRight(10)(message)).waitFor());
       });
 
@@ -196,12 +196,10 @@ layer(services, {
       assert.deepStrictEqual(ordered, Array.sort(ordered, inEnglish));
 
       // Everything that a filter offers can be chosen, and taken back.
-      const debt = page.getByRole("button", { name: "To be paid" }).first();
-      yield* asked(() => debt.click());
-      yield* asked(() => page.getByRole("menuitemradio", { name: "Owes money" }).click());
+      const debt = page.getByRole("combobox", { name: "To be paid" });
+      yield* asked(() => debt.selectOption("Owes money"));
       yield* asked(() => page.waitForURL("**/admin/customers?owing=any&order=name"));
-      yield* asked(() => page.getByRole("button", { name: "Owes money" }).click());
-      yield* asked(() => page.getByRole("menuitemradio", { name: "All" }).click());
+      yield* asked(() => debt.selectOption("All"));
       yield* asked(() => page.waitForURL("**/admin/customers?order=name"));
       yield* asked(() => rows.nth(ordered.length - 1).waitFor());
 
@@ -209,9 +207,9 @@ layer(services, {
       yield* asked(() => rows.first().focus());
       yield* press("ArrowDown");
       yield* press("x");
-      yield* asked(() => bar.getByText("1 chosen", { exact: true }).waitFor());
-      assert.isTrue(yield* asked(() => page.getByRole("checkbox", { name: `Choose ${ordered[1]}` }).isChecked()));
-      assert.strictEqual(yield* asked(() => everyone.getAttribute("aria-checked")), "mixed");
+      yield* asked(() => bar.getByText("1 selected", { exact: true }).waitFor());
+      assert.isTrue(yield* asked(() => page.getByRole("checkbox", { name: `Select ${ordered[1]}` }).isChecked()));
+      assert.isTrue(yield* asked(() => everyone.and(page.locator(":indeterminate")).isVisible()));
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => rows.nth(1).focus());
@@ -316,7 +314,7 @@ layer(services, {
       yield* asked(() => page.locator("main form").getByRole("textbox", { name: "Amount" }).first().waitFor());
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => page.locator("main form").getByRole("link", { name: "Cancel" }).click());
-      assert.isAtMost(yield* asked(() => page.locator("main .head :is(a.md-button, button)").count()), 5);
+      assert.isAtMost(yield* asked(() => page.locator("main .head :is(a.button, button)").count()), 5);
 
       yield* asked(() => paying.click());
       yield* asked(() => inFront.getByRole("combobox").first().selectOption({ label: "Other" }));
@@ -577,7 +575,7 @@ layer(services, {
           page.waitForRequest((request) => request.method() === "PATCH" && String.endsWith(end)(request.url())),
         );
       yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
-      const term = page.getByRole("switch", { name: "Pays no late fees" });
+      const term = page.getByRole("switch", { name: "No late fees" });
       const [agreed] = yield* Effect.all([sent(`/${id}/terms`), asked(() => term.click())], {
         concurrency: "unbounded",
       });

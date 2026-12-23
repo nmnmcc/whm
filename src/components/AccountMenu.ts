@@ -76,7 +76,7 @@ export const AccountMenu = Html.component({
       const { about, hasSignOut, links, mode, name, picture } = h.props;
       const { common } = h.reads.words.messages;
       return Menu(h, {
-        props: { label: common.account },
+        props: { label: common.accountOf(name) },
         slots: {
           button: h.span
             .class("account")

@@ -299,7 +299,7 @@ export const Security = Html.component({
               subject: null,
               label: own.remove,
               look: "bad",
-              doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
+              doubt: { question: own.removeTitle, consequence: own.removeConsequence },
             },
             onEmit: { Done: () => Message.Removed() },
           }),

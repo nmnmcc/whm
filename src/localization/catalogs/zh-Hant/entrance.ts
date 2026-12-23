@@ -68,8 +68,8 @@ export const entrance: Entrance = {
       key: "金鑰",
       confirm: "應用程式中的代碼",
       turnOn: "開啟",
-      turnOff: "移除",
-      question: "移除驗證器",
+      turnOff: "刪除",
+      question: "刪除驗證器",
       consequence: "其代碼將失效",
     },
     passkeys: {
@@ -81,8 +81,8 @@ export const entrance: Entrance = {
       nameHint: "如「工作筆電」",
       add: "新增通行金鑰",
       added: "通行金鑰已新增",
-      remove: "移除",
-      question: (name) => `移除通行金鑰 ${name}`,
+      remove: "刪除",
+      question: (name) => `刪除通行金鑰 ${name}`,
       consequence: "無法再用它登入",
     },
     codes: {

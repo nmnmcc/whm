@@ -7,7 +7,6 @@ export const support: CustomerTexts["support"] = {
     state: "状況",
     lastReply: "最終更新",
     empty: "お問い合わせはありません",
-    none: "お問い合わせはありません",
     search: "件名または番号",
     turns: { yours: "回答済み", open: "対応中", closed: "終了" },
   },

@@ -67,8 +67,8 @@ export const staffTags = (url: URL): string => {
 export const tags = (url: URL, settings: Settings): string => {
   const at = (path: string) => escaped(addressIn({ url: url.href }, path));
   const { icon } = settings.lookFiles;
-  const { paper: day } = schemeOf(brandOf(settings), false);
-  const { paper: night } = schemeOf(brandOf(settings), true);
+  const { surface: day } = schemeOf(brandOf(settings), false);
+  const { surface: night } = schemeOf(brandOf(settings), true);
   const iconPath =
     icon === null ? versioned(paths.icon, [settings.companyName, ...colorsOf(settings)]) : pathOf("icon", icon);
   const iconType = icon === null || icon.type === "svg" ? "image/svg+xml" : "image/png";
@@ -141,7 +141,7 @@ const app = Effect.gen(function* () {
   const { settings } = yield* office;
   const { url } = yield* Site;
   const { icon } = settings.lookFiles;
-  const { paper } = schemeOf(brandOf(settings), false);
+  const { surface } = schemeOf(brandOf(settings), false);
   const size = icon === null || icon.type === "svg" ? "any" : `${icon.width}x${icon.height}`;
   const text = yield* Effect.orDie(
     encodeApp({
@@ -151,8 +151,8 @@ const app = Effect.gen(function* () {
       start_url: url.pathname,
       scope: url.pathname,
       display: "standalone",
-      background_color: paper,
-      theme_color: paper,
+      background_color: surface,
+      theme_color: surface,
       icons: [
         {
           src: icon === null ? addressIn({ url: url.href }, paths.icon) : shown(url, "icon", icon).url,

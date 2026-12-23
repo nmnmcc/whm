@@ -88,11 +88,9 @@ export const sales: StaffTexts["sales"] = {
       money: "Paiement",
       dates: "Dates",
     },
-    addon: "Saisir une option supplémentaire",
     registeredOn: "Enregistré le",
     isInvoiced: "Facturer le premier paiement maintenant",
     isInvoicedHint: "Sinon payé jusqu’à la prochaine échéance",
-    submit: "Saisir",
   },
   orders: {
     search: "Numéro, client ou domaine",
@@ -125,7 +123,7 @@ export const sales: StaffTexts["sales"] = {
     status: "Compte comme",
     position: "Position",
     orders: "Voir les commandes",
-    question: (name: string) => `Retirer le statut « ${name} »`,
+    question: (name: string) => `Supprimer le statut « ${name} »`,
     consequence: "Ses commandes gardent le statut habituel",
   },
   order: {
@@ -189,7 +187,7 @@ export const sales: StaffTexts["sales"] = {
       unknown: "Pas de réponse du registre",
     },
     leading: {
-      here: "Pointe vers nos serveurs",
+      here: "Pointe vers les serveurs de l’entreprise",
       elsewhere: "Pointe ailleurs",
       nowhere: "Ne pointe nulle part",
       unknown: "Destination inconnue",

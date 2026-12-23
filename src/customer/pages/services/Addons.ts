@@ -111,7 +111,7 @@ export const Addons = Html.component({
             const fields = Fields.of(h, words, form);
             return fields.form(
               quantities !== "one" && fields.integer(fields.cell("quantity"), { label: document.quantity }),
-              fields.submit(texts.store.put),
+              fields.submit(texts.store.put, "side"),
             );
           },
         });

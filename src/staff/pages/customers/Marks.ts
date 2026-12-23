@@ -29,10 +29,12 @@ export const Ways = <M>(
   h: Html.H<M>,
   { format }: Wording,
   { email, phone }: Pick<typeof CustomerView.Type, "email" | "phone">,
+  /** Tells it from another one on the same page. */
+  key = "email",
 ) =>
   h.div
     .class("row")
     .children(
-      Copyable(h, { key: "email", props: { text: email, isName: true, href: `mailto:${email}` } }),
+      Copyable(h, { key, props: { text: email, isName: true, href: `mailto:${email}` } }),
       phone !== null && h.a.class("whole").attr("href", `tel:${phone}`).children(format.phone(phone)),
     );

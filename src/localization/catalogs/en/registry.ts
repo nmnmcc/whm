@@ -158,7 +158,7 @@ export const registry = {
   /** What was seen of the domain of a hosting service. */
   hosted: {
     title: "Domain",
-    notYet: "Not checked yet",
+    notYet: "Not checked",
     leads: "Target",
     addresses: "Addresses",
     certificate: "Certificate",

@@ -177,7 +177,10 @@ export const Composer = Html.component({
                 h.div.class("composer-end").children(
                   fields.optionalSelect(fields.cell("status"), {
                     label: own.after,
-                    none: isNote || Option.isNone(answered) ? own.unchanged : statusName(words, answered.value),
+                    none:
+                      isNote || Option.isNone(answered)
+                        ? texts.support.actions.unchanged
+                        : statusName(words, answered.value),
                     // A message does not make a ticket one that waits for staff.
                     options: statusesIn(
                       words,

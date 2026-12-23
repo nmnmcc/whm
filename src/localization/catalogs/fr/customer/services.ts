@@ -113,7 +113,6 @@ export const services: CustomerTexts["services"] = {
     order: "Commande",
     invoice: "Facture",
     empty: "Aucune commande",
-    none: "Aucune commande",
     title: (number: string) => `Commande ${number}`,
     unpaid: "Paiement en attente",
     toInvoice: "Facture",

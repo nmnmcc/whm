@@ -94,7 +94,7 @@ export const customers: StaffTexts["customers"] = {
     byline: (author: string | null, when: string) => `${author ?? "Equipe"} · ${when}`,
     edited: (when: string) => `alterada em ${when}`,
     empty: "Nenhuma nota",
-    question: "Remover nota",
+    question: "Excluir nota",
     consequence: "Não pode ser desfeito",
   },
   files: {
@@ -109,7 +109,7 @@ export const customers: StaffTexts["customers"] = {
     onlyStaff: "Só a equipe",
     addedBy: "Adicionado em",
     empty: "Nenhum arquivo",
-    question: (title: string) => `Remover “${title}”`,
+    question: (title: string) => `Excluir “${title}”`,
     consequence: "Some também para o cliente; não pode ser desfeito",
   },
   customer: {
@@ -246,7 +246,7 @@ export const customers: StaffTexts["customers"] = {
     permissions: "Pode usar",
     inDetail: "Em detalhes",
     copies: "Recebe cópias dos e-mails sobre",
-    question: (name: string) => `Remover ${name}`,
+    question: (name: string) => `Excluir o contato ${name}`,
     consequence: "Sem acesso e sem e-mails",
     state: "Acesso",
     twoStep: "Acesso em duas etapas",
@@ -340,7 +340,7 @@ export const customers: StaffTexts["customers"] = {
       pink: "Rosa",
     },
     customers: "Ver clientes",
-    question: (name: string) => `Remover grupo “${name}”`,
+    question: (name: string) => `Excluir grupo “${name}”`,
     consequence: "Os clientes perdem o desconto e as condições do grupo",
   },
   mailing: {

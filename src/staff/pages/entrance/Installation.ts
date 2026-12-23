@@ -69,71 +69,68 @@ export const Installation = Html.component({
             page.title(h.h1),
             Loaded(h, words, h.queries.isOpen, (isOpen) =>
               isOpen
-                ? h.div.class("stack").children(
-                    h.p(own.intro),
-                    InstallationForm(h, {
-                      props: {
-                        subject: null,
-                        initial: {
-                          token: Redacted.make(h.props.route.params.token),
-                          companyName: "",
-                          companyAddress: blankAddress(region),
-                          language,
-                          timeZone,
-                          currency: "",
-                          admin: { name: "", email: "", password: Redacted.make("") },
-                        },
+                ? InstallationForm(h, {
+                    props: {
+                      subject: null,
+                      initial: {
+                        token: Redacted.make(h.props.route.params.token),
+                        companyName: "",
+                        companyAddress: blankAddress(region),
+                        language,
+                        timeZone,
+                        currency: "",
+                        admin: { name: "", email: "", password: Redacted.make("") },
                       },
-                      onEmit: { Sent: () => Message.Installed() },
-                      view: (form) => {
-                        const fields = Fields.of(h, words, form);
-                        const { cell } = fields;
-                        const { setting } = settings;
-                        const currency = cell("currency");
-                        const admin = cell("admin");
-                        return fields.form(
-                          fields.group(
-                            "company",
-                            { label: own.company },
-                            fields.text(cell("companyName"), {
-                              label: setting.companyName.label,
-                              autocomplete: "organization",
-                            }),
-                            fields.switched(
-                              cell("companyAddress"),
-                              { label: setting.companyAddress.label, start: blankAddress(region) },
-                              (address) => AddressFields(h, words, fields, address),
-                            ),
-                            fields.select(cell("language"), {
-                              label: setting.language.label,
-                              hint: setting.language.help,
-                              options: languages,
-                            }),
-                            OwnZoneField(h, words, fields, cell("timeZone"), {
-                              label: setting.timeZone.label,
-                              hint: setting.timeZone.help,
-                            }),
-                            fields.text(
-                              { ...currency, set: (typed) => currency.set(String.toUpperCase(typed)) },
-                              { label: setup.currencies.currency, hint: setup.currencies.codeHint },
-                            ),
+                    },
+                    onEmit: { Sent: () => Message.Installed() },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      const { cell } = fields;
+                      const { setting } = settings;
+                      const currency = cell("currency");
+                      const admin = cell("admin");
+                      return fields.form(
+                        fields.group(
+                          "company",
+                          { label: own.company },
+                          fields.text(cell("companyName"), {
+                            label: setting.companyName.label,
+                            autocomplete: "organization",
+                          }),
+                          fields.switched(
+                            cell("companyAddress"),
+                            { label: setting.companyAddress.label, start: blankAddress(region) },
+                            (address) => AddressFields(h, words, fields, address),
                           ),
-                          fields.group(
-                            "administrator",
-                            { label: own.administrator, hint: own.administratorHint },
-                            fields.text(Form.at(admin, "name"), { label: profile.own.name, autocomplete: "name" }),
-                            fields.text(Form.at(admin, "email"), {
-                              label: signIn.email,
-                              type: "email",
-                              autocomplete: "username",
-                            }),
-                            fields.newPassword(Form.at(admin, "password"), signIn.password),
+                          fields.select(cell("language"), {
+                            label: setting.language.label,
+                            hint: setting.language.help,
+                            options: languages,
+                          }),
+                          OwnZoneField(h, words, fields, cell("timeZone"), {
+                            label: setting.timeZone.label,
+                            hint: setting.timeZone.help,
+                          }),
+                          fields.text(
+                            { ...currency, set: (typed) => currency.set(String.toUpperCase(typed)) },
+                            { label: setup.currencies.currency, hint: setup.currencies.codeHint },
                           ),
-                          fields.submit(own.setUp),
-                        );
-                      },
-                    }),
-                  )
+                        ),
+                        fields.group(
+                          "administrator",
+                          { label: own.administrator },
+                          fields.text(Form.at(admin, "name"), { label: profile.own.name, autocomplete: "name" }),
+                          fields.text(Form.at(admin, "email"), {
+                            label: signIn.email,
+                            type: "email",
+                            autocomplete: "username",
+                          }),
+                          fields.newPassword(Form.at(admin, "password"), signIn.password),
+                        ),
+                        fields.submit(own.setUp),
+                      );
+                    },
+                  })
                 : h.div
                     .class("stack")
                     .children(

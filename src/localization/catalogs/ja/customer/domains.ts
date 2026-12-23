@@ -19,7 +19,7 @@ export const domains: CustomerTexts["domains"] = {
   },
   years: (n: Count) => `${n.text} 年`,
   domain: {
-    pending: "未登録。お支払いと確認待ち",
+    pending: "支払いと確認待ち",
     pendingRegistration: "登録手続き中、数日かかる場合あり",
     pendingTransfer: "移管手続き中、数日かかる場合あり",
     grace: "期限切れ、更新可能",

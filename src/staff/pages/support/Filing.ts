@@ -188,7 +188,7 @@ export const Filing = Html.component({
           ),
           Switch(h, {
             isChecked: filing.pinned,
-            label: own.pinned,
+            label: tickets.pinned,
             onToggle: (pinned) => Message.Chosen({ filing: { pinned } }),
           }),
           Unfold(
@@ -212,7 +212,7 @@ export const Filing = Html.component({
                 }),
               choosing(
                 "closedBy",
-                own.closedBy,
+                vocabulary.ticketField.closedBy,
                 filing.closedBy,
                 [
                   { value: null, label: own.asDepartment },

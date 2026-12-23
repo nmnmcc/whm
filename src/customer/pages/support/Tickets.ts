@@ -99,7 +99,7 @@ export const Tickets = Html.component({
                 Table(h, words, {
                   rows: tickets.entries,
                   key: ({ id }) => id,
-                  empty: isNarrowed ? { text: own.none, add: null } : { text: own.empty, add: write },
+                  empty: { text: own.empty, add: isNarrowed ? null : write },
                   columns: [
                     {
                       name: own.subject,

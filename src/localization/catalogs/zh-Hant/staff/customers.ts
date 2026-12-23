@@ -94,7 +94,7 @@ export const customers: StaffTexts["customers"] = {
     byline: (author: string | null, when: string) => `${author ?? "員工"} · ${when}`,
     edited: (when: string) => `修改於 ${when}`,
     empty: "沒有備註",
-    question: "移除備註",
+    question: "刪除備註",
     consequence: "無法復原",
   },
   files: {
@@ -109,7 +109,7 @@ export const customers: StaffTexts["customers"] = {
     onlyStaff: "僅員工",
     addedBy: "新增時間",
     empty: "沒有檔案",
-    question: (title: string) => `移除「${title}」`,
+    question: (title: string) => `刪除「${title}」`,
     consequence: "客戶也不再可見；無法復原",
   },
   customer: {
@@ -244,7 +244,7 @@ export const customers: StaffTexts["customers"] = {
     permissions: "可以使用",
     inDetail: "具體權限",
     copies: "接收以下郵件的副本",
-    question: (name: string) => `移除 ${name}`,
+    question: (name: string) => `刪除聯絡人 ${name}`,
     consequence: "不能再登入，也不再收到郵件",
     state: "登入",
     twoStep: "兩步驟驗證",
@@ -333,7 +333,7 @@ export const customers: StaffTexts["customers"] = {
       pink: "粉紅色",
     },
     customers: "檢視客戶",
-    question: (name: string) => `移除群組「${name}」`,
+    question: (name: string) => `刪除群組「${name}」`,
     consequence: "組內客戶失去該群組的折扣和條款",
   },
   mailing: {

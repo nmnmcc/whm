@@ -98,8 +98,11 @@ export const common = {
   new: "New",
   skip: "Skip to the content",
   menu: "Menu",
+  path: "Path",
   language: "Language",
   account: "Account",
+  /** The menu of whoever is signed in. */
+  accountOf: (name: string) => `Account: ${name}`,
   /** In place of the name of a customer whose account was erased, and what was bought in it. */
   erased: "Erased",
   more: "More actions",
@@ -122,7 +125,6 @@ export const common = {
   /** Before a page or a form is left that holds something that was entered and not sent. */
   discarding: {
     question: "Discard changes",
-    consequence: "Neither saved nor sent",
     label: "Discard",
   },
   cancel: "Cancel",
@@ -131,7 +133,9 @@ export const common = {
   confirmPerson: "Confirm that a person is here",
   add: "Add",
   edit: "Edit",
-  remove: "Remove",
+  remove: "Delete",
+  /** Takes something out of a list, where it lives on or never was more than an entry. */
+  takeOut: "Remove",
   moveUp: "Move up",
   moveDown: "Move down",
   copy: "Copy",
@@ -164,7 +168,7 @@ export const common = {
     addWith: (provider: string) => `Add with ${provider}`,
     edit: "Edit payment method",
     prefer: "Charge by default",
-    question: (method: string) => `Remove ${method}`,
+    question: (method: string) => `Delete ${method}`,
     consequence: "No more charges to it",
     pending: "Waiting for the bank",
     failed: "Payment method not saved",

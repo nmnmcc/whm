@@ -24,12 +24,11 @@
   --gap-m: 1rem;
   --gap-l: 1.5rem;
   --gap-xl: 2.5rem;
-  /* Between the content and the edge of the window, and between two sections. */
+  /* Between the content and the edge of the window. */
   --margin: 2.5rem;
-  --sections: 2rem;
   --measure: 45rem;
   /* How high what is always at the top of the window is, and how high a button is. */
-  --bar: 4.5rem;
+  --bar: 4rem;
   --control: 2.5rem;
 
   --corner: 0px;
@@ -51,7 +50,6 @@
 @media (width < 600px) {
   :root {
     --margin: 1rem;
-    --sections: 1.5rem;
     --bar: 3.5rem;
     --control: 3rem;
   }
@@ -80,7 +78,7 @@ body [lang] {
 
 html {
   text-size-adjust: 100%;
-  background: var(--paper);
+  background: var(--base);
   color: var(--ink);
   accent-color: var(--main);
   scrollbar-color: var(--dim) transparent;
@@ -123,7 +121,10 @@ fieldset {
   min-inline-size: 0;
   border: 0;
 }
+/* It stands inside of the ground like everything else, and not on its edge. */
 legend {
+  float: inline-start;
+  inline-size: 100%;
   padding: 0;
 }
 ul,
@@ -181,7 +182,7 @@ button {
 }
 
 ::placeholder {
-  color: var(--off);
+  color: var(--dim);
   opacity: 1;
 }
 
@@ -203,8 +204,7 @@ kbd {
   display: inline-block;
   min-inline-size: 1.375rem;
   padding-inline: 0.3125rem;
-  border: 1px solid var(--line);
-  color: var(--dim);
+  background: var(--key);
   font: 400 var(--size-14) var(--face);
   text-align: center;
   white-space: nowrap;

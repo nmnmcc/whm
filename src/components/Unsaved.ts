@@ -132,9 +132,9 @@ export const Question = Html.component({
   update: ($, message) => $.send(Unsaved, message),
   view: (h) => {
     const { unsaved, words } = h.reads;
-    const { consequence, label, question } = words.messages.common.discarding;
+    const { label, question } = words.messages.common.discarding;
     return Doubting(h, words, {
-      doubt: { question, consequence },
+      doubt: { question },
       isBad: true,
       isOpen: unsaved.asksFor === h.props.of,
       label,

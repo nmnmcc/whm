@@ -29,22 +29,8 @@ export interface Looks<Meaning extends string> {
   readonly position: number;
 }
 
-/** What a form shows of a status, and what it may mean. */
-interface Shown<Meaning extends string> {
-  readonly nameHint: string;
-  readonly meanings: ReadonlyArray<Meaning>;
-}
-
 /** What tells the statuses of one kind of record apart from those of another. */
 export interface Kind<M, Id extends string, Own extends Id, Meaning extends string, S> {
-  /** What the page says about them in its own words. */
-  readonly about: {
-    readonly intro: string;
-    readonly nameHint: string;
-    readonly usualNameHint: string;
-    readonly meaningHint: string;
-    readonly successorHint: string;
-  };
   readonly nameOf: (status: S) => string;
   readonly badge: (status: S) => View.Content<M>;
   readonly meanings: {
@@ -97,54 +83,40 @@ export const KeptStatuses = <
   const { common } = words.messages;
   const { customers, setup, support } = texts;
   const { statuses: own } = setup;
-  const { about, href, isOwn, meanings, nameOf } = kind;
+  const { href, isOwn, meanings, nameOf } = kind;
   const back = href({});
 
-  const inputs =
-    ({ meanings: possible, nameHint }: Shown<Meaning>) =>
-    (form: Fields.Parts<Looks<Meaning>>) => {
-      const fields = Fields.of(h, words, form);
-      return fields.form(
-        fields.translated(fields.cell("name"), { label: setup.name, hint: nameHint }),
-        fields.optionalSelect(fields.cell("hue"), {
-          label: own.hue,
-          none: own.usualHue,
-          options: Array.map(Hue.literals, (value) => ({ value, label: customers.groups.hues[value] })),
+  const inputs = (possible: ReadonlyArray<Meaning>) => (form: Fields.Parts<Looks<Meaning>>) => {
+    const fields = Fields.of(h, words, form);
+    return fields.form(
+      fields.translated(fields.cell("name"), { label: setup.name }),
+      fields.optionalSelect(fields.cell("hue"), {
+        label: own.hue,
+        none: own.usualHue,
+        options: Array.map(Hue.literals, (value) => ({ value, label: customers.groups.hues[value] })),
+      }),
+      possible.length > 1 &&
+        fields.select(fields.cell("meaning"), {
+          label: own.meaning,
+          options: Array.map(possible, (value) => ({ value, label: meanings.names[value] })),
         }),
-        possible.length > 1 &&
-          fields.select(fields.cell("meaning"), {
-            label: own.meaning,
-            hint: about.meaningHint,
-            options: Array.map(possible, (value) => ({ value, label: meanings.names[value] })),
-          }),
-        fields.integer(fields.cell("position"), {
-          label: support.departments.position,
-          hint: support.departments.positionHint,
-        }),
-        fields.finish(common.save, back),
-      );
-    };
+      fields.integer(fields.cell("position"), { label: support.departments.position }),
+      fields.finish(common.save, back),
+    );
+  };
 
   return h.section.class("stack").children(
     Heading(h, title, { label: own.add, href: href({ edit: "new" }) }),
-    h.p(about.intro),
     Loaded(h, words, statuses, (all) =>
       h.div.class("stack").children(
         Editing(h, edit, all, {
           adding: {
             title: own.add,
-            form: () => forms.adding(inputs({ nameHint: about.nameHint, meanings: meanings.all })),
+            form: () => forms.adding(inputs(meanings.all)),
           },
           changing: {
             title: own.edit,
-            form: (status) =>
-              forms.changing(
-                status,
-                inputs({
-                  nameHint: isOwn(status.id) ? about.nameHint : about.usualNameHint,
-                  meanings: meanings.of(status.id),
-                }),
-              ),
+            form: (status) => forms.changing(status, inputs(meanings.of(status.id))),
           },
         }),
         ...Array.map(
@@ -162,7 +134,6 @@ export const KeptStatuses = <
                         Array.filter(all, (other) => other.id !== status.id),
                         (other) => ({ value: other.id, label: nameOf(other) }),
                       ),
-                      hint: about.successorHint,
                       back,
                     }),
                   ),

@@ -111,9 +111,7 @@ export const Help = Html.component({
                     h.div
                       .class("stack")
                       .children(
-                        Array.isReadonlyArrayEmpty(articles) &&
-                          Array.isReadonlyArrayEmpty(downloads) &&
-                          h.p(own.nothing),
+                        Array.isReadonlyArrayEmpty(articles) && Array.isReadonlyArrayEmpty(downloads) && h.p(own.empty),
                         h.ul.class("tree").children(...ArticleEntries(h, words, articles)),
                         Array.isReadonlyArrayNonEmpty(downloads) &&
                           h.section

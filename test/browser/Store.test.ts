@@ -238,8 +238,7 @@ layer(services, {
       yield* asked(() => page.getByRole("button", { name: "Search", exact: true }).click());
       const proposed = page.locator("main tbody").getByText(long, { exact: true });
       yield* asked(() => proposed.waitFor());
-      yield* asked(() => page.getByRole("button", { name: "Length" }).click());
-      yield* asked(() => page.getByRole("menuitemradio", { name: "Up to 10 characters", exact: true }).click());
+      yield* asked(() => page.getByRole("combobox", { name: "Length" }).selectOption("Up to 10 characters"));
       yield* asked(() => proposed.waitFor({ state: "detached", timeout: 5000 }));
     }).pipe(Effect.scoped),
   );

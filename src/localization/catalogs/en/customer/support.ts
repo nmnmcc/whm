@@ -5,8 +5,6 @@ export const support = {
     state: "Status",
     lastReply: "Last message",
     empty: "No tickets",
-    /** Nothing has these words, or there is nothing of this kind. */
-    none: "No tickets",
     search: "Subject or number",
     /** What a ticket is to whoever asked, with how many there are. */
     turns: { yours: "Answered", open: "Open", closed: "Closed" },

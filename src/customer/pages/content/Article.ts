@@ -15,7 +15,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ArticleEntries, Path, TagLink } from "./Sections.ts";
+import { ArticleEntries, SectionPath, TagLink } from "./Sections.ts";
 
 class ReadArticle extends UiHttpApi.QueryService<ReadArticle>()("customer/ReadArticle", {
   ...queries,
@@ -82,7 +82,7 @@ export const Article = Html.component({
             },
             view: (page) =>
               h.article.class("stack").children(
-                Path(h, words, texts, path),
+                SectionPath(h, words, texts, path),
                 page.title(h.h1.attr("lang", foreign(words, title))),
                 h.div.attr("lang", foreign(words, body)).children(Prose(h, body.text)),
                 Array.isReadonlyArrayNonEmpty(tags) &&
@@ -99,14 +99,13 @@ export const Article = Html.component({
                       ? h.div
                           .class("row")
                           .children(h.h2(own.useful), answer(true, common.yes), answer(false, common.no))
-                      : wasUseful
-                        ? h.p(own.thanks)
-                        : h.p
-                            .class("row")
-                            .children(
-                              own.sorry,
+                      : h.p
+                          .class("row")
+                          .children(
+                            own.noted,
+                            !wasUseful &&
                               h.a.attr("href", CustomerRoute.NewTicket.href()).children(texts.titles.NewTicket),
-                            ),
+                          ),
                     votes.useful > 0 &&
                       h.p
                         .class("faint small")

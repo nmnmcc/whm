@@ -65,20 +65,20 @@ each one that cannot be loaded, with the reasons, and so does [`doctor`](install
 
 ## On, off, and gone
 
-**Setup → Plugins** lists every plugin, where it came from, what it brings with links to where each is set up, what it
-[hears of](#hearing-of-what-happens), and when a call of one of its modules last failed, with a link to those calls in
-**Reports → Module calls**.
+**Settings → Plugins** lists every plugin, where it came from, what it brings with links to where each is set up, what
+it [hears of](#hearing-of-what-happens), and when a call of one of its modules last failed, with a link to those calls
+in **Operations → Records → Module calls**.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, and its authorities are not asked. What began with it goes on: a payment under way is booked when its
   notification arrives, and a payment can be refunded. It no longer hears of what happens. Its
   settings and tables stay.
-- **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Left by
-  plugins that are gone**, with **Forget**, which deletes them. What wsctl has booked stays as it is: a payment keeps the
-  name of its provider for ever.
+- **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Data of
+  removed plugins**, where **Delete** drops them. What wsctl has booked stays as it is: a payment keeps the name of its
+  provider for ever.
 
-Each payment provider and tax authority of a plugin is set up and switched on by itself, in **Setup → Payment
-providers** and **Setup → Tax authorities**.
+Each payment provider and tax authority of a plugin is set up and switched on by itself, in **Settings → Payment
+providers** and **Settings → Tax authorities**.
 
 ## Beginning a plugin
 
@@ -174,10 +174,10 @@ export const texts = Plugin.texts({
 
 ## Settings
 
-Settings are a struct of shapes from `Setting`, which the forms of **Setup** know how to show: `Line`, `OptionalLine`,
-`Text`, `Address`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be narrowed with a
-check of its own, such as a pattern. When what staff entered does not fit, the settings are not saved, and wsctl names
-the settings that are wrong.
+Settings are a struct of shapes from `Setting`, which the forms of **Settings** know how to show: `Line`,
+`OptionalLine`, `Text`, `Address`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be
+narrowed with a check of its own, such as a pattern. When what staff entered does not fit, the settings are not saved,
+and wsctl names the settings that are wrong.
 
 Secrets are sealed before they are stored and are never shown again; a form that leaves one empty keeps it. Whatever a
 module says of a failure, wsctl takes them out of it before anyone reads it. If staff can choose the server that a module
@@ -220,7 +220,7 @@ runs them after those of wsctl, in the order in which the plugins load, and keep
 A module reads and writes them through `Tables.Database`, the database of wsctl: it reads with `read`, and changes in a
 `transaction`, which must do nothing else, as it runs again when it loses a race. Their changes are noted as those of
 wsctl's tables are, so that an answer that was made from them is made again once they change, and they are in every
-backup. A plugin that is switched off keeps its tables; **Forget** drops them.
+backup. A plugin that is switched off keeps its tables; only **Delete** under **Data of removed plugins** drops them.
 
 ## What it keeps of customers
 
@@ -351,10 +351,10 @@ wsctl tells a plugin after the operation is done, in a job that was ordered in i
   now, and do not conclude it from the order.
 
 A plugin that throws, fails with `Failure.unreachable` or takes longer than its two minutes is told again, up to eight
-times within about three hours. After that, or at once if it fails with `Failure.refused`, the job stands in **Reports →
-Failed work** with what the plugin said, where staff have it done again or do without. Mails, panels and payments do not
-wait for plugins, which have workers of their own. A plugin that is switched off hears nothing, and is not told later
-either.
+times within about three hours. After that, or at once if it fails with `Failure.refused`, the job stands in
+**Operations → Status → Failed work** with what the plugin said, where staff have it done again or do without. Mails,
+panels and payments do not wait for plugins, which have workers of their own. A plugin that is switched off hears
+nothing, and is not told later either.
 
 ## What a plugin may use
 

@@ -8,6 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Status, Facts, Moment } from "#components/Show";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
@@ -93,16 +94,17 @@ export const Article = Html.component({
           props: { title: name },
           view: (page) =>
             h.section.class("stack").children(
-              h.div
-                .class("row-apart")
-                .children(
-                  page.title(h.h1),
-                  readers === "everyone"
-                    ? h.a
-                        .attrs({ href: CustomerRoute.Article.href({ params: { id } }), rel: "external" })
-                        .children(own.look)
-                    : Status(h, "quiet", words.messages.vocabulary.readers[readers]),
-                ),
+              Head(h, {
+                title: page.title(h.h1),
+                state: readers !== "everyone" && Status(h, "quiet", words.messages.vocabulary.readers[readers]),
+                actions: [
+                  readers === "everyone" &&
+                    h.a
+                      .class("button")
+                      .attrs({ href: CustomerRoute.Article.href({ params: { id } }), rel: "external" })
+                      .children(own.look),
+                ],
+              }),
               h.div.class("beside").children(
                 Loaded(h, words, h.queries.categories, (categories) =>
                   EditForm(h, {

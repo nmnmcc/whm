@@ -226,10 +226,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       // What fails is said in a line, and known to programs by the code.
       yield* meddle(env, (sql) => sql`alter table incoming_mails rename to elsewhere`);
       const failed = yield* run(["work", "delete"], env);
-      assert.match(
-        failed.out,
-        /^delete {2}0 done, 1 failed, [^\n]+\n✗ delete: Something in wsctl went wrong\. [^\n]+\n$/,
-      );
+      assert.match(failed.out, /^delete {2}0 done, 1 failed, [^\n]+\n✗ delete: Error in wsctl; [^\n]+\n$/);
       assert.strictEqual(failed.code, 1);
 
       yield* meddle(

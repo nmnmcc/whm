@@ -68,8 +68,8 @@ export const entrance: Entrance = {
       key: "Schlüssel",
       confirm: "Code aus der App",
       turnOn: "Einschalten",
-      turnOff: "Entfernen",
-      question: "Authenticator-App entfernen",
+      turnOff: "Löschen",
+      question: "Authenticator-App löschen",
       consequence: "Bisherige Codes ungültig",
     },
     passkeys: {
@@ -83,8 +83,8 @@ export const entrance: Entrance = {
       nameHint: "Etwa „Arbeitslaptop“",
       add: "Neuer Passkey",
       added: "Passkey hinzugefügt",
-      remove: "Entfernen",
-      question: (name) => `Passkey ${name} entfernen`,
+      remove: "Löschen",
+      question: (name) => `Passkey ${name} löschen`,
       consequence: "Keine Anmeldung mehr damit",
     },
     codes: {

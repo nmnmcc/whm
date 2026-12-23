@@ -289,7 +289,7 @@ export const Talk = Html.component({
         }
         return form === "bill" && requester._tag === "Customer"
           ? {
-              title: texts.support.billing.title,
+              title: texts.titles.NewBillable,
               form: Billing(h, {
                 props: { ticketId: id, customerId: requester.id },
                 onEmit: { Billed: finished },

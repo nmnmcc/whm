@@ -6,6 +6,8 @@ import { Icon, type IconName } from "./Icon.ts";
 
 export type ViewLink<M> = {
   readonly label: string;
+  /** The language of its name, if that is not the one of the page. */
+  readonly lang?: string | undefined;
   /** How many there are, or how many wait. */
   readonly count?: string | undefined;
   /** What there is to know of it before it is opened. */
@@ -32,11 +34,11 @@ const drawn = <M>(h: Html.H<M>, look: string, label: string, views: ReadonlyArra
         return "href" in view
           ? h.a
               .key(view.label)
-              .attrs({ href: view.href, "aria-current": view.isCurrent ? "page" : undefined })
+              .attrs({ href: view.href, lang: view.lang, "aria-current": view.isCurrent ? "page" : undefined })
               .children(...inside)
           : h.button
               .key(view.label)
-              .attrs({ type: "button", "aria-pressed": `${view.isCurrent}` })
+              .attrs({ type: "button", lang: view.lang, "aria-pressed": `${view.isCurrent}` })
               .on("click", () => view.onPress)
               .children(...inside);
       }),

@@ -1,5 +1,8 @@
 /* What every page of the site has: the bar, the menus that open in front of it, and the end. */
 @layer pages {
+  html {
+    background: var(--surface);
+  }
   .site {
     display: flex;
     flex-direction: column;
@@ -15,8 +18,8 @@
     gap: var(--gap-s);
     block-size: var(--bar);
     padding-inline: var(--margin);
-    border-block-end: 1px solid var(--rule);
-    background: var(--paper);
+    border-block-end: 1px solid var(--ink);
+    background: var(--surface);
   }
   .top-brand {
     display: flex;
@@ -69,8 +72,8 @@
     inset: auto;
     margin: 0;
     padding: var(--gap-s) 0;
-    border: 1px solid var(--rule);
-    background: var(--paper);
+    border: 1px solid var(--ink);
+    background: var(--surface);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -106,7 +109,7 @@
     text-decoration: none;
   }
   .drawer-link:hover {
-    background: var(--soft);
+    background: var(--field);
   }
   .drawer-link[aria-current] {
     background: var(--inverse);
@@ -140,7 +143,7 @@
   .bottom {
     margin-block-start: auto;
     padding: var(--gap-l) var(--margin) var(--gap-xl);
-    border-block-start: 1px solid var(--rule);
+    border-block-start: 1px solid var(--ink);
     font: 400 var(--size-14) var(--face);
   }
 }
