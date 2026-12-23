@@ -8,7 +8,7 @@ import { HoldBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { OwedInvoice } from "#domain/Invoices";
+import type { Owed, OwedInvoice } from "#domain/Invoices";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { queries } from "../../Client.ts";
@@ -25,22 +25,38 @@ export class GetOwed extends UiHttpApi.QueryService<GetOwed>()("customer/GetOwed
 export const isLate = ({ today }: Pick<Wording, "today">, { dueOn }: Pick<OwedInvoice, "dueOn">): boolean =>
   CalendarDate.isBefore(dueOn, today);
 
+/** Nobody pays again while a payment is under way. */
+const isPayable = ({ hold }: OwedInvoice): boolean => hold !== "Payment";
+
 const payLink = <M>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
   { billing: { invoices } }: CustomerTexts,
-  { hold, id, number }: OwedInvoice,
-) =>
-  // Nobody pays again while a payment is under way.
-  hold !== "Payment" &&
-  h.strong(
-    h.a
-      .attrs({
-        href: CustomerRoute.Invoice.href({ params: { id } }),
-        "aria-label": common.about(invoices.pay, number ?? ""),
-      })
-      .children(invoices.pay),
+  invoice: OwedInvoice,
+) => {
+  const { id, number } = invoice;
+  return (
+    isPayable(invoice) &&
+    h.strong(
+      h.a
+        .attrs({
+          href: CustomerRoute.Invoice.href({ params: { id } }),
+          "aria-label": common.about(invoices.pay, number ?? ""),
+        })
+        .children(invoices.pay),
+    )
   );
+};
+
+/** The way to pay all at once, where there are several. */
+export const PayAll = <M>(
+  h: Html.H<M>,
+  { format }: Wording,
+  { billing: { invoice } }: CustomerTexts,
+  { balance, invoices }: Owed,
+) =>
+  Array.countBy(invoices, isPayable) > 1 &&
+  h.strong(h.a.attr("href", CustomerRoute.GatherInvoices.href()).children(invoice.payAmount(format.money(balance))));
 
 const numberLink = <M>(h: Html.H<M>, { id, number }: OwedInvoice) =>
   h.a

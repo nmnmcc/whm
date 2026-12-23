@@ -20,7 +20,7 @@ import { purchasesName } from "../../Purchases.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { areLate, GetOwed, OwedBrief, OwedTable } from "../billing/Owed.ts";
+import { areLate, GetOwed, OwedBrief, OwedTable, PayAll } from "../billing/Owed.ts";
 import { GetOutlook } from "../renewals/Queries.ts";
 import { RenewalTable } from "../renewals/RenewalTable.ts";
 import { OwnTable } from "../services/OwnTable.ts";
@@ -124,9 +124,15 @@ export const Overview = Html.component({
 
       const unpaid = () => {
         const { title } = texts.billing.owed;
+        const together =
+          visit.site.jointPayments &&
+          Option.match(AsyncResult.value(owed), {
+            onNone: () => null,
+            onSome: (open) => PayAll(h, words, texts, open),
+          });
         return Part(
           h,
-          { title, more: all(CustomerRoute.Invoices.href(), title) },
+          { title, more: h.div.class("row").children(together, all(CustomerRoute.Invoices.href(), title)) },
           Loaded(h, words, owed, ({ invoices }) =>
             isLate ? OwedTable(h, words, texts, invoices) : OwedBrief(h, words, texts, invoices),
           ),
