@@ -679,6 +679,7 @@ export const settings: Messages["settings"] = {
       help: "Where your company receives documents through Peppol, and from where they are sent.",
     },
   },
+  replyTimes: "Reply times",
   lookFile: {
     logo: {
       label: "Logo",

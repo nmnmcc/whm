@@ -23,6 +23,7 @@ import {
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import { GroupName, ServiceName } from "./Reference.ts";
+import { ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "./Translated.ts";
@@ -329,6 +330,12 @@ export const TicketEntry = Schema.Struct({
   status: TicketStatus,
   priority: Priority,
   lastReplyAt: Schema.DateTimeUtc,
+  /** Until when staff are to answer, if somebody waits for that. Whoever asked sees it if the operator lets them. */
+  dueAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** The name of who takes care of it. */
+  assignee: Schema.NullOr(Schema.String),
+  /** When it is closed unless somebody writes before. */
+  closesAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type TicketEntry = typeof TicketEntry.Type;
 
@@ -533,6 +540,8 @@ export const DepartmentChoice = Schema.Struct({
   name: TranslatedLine,
   description: TranslatedNotes,
   fields: Schema.Array(AskedField),
+  /** Within how many minutes of working time the first answer comes, if the operator says so. */
+  targets: Schema.NullOr(Schema.Struct(Struct.pick(ReplyTargets.fields, ["high", "medium", "low"]))),
 });
 
 export const DepartmentInput = Schema.Struct({

@@ -2,8 +2,9 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { CalendarEntry, type CalendarEventInput, ClockTime } from "#domain/Calendar";
+import { CalendarEntry, type CalendarEventInput } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
+import { ClockTime } from "#domain/ClockTime";
 import { NotFound } from "#domain/Errors";
 import * as Calendar from "#server/Calendar";
 import { inquiry, operation } from "#server/Operation";

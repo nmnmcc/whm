@@ -434,7 +434,13 @@ const lastReplyOf = Effect.fnUntraced(function* (ticketId: TicketId) {
       orderBy: { id: "desc" },
       columns: { id: true },
     });
-  const { id } = (yield* last({ ne: "staff" })) ?? (yield* asked(last("staff")));
+  // Where nobody has said anything yet, there is what staff noted as they opened the ticket.
+  const noted = read.query.ticketReplies.findFirst({
+    where: { ticketId },
+    orderBy: { id: "asc" },
+    columns: { id: true },
+  });
+  const { id } = (yield* last({ ne: "staff" })) ?? (yield* last("staff")) ?? (yield* asked(noted));
   return id;
 });
 
@@ -761,6 +767,14 @@ const abouts = {
   StaffTicket: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffHeldMail: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffAssignment: ({ ticketId }) => Effect.flatMap(lastReplyOf(ticketId), aboutTicketForStaff),
+  StaffReplyDue: Effect.fnUntraced(function* ({ dueAt, replyId }) {
+    const { facts, ticket } = yield* aboutTicketForStaff(replyId);
+    // The whole department is told, whoever takes care of the ticket.
+    return {
+      ticket: { ...ticket, assigneeId: null },
+      facts: ({ format }) => ({ ...facts(), dueBy: format.instantWithZone(dueAt) }),
+    };
+  }),
   StaffTicketRule: Effect.fnUntraced(function* ({ rule, ticketId }) {
     const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
     // The whole department is told, whoever takes care of the ticket.

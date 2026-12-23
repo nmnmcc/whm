@@ -418,6 +418,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffReplyDue: {
+      subject: "回复期限 {{dueBy}}：{{subject}}",
+      body: paragraphs(
+        "工单 {{ticket}} 须在 {{dueBy}} 前回复。等待回复的消息来自 {{customer}}：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "动态：{{subject}}",
       body: paragraphs("{{actor}} 更新了您关注的工单 {{ticket}}：", "{{event}}", "{{message}}", "{{link}}"),

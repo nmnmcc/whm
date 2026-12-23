@@ -447,6 +447,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffReplyDue: {
+      subject: "回答期限 {{dueBy}}：{{subject}}",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} の回答期限は {{dueBy}} です。回答をお待ちいただいている {{customer}} 様からのメッセージは次のとおりです。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "更新：{{subject}}",
       body: paragraphs(

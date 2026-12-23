@@ -212,7 +212,7 @@ export const vocabulary: Messages["vocabulary"] = {
     end_of_period: "Zum Ende der Laufzeit",
   },
   queueKind: {
-    Ticket: "Ticket",
+    Ticket: "Anfrage",
     Order: "Zu prüfende Bestellung",
     Service: "Einzurichtender Dienst",
     Cancellation: "Kündigung",

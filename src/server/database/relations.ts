@@ -389,6 +389,10 @@ export const relations = defineRelations(schema, (r) => ({
     state: r.one.ticketStatuses({ from: r.tickets.status, to: r.ticketStatuses.id, optional: false }),
     plans: r.many.ticketPlans(),
     runs: r.many.ticketRuleRuns(),
+    waits: r.many.ticketWaits({
+      from: r.tickets.id.through(r.ticketReplies.ticketId),
+      to: r.ticketWaits.replyId.through(r.ticketReplies.id),
+    }),
   },
   ticketDrafts: {
     ticket: r.one.tickets({ from: r.ticketDrafts.ticketId, to: r.tickets.id, optional: false }),

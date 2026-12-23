@@ -9,6 +9,7 @@ import * as Drafts from "../Drafts.ts";
 import * as Filing from "../Filing.ts";
 import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
+import * as ReplyTimes from "../ReplyTimes.ts";
 import * as Support from "../Support.ts";
 import * as TicketBills from "../TicketBills.ts";
 import * as TicketFields from "../TicketFields.ts";
@@ -45,6 +46,7 @@ export const GuestTicketsLive = HttpApiBuilder.group(Api, "guestTickets", (handl
       Effect.flatMap(CurrentVisitor, ({ customer }) =>
         inquiry(Support.departmentChoices(Predicate.isNull(customer) ? "guest" : "customer")),
       ),
+    hours: () => inquiry(ReplyTimes.hours),
     open: ({ payload }) => Effect.flatMap(uploadsOf(payload), (uploads) => Support.openAsGuest(payload.input, uploads)),
     get: ({ params, query }) => inquiry(Support.asGuest(query.key)(Support.view(params.number))),
     reply: ({ params, payload, query }) =>
@@ -113,6 +115,8 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     addDepartment: ({ payload }) => operation(Support.addDepartment(payload)),
     editDepartment: ({ params, payload }) => operation(Support.editDepartment(params.id, payload)),
     removeDepartment: ({ params, query }) => operation(Support.removeDepartment(params.id, query)),
+    replyTimes: () => inquiry(ReplyTimes.view),
+    setReplyTimes: ({ payload }) => operation(ReplyTimes.save(payload)),
     colleagues: () => inquiry(Support.colleagueList),
     statuses: () => inquiry(TicketStatuses.list),
     addStatus: ({ payload }) => operation(TicketStatuses.add(payload)),

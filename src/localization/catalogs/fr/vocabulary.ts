@@ -213,7 +213,7 @@ export const vocabulary: Messages["vocabulary"] = {
     end_of_period: "À l’échéance",
   },
   queueKind: {
-    Ticket: "Ticket",
+    Ticket: "Demande",
     Order: "Commande à vérifier",
     Service: "Service à mettre en place",
     Cancellation: "Demande de résiliation",

@@ -676,6 +676,7 @@ export const settings: Messages["settings"] = {
       help: "貴社が Peppol で書類を受け取り、また送信する際の ID です。",
     },
   },
+  replyTimes: "回答時間",
   lookFile: {
     logo: {
       label: "ロゴ",

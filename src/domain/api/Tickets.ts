@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import { AttachmentId, TicketReplyId } from "../Ids.ts";
 import { Page } from "../Page.ts";
+import { SupportHours } from "../ReplyTimes.ts";
 import {
   CopiesInput,
   DepartmentChoice,
@@ -97,6 +98,8 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
   .add(
     /** The departments that whoever asks can write to, be it a customer or a guest. */
     HttpApiEndpoint.get("departments", "/departments", { success: Schema.Array(DepartmentChoice), error }),
+    /** When somebody is there to answer, on which clocks, and the rest days to come. It is null if the operator does not say. */
+    HttpApiEndpoint.get("hours", "/support-hours", { success: Schema.NullOr(SupportHours), error }),
     /** Opens a ticket for somebody who has no account. The answer has the key that opens it again. */
     HttpApiEndpoint.post("open", "/guest-tickets", {
       payload: withFiles(GuestTicketInput),

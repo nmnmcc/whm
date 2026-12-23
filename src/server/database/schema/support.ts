@@ -35,6 +35,7 @@ import type {
   NetworkIssueId,
   PictureId,
   ProductId,
+  ReplyReminderId,
   ServerId,
   ServiceId,
   TicketId,
@@ -44,6 +45,7 @@ import type {
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { PictureType } from "#domain/Pictures";
+import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import type { TicketNumber } from "#domain/Support";
 import { Email, Tag } from "#domain/Text";
@@ -64,6 +66,7 @@ import {
   TicketSource,
   TicketMeaning,
 } from "#domain/Vocabulary";
+import { RestDays, WorkWeek } from "#domain/WorkTime";
 
 import { address, bytes, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
@@ -97,6 +100,8 @@ export const departments = snakeCase.table(
     confirms: boolean().notNull().default(true),
     closedBy: closers().notNull().default("requester"),
     asksOpinion: boolean().notNull().default(false),
+    /** Within which time its tickets are answered, where that is not as for all. */
+    targets: json(ReplyTargets).notNull().default(noTargets),
     position: integer().notNull().default(0),
   },
   (t) => [
@@ -527,6 +532,81 @@ export const ticketPlans = snakeCase.table(
     settingHasValue("ticket_plans", t),
     index().on(t.fieldId),
   ],
+);
+
+/** Within which time staff answer, and when they are there, in one row once the operator has said so. */
+export const replyTimes = snakeCase.table(
+  "reply_times",
+  {
+    /** There is only one. */
+    id: boolean().primaryKey().default(true),
+    week: json(WorkWeek).notNull(),
+    restDays: json(RestDays).notNull(),
+    targets: json(ReplyTargets).notNull(),
+    showsTargets: boolean().notNull(),
+    showsHours: boolean().notNull(),
+  },
+  (t) => [check("reply_times_one", sql`${t.id}`)],
+);
+
+/** Who is reminded of an answer, and how many minutes of working time after it was due. */
+export const replyReminders = snakeCase.table(
+  "reply_reminders",
+  {
+    id: id<ReplyReminderId>(),
+    minutes: integer().notNull(),
+    /** Whether everybody in the department is reminded, and not who takes care of the ticket or one person. */
+    isForAll: boolean().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    unique("reply_reminders_once").on(t.minutes, t.isForAll, t.adminId).nullsNotDistinct(),
+    check("reply_reminders_reader", sql`not ${t.isForAll} or ${t.adminId} is null`),
+    index().on(t.adminId),
+  ],
+);
+
+/**
+ * That somebody waited for an answer, known by the first message that was not answered then. It moves along with that
+ * message when tickets are merged or split.
+ */
+export const ticketWaits = snakeCase.table(
+  "ticket_waits",
+  {
+    replyId: uuid()
+      .$type<TicketReplyId>()
+      .primaryKey()
+      .references(() => ticketReplies.id, { onDelete: "cascade" }),
+    /** Whether nobody had answered in the ticket before. */
+    isFirst: boolean().notNull(),
+    /** How urgent it was when it was settled until when an answer is due. */
+    priority: priority().notNull(),
+    dueAt: instant(),
+    answeredAt: instant(),
+  },
+  (t) => [
+    index("ticket_waits_open")
+      .on(t.dueAt)
+      .where(sql`${t.answeredAt} is null`),
+  ],
+);
+
+/** Of which answers somebody was reminded. */
+export const ticketReminders = snakeCase.table(
+  "ticket_reminders",
+  {
+    replyId: uuid()
+      .$type<TicketReplyId>()
+      .notNull()
+      .references(() => ticketWaits.replyId, { onDelete: "cascade" }),
+    reminderId: uuid()
+      .$type<ReplyReminderId>()
+      .notNull()
+      .references(() => replyReminders.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.replyId, t.reminderId] }), index().on(t.reminderId)],
 );
 
 /** An answer staff can insert. */

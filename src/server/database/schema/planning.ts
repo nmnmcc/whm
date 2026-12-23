@@ -14,7 +14,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import { type ClockTime, Repetition } from "#domain/Calendar";
+import { Repetition } from "#domain/Calendar";
+import type { ClockTime } from "#domain/ClockTime";
 import type {
   AdminId,
   BoardNoteId,

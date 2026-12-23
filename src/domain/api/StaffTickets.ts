@@ -21,6 +21,7 @@ import {
 } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
+import { ReplyTimesInput, ReplyTimesView } from "../ReplyTimes.ts";
 import {
   Admission,
   CannedReplyInput,
@@ -264,6 +265,16 @@ export class DeskApi extends HttpApiGroup.make("desk")
       query: { successor: Schema.optionalKey(DepartmentId) },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
+    /** Within which time tickets are answered, when somebody is there, who is reminded, and how many answers were in time. */
+    HttpApiEndpoint.get("replyTimes", "/reply-times", { success: ReplyTimesView, error }),
+    /**
+     * Says all of that anew. When an answer to somebody who waits already is due stays as it is. For a department that
+     * is not named, the same holds as for all.
+     */
+    HttpApiEndpoint.put("setReplyTimes", "/reply-times", { payload: ReplyTimesInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** The administrators who can work on tickets, and the departments of each. */
     HttpApiEndpoint.get("colleagues", "/colleagues", { success: Schema.Array(ColleagueView), error }),
     /** The statuses that a ticket can have. */

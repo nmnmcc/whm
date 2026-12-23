@@ -442,6 +442,8 @@ export interface Messages {
     readonly section: Names<Section>;
     readonly setting: Readonly<Record<RuleName, Explained>>;
     /** The files that make the look. */
+    /** What the log calls the hours of the staff and the times within which they answer. */
+    readonly replyTimes: string;
     readonly lookFile: Readonly<Record<LookFileKind, Explained>>;
   };
   readonly modules: ModuleWords;

@@ -137,6 +137,10 @@ export type InvoiceItemId = typeof InvoiceItemId.Type;
 export const MailAccountId = id().pipe(Schema.brand("MailAccountId"));
 export type MailAccountId = typeof MailAccountId.Type;
 
+/** When somebody is reminded that an answer is due. */
+export const ReplyReminderId = id().pipe(Schema.brand("ReplyReminderId"));
+export type ReplyReminderId = typeof ReplyReminderId.Type;
+
 export const MailFilterId = id().pipe(Schema.brand("MailFilterId"));
 export type MailFilterId = typeof MailFilterId.Type;
 

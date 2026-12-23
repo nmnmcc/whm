@@ -41,6 +41,7 @@ import { folded, matching, searchable } from "./database/Search.ts";
 import * as Filing from "./Filing.ts";
 import * as Logs from "./Logs.ts";
 import { asked, audit, Office, officeWording, operation } from "./Operation.ts";
+import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Search from "./Search.ts";
 import * as Several from "./Several.ts";
 import { self } from "./Staff.ts";
@@ -115,6 +116,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       customerId: tickets.customerId,
       text: searchable.ticket(tickets),
       since: settings.keepPlaceInQueue ? tickets.queuedAt : tickets.lastReplyAt,
+      at: ReplyTimes.dueOf(tickets),
       assigneeId: tickets.assigneeId,
     },
     Order: {

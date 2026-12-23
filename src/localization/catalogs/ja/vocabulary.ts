@@ -195,7 +195,7 @@ export const vocabulary: Messages["vocabulary"] = {
     end_of_period: "期間満了時",
   },
   queueKind: {
-    Ticket: "チケット",
+    Ticket: "お問い合わせ",
     Order: "確認待ちの注文",
     Service: "設定待ちのサービス",
     Cancellation: "解約申請",

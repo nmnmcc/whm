@@ -184,6 +184,8 @@ export const Message = Schema.TaggedUnion({
     customerId: CustomerId,
     changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
   },
+  /** Somebody waits for an answer that is due soon, or was. */
+  StaffReplyDue: { replyId: TicketReplyId, dueAt: Schema.DateTimeUtc },
   /** A rule of the operator has found a ticket that is left waiting. */
   StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
   /** Something has happened to a ticket that the reader watches. The message is named if one was written. */
@@ -248,6 +250,7 @@ export const noticeOf = {
   StaffQuoteAnswered: "orders",
   StaffProfileChanged: "customers",
   StaffHeldMail: "tickets",
+  StaffReplyDue: "tickets",
   StaffFailure: "failures",
   StaffTodo: "todos",
   StaffSummary: "summary",
@@ -332,6 +335,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffCancellation: "staff",
   StaffQuoteAnswered: "staff",
   StaffProfileChanged: "staff",
+  StaffReplyDue: "staff",
   StaffTicketRule: "staff",
   StaffTicketNews: "staff",
   StaffMention: "staff",

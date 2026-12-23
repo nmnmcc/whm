@@ -445,6 +445,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffReplyDue: {
+      subject: "Resposta até {{dueBy}}: {{subject}}",
+      body: paragraphs(
+        "O chamado {{ticket}} deve ser respondido até {{dueBy}}. A mensagem que espera resposta, de {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "Novidade: {{subject}}",
       body: paragraphs(

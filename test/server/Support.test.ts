@@ -371,7 +371,10 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         inquiry(Support.departmentChoices("guest")),
         inquiry(Support.departmentChoices("customer")),
       ]);
-      assert.deepStrictEqual(choices, [[], [{ id: desk, name: { en: "Desk" }, description: {}, fields: [] }]]);
+      assert.deepStrictEqual(choices, [
+        [],
+        [{ id: desk, name: { en: "Desk" }, description: {}, fields: [], targets: null }],
+      ]);
     }),
   );
 

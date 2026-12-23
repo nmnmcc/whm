@@ -21,7 +21,7 @@ see the ticket.
 ## In which order they stand
 
 Under **Support → Tickets**, the tickets that wait for staff begin with those that are pinned. Then come your own, and then all
-others, with whoever has waited longest at the top. Somebody who writes again does not lose their place: what counts is the
+others, with the answer that is [due](#when-an-answer-is-due) first at the top, and where none is due whoever has waited longest. Somebody who writes again does not lose their place: what counts is the
 first message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
 **Setup → Support**. Open tickets that do not wait for staff stand in the same order, but with the latest message
 first. The list renews itself while it is open.
@@ -232,6 +232,28 @@ wsctl sets four statuses by itself: **Open** for a new ticket, **Customer-Reply*
 If you remove a status, you choose the one that takes its place: at tickets, in rules, in what is planned and in the conditions
 of [notifications](notifications.md#conditions). The same goes for a department.
 
+## When an answer is due
+
+You can say within which time your staff answer. In the API, all of this is one record, `PUT /api/staff/reply-times`:
+
+- the **hours** in which somebody is there on each day of the week, and the **rest days** with a name each, on which nobody is
+  there or only for some hours. They are on the clocks of your time zone, also when these are changed for summer. Until you say
+  something else, somebody is always there.
+- the **times**, in minutes of these hours: one for the first answer in a ticket of high, medium and low priority, and one for each
+  answer after that. A department can have others. Without a time, no answer is due.
+- the **reminders**: how long before or after an answer is due somebody gets a mail about it. That is whoever takes care of
+  the ticket, or the whole department if nobody does; always the whole department; or one person, such as whoever leads the team.
+- whether customers see until when they get an answer, and whether customers and visitors see your hours.
+
+An answer within four hours, asked for on a Friday an hour before you close, is due on Monday three hours after you open.
+The time runs from the first message that nobody has answered, and a note of your staff is no answer. What was promised stays: other
+hours, other times or another department change nothing for somebody who waits already. Only another priority does,
+from the moment at which they wrote. While a ticket is put off, or waits for the customer, nothing is due in it.
+
+The same record says how many answers were due in the last 30 days and how many of them came in time, for each department and for all.
+Somebody who still waits after an answer was due counts as one that came too late. A ticket that was closed without an answer
+does not count.
+
 ## Tickets left waiting
 
 Under **Setup → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule can look at the
@@ -264,7 +286,7 @@ done, what was dropped, and what has failed and why.
 
 A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
 that says so, with the way back: any answer opens it again. **Close silent tickets** under **Setup → Support** says after how
-many hours. Without it, nothing closes by itself.
+many hours. Without it, nothing closes by itself. The ticket says when that is, to your staff and to whoever asked.
 
 ## Numbers
 

@@ -15,13 +15,15 @@ import {
 } from "#domain/Automation";
 import { Refused } from "#domain/Errors";
 import type { AdminId, DepartmentId, TicketId, TicketPlanId, TicketRuleId } from "#domain/Ids";
+import { ReminderReader } from "#domain/ReplyTimes";
 
 import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { changing } from "./Filing.ts";
-import { mail, mailAdmin } from "./Jobs.ts";
-import { asked, audit, first, known, Office, office, onItsOwn, operation } from "./Operation.ts";
+import { mail, mailAdmin, mailStaff } from "./Jobs.ts";
+import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation } from "./Operation.ts";
+import * as ReplyTimes from "./ReplyTimes.ts";
 import {
   actionColumns,
   actionOf,
@@ -264,6 +266,29 @@ const closeSilent = Effect.gen(function* () {
   yield* Effect.forEach(found, ({ id }) => alone(operation(close(id)), "closing"), { discard: true });
 });
 
+/** Reminds whoever the operator has named of an answer, unless it was given in the meantime. */
+const remind = ({ reader, reminderId, replyId, ticketId }: ReplyTimes.Unreminded) =>
+  locking(
+    ticketId,
+    Effect.fnUntraced(function* ({ assigneeId }) {
+      const still = Array.findFirst(yield* ReplyTimes.unreminded(replyId), (each) => each.reminderId === reminderId);
+      if (Option.isNone(still)) return;
+      yield* ReplyTimes.remember(still.value);
+      const message = { _tag: "StaffReplyDue", replyId, dueAt: still.value.dueAt } as const;
+      yield* ReminderReader.match(reader, {
+        Admin: ({ adminId }) => mailAdmin(adminId, message),
+        Department: () => mailStaff(message),
+        Assignee: () =>
+          Predicate.isNull(assigneeId) ? mailStaff(message) : tellAssignee(ticketId, assigneeId, message),
+      });
+    }),
+  );
+
+const remindOfAnswers = Effect.gen(function* () {
+  const due = yield* inquiry(ReplyTimes.unreminded());
+  yield* Effect.forEach(due, (each) => alone(operation(remind(each)), "reminding of an answer"), { discard: true });
+});
+
 /** Plans something for a ticket. */
 export const plan = Effect.fn("Automation.plan")(function* (id: TicketId, { does, due, limit }: TicketPlanInput) {
   const writer = yield* Writer;
@@ -407,6 +432,7 @@ const doDue = Effect.gen(function* () {
 const parts = [
   ["what is planned", Effect.andThen(dropPointless, doDue)],
   ["the rules", followRules],
+  ["what is to be answered", remindOfAnswers],
   ["closing", closeSilent],
 ] as const;
 

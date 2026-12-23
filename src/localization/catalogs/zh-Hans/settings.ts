@@ -589,6 +589,7 @@ export const settings: Messages["settings"] = {
       help: "贵公司通过 Peppol 接收单据并发送单据所用的标识。",
     },
   },
+  replyTimes: "回复时限",
   lookFile: {
     logo: {
       label: "徽标",
