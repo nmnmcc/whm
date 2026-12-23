@@ -156,7 +156,7 @@ export const logs = {
       notice: "Send expiry notices for domains",
       renew: "Order paid renewals of domains again",
       findings: "Report differences found at registrars",
-      look: "Look at hosted domains",
+      look: "Look at domains",
       rest: "Mark inactive customers",
       tax_ids: "Check tax numbers again",
       usage: "Ask servers for the usage of their services",

@@ -1,7 +1,7 @@
 /** What was asked for, or why it is not there. */
 import { LinkButton } from "@nmnmcc/material/Button";
 import { LoadingIndicator } from "@nmnmcc/material/LoadingIndicator";
-import { Option, Schema } from "effect";
+import { Option, Schema, type Scope } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { type Component, Router, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,6 +10,7 @@ import { Forbidden, NotFound } from "#domain/Errors";
 import type { SharedMessages } from "#localization/Messages";
 
 import { explain, type Failure } from "./Failure.ts";
+import { Missing } from "./Missing.ts";
 import { Page } from "./Page.ts";
 import { Wrong } from "./Submission.ts";
 import { catalog, type Wording } from "./Words.ts";
@@ -99,13 +100,16 @@ export const arriving =
   ({ _tag }: Component.Lazy.Result) =>
     StandIn(h, { props: { address, hasFailed: _tag === "Failure", messages } });
 
+/** What the pages need that may stand there instead. */
+type Needs = Component.Requirements<typeof Missing> | Scope.Scope;
+
 /** A page of its own. One that does not exist says so, and so does its title. */
-export const LoadedPage = <M, A, C extends View.Content<M, any>>(
+export const LoadedPage = <M, A, R>(
   h: Html.H<M>,
   words: Wording,
   result: AsyncResult.AsyncResult<A, Failure>,
-  view: (value: A) => C,
-) => {
+  view: (value: A) => View.Content<M, R>,
+): View.Content<M, R | Needs> => {
   const { common } = words.messages;
   return AsyncResult.match(result, {
     onInitial: () =>
@@ -117,17 +121,13 @@ export const LoadedPage = <M, A, C extends View.Content<M, any>>(
       const before = remaining(failure);
       if (Option.isSome(before)) return view(before.value);
       const error = AsyncResult.error(failure);
-      const { text, title } = Option.exists(error, isMissing)
-        ? common.missingPage
-        : {
-            title: common.failure.title,
-            text: Option.match(error, {
-              onNone: () => common.failure.broken,
-              onSome: (known) => explain(known, words),
-            }),
-          };
+      if (Option.exists(error, isMissing)) return Missing(h, {});
+      const text = Option.match(error, {
+        onNone: () => common.failure.broken,
+        onSome: (known) => explain(known, words),
+      });
       return Page(h, {
-        props: { title, isPrivate: true },
+        props: { title: common.failure.title, isPrivate: true },
         view: (page) => h.section.class("stack").children(page.title(h.h1), h.p(text)),
       });
     },

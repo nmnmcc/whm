@@ -207,6 +207,7 @@ export const PriceChange = Html.component({
                   Table(h, words, {
                     rows: prices,
                     key: ({ now }) => `${now.amount}`,
+                    empty: { add: null },
                     columns: [
                       { name: own.now, cell: ({ now }) => format.money(now) },
                       { name: own.next, cell: ({ next }) => format.money(next) },

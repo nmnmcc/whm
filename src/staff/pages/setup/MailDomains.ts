@@ -82,6 +82,7 @@ export const MailDomains = Html.component({
               Table(h, words, {
                 rows: domains,
                 key: ({ domain }) => domain,
+                empty: { add: null },
                 columns: [
                   { name: own.domain, cell: ({ domain }) => words.format.host(domain) },
                   { name: own.attempts, isNumber: true, cell: ({ attempts }) => words.format.number(attempts) },

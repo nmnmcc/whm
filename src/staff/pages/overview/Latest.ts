@@ -246,7 +246,7 @@ export const ServerUse = Html.component({
           Table(h, words, {
             rows: servers,
             key: ({ id }) => id,
-            empty: texts.overview.noServers,
+            empty: { text: texts.overview.noServers, add: null },
             columns: [
               {
                 name: texts.setup.name,

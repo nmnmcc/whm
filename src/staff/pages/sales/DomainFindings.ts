@@ -62,7 +62,7 @@ export const DomainFindings = Html.component({
                 Table(h, words, {
                   rows: findings.entries,
                   key: ({ id }) => id,
-                  empty: own.none,
+                  empty: { text: own.none, add: null },
                   columns: [
                     { name: titles.Domain, cell: (finding) => DomainLink(h, words, visit, finding.domain) },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },

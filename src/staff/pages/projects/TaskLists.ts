@@ -90,14 +90,15 @@ export const TaskLists = Html.component({
         );
       };
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.TaskLists.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.TaskLists },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.TaskLists.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.p(own.intro),
             Loaded(h, words, h.queries.lists, (lists) =>
               h.div.class("stack").children(
@@ -124,7 +125,7 @@ export const TaskLists = Html.component({
                 Table(h, words, {
                   rows: lists,
                   key: ({ id }) => id,
-                  empty: own.empty,
+                  empty: { text: own.empty, add: null },
                   columns: [
                     {
                       name: own.name,

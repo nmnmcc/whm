@@ -102,7 +102,10 @@ export const Home = Html.component({
             Brief(h, words, services, {
               title: titles.Services,
               all: { label: own.allServices, href: CustomerRoute.Services.href() },
-              empty: own.noServices,
+              empty: {
+                text: texts.services.list.empty,
+                add: may("orders") ? { label: texts.services.list.order, href: CustomerRoute.Store.href() } : null,
+              },
               what: ({ domain, id, product }) =>
                 h.div(
                   h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(words.translate(product)),
@@ -114,7 +117,10 @@ export const Home = Html.component({
             Brief(h, words, tickets, {
               title: titles.Tickets,
               all: { label: own.allTickets, href: CustomerRoute.Tickets.href() },
-              empty: own.noTickets,
+              empty: {
+                text: texts.support.tickets.empty,
+                add: { label: titles.NewTicket, href: CustomerRoute.NewTicket.href() },
+              },
               what: ({ lastReplyAt, number, subject }) =>
                 h.div(
                   h.a.attr("href", CustomerRoute.Ticket.href({ params: { number } })).children(subject),
@@ -128,7 +134,7 @@ export const Home = Html.component({
         Brief(h, words, news, {
           title: titles.News,
           all: { label: texts.content.news.all, href: CustomerRoute.News.href() },
-          empty: texts.content.news.empty,
+          empty: { text: texts.content.news.empty, add: null },
           what: ({ id, title }) =>
             h.a
               .attrs({

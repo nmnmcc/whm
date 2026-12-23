@@ -3,17 +3,19 @@
  * it.
  */
 import { NodeServices } from "@effect/platform-node";
-import { Cause, Config, Context, Effect, FileSystem, Layer, Schedule, Stream } from "effect";
+import { Cause, Config, Context, Effect, FileSystem, Layer, Redacted, Schedule, Stream } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 
-import { password } from "#demo/Browser";
-import { furnish, staffEmail } from "#demo/Sample";
+import { type Browser, open, password, signIn } from "#demo/Browser";
+import { furnish, placeHosting, staffEmail } from "#demo/Sample";
+import { HostName } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as TestDatabase from "../support/database.ts";
 import { build, freePort, release } from "../support/program.ts";
+import { Whm } from "../support/whm.ts";
 
 /**
  * A dispute about the first payment of the sample. Only a payment provider tells of one, which the sample has none of, so
@@ -50,8 +52,27 @@ const quiet = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   // The rules that are not in the row have their usual value.
   yield* sql`insert into settings (key, value)
-    values ('settings', '{"askForReleases":false,"watchServers":false,"lookAtHostedDomains":false,"ratesDaily":false}')
+    values ('settings', '{"askForReleases":false,"watchServers":false,"lookAtDomains":false,"ratesDaily":false}')
     on conflict (key) do update set value = settings.value || excluded.value`;
+});
+
+/** Has the panel of the sample answer on this machine, with a certificate that staff have looked at. */
+const answered = Effect.fnUntraced(function* ({ staff: { setup } }: Browser, place: Whm["Service"]) {
+  yield* Effect.forEach(
+    yield* setup.servers(),
+    Effect.fnUntraced(function* (server) {
+      const params = { id: server.id };
+      const secret = Redacted.make("a token");
+      const hostname = HostName.make(place.hostname);
+      yield* setup.editServer({
+        params,
+        payload: { ...server, hostname, port: place.port, verified: false, secret },
+      });
+      const { trouble } = yield* setup.serverConnection({ params });
+      const certificate = trouble?.certificate ?? null;
+      if (certificate !== null) yield* setup.trustCertificate({ params, payload: { certificate } });
+    }),
+  );
 });
 
 /** Does something with the database of the installation, which has its name only once it is made. */
@@ -119,6 +140,10 @@ export class Installation extends Context.Service<
       yield* client.get(`${url}/healthz`).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));
       const letters = yield* within(name, furnish(url));
       yield* within(name, disputed);
+      const office = yield* open(url);
+      yield* signIn(office, "staff", staffEmail);
+      yield* answered(office, yield* Whm);
+      yield* placeHosting(office);
       const encoder = new TextEncoder();
       yield* Effect.forEach(letters, (letter) =>
         finished(program(directory, ["receive"], env, { stdin: Stream.succeed(encoder.encode(letter)) })),
@@ -132,5 +157,5 @@ export class Installation extends Context.Service<
         );
       return Installation.of({ url, recover });
     }),
-  ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying]));
+  ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying, Whm.layer]));
 }

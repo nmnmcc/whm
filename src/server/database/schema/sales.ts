@@ -614,20 +614,34 @@ export const domainFindings = snakeCase.table(
   ],
 );
 
-/** What was seen of the domain of a hosting service when it was looked at last. */
-export const hostedLooks = snakeCase.table("hosted_looks", {
-  serviceId: uuid()
-    .$type<ServiceId>()
-    .primaryKey()
-    .references(() => services.id, { onDelete: "cascade" }),
-  /** The name that was looked at. The service may have another one since. */
-  domain: text().$type<HostName>().notNull(),
+/** What was seen of the name of a domain or of a hosting service when it was looked at last. */
+export const looks = snakeCase.table("looks", {
+  name: text().$type<HostName>().primaryKey(),
   checkedAt: instant().notNull(),
   addresses: json(Schema.Array(Schema.String)).notNull(),
-  leading: leading().notNull(),
+  /** Nothing if nobody could tell. */
+  nameservers: json(Schema.Array(HostName)),
   certificate: json(Certificate).notNull(),
   certificateState: certificateState().notNull(),
 });
+
+/** Whether the name of a hosting service led to its server when it was looked at last. */
+export const hostedLooks = snakeCase.table(
+  "hosted_looks",
+  {
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .primaryKey()
+      .references(() => services.id, { onDelete: "cascade" }),
+    /** The name that was looked at. The service may have another one since. */
+    domain: text()
+      .$type<HostName>()
+      .notNull()
+      .references(() => looks.name, { onDelete: "cascade" }),
+    leading: leading().notNull(),
+  },
+  (t) => [index().on(t.domain)],
+);
 
 /**
  * Names for which registries want more than for others, with what a registrar

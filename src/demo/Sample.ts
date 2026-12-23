@@ -1468,3 +1468,43 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.logs.orderDaily({ payload: { tasks: ["look"] } });
   return lettersAbout(ticket.number);
 });
+
+/**
+ * Has the panel in Tokyo set up all hosting from now on, and Lena's website be there already. The sample leaves that out,
+ * as only some who fill an installation with it have a panel that answers.
+ */
+export const placeHosting = Effect.fn("Sample.placeHosting")(function* ({
+  staff: { catalog, setup, staffServices },
+}: Browser) {
+  const hosting = Array.filter(yield* catalog.products(), ({ kind }) => kind === "hosting");
+  yield* Effect.forEach(hosting, ({ id, place }) =>
+    Effect.gen(function* () {
+      const params = { id };
+      const before = yield* catalog.product({ params });
+      const settings = {
+        package: place?.slug ?? "",
+        dedicatedIp: false,
+        reseller: false,
+        resellerAccounts: null,
+        resellerDiskGigabytes: null,
+        resellerTrafficGigabytes: null,
+        oversell: false,
+        keepDns: false,
+      };
+      const delivery = { _tag: "Account", plan: { name: "cpanel", settings }, serverGroup: "shared" } as const;
+      yield* catalog.editProduct({ params, payload: { ...before, delivery } });
+    }),
+  );
+  const [server] = yield* setup.servers();
+  const { entries } = yield* staffServices.list({ query: { search: "toechter.example", status: "active" } });
+  yield* Effect.forEach(entries, ({ id }) =>
+    Effect.gen(function* () {
+      const params = { id };
+      const { billing: _, ...service } = yield* staffServices.get({ params });
+      // Its add-on has the same domain, and is not at the panel.
+      if (service.parent !== null) return;
+      const place = { serverId: server?.id ?? null, username: "toechter" };
+      yield* staffServices.edit({ params, payload: { ...service, ...place, firstAmount: service.first.amount } });
+    }),
+  );
+});

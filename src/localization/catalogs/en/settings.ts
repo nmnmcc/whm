@@ -626,9 +626,9 @@ export const settings: Messages["settings"] = {
       label: "Look at servers every minute",
       help: "Whether they answer, and what their status address tells, as each is set up under Servers. Without it, no server is asked.",
     },
-    lookAtHostedDomains: {
-      label: "Look at hosted domains every day",
-      help: "Where their names lead, and which certificate their websites show. Without it, nothing is asked, and what was seen before stays.",
+    lookAtDomains: {
+      label: "Look at domains every day",
+      help: "Where the names of hosting services and of registered domains lead, which name servers they have, and which certificate their websites show. Without it, nothing is asked, and what was seen before stays.",
     },
     bookAccounts: {
       label: "Accounts of the books",

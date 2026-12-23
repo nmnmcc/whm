@@ -78,7 +78,7 @@ export const Products = Html.component({
                             ),
                             ProductTable(h, words, texts, rows, {
                               seesServices: visit.sees("Services"),
-                              empty: own.empty,
+                              empty: { text: own.empty, add: null },
                             }),
                           );
                       }),

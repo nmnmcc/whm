@@ -92,6 +92,7 @@ export const Numbers = Html.component({
                 Table(h, words, {
                   rows: numbers,
                   key: ({ document }) => document,
+                  empty: { add: null },
                   columns: [
                     { name: own.document, cell: ({ document }) => vocabulary.documentKind[document] },
                     { name: own.next, cell: ({ written }) => written },

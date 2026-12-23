@@ -196,7 +196,7 @@ export const Campaign = Html.component({
                 Table(h, words, {
                   rows: page.entries,
                   key: (receipt) => receipt.id,
-                  empty: own.nobody,
+                  empty: { text: own.nobody, add: null },
                   columns: [
                     {
                       name: own.customer,

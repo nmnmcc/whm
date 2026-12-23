@@ -27,8 +27,8 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 16. sends the notices about domains that expire or have expired,
 17. orders renewals of domains again that were paid and did not happen,
 18. tells staff where registrars knew something else of domains,
-19. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
-    **Look at hosted domains every day** in **Setup → Automation** is off,
+19. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+    certificates their websites show, unless **Look at domains every day** in **Setup → Automation** is off,
 20. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
 21. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
 22. asks each server what its running services [use](integrations.md#panels), if **Look at servers every minute** in

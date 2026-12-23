@@ -36,6 +36,7 @@ export const domains: CustomerTexts["domains"] = {
       `網域會自動續費：${years}的費用為 ${amount}，應於 ${day}支付。`,
     premium: "註冊局對此網域收取較高的費用，須按其專屬價格逐年續約。",
     isOff: "網域不會續費。到期後，其他人可以註冊它。",
+    from: (day) => `您可以從${day}起自行續費。`,
     turnOn: "自動續費",
     turnOff: "不再續費",
     question: (name: string) => `要讓 ${name} 到期嗎？`,
@@ -71,6 +72,9 @@ export const domains: CustomerTexts["domains"] = {
   },
   nameservers: {
     title: "名稱伺服器",
+    change: "變更名稱伺服器",
+    unknown: "我們不知道目前使用的是哪些。",
+    ours: "填入我們的名稱伺服器",
     names: "主機名稱，每行一個",
     hint: "至少兩個。變更可能需要一天才能全面生效。",
   },

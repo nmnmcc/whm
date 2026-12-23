@@ -95,14 +95,15 @@ export const CannedReplies = Html.component({
         );
       };
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.CannedReplies.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.CannedReplies },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.CannedReplies.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.replies, (replies) =>
               h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, replies, {
@@ -128,6 +129,7 @@ export const CannedReplies = Html.component({
                 Table(h, words, {
                   rows: replies,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: own.name,

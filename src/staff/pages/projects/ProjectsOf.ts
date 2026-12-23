@@ -58,7 +58,7 @@ export const ProjectsOf = Html.component({
       const brief = Brief(h, words, found, {
         title: texts.titles.Projects,
         all: { label: own.all, href: StaffRoute.Projects.href({ search: filterOf(of) }) },
-        empty: own.empty,
+        empty: { text: own.empty, add: null },
         what: ({ id, title }) => h.a.attr("href", StaffRoute.Project.href({ params: { id } })).children(title),
         state: ({ status }) => ProjectBadge(h, words, status),
       });

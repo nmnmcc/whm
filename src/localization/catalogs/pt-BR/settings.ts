@@ -647,9 +647,9 @@ export const settings: Messages["settings"] = {
       label: "Verificar os servidores a cada minuto",
       help: "Se respondem e o que o endereço de status informa, conforme configurado em cada servidor em “Servidores”. Sem isso, nenhum servidor é consultado.",
     },
-    lookAtHostedDomains: {
-      label: "Verificar os domínios hospedados todo dia",
-      help: "Para onde seus nomes levam e qual certificado seus sites mostram. Sem isso, nada é consultado, e o que foi visto antes permanece.",
+    lookAtDomains: {
+      label: "Verificar os domínios todo dia",
+      help: "Para onde levam os nomes das hospedagens e dos domínios registrados, quais servidores de nomes eles têm e qual certificado seus sites mostram. Sem isso, nada é consultado, e o que foi visto antes permanece.",
     },
     bookAccounts: {
       label: "Contas da contabilidade",

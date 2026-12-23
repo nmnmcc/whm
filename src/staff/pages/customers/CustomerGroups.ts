@@ -87,14 +87,15 @@ export const CustomerGroups = Html.component({
           fields.finish(common.save, StaffRoute.CustomerGroups.href()),
         );
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.CustomerGroups.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.CustomerGroups },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.CustomerGroups.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.p(own.intro),
             Loaded(h, words, h.queries.groups, (groups) =>
               h.div.class("stack").children(
@@ -131,6 +132,7 @@ export const CustomerGroups = Html.component({
                 Table(h, words, {
                   rows: groups,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: own.name,

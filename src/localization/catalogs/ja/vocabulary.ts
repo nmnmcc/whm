@@ -338,7 +338,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "ドメインの有効期限のお知らせの送信",
     renew: "支払い済みドメイン更新の再依頼",
     findings: "レジストラで見つかった相違の報告",
-    look: "ホストされているドメインの確認",
+    look: "ドメインの確認",
     rest: "未利用の顧客の記録",
     tax_ids: "税番号の再確認",
     usage: "サーバーへのサービスの使用状況の問い合わせ",
@@ -386,7 +386,7 @@ export const vocabulary: Messages["vocabulary"] = {
     daily: "日次処理",
     move: "ファイルを移動",
     backup: "バックアップを作成",
-    look: "ホスティング中のドメインを確認",
+    look: "ドメインを確認",
   },
   fileKind: {
     attachments: "お問い合わせとプロジェクトのファイル",

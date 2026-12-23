@@ -77,6 +77,7 @@ export const CustomerTaxId = Html.component({
               Table(h, words, {
                 rows: checks.entries,
                 key: ({ id: entry }) => entry,
+                empty: { add: null },
                 columns: [
                   { name: titles.CustomerTaxId, cell: ({ number }) => number },
                   {

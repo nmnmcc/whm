@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { Sum } from "#localization/Sums";
 
+import { Empty, type Nothing } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 export interface Column<A, C> {
@@ -19,6 +20,11 @@ export interface Column<A, C> {
 
 type Cell<M> = View.Children<M>[number];
 
+/** Rows of which there may be none come with what is said then. */
+type Rows<A> =
+  | { readonly rows: Array.NonEmptyReadonlyArray<A>; readonly empty?: never }
+  | { readonly rows: ReadonlyArray<A>; readonly empty: Nothing };
+
 export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
@@ -29,12 +35,9 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     key,
     rows,
     sums = [],
-  }: {
-    readonly rows: ReadonlyArray<A>;
+  }: Rows<A> & {
     readonly key: (row: A) => string;
     readonly columns: { readonly [Index in keyof Cells]: Column<A, Cells[Index]> };
-    /** What is said when there are no rows. */
-    readonly empty?: string;
     /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
     readonly isFixed?: boolean;
     /** What stands below the last column, which has amounts. */
@@ -42,8 +45,8 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
-  return Array.isReadonlyArrayEmpty(rows)
-    ? h.p.class("empty").children(empty ?? common.nothing)
+  return empty !== undefined && Array.isReadonlyArrayEmpty(rows)
+    ? Empty(h, { ...empty, text: empty.text ?? common.nothing })
     : h.div.class("scroll").children(
         h.table.class("list", isFixed && "list-fixed").children(
           h.thead(

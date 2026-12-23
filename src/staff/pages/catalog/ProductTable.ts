@@ -3,6 +3,7 @@ import { Array } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { Nothing } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { ProductId } from "#domain/Ids";
@@ -26,7 +27,7 @@ const ProductOrder = Order.make("ProductOrder", ProductId, ArrangeProducts);
 interface Listed {
   /** Whether the reader may see the services of a product. */
   readonly seesServices: boolean;
-  readonly empty?: string | undefined;
+  readonly empty: Nothing;
 }
 
 export const ProductTable = <M>(
@@ -44,7 +45,7 @@ export const ProductTable = <M>(
   return Table(h, words, {
     rows,
     key: ({ id }) => id,
-    ...(empty === undefined ? {} : { empty }),
+    empty,
     columns: [
       {
         name: common.name,

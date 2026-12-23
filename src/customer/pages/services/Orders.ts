@@ -63,7 +63,10 @@ export const Orders = Html.component({
                 Table(h, words, {
                   rows: orders.entries,
                   key: ({ id }) => id,
-                  empty: search.status === undefined ? own.empty : own.none,
+                  empty:
+                    search.status === undefined
+                      ? { text: own.empty, add: { label: list.order, href: CustomerRoute.Store.href() } }
+                      : { text: own.none, add: null },
                   columns: [
                     {
                       name: own.order,

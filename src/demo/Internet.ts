@@ -6,6 +6,7 @@
  */
 import { Array, DateTime, Effect, Layer, Option, Record, Result } from "effect";
 import * as Dns from "effect/net/Dns";
+import * as Host from "effect/net/Host";
 import * as NetAddress from "effect/net/NetAddress";
 
 import { Certificates, missing } from "#server/modules/Certificates";
@@ -15,6 +16,8 @@ export type Shows = { readonly issuer: string; readonly days: number; readonly p
 
 export interface Website {
   readonly addresses: ReadonlyArray<string>;
+  /** Its name has none, unless it says some. */
+  readonly nameservers?: ReadonlyArray<string>;
   readonly shows: Shows;
 }
 
@@ -23,6 +26,7 @@ export type Websites = Record.ReadonlyRecord<string, Website>;
 
 const usual: Website = {
   addresses: ["203.0.113.10"],
+  nameservers: ["ns1.example.net", "ns2.example.net"],
   shows: { issuer: "Let's Encrypt", days: 60, problem: null },
 };
 
@@ -31,6 +35,7 @@ export const sample: Websites = {
   // Moved to another provider, and still paid for here.
   "jonas-weber.example": {
     addresses: ["198.51.100.23"],
+    nameservers: ["ns1.example.org", "ns2.example.org"],
     shows: { issuer: "Sectigo Limited", days: 300, problem: null },
   },
   // The name was given up.
@@ -49,15 +54,22 @@ const recordOf = (address: string) =>
       Result.flatMap(NetAddress.ipv6FromString(address), (ipv6) => Dns.makeRecord("AAAA", { address: ipv6 })),
   });
 
+const nameserver = (name: string) =>
+  Result.flatMap(Host.domainNameFromString(name), (host) => Dns.makeRecord("NS", { host }));
+
 const notFound = (hostname: string) => new Dns.DnsError({ reason: "NotFound", method: "resolve", hostname });
 
 /** The internet with the websites that are said at the moment, and the server of the sample for every other name. */
 export const layer = (websites: Effect.Effect<Websites>) => {
-  const websiteOf = (name: string) =>
+  const websiteOf = (name: string): Effect.Effect<Website> =>
     Effect.map(websites, (said) => Option.getOrElse(Record.get(said, name), () => usual));
   const addressesOf = (name: string) =>
     Effect.flatMap(websiteOf(name), ({ addresses }) =>
       Effect.fromResult(Result.all(Array.map(addresses, recordOf))),
+    ).pipe(Effect.orDie);
+  const nameserversOf = (name: string) =>
+    Effect.flatMap(websiteOf(name), ({ nameservers = [] }) =>
+      Effect.fromResult(Result.all(Array.map(nameservers, nameserver))),
     ).pipe(Effect.orDie);
   const dns = Dns.make({
     lookup: (host) =>
@@ -66,8 +78,8 @@ export const layer = (websites: Effect.Effect<Websites>) => {
         Array.map(({ address }) => address),
       ),
     resolve: (name, type) =>
-      Effect.flatMap(addressesOf(name), (records) => {
-        const ofType = Array.filter(records, ({ _tag }) => _tag === type);
+      Effect.flatMap(Effect.all([addressesOf(name), nameserversOf(name)]), ([addresses, nameservers]) => {
+        const ofType = Array.filter([...addresses, ...nameservers], ({ _tag }) => _tag === type);
         return Array.isReadonlyArrayEmpty(ofType) ? Effect.fail(notFound(name)) : Effect.succeed(ofType);
       }),
   });

@@ -167,6 +167,7 @@ export const Currencies = Html.component({
                 Table(h, words, {
                   rows: currencies,
                   key: ({ code }) => code,
+                  empty: { add: null },
                   columns: [
                     {
                       name: own.currency,

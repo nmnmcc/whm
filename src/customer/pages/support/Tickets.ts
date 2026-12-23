@@ -36,20 +36,18 @@ export const Tickets = Html.component({
       const { texts, words } = h.reads;
       const { tickets: own } = texts.support;
       const { before } = h.props.route.search;
+      const write = { label: texts.titles.NewTicket, href: CustomerRoute.NewTicket.href() };
       return Page(h, {
         props: { title: texts.titles.Tickets },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: texts.titles.NewTicket,
-              href: CustomerRoute.NewTicket.href(),
-            }),
+            Heading(h, page.title(h.h1), write),
             Loaded(h, words, h.queries.tickets, (tickets) =>
               h.div.class("stack").children(
                 Table(h, words, {
                   rows: tickets.entries,
                   key: ({ id }) => id,
-                  empty: own.empty,
+                  empty: { text: own.empty, add: write },
                   columns: [
                     {
                       name: own.subject,

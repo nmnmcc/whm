@@ -338,7 +338,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "发送域名到期通知",
     renew: "重新提交已付款的域名续费",
     findings: "报告在注册商处发现的差异",
-    look: "检查托管的域名",
+    look: "检查域名",
     rest: "将客户标记为未使用",
     tax_ids: "重新核验税号",
     usage: "向服务器查询其服务的用量",
@@ -386,7 +386,7 @@ export const vocabulary: Messages["vocabulary"] = {
     daily: "每日任务",
     move: "移动文件",
     backup: "创建备份",
-    look: "检查托管的域名",
+    look: "检查域名",
   },
   fileKind: {
     attachments: "工单和项目的文件",

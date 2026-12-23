@@ -71,7 +71,7 @@ export const Project = Html.component({
                   Table(h, words, {
                     rows: tasks,
                     key: (task) => task.id,
-                    empty: shown.noTasks,
+                    empty: { text: shown.noTasks, add: null },
                     columns: [
                       { name: shown.task, cell: (task) => task.title },
                       {
@@ -90,7 +90,7 @@ export const Project = Html.component({
                   Table(h, words, {
                     rows: time,
                     key: (each) => each.id,
-                    empty: own.noTime,
+                    empty: { text: own.noTime, add: null },
                     columns: [
                       {
                         name: shown.who,
@@ -116,7 +116,7 @@ export const Project = Html.component({
                   Table(h, words, {
                     rows: files,
                     key: (file) => file.id,
-                    empty: own.noFiles,
+                    empty: { text: own.noFiles, add: null },
                     columns: [
                       {
                         name: own.file,

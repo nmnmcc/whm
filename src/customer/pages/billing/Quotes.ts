@@ -46,7 +46,7 @@ export const Quotes = Html.component({
                 Table(h, words, {
                   rows: quotes.entries,
                   key: ({ id }) => id,
-                  empty: own.empty,
+                  empty: { text: own.empty, add: null },
                   columns: [
                     {
                       name: own.subject,

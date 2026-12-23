@@ -19,7 +19,7 @@ import * as Inbound from "#server/Inbound";
 
 import { type Browser, given, open, signIn } from "./Browser.ts";
 import { Channels, pay, putEarlier, scan } from "./Elsewhere.ts";
-import { furnish, people, signUp, staffEmail } from "./Sample.ts";
+import { furnish, people, placeHosting, signUp, staffEmail } from "./Sample.ts";
 import { passDay, settled } from "./Time.ts";
 import { World } from "./World.ts";
 
@@ -225,8 +225,7 @@ const pause = 7;
 
 /**
  * Connects what the sample leaves unconnected: a registrar, payments by card,
- * a tax authority, and the panel for all hosting, which has accounts from
- * before.
+ * a tax authority, and the panel, which has accounts from before.
  */
 const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Browser) {
   yield* putEarlier;
@@ -276,25 +275,6 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
       const before = yield* catalog.extension({ params });
       const fees = Array.map(before.fees, (each) => ({ ...each, records: Amount.make(0), forwards: Amount.make(100) }));
       yield* catalog.editExtension({ params, payload: { ...before, fees, registrar: "namesilo" } });
-    }),
-  );
-  const hosting = Array.filter(yield* catalog.products(), ({ kind }) => kind === "hosting");
-  yield* Effect.forEach(hosting, ({ id, place }) =>
-    Effect.gen(function* () {
-      const params = { id };
-      const before = yield* catalog.product({ params });
-      const settings = {
-        package: place?.slug ?? "",
-        dedicatedIp: false,
-        reseller: false,
-        resellerAccounts: null,
-        resellerDiskGigabytes: null,
-        resellerTrafficGigabytes: null,
-        oversell: false,
-        keepDns: false,
-      };
-      const delivery = { _tag: "Account", plan: { name: "cpanel", settings }, serverGroup: "shared" } as const;
-      yield* catalog.editProduct({ params, payload: { ...before, delivery } });
     }),
   );
 });
@@ -455,6 +435,7 @@ export const live = Effect.gen(function* () {
   const office = yield* open(address.href);
   yield* signIn(office, "staff", staffEmail);
   yield* connect(office);
+  yield* placeHosting(office);
   yield* catchUp(office);
   yield* Effect.forEach(Array.range(1, days), (day) =>
     Effect.gen(function* () {

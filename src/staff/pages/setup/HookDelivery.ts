@@ -75,7 +75,7 @@ export const HookDelivery = Html.component({
                 Table(h, words, {
                   rows: attempts,
                   key: ({ at }) => `${at.epochMilliseconds}`,
-                  empty: own.noAttempts,
+                  empty: { text: own.noAttempts, add: null },
                   columns: [
                     { name: logs.when, cell: ({ at }) => Moment(h, words, at) },
                     { name: own.state, cell: ({ status: code }) => (code === null ? own.noAnswer : `${code}`) },

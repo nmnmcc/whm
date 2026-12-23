@@ -50,7 +50,7 @@ export const Users = Html.component({
                 Table(h, words, {
                   rows: users.entries,
                   key: ({ id }) => id,
-                  empty: filter.search === undefined ? common.nothing : common.notFound,
+                  empty: { text: filter.search === undefined ? common.nothing : common.notFound, add: null },
                   columns: [
                     { name: fields.name, cell: (user) => UserLink(h, visit, user) },
                     {

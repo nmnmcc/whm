@@ -10,7 +10,6 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { MailFilterId } from "#domain/Ids";
@@ -99,36 +98,35 @@ export const MailFilters = Html.component({
               },
             }),
             Loaded(h, words, h.queries.filters, (filters) =>
-              Array.isReadonlyArrayEmpty(filters)
-                ? Empty(h, { icon: "block", text: own.empty, add })
-                : Table(h, words, {
-                    rows: filters,
-                    key: ({ id }) => id,
-                    columns: [
-                      { name: own.value, cell: ({ value }) => value },
-                      { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
-                      {
-                        name: null,
-                        cell: ({ id, value }) =>
-                          Menu(h, {
-                            key: id,
-                            props: {
-                              subject: id,
-                              label: value,
-                              entries: [
-                                {
-                                  name: "remove",
-                                  label: common.remove,
-                                  icon: "delete",
-                                  isBad: true,
-                                  doubt: { question: own.question(value), consequence: own.consequence },
-                                },
-                              ],
+              Table(h, words, {
+                rows: filters,
+                key: ({ id }) => id,
+                empty: { icon: "block", text: own.empty, add },
+                columns: [
+                  { name: own.value, cell: ({ value }) => value },
+                  { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
+                  {
+                    name: null,
+                    cell: ({ id, value }) =>
+                      Menu(h, {
+                        key: id,
+                        props: {
+                          subject: id,
+                          label: value,
+                          entries: [
+                            {
+                              name: "remove",
+                              label: common.remove,
+                              icon: "delete",
+                              isBad: true,
+                              doubt: { question: own.question(value), consequence: own.consequence },
                             },
-                          }),
-                      },
-                    ],
-                  }),
+                          ],
+                        },
+                      }),
+                  },
+                ],
+              }),
             ),
           ),
       });

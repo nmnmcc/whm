@@ -180,11 +180,12 @@ export const Admins = Html.component({
       const { admins: wanted, departments, roles } = h.queries;
       const found = AsyncResult.all({ admins: wanted, choices: AsyncResult.all({ departments, roles }) });
 
+      const add = { label: own.add, href: StaffRoute.Admins.href({ search: { edit: "new" } }) };
       return Page(h, {
         props: { title: titles.Admins },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.Admins.href({ search: { edit: "new" } }) }),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, found, ({ admins, choices }) =>
               h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, admins, {
@@ -214,6 +215,7 @@ export const Admins = Html.component({
                 Table(h, words, {
                   rows: admins,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: setup.name,

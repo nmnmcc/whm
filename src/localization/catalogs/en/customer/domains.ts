@@ -39,6 +39,7 @@ export const domains = {
       `The domain is renewed by itself: ${amount} for ${years}, due on ${day}.`,
     premium: "The registry asks more for this name than for others. It is renewed year by year at a price of its own.",
     isOff: "The domain is not renewed. When its time is over, someone else can register it.",
+    from: (day: string) => `You can renew it yourself from ${day} on.`,
     turnOn: "Renew automatically",
     turnOff: "Do not renew",
     question: (name: string) => `Let ${name} expire?`,
@@ -75,6 +76,9 @@ export const domains = {
   },
   nameservers: {
     title: "Name servers",
+    change: "Change name servers",
+    unknown: "We do not know which ones it has.",
+    ours: "Enter our name servers",
     names: "Host names, one per line",
     hint: "At least two. It can take a day until a change reaches everyone.",
   },

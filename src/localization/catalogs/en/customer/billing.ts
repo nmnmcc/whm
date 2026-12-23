@@ -66,6 +66,7 @@ export const billing = {
   },
   payMethods: {
     intro: "The payment provider keeps them for you. When an invoice is due, the one charged by default pays it.",
+    perInvoice: "You choose how to pay with each invoice. No payment method is kept for the next one.",
     empty:
       "No payment method is kept yet. Add one, or pay an invoice with a card or a bank account to keep it for the next time.",
   },

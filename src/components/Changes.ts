@@ -56,7 +56,7 @@ export const ChangeTable = <M, C extends View.Content<M, any>>(
   return Table(h, words, {
     rows: changes,
     key: (change) => `${change.product.id} ${change.cycle}`,
-    empty: texts.none,
+    empty: { text: texts.none, add: null },
     columns: [
       { name: texts.plan, cell: (change) => words.translate(change.product.name) },
       { name: texts.cycle, cell: (change) => cycles[change.cycle] },

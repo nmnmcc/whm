@@ -50,6 +50,7 @@ export const Mistakes = Html.component({
                   ? Table(h, words, {
                       rows: mistakes.entries,
                       key: ({ id }) => id,
+                      empty: { add: null },
                       columns: [
                         { name: own.code, cell: ({ trace }) => h.code(codeOf(trace)) },
                         { name: when, cell: ({ createdAt }) => Moment(h, words, createdAt) },

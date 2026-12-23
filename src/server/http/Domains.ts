@@ -93,6 +93,7 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
         ...domain,
         actions: among(domain.actions),
       })),
+    look: ({ params }) => readOwn(Hosted.ofDomain(params.id)),
     renewals: ({ query }) => readOwn(Renewals.renewable(query)),
     renewMany: ({ payload }) => readOwn(Renewals.shortest(payload.ids)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
@@ -120,6 +121,7 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
     findings: ({ query }) => inquiry(Findings.list(query)),
     whois: ({ params }) => Whois.record(params.name),
     get: ({ params }) => inquiry(Domains.staffView(params.id)),
+    look: ({ params }) => inquiry(Hosted.staffOfDomain(params.id)),
     edit: ({ params, payload }) =>
       operation(
         Domains.withOwnerOf(params.id)(

@@ -338,7 +338,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "傳送網域到期通知",
     renew: "重新提交已付款的網域續約",
     findings: "回報在註冊商處發現的差異",
-    look: "檢查代管的網域",
+    look: "檢查網域",
     rest: "將客戶標記為未使用",
     tax_ids: "重新核驗稅號",
     usage: "向伺服器查詢其服務的用量",
@@ -386,7 +386,7 @@ export const vocabulary: Messages["vocabulary"] = {
     daily: "每日工作",
     move: "移動檔案",
     backup: "建立備份",
-    look: "檢查代管的網域",
+    look: "檢查網域",
   },
   fileKind: {
     attachments: "工單和專案的檔案",

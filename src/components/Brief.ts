@@ -6,6 +6,8 @@ import type { Html } from "effect/ui/html";
 
 import type { Failure } from "./Failure.ts";
 import { Loaded } from "./Loaded.ts";
+import { Opening } from "./Opening.ts";
+import type { Nothing } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 const most = 5;
@@ -28,8 +30,7 @@ export const Brief = <
   }: {
     readonly title: string;
     readonly all: { readonly label: string; readonly href: string };
-    /** What is said when there is none. */
-    readonly empty?: string;
+    readonly empty: Nothing;
     readonly what: (entry: A) => What;
     /** Stands at the end of the line, if there is anything to say. */
     readonly state: (entry: A) => State;
@@ -39,7 +40,12 @@ export const Brief = <
     h.div.class("row-apart").children(h.h2(title), h.a.attr("href", all.href).children(all.label)),
     Loaded(h, words, found, ({ entries }) =>
       Array.isReadonlyArrayEmpty(entries)
-        ? h.p.class("faint").children(empty ?? words.messages.common.nothing)
+        ? h.div
+            .class("stack")
+            .children(
+              h.p.class("faint").children(empty.text ?? words.messages.common.nothing),
+              empty.add !== null && Opening(h, { props: { icon: "add", ...empty.add, look: "first" } }),
+            )
         : h.ul
             .class("brief")
             .children(

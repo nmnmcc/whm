@@ -198,6 +198,7 @@ export const Income = Html.component({
             Table(h, words, {
               rows: currencies,
               key: ({ month }) => month.now.currency.code,
+              empty: { add: null },
               columns: [
                 { name: report.column.currency, cell: ({ month }) => format.currency(month.now.currency.code) },
                 ...Array.map(spans, ({ label, span }) => ({

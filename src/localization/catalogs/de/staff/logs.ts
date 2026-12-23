@@ -158,7 +158,7 @@ export const logs: StaffTexts["logs"] = {
       notice: "Ablaufhinweise für Domains senden",
       renew: "Bezahlte Domainverlängerungen erneut beauftragen",
       findings: "Bei Registraren gefundene Abweichungen melden",
-      look: "Gehostete Domains prüfen",
+      look: "Domains prüfen",
       rest: "Inaktive Kundenkonten markieren",
       tax_ids: "Steuernummern erneut prüfen",
       usage: "Server nach dem Verbrauch ihrer Dienste fragen",

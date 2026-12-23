@@ -67,6 +67,7 @@ export const billing: CustomerTexts["billing"] = {
   },
   payMethods: {
     intro: "O provedor de pagamento as guarda para você. Quando uma fatura vence, a forma cobrada por padrão a paga.",
+    perInvoice: "Você escolhe como pagar em cada fatura. Nenhuma forma de pagamento fica salva para a próxima.",
     empty:
       "Ainda não há forma de pagamento salva. Adicione uma, ou pague uma fatura com cartão ou conta bancária para salvá-la para a próxima vez.",
   },

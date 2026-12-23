@@ -58,6 +58,7 @@ export const Mails = Html.component({
                 Table(h, words, {
                   rows: mails.entries,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     {
                       name: own.subject,
