@@ -1570,7 +1570,7 @@ layer(services, {
       assert.strictEqual((yield* client.post(href, { headers: { authorization } })).status, 403);
 
       yield* asked(() => page.getByRole("link", { name: "I have copied it" }).click());
-      yield* asked(() => page.getByRole("rowheader", { name: "Website" }).waitFor());
+      yield* asked(() => page.getByRole("rowheader", { name: "Website", exact: true }).waitFor());
       // Whoever goes back does not find it any more.
       yield* asked(() => page.goBack());
       yield* asked(() => page.getByLabel("What is it for?").waitFor());
