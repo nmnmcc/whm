@@ -10,6 +10,7 @@ import * as Options from "../Options.ts";
 import * as ProductGroups from "../ProductGroups.ts";
 import * as Products from "../Products.ts";
 import * as Promotions from "../Promotions.ts";
+import * as UsagePrices from "../UsagePrices.ts";
 import { explained } from "./Elsewhere.ts";
 
 export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
@@ -28,6 +29,8 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     arrangeProducts: ({ payload }) => operation(Products.arrange(payload)),
     product: ({ params }) => inquiry(Products.view(params.id)),
     editProduct: ({ params, payload }) => operation(Products.edit(params.id, payload)),
+    usagePrices: ({ params }) => inquiry(UsagePrices.view(params.id)),
+    setUsagePrices: ({ params, payload }) => operation(UsagePrices.save(params.id, payload)),
     duplicateProduct: ({ params }) => operation(Products.duplicate(params.id)),
     removeProduct: ({ params }) => operation(Products.remove(params.id)),
 

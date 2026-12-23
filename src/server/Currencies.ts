@@ -6,18 +6,19 @@ import { and, type Column, eq, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Number, Option, Predicate, Struct } from "effect";
 
-import type * as Amount from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { type Cost, inCurrency, Markup } from "#domain/Costs";
 import type { CurrencyEdit, CurrencyInput } from "#domain/Currencies";
 import { Refused } from "#domain/Errors";
+import { UnitPrice } from "#domain/Metering";
 import { convert, type Quoted } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { CurrencyCode } from "#domain/Text";
 
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { affiliates, currencies, prices, tldFees, tldPrices } from "./database/schema/index.ts";
+import { affiliates, currencies, prices, tldFees, tldPrices, usagePrices } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { bank, ExchangeRates } from "./modules/ExchangeRates.ts";
 import { asked, audit, first, inquiry, known, Office, office, operation } from "./Operation.ts";
@@ -114,6 +115,20 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
     .set({ rate: sql`${currencies.rate} / ${next.rate}::float8`, isDefault: sql`${currencies.code} = ${code}` });
 
   const converted = (amount: Amount.Amount) => convert(amount, before, next);
+  // Every step of a price by use has one in the default currency, from which all others are made.
+  const byUse = yield* writer.select().from(usagePrices).where(eq(usagePrices.currency, before.code));
+  if (Array.isReadonlyArrayNonEmpty(byUse)) {
+    yield* writer
+      .insert(usagePrices)
+      .values(
+        Array.map(byUse, (row) => ({
+          ...row,
+          currency: code,
+          price: UnitPrice.make(converted(Amount.Amount.make(row.price))),
+        })),
+      )
+      .onConflictDoNothing();
+  }
   const perhaps = (amount: Amount.Amount | null) => (Predicate.isNull(amount) ? null : converted(amount));
   const chargeIn = Charge.match({
     Share: (share): Charge => share,
@@ -182,6 +197,7 @@ const follow = Effect.fnUntraced(function* (from: Quoted, to: Quoted) {
   const product = alias(prices, "base");
   const domain = alias(tldPrices, "base");
   const fees = alias(tldFees, "base");
+  const use = alias(usagePrices, "base");
   const changed = yield* Effect.all([
     writer
       .update(prices)
@@ -250,6 +266,21 @@ const follow = Effect.fnUntraced(function* (from: Quoted, to: Quoted) {
         ),
       )
       .returning({ id: tldFees.id }),
+    writer
+      .update(usagePrices)
+      .set({ price: following(use.price, from, to) })
+      .from(use)
+      .where(
+        and(
+          eq(usagePrices.currency, to.code),
+          eq(use.currency, from.code),
+          eq(use.productId, usagePrices.productId),
+          eq(use.metric, usagePrices.metric),
+          eq(use.fromQuantity, usagePrices.fromQuantity),
+          differs(from, to, [usagePrices.price, use.price]),
+        ),
+      )
+      .returning({ id: usagePrices.productId }),
   ]);
   return Number.sumAll(Array.map(changed, (rows) => rows.length));
 });

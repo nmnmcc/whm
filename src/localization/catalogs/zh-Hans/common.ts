@@ -62,6 +62,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "请输入 0 到 100 之间的百分比。",
   single_line: "这里只能填写一行。",
   six_weeks: "一次最多显示六周。",
+  rising_steps: "第一个阶梯必须从 0 开始，后面的每个阶梯都要高于前一个。",
   slug: "只能使用文字和数字，中间可以用连字符。",
   some_action: "请至少选择一项操作。",
   some_language: "请至少用一种语言填写。",

@@ -30,6 +30,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renewal of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
   change: (from, to) => `Change from ${from} to ${to}`,
   changedOptions: (name) => `Changed options of ${name}`,
+  usage: (metric, what) => `${metric}: ${what}`,
+  used: {
+    average: (used, included) => `Average of the days: ${used}${included === null ? "" : `, included: ${included}`}`,
+    sum: (used, included) => `Used: ${used}${included === null ? "" : `, included: ${included}`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × ${part} of the month`} = ${amount}`,
   quote: (number, subject) => `Quote ${number}: ${subject}`,
   deposit: (share, what) => `Deposit (${share}): ${what}`,
   rest: (share, what) => `Rest (${share}): ${what}`,
@@ -54,6 +61,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Overdue on payment",
   WithParent: () => "Suspended with the service that it is for",
+  Limit: () => "The use of this month has come to the limit that was set for it",
   Staff: ({ note }) => (note === "" ? "Decision of our staff" : note),
 };
 
@@ -183,6 +191,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Requested the cancellation of service ${service} at the end of its term`,
     })[kind],
   CancellationDismissed: ({ service }) => `Dismissed the cancellation of service ${service}`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `Lifted the limit of use of service ${service}`
+      : `Limited the use of service ${service} to ${format.money(limit)} a month`,
+  UsageReported: ({ service }) => `Reported what service ${service} uses`,
   DueDayMoved: ({ service, due }) =>
     `Invoiced the days of service ${service} until its new due date, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,

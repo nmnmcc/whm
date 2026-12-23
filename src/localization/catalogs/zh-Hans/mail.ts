@@ -209,6 +209,23 @@ export const mail: Messages["mail"] = {
         "您可以在此管理服务：\n{{link}}",
       ),
     },
+    UsageWarning: {
+      subject: `已使用包含用量的 {{share}}：${service}`,
+      body: letter(
+        `您的服务 ${service} 已使用每月包含用量的 {{share}}。`,
+        "{{metric}}：{{used}}\n已包含：{{included}}",
+        "超出部分按套餐单价计费，并计入月末之后的账单。",
+        "您可以在此查看用量并设置上限：\n{{link}}",
+      ),
+    },
+    UsageLimitReached: {
+      subject: `已达到用量上限：${service}`,
+      body: letter(
+        `您的服务 ${service} 本月的用量费用已达到您设置的上限。`,
+        "目前费用：{{amount}}\n上限：{{limit}}",
+        "服务仍会继续运行，后续用量照常计费。您可以在此修改上限，或设置在达到上限时暂停服务：\n{{link}}",
+      ),
+    },
     CancellationReceived: {
       subject: `已收到您的取消申请：${service}`,
       body: letter(

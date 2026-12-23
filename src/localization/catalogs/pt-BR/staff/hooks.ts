@@ -157,6 +157,8 @@ export const hooks: StaffTexts["hooks"] = {
     ServiceFieldPasswordShown: "Senha de um campo personalizado de um serviço consultada",
     CancellationRequested: "Cancelamento solicitado",
     CancellationDismissed: "Cancelamento descartado",
+    UsageLimitSet: "Limite de uso definido ou removido",
+    UsageReported: "Uso de um serviço informado",
     UpgradeApplied: "Plano de um serviço alterado",
     DomainActed: "Domínio registrado, renovado, transferido ou alterado no registrador",
     DomainEdited: "Domínio editado pela equipe",

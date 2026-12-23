@@ -29,6 +29,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renouvellement de ${domain} pour ${years(n)}`,
   change: (from, to) => `Passage de ${from} à ${to}`,
   changedOptions: (name) => `Changement des options de ${name}`,
+  usage: (metric, what) => `${metric} : ${what}`,
+  used: {
+    average: (used, included) => `Moyenne des jours : ${used}${included === null ? "" : `, inclus : ${included}`}`,
+    sum: (used, included) => `Consommé : ${used}${included === null ? "" : `, inclus : ${included}`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × ${part} du mois`} = ${amount}`,
   quote: (number, subject) => `Devis ${number} : ${subject}`,
   deposit: (share, what) => `Acompte (${share}) : ${what}`,
   rest: (share, what) => `Solde (${share}) : ${what}`,
@@ -53,6 +60,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Paiement en retard",
   WithParent: () => "Suspendu avec le service dont il dépend",
+  Limit: () => "La consommation de ce mois a atteint la limite fixée",
   Staff: ({ note }) => (note === "" ? "Décision de notre équipe" : note),
 };
 
@@ -252,6 +260,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Demande de résiliation du service ${service} à l’échéance`,
     })[kind],
   CancellationDismissed: ({ service }) => `Abandon de la résiliation du service ${service}`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `Suppression de la limite de consommation du service ${service}`
+      : `Consommation du service ${service} limitée à ${format.money(limit)} par mois`,
+  UsageReported: ({ service }) => `Consommation du service ${service} communiquée`,
   DueDayMoved: ({ service, due }) =>
     `Facturation des jours du service ${service} jusqu’à sa nouvelle échéance, le ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changement de formule du service ${service}`,

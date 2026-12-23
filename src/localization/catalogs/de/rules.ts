@@ -308,6 +308,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "Der Dienst kann so nicht geändert werden.",
   upgrade_paid_ahead:
     "Für den Dienst ist bereits mehr bezahlt, als dieser Tarif kostet. Bitte wechseln Sie zum Ende der laufenden Periode.",
+  usage_price_missing: "Bitte geben Sie den Preis jeder Stufe in Ihrer Standardwährung an.",
   work_not_fitting: "Das trifft darauf nicht zu.",
   upgrade_changes_nothing: "Der Dienst ist bereits so eingerichtet.",
   einvoice_currency: "E-Rechnungen sind nur in Währungen mit höchstens zwei Nachkommastellen möglich.",

@@ -141,6 +141,8 @@ export const needsOfEvent = {
   ServiceFieldPasswordShown: "services",
   CancellationRequested: "services",
   CancellationDismissed: "services",
+  UsageLimitSet: "services",
+  UsageReported: "services",
   DueDayMoved: "services",
   UpgradeApplied: "services",
   DomainActed: "services",

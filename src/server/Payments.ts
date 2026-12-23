@@ -871,14 +871,14 @@ export const charge = Effect.fn("Payments.charge")(function* (
 
 /**
  * Whether an invoice pays for a time of something that runs on, which a
- * renewal does, other than the days until a due day that was moved. Others
- * that are charged by themselves were written by staff.
+ * renewal does, other than the days until a due day that was moved, or what was
+ * used. Others that are charged by themselves were written by staff.
  */
 const renews = (invoiceId: InvoiceId) =>
   Database.use(({ read }) =>
     read.query.invoiceItems.findFirst({
       columns: { id: true },
-      where: { invoiceId, periodStart: { isNotNull: true }, moves: false },
+      where: { invoiceId, periodStart: { isNotNull: true }, moves: false, kind: { ne: "usage" } },
     }),
   ).pipe(Effect.map(Predicate.isNotUndefined));
 

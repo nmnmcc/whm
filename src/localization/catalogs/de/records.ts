@@ -29,6 +29,14 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Verlängerung von ${domain} um ${years(n)}`,
   change: (from, to) => `Wechsel von ${from} zu ${to}`,
   changedOptions: (name) => `Geänderte Optionen von ${name}`,
+  usage: (metric, what) => `${metric}: ${what}`,
+  used: {
+    average: (used, included) =>
+      `Im Durchschnitt der Tage: ${used}${included === null ? "" : `, enthalten: ${included}`}`,
+    sum: (used, included) => `Verbraucht: ${used}${included === null ? "" : `, enthalten: ${included}`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × ${part} des Monats`} = ${amount}`,
   quote: (number, subject) => `Angebot ${number}: ${subject}`,
   deposit: (share, what) => `Anzahlung (${share}): ${what}`,
   rest: (share, what) => `Restbetrag (${share}): ${what}`,
@@ -53,6 +61,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Zahlung überfällig",
   WithParent: () => "Zusammen mit dem zugehörigen Dienst gesperrt",
+  Limit: () => "Der Verbrauch dieses Monats hat die dafür festgelegte Grenze erreicht",
   Staff: ({ note }) => (note === "" ? "Entscheidung unseres Teams" : note),
 };
 
@@ -257,6 +266,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Kündigung des Dienstes ${service} zum Ende der Laufzeit beantragt`,
     })[kind],
   CancellationDismissed: ({ service }) => `Kündigung des Dienstes ${service} zurückgenommen`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `Verbrauchsgrenze des Dienstes ${service} aufgehoben`
+      : `Verbrauch des Dienstes ${service} auf ${format.money(limit)} im Monat begrenzt`,
+  UsageReported: ({ service }) => `Verbrauch des Dienstes ${service} gemeldet`,
   DueDayMoved: ({ service, due }) =>
     `Tage des Dienstes ${service} bis zur neuen Fälligkeit am ${format.day(due)} in Rechnung gestellt`,
   UpgradeApplied: ({ service }) => `Tarif des Dienstes ${service} geändert`,

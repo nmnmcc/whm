@@ -282,6 +282,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "O serviço não pode ser alterado desta forma.",
   upgrade_paid_ahead:
     "Já foi pago pelo serviço mais do que este plano custa. Faça a mudança quando o período atual terminar.",
+  usage_price_missing: "Informe o preço de cada faixa na sua moeda padrão.",
   work_not_fitting: "Isto não se aplica a ele.",
   upgrade_changes_nothing: "O serviço já está configurado assim.",
   einvoice_currency: "Faturas eletrônicas só são possíveis em moedas com no máximo duas casas decimais.",

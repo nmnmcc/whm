@@ -14,6 +14,7 @@ import {
   ExtensionsChange,
 } from "../Extensions.ts";
 import { ExtensionCategoryId, OptionGroupId, ProductGroupId, ProductId, PromotionId } from "../Ids.ts";
+import { UsagePrices } from "../Metering.ts";
 import { RegistrarName } from "../Modules.ts";
 import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.ts";
 import { Page } from "../Page.ts";
@@ -96,6 +97,17 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       NeedsOfStaff,
       "catalog.change",
     ),
+    /** What a product costs by how much of something is used, such as traffic, on top of its price. */
+    HttpApiEndpoint.get("usagePrices", "/products/:id/usage-prices", { params: product, success: UsagePrices, error }),
+    /**
+     * Replaces all of them. Who has the product already pays the new ones from the next month on, also for what cost
+     * nothing until now. What is not named costs nothing from then on.
+     */
+    HttpApiEndpoint.put("setUsagePrices", "/products/:id/usage-prices", {
+      params: product,
+      payload: UsagePrices,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
     /** Answers with the copy, which is hidden until someone shows it. */
     HttpApiEndpoint.post("duplicateProduct", "/products/:id/copies", {
       params: product,

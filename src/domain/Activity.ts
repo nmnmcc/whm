@@ -253,6 +253,10 @@ export const Activity = Schema.TaggedUnion({
   MailboxMade: { ...Service, address: Text },
   CancellationRequested: { ...Service, kind: CancelKind },
   CancellationDismissed: Service,
+  /** Without a limit it was lifted. */
+  UsageLimitSet: { ...Service, limit: Schema.NullOr(Money) },
+  /** Somebody else than its panel has told what it uses. */
+  UsageReported: Service,
   DueDayMoved: { ...Service, due: CalendarDate },
   UpgradeApplied: Service,
   /** It was made for an account that its server had already. */

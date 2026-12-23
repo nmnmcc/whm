@@ -36,6 +36,7 @@ import {
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import { ownTemplate } from "./Templates.ts";
+import * as UsagePrices from "./UsagePrices.ts";
 
 /** Where a product stands in the store, unless it is an add-on. */
 const placeOf = ({ groupId, slug }: Pick<typeof products.$inferSelect, "groupId" | "slug">): Place | null =>
@@ -355,11 +356,14 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
 /** Makes a copy of a product, which nobody sees in the store until staff have changed what shall differ. */
 export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductId) {
   const { id: _, place, ...original } = yield* view(id);
-  return yield* add({
+  const copy = yield* add({
     ...original,
     place: Predicate.isNull(place) ? null : { ...place, slug: yield* freeSlug(products, place.slug) },
     hidden: true,
   });
+  const byUse = yield* UsagePrices.view(id);
+  if (Array.isReadonlyArrayNonEmpty(byUse)) yield* UsagePrices.save(copy, byUse);
+  return copy;
 });
 
 /** Deletes a product that nobody has ever ordered. */

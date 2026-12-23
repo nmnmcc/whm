@@ -156,6 +156,8 @@ export const hooks: StaffTexts["hooks"] = {
     ServiceFieldPasswordShown: "サービスのカスタム項目のパスワードの表示",
     CancellationRequested: "解約の申請",
     CancellationDismissed: "解約申請の取下げ",
+    UsageLimitSet: "使用料金の上限の設定・解除",
+    UsageReported: "サービスの使用量の報告",
     UpgradeApplied: "サービスのプランの変更",
     DomainActed: "ドメインの登録・更新・移管など、レジストラでの操作",
     DomainEdited: "スタッフによるドメインの編集",

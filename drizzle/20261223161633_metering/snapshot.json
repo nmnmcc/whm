@@ -1,0 +1,1639 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3cdd1b2b-310c-49cb-8eb9-6a153d785a8d",
+  "prevIds": [
+    "3380d2ee-c781-4231-961a-9ba7804e5736"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "metric"
+      ],
+      "writes": [
+        "s|enum|public.metric",
+        "n|enum|public.metric",
+        "e|enum|public.metric",
+        "n|type|public.metric"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "invoice_item_kind"
+      ],
+      "writes": [
+        "s|enum|public.invoice_item_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_prices"
+      ],
+      "writes": [
+        "s|tbl|public.usage_prices",
+        "n|tbl|public.usage_prices",
+        "e|tbl|public.usage_prices",
+        "n|rel|public.usage_prices",
+        "n|type|public.usage_prices",
+        "n|rel|public.usage_prices_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.metric"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_terms"
+      ],
+      "writes": [
+        "s|tbl|public.usage_terms",
+        "n|tbl|public.usage_terms",
+        "e|tbl|public.usage_terms",
+        "n|rel|public.usage_terms",
+        "n|type|public.usage_terms",
+        "n|rel|public.usage_terms_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.metric"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "meters"
+      ],
+      "writes": [
+        "s|tbl|public.meters",
+        "n|tbl|public.meters",
+        "e|tbl|public.meters",
+        "n|rel|public.meters",
+        "n|type|public.meters",
+        "n|rel|public.meters_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.metric"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "unread_services"
+      ],
+      "writes": [
+        "s|tbl|public.unread_services",
+        "n|tbl|public.unread_services",
+        "e|tbl|public.unread_services",
+        "n|rel|public.unread_services",
+        "n|type|public.unread_services",
+        "n|rel|public.unread_services_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_days"
+      ],
+      "writes": [
+        "s|ck|public.usage_days.usage_days_sizes",
+        "n|ck|public.usage_days.usage_days_sizes",
+        "e|ck|public.usage_days.usage_days_sizes",
+        "n|con|public.usage_days.usage_days_sizes"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public",
+        "e|col|public.usage_days.disk_megabytes",
+        "e|col|public.usage_days.traffic_megabytes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "meter_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.meter_id",
+        "n|col|public.invoice_items.meter_id",
+        "e|col|public.invoice_items.meter_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "usage_limit"
+      ],
+      "writes": [
+        "s|col|public.services.usage_limit",
+        "n|col|public.services.usage_limit",
+        "e|col|public.services.usage_limit"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "limit_reached_on"
+      ],
+      "writes": [
+        "s|col|public.services.limit_reached_on",
+        "n|col|public.services.limit_reached_on",
+        "e|col|public.services.limit_reached_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "metric"
+      ],
+      "writes": [
+        "s|col|public.usage_days.metric",
+        "n|col|public.usage_days.metric",
+        "e|col|public.usage_days.metric"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public",
+        "n|enum|public.metric"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "amount"
+      ],
+      "writes": [
+        "s|col|public.usage_days.amount",
+        "n|col|public.usage_days.amount",
+        "e|col|public.usage_days.amount"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "counter"
+      ],
+      "writes": [
+        "s|col|public.usage_days.counter",
+        "n|col|public.usage_days.counter",
+        "e|col|public.usage_days.counter"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "quota"
+      ],
+      "writes": [
+        "s|col|public.usage_days.quota",
+        "n|col|public.usage_days.quota",
+        "e|col|public.usage_days.quota"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "disk_megabytes"
+      ],
+      "writes": [
+        "s|col|public.usage_days.disk_megabytes",
+        "n|col|public.usage_days.disk_megabytes",
+        "e|col|public.usage_days.disk_megabytes"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "disk_limit"
+      ],
+      "writes": [
+        "s|col|public.usage_days.disk_limit",
+        "n|col|public.usage_days.disk_limit",
+        "e|col|public.usage_days.disk_limit"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "traffic_megabytes"
+      ],
+      "writes": [
+        "s|col|public.usage_days.traffic_megabytes",
+        "n|col|public.usage_days.traffic_megabytes",
+        "e|col|public.usage_days.traffic_megabytes"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "traffic_limit"
+      ],
+      "writes": [
+        "s|col|public.usage_days.traffic_limit",
+        "n|col|public.usage_days.traffic_limit",
+        "e|col|public.usage_days.traffic_limit"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_days"
+      ],
+      "writes": [
+        "s|pk|public.usage_days"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public",
+        "n|col|public.usage_days.service_id",
+        "n|col|public.usage_days.metric",
+        "n|col|public.usage_days.day"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.usage_days.day.service_id"
+      ],
+      "sqlHash": "c2ec8fd5b25d9558"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_items",
+        "invoice_items_meter_once"
+      ],
+      "writes": [
+        "s|idx|public.invoice_items_meter_once",
+        "n|idx|public.invoice_items_meter_once",
+        "e|idx|public.invoice_items_meter_once",
+        "n|rel|public.invoice_items_meter_once"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.meter_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "meters",
+        "meters_service_id_metric_starts_on_index"
+      ],
+      "writes": [
+        "s|idx|public.meters_service_id_metric_starts_on_index",
+        "n|idx|public.meters_service_id_metric_starts_on_index",
+        "e|idx|public.meters_service_id_metric_starts_on_index",
+        "n|rel|public.meters_service_id_metric_starts_on_index"
+      ],
+      "reads": [
+        "n|tbl|public.meters",
+        "n|sch|public",
+        "n|col|public.meters.service_id",
+        "n|col|public.meters.metric",
+        "n|col|public.meters.starts_on"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "meters",
+        "meters_one_running"
+      ],
+      "writes": [
+        "s|idx|public.meters_one_running",
+        "n|idx|public.meters_one_running",
+        "e|idx|public.meters_one_running",
+        "n|rel|public.meters_one_running"
+      ],
+      "reads": [
+        "n|tbl|public.meters",
+        "n|sch|public",
+        "n|col|public.meters.service_id",
+        "n|col|public.meters.metric"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_prices"
+      ],
+      "writes": [
+        "s|fk|public.usage_prices.usage_prices_currency_currencies_code_fkey",
+        "n|fk|public.usage_prices.usage_prices_currency_currencies_code_fkey",
+        "e|fk|public.usage_prices.usage_prices_currency_currencies_code_fkey",
+        "n|con|public.usage_prices.usage_prices_currency_currencies_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.usage_prices",
+        "n|sch|public",
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.usage_prices.currency",
+        "n|col|public.currencies.code",
+        "e|uniqueness|public.currencies.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_prices"
+      ],
+      "writes": [
+        "s|fk|public.usage_prices.usage_prices_YDpRgbvoUbzu_fkey",
+        "n|fk|public.usage_prices.usage_prices_YDpRgbvoUbzu_fkey",
+        "e|fk|public.usage_prices.usage_prices_YDpRgbvoUbzu_fkey",
+        "n|con|public.usage_prices.usage_prices_YDpRgbvoUbzu_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.usage_prices",
+        "n|sch|public",
+        "n|tbl|public.usage_terms",
+        "n|sch|public",
+        "n|col|public.usage_prices.product_id",
+        "n|col|public.usage_prices.metric",
+        "n|col|public.usage_terms.product_id",
+        "n|col|public.usage_terms.metric",
+        "e|uniqueness|public.usage_terms.metric.product_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_terms"
+      ],
+      "writes": [
+        "s|fk|public.usage_terms.usage_terms_product_id_products_id_fkey",
+        "n|fk|public.usage_terms.usage_terms_product_id_products_id_fkey",
+        "e|fk|public.usage_terms.usage_terms_product_id_products_id_fkey",
+        "n|con|public.usage_terms.usage_terms_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.usage_terms",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.usage_terms.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_meter_id_meters_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_meter_id_meters_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_meter_id_meters_id_fkey",
+        "n|con|public.invoice_items.invoice_items_meter_id_meters_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.meters",
+        "n|sch|public",
+        "n|col|public.invoice_items.meter_id",
+        "n|col|public.meters.id",
+        "e|uniqueness|public.meters.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "meters"
+      ],
+      "writes": [
+        "s|fk|public.meters.meters_service_id_services_id_fkey",
+        "n|fk|public.meters.meters_service_id_services_id_fkey",
+        "e|fk|public.meters.meters_service_id_services_id_fkey",
+        "n|con|public.meters.meters_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.meters",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.meters.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "meters"
+      ],
+      "writes": [
+        "s|fk|public.meters.meters_product_id_products_id_fkey",
+        "n|fk|public.meters.meters_product_id_products_id_fkey",
+        "e|fk|public.meters.meters_product_id_products_id_fkey",
+        "n|con|public.meters.meters_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.meters",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.meters.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "unread_services"
+      ],
+      "writes": [
+        "s|fk|public.unread_services.unread_services_service_id_services_id_fkey",
+        "n|fk|public.unread_services.unread_services_service_id_services_id_fkey",
+        "e|fk|public.unread_services.unread_services_service_id_services_id_fkey",
+        "n|con|public.unread_services.unread_services_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.unread_services",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.unread_services.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_meter",
+        "n|ck|public.invoice_items.invoice_items_meter",
+        "e|ck|public.invoice_items.invoice_items_meter",
+        "n|con|public.invoice_items.invoice_items_meter"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.meter_id",
+        "n|col|public.invoice_items.kind"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_days"
+      ],
+      "writes": [
+        "s|ck|public.usage_days.usage_days_amounts",
+        "n|ck|public.usage_days.usage_days_amounts",
+        "e|ck|public.usage_days.usage_days_amounts",
+        "n|con|public.usage_days.usage_days_amounts"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public",
+        "n|col|public.usage_days.amount",
+        "n|col|public.usage_days.counter"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "usage_prices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "usage_terms",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "meters",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "unread_services",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "metric",
+        "values": [
+          "disk",
+          "traffic"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_prices",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_prices",
+        "name": "metric",
+        "type": "metric",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_prices",
+        "name": "from_quantity",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_prices",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_prices",
+        "name": "price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_terms",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_terms",
+        "name": "metric",
+        "type": "metric",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_terms",
+        "name": "included",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_terms",
+        "name": "scheme",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_terms",
+        "name": "introduced_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "meter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "metric",
+        "type": "metric",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "starts_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "tariff",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "statement",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "warned",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "usage_limit",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "limit_reached_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unread_services",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unread_services",
+        "name": "since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unread_services",
+        "name": "trouble",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "metric",
+        "type": "metric",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "counter",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "quota",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_meter_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "meter_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"standing\" <> 'withdrawn'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "meters_service_id_metric_starts_on_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "metric",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "starts_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "meters_one_running",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "metric",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"ends_on\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_prices",
+        "name": "usage_prices_currency_currencies_code_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "currencies",
+        "columnsTo": [
+          "code"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_prices",
+        "name": "usage_prices_YDpRgbvoUbzu_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id",
+          "metric"
+        ],
+        "schemaTo": "public",
+        "tableTo": "usage_terms",
+        "columnsTo": [
+          "product_id",
+          "metric"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_terms",
+        "name": "usage_terms_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_meter_id_meters_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "meter_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "meters",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "meters_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "meters_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unread_services",
+        "name": "unread_services_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_prices",
+        "name": "usage_prices_pkey",
+        "columns": [
+          "product_id",
+          "metric",
+          "from_quantity",
+          "currency"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_terms",
+        "name": "usage_terms_pkey",
+        "columns": [
+          "product_id",
+          "metric"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "meters_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unread_services",
+        "name": "unread_services_pkey",
+        "columns": [
+          "service_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_prices",
+        "name": "usage_prices_not_negative",
+        "value": "\"from_quantity\" >= 0 and \"price\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_terms",
+        "name": "usage_terms_included",
+        "value": "\"included\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_meter",
+        "value": "\"meter_id\" is null or \"kind\"::text = 'usage'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "meters_closed",
+        "value": "num_nonnulls(\"ends_on\", \"statement\", \"amount\") in (0, 3)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "meters_amount",
+        "value": "\"amount\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "meters",
+        "name": "meters_month",
+        "value": "\"ends_on\" > \"starts_on\" and \"ends_on\" <= date_trunc('month', \"starts_on\"::timestamp) + interval '1 month'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "usage_days_amounts",
+        "value": "\"amount\" >= 0 and coalesce(\"counter\" >= 0, true)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"usage_days\",\"disk_megabytes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"usage_days\",\"disk_limit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"usage_days\",\"traffic_megabytes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"usage_days\",\"traffic_limit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"usage_days\",\"usage_days_sizes\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"invoice_item_kind\"]",
+      "set": {
+        "values": [
+          "service",
+          "setup",
+          "promo",
+          "domain_register",
+          "domain_transfer",
+          "domain_renew",
+          "domain_late",
+          "domain_extra",
+          "upgrade",
+          "usage",
+          "late_fee",
+          "funds",
+          "manual"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"usage_days\",\"usage_days_pkey\"]",
+      "set": {
+        "columns": [
+          "service_id",
+          "metric",
+          "day"
+        ]
+      }
+    }
+  ]
+}

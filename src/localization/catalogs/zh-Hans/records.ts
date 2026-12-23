@@ -25,6 +25,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `续费域名 ${domain}，${n.text} 年`,
   change: (from, to) => `由 ${from} 变更为 ${to}`,
   changedOptions: (name) => `变更 ${name} 的选项`,
+  usage: (metric, what) => `${metric}：${what}`,
+  used: {
+    average: (used, included) => `每日平均：${used}${included === null ? "" : `，已包含：${included}`}`,
+    sum: (used, included) => `用量：${used}${included === null ? "" : `，已包含：${included}`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × 当月的 ${part}`} = ${amount}`,
   quote: (number, subject) => `报价单 ${number}：${subject}`,
   deposit: (share, what) => `预付款（${share}）：${what}`,
   rest: (share, what) => `余款（${share}）：${what}`,
@@ -49,6 +56,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
   WithParent: () => "随所属服务一同暂停",
+  Limit: () => "本月用量费用已达到所设上限",
   Staff: ({ note }) => (note === "" ? "由我们的员工决定" : note),
 };
 
@@ -246,6 +254,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `申请在到期时取消服务 ${service}`,
     })[kind],
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `取消服务 ${service} 的用量上限`
+      : `将服务 ${service} 的用量费用上限设为每月 ${format.money(limit)}`,
+  UsageReported: ({ service }) => `上报服务 ${service} 的用量`,
   DueDayMoved: ({ service, due }) => `为服务 ${service} 开具截至新付款期限 ${format.day(due)} 的天数账单`,
   UpgradeApplied: ({ service }) => `变更服务 ${service} 的套餐`,
   ServiceTakenOver: ({ service }) => `从服务器接管服务 ${service}`,

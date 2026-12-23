@@ -39,6 +39,7 @@ import type {
   TemplateId,
   TraitId,
 } from "#domain/Ids";
+import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import { hasSecretKeys, PanelName, type RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature } from "#domain/Products";
@@ -53,6 +54,7 @@ import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import {
   ExtensionLabel,
   type Hue,
+  Metric,
   OptionKind,
   PayType,
   ProductKind,
@@ -66,6 +68,7 @@ import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { mailTemplates } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
+export const metric = pgEnum("metric", Metric.literals);
 export const optionKind = pgEnum("option_kind", OptionKind.literals);
 export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
@@ -458,6 +461,46 @@ export const prices = snakeCase.table(
     check("prices_owner", sql`num_nonnulls(${t.productId}, ${t.valueId}) = 1`),
     check("prices_not_free", sql`${t.cycle} <> 'free'`),
     check("prices_not_negative", sql`${t.price} >= 0 and ${t.setupFee} >= 0`),
+  ],
+);
+
+/** What a product costs by how much of something is used: how that is counted. */
+export const usageTerms = snakeCase.table(
+  "usage_terms",
+  {
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    metric: metric().notNull(),
+    included: bigint({ mode: "number" }).$type<Quantity>().notNull(),
+    scheme: text().$type<Scheme>().notNull(),
+    /** The day on which it began to cost something. What runs already is metered from the month after that. */
+    introducedOn: day().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.metric] }), check("usage_terms_included", sql`${t.included} >= 0`)],
+);
+
+/** What a unit costs from a quantity on. */
+export const usagePrices = snakeCase.table(
+  "usage_prices",
+  {
+    productId: uuid().$type<ProductId>().notNull(),
+    metric: metric().notNull(),
+    fromQuantity: bigint({ mode: "number" }).$type<Quantity>().notNull(),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code),
+    price: bigint({ mode: "number" }).$type<UnitPrice>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.metric, t.fromQuantity, t.currency] }),
+    foreignKey({
+      columns: [t.productId, t.metric],
+      foreignColumns: [usageTerms.productId, usageTerms.metric],
+    }).onDelete("cascade"),
+    check("usage_prices_not_negative", sql`${t.fromQuantity} >= 0 and ${t.price} >= 0`),
   ],
 );
 

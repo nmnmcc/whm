@@ -279,6 +279,7 @@ export const ProgramRule = Schema.Literals([
   "einvoice_undelivered",
   "upgrade_not_offered",
   "upgrade_paid_ahead",
+  "usage_price_missing",
   "work_not_fitting",
   "work_of_others",
 ]);

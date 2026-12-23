@@ -216,6 +216,23 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciá-lo aqui:\n{{link}}",
       ),
     },
+    UsageWarning: {
+      subject: `{{share}} da quantidade incluída usados: ${service}`,
+      body: letter(
+        `O seu serviço ${service} já usou {{share}} do que o mês inclui.`,
+        "{{metric}}: {{used}}\nIncluído: {{included}}",
+        "O que passar disso é cobrado pelos preços do plano, na fatura emitida depois do fim do mês.",
+        "Você pode ver o uso e definir um limite aqui:\n{{link}}",
+      ),
+    },
+    UsageLimitReached: {
+      subject: `Limite de uso atingido: ${service}`,
+      body: letter(
+        `O uso do seu serviço ${service} neste mês chegou ao limite que você definiu.`,
+        "Até agora: {{amount}}\nLimite: {{limit}}",
+        "O serviço continua, e o que ele usa é cobrado. Aqui você pode mudar o limite ou pedir que o serviço seja suspenso quando ele for atingido:\n{{link}}",
+      ),
+    },
     CancellationReceived: {
       subject: `O seu cancelamento: ${service}`,
       body: letter(

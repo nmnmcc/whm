@@ -145,6 +145,7 @@ export const logs = {
       tax_rates: "Follow the published tax rates",
       exchange_rates: "Take the exchange rates of the European Central Bank",
       reprice: "Bring the prices of premium domains up to date",
+      meter: "Add up the use of the past month",
       invoice: "Issue invoices",
       lapse: "End waits for promised payments",
       charge: "Charge kept payment methods",

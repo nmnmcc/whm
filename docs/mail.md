@@ -42,6 +42,8 @@ sent later. The links to reset a password are held back as well. Only the test s
 | Credit note, Debit note                                                   | [Something corrects an invoice](billing.md#correcting-an-invoice)                                                            |
 | Payment refunded, Payment turned into credit                              | Money went back, and staff chose to tell the customer                                                                        |
 | Service ready, Service suspended, Service active again, Service ended     | The panel has done it                                                                                                        |
+| Included amount used up                                                   | A service has used 80 percent, or all, of what [a month includes](billing.md#paying-by-use)                                  |
+| Limit of use reached                                                      | What a service has used [costs as much](billing.md#paying-by-use) as the customer has set, if it does not stop for that      |
 | Service changed                                                           | A change of plan, term or options was made                                                                                   |
 | Cancellation received                                                     | Somebody has cancelled a service                                                                                             |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                                                                    |

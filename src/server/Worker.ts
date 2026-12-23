@@ -69,6 +69,8 @@ const onService = {
   suspendWithParent: (subject) => Provisioning.suspend(subject, { _tag: "WithParent" }),
   unsuspendWithParent: (subject) => Provisioning.unsuspend(subject, "withParent"),
   terminateWithParent: (subject) => Provisioning.terminate(subject, "withParent"),
+  suspendLimit: (subject) => Provisioning.suspend(subject, { _tag: "Limit" }),
+  unsuspendLimit: (subject) => Provisioning.unsuspend(subject, "limit"),
   links: Provisioning.links,
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
 
@@ -93,7 +95,7 @@ const perform = Job.match({
   Deliver: ({ deliveryId }) => Peppol.deliver(deliveryId),
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
   File: Collecting.file,
-  Usage: ({ day, serverId }) => Usage.readServer(serverId, day),
+  Usage: ({ serverId }) => Usage.readServer(serverId),
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
@@ -271,5 +273,6 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Peppol.orderLooks, "No access point was ordered to be asked about deliveries");
     yield* everyMinute(Automation.run, "The planned work was not done");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
+    yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
   }),
 );

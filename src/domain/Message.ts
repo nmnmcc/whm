@@ -23,9 +23,10 @@ import {
   FailureId,
   HookDeliveryId,
   InvoiceId,
+  MeterId,
   OrderId,
-  PayableId,
   PayMethodId,
+  PayableId,
   ProjectId,
   ProjectMessageId,
   QuoteId,
@@ -37,6 +38,7 @@ import {
   TodoId,
   TransactionId,
 } from "./Ids.ts";
+import { Warning } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Span } from "./Spans.ts";
@@ -123,6 +125,10 @@ export const Message = Schema.TaggedUnion({
   ServiceUnsuspended: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
   ServiceChanged: { serviceId: ServiceId },
+  /** Most or all is used up of what a month includes. */
+  UsageWarning: { meterId: MeterId, percent: Warning },
+  /** The use of a month costs as much as the customer has set as its limit. */
+  UsageLimitReached: { serviceId: ServiceId },
   CancellationReceived: { requestId: CancelRequestId },
   ServiceEnded: { serviceId: ServiceId },
   DomainRegistered: { domainId: DomainId },
@@ -280,6 +286,8 @@ export const kinds: Record<Purpose, MailKind> = {
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   ServiceChanged: "product",
+  UsageWarning: "product",
+  UsageLimitReached: "product",
   CancellationReceived: "product",
   ServiceEnded: "product",
   DomainRegistered: "domain",

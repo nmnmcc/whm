@@ -631,8 +631,9 @@ A service is suspended when
 - neither the customer nor the group is marked as **Never suspended for not paying**, nor the service as **Never suspend it
   for not paying**, or with a day until which it is not suspended.
 
-What has no time of its own counts from the day by which its invoice is due: a service that is paid for once, and a change of
-plan that was made and whose payment [was taken back](#what-comes-back-with-a-payment). The service is suspended for either.
+What has no time of its own counts from the day by which its invoice is due: a service that is paid for once, what a service
+[has used](#paying-by-use), and a change of plan that was made and whose payment [was taken
+back](#what-comes-back-with-a-payment). The service is suspended for any of them.
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
@@ -1051,6 +1052,84 @@ A product says in **Quantity** what it means to order several:
   its setup fee are multiplied by the quantity, and the panel is [told the number](integrations.md#quantities).
 
 Each unit is taken off the **Stock**. What is ordered and never delivered is put back.
+
+## Paying by use
+
+A product can also cost something for how much of its server a service uses. That comes on top of the price of the product,
+which can be 0. Two things are measured, in gigabytes of 1024 megabytes:
+
+| What           | What a month comes to                                      | What it costs                                                                                            |
+| -------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Disk space** | the average of all days for which the panel gave an answer | the price is for a whole month. A service that has run on 10 of 31 days pays 10/31 of it                 |
+| **Traffic**    | all that went through                                      | each gigabyte costs the same whenever it went through. The first month includes as much as any other one |
+
+There is no page for this yet: prices and limits are set [through the API](api.md). This makes a terabyte of traffic a
+part of the product, and has each gigabyte beyond it cost 0.05 €, or 0.03 € beyond five terabytes:
+
+```bash
+curl --request PUT "$WSCTL/api/staff/products/$PRODUCT/usage-prices" --header "Authorization: Bearer $KEY" --json '[
+  {
+    "metric": "traffic",
+    "included": 1000000,
+    "scheme": "graduated",
+    "steps": [
+      { "from": 0, "prices": [{ "currency": "EUR", "price": 50000 }] },
+      { "from": 5000000, "prices": [{ "currency": "EUR", "price": 30000 }] }
+    ]
+  }
+]'
+```
+
+- **Quantities** are in thousandths of a gigabyte, and **prices** in ten-thousandths of the smallest unit of the currency, so
+  that a gigabyte can cost a part of a cent.
+- A **step** begins beyond its number of all that is used in the month, with what is included. With `graduated`, the units
+  of each step cost what that step says. With `reached`, all of them cost what the last step says that was reached.
+- Every step needs a price in your default currency. What has none in another currency follows the exchange rate.
+- Who has [several in one service](#quantities) has what is included as many times. The steps stay where they are.
+- What a plan costs by use is shown with the product and with a change of plan, at the price of that customer.
+
+**It is invoiced after the month.** With the daily work of the first, wsctl adds up the month and puts the sum on an
+invoice, together with whatever else is due on that day, and that whatever the billing cycle of the service. The invoice
+says how the sum comes about, so that everybody can check it with a pocket calculator:
+
+```text
+Traffic: Web hosting – example.com (1–31 Mar 2026)
+· Used: 1,250 GB, included: 1,000 GB
+· 250 GB × €0.05 = €12.50
+```
+
+- Each step is rounded to the smallest unit of the currency, and the rounded amounts are added up.
+- The discount of a [customer group](#customer-groups) is in the price of a gigabyte already. [Promotions](#discounts) and
+  commissions of affiliates are for what the product costs, not for its use.
+- What came to nothing is not on the invoice. An invoice for use alone is due after 14 days, and one that is not paid
+  [suspends](#suspension-and-deletion) the service from its due day on.
+- **Prices are agreed for a month.** New ones hold from the next month on, for everybody who has the product, and so does a
+  price for something that cost nothing until now. New orders and changes of plan have them at once. Tell your customers
+  in time.
+- **If the plan or the quantity changes**, both parts of the month are added up on their own. Of traffic, each includes the
+  share of its days, and its steps begin so much earlier.
+- **When a service ends**, its panel is asked a last time before the account is deleted, and the last day counts. If the
+  panel cannot be reached, the account stays until it can. What was used is invoiced with the next daily work.
+- **Nothing is billed twice.** A month that is added up is closed: an answer that comes later counts for the next one. If the
+  invoice is cancelled and its time is to be billed again, the use of that month is on the next invoice, as it was. If you
+  let it go, it is gone.
+- A service whose use is unpaid cannot [go to another customer](#another-customer-takes-over). When you [close an
+  account](#closing-an-account), what is not invoiced yet is let go.
+
+**Customers get a mail** when they have used 80 percent of what a month includes, and when they have used all of it. They
+can set a **limit** in money for each service, and staff can do so for them:
+
+```bash
+curl --request PUT "$WSCTL/api/staff/services/$SERVICE/usage-limit" --header "Authorization: Bearer $KEY" --json '{
+  "amount": 2000,
+  "stops": true
+}'
+```
+
+As soon as the use of a month costs that much, without taxes, the customer gets a mail. If the limit `stops`, the service is
+suspended instead until the month is over, or until somebody raises the limit or lifts it with `null`. wsctl learns of what
+is used only [every four hours](integrations.md#what-services-use), so it can cost some more than the limit says, and all of it
+is invoiced.
 
 ## Add-ons
 

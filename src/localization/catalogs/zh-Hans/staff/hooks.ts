@@ -151,6 +151,8 @@ export const hooks: StaffTexts["hooks"] = {
     ServiceFieldPasswordShown: "已查看服务的自定义字段的密码",
     CancellationRequested: "已申请取消服务",
     CancellationDismissed: "已撤销取消申请",
+    UsageLimitSet: "已设置或取消用量上限",
+    UsageReported: "已上报服务用量",
     UpgradeApplied: "已变更服务套餐",
     DomainActed: "在注册商处注册、续费、转移或变更域名",
     DomainEdited: "员工修改了域名",

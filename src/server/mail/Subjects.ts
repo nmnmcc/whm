@@ -27,8 +27,10 @@ import type {
 import { IssuedStatus } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
+import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import type { QuoteView } from "#domain/Quotes";
+import * as Rate from "#domain/Rate";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
@@ -61,6 +63,7 @@ import * as GuestKeys from "../GuestKeys.ts";
 import { linesOf, tellingOf } from "../hooks/Telling.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
+import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
@@ -615,6 +618,35 @@ const abouts = {
         ...factsOf(wording),
         price: price.amount > 0 ? wording.format.money(price) : "",
         cycle: wording.messages.vocabulary.cycle[cycle],
+      }),
+    };
+  }),
+  UsageWarning: Effect.fnUntraced(function* ({ meterId, percent }) {
+    const { read } = yield* Database;
+    const meter = yield* asked(read.query.meters.findFirst({ where: { id: meterId, endsOn: { isNull: true } } }));
+    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(meter.serviceId);
+    const statement = yield* ofAccount(service.customerId)(Metering.toDate(meter));
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        metric: wording.messages.vocabulary.metric[meter.metric],
+        share: wording.format.rate(Rate.Rate.make((percent * Rate.whole) / 100)),
+        used: wording.format.quantity(statement.used ?? Quantity.make(0)),
+        included: wording.format.quantity(statement.included),
+      }),
+    };
+  }),
+  UsageLimitReached: Effect.fnUntraced(function* ({ serviceId }) {
+    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+    const { usageLimit } = service;
+    // The customer may have thought better of it.
+    if (usageLimit === null) return yield* new NotFound();
+    const { cost } = yield* ofAccount(service.customerId)(Metering.overview(serviceId));
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        amount: wording.format.money(cost),
+        limit: wording.format.money({ ...cost, amount: usageLimit.amount }),
       }),
     };
   }),

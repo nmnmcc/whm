@@ -72,6 +72,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   isSubmitted: [true, false],
   label: ["Visa 4242", null],
   language: Language.literals,
+  limit: [null, money],
   list: ["Move of a website"],
   merged: [["TCK-1", "TCK-2"]],
   minutes: [1, 105],

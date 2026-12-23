@@ -29,6 +29,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renovação de ${domain} por ${years(n)}`,
   change: (from, to) => `Mudança de ${from} para ${to}`,
   changedOptions: (name) => `Alteração das opções de ${name}`,
+  usage: (metric, what) => `${metric}: ${what}`,
+  used: {
+    average: (used, included) => `Média dos dias: ${used}${included === null ? "" : `, incluído: ${included}`}`,
+    sum: (used, included) => `Usado: ${used}${included === null ? "" : `, incluído: ${included}`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × ${part} do mês`} = ${amount}`,
   quote: (number, subject) => `Orçamento ${number}: ${subject}`,
   deposit: (share, what) => `Entrada (${share}): ${what}`,
   rest: (share, what) => `Restante (${share}): ${what}`,
@@ -53,6 +60,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Pagamento em atraso",
   WithParent: () => "Suspenso junto com o serviço a que pertence",
+  Limit: () => "O uso deste mês chegou ao limite definido",
   Staff: ({ note }) => (note === "" ? "Decisão da nossa equipe" : note),
 };
 
@@ -251,6 +259,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Cancelamento do serviço ${service} ao fim do período solicitado`,
     })[kind],
   CancellationDismissed: ({ service }) => `Cancelamento do serviço ${service} descartado`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `Limite de uso do serviço ${service} removido`
+      : `Uso do serviço ${service} limitado a ${format.money(limit)} por mês`,
+  UsageReported: ({ service }) => `Uso do serviço ${service} informado`,
   DueDayMoved: ({ service, due }) => `Dias do serviço ${service} faturados até o novo vencimento, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Plano do serviço ${service} alterado`,
   ServiceTakenOver: ({ service }) => `Serviço ${service} trazido do servidor`,

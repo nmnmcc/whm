@@ -44,7 +44,7 @@ import {
   type Slug,
 } from "#domain/Text";
 import { DomainExtra, isBilledService, OpenServiceStatus } from "#domain/Vocabulary";
-import { counted } from "#localization/Counted";
+import { during, named } from "#localization/Counted";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -433,20 +433,6 @@ export const join = (
         }
       : { amount: price },
 });
-
-/** The words of a line, with the period it pays for. */
-export const during = ({ messages, format }: Wording, what: string, period: Cycle.Period | undefined) =>
-  period === undefined ? what : messages.invoice.during(what, format.period(period));
-
-/** What a line is for: a product, how many of it, and the domain it is for. */
-export const named = (
-  wording: Wording,
-  name: string,
-  { domain, quantity }: Pick<CartProduct, "domain" | "quantity">,
-) => {
-  const all = counted(wording, name, quantity);
-  return Predicate.isNull(domain) ? all : wording.messages.invoice.named(all, wording.format.host(domain));
-};
 
 /** Prices one service of a product. */
 const priced = Effect.fn("Pricing.product")(function* (

@@ -14,6 +14,7 @@ export const DailyTask = Schema.Literals([
   "tax_rates",
   "exchange_rates",
   "reprice",
+  "meter",
   "invoice",
   "lapse",
   "charge",

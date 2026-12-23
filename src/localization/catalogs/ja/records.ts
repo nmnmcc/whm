@@ -25,6 +25,13 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `ドメイン更新 ${domain}（${n.text}年）`,
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
+  usage: (metric, what) => `${metric}：${what}`,
+  used: {
+    average: (used, included) => `1 日あたりの平均：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
+    sum: (used, included) => `使用量：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
+  },
+  charged: (quantity, price, part, amount) =>
+    `${quantity} × ${price}${part === null ? "" : ` × 月の ${part}`} = ${amount}`,
   quote: (number, subject) => `見積書 ${number}：${subject}`,
   deposit: (share, what) => `${what}（前払い金 ${share}）`,
   rest: (share, what) => `${what}（残金 ${share}）`,
@@ -49,6 +56,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "お支払い期限を過ぎているため",
   WithParent: () => "対象のサービスとともに停止",
+  Limit: () => "今月の使用料金が、設定された上限に達したため",
   Staff: ({ note }) => (note === "" ? "当社スタッフの判断によるため" : note),
 };
 
@@ -249,6 +257,11 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `サービス ${service} の期間満了時の解約を申請`,
     })[kind],
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
+  UsageLimitSet: ({ limit, service }) =>
+    limit === null
+      ? `サービス ${service} の使用料金の上限を解除`
+      : `サービス ${service} の使用料金の上限を月額 ${format.money(limit)} に設定`,
+  UsageReported: ({ service }) => `サービス ${service} の使用量を報告`,
   DueDayMoved: ({ service, due }) => `サービス ${service} の新しい支払期限 ${format.day(due)} までの日数を請求`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
   ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,

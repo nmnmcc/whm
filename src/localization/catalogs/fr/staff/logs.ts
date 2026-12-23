@@ -149,6 +149,7 @@ export const logs: StaffTexts["logs"] = {
       tax_rates: "Reprendre les taux de taxe publiés",
       exchange_rates: "Reprendre les taux de change de la Banque centrale européenne",
       reprice: "Mettre à jour les prix des domaines premium",
+      meter: "Calculer la consommation du mois passé",
       invoice: "Émettre les factures",
       lapse: "Mettre fin aux attentes de paiements promis",
       charge: "Débiter les moyens de paiement enregistrés",

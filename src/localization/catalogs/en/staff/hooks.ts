@@ -155,6 +155,8 @@ export const hooks = {
     ServiceFieldPasswordShown: "Password of a custom field of a service looked up",
     CancellationRequested: "Cancellation requested",
     CancellationDismissed: "Cancellation dismissed",
+    UsageLimitSet: "Limit of use set or lifted",
+    UsageReported: "Use of a service reported",
     UpgradeApplied: "Plan of a service changed",
     DomainActed: "Domain registered, renewed, transferred or otherwise changed at its registrar",
     DomainEdited: "Domain edited by staff",

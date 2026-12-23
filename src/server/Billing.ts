@@ -261,10 +261,10 @@ export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaym
   } satisfies JointPaymentView;
 });
 
-/** Whether a line is for a time of something that is billed regularly. */
+/** Whether a line is for a time that would be billed again if nobody has to pay for it any more. */
 const coversTime = ({ kind, periodStart }: Pick<Invoices.Item, "kind" | "periodStart">) =>
   Predicate.isNotNull(periodStart) &&
-  Array.contains(["service", "domain_register", "domain_transfer", "domain_renew", "domain_extra"], kind);
+  Array.contains(["service", "domain_register", "domain_transfer", "domain_renew", "domain_extra", "usage"], kind);
 const covering = Array.filter<Invoices.Item>(coversTime);
 
 /**
@@ -319,7 +319,10 @@ export const write = Effect.fn("Billing.write")(function* ({ due, lines, notes }
   return draft.id;
 });
 
-/** Has something billed again whose line was withdrawn, beside the others that were. */
+/**
+ * Has something billed again whose line was withdrawn, beside the others that were. What was used is so by itself, as
+ * soon as no line bills it.
+ */
 const rebill = Effect.fnUntraced(function* (line: Invoices.Item, withdrawn: ReadonlyArray<Invoices.Item>) {
   const { domainExtraId, domainId, serviceId } = line;
   if (Predicate.isNotNull(serviceId)) yield* Services.rebill(yield* Services.serviceFrom(serviceId), [line]);
@@ -377,8 +380,8 @@ const fateOf = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Item>,
 const decided = (lines: ReadonlyArray<Invoices.Item>, fate: "waived" | "withdrawn") =>
   Effect.andThen(
     fate === "waived" ? Effect.forEach(covering(lines), give, { discard: true }) : rebillAll(lines),
-    // Nothing is left to be paid of what has no time.
-    Services.relieve(Array.filter(lines, (line) => !coversTime(line))),
+    // Nothing is left to be paid of what has no time to come.
+    Services.relieve(Array.filter(lines, (line) => line.kind === "usage" || !coversTime(line))),
   );
 
 /** Withdraws an invoice that is not paid. */

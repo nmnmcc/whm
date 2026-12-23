@@ -276,6 +276,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "サービスをこのように変更することはできません。",
   upgrade_paid_ahead:
     "このプランの料金を上回る金額がすでに支払われています。現在の期間が終了する際に変更してください。",
+  usage_price_missing: "各段階の価格を、既定の通貨で入力してください。",
   work_not_fitting: "この項目には当てはまりません。",
   upgrade_changes_nothing: "サービスはすでにこの構成です。",
   einvoice_currency: "電子請求書は、小数点以下が 2 桁までの通貨でのみ作成できます。",

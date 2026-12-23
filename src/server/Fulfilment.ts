@@ -32,7 +32,7 @@ interface Consequence<A extends ReadonlyArray<unknown>> {
 const stays = () => Effect.void;
 
 /** What becomes of each record that the lines of an invoice name in some column, with those lines. */
-const each = <K extends "domainExtraId" | "domainId" | "serviceId" | "upgradeId">(
+const each = <K extends "domainExtraId" | "domainId" | "meterId" | "serviceId" | "upgradeId">(
   key: K,
   { bring, takeBack }: Consequence<[id: NonNullable<Item[K]>, lines: ReadonlyArray<Item>, invoice: Ledger.Invoice]>,
 ): Consequence<[Ledger.Invoice]> => {
@@ -66,6 +66,7 @@ const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
   // How long an extra is paid for depends on its domain.
   each("domainExtraId", { bring: DomainExtras.paid, takeBack: DomainExtras.retract }),
   each("upgradeId", { bring: Upgrades.paid, takeBack: stays }),
+  each("meterId", { bring: (_, lines) => Services.relieve(lines), takeBack: stays }),
   {
     bring: Effect.fnUntraced(function* ({ id: invoiceId }) {
       const { read } = yield* Database;
