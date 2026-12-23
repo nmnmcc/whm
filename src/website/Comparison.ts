@@ -1,4 +1,4 @@
-/** What the benchmark found out, for the manual and the first page. The figures come from its last results and from nowhere else. */
+/** What the benchmark found out, for the manual. The figures come from its last results and from nowhere else. */
 import { Array, Effect, FileSystem, Number, Order, Path, pipe, Schema, String } from "effect";
 import { type Html, Markdown } from "effect/ui/html";
 
@@ -17,7 +17,7 @@ export const latest = Effect.gen(function* () {
   );
 });
 
-export const names: Record<SideName, string> = { wsctl: "wsctl", paymenter: "Paymenter", fossbilling: "FOSSBilling" };
+const names: Record<SideName, string> = { wsctl: "wsctl", paymenter: "Paymenter", fossbilling: "FOSSBilling" };
 
 interface Bar {
   readonly side: SideName;
@@ -25,7 +25,7 @@ interface Bar {
 }
 
 /** How many answers each side gives in a second, or how long someone waits for one who is alone. */
-export const measured = (
+const measured = (
   { measurements }: Results,
   cores: Cores,
   test: TestName,
@@ -38,7 +38,7 @@ export const measured = (
   );
 
 /** One table for each thing that was measured. Its bars all have the same scale, and their numbers stand beside them. */
-export const bars = <M>(h: Html.H<M>, caption: string, write: (value: number) => string, found: ReadonlyArray<Bar>) => {
+const bars = <M>(h: Html.H<M>, caption: string, write: (value: number) => string, found: ReadonlyArray<Bar>) => {
   const most = Array.reduce(found, 0, (before, { value }) => Number.max(before, value));
   return h.table
     .class("bars")

@@ -72,15 +72,15 @@ export const texts: Record<Language, Texts> = {
     people: (password) =>
       `You are signed in as the customer Lena and as Ada from the staff. A link in a mail is opened by whoever the mail is for. Everyone has the password “${password}”.`,
     opening: {
-      title: "A whole hosting company, in this tab",
+      title: "Demo",
       about:
-        "It has customers on four continents, some months of business behind it, and you on both sides of the counter.",
+        "A sample company after several months of business. The data is fictitious. Both the customer’s and the staff’s side can be used.",
       places: {
-        shop: "You are Lena, a customer. Order something, pay a bill, ask for help.",
-        office: "You are Ada from the staff. Answer a ticket, look at the books, change any setting.",
-        mails: "Read everything that wsctl writes, exactly as it arrives.",
+        shop: "Lena, customer. Orders, invoices, tickets.",
+        office: "Ada, staff. Tickets, accounts, settings.",
+        mails: "Every mail that the system has sent.",
       },
-      time: "Time is yours too: let a day or a month pass, and wsctl does what is due meanwhile.",
+      time: "Let a day or a month pass, and wsctl does what is due meanwhile.",
       steps: {
         files: "Loading the files",
         database: "Starting PostgreSQL",
@@ -131,15 +131,15 @@ export const texts: Record<Language, Texts> = {
     people: (password) =>
       `Angemeldet sind Sie als Lena aus der Kundschaft und als Ada aus dem Team. Einen Link in einer E-Mail öffnet, wer die E-Mail bekommen hat. Alle haben das Passwort „${password}“.`,
     opening: {
-      title: "Eine ganze Hostingfirma, in diesem Tab",
-      about: "Mit Kundschaft auf vier Kontinenten, einigen Monaten Geschäft und Ihnen auf beiden Seiten der Theke.",
+      title: "Demo",
+      about:
+        "Eine Beispielfirma nach einigen Monaten Geschäft. Die Daten sind erfunden. Beide Seiten lassen sich bedienen, die der Kundschaft und die des Teams.",
       places: {
-        shop: "Sie sind Lena und haben hier ein Kundenkonto. Bestellen Sie etwas, bezahlen Sie eine Rechnung, bitten Sie um Hilfe.",
-        office:
-          "Sie sind Ada aus dem Team. Beantworten Sie eine Anfrage, sehen Sie in die Bücher, ändern Sie jede Einstellung.",
-        mails: "Lesen Sie alles, was wsctl schreibt, genau so, wie es ankommt.",
+        shop: "Lena aus der Kundschaft. Bestellungen, Rechnungen, Anfragen.",
+        office: "Ada aus dem Team. Anfragen, Buchführung, Einstellungen.",
+        mails: "Alle E-Mails, die das System versendet hat.",
       },
-      time: "Auch die Zeit gehört Ihnen: Lassen Sie einen Tag oder einen Monat vergehen, und wsctl erledigt, was inzwischen ansteht.",
+      time: "Lassen Sie einen Tag oder einen Monat vergehen, und wsctl erledigt, was inzwischen ansteht.",
       steps: {
         files: "Dateien laden",
         database: "PostgreSQL starten",
@@ -192,15 +192,15 @@ export const texts: Record<Language, Texts> = {
     people: (password) =>
       `La session ouverte est celle de Lena côté client et celle d’Ada côté équipe. Un lien dans un e-mail s’ouvre au nom de son destinataire. Tout le monde a le mot de passe « ${password} ».`,
     opening: {
-      title: "Tout un hébergeur, dans cet onglet",
-      about: "Des clients sur quatre continents, quelques mois d’activité, et vous des deux côtés du comptoir.",
+      title: "Démo",
+      about:
+        "Un hébergeur d’exemple après quelques mois d’activité. Les données sont fictives. Les deux côtés sont utilisables, celui du client et celui de l’équipe.",
       places: {
-        shop: "Vous êtes Lena, une cliente. Commandez, réglez une facture, demandez de l’aide.",
-        office:
-          "Vous êtes Ada, de l’équipe. Répondez à une demande, consultez les comptes, changez n’importe quel paramètre.",
-        mails: "Lisez tout ce que wsctl écrit, exactement comme cela arrive.",
+        shop: "Lena, cliente. Commandes, factures, demandes.",
+        office: "Ada, de l’équipe. Demandes, comptabilité, paramètres.",
+        mails: "Tous les e-mails que le système a envoyés.",
       },
-      time: "Le temps est aussi à vous : laissez passer un jour ou un mois, et wsctl fait entre-temps ce qu’il y a à faire.",
+      time: "Laissez passer un jour ou un mois, et wsctl fait entre-temps ce qu’il y a à faire.",
       steps: {
         files: "Chargement des fichiers",
         database: "Démarrage de PostgreSQL",
@@ -253,14 +253,15 @@ export const texts: Record<Language, Texts> = {
     people: (password) =>
       `A sessão aberta é a de Lena, do lado do cliente, e a de Ada, da equipe. Um link em um e-mail é aberto em nome de quem o recebeu. A senha de todos é “${password}”.`,
     opening: {
-      title: "Uma empresa de hospedagem inteira, nesta aba",
-      about: "Com clientes em quatro continentes, alguns meses de atividade e você dos dois lados do balcão.",
+      title: "Demonstração",
+      about:
+        "Uma empresa de exemplo após alguns meses de atividade. Os dados são fictícios. Os dois lados podem ser usados, o do cliente e o da equipe.",
       places: {
-        shop: "Você é Lena, uma cliente. Faça um pedido, pague uma fatura, peça ajuda.",
-        office: "Você é Ada, da equipe. Responda a um chamado, confira as contas, mude qualquer configuração.",
-        mails: "Leia tudo o que o wsctl escreve, exatamente como chega.",
+        shop: "Lena, cliente. Pedidos, faturas, chamados.",
+        office: "Ada, da equipe. Chamados, contabilidade, configurações.",
+        mails: "Todos os e-mails que o sistema enviou.",
       },
-      time: "O tempo também é seu: deixe passar um dia ou um mês, e o wsctl faz o que for preciso nesse meio-tempo.",
+      time: "Deixe passar um dia ou um mês, e o wsctl faz o que for preciso nesse meio-tempo.",
       steps: {
         files: "Carregando os arquivos",
         database: "Iniciando o PostgreSQL",
@@ -312,14 +313,15 @@ export const texts: Record<Language, Texts> = {
     people: (password) =>
       `お客様の Lena とスタッフの Ada としてログインしています。メール内のリンクは、そのメールの受信者として開きます。パスワードは全員「${password}」です。`,
     opening: {
-      title: "このタブの中に、ホスティング会社がまるごと",
-      about: "顧客は 4 つの大陸に。数か月分の取引もあります。カウンターの両側に立ってみてください。",
+      title: "デモ",
+      about:
+        "営業開始から数か月がたったサンプル会社です。データは架空のものです。顧客側とスタッフ側の両方を操作できます。",
       places: {
-        shop: "あなたは顧客の Lena です。注文や支払い、お問い合わせを試せます。",
-        office: "あなたはスタッフの Ada です。お問い合わせに返信し、帳簿を見て、どの設定も変えられます。",
-        mails: "wsctl が書いたメールを、届いたままの姿で読めます。",
+        shop: "顧客の Lena。注文、請求書、お問い合わせ。",
+        office: "スタッフの Ada。お問い合わせ、帳簿、設定。",
+        mails: "システムが送信したすべてのメール。",
       },
-      time: "時間も思いのままです。1 日でも 1 か月でも進めると、その間に必要な処理を wsctl が済ませます。",
+      time: "1 日でも 1 か月でも時間を進めると、その間に必要な処理を wsctl が済ませます。",
       steps: {
         files: "ファイルを読み込んでいます",
         database: "PostgreSQL を起動しています",
@@ -371,14 +373,14 @@ export const texts: Record<Language, Texts> = {
     people: (password) =>
       `您已分别以客户 Lena 和员工 Ada 的身份登录。点击邮件中的链接，会以该邮件收件人的身份打开。所有人的密码都是“${password}”。`,
     opening: {
-      title: "一整家主机公司，就在这个标签页里",
-      about: "它的客户遍布四大洲，已经营业数月。柜台两边，都由您来坐。",
+      title: "演示",
+      about: "示例公司已营业数月，数据为虚构。客户与员工两侧均可操作。",
       places: {
-        shop: "您是客户 Lena。下个订单，付张账单，提个问题。",
-        office: "您是员工 Ada。回复工单，查看账目，任何设置都可以改。",
-        mails: "阅读 wsctl 写的每一封邮件，与收件人看到的一模一样。",
+        shop: "客户 Lena。订单、账单、工单。",
+        office: "员工 Ada。工单、账目、设置。",
+        mails: "系统发出的全部邮件。",
       },
-      time: "时间也由您掌握：让一天或一个月过去，wsctl 会把这期间该做的事做完。",
+      time: "让一天或一个月过去，wsctl 会把这期间该做的事做完。",
       steps: {
         files: "正在加载文件",
         database: "正在启动 PostgreSQL",
@@ -418,7 +420,7 @@ export const texts: Record<Language, Texts> = {
     },
   },
   "zh-Hant": {
-    title: "wsctl 示範",
+    title: "wsctl 展示",
     shop: "客戶",
     office: "員工",
     mails: "郵件",
@@ -427,14 +429,14 @@ export const texts: Record<Language, Texts> = {
     people: (password) =>
       `您已分別以客戶 Lena 和員工 Ada 的身分登入。點選郵件中的連結，會以該郵件收件人的身分開啟。所有人的密碼都是「${password}」。`,
     opening: {
-      title: "一整家主機公司，就在這個分頁裡",
-      about: "它的客戶遍布四大洲，已經營業數月。櫃檯兩邊，都由您來坐。",
+      title: "展示",
+      about: "範例公司已營業數月，資料為虛構。客戶與員工兩側均可操作。",
       places: {
-        shop: "您是客戶 Lena。下一張訂單，付一張帳單，提一個問題。",
-        office: "您是員工 Ada。回覆工單，查看帳目，任何設定都可以改。",
-        mails: "閱讀 wsctl 寫的每一封郵件，與收件人看到的一模一樣。",
+        shop: "客戶 Lena。訂單、帳單、工單。",
+        office: "員工 Ada。工單、帳目、設定。",
+        mails: "系統寄出的全部郵件。",
       },
-      time: "時間也由您掌握：讓一天或一個月過去，wsctl 會把這段期間該做的事做完。",
+      time: "讓一天或一個月過去，wsctl 會把這段期間該做的事做完。",
       steps: {
         files: "正在載入檔案",
         database: "正在啟動 PostgreSQL",
@@ -443,8 +445,8 @@ export const texts: Record<Language, Texts> = {
       },
       where: "您想從哪裡開始？",
     },
-    failed: "此瀏覽器無法執行示範。示範需要 Service Worker，而無痕視窗中可能沒有。",
-    help: "關於此示範",
+    failed: "此瀏覽器無法執行展示。展示需要 Service Worker，而無痕視窗中可能沒有。",
+    help: "關於此展示",
     notifications: "在此期間發生的事",
     close: "關閉",
     time: "時間",
@@ -463,13 +465,13 @@ export const texts: Record<Language, Texts> = {
       channels: { "alipay-global": "支付寶", "wechat-pay-global": "微信支付" },
     },
     bill: {
-      title: "示範用付款平台",
-      about: "客戶本應在這裡填寫信用卡。示範中不需要信用卡，也不會有資金往來。",
+      title: "展示用付款平台",
+      about: "客戶本應在這裡填寫信用卡。展示中不需要信用卡，也不會有資金往來。",
       pay: (amount) => `支付 ${amount}`,
       cancel: "取消",
     },
     panel: {
-      title: (username) => `示範用控制面板：${username}`,
+      title: (username) => `展示用控制面板：${username}`,
       about: "如果是真實的伺服器，客戶此時已登入控制面板。",
     },
   },

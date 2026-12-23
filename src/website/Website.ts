@@ -3,19 +3,16 @@ import { Array, Effect, FileSystem, Path, Schema } from "effect";
 
 import * as Demo from "#demo/Demo";
 import { contract } from "#server/http/Contract";
-import { drawn } from "#server/look/Monogram";
 import { sheetOf, usual } from "#style/Colors";
 
 import * as Colours from "./Colours.ts";
 import * as Comparison from "./Comparison.ts";
 import { guides } from "./Guides.ts";
-import { Host } from "./Host.ts";
 import { indices } from "./Indices.ts";
 import { landings, missingPage } from "./Landing.ts";
 import { check } from "./Links.ts";
 import { manual } from "./Manual.ts";
 import { modules } from "./Modules.ts";
-import * as Pictures from "./Pictures.ts";
 import { site } from "./Project.ts";
 import * as Reference from "./Reference.ts";
 import { index } from "./Search.ts";
@@ -38,14 +35,14 @@ const sitemap = (sheets: ReadonlyArray<Sheet>): string =>
     "",
   );
 
-/** Everything but the demo and the pictures of it. */
+/** Everything but the demo. */
 export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const results = yield* Comparison.latest;
   const own = [...(yield* guides), ...(yield* Reference.reference), ...(yield* modules)];
   const sheets = [
-    ...landings(results),
+    ...landings,
     missingPage,
     ...manual([...own, ...indices(own)], yield* Colours.paint, {
       ...Comparison.views<never>(results),
@@ -64,7 +61,6 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   yield* Effect.forEach(files, ({ html, name }) => write(name, html), { concurrency: "unbounded", discard: true });
   yield* style(directory, classesOf(Array.map(files, ({ html }) => html)));
   yield* write("colors.css", sheetOf(usual));
-  yield* write("icon.svg", drawn("wsctl"));
   yield* write("sitemap.xml", sitemap(sheets));
   yield* write("docs/api/openapi.json", yield* encode(yield* contract));
   yield* index(directory);
@@ -76,7 +72,5 @@ export const make = Effect.fn("Website.make")(function* (directory: string) {
   yield* fs.remove(directory, { recursive: true, force: true });
   yield* pages(directory);
   yield* Demo.make(path.join(directory, "demo"));
-  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Where the files are is known only here, and the host is gone before anyone else needs it.
-  yield* Effect.provide(Pictures.take(directory), Host.layer(directory, "/wsctl"));
   yield* check(directory);
 });

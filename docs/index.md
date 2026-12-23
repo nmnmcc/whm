@@ -10,10 +10,12 @@ between, wsctl writes the invoices, takes the payments, sets up accounts at your
 mails, and suspends what is not paid.
 
 It is one program and one PostgreSQL database. It is free software under the
-[GNU AGPL, version 3](https://github.com/nmnmcc/wsctl/blob/main/LICENSE).
+[GNU AGPL, version 3](https://github.com/nmnmcc/wsctl/blob/main/LICENSE). There is no license key, and no limit on how many
+customers you have.
 
 You can look at it without installing anything. The [demo](https://nmnmcc.github.io/wsctl/demo/) is a whole wsctl that
-runs in your browser, with its database. What you do there reaches nobody.
+runs in your browser, with its database. You are a customer and one of the staff in it, read every mail that it sends, and
+can let a day or a month pass to see what wsctl does by itself. What you do there reaches nobody.
 
 ## What it does
 

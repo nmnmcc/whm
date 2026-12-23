@@ -86,7 +86,11 @@ reference and `/api/openapi.json` say of it: write it for whoever reads only tha
 does one for which `src/server/http/Examples.ts` finds no example. A link that leads nowhere, or an example in a comment that is wrong, stops
 it. An example imports what it shows as any other code does, and checks with `deepStrictEqual` what comes out.
 
-What the first page promises is true. It may be loud, but it names no number that `bench/results` does not have.
+The first page (`Landing.ts`, with a style of its own in `landing.css`) says what wsctl is about, and the manual how it is
+used. Its heading is a concept and its text is a fact that everyone can check. It has no list of features, no prices, no
+pictures of pages, no comparisons and no numbers. Red is for the sign and its strokes, and for the way to the
+documentation under the pointer. What the page needs besides text lies in `src/website/public`. The manual and the demo lead
+back to it by the same name and on the same ground.
 
 ## Style
 

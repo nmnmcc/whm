@@ -1,6 +1,6 @@
 /**
- * Puts the style of the site together with that of wsctl, from which it takes its colours and its parts, and its one
- * script.
+ * Makes the styles of the site and its one script. The manual takes its colours and its parts from wsctl, and the first
+ * page has a style of its own. What is in `public` goes along as it is.
  */
 import { Array, Effect, HashSet, Path, pipe, String } from "effect";
 import { build, type CSSOptions } from "vite";
@@ -44,7 +44,7 @@ export const style = Effect.fn("Style.style")(function* (directory: string, clas
       configFile: false,
       // Its files stand beside it, and the site may be below any path.
       base: "./",
-      publicDir: false,
+      publicDir: path.join(here, "public"),
       logLevel: "error",
       css: { transformer: "lightningcss", lightningcss: { visitor: only(classes) } },
       build: {
@@ -52,7 +52,7 @@ export const style = Effect.fn("Style.style")(function* (directory: string, clas
         emptyOutDir: false,
         target: browsers,
         rolldownOptions: {
-          input: Array.map(["website.css", "copy.ts"], (name) => path.join(here, name)),
+          input: Array.map(["landing.css", "manual.css", "copy.ts"], (name) => path.join(here, name)),
           output: { assetFileNames: "[name][extname]", entryFileNames: "[name].js" },
         },
       },

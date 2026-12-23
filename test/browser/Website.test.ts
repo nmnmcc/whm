@@ -2,12 +2,15 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Context, Effect, FileSystem, Layer, String } from "effect";
+import type { Page } from "playwright-core";
 
-import { Host } from "#website/Host";
+import { homeIn } from "#demo/Texts";
+import { Language } from "#domain/Language";
 import * as Links from "#website/Links";
 import { site } from "#website/Project";
 import * as Website from "#website/Website";
 
+import { Host } from "./Host.ts";
 import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
 
 /** The folder that the pages are written to. */
@@ -22,17 +25,13 @@ const host = Layer.unwrap(
   }),
 ).pipe(Layer.provideMerge(NodeServices.layer));
 
-/** The demo and the pictures taken of it are made by the test of the demo. */
-const isMadeElsewhere = ({ link, page }: { readonly link: string; readonly page: string }) => {
-  const { pathname } = new URL(link, new URL(page, site));
-  return Array.some(["demo/", "pictures/"], (folder) => String.startsWith(`${site.pathname}${folder}`)(pathname));
-};
+/** The demo is made by its own test. */
+const isMadeElsewhere = ({ link, page }: { readonly link: string; readonly page: string }) =>
+  String.startsWith(`${site.pathname}demo/`)(new URL(link, new URL(page, site)).pathname);
 
-/** One page of each kind, and the first page in scripts and lengths of words that differ. */
+/** The first page in every language, as large words are of another length in each, and one page of each other kind. */
 const places = [
-  "",
-  "de/",
-  "ja/",
+  ...Array.map(Language.literals, homeIn),
   "docs/",
   "docs/billing/",
   "docs/performance/",
@@ -43,8 +42,33 @@ const places = [
   "404.html",
 ];
 
-/** The pictures are made from the demo, which is not here. */
-const blank = { contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg"/>` };
+/** Whether a text has letters that no font of the site has to have, as every system in that part of the world has them. */
+const isEastAsian = (text: string) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text);
+
+/** The texts of a page that are drawn with a font of the machine, though the site brings one for their letters. */
+const strangeLetters = Effect.fnUntraced(function* (page: Page) {
+  const devtools = yield* asked(() => page.context().newCDPSession(page));
+  yield* asked(() => devtools.send("DOM.enable"));
+  yield* asked(() => devtools.send("CSS.enable"));
+  const { root } = yield* asked(() => devtools.send("DOM.getDocument"));
+  const { nodeIds } = yield* asked(() =>
+    devtools.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "body :is(a, h1, h2, li, p, span)" }),
+  );
+  const found = yield* Effect.forEach(nodeIds, (nodeId) =>
+    Effect.gen(function* () {
+      const { fonts } = yield* asked(() => devtools.send("CSS.getPlatformFontsForNode", { nodeId }));
+      const { node } = yield* asked(() => devtools.send("DOM.describeNode", { nodeId, depth: 1 }));
+      // Only what it says itself, as what is in it is asked for as well.
+      const text = Array.join(
+        Array.map(node.children ?? [], ({ nodeValue }) => nodeValue),
+        "",
+      );
+      const isDrawn = text === "" || isEastAsian(text) || Array.every(fonts, ({ isCustomFont }) => isCustomFont);
+      return isDrawn ? [] : [text];
+    }),
+  );
+  return Array.flatten(found);
+});
 
 layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", (it) => {
   it.effect("can be read by everyone, on every screen, in light and in darkness", () =>
@@ -56,12 +80,39 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
           const colorScheme = index % 2 === 0 ? "light" : "dark";
           const page = yield* opened(yield* visitor(browser, { viewport: wide, colorScheme }));
           const problems = listenTo(page);
-          yield* asked(() => page.route("**/pictures/**", (route) => route.fulfill(blank)));
           yield* asked(() => page.goto(`${url}/${place}`, { waitUntil: "networkidle" }));
           return [...problems, ...(yield* obstacles(page))];
         }).pipe(Effect.scoped, Effect.map(Array.map((problem) => `${place}: ${problem}`))),
       );
       assert.deepStrictEqual(Array.flatten(found), []);
+    }),
+  );
+
+  it.effect("has every letter of its first page, in all languages", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+      const found = yield* Effect.forEach(Language.literals, (language) =>
+        Effect.gen(function* () {
+          yield* asked(() => page.goto(`${url}/${homeIn(language)}`, { waitUntil: "networkidle" }));
+          return yield* strangeLetters(page);
+        }),
+      );
+      assert.deepStrictEqual(Array.flatten(found), []);
+    }),
+  );
+
+  it.effect("moves for nobody who wants it still", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const browser = yield* browsers;
+      const moving = (reducedMotion: "no-preference" | "reduce") =>
+        Effect.gen(function* () {
+          const page = yield* opened(yield* visitor(browser, { viewport: wide, reducedMotion }));
+          yield* asked(() => page.goto(`${url}/`, { waitUntil: "networkidle" }));
+          return yield* asked(() => page.evaluate(() => document.getAnimations().length));
+        }).pipe(Effect.scoped);
+      assert.deepStrictEqual([yield* moving("no-preference"), yield* moving("reduce")], [4, 0]);
     }),
   );
 

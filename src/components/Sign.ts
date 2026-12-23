@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 export const name = "WebSystem Control";
 
 /** The widths of the strokes. In a small sign the thin ones would be lost. */
-const strokes: Readonly<Record<"large" | "small", ReadonlyArray<number>>> = {
+const widths: Readonly<Record<"large" | "small", ReadonlyArray<number>>> = {
   large: [1, 2, 3, 4],
   small: [1.6, 2.2, 2.8, 3.4],
 };
@@ -15,18 +15,24 @@ const height = 12;
 /** How far a stroke moves on its way down or up. */
 const slant = 2;
 
-/** The outline of the sign, 18 wide and 12 high. Its strokes go down and up in turn. */
+/** The outline of one stroke from where it begins. They go down and up in turn. */
+const strokeOf = (width: number, index: number, from = 0): string => {
+  const to = from + slant;
+  const [start, end] = index % 2 === 0 ? [0, height] : [height, 0];
+  return `M${from} ${start}H${from + width}L${to + width} ${end}H${to}Z`;
+};
+
+/** The outlines of the four strokes, each for itself: 12 high, and up to 6 wide. */
+export const strokes: ReadonlyArray<string> = Array.map(widths.large, (width, index) => strokeOf(width, index));
+
+/** The outline of the sign, 18 wide and 12 high. */
 export const outlineOf = (size: "large" | "small"): string =>
   pipe(
-    strokes[size],
-    Array.reduce({ outline: "", from: 0 }, ({ from, outline }, width, index) => {
-      const to = from + slant;
-      const [start, end] = index % 2 === 0 ? [0, height] : [height, 0];
-      return {
-        outline: `${outline}M${from} ${start}H${from + width}L${to + width} ${end}H${to}Z`,
-        from: to + width,
-      };
-    }),
+    widths[size],
+    Array.reduce({ outline: "", from: 0 }, ({ from, outline }, width, index) => ({
+      outline: `${outline}${strokeOf(width, index, from)}`,
+      from: from + slant + width,
+    })),
   ).outline;
 
 export const Sign = <M>(h: Html.H<M>, size: "large" | "small" = "large") =>

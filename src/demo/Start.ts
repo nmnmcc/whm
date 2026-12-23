@@ -6,7 +6,7 @@
 import type { Html } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
-import { name as brand, Sign } from "#components/Sign";
+import { name, Sign } from "#components/Sign";
 
 import { type Progress, Step } from "./Stage.ts";
 import type { Texts } from "./Texts.ts";
@@ -15,14 +15,24 @@ import type { Texts } from "./Texts.ts";
 export const places = { shop: "cart", office: "team", mails: "mail" } as const;
 export type Place = keyof typeof places;
 
+/** Whose demo it is, with the way back to its website. */
+export const Brand = <M>(h: Html.H<M>, home: string) =>
+  h.a.class("start-brand").attr("href", home).children(Sign(h), name);
+
 export const Start = <M>(
   h: Html.H<M>,
   { opening, ...words }: Texts,
   {
     chosen,
+    home,
     onChose,
     progress,
-  }: { readonly progress: Progress; readonly chosen: Place | null; readonly onChose: (place: Place) => M },
+  }: {
+    readonly home: string;
+    readonly progress: Progress;
+    readonly chosen: Place | null;
+    readonly onChose: (place: Place) => M;
+  },
 ) => {
   const step = progress._tag === "Open" ? null : progress.step;
   const door = (place: Place) =>
@@ -33,7 +43,7 @@ export const Start = <M>(
       .on("click", () => onChose(place))
       .children(Icon(h, places[place]), h.strong(words[place]), h.span(opening.places[place]));
   return h.main.class("start").children(
-    h.p.class("start-brand").children(Sign(h), brand),
+    Brand(h, home),
     h.h1(opening.title),
     h.p.class("start-about").children(opening.about),
     h.div.class("start-progress").children(

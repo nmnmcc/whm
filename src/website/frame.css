@@ -1,9 +1,11 @@
-/* What every page of the site has: the bar, the menus that open in front of it, and the end. */
+/* What every page of the manual has: the bar, the menus that open in front of it, and the end. */
 @layer pages {
+  /* The ground is that of the first page, which is darker by night than a surface of wsctl. */
   html {
-    background: var(--surface);
+    background: var(--on-inverse);
   }
   .site {
+    --surface: var(--on-inverse);
     display: flex;
     flex-direction: column;
     min-block-size: 100dvh;
@@ -25,23 +27,29 @@
     display: flex;
     align-items: center;
     gap: var(--gap-s);
-    font: 700 var(--size-20) var(--face);
+    font: 700 var(--size-16) var(--face);
     text-decoration: none;
+    white-space: nowrap;
+  }
+  /* The sign stands for the name where the bar has no room for both. */
+  @media (width < 380px) {
+    .top-brand > span {
+      display: none;
+    }
   }
   .top-ways {
     display: none;
-    gap: var(--gap-l);
-    margin-inline-start: var(--gap-xl);
+    gap: 2rem;
+    margin-inline: var(--gap-l) var(--gap-m);
   }
   .top-ways a {
     display: flex;
     align-items: center;
     min-block-size: var(--control);
-    color: var(--dim);
     text-decoration: none;
   }
-  .top-ways :is(a:hover, [aria-current]) {
-    color: var(--ink);
+  .top-ways a:hover {
+    text-decoration: underline;
   }
   .top-ways [aria-current] {
     font-weight: 700;
@@ -52,17 +60,9 @@
     gap: var(--gap-s);
     margin-inline-start: auto;
   }
-  @media (width < 400px) {
-    .top-end > .button > .icon {
-      display: none;
-    }
-  }
   @media (width >= 840px) {
     .top-ways {
       display: flex;
-    }
-    .site:not(.site-manual) .top-menu {
-      display: none;
     }
   }
 

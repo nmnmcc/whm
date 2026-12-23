@@ -2,7 +2,7 @@
   "name": "@nmnmcc/wsctl",
   "version": "0.1.0",
   "private": true,
-  "description": "WebSystem Control: billing, provisioning and support for web hosting providers.",
+  "description": "Software for web hosting providers: billing, provisioning and support.",
   "keywords": [
     "billing",
     "effect",

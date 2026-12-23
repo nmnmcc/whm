@@ -5,8 +5,8 @@ import { Array, Effect, FileSystem, Layer, String } from "effect";
 import type { Locator, Page } from "playwright-core";
 
 import * as Demo from "#demo/Demo";
-import { Host } from "#website/Host";
 
+import { Host } from "./Host.ts";
 import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
 
 const host = Layer.unwrap(

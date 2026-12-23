@@ -1,509 +1,338 @@
 /*
- * The first page: white, with one large sign in red, and lines between the
- * parts. The night is black. Everything is one column on a phone, and has a
- * form of its own where there is room.
+ * The first page: one concept, one picture, one thought, four ideas, and the way to the documentation. It is made for
+ * what is on it, so that nothing of the style of wsctl comes with it but the sign.
  */
-@layer pages {
-  .landing {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    overflow-x: clip;
-  }
-  .landing:focus {
-    outline: none;
-  }
-  .landing > section {
-    --between: clamp(2.5rem, 1.5rem + 4vw, 6rem);
-    padding: var(--between) max(var(--margin), (100% - 80rem) / 2);
-  }
-  .landing > section + section {
-    border-block-start: 1px solid var(--ink);
-  }
+@font-face {
+  font-family: "Inter";
+  src: url("/inter-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/inter-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter Display";
+  src: url("/inter-display-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
 
-  .landing .poster {
-    padding: 0;
-    border: 0;
-    font: 700 var(--size-32) var(--face);
-    letter-spacing: -0.015em;
-    text-wrap: balance;
-  }
-  .landing h1.poster {
-    font: 700 var(--size-48) var(--face);
-  }
-  @media (width >= 840px) {
-    .landing h2.poster {
-      font: 700 var(--size-48) var(--face);
-    }
-  }
-  @media (width >= 1200px) {
-    .landing h1.poster {
-      font: 700 var(--size-64) var(--face);
-    }
-  }
-  @media (width < 480px) {
-    .landing h1.poster:lang(zh) {
-      font: 700 var(--size-32) var(--face);
-    }
-  }
-  /* No browser knows the words of Chinese, so that a line ends only where the sentence pauses. */
-  .landing .poster:lang(zh) {
-    word-break: keep-all;
-  }
-  .lead {
-    max-inline-size: 36rem;
-    font: 400 var(--size-20) var(--face);
-  }
-  .fine {
-    max-inline-size: 32rem;
-    color: var(--dim);
-    font: 400 var(--size-14) var(--face);
-  }
-  .ways {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--gap-m);
-  }
-  .landing .button {
-    --control: 3rem;
-  }
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#fff, #0a0a0a);
+  --ink: light-dark(#0a0a0a, #fff);
+  --dim: light-dark(#737373, #929292);
+  --end: light-dark(#0a0a0a, #1c1c1c);
+  --red: #e3141a;
+  --face: "Inter", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --display: "Inter Display", var(--face);
+  --margin: clamp(1.25rem, 3.4vw, 4rem);
+  --gap: 1rem;
+}
+:lang(zh-Hant) {
+  --face: "Inter", "Noto Sans CJK TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+}
+:lang(ja) {
+  --face: "Inter", "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+}
 
-  .picture {
-    display: block;
-  }
-  .picture > img {
-    inline-size: 100%;
-    block-size: auto;
-    border: 1px solid var(--ink);
-  }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html {
+  background: var(--ground);
+  text-size-adjust: 100%;
+}
+body {
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--face);
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+a:focus-visible {
+  outline: 3px solid #2068ee;
+  outline-offset: 2px;
+}
+ul {
+  list-style: none;
+}
+:is(.sign, .stroke) {
+  display: block;
+  fill: var(--red);
+}
 
-  .terminal {
-    border: 1px solid var(--ink);
-    background: var(--field);
-  }
-  .terminal pre {
-    padding: clamp(1rem, 2.5vw, 2rem);
-  }
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  block-size: 5rem;
+  padding-inline: var(--margin);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.brand:hover {
+  text-decoration: none;
+}
+.brand > .sign {
+  inline-size: 2.25rem;
+  block-size: 1.5rem;
+}
+.top > nav {
+  display: flex;
+  gap: 2rem;
+  white-space: nowrap;
+}
 
-  /* Opening. */
+/* It fills the first window, but for the beginning of the picture. */
+.opening {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-block-size: calc(100svh - 5rem - 18vh);
+  padding: 6rem var(--margin) 2.5rem;
+}
+h1 {
+  /* A large letter has so much room before it that it would not stand in line with the small ones. */
+  margin-inline-start: -0.045em;
+  font: 700 13.6vw/0.96 var(--display);
+  letter-spacing: -0.045em;
+  white-space: pre-line;
+}
+:is(:lang(zh), :lang(ja)) h1 {
+  font-size: 15vw;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+:is(:lang(de), :lang(fr)) h1 {
+  font-size: 12.6vw;
+}
+.opening > :is(p, ul) {
+  margin-block-start: 3.5vw;
+}
+
+/* The same in each language. */
+.opening > ul {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.view > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.thought {
+  padding: clamp(6rem, 14vw, 14rem) var(--margin);
+  font-size: clamp(1.75rem, 3.4vw, 3.5rem);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.thought > p {
+  max-inline-size: 24em;
+  text-wrap: balance;
+}
+.thought > p + p {
+  margin-block-start: 0.8em;
+}
+.thought span {
+  display: inline-block;
+  white-space: pre-wrap;
+}
+:is(:lang(zh), :lang(ja)) .thought {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.ideas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0 var(--gap);
+  padding: 0 var(--margin) clamp(6rem, 12vw, 12rem);
+}
+.stroke {
+  inline-size: 14vw;
+  block-size: 28vw;
+}
+.idea > h2 {
+  margin-block-start: 2rem;
+  font: 700 1.5rem/1.3 var(--display);
+  letter-spacing: -0.01em;
+}
+.idea > p {
+  max-inline-size: 18em;
+  margin-block-start: 0.5rem;
+  color: var(--dim);
+}
+
+.onward {
+  display: flex;
+  flex-direction: column;
+  gap: 8rem;
+  padding: 2.5rem var(--margin) 3rem;
+  background: var(--end);
+  color: #fff;
+}
+.docs {
+  display: block;
+  font: 700 9.5vw/1.1 var(--display);
+  letter-spacing: -0.04em;
+}
+.docs:hover {
+  color: var(--red);
+  text-decoration: none;
+}
+:is(:lang(zh), :lang(ja)) .docs {
+  letter-spacing: -0.02em;
+}
+.onward > p {
+  display: flex;
+  gap: 2rem;
+}
+
+footer {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem var(--gap);
+  align-items: start;
+  padding: 3rem var(--margin) 4rem;
+  font-size: 0.875rem;
+}
+footer > .sign {
+  justify-self: start;
+  inline-size: 3.75rem;
+  block-size: 2.5rem;
+}
+.tongues {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 1rem;
+}
+.tongues a {
+  color: var(--dim);
+}
+.tongues [aria-current] {
+  color: var(--ink);
+}
+
+@media (width <= 760px) {
+  .top {
+    gap: 1rem;
+    block-size: 4rem;
+    font-size: 0.875rem;
+  }
+  .brand {
+    gap: 0.5rem;
+  }
+  .brand > .sign {
+    inline-size: 1.875rem;
+    block-size: 1.25rem;
+  }
+  /* The others are at the end of the page. */
+  .top > nav > a + a {
+    display: none;
+  }
   .opening {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-xl);
+    min-block-size: 30rem;
+    padding-block-start: 4rem;
   }
-  .opening-title,
-  .opening-words {
-    display: grid;
-    gap: var(--gap-l);
-    align-content: start;
+  h1 {
+    font-size: 20vw;
   }
-  /* Japanese is not broken within a word. */
-  .opening-kind {
-    word-break: auto-phrase;
+  :is(:lang(zh), :lang(ja)) h1 {
+    font-size: 27vw;
   }
-  .opening-kind > strong {
+  :is(:lang(de), :lang(fr)) h1 {
+    font-size: 16.4vw;
+  }
+  .opening > :is(p, ul) {
+    margin-block-start: 1.5rem;
+  }
+  /* A part of the picture that can be seen says more than all of it. */
+  .view {
+    overflow: hidden;
+  }
+  .view > img {
+    inline-size: 200%;
+    max-inline-size: none;
+    margin-inline-start: -40%;
+  }
+  .ideas {
     display: block;
   }
-  .opening-sign > .sign {
-    inline-size: 100%;
-  }
-  .opening-view {
+  .idea {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 24%;
-    gap: var(--gap-l);
-    align-items: end;
+    grid-template: auto auto 1fr / 5rem 1fr;
+    align-items: start;
+    column-gap: 1.25rem;
+    min-block-size: 10rem;
   }
-  @media (width < 840px) {
-    .opening-sign {
-      order: 1;
-    }
-    .opening-view {
-      order: 2;
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .opening-view > .picture-home {
-      display: none;
-    }
-    .opening .ways {
-      display: grid;
-    }
+  .idea + .idea {
+    margin-block-start: 2.5rem;
   }
-  @media (width >= 840px) {
-    .opening {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .opening-sign {
-      grid-area: 1 / 2 / span 2;
-    }
-    .opening-view {
-      grid-column: 1 / -1;
-    }
+  .stroke {
+    grid-area: 1 / 1 / 4 / 2;
+    inline-size: 5rem;
+    block-size: 10rem;
   }
-
-  /* The night. */
-  .night {
-    color-scheme: dark;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-xl);
-    background: var(--surface);
-    color: var(--ink);
+  .idea > h2 {
+    grid-area: 1 / 2;
+    margin-block-start: 0;
   }
-  .night-title,
-  .books-title,
-  .speed-title,
-  .program-title,
-  .voices-title,
-  .door-title,
-  .start-title,
-  .start-steps {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-l);
-    align-content: start;
-    justify-items: start;
+  .idea > p {
+    grid-area: 2 / 2;
   }
-  .clock {
-    inline-size: clamp(9rem, 24vw, 20rem);
-    margin-block-start: var(--gap-m);
+  .onward {
+    gap: 6rem;
   }
-  .clock-face {
-    fill: var(--red);
+  .docs {
+    font-size: 13vw;
   }
-  .clock-hours,
-  .clock-minutes {
-    fill: none;
-    stroke: #fff;
-    transform-origin: 50px 50px;
+  :is(:lang(zh), :lang(ja)) .docs {
+    font-size: 15vw;
   }
-  .clock-hours {
-    stroke-width: 6;
-    rotate: 210deg;
+  footer {
+    grid-template-columns: 1fr 1fr;
   }
-  .clock-minutes {
-    stroke-width: 3;
-  }
-  .clock-middle {
-    fill: #fff;
-  }
-  .works > li {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-m);
-    padding-block: var(--gap-m);
-    border-block-start: 1px solid var(--line);
-  }
-  .works .icon {
-    flex: none;
-  }
-  .by-hand {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: var(--gap-l);
-    padding-block-start: var(--gap-l);
-    border-block-start: 1px solid var(--ink);
-    font: 700 var(--size-24) var(--face);
-  }
-  .by-hand > strong {
-    font: 700 var(--size-128) var(--face);
-    letter-spacing: -0.03em;
-  }
-  @media (width >= 840px) {
-    .night {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .night-title {
-      position: sticky;
-      inset-block-start: calc(var(--bar) + var(--gap-xl));
-      align-self: start;
-    }
-  }
-
-  /* What wsctl does, each part below a line of its own. */
-  .features {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-xl) var(--gap-l);
-    margin-block-start: var(--gap-xl);
-  }
-  .feature {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-l);
-    padding-block-start: var(--gap-m);
-    border-block-start: 1px solid var(--ink);
-  }
-  .feature-words {
-    display: grid;
-    gap: var(--gap-s);
-    max-inline-size: 34rem;
-  }
-  .feature h3 {
-    font: 700 var(--size-24) var(--face);
-  }
-  .feature .picture > img {
-    aspect-ratio: 12 / 7;
-    object-fit: cover;
-    object-position: 0 0;
-  }
-  :is(.feature-billing, .feature-staff) .picture > img {
-    aspect-ratio: 1;
-  }
-  /* Its chart is in the lower part. */
-  .feature-staff .picture > img {
-    object-position: 0 96%;
-  }
-  .law {
-    display: grid;
-    gap: var(--gap-s);
-    align-content: start;
-  }
-  .names {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--gap-s);
-  }
-  .names > li {
-    padding: var(--gap-xs) var(--gap-s);
-    border: 1px solid var(--line);
-    font: 400 var(--size-14) var(--face);
-  }
-  /* On a phone, a part of a wide page that can be read says more than all of it. */
-  @media (width < 600px) {
-    :is(.feature-store, .feature-support) .picture {
-      inline-size: 36rem;
-    }
-    .feature {
-      overflow: hidden;
-    }
-  }
-  @media (width >= 600px) {
-    .features {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    :is(.feature-store, .feature-taxes, .feature-servers, .feature-support) {
-      grid-column: 1 / -1;
-    }
-  }
-  /* Those with a picture stand beside each other. */
-  @media (600px <= width < 1000px) {
-    :is(.feature-taxes, .feature-servers) {
-      order: 1;
-    }
-    :is(.feature-domains, .feature-payments) {
-      order: 2;
-    }
-    .feature-support {
-      order: 3;
-    }
-  }
-  @media (width >= 1000px) {
-    .features {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-    }
-    :is(.feature-store, .feature-support) {
-      grid-column: span 8;
-    }
-    :is(.feature-billing, .feature-servers, .feature-domains, .feature-payments, .feature-staff) {
-      grid-column: span 4;
-    }
-    .feature-taxes {
-      grid-column: 1 / -1;
-      display: grid;
-      grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
-    }
-    .law {
-      grid-area: 1 / 2 / -1;
-    }
-  }
-
-  /* The books. */
-  .books {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-xl);
-  }
-  .terminal figcaption {
-    padding: 0 clamp(1rem, 2.5vw, 2rem) clamp(1rem, 2.5vw, 2rem);
-    color: var(--dim);
-  }
-  .terminal strong {
-    color: var(--bad-strong);
-  }
-  .books-rules > p {
-    font: 700 var(--size-16) var(--face);
-  }
-  .books-rules > ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: 0 var(--gap-l);
-    margin-block-start: var(--gap-m);
-  }
-  .books-rules li {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-m);
-    padding-block: var(--gap-m);
-    border-block-start: 1px solid var(--line);
-  }
-  .books-rules .icon {
-    flex: none;
-  }
-
-  /* The speed, and the API. */
-  .speed,
-  .program,
-  .begin {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-xl);
-  }
-  .program-calls {
-    font: 700 var(--size-16) var(--face);
-  }
-  .steps {
-    counter-reset: step;
-  }
-  .steps > li {
-    counter-increment: step;
-  }
-  .steps > li + li {
-    border-block-start: 1px solid var(--line);
-  }
-  .steps h3 {
-    padding: clamp(1rem, 2.5vw, 2rem) clamp(1rem, 2.5vw, 2rem) 0;
-  }
-  .steps h3::before {
-    content: counter(step) "  ";
-    color: var(--dim);
-  }
-  .steps pre {
-    padding-block-start: var(--gap-m);
-  }
-  @media (width >= 1000px) {
-    .books-title {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: end;
-    }
-    :is(.speed, .program) {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    }
-    .begin {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  /* The languages. */
-  .landing > .voices {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-xl);
-  }
-  .voices-row {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: min(16rem, 70vw);
-    gap: var(--gap-l);
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-  }
-  .voices-row > li {
-    scroll-snap-align: start;
-  }
-  .voices-row > li > a {
-    display: flex;
-    align-items: center;
-    min-block-size: 3rem;
-    font-weight: 700;
-  }
-
-  /* The way into the demo. */
-  .entry {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-xl);
-  }
-  .entries {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    gap: var(--gap-l);
-  }
-  .entries > li {
-    display: grid;
-    gap: var(--gap-s);
-    align-content: start;
-    padding-block-start: var(--gap-m);
-    border-block-start: 1px solid var(--ink);
-  }
-
-  /* The end. */
-  .start-steps h3 {
-    font: 700 var(--size-24) var(--face);
-  }
-  .start-steps p {
-    max-inline-size: 36rem;
-  }
-  .start-steps > .terminal {
-    inline-size: 100%;
-  }
-
-  .missing {
-    display: grid;
-    gap: var(--gap-m);
-    align-content: center;
-    inline-size: 100%;
-    max-inline-size: 60rem;
-    margin-inline: auto;
-    padding: var(--gap-xl) var(--margin);
-  }
-  .missing:focus {
-    outline: none;
-  }
-
-  /* What moves does so with the page as it is scrolled, and for nobody who wants it still. */
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .night {
-        view-timeline: --night;
-      }
-      .clock-hours {
-        animation: hours linear both;
-        animation-timeline: --night;
-      }
-      .clock-minutes {
-        animation: minutes linear both;
-        animation-timeline: --night;
-      }
-      .bars td > span {
-        transform-origin: left;
-        animation: growing linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 100%;
-      }
-      .bars td > span:dir(rtl) {
-        transform-origin: right;
-      }
-    }
+  .tongues {
+    grid-column: 1 / 3;
   }
 }
 
-/* From midnight to seven. */
-@keyframes hours {
+/* The strokes are drawn as they come into view, and stand still for whoever wants no motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .stroke {
+      animation: drawn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+  }
+}
+@keyframes drawn {
   from {
-    rotate: 0deg;
+    clip-path: inset(0 0 100%);
   }
   to {
-    rotate: 210deg;
-  }
-}
-@keyframes minutes {
-  to {
-    rotate: 2520deg;
-  }
-}
-@keyframes growing {
-  from {
-    scale: 0 1;
+    clip-path: inset(0);
   }
 }

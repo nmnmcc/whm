@@ -5,7 +5,7 @@ import { Html, type Markdown } from "effect/ui/html";
 import { Icon } from "#components/Icon";
 
 import type { Paint } from "./Colours.ts";
-import { framed, type Labels } from "./Frame.ts";
+import { framed } from "./Frame.ts";
 import { type Page, type Part, sectionsOf } from "./Page.ts";
 import { fileAt, site } from "./Project.ts";
 import { Prose } from "./Prose.ts";
@@ -131,19 +131,6 @@ const neighbours = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) =
   );
 };
 
-export const labels: Labels = {
-  skip: "Skip to the content",
-  menu: "Menu",
-  manual: "Manual",
-  demo: "Demo",
-  source: "Source",
-  languages: "Language",
-  license: "Free software under the AGPL 3.0",
-};
-
-/** Said where someone chooses a language. */
-const hint = "The manual is in English. The first page and wsctl itself speak all of these:";
-
 export const manual = (
   pages: ReadonlyArray<Page>,
   paint: Paint,
@@ -155,7 +142,8 @@ export const manual = (
     return {
       path: page.path,
       scripts: ["pagefind/pagefind-component-ui.js", "copy.js"],
-      styles: ["pagefind/pagefind-component-ui.css"],
+      styles: ["manual.css", "colors.css", "pagefind/pagefind-component-ui.css"],
+      fonts: ["inter-latin-opsz-normal.woff2"],
       language: "en",
       title: `${page.title} · wsctl`,
       description: page.description,
@@ -164,7 +152,7 @@ export const manual = (
         return framed(
           h,
           to,
-          { labels, language: "en", drawer: menu(h, to, page, pages), search: search(h), hint },
+          { drawer: menu(h, to, page, pages), search: search(h) },
           h.div.class("manual").children(
             h.main
               .id("content")
