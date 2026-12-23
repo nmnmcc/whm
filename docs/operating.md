@@ -287,8 +287,8 @@ A command that cannot do its work says why in a line, or in one line for each th
 
 ## Exports
 
-**Reports → Exports** puts together tables of customers, domains, invoices, services, or payments and refunds, for a
-spreadsheet. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
+**Reports → Exports** puts together tables for a spreadsheet: of customers, services, domains and orders, of invoices, their
+lines, credit and debit notes, payments and refunds, and of quotes, billable items and commissions of affiliates. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
 there on the day it is downloaded. The columns keep the order of the page. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
 which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
@@ -296,6 +296,9 @@ which it falls. An amount is compared in whole units of the currency of its row.
 Drafts and pro forma invoices are no invoices yet, so that a file of invoices leaves them out and no sum contains them. For a
 file of drafts, filter by **Status**, and for one of pro forma invoices by **Pro forma invoice**. **Total** is what an
 invoice was written for, **Credit and debit notes** what changed about that since, and **Balance due** what is still to be paid.
+In a file of credit and debit notes, the amounts of credit notes are negative, so that they add up with the invoices of the same
+days. A file of lines has those of debit notes as well, and what credit notes took back of each. There is no export of tickets,
+as not everybody [sees all of them](support.md).
 
 The file is written for the spreadsheet of whoever downloads it: in their language, with their decimal sign, and with a
 semicolon between the fields where the decimal sign is a comma. Days are written as 2026-12-31, which every spreadsheet reads
